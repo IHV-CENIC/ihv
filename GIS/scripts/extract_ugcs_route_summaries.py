@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from GIS.scripts.extract_ugcs_route_boundaries import DEFAULT_OUTPUT_DIR
-from GIS.scripts.ugcs_route_geometry import COORDINATE_UNITS
+from GIS.scripts.ugcs_route_points import COORDINATE_UNITS
 from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
 from GIS.scripts.ugcs_route_sources import (

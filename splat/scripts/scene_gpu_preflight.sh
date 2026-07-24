@@ -2,8 +2,9 @@
 
 # GPU preflight helpers used by submit_scene.sh.
 #
-# This file is sourced after common.sh and keeps the scene submitter focused on orchestration
-# while the preflight-specific Job rendering and retry logic stays in one place.
+# This file is sourced after the direct scene-identity, Kubernetes-environment, and manifest
+# helpers so the scene submitter stays focused on orchestration and this file owns preflight
+# Job rendering and retry logic.
 
 # build_node_selector_block renders a Kubernetes nodeSelector stanza from a selector string.
 # Args:

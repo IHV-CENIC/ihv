@@ -16,7 +16,7 @@ from map.ingestion.sorted_metadata_report_payload import (
 def test_sorted_media_metadata_report_supports_per_set_split_and_merge() -> None:
     """Parallel sorted runs can discover sets, build partials, and merge the final report."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     keys = [
         f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG",
         f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.SRT",
@@ -72,7 +72,7 @@ def test_sorted_media_metadata_report_supports_per_set_split_and_merge() -> None
 def test_sorted_media_metadata_report_for_set_filters_recursive_child_prefixes() -> None:
     """A set pod should not reprocess files owned by child set prefixes."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     direct_key = f"{sorted_prefix}/Cd/2025-12-17/m3m/DJI_0001.JPG"
     child_key = f"{sorted_prefix}/Cd/2025-12-17/m3m/images/DJI_0002.JPG"
 
@@ -110,7 +110,7 @@ def test_sorted_media_metadata_report_for_set_filters_recursive_child_prefixes()
 def test_merge_sorted_media_metadata_reports_deduplicates_overlapping_partials() -> None:
     """Overlapping split reports should publish unique files and set rows."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     file_key = f"{sorted_prefix}/H4/2026-01-07/m3m/images/DJI_0001.JPG"
     set_path = "H4/2026-01-07/m3m/images"
     partial_report = {

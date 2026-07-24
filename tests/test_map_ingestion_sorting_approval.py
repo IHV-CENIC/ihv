@@ -32,12 +32,10 @@ def intake_report() -> dict[str, object]:
                 "sorting_candidate": {
                     "status": "ready",
                     "destination_prefix": (
-                        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/"
-                        "m3m/DJI_202603251450_001/"
+                        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/"
-                        "2026-03-25/m3m/DJI_202603251450_001/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "block_id": "H4",
                     "capture_date": "2026-03-25",
@@ -116,8 +114,7 @@ def test_sorting_approval_plan_defaults_ready_sets_to_pending() -> None:
         "status": "pending",
     }
     assert candidate["copy_operations"][0]["destination_key"] == (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/"
-        "DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
+        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
     )
     assert plan["skipped_sets"] == [
         {

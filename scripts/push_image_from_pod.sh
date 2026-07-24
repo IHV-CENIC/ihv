@@ -20,8 +20,12 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
-# shellcheck source=../splat/scripts/common.sh
-source "${root}/splat/scripts/common.sh"
+# shellcheck source=../splat/scripts/scene_identity.sh
+source "${root}/splat/scripts/scene_identity.sh"
+# shellcheck source=../splat/scripts/kubernetes_environment.sh
+source "${root}/splat/scripts/kubernetes_environment.sh"
+# shellcheck source=../splat/scripts/common_manifest_jobs.sh
+source "${root}/splat/scripts/common_manifest_jobs.sh"
 
 [[ -x "${root}/scripts/wait_job.sh" ]] || {
 	echo "Missing canonical Job wait helper: ${root}/scripts/wait_job.sh" >&2

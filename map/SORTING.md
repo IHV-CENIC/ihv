@@ -39,8 +39,8 @@ s3://ihv-cenic/IHV_UPLOAD/_unsorted/
 
 The boundary source in the cluster is the checked-in/current KMZ mounted at
 `/var/lib/map-ingestion/gis/IHV-current.kmz`. The intake candidate prefix defaults to
-`IHV_UPLOAD/_sorted_data/BLOCKS`; the asset-organization stage rewrites ready candidates to the
-canonical `IHV/SORTED/<block>/<date>/<source>/<set>/` layout before approval planning.
+`IHV/SORTED/BLOCKS`; the asset-organization stage rewrites ready candidates to the
+canonical `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` layout before approval planning.
 
 ## The decision sequence
 
@@ -199,13 +199,13 @@ Otherwise the candidate is `needs_review`. Its destination is still rendered usi
 so the report is actionable:
 
 ```text
-IHV_UPLOAD/_sorted_data/BLOCKS/<block-or-_review>/<date-or-_unknown_date>/<source>/<set>/
+IHV/SORTED/BLOCKS/<block-or-_review>/<date-or-_unknown_date>/<source>/<set>/
 ```
 
 The later asset-organization stage rewrites only ready candidates to the canonical layout:
 
 ```text
-IHV/SORTED/<field-block>/<YYYY-MM-DD>/<source>/<set>/
+IHV/SORTED/BLOCKS/<field-block>/<YYYY-MM-DD>/<source>/<set>/
 ```
 
 No candidate status means that S3 writes are authorized. Approval is a separate gate.
@@ -281,7 +281,7 @@ source-object and ETag preflight checks.
 ## Existing sorted-tree validation
 
 The sorted-media metadata job applies the same GPS evidence and source-specific polygon filters
-to the existing `_sorted_data/BLOCKS` tree. It additionally parses the path as
+to the existing `IHV/SORTED/BLOCKS` tree. It additionally parses the path as
 `<block>/<date>/<source>/<set>` and compares the path block with the GPS assignment:
 
 - a different field block produces a `spatial_discrepancy` finding;

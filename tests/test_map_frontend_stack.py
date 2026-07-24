@@ -47,6 +47,10 @@ def test_titiler_manifest_keeps_the_internal_service_and_optional_s3_credentials
     assert env["AWS_S3_ENDPOINT"]["valueFrom"]["secretKeyRef"]["optional"] is True
     assert env["AWS_ACCESS_KEY_ID"]["valueFrom"]["secretKeyRef"]["optional"] is True
     assert container["readinessProbe"]["httpGet"]["path"] == "/"
+    assert container["resources"] == {
+        "requests": {"cpu": "1", "memory": "2Gi"},
+        "limits": {"cpu": "1", "memory": "2Gi"},
+    }
 
 
 def test_frontend_manifest_uses_an_immutable_image_and_proxies_one_origin() -> None:
@@ -115,7 +119,7 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert 'accept="image/*,audio/*,video/*"' in submission
     assert "createCaptureEvent" in submission
     assert "uploadCaptureMedia" in submission
-    assert 'captureSessionId?: string | null' in submission
+    assert "captureSessionId?: string | null" in submission
     assert "Standalone field note" in submission
     assert "Save a note and attachments without starting" in submission
     assert '"/sessions"' in field_capture_api
@@ -264,7 +268,9 @@ def test_topbar_labels_and_accordion_triggers_match_the_workspace_control() -> N
     assert "Imagery layers" not in imagery
     assert ".workspace-link {" in styles
     assert ".topbar-menu .panel-heading {" in styles
-    workspace_style = styles.split(".workspace-link {", maxsplit=1)[1].split("}", maxsplit=1)[0]
+    workspace_style = styles.split(".workspace-link {", maxsplit=1)[1].split("}", maxsplit=1)[
+        0
+    ]
     accordion_text_style = styles.split(".topbar-menu .panel-heading {", maxsplit=1)[1].split(
         "}", maxsplit=1
     )[0]
@@ -521,7 +527,9 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "ActiveLayerStack" not in imagery_controls
     assert "ActiveLayerStack" in app
     assert 'cardId="activeLayers"' in app
-    assert "const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;" in app
+    assert (
+        "const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;" in app
+    )
     assert "{enabledDatasetCount > 1 ? (" in app
     assert "DatasetSelectionList" in imagery_controls
     assert "ButtonGroup" not in imagery_controls
@@ -606,8 +614,11 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
 
 
 def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> None:
-    """Protect valid five-band index math and the RGB-only VARI presentation path."""
+    """Protect index rendering and the legend-owned vegetation guide trigger."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    vegetation_scale = (
+        ROOT / "map/frontend/src/hooks/useMapVegetationScaleControl.ts"
+    ).read_text()
     catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
     index_help = (
@@ -640,12 +651,17 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     assert "restoreRgbRenderings" in state
     assert 'dataset.rgbRendering === "vari"' in active_layers
     assert "VegetationIndexHelpDialog" in app
-    assert 'aria-label="Open vegetation index guide"' in app
+    assert 'aria-label="Open vegetation index guide"' not in app
+    assert 'setAttribute("aria-label", "Open vegetation index guide")' in vegetation_scale
+    assert 'aria-controls", "vegetation-index-help"' in vegetation_scale
+    assert 'this.helpButton.addEventListener("click", onOpenHelp)' in vegetation_scale
+    assert "map-vegetation-scale-help-trigger" in vegetation_scale
     assert "VEGETATION_INDEX_HELP_ITEMS" in catalog_datasets
     assert "VARI" in catalog_datasets
     assert "<dialog" in index_help
     assert "showModal" in index_help
-    assert "vegetation-index-help-trigger" in styles
+    assert "vegetation-index-help-trigger" not in styles
+    assert "map-vegetation-scale-help-trigger" in styles
     assert "vegetation-index-help-dialog" in styles
 
 

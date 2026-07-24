@@ -10,6 +10,9 @@ namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
 selector="${MAP_DAGSTER_RUN_POD_SELECTOR:-app=map-dagster-run}"
 field_selector="${MAP_DAGSTER_RUN_POD_FIELD_SELECTOR:-status.phase!=Succeeded,status.phase!=Failed}"
 max_pending_seconds="${MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS:-900}"
+kubectl_request_timeout="${MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT:-30s}"
+kubectl_attempts="${MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS:-3}"
+kubectl_retry_delay_seconds="${MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS:-2}"
 now_epoch="${MAP_DAGSTER_RUN_POD_HEALTH_NOW_EPOCH:-}"
 python_bin="${PYTHON:-python3}"
 check_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -19,7 +22,7 @@ kubectl_stderr="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.stderr")"
 trap 'rm -f "${tmp_json}" "${kubectl_stderr}"' EXIT
 
 configure_kubectl_incluster() {
-    if kubectl config current-context >/dev/null 2>&1; then
+    if [[ -z "${KUBERNETES_SERVICE_HOST:-}" ]]; then
         return 0
     fi
 
@@ -28,10 +31,8 @@ configure_kubectl_incluster() {
     ca_path="${service_account_dir}/ca.crt"
     namespace_path="${service_account_dir}/namespace"
     if [[ ! -r "${token_path}" || ! -r "${ca_path}" ]]; then
-        if [[ -n "${KUBERNETES_SERVICE_HOST:-}" ]]; then
-            echo "Dagster run pod health check at ${check_timestamp}: service account token or CA is not readable under ${service_account_dir}; kubectl will use its default config" >&2
-        fi
-        return 0
+        echo "Dagster run pod health check at ${check_timestamp}: service account token or CA is not readable under ${service_account_dir}" >&2
+        return 1
     fi
 
     kube_host="${KUBERNETES_SERVICE_HOST:-kubernetes.default.svc}"
@@ -58,17 +59,38 @@ configure_kubectl_incluster() {
     kubectl config use-context map-dagster-incluster >/dev/null
 }
 
-configure_kubectl_incluster
+if ! configure_kubectl_incluster; then
+    exit 1
+fi
 
-kubectl_args=(-n "${namespace}" get pods -l "${selector}" -o json)
+if ! [[ "${kubectl_attempts}" =~ ^[1-9][0-9]*$ ]]; then
+    echo "MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS must be a positive integer: ${kubectl_attempts}" >&2
+    exit 2
+fi
+if ! [[ "${kubectl_retry_delay_seconds}" =~ ^[0-9]+$ ]]; then
+    echo "MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS must be a non-negative integer: ${kubectl_retry_delay_seconds}" >&2
+    exit 2
+fi
+
+kubectl_args=(--request-timeout="${kubectl_request_timeout}" -n "${namespace}" get pods -l "${selector}" -o json)
 if [[ -n "${field_selector}" ]]; then
     kubectl_args+=(--field-selector "${field_selector}")
 fi
 
-if kubectl "${kubectl_args[@]}" >"${tmp_json}" 2>"${kubectl_stderr}"; then
-    :
-else
-    status=$?
+status=1
+for ((attempt = 1; attempt <= kubectl_attempts; attempt += 1)); do
+    if kubectl "${kubectl_args[@]}" >"${tmp_json}" 2>"${kubectl_stderr}"; then
+        status=0
+        break
+    else
+        status=$?
+    fi
+    if ((attempt < kubectl_attempts)); then
+        echo "Dagster run pod health check at ${check_timestamp}: kubectl list attempt ${attempt}/${kubectl_attempts} failed; retrying" >&2
+        sleep "${kubectl_retry_delay_seconds}"
+    fi
+done
+if ((status != 0)); then
     echo "Dagster run pod health check failed at ${check_timestamp}: kubectl could not list pods in namespace ${namespace}" >&2
     cat "${kubectl_stderr}" >&2
     exit "${status}"
@@ -120,7 +142,15 @@ def pod_name(pod: Mapping[str, Any]) -> str:
     return str(metadata.get("name") or "unknown")
 
 
-def waiting_status_problems(pod: Mapping[str, Any]) -> list[str]:
+TRANSIENT_IMAGE_PULL_REASONS = {"ErrImagePull", "ImagePullBackOff"}
+
+
+def waiting_status_problems(
+    pod: Mapping[str, Any],
+    *,
+    now: datetime,
+    max_pending_seconds: int,
+) -> list[str]:
     """Return container waiting-state health problems for one pod."""
     status = pod.get("status") if isinstance(pod.get("status"), Mapping) else {}
     problems: list[str] = []
@@ -136,6 +166,11 @@ def waiting_status_problems(pod: Mapping[str, Any]) -> list[str]:
             continue
         reason = str(waiting.get("reason") or "")
         if reason not in BAD_WAITING_REASONS:
+            continue
+        if (
+            reason in TRANSIENT_IMAGE_PULL_REASONS
+            and pod_age_seconds(pod, now) < max_pending_seconds
+        ):
             continue
         message = str(waiting.get("message") or "").strip()
         image = str(container.get("image") or "").strip()
@@ -204,7 +239,13 @@ def health_problems(
         metadata = pod.get("metadata") if isinstance(pod.get("metadata"), Mapping) else {}
         if metadata.get("deletionTimestamp"):
             continue
-        problems.extend(waiting_status_problems(pod))
+        problems.extend(
+            waiting_status_problems(
+                pod,
+                now=now,
+                max_pending_seconds=max_pending_seconds,
+            )
+        )
         pending_problem = pending_status_problem(
             pod,
             now=now,

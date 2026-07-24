@@ -18,7 +18,7 @@ from map.ingestion.s3_inventory import (
 )
 from map.ingestion.value_helpers import optional_str as _optional_str
 
-DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
+DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
 DEFAULT_SAMPLE_LIMIT = 5
 
 ObjectLister = Callable[[str, str, str | None], list[dict[str, Any]]]

@@ -14,7 +14,7 @@ def test_build_split_candidate_plan_assigns_media_and_duplicates_sidecars() -> N
     sidecar = f"{set_record['relative_set_path']}/DJI_001.MRK"
     files = [
         {
-            "key": f"IHV_UPLOAD/_sorted_data/BLOCKS/{media_a}",
+            "key": f"IHV/SORTED/BLOCKS/{media_a}",
             "relative_path": media_a,
             "role": "media",
             "filename_metadata": {
@@ -24,7 +24,7 @@ def test_build_split_candidate_plan_assigns_media_and_duplicates_sidecars() -> N
             },
         },
         {
-            "key": f"IHV_UPLOAD/_sorted_data/BLOCKS/{media_b}",
+            "key": f"IHV/SORTED/BLOCKS/{media_b}",
             "relative_path": media_b,
             "role": "media",
             "filename_metadata": {
@@ -36,7 +36,7 @@ def test_build_split_candidate_plan_assigns_media_and_duplicates_sidecars() -> N
         {
             "relative_path": sidecar,
             "role": "sidecar",
-            "paired_media_keys": [f"IHV_UPLOAD/_sorted_data/BLOCKS/{media_b}"],
+            "paired_media_keys": [f"IHV/SORTED/BLOCKS/{media_b}"],
         },
     ]
 

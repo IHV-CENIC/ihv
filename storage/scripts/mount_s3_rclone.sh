@@ -90,6 +90,17 @@ resolve_rclone_config_path() {
 	printf '%s/rclone-s3-%s.conf' "${config_dir}" "${S3_BUCKET}"
 }
 
+# prepare_rclone_config writes the current credential-derived backend config and prints its path.
+#
+# Returns:
+#   stdout: Restricted rclone config path for the current S3 bucket and credentials.
+prepare_rclone_config() {
+	local config_path
+	config_path="$(resolve_rclone_config_path)"
+	write_rclone_config "${config_path}"
+	printf '%s' "${config_path}"
+}
+
 # run_rclone_mount_command runs an rclone mount command and surfaces a human-readable error
 # for the common macOS Homebrew build limitation before printing raw rclone stderr.
 #
@@ -136,12 +147,64 @@ print_macos_mount_note() {
 	fi
 }
 
+# run_rclone_s3_mount assembles and runs the one canonical rclone mount command used by every
+# mount mode. Callers retain source/destination selection, prefix validation, and cache,
+# read-only, and volume-label policy.
+#
+# Args:
+#   $1: Fully qualified rclone remote path.
+#   $2: Local mount path.
+#   $3: Generated rclone backend config path.
+#   $4: rclone VFS cache mode.
+#   $5: `1` to add the read-only flag, otherwise `0`.
+#   $6: macOS volume name when the current platform is Darwin.
+#
+# Returns:
+#   0: rclone exited successfully.
+#   1: The underlying rclone command failed.
+run_rclone_s3_mount() {
+	local remote_path="$1"
+	local mount_path="$2"
+	local config_path="$3"
+	local cache_mode="$4"
+	local read_only="$5"
+	local volume_name="$6"
+	local -a mount_command
+
+	mount_command=(
+		rclone mount "${remote_path}" "${mount_path}"
+		--config "${config_path}"
+		--vfs-cache-mode "${cache_mode}"
+		--dir-cache-time "${RCLONE_DIR_CACHE_TIME}"
+		--attr-timeout "${RCLONE_ATTR_TIMEOUT}"
+		--poll-interval 0
+		--log-level "${RCLONE_LOG_LEVEL}"
+	)
+	if [[ "${read_only}" == "1" ]]; then
+		mount_command+=(--read-only)
+	fi
+	if [[ "$OSTYPE" == "darwin"* ]]; then
+		# Let Finder/cp preserve macOS metadata through AppleDouble sidecars so copy operations
+		# report success. S3 sync and ingestion paths filter those `._*` sidecars out later.
+		mount_command+=(
+			--noapplexattr=false
+			--noappledouble=false
+			--volname "${volume_name}"
+		)
+	fi
+	if [[ "${RCLONE_DAEMON}" == "1" ]]; then
+		mount_command+=(--daemon)
+	fi
+
+	run_rclone_mount_command "${mount_command[@]}"
+}
+
 # mount_import_export_with_rclone mounts S3_PREFIX_IN at MOUNT_IMPORT (read-only by default)
 # and S3_PREFIX_OUT at MOUNT_EXPORT using separate rclone FUSE mount processes.
 #
 # The caller is expected to validate core bucket credentials before reaching this helper. This
-# function owns only mount-path defaults, per-mode rclone flag assembly, and backend-specific
-# input/output prefix checks.
+# function owns only mount-path defaults, backend-specific input/output prefix checks, and the
+# import/export cache and read-only policy. The shared helper assembles the rclone command.
 #
 # Returns:
 #   0: Both import and export prefixes were mounted successfully.
@@ -149,8 +212,6 @@ print_macos_mount_note() {
 #   2: Required prefix inputs were missing or invalid for import/export mode.
 mount_import_export_with_rclone() {
 	local prefix_in prefix_out rclone_config src_import src_export
-	local -a common_mount_flags import_cache_flags export_cache_flags
-	local -a mount_import_cmd mount_export_cmd daemon_flags
 
 	: "${MOUNT_ROOT:=$(default_s3_mount_point "${S3_BUCKET:-ihv-s3}")}"
 	: "${MOUNT_IMPORT:=${MOUNT_ROOT}/import}"
@@ -174,20 +235,9 @@ mount_import_export_with_rclone() {
 
 	require S3_PREFIX_OUT
 
-	rclone_config="$(resolve_rclone_config_path)"
+	rclone_config="$(prepare_rclone_config)"
 	# Each mount mode writes a minimal backend config for the current credential set immediately
 	# before invoking rclone so rotations are picked up on the next run.
-	write_rclone_config "${rclone_config}"
-
-	common_mount_flags=(
-		--dir-cache-time "${RCLONE_DIR_CACHE_TIME}"
-		--attr-timeout "${RCLONE_ATTR_TIMEOUT}"
-		--poll-interval 0
-		--log-level "${RCLONE_LOG_LEVEL}"
-	)
-
-	import_cache_flags=(--vfs-cache-mode full)
-	export_cache_flags=(--vfs-cache-mode writes)
 
 	src_import="nautilus:${S3_BUCKET%/}/${prefix_in%/}"
 	src_export="nautilus:${S3_BUCKET%/}/${prefix_out%/}"
@@ -196,58 +246,25 @@ mount_import_export_with_rclone() {
 	echo "  ${src_import}" >&2
 	echo "  -> ${MOUNT_IMPORT}" >&2
 
-	mount_import_cmd=(
-		rclone mount "${src_import}" "${MOUNT_IMPORT}"
-		--config "${rclone_config}"
-		"${common_mount_flags[@]}"
-		"${import_cache_flags[@]}"
-	)
-	if [[ "${IMPORT_READONLY}" == "1" ]]; then
-		mount_import_cmd+=(--read-only)
-	fi
 	if [[ "$OSTYPE" == "darwin"* ]]; then
-		# Let Finder/cp preserve macOS metadata through AppleDouble sidecars so copy operations
-		# report success. S3 sync and ingestion paths filter those `._*` sidecars out later.
 		: "${MOUNT_IMPORT_VOLNAME:=${S3_BUCKET}-import}"
-		mount_import_cmd+=(
-			--noapplexattr=false
-			--noappledouble=false
-			--volname "${MOUNT_IMPORT_VOLNAME}"
-		)
 	fi
 
-	daemon_flags=()
-	if [[ "${RCLONE_DAEMON}" == "1" ]]; then
-		daemon_flags=(--daemon)
-		mount_import_cmd+=("${daemon_flags[@]}")
-	fi
-
-	run_rclone_mount_command "${mount_import_cmd[@]}"
+	run_rclone_s3_mount \
+		"${src_import}" "${MOUNT_IMPORT}" "${rclone_config}" full "${IMPORT_READONLY}" \
+		"${MOUNT_IMPORT_VOLNAME:-}"
 
 	echo "Mounting export prefix:" >&2
 	echo "  ${src_export}" >&2
 	echo "  -> ${MOUNT_EXPORT}" >&2
 
-	mount_export_cmd=(
-		rclone mount "${src_export}" "${MOUNT_EXPORT}"
-		--config "${rclone_config}"
-		"${common_mount_flags[@]}"
-		"${export_cache_flags[@]}"
-	)
 	if [[ "$OSTYPE" == "darwin"* ]]; then
 		: "${MOUNT_EXPORT_VOLNAME:=${S3_BUCKET}-export}"
-		mount_export_cmd+=(
-			--noapplexattr=false
-			--noappledouble=false
-			--volname "${MOUNT_EXPORT_VOLNAME}"
-		)
 	fi
 
-	if [[ "${RCLONE_DAEMON}" == "1" ]]; then
-		mount_export_cmd+=(--daemon)
-	fi
-
-	run_rclone_mount_command "${mount_export_cmd[@]}"
+	run_rclone_s3_mount \
+		"${src_export}" "${MOUNT_EXPORT}" "${rclone_config}" writes 0 \
+		"${MOUNT_EXPORT_VOLNAME:-}"
 
 	echo "" >&2
 	echo "[OK] Mounted." >&2
@@ -264,14 +281,12 @@ mount_import_export_with_rclone() {
 #   1: Mount path creation or the underlying rclone mount failed.
 mount_root_with_rclone() {
 	local rclone_config src
-	local -a root_mount_cmd
 
 	: "${MOUNT_POINT:=$(default_s3_mount_point "${S3_BUCKET:-ihv-s3}")}"
 
 	ensure_mount_point_exists "${MOUNT_POINT}"
 
-	rclone_config="$(resolve_rclone_config_path)"
-	write_rclone_config "${rclone_config}"
+	rclone_config="$(prepare_rclone_config)"
 
 	src="nautilus:${S3_BUCKET%/}"
 
@@ -279,31 +294,11 @@ mount_root_with_rclone() {
 	echo "  ${src}" >&2
 	echo "  -> ${MOUNT_POINT}" >&2
 
-	root_mount_cmd=(
-		rclone mount "${src}" "${MOUNT_POINT}"
-		--config "${rclone_config}"
-		--vfs-cache-mode full
-		--dir-cache-time "${RCLONE_DIR_CACHE_TIME}"
-		--attr-timeout "${RCLONE_ATTR_TIMEOUT}"
-		--poll-interval 0
-		--log-level "${RCLONE_LOG_LEVEL}"
-	)
 	if [[ "$OSTYPE" == "darwin"* ]]; then
 		: "${MOUNT_VOLNAME:=${S3_BUCKET}}"
-		# Let Finder/cp preserve macOS metadata through AppleDouble sidecars so copy operations
-		# report success. S3 sync and ingestion paths filter those `._*` sidecars out later.
-		root_mount_cmd+=(
-			--noapplexattr=false
-			--noappledouble=false
-			--volname "${MOUNT_VOLNAME}"
-		)
 	fi
 
-	if [[ "${RCLONE_DAEMON}" == "1" ]]; then
-		root_mount_cmd+=(--daemon)
-	fi
-
-	run_rclone_mount_command "${root_mount_cmd[@]}"
+	run_rclone_s3_mount "${src}" "${MOUNT_POINT}" "${rclone_config}" full 0 "${MOUNT_VOLNAME:-}"
 
 	echo "[OK] Mounted bucket at: ${MOUNT_POINT}" >&2
 	print_macos_mount_note "${MOUNT_POINT}"

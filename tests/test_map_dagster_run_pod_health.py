@@ -70,6 +70,7 @@ def _run_health_script(
             "KUBECTL_PODS_JSON": str(payload_path),
             "KUBECTL_HAS_CONTEXT": "1",
             "MAP_DAGSTER_RUN_POD_HEALTH_NOW_EPOCH": "1700000000",
+            "MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS": "0",
             "PATH": f"{fake_bin}:/usr/bin:/bin",
             "PYTHON": sys.executable,
         }
@@ -116,6 +117,7 @@ def test_dagster_run_pod_health_passes_for_running_and_young_pending_pods(
     assert "--field-selector status.phase!=Succeeded,status.phase!=Failed" in (
         tmp_path / "kubectl.log"
     ).read_text(encoding="utf-8")
+    assert "--request-timeout=30s" in (tmp_path / "kubectl.log").read_text(encoding="utf-8")
 
 
 def test_dagster_run_pod_health_fails_for_image_pull_and_old_pending(
@@ -175,6 +177,43 @@ def test_dagster_run_pod_health_fails_for_image_pull_and_old_pending(
     assert "reason=Unschedulable" in proc.stderr
 
 
+def test_dagster_run_pod_health_allows_a_young_transient_image_pull(
+    tmp_path: Path,
+) -> None:
+    """A short registry TLS retry should not page before the pending grace period."""
+
+    proc = _run_health_script(
+        tmp_path,
+        {
+            "items": [
+                {
+                    "metadata": {
+                        "name": "dagster-run-retrying-image",
+                        "creationTimestamp": _timestamp(1699999700),
+                    },
+                    "status": {
+                        "phase": "Pending",
+                        "containerStatuses": [
+                            {
+                                "name": "dagster",
+                                "state": {
+                                    "waiting": {
+                                        "reason": "ImagePullBackOff",
+                                        "message": "TLS handshake timeout",
+                                    }
+                                },
+                            }
+                        ],
+                    },
+                }
+            ]
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert "no launcher pod health issues found" in proc.stdout
+
+
 def test_dagster_run_pod_health_bootstraps_incluster_service_account(
     tmp_path: Path,
 ) -> None:
@@ -208,6 +247,32 @@ def test_dagster_run_pod_health_bootstraps_incluster_service_account(
         "--user=map-dagster-incluster --namespace=ihv-cenic" in kubectl_log
     )
     assert "-n ihv-cenic get pods -l app=map-dagster-run -o json" in kubectl_log
+
+
+def test_dagster_run_pod_health_ignores_a_default_context_in_cluster(
+    tmp_path: Path,
+) -> None:
+    """A baked kubeconfig must not bypass the projected ServiceAccount token."""
+
+    service_account_dir = tmp_path / "serviceaccount"
+    service_account_dir.mkdir()
+    (service_account_dir / "token").write_text("token-value\n", encoding="utf-8")
+    (service_account_dir / "ca.crt").write_text("ca-value\n", encoding="utf-8")
+
+    proc = _run_health_script(
+        tmp_path,
+        {"items": []},
+        extra_env={
+            "KUBECTL_HAS_CONTEXT": "1",
+            "KUBERNETES_SERVICEACCOUNT_DIR": str(service_account_dir),
+            "KUBERNETES_SERVICE_HOST": "10.0.0.1",
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    kubectl_log = (tmp_path / "kubectl.log").read_text(encoding="utf-8")
+    assert "config current-context" not in kubectl_log
+    assert "config set-credentials map-dagster-incluster --token=token-value" in kubectl_log
 
 
 def test_dagster_run_pod_health_reports_kubectl_auth_failure_with_date(
@@ -270,6 +335,8 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
         "status.phase!=Succeeded,status.phase!=Failed"
     )
     assert env["MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS"]["value"] == "900"
+    assert env["MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT"]["value"] == "30s"
+    assert env["MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS"]["value"] == "3"
     assert env["RESOURCE_TYPE"]["value"] == "pod"
     assert volume_names["failure-logging-scripts"]["configMap"]["name"] == (
         "k8s-failure-logging-scripts"

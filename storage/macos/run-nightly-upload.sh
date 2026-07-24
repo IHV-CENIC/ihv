@@ -22,6 +22,9 @@
 #   AWS_SECRET_ACCESS_KEY    — S3 secret key (required)
 #   S3_PREFIX                — optional destination prefix inside the bucket
 #                              (default: IHV_UPLOAD)
+#   SORTED_LOCAL_DIR          — canonical sorted source
+#                               (default: /Volumes/ihv-cenic-nvme/IHV/SORTED)
+#   SORTED_S3_PREFIX          — canonical sorted destination (default: IHV/SORTED)
 #   PREUPLOAD_RECONCILE      — set to 0 to skip the local quarantine/alignment pass
 #   PREUPLOAD_RECONCILE_REQUIRED — set to 0 only to allow upload when the sorting-copy report
 #                                  is unavailable (default: 1 for this nightly wrapper)

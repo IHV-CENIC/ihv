@@ -47,7 +47,7 @@ spec:
             - name: S3_BUCKET
               value: ihv-cenic
             - name: S3_PREFIX
-              value: models/sam3
+              value: _cvat/models/sam3
             - name: HF_HUB_DISABLE_XET
               value: "1"
             - name: HF_HOME

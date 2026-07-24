@@ -25,10 +25,18 @@ def sorted_set_prefix(
         root: Top-level S3 prefix root, defaulting to ``IHV``.
 
     Returns:
-        The normalized ``IHV/SORTED/BLOCK/DATE/SOURCE/set/`` prefix.
+        The normalized ``IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/set/`` prefix.
     """
 
-    return _join_prefix(root, "SORTED", block_id, capture_date, source, *_path_tail(set_name))
+    return _join_prefix(
+        root,
+        "SORTED",
+        "BLOCKS",
+        block_id,
+        capture_date,
+        source,
+        *_path_tail(set_name),
+    )
 
 
 def processed_prefix(
@@ -52,7 +60,15 @@ def processed_prefix(
         The normalized processed-output prefix under the sorted dataset path.
     """
 
-    return _join_prefix(root, "SORTED", block_id, capture_date, source, product_name)
+    return _join_prefix(
+        root,
+        "SORTED",
+        "BLOCKS",
+        block_id,
+        capture_date,
+        source,
+        product_name,
+    )
 
 
 def unsorted_set_prefix(set_name: str, *, root: str = DEFAULT_ROOT) -> str:

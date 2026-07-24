@@ -127,7 +127,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     write_executable(
-        temp_repo / "splat" / "scripts" / "common.sh",
+        temp_repo / "splat" / "scripts" / "common_manifest_jobs.sh",
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
         "render_placeholder_template() {\n"

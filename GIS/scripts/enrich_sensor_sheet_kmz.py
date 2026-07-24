@@ -1,27 +1,19 @@
-"""KMZ placemark helpers for sensor-sheet enrichment."""
+"""Match normalized KMZ point records and expand sensor-sheet rows.
+
+Raw KMZ archive parsing and point-record normalization belong to
+``enrich_sensor_sheet_kmz_points``. This module owns only matching, CSV formatting, fix-quality
+selection, and SE0X-specific row policy.
+"""
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
-import zipfile
-from pathlib import Path
 from typing import Any
 
-from GIS.kmz.kml_tree_helpers import (
-    child_text,
-    iter_kml_descendants,
-    iter_placemarks,
-    visible_name,
-)
-from GIS.kmz.kml_text_helpers import (
-    clean_fix_value,
-    clean_kml_text,
-    extract_description_euid,
-    extract_fix_quality,
-)
-from GIS.scripts.coordinate_parsing import (
-    format_coordinate_pair,
-    parse_first_kml_coordinate_point,
+from GIS.kmz.kml_text_helpers import clean_fix_value
+from GIS.scripts.coordinate_parsing import format_coordinate_pair
+from GIS.scripts.enrich_sensor_sheet_kmz_points import (
+    dedupe_points,
+    point_sort_key,
 )
 from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
 from GIS.scripts.se0x_names import (
@@ -40,99 +32,20 @@ REFRESHED_HEADERS = {
 }
 
 
-def build_point_placemark(
-    *,
-    raw_name: str,
-    raw_description: str,
-    lat: float,
-    lon: float,
-) -> dict[str, Any]:
-    """Build a normalized point-placemark record from parsed KML fields."""
-    name = normalize_kmz_name(clean_kml_text(raw_name))
-    description = clean_kml_text(raw_description)
-    search_text = " ".join(part for part in (name, description) if part).upper()
-    parent_name = se0x_parent_name(name) or ""
-    sensor_number = se0x_sensor_number(name)
-    return {
-        "name": name,
-        "name_upper": name.upper(),
-        "search_text": search_text,
-        "description": description,
-        "fix_quality": extract_fix_quality(raw_description),
-        "euid": extract_description_euid(raw_description),
-        "lat": lat,
-        "lon": lon,
-        "parent_name": parent_name,
-        "parent_name_upper": parent_name.upper(),
-        "sensor_number": sensor_number,
-        "is_photo": name.upper().startswith("PHOTO "),
-    }
-
-
-def parse_point_placemarks(kml_payload: bytes) -> list[dict[str, Any]]:
-    """Parse point placemarks from a KML payload using XML parsing."""
-    root = ET.fromstring(kml_payload)
-    placemarks: list[dict[str, Any]] = []
-    for placemark in iter_placemarks(root):
-        point = next(iter_kml_descendants(placemark, "Point"), None)
-        coordinates_text = child_text(point, "coordinates") if point is not None else ""
-        coordinates = parse_first_kml_coordinate_point(coordinates_text)
-        if coordinates is None:
-            continue
-        lon, lat = coordinates
-        raw_description = child_text(placemark, "description")
-        placemarks.append(
-            build_point_placemark(
-                raw_name=visible_name(placemark),
-                raw_description=raw_description,
-                lat=lat,
-                lon=lon,
-            )
-        )
-    return placemarks
-
-
-def load_kmz_points(kmz_path: Path) -> list[dict[str, Any]]:
-    """Load point placemarks from a KMZ `doc.kml` payload."""
-    with zipfile.ZipFile(kmz_path) as archive:
-        payload = archive.read("doc.kml")
-        return parse_point_placemarks(payload)
-
-
-def dedupe_points(points: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Remove duplicate placemarks that share the same name and coordinates."""
-    seen: set[tuple[str, float, float]] = set()
-    unique: list[dict[str, Any]] = []
-    for point in points:
-        key = (point["name"], point["lat"], point["lon"])
-        if key in seen:
-            continue
-        seen.add(key)
-        unique.append(point)
-    return unique
-
-
-def point_sort_key(
-    point: dict[str, Any],
-    preferred_names: set[str],
-) -> tuple[int, str, float, float]:
-    """Build the sort key that prefers exact-name placemark matches."""
-    name_upper = point["name_upper"]
-    if name_upper in preferred_names:
-        rank = 0
-    elif any(term and term in name_upper for term in preferred_names):
-        rank = 1
-    else:
-        rank = 2
-    return (rank, name_upper, point["lat"], point["lon"])
-
-
 def match_kmz_points(
     row: dict[str, str],
     *,
     placemarks: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Match a sheet row to the most relevant KMZ placemarks."""
+    """Match one sensor-sheet row to its most relevant normalized KMZ points.
+
+    Args:
+        row: Sensor-sheet row containing device-name and optional EUI hints.
+        placemarks: Normalized point records loaded from the current KMZ source.
+
+    Returns:
+        De-duplicated point records in exact-name, partial-name, then stable-coordinate order.
+    """
     gis_device_name = normalize_text(row.get("Device Name"))
     inventory_name = normalize_text(row.get("IDB Device Name"))
     base_name = inventory_base_name(inventory_name)
@@ -183,7 +96,16 @@ def format_kmz_points(
     canonical_name: str,
     gis_device_name: str,
 ) -> str:
-    """Render matched KMZ placemarks into the CSV coordinate field format."""
+    """Render matched KMZ points into the sensor-sheet coordinate field format.
+
+    Args:
+        points: Matched normalized KMZ point records.
+        canonical_name: Workbook-backed device name, when available.
+        gis_device_name: Original GIS sensor-sheet device name.
+
+    Returns:
+        A pipe-delimited coordinate string, adding point labels when the match is ambiguous.
+    """
     if not points:
         return ""
     preferred_names = {name.upper() for name in (canonical_name, gis_device_name) if name}
@@ -200,7 +122,15 @@ def format_kmz_points(
 
 
 def select_fix_quality(points: list[dict[str, Any]], *, preferred_name: str) -> str:
-    """Choose the best fix-quality value from the matched placemarks."""
+    """Choose the preferred non-empty fix-quality value from matched KMZ points.
+
+    Args:
+        points: Matched normalized KMZ point records.
+        preferred_name: Device name whose exact point should take priority.
+
+    Returns:
+        The exact-name fix quality when present, otherwise the first valid point value.
+    """
     preferred_upper = normalize_kmz_name(preferred_name).upper()
     for point in points:
         if point.get("name_upper") == preferred_upper:
@@ -220,7 +150,16 @@ def se0x_parent_primary_point(
     *,
     device_name: str,
 ) -> list[dict[str, Any]]:
-    """Collapse SE0X parent rows to the canonical parent placemark when available."""
+    """Prefer the canonical parent placemark for an SE0X parent sensor row.
+
+    Args:
+        points: KMZ points matched for the current row.
+        device_name: Sensor-sheet device name.
+
+    Returns:
+        The original points unless ``device_name`` names an SE0X parent with an exact parent
+        placemark, in which case returns only that parent point.
+    """
     parent_name = se0x_parent_name(device_name)
     if not parent_name or normalize_kmz_name(device_name) != parent_name:
         return points
@@ -235,7 +174,14 @@ def se0x_parent_primary_point(
 
 
 def reset_refreshed_fields(row: dict[str, str]) -> dict[str, str]:
-    """Clear the fields that this enrichment workflow always recomputes."""
+    """Return a row copy with enrichment-owned fields cleared for recomputation.
+
+    Args:
+        row: Parent sensor-sheet row used to create an inferred child row.
+
+    Returns:
+        A copy with every present field in ``REFRESHED_HEADERS`` reset to an empty value.
+    """
     updated = dict(row)
     for field in REFRESHED_HEADERS:
         if field in updated:
@@ -248,7 +194,16 @@ def expand_se0x_sensor_rows(
     *,
     placemarks: list[dict[str, Any]],
 ) -> list[dict[str, str]]:
-    """Add missing SE0X child sensor rows inferred from the KMZ placemarks."""
+    """Add missing SE0X child sensor rows inferred from normalized KMZ points.
+
+    Args:
+        rows: Merged sensor-sheet rows in their desired output order.
+        placemarks: Normalized point records that identify SE0X parent/child relationships.
+
+    Returns:
+        ``rows`` with missing SE0X child rows inserted after their parent rows, preserving
+        existing child rows and clearing fields that enrichment recomputes.
+    """
     sensor_numbers_by_parent: dict[str, set[int]] = {}
     for point in placemarks:
         parent_name = normalize_text(point.get("parent_name"))

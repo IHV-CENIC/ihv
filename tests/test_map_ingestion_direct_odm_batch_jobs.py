@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from pathlib import Path
 
 from map.ingestion.direct_odm_batch_jobs import (
     DIRECT_ODM_PROCESS_IMAGE,
@@ -18,7 +19,8 @@ from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_workspace_upload_job_name,
     fullres_cog_job_name,
 )
-from map.ingestion.direct_odm_batch_jobs import _MESH_TILE_SCRIPT
+import map.ingestion.direct_odm_batch_jobs as direct_odm_batch_jobs
+from map.ingestion.direct_odm_batch_process_scripts import _MESH_TILE_SCRIPT
 
 
 def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
@@ -59,7 +61,7 @@ def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
     assert "--radiometric-calibration camera" in process["args"][0]
     assert "--max-concurrency 32" in process["args"][0]
     assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in process["args"][0]
-    assert "test -n \"$(find" in process["args"][0]
+    assert 'test -n "$(find' in process["args"][0]
     assert all(container["name"] != "upload" for container in pod_spec["containers"])
     assert pod_spec["volumes"][0] == {
         "name": "workspace",
@@ -79,18 +81,16 @@ def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
     upload_script = upload["args"][0]
     assert f"test -d '{workspace}'" in upload_script
     assert f"rm -rf '{workspace}'" in upload_script
-    source_uri = (
-        "s3:ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
-        "DJI_202601081557_002/"
-    )
+    source_uri = "s3:ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/"
     download_script = downloader["args"][0]
     assert source_uri in download_script
     assert "\n+  --config" not in download_script
     assert "\n  --config /config/rclone/rclone.conf" in download_script
     assert "\n+  --orthophoto" not in process["args"][0]
     assert cog["metadata"]["name"] == fullres_cog_job_name(entry["dataset_id"])
-    assert "IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002" in (
-        cog["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    assert (
+        "IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
+        in (cog["spec"]["template"]["spec"]["containers"][0]["args"][0])
     )
     cog_pod_spec = cog["spec"]["template"]["spec"]
     assert [container["name"] for container in cog_pod_spec["initContainers"]] == [
@@ -302,11 +302,21 @@ def test_direct_odm_spatially_tiled_recovery_renders_tiles_before_bands() -> Non
     assert "odm_mesh_tiles.py" in script
     assert "render_band_tiles Red red" in script
     assert "render_band_tiles RedEdge rededge" in script
-    assert "ln -s \"$texture\"" in script
-    assert "gdalbuildvrt \"$output_dir" not in script
+    assert 'ln -s "$texture"' in script
+    assert 'gdalbuildvrt "$output_dir' not in script
     assert "gdalbuildvrt -separate" in script
     assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in script
     assert "python3 run.py" not in script
+
+
+def test_direct_odm_job_module_keeps_profiles_and_processor_scripts_on_their_owners() -> None:
+    """Keep profile selection and processor-script generation out of manifest rendering."""
+
+    source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
+
+    assert not hasattr(direct_odm_batch_jobs, "_MESH_TILE_SCRIPT")
+    assert "def _direct_odm_resource_profile" not in source
+    assert "def _standard_process_script" not in source
 
 
 def _entry() -> dict[str, str]:
@@ -315,7 +325,7 @@ def _entry() -> dict[str, str]:
     return {
         "asset_class": "drone_multispectral",
         "dataset_id": "drone-multispectral-20260108-h4-dji-202601081557-002",
-        "set_prefix": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002",
+        "set_prefix": "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002",
     }
 
 
@@ -324,7 +334,7 @@ def _product() -> dict[str, str]:
 
     return {
         "odm_orthophoto_uri": (
-            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
+            "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/"
             "DJI_202601081557_002/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
         ),
         "storage_uri": (

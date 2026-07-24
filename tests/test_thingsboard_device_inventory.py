@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from dashboard.thingsboard import thingsboard_device_inventory
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from tests.thingsboard_test_support import patch_function_globals
 
 
@@ -15,32 +16,39 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
 ) -> None:
     """Collect device details and a sorted global telemetry-key union from one session."""
 
-    def fake_load_device_info_session(
+    def fake_load_device_inventory_session(
         config_path: Path,
         page_size: int,
-    ) -> dict[str, object]:
-        """Return two representative ThingsBoard device-info records."""
+    ) -> thingsboard_device_inventory.DeviceInventorySession:
+        """Return one session and two representative ThingsBoard device-info records."""
 
         assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
         assert page_size == 50
-        return {
-            "base_url": "https://thingsboard.example.test",
-            "ssl_context": None,
-            "headers": {"X-Authorization": "Bearer test"},
-            "auth_mode": "access-token",
-            "has_refresh_token": False,
-            "device_infos": [
+        return thingsboard_device_inventory.DeviceInventorySession(
+            session=ThingsBoardSession(
+                base_url="https://thingsboard.example.test",
+                ssl_context=None,
+                headers={"X-Authorization": "Bearer test"},
+                auth_mode="access-token",
+                has_refresh_token=False,
+            ),
+            device_infos=[
                 {"id": {"id": "device-1"}, "name": "SE01-LS-1", "type": "default"},
                 {"id": {"id": "device-2"}, "name": "EM300-DI", "type": "pulse"},
             ],
-        }
+        )
 
-    def fake_fetch_timeseries_keys(**kwargs: object) -> list[str]:
+    def fake_fetch_timeseries_keys(
+        session: ThingsBoardSession,
+        *,
+        device_id: str,
+    ) -> list[str]:
         """Return a deterministic telemetry-key list for each requested device."""
 
+        assert session.base_url == "https://thingsboard.example.test"
         return (
             ["humidity", "temperature"]
-            if kwargs["device_id"] == "device-1"
+            if device_id == "device-1"
             else ["pulse", "temperature"]
         )
 
@@ -49,7 +57,7 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
         thingsboard_device_inventory.collect_telemetry_inventory,
         {
             "fetch_timeseries_keys": fake_fetch_timeseries_keys,
-            "load_device_info_session": fake_load_device_info_session,
+            "load_device_inventory_session": fake_load_device_inventory_session,
         },
     )
 
@@ -86,7 +94,7 @@ def test_device_inventory_runtime_exposes_the_documented_public_surface() -> Non
 
     assert set(thingsboard_device_inventory.__all__) == {
         "DeviceAttributeRecord",
-        "DeviceInfoSession",
+        "DeviceInventorySession",
         "collect_telemetry_inventory",
         "device_id",
         "device_name",
@@ -94,5 +102,8 @@ def test_device_inventory_runtime_exposes_the_documented_public_surface() -> Non
         "fetch_device_infos",
         "fetch_timeseries_keys",
         "load_device_attribute_records",
-        "load_device_info_session",
+        "load_device_inventory_session",
     }
+    assert not {"DeviceInfoSession", "load_device_info_session"}.intersection(
+        thingsboard_device_inventory.__dict__
+    )

@@ -1,4 +1,9 @@
-"""PostGIS persistence for authenticated field-capture writes and job claiming."""
+"""Persist field-capture records and enforce PostGIS-backed ownership boundaries.
+
+The repository owns API and worker database access.  Its Scout-query helpers deliberately keep
+their shared optional filters separate from the access predicates selected by the public entry
+points, so a future query cannot accidentally broaden read visibility.
+"""
 
 from __future__ import annotations
 
@@ -297,25 +302,32 @@ class FieldCaptureRepository:
         severity: str | None = None,
         source: str | None = None,
     ) -> list[ScoutEvent]:
-        """List only one owner's scout records and their non-secret media metadata."""
+        """List one owner's Scout records with display-safe media metadata.
+
+        Args:
+            owner_id: Verified Better Auth subject that scopes every returned event.
+            date_from: Optional inclusive lower observation-time bound.
+            date_to: Optional inclusive upper observation-time bound.
+            event_type: Optional exact event-type filter.
+            severity: Optional exact severity filter.
+            source: Optional exact ``record.metadata.source`` filter.
+
+        Returns:
+            At most 250 newest records owned by ``owner_id``.  Media records omit their bucket
+            and object key.
+        """
 
         conditions = ["event.owner_id = %s"]
         parameters: list[object] = [owner_id]
-        if date_from is not None:
-            conditions.append("event.observed_at >= %s")
-            parameters.append(date_from)
-        if date_to is not None:
-            conditions.append("event.observed_at <= %s")
-            parameters.append(date_to)
-        if event_type is not None:
-            conditions.append("event.event_type = %s")
-            parameters.append(event_type)
-        if severity is not None:
-            conditions.append("event.severity = %s")
-            parameters.append(severity)
-        if source is not None:
-            conditions.append("coalesce(event.record #>> '{metadata,source}', '') = %s")
-            parameters.append(source)
+        filter_conditions, filter_parameters = _scout_event_filter_terms(
+            date_from=date_from,
+            date_to=date_to,
+            event_type=event_type,
+            severity=severity,
+            source=source,
+        )
+        conditions.extend(filter_conditions)
+        parameters.extend(filter_parameters)
         return self._list_scout_events(conditions, parameters)
 
     def list_public_scout_events(
@@ -328,25 +340,31 @@ class FieldCaptureRepository:
         source: str | None = None,
         user: str | None = None,
     ) -> list[ScoutEvent]:
-        """List only explicitly public events; private rows never enter this query."""
+        """List explicitly public Scout events without allowing private rows into the query.
+
+        Args:
+            date_from: Optional inclusive lower observation-time bound.
+            date_to: Optional inclusive upper observation-time bound.
+            event_type: Optional exact event-type filter.
+            severity: Optional exact severity filter.
+            source: Optional exact ``record.metadata.source`` filter.
+            user: Optional exact event-owner filter for public sharing views.
+
+        Returns:
+            At most 250 newest public records with display-safe media metadata.
+        """
 
         conditions = ["event.visibility = 'public'"]
         parameters: list[object] = []
-        if date_from is not None:
-            conditions.append("event.observed_at >= %s")
-            parameters.append(date_from)
-        if date_to is not None:
-            conditions.append("event.observed_at <= %s")
-            parameters.append(date_to)
-        if event_type is not None:
-            conditions.append("event.event_type = %s")
-            parameters.append(event_type)
-        if severity is not None:
-            conditions.append("event.severity = %s")
-            parameters.append(severity)
-        if source is not None:
-            conditions.append("coalesce(event.record #>> '{metadata,source}', '') = %s")
-            parameters.append(source)
+        filter_conditions, filter_parameters = _scout_event_filter_terms(
+            date_from=date_from,
+            date_to=date_to,
+            event_type=event_type,
+            severity=severity,
+            source=source,
+        )
+        conditions.extend(filter_conditions)
+        parameters.extend(filter_parameters)
         if user is not None:
             conditions.append("event.owner_id = %s")
             parameters.append(user)
@@ -697,3 +715,47 @@ def _media_records(value: object) -> list[dict[str, object]]:
 
     decoded = json.loads(value) if isinstance(value, str) else value
     return [dict(item) for item in decoded] if isinstance(decoded, list) else []
+
+
+def _scout_event_filter_terms(
+    *,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    event_type: str | None,
+    severity: str | None,
+    source: str | None,
+) -> tuple[list[str], list[object]]:
+    """Build shared parameterized optional filters for either Scout visibility scope.
+
+    This helper deliberately does not choose an owner or visibility predicate.  The private and
+    public repository methods add those access-control conditions before using these terms.
+
+    Args:
+        date_from: Optional inclusive lower observation-time bound.
+        date_to: Optional inclusive upper observation-time bound.
+        event_type: Optional exact event-type filter.
+        severity: Optional exact severity filter.
+        source: Optional exact ``record.metadata.source`` filter.
+
+    Returns:
+        SQL condition fragments and same-order DB-API parameters for the supplied filters.
+    """
+
+    conditions: list[str] = []
+    parameters: list[object] = []
+    if date_from is not None:
+        conditions.append("event.observed_at >= %s")
+        parameters.append(date_from)
+    if date_to is not None:
+        conditions.append("event.observed_at <= %s")
+        parameters.append(date_to)
+    if event_type is not None:
+        conditions.append("event.event_type = %s")
+        parameters.append(event_type)
+    if severity is not None:
+        conditions.append("event.severity = %s")
+        parameters.append(severity)
+    if source is not None:
+        conditions.append("coalesce(event.record #>> '{metadata,source}', '') = %s")
+        parameters.append(source)
+    return conditions, parameters

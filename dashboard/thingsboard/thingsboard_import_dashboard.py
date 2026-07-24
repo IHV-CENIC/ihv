@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import one or more ThingsBoard dashboard exports into the live tenant."""
+"""Import dashboard exports through one authenticated ThingsBoard session."""
 
 from __future__ import annotations
 
@@ -11,9 +11,10 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import load_json_object, write_json
-from dashboard.thingsboard.thingsboard_api import api_request as _api_request
 from dashboard.thingsboard.thingsboard_api import (
+    ThingsBoardSession as _ThingsBoardSession,
     load_authenticated_session as _load_authenticated_session,
+    session_request as _session_request,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
     dashboard_id_from_item as _dashboard_id_from_item,
@@ -63,20 +64,28 @@ def find_dashboard_id_in_page(items: list[dict[str, Any]], title: str) -> str | 
 
 
 def find_dashboard_id_by_title(
+    session: _ThingsBoardSession,
     *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: Any,
     title: str,
     page_size: int,
 ) -> str | None:
-    """Find an existing dashboard UUID by exact title across dashboard pages."""
+    """Find an existing dashboard UUID by exact title across dashboard pages.
+
+    Args:
+        session: Authenticated ThingsBoard connection for every page request.
+        title: Exact dashboard title to find.
+        page_size: Number of dashboard summaries to request per page.
+
+    Returns:
+        Matching dashboard ID, or ``None`` when the tenant has no exact title match.
+
+    Raises:
+        ValueError: If a dashboard page does not provide a list-shaped ``data`` field.
+    """
     page = 0
     while True:
         payload = _fetch_dashboards(
-            base_url=base_url,
-            headers=headers,
-            ssl_context=ssl_context,
+            session,
             page_size=page_size,
             page=page,
         )
@@ -120,19 +129,26 @@ def prepare_dashboard_payload(
 
 
 def save_dashboard(
+    session: _ThingsBoardSession,
     *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: Any,
     payload: dict[str, Any],
 ) -> dict[str, Any]:
-    """Create or update a dashboard via the ThingsBoard dashboard API."""
-    saved = _api_request(
-        base_url=base_url,
+    """Create or update a dashboard via the ThingsBoard dashboard API.
+
+    Args:
+        session: Authenticated ThingsBoard connection for the write request.
+        payload: Create or update payload accepted by the dashboard API.
+
+    Returns:
+        Object-shaped saved dashboard payload.
+
+    Raises:
+        ValueError: If ThingsBoard does not return an object-shaped saved dashboard.
+    """
+    saved = _session_request(
+        session,
         path="/api/dashboard",
         method="POST",
-        headers=headers,
-        ssl_context=ssl_context,
         payload=payload,
     )
     if not isinstance(saved, dict):
@@ -147,15 +163,27 @@ def import_dashboard(
     replace_existing: bool,
     page_size: int,
 ) -> dict[str, Any]:
-    """Import one dashboard export into the live tenant."""
+    """Import one dashboard export into the live tenant.
+
+    Args:
+        config_path: Credentials configuration used to authenticate once.
+        dashboard_path: Checked-in dashboard export to create or update.
+        replace_existing: Whether an exact title match may be updated in place.
+        page_size: Number of dashboard summaries to request per lookup page.
+
+    Returns:
+        Redacted import result with title, ID, action, and source path.
+
+    Raises:
+        ValueError: If the export is malformed, already exists without replacement, or the
+            dashboard API does not return an ID.
+    """
     session = _load_authenticated_session(config_path)
 
     dashboard = load_json_object(dashboard_path)
     title = dashboard_title(dashboard)
     existing_id = find_dashboard_id_by_title(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
+        session,
         title=title,
         page_size=page_size,
     )
@@ -164,16 +192,12 @@ def import_dashboard(
         raise ValueError(f"Dashboard '{title}' already exists in ThingsBoard ({existing_id})")
     if existing_id and replace_existing:
         existing_dashboard = _fetch_dashboard(
-            base_url=session.base_url,
-            headers=session.headers,
-            ssl_context=session.ssl_context,
+            session,
             dashboard_id=existing_id,
         )
 
     saved = save_dashboard(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
+        session,
         payload=prepare_dashboard_payload(
             dashboard,
             existing_dashboard=existing_dashboard,

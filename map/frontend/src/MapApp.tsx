@@ -179,8 +179,15 @@ export default function MapApp() {
     <main className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <p className="eyebrow">IHV-CENIC Precision Agriculture Project</p>
-          <p className="lede">Explore imagery and sensor data from the catalog.</p>
+          <div className="brand-copy">
+            <p className="eyebrow">IHV-CENIC Precision Agriculture Project</p>
+            <p className="lede">Explore imagery and sensor data from the catalog.</p>
+          </div>
+          <img
+            alt="CENIC and Iron Horse Vineyards"
+            className="co-brand-lockup"
+            src="/cenic-iron-horse-dark-header.png"
+          />
         </div>
         <nav aria-label="Map layer controls" className="topbar-menu">
           <Button asChild className="workspace-link" size="sm" variant="secondary">

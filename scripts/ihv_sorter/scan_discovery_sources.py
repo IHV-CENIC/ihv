@@ -1,4 +1,4 @@
-"""Mini, drone, and generic source-routing helpers for sorter discovery."""
+"""Mini, M3M, and generic source-routing helpers for sorter discovery."""
 
 from __future__ import annotations
 
@@ -21,39 +21,37 @@ MEDIA_EXTS = IMAGE_EXTS | VIDEO_EXTS
 MINI_TIMESTAMP_SET_MODE = "mini-timestamp-set"
 
 
-def _build_folder_drone_source_sets(
+def build_m3m_folder_sets(
     source_name: str,
     *,
     source_root: Path,
     child_media_files: dict[Path, list[Path]],
     loose_media: list[Path],
 ) -> list[MediaSet]:
-    """Build legacy drone sets from child folders plus loose source media."""
-    sets: list[MediaSet] = []
+    """Build M3M sets from immediate child folders plus loose root media.
 
-    for child_path in sorted(child_media_files, key=lambda path: path.as_posix()):
-        folder_media_files = sorted(child_media_files[child_path], key=lambda path: path.name)
-        videos = [path for path in folder_media_files if path.suffix.lower() in VIDEO_EXTS]
-        images = [path for path in folder_media_files if path.suffix.lower() in IMAGE_EXTS]
+    M3M has a folder-set contract: stills and videos in the same immediate child folder stay in
+    one set. This deliberately differs from the I360 one-video-per-set owner.
 
-        sets.extend(
-            MediaSet(
-                source=source_name,
-                mode="i360-video-set",
-                set_path=video,
-                media_files=[video],
-            )
-            for video in videos
+    Args:
+        source_name: Logical source label for the discovered M3M media.
+        source_root: Source root directory used for loose-media sets.
+        child_media_files: Immediate M3M child folders mapped to discovered media files.
+        loose_media: Media files found directly under ``source_root``.
+
+    Returns:
+        Folder-based M3M media sets in deterministic path and filename order.
+    """
+    sets = [
+        MediaSet(
+            source=source_name,
+            mode="folder-set",
+            set_path=child_path,
+            media_files=sorted(child_media_files[child_path], key=lambda path: path.name),
         )
-        if images:
-            sets.append(
-                MediaSet(
-                    source=source_name,
-                    mode="folder-set",
-                    set_path=child_path,
-                    media_files=images,
-                )
-            )
+        for child_path in sorted(child_media_files, key=lambda path: path.as_posix())
+        if child_media_files[child_path]
+    ]
 
     if loose_media:
         sets.append(
@@ -137,44 +135,6 @@ def build_mini_timestamp_sets(
     return sets
 
 
-def build_drone_source_sets(
-    source_name: str,
-    *,
-    source_root: Path,
-    child_media_files: dict[Path, list[Path]],
-    loose_media: list[Path],
-) -> list[MediaSet]:
-    """Build ``m3m``/``mini`` sets from the source-specific set boundary.
-
-    Mini sources are split by matching DJI capture timestamp/index tokens because one
-    folder can contain multiple video sets. Other drone sources retain folder-based set
-    semantics.
-
-    Args:
-        source_name: Logical source label for the discovered media.
-        source_root: Source root directory used for loose-media folder sets.
-        child_media_files: Immediate child folders mapped to their discovered media files.
-        loose_media: Media files found directly under ``source_root``.
-
-    Returns:
-        Media sets in deterministic source and filename order.
-    """
-    if source_name.lower() == "mini":
-        return build_mini_timestamp_sets(
-            source_name,
-            source_root=source_root,
-            child_media_files=child_media_files,
-            loose_media=loose_media,
-        )
-
-    return _build_folder_drone_source_sets(
-        source_name,
-        source_root=source_root,
-        child_media_files=child_media_files,
-        loose_media=loose_media,
-    )
-
-
 def build_generic_folder_sets(
     source_name: str,
     folder_media_files: dict[Path, list[Path]],
@@ -204,7 +164,7 @@ __all__ = [
     "MEDIA_EXTS",
     "MINI_TIMESTAMP_SET_MODE",
     "VIDEO_EXTS",
-    "build_drone_source_sets",
     "build_generic_folder_sets",
+    "build_m3m_folder_sets",
     "build_mini_timestamp_sets",
 ]

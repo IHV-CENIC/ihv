@@ -208,16 +208,16 @@ def test_validate_dataset_record_and_prefixes() -> None:
     assert record.dataset_id == "i360-20260107-h4-vid-022"
     assert record.data["processed_date"] == record.data["updated_at"]
     assert dataset_storage_prefix(record) == (
-        "IHV/SORTED/H4/2026-01-07/I360/VID_20260107_120100_00_022/"
+        "IHV/SORTED/BLOCKS/H4/2026-01-07/I360/VID_20260107_120100_00_022/"
     )
     assert sorted_set_prefix("P", "2026-03-18", "M3M", "flight-001") == (
-        "IHV/SORTED/P/2026-03-18/M3M/flight-001/"
+        "IHV/SORTED/BLOCKS/P/2026-03-18/M3M/flight-001/"
     )
     assert sorted_set_prefix("Cd", "2025-12-17", "m3m", "sparse/0") == (
-        "IHV/SORTED/Cd/2025-12-17/m3m/sparse/0/"
+        "IHV/SORTED/BLOCKS/Cd/2025-12-17/m3m/sparse/0/"
     )
     assert processed_prefix("P", "2026-03-18", "M3M", "ndvi") == (
-        "IHV/SORTED/P/2026-03-18/M3M/ndvi/"
+        "IHV/SORTED/BLOCKS/P/2026-03-18/M3M/ndvi/"
     )
 
 
@@ -477,7 +477,7 @@ def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
                 store_root,
                 "assets",
                 "drone-rgb-20260318-p",
-                "s3://ihv-cenic/IHV/SORTED/P/2026-03-18/M3M/raw/",
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/P/2026-03-18/M3M/raw/",
                 "--role",
                 "source",
             ]
@@ -503,7 +503,7 @@ def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
 
     assert published["processing_state"] == "published"
     assert published["processed_date"] == published["updated_at"]
-    assert product["asset_uri"] == "IHV/SORTED/P/2026-03-18/M3M/ndvi/"
+    assert product["asset_uri"] == "IHV/SORTED/BLOCKS/P/2026-03-18/M3M/ndvi/"
     stac_item = json.loads(
         (
             tmp_path

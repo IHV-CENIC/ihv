@@ -7,8 +7,9 @@
   sheet, checked-in KMZ/KML data, and any optional local i360 calibration reports placed beside
   the script. Its `drone_schedule_inputs_sources.py` companion owns sensor CSV and KML source
   parsing, while the script keeps calibration and cached-payload assembly.
-- `i360_calibration.py` owns the i360 report parsing, ffprobe duration loading, manual
-  observation overrides, and minutes-per-acre calibration used by the schedule helper.
+- `i360_calibration_sources.py` owns optional i360 report parsing and ffprobe duration loading.
+  `i360_calibration.py` consumes those direct records with manual observation overrides and
+  minutes-per-acre policy for the schedule helper.
 - `IHV_doc.kml` is the checked-in KML source used by the planning helper.
 - `drone_schedule_inputs.json` is the cached planning payload consumed by the field-capture
   notes.

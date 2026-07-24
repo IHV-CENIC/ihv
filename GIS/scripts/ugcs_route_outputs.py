@@ -11,7 +11,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from GIS.scripts.ugcs_route_geometry import UgcsRouteBoundaries, extract_route_boundaries
+from GIS.scripts.ugcs_route_boundaries import UgcsRouteBoundaries, extract_route_boundaries
 from GIS.scripts.ugcs_route_sources import SourcePayload, safe_path_component
 
 

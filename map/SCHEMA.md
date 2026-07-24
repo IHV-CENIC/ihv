@@ -314,7 +314,7 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   "capture_start": "2026-01-07T12:01:00Z",
   "capture_end": "2026-01-07T12:31:00Z",
   "bbox": null,
-  "storage_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/i360/",
+  "storage_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/",
   "processing_state": "registered",
   "block_id": "H4",
   "source_files": ["VID_20260107_120100_00_022.insv"]
@@ -332,7 +332,7 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   "capture_start": "2026-03-18T17:00:00Z",
   "capture_end": "2026-03-18T17:45:00Z",
   "bbox": null,
-  "storage_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/P/2026-03-18/m3m/images/",
+  "storage_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/P/2026-03-18/m3m/images/",
   "processing_state": "sorted",
   "block_id": "P"
 }
@@ -391,7 +391,7 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   "capture_start": "2026-07-12T10:00:00Z",
   "capture_end": "2026-07-12T10:30:00Z",
   "bbox": null,
-  "storage_uri": "s3://ihv-cenic/IHV/SORTED/H4/2026-07-12/iphone/Time-Lapse/",
+  "storage_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-07-12/iphone/Time-Lapse/",
   "processing_state": "registered",
   "block_id": "H4",
   "source_files": ["IMG_1475.MOV"]

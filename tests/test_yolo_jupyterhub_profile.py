@@ -70,12 +70,12 @@ def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
     claims = {
         volume["name"]: volume["persistentVolumeClaim"]["claimName"]
         for volume in override["volumes"]
+        if "persistentVolumeClaim" in volume
     }
     assert claims == {
         "ihv-data-cephfs": "ihv-data-cephfs",
         "cvat-backend-data": "cvat-backend-data",
     }
-
     mounts = {mount["name"]: mount for mount in override["volume_mounts"]}
     assert mounts["ihv-data-cephfs"]["mountPath"] == "/home/shared/ihv-data"
     assert mounts["ihv-data-cephfs"]["readOnly"] is True
@@ -86,6 +86,30 @@ def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
     assert env["NOTEBOOK_DATA_ROOT"] == "/home/shared/ihv-data"
     assert env["CVAT_DATA_ROOT"] == "/home/shared/cvat-data"
     assert env["YOLO_DATASET_YAML"] == "/home/shared/cvat-data/yolo-dataset/data.yaml"
+
+
+def test_yolo_build_stages_tracked_notebooks_for_a_visible_home_symlink() -> None:
+    """Keep the image-build notebook source and JupyterLab entrypoint aligned."""
+    notebooks_dir = REPO_ROOT / "notebooks"
+    sync_script = (notebooks_dir / "sync_profile_notebooks.sh").read_text()
+    dockerfile = (notebooks_dir / "Dockerfile.yolo-jupyterhub").read_text()
+    build_job = (notebooks_dir / "k8s" / "build-yolo-jupyterhub.job.yaml").read_text()
+
+    for notebook_name in (
+        "ultralytics_yolov8_quickstart_workflow.ipynb",
+        "yolo_training_inference_workflow.ipynb",
+        "yolov8_custom_object_detection_workflow.ipynb",
+    ):
+        assert notebook_name in sync_script
+    assert 'create configmap "${CONFIGMAP_NAME}"' in sync_script
+    assert "--dry-run=client" in sync_script
+    assert "apply -f -" in sync_script
+    assert sync_script.count("kubectl -n") == 2
+    for source in (dockerfile, build_job):
+        assert "COPY *.ipynb /usr/local/share/ihv-notebooks/" in source
+        assert "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks" in source
+    assert "cp /source-notebooks/*.ipynb /workspace/" in build_job
+    assert "name: yolo-profile-notebooks" in build_job
 
 
 def test_sam3_profile_mounts_data_and_hf_token() -> None:
@@ -198,6 +222,17 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
     check_container = check_pod["spec"]["containers"][0]
     assert check_container["image"].endswith("/yolo-jupyterhub:latest")
     assert "ultralytics" in check_container["args"][0]
+    assert "/usr/local/share/ihv-notebooks" in check_container["args"][0]
+    for notebook_name in (
+        "ultralytics_yolov8_quickstart_workflow.ipynb",
+        "yolo_training_inference_workflow.ipynb",
+        "yolov8_custom_object_detection_workflow.ipynb",
+    ):
+        assert notebook_name in check_container["args"][0]
+    assert check_container["resources"] == {
+        "requests": {"cpu": "1", "memory": "2Gi"},
+        "limits": {"cpu": "1", "memory": "2Gi"},
+    }
 
     claims = {
         volume["name"]: volume["persistentVolumeClaim"]["claimName"]

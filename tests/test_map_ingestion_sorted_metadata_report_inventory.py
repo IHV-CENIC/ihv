@@ -35,7 +35,7 @@ def test_inventory_owner_exposes_only_inventory_operations() -> None:
 def test_inventory_filters_source_objects_and_discovers_sets() -> None:
     """Inventory policy filters derivatives before bounding source media and fan-out paths."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     set_path = "H4/2026-01-08/m3m/DJI_001"
     raw_one = f"{sorted_prefix}/{set_path}/DJI_20260108120000_0001_MS_NIR.TIF"
     raw_two = f"{sorted_prefix}/{set_path}/DJI_20260108120001_0002_MS_NIR.TIF"
@@ -81,7 +81,7 @@ def test_inventory_filters_source_objects_and_discovers_sets() -> None:
 def test_inventory_lists_only_the_requested_set_not_nested_children() -> None:
     """Selected-set listing preserves relative paths while excluding child-set objects."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     parent_path = "Cd/2025-12-17/m3m"
     parent_key = f"{sorted_prefix}/{parent_path}/DJI_0001.JPG"
     child_key = f"{sorted_prefix}/{parent_path}/images/DJI_0002.JPG"

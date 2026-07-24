@@ -23,28 +23,37 @@ storage/
 
 ---
 
-## Field data upload flow (primary path)
+## Staged canonical sorted-media upload (not yet deployed)
 
 ```text
 Field machine (macOS)
-  └── /Volumes/ihv-cenic-nvme
-        └── IHV-UPLOAD
-              ↓  nightly aws s3 sync (com.ihv.nightly-upload)
-  S3 bucket  s3://ihv-cenic/IHV_UPLOAD/
-        ↓  nightly rclone sync of IHV_UPLOAD/ (02:00 UTC)
+  └── /Volumes/ihv-cenic-nvme/
+        ├── IHV-UPLOAD/ ── nightly aws s3 sync ──> s3://ihv-cenic/IHV_UPLOAD/
+        │     └── _unsorted/
+        └── IHV/SORTED/ ── nightly aws s3 sync ──> s3://ihv-cenic/IHV/SORTED/
+                                                    ↓ nightly rclone sync of IHV_UPLOAD/ (02:00 UTC)
   CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
         ↓  JupyterHub shared read-only mount
   /home/shared/ihv-data/IHV_UPLOAD
 ```
 
-The current backup source is `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the external
+The staged backup source is `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the external
 `ihv-cenic-nvme` volume. `upload_ihv_data.sh` verifies the mounted volume root on macOS before
 syncing to S3 even when `LOCAL_DIR` points at a subdirectory within that volume. The device
 identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is the mounted
 volume name unless `SKIP_VOLUME_CHECK=1` is set. When `S3_PREFIX` is unset or blank, the script
-preserves the historical destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`. The
-cluster-side `ihv-s3-to-cephfs-nightly` CronJob now mirrors that same `IHV_UPLOAD/` prefix into
+preserves the raw-intake destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`. It
+syncs the sibling `IHV/SORTED/` tree separately to `s3://ihv-cenic/IHV/SORTED/`.
+That tree retains its existing `BLOCKS/` child verbatim, so canonical media is read from
+`IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`.
+The cluster-side `ihv-s3-to-cephfs-nightly` CronJob mirrors the intake `IHV_UPLOAD/` prefix into
 `/home/shared/ihv-data/IHV_UPLOAD/` on CephFS instead of walking the entire bucket.
+
+> **Rollout gate:** This is a prepared, not-yet-deployed migration. Before deploying the backup
+> payload, rename or move the verified local sorted tree to `IHV/SORTED`, ensure the
+> legacy sorted directory is absent, and set `SORTED_LOCAL_DIR` only if that location differs.
+> The uploader fails before either sync if those conditions are not met, preventing a partial
+> split of raw and canonical media.
 
 ---
 
@@ -130,11 +139,11 @@ rclone copy /path/to/source-dir ":s3:${S3_BUCKET}/IHV_UPLOAD/source-dir"
 
 `mount_s3_local.sh` is the operator-facing entrypoint. `s3_mount_paths.sh` owns the shared
 default mount path used by Make, mount, unmount, installer, and LaunchAgent wrapper paths.
-Shared rclone mount execution lives in `mount_s3_rclone.sh`, which now documents config-file
-handling and error-reporting flow inline so operators can inspect the sourced implementation
-without reverse-engineering the mount flags. The local CLI uses the canonical `rclone` command
-on `PATH`, matching the macOS installer and LaunchAgent; install or upgrade rclone before
-running it instead of pointing the command at a private binary path.
+Shared rclone mount execution lives in `mount_s3_rclone.sh`. Its one command builder owns the
+shared cache, macOS metadata, daemon, and error-reporting flags; root and import/export modes
+provide only their path, cache, read-only, and volume-label policy. The local CLI uses the
+canonical `rclone` command on `PATH`, matching the macOS installer and LaunchAgent; install or
+upgrade rclone before running it instead of pointing the command at a private binary path.
 
 ### S3 bucket management
 
@@ -176,17 +185,18 @@ set -a && source ~/.config/ihv/upload.env && set +a
 ./storage/scripts/upload_ihv_data.sh
 ```
 
-Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` by default. Set
-`S3_PREFIX` to override that destination prefix, or pass an explicit path if you are
-intentionally backing up a different source. The script does not delete S3 objects unless
-`DELETE_REMOVED=1` is set, and it skips transient hidden temp files that end in `.~*` plus
-local sync metadata files matching `.sync_*.db*` and macOS AppleDouble sidecars matching `._*`.
+Backs up raw intake from `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to
+`s3://ihv-cenic/IHV_UPLOAD/` and the required sibling local `IHV/SORTED` tree to
+`s3://ihv-cenic/IHV/SORTED/`. Set `S3_PREFIX`, `SORTED_LOCAL_DIR`, or `SORTED_S3_PREFIX` only
+when intentionally changing those destinations. The script does not delete S3 objects unless
+`DELETE_REMOVED=1` is set, and it skips transient hidden temp files that end in `.~*` plus local
+sync metadata files matching `.sync_*.db*` and macOS AppleDouble sidecars matching `._*`.
 
 The installed nightly LaunchAgent runs `reconcile_backup_before_upload.py` before invoking
 `upload_ihv_data.sh`. That pre-upload step uses rclone's direct `:s3:` backend, not a MacFUSE
 mount, to fetch the latest `sorting-copy-report.json` from the Dagster report prefix. Any local
 `_unsorted` file whose S3 source key was already moved or copied by review actions is moved to the
-reported local `_sorted_data/BLOCKS/...` destination. Historical copies already in
+reported local `IHV/SORTED/BLOCKS/...` destination. Historical copies already in
 `/Volumes/ihv-cenic-nvme/IHV-UPLOAD-QUARANTINE/` are drained into canonical storage during the
 same pass, and byte-identical duplicates are removed only after comparison with that canonical
 destination. A timestamped quarantine sibling is used only for unsafe report rows or differing
@@ -222,13 +232,13 @@ PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1  # also require sorted alignment
 
 ### Align local sorted folders before upload
 
-If `_sorted_data/BLOCKS` was reorganized directly in S3, align the local machine's copy before
+If `SORTED` was reorganized directly in S3, align the local machine's copy before
 the nightly upload so old local paths are not uploaded again as duplicates. Copy the generated
 move script to the machine that owns the local files, then run it from inside that machine's
-local `BLOCKS/` folder:
+local `IHV/SORTED/BLOCKS/` folder:
 
 ```bash
-cd /path/to/IHV-UPLOAD/_sorted_data/BLOCKS
+cd /path/to/IHV/SORTED/BLOCKS
 bash /path/to/align_local_sorted_to_s3_moves-20260624T153000Z-001.sh
 ```
 
@@ -252,7 +262,7 @@ correction report:
 ```bash
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 python3 -m storage.scripts.align_local_sorted_to_s3 \
-  --local-root /path/to/IHV-UPLOAD/_sorted_data/BLOCKS \
+  --local-root /path/to/IHV/SORTED/BLOCKS \
   --folder-structure folder_structure.txt \
   --sync-report /Users/josephording/mnt/map-dagster-reports/sorted-media-mismatch-apply-report-20260623T032046Z.json \
   --emit-shell-script "storage/scripts/align_local_sorted_to_s3_moves-${stamp}.sh" \
@@ -260,7 +270,7 @@ python3 -m storage.scripts.align_local_sorted_to_s3 \
 ```
 
 Run the Python planner from the repository root so its package imports stay explicit; pass
-`--local-root /path/to/IHV-UPLOAD/_sorted_data/BLOCKS` when generating a plan from the current
+`--local-root /path/to/IHV/SORTED/BLOCKS` when generating a plan from the current
 S3 inventory. For another machine, copy the complete `storage/` package without flattening it,
 then run `PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`.
 Direct execution or copying of loose sibling Python files is not a supported runtime.

@@ -7,6 +7,9 @@ import json
 from pathlib import Path
 
 
+RETIRED_SORTED_PREFIX = "IHV_UPLOAD/_sorted_data"
+
+
 @dataclass(frozen=True)
 class PrefixMove:
     """One source-to-destination sorted prefix correction."""
@@ -77,19 +80,30 @@ def prefix_move_from_report_sync(
 
     if item.get("status") != "synced":
         return None
+    source_uri = str(item.get("source_uri") or "")
+    destination_uri = str(item.get("destination_uri") or "")
+    if _is_retired_sorted_sync(source_uri, destination_uri, bucket=bucket):
+        return None
     source = s3_uri_to_relative_prefix(
-        str(item.get("source_uri") or ""),
+        source_uri,
         bucket=bucket,
         root_prefix=root_prefix,
     )
     destination = s3_uri_to_relative_prefix(
-        str(item.get("destination_uri") or ""),
+        destination_uri,
         bucket=bucket,
         root_prefix=root_prefix,
     )
     if not source or not destination or source == destination:
         return None
     return PrefixMove(source, destination)
+
+
+def _is_retired_sorted_sync(source_uri: str, destination_uri: str, *, bucket: str) -> bool:
+    """Return whether a completed report row is wholly inside the retired sorted tree."""
+
+    retired_uri = f"s3://{bucket}/{RETIRED_SORTED_PREFIX}/"
+    return source_uri.startswith(retired_uri) and destination_uri.startswith(retired_uri)
 
 
 def s3_uri_to_relative_prefix(uri: str, *, bucket: str, root_prefix: str) -> str:

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Enrich the GIS sensor sheet with workbook IDs and coord provenance."""
+"""Enrich the GIS sensor sheet with workbook IDs and coordinate provenance.
+
+This CLI composes inventory, ThingsBoard, normalized KMZ point, and vineyard-block owners into
+the maintained CSV. KMZ archive parsing stays in ``enrich_sensor_sheet_kmz_points`` while this
+module retains row-level enrichment and file orchestration.
+"""
 
 from __future__ import annotations
 
@@ -28,11 +33,11 @@ from GIS.scripts.enrich_sensor_sheet_inventory_matching import merge_rows_with_i
 from GIS.scripts.enrich_sensor_sheet_kmz import (
     expand_se0x_sensor_rows,
     format_kmz_points,
-    load_kmz_points,
     match_kmz_points,
     se0x_parent_primary_point,
     select_fix_quality,
 )
+from GIS.scripts.enrich_sensor_sheet_kmz_points import load_kmz_points
 from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_device_inventory import (
     load_device_attribute_records,
@@ -60,7 +65,14 @@ THINGSBOARD_ATTRIBUTE_KEYS = (
 
 
 def parse_float(value: Any) -> float | None:
-    """Convert a scalar-like value to ``float`` and ignore invalid inputs."""
+    """Convert one scalar-like value to ``float`` when it is valid.
+
+    Args:
+        value: Integer, float, string, or arbitrary attribute value to normalize.
+
+    Returns:
+        The numeric value, or ``None`` when conversion is not possible.
+    """
     if isinstance(value, (int, float)):
         return float(value)
     if isinstance(value, str):
@@ -72,7 +84,14 @@ def parse_float(value: Any) -> float | None:
 
 
 def extract_thingsboard_coordinates(attributes: dict[str, Any]) -> str:
-    """Format the best available ThingsBoard latitude/longitude attributes."""
+    """Format canonical ThingsBoard latitude and longitude attributes.
+
+    Args:
+        attributes: Device attributes returned by the shared ThingsBoard inventory loader.
+
+    Returns:
+        A canonical coordinate pair, or an empty string when either value is unavailable.
+    """
     lat = parse_float(attributes.get("latitude"))
     lon = parse_float(attributes.get("longitude"))
     if lat is None or lon is None:
@@ -84,7 +103,15 @@ def load_thingsboard_devices(
     config_path: Path,
     page_size: int,
 ) -> tuple[dict[str, dict[str, str]], dict[str, dict[str, str]]]:
-    """Load live ThingsBoard devices indexed by name and dev-eui."""
+    """Load live ThingsBoard devices indexed by name and normalized dev-eui.
+
+    Args:
+        config_path: ThingsBoard credential/configuration file passed to the inventory owner.
+        page_size: Device page size used by the inventory request.
+
+    Returns:
+        Device records indexed first by display name and then by lowercase dev-eui.
+    """
     devices_by_name: dict[str, dict[str, str]] = {}
     devices_by_dev_eui: dict[str, dict[str, str]] = {}
     for record in load_device_attribute_records(
@@ -109,7 +136,15 @@ def load_thingsboard_devices(
 
 
 def ensure_fieldnames(fieldnames: list[str]) -> list[str]:
-    """Normalize the CSV header list for the refreshed enrichment output."""
+    """Return the sensor-sheet headers with enrichment-owned columns present.
+
+    Args:
+        fieldnames: Input CSV header order.
+
+    Returns:
+        A copied header list preserving unmanaged columns while adding fix and coordinate
+        fields.
+    """
     updated = list(fieldnames)
     if "Fix" not in updated:
         insert_after = "Slope" if "Slope" in updated else "Description"
@@ -132,7 +167,20 @@ def enrich_row(
     block_polygons: dict[str, list[list[tuple[float, float]]]],
     block_bounds: dict[str, list[tuple[float, float, float, float]]],
 ) -> dict[str, str]:
-    """Enrich one sensor-sheet row with inventory, KMZ, and ThingsBoard data."""
+    """Enrich one sensor-sheet row from inventory, ThingsBoard, KMZ, and block evidence.
+
+    Args:
+        row: Merged sensor-sheet row to refresh.
+        thingsboard_by_name: Live device records keyed by display name.
+        thingsboard_by_dev_eui: Live device records keyed by lowercase dev-eui.
+        kmz_placemarks: Normalized point records loaded from the current KMZ source.
+        block_polygons: Vineyard polygons keyed by normalized block name.
+        block_bounds: Bounding boxes paired with ``block_polygons`` for nearest-block lookup.
+
+    Returns:
+        A copied row with coordinate provenance, fix quality, and inferred block values
+        updated.
+    """
     inventory_name = normalize_text(row.get("IDB Device Name"))
     base_name = inventory_base_name(inventory_name)
     dev_eui = normalize_text(row.get("euid")).lower()
@@ -200,7 +248,16 @@ def enrich_sheet(
     page_size: int,
     output_path: Path,
 ) -> None:
-    """Read the input sources, enrich the sensor sheet, and write the refreshed CSV."""
+    """Read source records, enrich the sensor sheet, and write the refreshed CSV.
+
+    Args:
+        csv_path: Input sensor-sheet CSV.
+        inventory_path: Authoritative workbook for device IDs and dev-euis.
+        thingsboard_config_path: Configuration for live ThingsBoard attribute reads.
+        kmz_path: Current KMZ source of point coordinate evidence.
+        page_size: Device page size for ThingsBoard inventory loading.
+        output_path: Destination CSV written with enriched rows.
+    """
     inventory_records = load_inventory_records(inventory_path)
     thingsboard_by_name, thingsboard_by_dev_eui = load_thingsboard_devices(
         thingsboard_config_path,
@@ -250,7 +307,11 @@ def enrich_sheet(
 
 
 def main() -> int:
-    """Run the sensor-sheet enrichment CLI and return a process-style exit code."""
+    """Run the sensor-sheet enrichment CLI and return a process-style exit code.
+
+    Returns:
+        ``0`` after writing the enriched CSV, or ``1`` after reporting a source or parse error.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--csv", type=Path, default=DEFAULT_CSV)
     parser.add_argument("--inventory", type=Path, default=DEFAULT_INVENTORY)

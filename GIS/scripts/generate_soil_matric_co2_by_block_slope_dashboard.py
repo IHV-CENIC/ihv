@@ -8,11 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_generation_io import (
-    load_dashboard_generation_sources,
-    load_optional_dashboard,
-    write_dashboard_export,
-)
 from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
     chart_widget_template_parts,
     prepare_generated_dashboard_export,
@@ -40,6 +35,7 @@ from dashboard.thingsboard.thingsboard_metric_entries import (
     group_key_parts,
     grouped_entries,
 )
+from scripts.json_helpers import load_json_object, load_json_object_if_exists, write_json
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -215,25 +211,20 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
-    sources = load_dashboard_generation_sources(
-        template_path=args.template,
-        telemetry_inventory_path=args.telemetry_inventory,
-        mapping_path=args.mapping,
-    )
+    template = load_json_object(args.template)
+    telemetry_inventory = load_json_object(args.telemetry_inventory)
+    mapping = load_json_object(args.mapping)
     layout_dashboard_path = args.layout_dashboard or default_layout_dashboard(args.metric)
-    layout_dashboard = load_optional_dashboard(
-        layout_dashboard_path,
-        missing_explicit_ok=True,
-    )
+    layout_dashboard = load_json_object_if_exists(layout_dashboard_path)
     generated = generate_dashboard(
-        sources.template,
-        sources.telemetry_inventory,
-        sources.mapping,
+        template,
+        telemetry_inventory,
+        mapping,
         layout_dashboard=layout_dashboard,
         metric_filter=args.metric,
     )
     output_path = args.output or metric_spec(args.metric).output_path
-    write_dashboard_export(output_path, generated)
+    write_json(output_path, generated, create_parents=True)
     return 0
 
 

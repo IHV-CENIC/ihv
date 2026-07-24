@@ -810,6 +810,163 @@ data:
                 region=self.region,
             )
 
+  failure_log_python_commands.py: |
+    """Run package-mode failure-log commands for minimal Python job images.
+
+    This module owns target resolution and the command environment shared by the Python failure-log
+    wrapper. Keeping that orchestration separate lets the wrapper concentrate on the child process,
+    live stream mirroring, and temporary bundle lifecycle.
+    """
+
+    from __future__ import annotations
+
+    import os
+    import subprocess
+    import sys
+    from dataclasses import dataclass
+    from pathlib import Path
+
+
+    DEFAULT_HELPER_MODULE = "scripts.persist_k8s_failure_logs"
+    DEFAULT_ALERT_MODULE = "scripts.send_k8s_failure_alert"
+
+
+    def _failure_log_module_environment() -> dict[str, str]:
+        """Return an environment that imports the mounted ``/scripts`` package."""
+
+        environment = dict(os.environ)
+        environment["PYTHONPATH"] = (
+            f"/:{environment['PYTHONPATH']}" if environment.get("PYTHONPATH") else "/"
+        )
+        return environment
+
+
+    def _wrapped_command_reason(exit_code: int) -> str:
+        """Return the standard reason string shared by failure-log commands.
+
+        Args:
+            exit_code: Nonzero status returned by the wrapped command.
+
+        Returns:
+            Human-readable failure reason passed to capture and alert helpers.
+        """
+
+        return f"wrapped command failed with exit code {exit_code}"
+
+
+    def _run_module(arguments: list[str]) -> None:
+        """Run one mounted failure-log package module without masking its caller.
+
+        Args:
+            arguments: Module name followed by its command-line arguments.
+        """
+
+        subprocess.run(
+            [sys.executable, "-m", *arguments],
+            check=False,
+            env=_failure_log_module_environment(),
+        )
+
+
+    @dataclass(frozen=True)
+    class FailureLogTarget:
+        """Resolved Kubernetes target for one wrapped command failure.
+
+        Attributes:
+            resource_type: Kubernetes resource kind to capture.
+            resource_name: Resource name or pod name to capture.
+            namespace: Kubernetes namespace that owns the resource.
+        """
+
+        resource_type: str
+        resource_name: str
+        namespace: str
+
+        @classmethod
+        def from_environment(cls) -> "FailureLogTarget":
+            """Resolve the capture target from wrapper environment variables.
+
+            Returns:
+                Target using explicit ``RESOURCE_*`` overrides first, then pod identity and the
+                repository namespace default.
+            """
+
+            namespace = (
+                os.environ.get("POD_NAMESPACE") or os.environ.get("K8S_NAMESPACE") or "ihv-cenic"
+            )
+            return cls(
+                resource_type=os.environ.get("RESOURCE_TYPE") or "pod",
+                resource_name=os.environ.get("RESOURCE_NAME")
+                or os.environ.get("POD_NAME")
+                or "unknown",
+                namespace=namespace,
+            )
+
+
+    def persist_failure_logs(
+        bundle_dir: Path,
+        exit_code: int,
+        target: FailureLogTarget,
+    ) -> None:
+        """Run the Python-native Kubernetes capture helper after a failed command.
+
+        Args:
+            bundle_dir: Temporary bundle directory containing command stdout and stderr.
+            exit_code: Child command exit status.
+            target: Resolved Kubernetes resource to capture.
+        """
+
+        if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
+            return
+
+        _run_module(
+            [
+                DEFAULT_HELPER_MODULE,
+                target.resource_type,
+                target.resource_name,
+                target.namespace,
+                "--reason",
+                _wrapped_command_reason(exit_code),
+                "--tail",
+                os.environ.get("PERSIST_LOG_TAIL", "2000"),
+                "--include-dir",
+                str(bundle_dir),
+            ]
+        )
+
+
+    def record_alert_status(
+        bundle_dir: Path,
+        exit_code: int,
+        target: FailureLogTarget,
+    ) -> None:
+        """Run the SMTP alert helper for one wrapped command status transition.
+
+        Args:
+            bundle_dir: Temporary bundle directory containing ``stderr.log``.
+            exit_code: Child command exit status. Zero records an OK transition.
+            target: Resolved Kubernetes resource whose status changed.
+        """
+
+        if os.environ.get("SEND_FAILURE_ALERTS", "1") == "0":
+            return
+
+        arguments = [
+            DEFAULT_ALERT_MODULE,
+            target.resource_type,
+            target.resource_name,
+            target.namespace,
+            "--reason",
+            "wrapped command succeeded" if exit_code == 0 else _wrapped_command_reason(exit_code),
+            "--status",
+            "ok" if exit_code == 0 else "failing",
+            "--exit-code",
+            str(exit_code),
+        ]
+        if exit_code != 0:
+            arguments.extend(["--details-file", str(bundle_dir / "stderr.log")])
+        _run_module(arguments)
+
   k8s_failure_capture.py: |
     """Kubernetes API capture helpers for failure-log bundles."""
 
@@ -1780,36 +1937,21 @@ data:
     """Run a child command with Python-native failure logging.
 
     The wrapper is used by lightweight Python images that do not carry ``kubectl`` or the AWS CLI.
-    It mirrors child stdout/stderr into a temporary bundle, delegates Kubernetes API capture to
-    ``scripts.persist_k8s_failure_logs`` after nonzero exits, and invokes the shared SMTP alert
-    helper when alert configuration is available.
+    It owns child-process stream mirroring and temporary bundle cleanup, while
+    ``failure_log_python_commands`` owns target resolution and package-mode helper invocation.
     """
 
     from __future__ import annotations
 
-    import os
     import shutil
     import subprocess
     import sys
     import tempfile
     import threading
-    from dataclasses import dataclass
     from pathlib import Path
     from typing import TextIO
 
-
-    DEFAULT_HELPER_MODULE = "scripts.persist_k8s_failure_logs"
-    DEFAULT_ALERT_MODULE = "scripts.send_k8s_failure_alert"
-
-
-    def _failure_log_module_environment() -> dict[str, str]:
-        """Return an environment that imports the mounted ``/scripts`` package."""
-
-        environment = dict(os.environ)
-        environment["PYTHONPATH"] = (
-            f"/:{environment['PYTHONPATH']}" if environment.get("PYTHONPATH") else "/"
-        )
-        return environment
+    from scripts import failure_log_python_commands as _failure_log_commands
 
 
     def _usage() -> None:
@@ -1838,52 +1980,11 @@ data:
                 handle.flush()
 
 
-    def _wrapped_command_reason(exit_code: int) -> str:
-        """Return the standard reason string shared by failure-log helpers."""
-
-        return f"wrapped command failed with exit code {exit_code}"
-
-
-    @dataclass(frozen=True)
-    class FailureLogTarget:
-        """Resolved Kubernetes target for one wrapped command failure.
-
-        Attributes:
-            resource_type: Kubernetes resource kind to capture.
-            resource_name: Resource name or pod name to capture.
-            namespace: Kubernetes namespace that owns the resource.
-        """
-
-        resource_type: str
-        resource_name: str
-        namespace: str
-
-        @classmethod
-        def from_environment(cls) -> "FailureLogTarget":
-            """Resolve the capture target from wrapper environment variables.
-
-            Returns:
-                Target using explicit ``RESOURCE_*`` overrides first, then pod identity and the
-                repo namespace default.
-            """
-
-            namespace = (
-                os.environ.get("POD_NAMESPACE") or os.environ.get("K8S_NAMESPACE") or "ihv-cenic"
-            )
-            return cls(
-                resource_type=os.environ.get("RESOURCE_TYPE") or "pod",
-                resource_name=os.environ.get("RESOURCE_NAME")
-                or os.environ.get("POD_NAME")
-                or "unknown",
-                namespace=namespace,
-            )
-
-
     def _write_bundle_metadata(
         bundle_dir: Path,
         argv: list[str],
         exit_code: int,
-        target: FailureLogTarget,
+        target: _failure_log_commands.FailureLogTarget,
     ) -> None:
         """Write metadata describing the wrapped command into the temporary bundle.
 
@@ -1908,82 +2009,6 @@ data:
             + "\n",
             encoding="utf-8",
         )
-
-
-    def _persist_failure_logs(
-        bundle_dir: Path,
-        exit_code: int,
-        target: FailureLogTarget,
-    ) -> None:
-        """Invoke the Python-native Kubernetes capture helper after a failure.
-
-        Args:
-            bundle_dir: Temporary bundle directory containing command stdout/stderr.
-            exit_code: Child command exit status.
-            target: Resolved Kubernetes capture target.
-        """
-
-        if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
-            return
-
-        persist_log_tail = os.environ.get("PERSIST_LOG_TAIL", "2000")
-        subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                DEFAULT_HELPER_MODULE,
-                target.resource_type,
-                target.resource_name,
-                target.namespace,
-                "--reason",
-                _wrapped_command_reason(exit_code),
-                "--tail",
-                persist_log_tail,
-                "--include-dir",
-                str(bundle_dir),
-            ],
-            check=False,
-            env=_failure_log_module_environment(),
-        )
-
-
-    def _record_alert_status(
-        bundle_dir: Path,
-        exit_code: int,
-        target: FailureLogTarget,
-    ) -> None:
-        """Invoke the shared SMTP alert helper for one wrapped command status.
-
-        Args:
-            bundle_dir: Temporary bundle directory containing ``stderr.log``.
-            exit_code: Child command exit status. Zero records an OK transition.
-            target: Resolved Kubernetes capture target.
-        """
-
-        if os.environ.get("SEND_FAILURE_ALERTS", "1") == "0":
-            return
-
-        status = "ok" if exit_code == 0 else "failing"
-        reason = (
-            "wrapped command succeeded" if exit_code == 0 else _wrapped_command_reason(exit_code)
-        )
-        command = [
-            sys.executable,
-            "-m",
-            DEFAULT_ALERT_MODULE,
-            target.resource_type,
-            target.resource_name,
-            target.namespace,
-            "--reason",
-            reason,
-            "--status",
-            status,
-            "--exit-code",
-            str(exit_code),
-        ]
-        if exit_code != 0:
-            command.extend(["--details-file", str(bundle_dir / "stderr.log")])
-        subprocess.run(command, check=False, env=_failure_log_module_environment())
 
 
     def main(argv: list[str] | None = None) -> int:
@@ -2041,11 +2066,11 @@ data:
         process.stderr.close()
 
         try:
-            target = FailureLogTarget.from_environment()
+            target = _failure_log_commands.FailureLogTarget.from_environment()
             _write_bundle_metadata(bundle_dir, command, exit_code, target)
             if exit_code != 0:
-                _persist_failure_logs(bundle_dir, exit_code, target)
-            _record_alert_status(bundle_dir, exit_code, target)
+                _failure_log_commands.persist_failure_logs(bundle_dir, exit_code, target)
+            _failure_log_commands.record_alert_status(bundle_dir, exit_code, target)
         finally:
             shutil.rmtree(bundle_dir, ignore_errors=True)
 

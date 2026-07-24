@@ -59,7 +59,7 @@ Helper: use `./scripts/check_job.sh <job> <ns>` for quick status/log tails.
         not take effect until that image is rebuilt and published.
   - [x] run a fresh CUDA-enabled COLMAP job
     - copy images jpgs from
-      s3:ihv-cenic/IHV_UPLOAD/\_sorted_data/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/ to
+      s3:ihv-cenic/IHV/SORTED/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/ to
       local scratch for processing
     - [x] use unordered preset + exhaustive matching with CUDA COLMAP and confirm the live logs
           keep GPU SIFT enabled

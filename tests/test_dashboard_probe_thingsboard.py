@@ -15,6 +15,7 @@ from dashboard.thingsboard import (
     thingsboard_variable_summary,
     thingsboard_variables,
 )
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from tests.thingsboard_test_support import patch_function_globals
 
 
@@ -126,6 +127,7 @@ def test_thingsboard_clients_keep_inventory_coordination_only() -> None:
         "fetch_dashboard",
         "fetch_dashboards",
         "load_authenticated_session",
+        "session_request",
     ):
         assert name not in thingsboard_inventory.__dict__
     assert set(thingsboard_inventory.__all__) == {"collect_inventory", "print_summary"}
@@ -139,6 +141,7 @@ def test_thingsboard_clients_keep_inventory_coordination_only() -> None:
         "fetch_current_user",
         "load_authenticated_session",
         "login_headers",
+        "session_request",
     }
     assert "api_request" not in thingsboard_dashboards.__dict__
     assert set(thingsboard_dashboards.__all__) == {
@@ -188,42 +191,90 @@ def test_thingsboard_api_login_headers_uses_the_shared_rest_transport(
     ]
 
 
-def test_thingsboard_dashboard_client_uses_shared_rest_transport(
+def test_thingsboard_session_request_uses_the_shared_rest_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bind authenticated connection details once before issuing a request."""
+
+    calls: list[dict[str, object]] = []
+
+    def fake_api_request(**kwargs: object) -> dict[str, object]:
+        """Capture the low-level request and return an empty JSON object."""
+        calls.append(dict(kwargs))
+        return {}
+
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_api.session_request,
+        {"api_request": fake_api_request},
+    )
+
+    assert thingsboard_api.session_request(session, path="/api/dashboard", method="GET") == {}
+    assert calls == [
+        {
+            "base_url": "https://thingsboard.example.invalid",
+            "path": "/api/dashboard",
+            "method": "GET",
+            "headers": {"X-Authorization": "Bearer test"},
+            "ssl_context": None,
+            "payload": None,
+        }
+    ]
+
+
+def test_thingsboard_dashboard_client_uses_the_typed_session_transport(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Fetch dashboard pages through the direct dashboard-read client."""
 
     calls: list[dict[str, object]] = []
 
-    def fake_api_request(**kwargs: object) -> dict[str, object]:
+    calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
+
+    def fake_session_request(
+        session: ThingsBoardSession,
+        **kwargs: object,
+    ) -> dict[str, object]:
         """Capture the dashboard request and return one empty result page."""
 
-        calls.append(dict(kwargs))
+        calls.append((session, dict(kwargs)))
         return {"data": [], "hasNext": False}
 
     patch_function_globals(
         monkeypatch,
         thingsboard_dashboards.fetch_dashboards,
-        {"_api_request": fake_api_request},
+        {"_session_request": fake_session_request},
     )
 
-    payload = thingsboard_dashboards.fetch_dashboards(
+    session = ThingsBoardSession(
         base_url="https://thingsboard.example.invalid",
         headers={"X-Authorization": "Bearer test"},
         ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    payload = thingsboard_dashboards.fetch_dashboards(
+        session,
         page_size=25,
         page=2,
     )
 
     assert payload == {"data": [], "hasNext": False}
     assert calls == [
-        {
-            "base_url": "https://thingsboard.example.invalid",
-            "path": "/api/tenant/dashboards?pageSize=25&page=2",
-            "method": "GET",
-            "headers": {"X-Authorization": "Bearer test"},
-            "ssl_context": None,
-        }
+        (
+            session,
+            {
+                "path": "/api/tenant/dashboards?pageSize=25&page=2",
+                "method": "GET",
+            },
+        )
     ]
 
 
@@ -234,11 +285,22 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
     original_fetch_dashboards = thingsboard_variables.collect_inventory.__globals__[
         "_fetch_dashboards"
     ]
-    calls: list[dict[str, object]] = []
+    calls: list[tuple[SimpleNamespace, int]] = []
+    session = SimpleNamespace(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
 
-    def fake_fetch_dashboards(**kwargs: object) -> dict[str, object]:
+    def fake_fetch_dashboards(
+        current_session: SimpleNamespace,
+        *,
+        page_size: int,
+    ) -> dict[str, object]:
         """Stub ThingsBoard dashboard list fetch that records calls."""
-        calls.append(dict(kwargs))
+        calls.append((current_session, page_size))
         return {
             "data": [
                 {
@@ -250,13 +312,7 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
 
     def fake_load_authenticated_session(_path: Path) -> SimpleNamespace:
         """Stub authenticated session loader returning a test session."""
-        return SimpleNamespace(
-            base_url="https://thingsboard.example.invalid",
-            headers={"X-Authorization": "Bearer test"},
-            ssl_context=None,
-            auth_mode="token",
-            has_refresh_token=False,
-        )
+        return session
 
     def fake_dashboard_id_from_item(item: dict[str, object]) -> str | None:
         """Stub dashboard ID extractor that reads nested or flat IDs."""
@@ -266,10 +322,15 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
         value = identifier.get("id")
         return value if isinstance(value, str) else None
 
-    def fake_fetch_dashboard(**kwargs: object) -> dict[str, object]:
+    def fake_fetch_dashboard(
+        current_session: SimpleNamespace,
+        *,
+        dashboard_id: str,
+    ) -> dict[str, object]:
         """Stub single-dashboard fetch returning a minimal dashboard payload."""
+        assert current_session is session
         return {
-            "id": {"id": kwargs["dashboard_id"]},
+            "id": {"id": dashboard_id},
             "title": "Sensors Map",
             "configuration": {
                 "entityAliases": {},
@@ -295,14 +356,7 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
     )
 
     assert thingsboard_dashboards.fetch_dashboards is original_fetch_dashboards
-    assert calls == [
-        {
-            "base_url": "https://thingsboard.example.invalid",
-            "headers": {"X-Authorization": "Bearer test"},
-            "ssl_context": None,
-            "page_size": 25,
-        }
-    ]
+    assert calls == [(session, 25)]
     assert inventory["dashboard_count"] == 1
     assert inventory["auth_mode"] == "token"
 
@@ -322,7 +376,7 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids(
             has_refresh_token=False,
         )
 
-    def fake_fetch_current_user(**_kwargs: object) -> dict[str, object]:
+    def fake_fetch_current_user(_session: SimpleNamespace) -> dict[str, object]:
         """Stub current-user fetch returning a tenant admin payload."""
         return {
             "email": "operator@example.invalid",
@@ -331,8 +385,13 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids(
             "customerId": "customer-1",
         }
 
-    def fake_fetch_dashboards(**_kwargs: object) -> dict[str, object]:
+    def fake_fetch_dashboards(
+        _session: SimpleNamespace,
+        *,
+        page_size: int,
+    ) -> dict[str, object]:
         """Stub dashboard list fetch returning two sample dashboards."""
+        assert page_size == 25
         return {
             "data": [
                 {"title": "Sensors Map", "id": {"id": "dash-1"}},

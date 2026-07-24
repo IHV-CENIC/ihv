@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from scripts import failure_log_python_commands as failure_commands
 from scripts import run_with_python_failure_logging as failure_wrapper
 
 
@@ -25,13 +26,13 @@ def test_python_wrapper_persists_with_the_canonical_package_module(
         recorded["kwargs"] = kwargs
         return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
 
-    monkeypatch.setattr(failure_wrapper.subprocess, "run", fake_run)
+    monkeypatch.setattr(failure_commands.subprocess, "run", fake_run)
     monkeypatch.setenv("PYTHONPATH", "mcp/src")
 
-    failure_wrapper._persist_failure_logs(
+    failure_commands.persist_failure_logs(
         tmp_path,
         7,
-        failure_wrapper.FailureLogTarget("statefulset", "demo-sts", "demo-ns"),
+        failure_commands.FailureLogTarget("statefulset", "demo-sts", "demo-ns"),
     )
 
     assert recorded["args"] == [
@@ -68,13 +69,13 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
         recorded["kwargs"] = kwargs
         return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
 
-    monkeypatch.setattr(failure_wrapper.subprocess, "run", fake_run)
+    monkeypatch.setattr(failure_commands.subprocess, "run", fake_run)
     monkeypatch.delenv("PYTHONPATH", raising=False)
 
-    failure_wrapper._record_alert_status(
+    failure_commands.record_alert_status(
         tmp_path,
         7,
-        failure_wrapper.FailureLogTarget("statefulset", "demo-sts", "demo-ns"),
+        failure_commands.FailureLogTarget("statefulset", "demo-sts", "demo-ns"),
     )
 
     assert recorded["args"] == [
@@ -101,20 +102,24 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
 def test_python_wrapper_main_preserves_a_failed_child_status(monkeypatch) -> None:
     """Keep the child status while forwarding its resolved target to both helpers."""
 
-    persisted: list[tuple[Path, int, failure_wrapper.FailureLogTarget]] = []
-    alerted: list[tuple[Path, int, failure_wrapper.FailureLogTarget]] = []
+    persisted: list[tuple[Path, int, failure_commands.FailureLogTarget]] = []
+    alerted: list[tuple[Path, int, failure_commands.FailureLogTarget]] = []
     monkeypatch.setattr(
-        failure_wrapper, "_persist_failure_logs", lambda *args: persisted.append(args)
+        failure_wrapper._failure_log_commands,
+        "persist_failure_logs",
+        lambda *args: persisted.append(args),
     )
     monkeypatch.setattr(
-        failure_wrapper, "_record_alert_status", lambda *args: alerted.append(args)
+        failure_wrapper._failure_log_commands,
+        "record_alert_status",
+        lambda *args: alerted.append(args),
     )
     monkeypatch.setenv("K8S_NAMESPACE", "demo-ns")
     monkeypatch.setenv("RESOURCE_NAME", "demo-sts")
     monkeypatch.setenv("RESOURCE_TYPE", "statefulset")
 
     assert failure_wrapper.main(["--", sys.executable, "-c", "raise SystemExit(7)"]) == 7
-    expected_target = failure_wrapper.FailureLogTarget("statefulset", "demo-sts", "demo-ns")
+    expected_target = failure_commands.FailureLogTarget("statefulset", "demo-sts", "demo-ns")
     assert persisted[0][1:] == (7, expected_target)
     assert alerted[0][1:] == (7, expected_target)
 
@@ -123,27 +128,36 @@ def test_python_wrapper_main_skips_persistence_after_success(monkeypatch) -> Non
     """Record an OK alert transition without persisting a successful child run."""
 
     persisted: list[object] = []
-    alerted: list[tuple[Path, int, failure_wrapper.FailureLogTarget]] = []
+    alerted: list[tuple[Path, int, failure_commands.FailureLogTarget]] = []
     monkeypatch.setattr(
-        failure_wrapper, "_persist_failure_logs", lambda *args: persisted.append(args)
+        failure_wrapper._failure_log_commands,
+        "persist_failure_logs",
+        lambda *args: persisted.append(args),
     )
     monkeypatch.setattr(
-        failure_wrapper, "_record_alert_status", lambda *args: alerted.append(args)
+        failure_wrapper._failure_log_commands,
+        "record_alert_status",
+        lambda *args: alerted.append(args),
     )
     monkeypatch.setenv("POD_NAME", "demo-pod")
 
     assert failure_wrapper.main(["--", sys.executable, "-c", "raise SystemExit(0)"]) == 0
     assert persisted == []
-    expected_target = failure_wrapper.FailureLogTarget("pod", "demo-pod", "ihv-cenic")
+    expected_target = failure_commands.FailureLogTarget("pod", "demo-pod", "ihv-cenic")
     assert alerted[0][1:] == (0, expected_target)
 
 
-def test_python_wrapper_does_not_restore_executable_override_names() -> None:
-    """Keep persistence and alert execution on the package-only command boundary."""
+def test_python_wrapper_keeps_helper_commands_outside_process_lifecycle_owner() -> None:
+    """Keep package command ownership in its direct module without wrapper re-exports."""
 
     source = Path(failure_wrapper.__file__).read_text(encoding="utf-8")
+    commands_source = Path(failure_commands.__file__).read_text(encoding="utf-8")
 
     assert "PERSIST_PYTHON_K8S_LOGS_HELPER" not in source
     assert "FAILURE_ALERT_HELPER" not in source
-    assert "scripts.persist_k8s_failure_logs" in source
-    assert "scripts.send_k8s_failure_alert" in source
+    assert "class FailureLogTarget" not in source
+    assert not hasattr(failure_wrapper, "FailureLogTarget")
+    assert "scripts.persist_k8s_failure_logs" not in source
+    assert "scripts.send_k8s_failure_alert" not in source
+    assert "scripts.persist_k8s_failure_logs" in commands_source
+    assert "scripts.send_k8s_failure_alert" in commands_source

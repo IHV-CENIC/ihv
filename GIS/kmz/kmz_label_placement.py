@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
-from GIS.kmz.kmz_label_geometry import (
-    best_interior_point,
-    line_endpoints_within_polygon,
-    major_axis_unit,
+from GIS.kmz.kml_polygon_geometry import (
     nearest_inside_to_target,
     polygon_bounds,
     polygon_centroid,
     polygon_outer_rings,
     polygon_signed_area,
+)
+from GIS.kmz.kmz_label_geometry import (
+    best_interior_point,
+    line_endpoints_within_polygon,
+    major_axis_unit,
 )
 from GIS.kmz.kmz_label_styles import (
     DEFAULT_LABEL_SCALE,

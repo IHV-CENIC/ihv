@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-import json
-import re
-from pathlib import Path
 from typing import Any, cast
 
-FIELD_CAPTURE_DIR = Path(__file__).resolve().parent
-I360_REPORT_CANDIDATES = [
-    FIELD_CAPTURE_DIR / "SORTED-i360-25-2026-03-06.txt",
-    FIELD_CAPTURE_DIR / "SORTED-interval-check.txt",
-]
-I360_METADATA_DUMPS = FIELD_CAPTURE_DIR / "metadata_dumps"
+from GIS.field_capture.i360_calibration_sources import (
+    I360_REPORT_CANDIDATES,
+    parse_i360_duration_dumps,
+    parse_i360_report_candidates,
+)
+
+
 I360_ACREAGE_CALIBRATION_EXCLUSIONS = {
     "H5": "checked-in clips are block-assigned but not validated full-block passes",
 }
@@ -27,102 +25,22 @@ MANUAL_I360_OBSERVATIONS = {
     ]
 }
 
-POINT_CHUNK_RE = re.compile(
-    r"^\s*-\s+sample(?:s)?\s+(?P<start>\d+)(?:\.\.(?P<end>\d+))?\s+->\s+"
-    r"(?P<block>.+?)\s+\((?P<count>\d+)\s+sample[s]?\)$"
-)
-
-
-def parse_i360_report_candidates() -> dict[str, dict[str, Any]]:
-    """Parse optional checked-in i360 block-assignment reports."""
-    records: dict[str, dict[str, Any]] = {}
-    for report_path in I360_REPORT_CANDIDATES:
-        if not report_path.exists():
-            continue
-
-        current: dict[str, Any] | None = None
-        section: str | None = None
-        for raw_line in report_path.read_text(encoding="utf-8").splitlines():
-            line = raw_line.rstrip()
-            if line.startswith("Set: "):
-                set_path = line.removeprefix("Set: ").strip()
-                file_name = Path(set_path).name
-                current = {
-                    "set": set_path,
-                    "file_name": file_name,
-                    "assigned_blocks": "UNKNOWN",
-                    "video_point_chunks": [],
-                    "report_path": report_path.name,
-                }
-                section = None
-                records.setdefault(file_name, current)
-                continue
-
-            if current is None:
-                continue
-
-            if line.startswith("Assigned blocks: "):
-                current["assigned_blocks"] = line.removeprefix("Assigned blocks: ").strip()
-                section = None
-                continue
-
-            if line == "Video point chunks:":
-                section = "video_point_chunks"
-                continue
-
-            if line == "Filename chunks:":
-                section = "filename_chunks"
-                continue
-
-            if section != "video_point_chunks":
-                continue
-
-            match = POINT_CHUNK_RE.match(line)
-            if match is None:
-                if line and not line.startswith("  -"):
-                    section = None
-                continue
-
-            start = int(match.group("start"))
-            end = int(match.group("end") or start)
-            current["video_point_chunks"].append(
-                {
-                    "start": start,
-                    "end": end,
-                    "block": match.group("block").strip(),
-                    "count": int(match.group("count")),
-                }
-            )
-    return records
-
-
-def parse_i360_duration_dumps() -> dict[str, float]:
-    """Load ffprobe-derived i360 clip durations from checked-in metadata dumps."""
-    durations: dict[str, float] = {}
-    if not I360_METADATA_DUMPS.exists():
-        return durations
-
-    for dump_path in sorted(I360_METADATA_DUMPS.glob("*.ffprobe.json")):
-        payload = json.loads(dump_path.read_text(encoding="utf-8"))
-        format_info = payload.get("format") or {}
-        source_name = Path(str(format_info.get("filename") or "")).name
-        duration_text = format_info.get("duration")
-        if not duration_text or not source_name:
-            continue
-        try:
-            duration_seconds = float(duration_text)
-        except (TypeError, ValueError):
-            continue
-        durations[source_name] = duration_seconds
-    return durations
-
 
 def build_i360_calibration(
     blocks: dict[str, dict[str, Any]],
     *,
     drone_minutes_per_acre: float,
 ) -> dict[str, Any]:
-    """Build the acreage-scaled i360 recording-rate calibration."""
+    """Build the acreage-scaled i360 recording-rate calibration for schedule planning.
+
+    Args:
+        blocks: Parsed vineyard block metadata keyed by normalized block name.
+        drone_minutes_per_acre: Measured drone rate used to calculate the relative i360 rate.
+
+    Returns:
+        The planner-facing calibration payload with source evidence, accepted/excluded
+        observations, per-block overrides, and the derived recording rate.
+    """
     report_records = parse_i360_report_candidates()
     duration_seconds_by_file = parse_i360_duration_dumps()
 

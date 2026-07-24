@@ -10,7 +10,11 @@ from dashboard.thingsboard.sync_thingsboard_device_blocks import (
     load_live_devices as sync_load_live_devices,
 )
 from dashboard.thingsboard import thingsboard_telemetry_keys
-from dashboard.thingsboard.thingsboard_device_inventory import load_device_attribute_records
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_device_inventory import (
+    DeviceInventorySession,
+    load_device_attribute_records,
+)
 from GIS.scripts.coordinate_parsing import (
     parse_canonical_lon_lat_pairs,
     parse_first_canonical_coordinate_pair,
@@ -78,11 +82,16 @@ def test_shared_attribute_record_loader_accepts_key_contracts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep caller-selected attribute keys on the shared telemetry loader."""
-    calls: list[dict[str, object]] = []
+    calls: list[tuple[ThingsBoardSession, str, tuple[str, ...]]] = []
 
-    def fake_fetch_device_attributes(**kwargs: object) -> dict[str, object]:
+    def fake_fetch_device_attributes(
+        session: ThingsBoardSession,
+        *,
+        current_device_id: str,
+        keys: tuple[str, ...],
+    ) -> dict[str, object]:
         """Stub device attribute fetch that records calls and returns sample attributes."""
-        calls.append(dict(kwargs))
+        calls.append((session, current_device_id, keys))
         return {
             "device_name": "SE01-LS-2",
             "dev_eui": "A8404166AB5C5EFB",
@@ -90,28 +99,30 @@ def test_shared_attribute_record_loader_accepts_key_contracts(
             "latitude": 38.4601,
         }
 
-    def fake_load_device_info_session(
+    def fake_load_device_inventory_session(
         config_path: Path,
         page_size: int,
-    ) -> dict[str, object]:
-        """Stub device info session loader with one sample ThingsBoard device."""
+    ) -> DeviceInventorySession:
+        """Stub inventory loader with one authenticated ThingsBoard device."""
         assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
         assert page_size == 50
-        return {
-            "base_url": "https://example.test",
-            "ssl_context": None,
-            "headers": {"X-Authorization": "Bearer test"},
-            "auth_mode": "access-token",
-            "has_refresh_token": False,
-            "device_infos": [{"id": {"id": "device-1"}, "name": "SE01-LS-2"}],
-        }
+        return DeviceInventorySession(
+            session=ThingsBoardSession(
+                base_url="https://example.test",
+                ssl_context=None,
+                headers={"X-Authorization": "Bearer test"},
+                auth_mode="access-token",
+                has_refresh_token=False,
+            ),
+            device_infos=[{"id": {"id": "device-1"}, "name": "SE01-LS-2"}],
+        )
 
     patch_function_globals(
         monkeypatch,
         load_device_attribute_records,
         {
             "fetch_device_attributes": fake_fetch_device_attributes,
-            "load_device_info_session": fake_load_device_info_session,
+            "load_device_inventory_session": fake_load_device_inventory_session,
         },
     )
 
@@ -126,12 +137,11 @@ def test_shared_attribute_record_loader_accepts_key_contracts(
         attribute_keys=enrich_attribute_keys,
     )
 
-    assert calls[0]["current_device_id"] == "device-1"
-    assert calls[0]["keys"] == device_map_attribute_keys
+    assert calls[0][0].base_url == "https://example.test"
+    assert calls[0][1:] == ("device-1", device_map_attribute_keys)
     assert device_map_records[0]["attributes"]["application_name"] == "soil-sensors"
 
-    assert calls[1]["current_device_id"] == "device-1"
-    assert calls[1]["keys"] == enrich_attribute_keys
+    assert calls[1][1:] == ("device-1", enrich_attribute_keys)
     assert enrich_records[0]["attributes"]["latitude"] == 38.4601
 
 
@@ -142,23 +152,25 @@ def test_device_loader_callers_use_canonical_shared_helpers(
     attribute_calls: list[tuple[Path, int, tuple[str, ...]]] = []
     session_calls: list[tuple[Path, int]] = []
 
-    def fake_load_device_info_session(
+    def fake_load_device_inventory_session(
         config_path: Path,
         page_size: int,
-    ) -> dict[str, object]:
-        """Stub device info session loader that records calls and returns sample devices."""
+    ) -> DeviceInventorySession:
+        """Stub inventory loader that records calls and returns sample devices."""
         session_calls.append((config_path, page_size))
-        return {
-            "base_url": "https://example.test",
-            "ssl_context": None,
-            "headers": {"X-Authorization": "Bearer test"},
-            "auth_mode": "access-token",
-            "has_refresh_token": False,
-            "device_infos": [
+        return DeviceInventorySession(
+            session=ThingsBoardSession(
+                base_url="https://example.test",
+                ssl_context=None,
+                headers={"X-Authorization": "Bearer test"},
+                auth_mode="access-token",
+                has_refresh_token=False,
+            ),
+            device_infos=[
                 {"id": {"id": "device-1"}, "name": "SE01-LS-1"},
                 {"id": {"id": "device-2"}, "name": "EM300-DI"},
             ],
-        }
+        )
 
     def fake_load_device_attribute_records(
         config_path: Path,
@@ -207,7 +219,7 @@ def test_device_loader_callers_use_canonical_shared_helpers(
     patch_function_globals(
         monkeypatch,
         sync_load_live_devices,
-        {"load_device_info_session": fake_load_device_info_session},
+        {"load_device_inventory_session": fake_load_device_inventory_session},
     )
 
     config_path = Path("dashboard/thingsboard-credentials.secret.yaml")

@@ -19,7 +19,7 @@ from dashboard.thingsboard.thingsboard_api import api_request as _api_request
 from dashboard.thingsboard.thingsboard_device_inventory import (
     device_id,
     device_name,
-    load_device_info_session,
+    load_device_inventory_session,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -32,11 +32,9 @@ def load_live_devices(
     page_size: int,
 ) -> tuple[str, Any, dict[str, str], list[dict[str, str]]]:
     """Authenticate to ThingsBoard and return the live devices keyed for syncing."""
-    session = load_device_info_session(config_path, page_size)
-    base_url = session["base_url"]
-    ssl_context = session["ssl_context"]
-    headers = session["headers"]
-    infos = session["device_infos"]
+    inventory_session = load_device_inventory_session(config_path, page_size)
+    session = inventory_session.session
+    infos = inventory_session.device_infos
     devices: list[dict[str, str]] = []
     for info in infos:
         current_device_id = device_id(info)
@@ -48,7 +46,7 @@ def load_live_devices(
                     "name": current_device_name,
                 }
             )
-    return base_url, ssl_context, headers, devices
+    return session.base_url, session.ssl_context, session.headers, devices
 
 
 def write_attributes(

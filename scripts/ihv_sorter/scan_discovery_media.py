@@ -7,16 +7,21 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
-from scripts.ihv_sorter.models import MediaSet, S3Context
+from scripts.ihv_sorter.models import S3Context
 from scripts.ihv_sorter.scan_discovery_sources import (
     MEDIA_EXTS,
-    build_drone_source_sets,
 )
 
 
 @dataclass(frozen=True)
 class SourceMediaGroups:
-    """Media files partitioned into set-builder inputs for one source."""
+    """Media files partitioned into direct source-specific set-builder inputs.
+
+    Attributes:
+        source_root: Local or virtual root for the discovered source.
+        child_media_files: Child folders mapped to their discovered media files.
+        loose_media: Media files found directly under ``source_root``.
+    """
 
     source_root: Path
     child_media_files: dict[Path, list[Path]]
@@ -121,31 +126,8 @@ def source_media_groups(
     )
 
 
-def build_drone_sets_from_groups(
-    source_name: str,
-    groups: SourceMediaGroups,
-) -> list[MediaSet]:
-    """Build drone source sets from pre-grouped local or S3 media.
-
-    Args:
-        source_name: Logical source label for the discovered media.
-        groups: Source media partitioned into set-builder inputs.
-
-    Returns:
-        Media sets produced by the source-specific drone set builder.
-    """
-
-    return build_drone_source_sets(
-        source_name,
-        source_root=groups.source_root,
-        child_media_files=groups.child_media_files,
-        loose_media=groups.loose_media,
-    )
-
-
 __all__ = [
     "SourceMediaGroups",
-    "build_drone_sets_from_groups",
     "collect_media_files_via_find",
     "folder_media_files",
     "media_paths_from_s3_keys",

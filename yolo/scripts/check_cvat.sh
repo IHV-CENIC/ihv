@@ -3,6 +3,9 @@ set -euo pipefail
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 HOST="${HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
+SAM3_SHIM_HOST="${SAM3_SHIM_HOST:-cvat-sam3-shim}"
+SAM3_SHIM_PORT="${SAM3_SHIM_PORT:-8070}"
+SAM3_SHIM_REQUIRED="${SAM3_SHIM_REQUIRED:-0}"
 SMOKE_POD="${SMOKE_POD:-cvat-http-smoke-$(date +%s)}"
 
 cleanup() {
@@ -12,11 +15,31 @@ trap cleanup EXIT
 
 kubectl -n "${NAMESPACE}" get pods,pvc,ingress -l app.kubernetes.io/instance=cvat
 kubectl -n "${NAMESPACE}" get ingress cvat
+if [[ "${SAM3_SHIM_REQUIRED}" == "1" ]]; then
+  kubectl -n "${NAMESPACE}" rollout status deployment/cvat-sam3-shim --timeout=10m
+else
+  sam3_replicas="$(
+    kubectl -n "${NAMESPACE}" get deployment/cvat-sam3-shim \
+      -o jsonpath='{.spec.replicas}'
+  )"
+  if [[ "${sam3_replicas}" != "0" ]]; then
+    echo "expected parked cvat-sam3-shim to have zero replicas, got ${sam3_replicas}" >&2
+    exit 1
+  fi
+fi
+
+smoke_checks='curl -fsS http://cvat-backend-service:8080/api/server/about >/dev/null'
+if [[ "${SAM3_SHIM_REQUIRED}" == "1" ]]; then
+  smoke_checks+="
+curl -fsS http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/healthz >/dev/null
+curl -fsS http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/api/versions >/dev/null
+curl -fsS http://${SAM3_SHIM_HOST}:${SAM3_SHIM_PORT}/api/functions >/dev/null"
+fi
 
 kubectl -n "${NAMESPACE}" run "${SMOKE_POD}" \
   --restart=Never \
   --image=curlimages/curl:8.10.1 \
-  --command -- curl -fsS "http://cvat-backend-service:8080/api/server/about"
+  --command -- sh -ceu "${smoke_checks}"
 
 phase=""
 for _ in {1..90}; do

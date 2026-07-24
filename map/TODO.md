@@ -1,4 +1,4 @@
-<!-- working-on: webui: Build a protected field-capture API: sessions/tracks, notes/scout events, presigned media uploads, PostGIS writes, and async media/STT processing. -->
+<!-- working-on: change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/_sorted_data to s3:ihv-cenic/IHV/SORTED -->
 
 # Map Application TODO
 
@@ -30,59 +30,31 @@
 
 ## Priority Task
 
-- [x] Repair and retry the H4 direct-ODM recovery after its missing-GDAL-tool failure.
-  - The 2026-07-21 tiled render completed but its processor exited `127` at the first
-    `gdalbuildvrt` call because the floating CPU ODM image no longer provided that executable.
-    CPU processors now pin `opendronemap/odm:3.5.6` and preflight `gdalbuildvrt`,
-    `gdal_translate`, and `gdalinfo` before expensive work. The explicit, manifest-audited
-    retry `map-odm-retry-drone-multispectral-20251216-h4-dji-2025-bba65695` reuses the H4
-    CephFS workspace, is Running on `stratus1`, and logged all three tool paths at startup. The
-    failed source Job remains available for diagnostics while the normal batch tick will
-    advance the replacement after it succeeds.
-
-- [x] Finish the orphaned NodeODM deployment in `ihv-cenic`.
-  - Restored a pinned upstream NodeODM Deployment behind `nodeodm-service`; its Ready Pod has
-    zero restarts, the Service has a Ready endpoint, and an in-cluster `GET /info` returned
-    `200` from NodeODM 2.2.3 / ODM 3.5.0. It queues one explicit, at-most-512-image task at a
-    time with four-way ODM concurrency, durable task data, and matching 4-CPU/16-GiB requests
-    and limits. The separate ScaleODM API remains a legacy reference while large or
-    multispectral selected sets use size-tiered direct-ODM Jobs.
-
-- [x] rename 'Imagery layers' accordion button to 'Imagery'; rename the 'Field workspace'
-      button to 'Workspace'; match all accordion button text to the 'Workspace' button's text
-      styling
-
-- [x] scout accordion menu: width doesn't fit contents so they are truncated; resize the menu
-      so all elements fit without horizontal scrolling; group the 'show/hide' public scout
-      points toggle and filter elements in an expandable 'filters' container
-
-- [x] give the 'selection action' button group element a label 'Selection' to match the styling
-      of the 'group' and 'sort' dropdown labels
-
-- [x] update imagery timestamps in webapp to show YYYY-MM-DD HH:MM
-
-- [x] create map/WEBAPP.md and document the webapp thoroughly from a user/functionality
-      framework
-
-- [x] create map/ARCHITECTURE.md and document the existing and planned software stack in
-      detail, including implementation and administration information; include the entire
-      pipeline from backup machine uploading > dagster > etc.
-
-- [x] imagery layers need to be 100% opaque
-
-- [x] only show the draw order floater when >1 imagery layer is enabled
-
-- [x] webapp veg index scale - in upper right corner add a round ? button that pops up a modal
-      with a list of each of the veg/reg indices we have available and a short description of
-      the purpose/meaning of each
-  - [x] move this into the <class="map-vegetation-scale-control-title">Vegetation index>
-        element
-
-- [x] webapp: audit CSS/styling - improve aesthetics and functionality; use shadcn/base assets
-      where possible for consistency;
-  - Unified the map-control surface with the existing Shadcn button, card, and theme tokens;
-    clarified the field-workspace link; preserved map-native controls; bounded long layer
-    panels; and made the timeline's selected capture date visible.
+- [/] change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/\_sorted_data to
+  s3:ihv-cenic/IHV/SORTED; prepare updates to all references to the old path but don't roll out
+  until we're ready to deploy updates to the backup machine so everything is updated in sync
+  - Prepared the new canonical path across map ingestion, direct-ODM manifests, local backup
+    reconciliation, fixtures, tests, operator docs, and notebook examples. The staged backup
+    uploader sends the sibling local `IHV/SORTED/` tree separately to `IHV/SORTED/`, and fails
+    before either sync if the local migration is incomplete. The guarded live migration is now
+    backfilling the canonical local tree from the retained old S3 prefix; it will size-check
+    local parity before copying and verifying the canonical S3 prefix. Backup uploads,
+    sorter/review-action copies, Dagster sorted-media jobs, and direct ODM jobs remain paused
+    until that cutover completes. Finder `.DS_Store` and AppleDouble `._*` files are excluded
+    unconditionally from inventory, upload, S3 cutover, backup reconciliation, and bisync.
+  - On 2026-07-24, the backup machine's final legacy-prefix check passed with 214,040 matching
+    files and zero differences, then copied and verified 2.919 TiB into `IHV/SORTED/`. The
+    retired S3 prefix is now empty.
+  - [/] finish direct-S3 reconciliation: access-health markers are now present at both ends so
+    the guarded `--check-access` path stays enabled. Both direct-bisync LaunchAgents remain
+    deliberately unloaded: the `unsorted` preview exceeded 615 GiB of S3-to-local changes, and
+    the `sorted-blocks` preview exceeded 369 GiB and was still increasing, while the backup
+    volume has only 494 GiB free. Do not load either recurring job until backup capacity is
+    increased or an explicit retention cleanup has created safe headroom.
+  - [x] Install the canonical no-delete nightly uploader on the backup Mac. It now validates
+    the retired local root is absent, reconciles in dry-run mode without moving files, and
+    uploads `IHV_UPLOAD/` and sibling `IHV/SORTED/` separately. The 2026-07-24 live dry-run
+    passed; the `com.ihv.nightly-upload` LaunchAgent is loaded for its next 02:00 run.
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
@@ -141,11 +113,13 @@
       is optional and can be selected only for its GPS track, route context, or media capture.
     - On 2026-07-21, live `GET /field-capture-api/v1/public/scout/events` returned `500`
       because its long-lived psycopg2 connection was closed. The repository now reconnects
-      through its UUID-enabled settings factory, and focused regression coverage passes. The
-      immutable API build context uploaded, but the NRP admission webhook rejected its build
-      Job because this account's active resource utilization is below the required threshold;
-      no Deployment was changed. Retry the build after the account satisfies that external NRP
-      policy.
+      through its UUID-enabled settings factory, and focused regression coverage passes. Once
+      the NRP admission threshold cleared, build Job
+      `build-ihv-map-field-capture-20260721-field-capture-reconnect-12` published immutable API
+      `sha256:c9d9ca1237eb246986c860a55877083034e4e386faefa3c42f8bb367a18675d1`. The Deployment
+      rolled out successfully; `/field-capture-api/healthz` returns `200 {"status":"ok"}` and
+      the public Scout listing returns `200 {"events":[]}`. CILogon callback registration is
+      the remaining external deployment blocker.
 
 ## Frontend maintenance
 
@@ -164,11 +138,11 @@
   side tables currently contain 0 capture paths and 0 footprints. Current registered fixtures
   exercise bbox and point geometry only; the Phase 3 footprint and Phase 5 route work remains
   open.
-- The storage contract now distinguishes operational intake/sorting prefixes
-  (`IHV_UPLOAD/_unsorted/` and `IHV_UPLOAD/_sorted_data/BLOCKS/`), canonical map organization
-  (`IHV/SORTED/...`), and published raster delivery (`IHV/PUBLISHED/COG/...`). Dedicated 360
-  and 3D production objects do not exist yet, so those portions remain a contract rather than a
-  live-data claim.
+- The staged storage contract distinguishes raw intake (`IHV_UPLOAD/_unsorted/`), canonical map
+  organization (`IHV/SORTED/BLOCKS/...`), and published raster delivery
+  (`IHV/PUBLISHED/COG/...`). The canonical-prefix rollout remains held until the backup-machine
+  update is deployed in sync. Dedicated 360 and 3D production objects do not exist yet, so
+  those portions remain a contract rather than a live-data claim.
 - The checked-in Influx identity join is complete for the 40 coordinate-bearing sensor rows and
   the live PostGIS rows now contain 40 `record.influx_device_id` values. Phase 4 owns the
   map-facing readings query, selected time windows, and sensor charts.
@@ -301,8 +275,8 @@
       ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio outputs.
 - [x] Add a spatial-classifier path that assigns blocks, routes, and assignment confidence from
       GIS boundaries and capture geometry.
-- [x] Add a report-first asset-organizer path that proposes the canonical `IHV/SORTED/...` S3
-      layout.
+- [x] Add a report-first asset-organizer path that proposes the canonical
+      `IHV/SORTED/BLOCKS/...` S3 layout.
 - [x] Add a derivative-generator path that plans COGs, thumbnails, frame samples, proxy videos,
       panoramas, and ODM outputs.
 - [x] Add a stac-registrar path that creates or updates local or live pgSTAC records for
@@ -361,9 +335,9 @@
   existing extractor subprocess path is bounded and local-root/opt-in, which remains useful for
   fixtures and deliberately mounted samples.
 - STAC registration and publish decisions are implemented for selected local/live catalog sets;
-  this does not claim that all raw media has been migrated to `IHV/SORTED/...` or that every
-  planned COG, panorama, proxy, or ODM product exists. Those side effects remain downstream
-  work for the raster, 360, and 3D phases.
+  this does not claim that all raw media has been migrated to `IHV/SORTED/BLOCKS/...` or that
+  every planned COG, panorama, proxy, or ODM product exists. Those side effects remain
+  downstream work for the raster, 360, and 3D phases.
 
 ## Phase 3: Raster Imagery Pipeline
 

@@ -6,7 +6,8 @@ set -euo pipefail
 # This is the local-machine side of the local → S3 → CephFS flow. By default it backs up the
 # IHV-UPLOAD folder on the external "ihv-cenic-nvme" volume mounted at
 # /Volumes/ihv-cenic-nvme to the historical IHV_UPLOAD/ prefix in the existing S3 bucket.
-# Set S3_PREFIX to override that destination prefix.
+# Canonical sorted media lives below the sibling IHV/SORTED/BLOCKS tree. The IHV/SORTED parent is
+# synced separately to S3 so newly organized media never returns to the operational intake tree.
 #
 # Required env vars:
 #   S3_BUCKET              — target bucket (e.g. ihv-cenic)
@@ -19,6 +20,9 @@ set -euo pipefail
 #   LOCAL_DIR              — source directory (default: /Volumes/ihv-cenic-nvme/IHV-UPLOAD)
 #   S3_PREFIX              — optional destination prefix inside the bucket
 #                            (default: IHV_UPLOAD)
+#   SORTED_LOCAL_DIR        — canonical sorted directory
+#                            (default: /Volumes/ihv-cenic-nvme/IHV/SORTED)
+#   SORTED_S3_PREFIX        — canonical sorted destination (default: IHV/SORTED)
 #   DELETE_REMOVED         — set to 1 to delete S3 objects missing locally (default: 0)
 #   DRY_RUN                — set to 1 to print the aws command without executing it
 #   EXPECTED_VOLUME_DEVICE — macOS disk identifier to verify when diskutil exists;
@@ -112,6 +116,19 @@ verify_expected_volume() {
 
 verify_expected_volume
 
+sorted_local_dir="${SORTED_LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV/SORTED}"
+legacy_sorted_dir="${local_dir%/}/_sorted_data"
+if [[ ! -d "${sorted_local_dir}" ]]; then
+    echo "Canonical sorted directory not found: ${sorted_local_dir}" >&2
+    echo "Migrate the backup machine to SORTED before deploying this synchronized upload change." >&2
+    exit 2
+fi
+if [[ -e "${legacy_sorted_dir}" ]]; then
+    echo "Legacy sorted directory remains: ${legacy_sorted_dir}" >&2
+    echo "Move its verified contents to ${sorted_local_dir} before this upload can run." >&2
+    exit 2
+fi
+
 s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
 s3_prefix="${s3_prefix#/}"
 s3_prefix="${s3_prefix%/}"
@@ -120,6 +137,14 @@ if [[ -n "${s3_prefix}" ]]; then
 else
     dst="s3://${S3_BUCKET%/}/"
 fi
+sorted_s3_prefix="${SORTED_S3_PREFIX:-IHV/SORTED}"
+sorted_s3_prefix="${sorted_s3_prefix#/}"
+sorted_s3_prefix="${sorted_s3_prefix%/}"
+if [[ -z "${sorted_s3_prefix}" ]]; then
+    echo "SORTED_S3_PREFIX must not be empty." >&2
+    exit 2
+fi
+sorted_dst="s3://${S3_BUCKET%/}/${sorted_s3_prefix}/"
 
 export AWS_EC2_METADATA_DISABLED="${AWS_EC2_METADATA_DISABLED:-true}"
 export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
@@ -150,15 +175,15 @@ fi
 
 export AWS_CONFIG_FILE="$aws_config_file"
 
-sync_cmd=(aws)
+sync_base=(aws)
 if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-    sync_cmd+=(--endpoint-url "$S3_ENDPOINT_URL")
+    sync_base+=(--endpoint-url "$S3_ENDPOINT_URL")
 fi
-sync_cmd+=(
+sync_base+=(
     s3 sync
     --only-show-errors
     --exclude ".DS_Store"
-    --exclude "*.DS_Store"
+    --exclude "**/.DS_Store"
     --exclude "._*"
     --exclude "*/._*"
     --exclude ".*.~*"
@@ -167,22 +192,28 @@ sync_cmd+=(
     --exclude "*/.sync_*.db*"
 )
 if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
-    sync_cmd+=(--delete)
+    sync_base+=(--delete)
 fi
-sync_cmd+=(
+raw_sync_cmd=(
+    "${sync_base[@]}"
     "${local_dir%/}/"
     "${dst}"
 )
+sorted_sync_cmd=("${sync_base[@]}" "${sorted_local_dir%/}/" "${sorted_dst}")
 
 echo "Source:  ${local_dir}" >&2
 echo "Target:  ${dst}" >&2
+echo "Sorted source: ${sorted_local_dir}" >&2
+echo "Sorted target: ${sorted_dst}" >&2
 
 if [[ "${DRY_RUN:-0}" == "1" ]]; then
 	# Echo the fully assembled sync command so operators can verify the resolved source, prefix, and
 	# delete behavior before enabling the real upload on a backup workstation.
-    echo "[DRY RUN] Would run: ${sync_cmd[*]}" >&2
+    echo "[DRY RUN] Would run: ${raw_sync_cmd[*]}" >&2
+    echo "[DRY RUN] Would run: ${sorted_sync_cmd[*]}" >&2
     exit 0
 fi
 
-"${sync_cmd[@]}"
+"${raw_sync_cmd[@]}"
+"${sorted_sync_cmd[@]}"
 echo "OK: upload complete" >&2

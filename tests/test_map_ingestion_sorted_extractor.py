@@ -41,7 +41,7 @@ def test_selected_sorted_extractor_runs_source_files_without_derivatives(
 ) -> None:
     """Selected extraction should cap source frames and avoid nested ODM products."""
 
-    prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_001"
+    prefix = "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_001"
     first_key = f"{prefix}/DJI_20260108120000_0001_MS_NIR.TIF"
     second_key = f"{prefix}/DJI_20260108120001_0002_MS_NIR.TIF"
     derivative_key = f"{prefix}/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"

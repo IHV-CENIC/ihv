@@ -249,52 +249,12 @@ report_failure_context() {
 	done
 }
 
-checkpoint_pid=""
-
-# start_checkpoint_loop launches periodic training checkpoint uploads while the job is running.
-start_checkpoint_loop() {
-	local interval="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
-	if [[ -z "$interval" || "$interval" == "0" ]]; then
-		return 0
-	fi
-	if ! [[ "$interval" =~ ^[0-9]+$ ]]; then
-		die "TRAIN_S3_CHECKPOINT_EVERY_SECONDS must be an integer (got: ${interval})"
-	fi
-	if [[ "$interval" -lt 60 ]]; then
-		die "TRAIN_S3_CHECKPOINT_EVERY_SECONDS too small (${interval}); expected >= 60"
-	fi
-
-	log "Starting periodic training checkpoint uploads every ${interval}s"
-	(
-		while true; do
-			# Sleep in <=60s chunks so shutdowns do not wait the full checkpoint interval before the
-			# background uploader notices the exit signal.
-			local remaining="$interval"
-			while [[ "$remaining" -gt 0 ]]; do
-				local step=60
-				if [[ "$remaining" -lt 60 ]]; then
-					step="$remaining"
-				fi
-				sleep "$step"
-				remaining=$((remaining - step))
-			done
-			log "Periodic training checkpoint upload"
-			maybe_upload_s3 "${CHECKPOINT_UPLOAD_DIR:-/work/out}" || log "Checkpoint output upload failed (continuing)"
-			maybe_upload_logs_s3 || log "Checkpoint log upload failed (continuing)"
-		done
-	) &
-	checkpoint_pid="$!"
+# upload_training_checkpoint synchronizes the current train output and logs for one scheduler tick.
+# It logs individual transfer errors so a later successful transfer does not terminate the loop.
+upload_training_checkpoint() {
+	maybe_upload_s3 "${CHECKPOINT_UPLOAD_DIR:-/work/out}" || log "Checkpoint output upload failed (continuing)"
+	maybe_upload_logs_s3 || log "Checkpoint log upload failed (continuing)"
 }
-
-# stop_checkpoint_loop terminates the background checkpoint uploader, if one is active.
-stop_checkpoint_loop() {
-	if [[ -n "${checkpoint_pid}" ]]; then
-		kill "${checkpoint_pid}" >/dev/null 2>&1 || true
-		wait "${checkpoint_pid}" >/dev/null 2>&1 || true
-		checkpoint_pid=""
-	fi
-}
-
 
 # maybe_upload_s3 synchronizes a checkpoint output tree to S3 when uploads are enabled.
 maybe_upload_s3() {

@@ -14,7 +14,7 @@ STORAGE_SCRIPTS_DIR = REPO_ROOT / "storage" / "scripts"
 
 
 def setup_storage_wrapper_repo(tmp_path: Path, *script_names: str) -> tuple[Path, Path]:
-    """Stage the real storage wrappers with a fake shared splat helper behind them."""
+    """Stage the real storage wrappers with fake direct splat helper owners."""
     temp_repo = tmp_path / "repo"
     storage_scripts_dir = temp_repo / "storage" / "scripts"
     splat_scripts_dir = temp_repo / "splat" / "scripts"
@@ -26,11 +26,19 @@ def setup_storage_wrapper_repo(tmp_path: Path, *script_names: str) -> tuple[Path
         copy_executable(STORAGE_SCRIPTS_DIR / script_name, storage_scripts_dir / script_name)
 
     run_log = tmp_path / "run.log"
-    (splat_scripts_dir / "common.sh").write_text(
+    (splat_scripts_dir / "scene_identity.sh").write_text(
+        "#!/bin/bash\nset -euo pipefail\nload_storage_config() { :; }\n",
+        encoding="utf-8",
+    )
+    (splat_scripts_dir / "kubernetes_environment.sh").write_text(
         "#!/bin/bash\n"
         "set -euo pipefail\n"
-        "load_storage_config() { :; }\n"
-        "prepare_incluster_storage_job() { printf 'run-123\\n'; }\n"
+        "prepare_incluster_storage_job() { printf 'run-123\\n'; }\n",
+        encoding="utf-8",
+    )
+    (splat_scripts_dir / "common_manifest_jobs.sh").write_text(
+        "#!/bin/bash\n"
+        "set -euo pipefail\n"
         'run_rendered_k8s_job() { printf \'%s\\n\' "$@" >"$RUN_LOG"; }\n',
         encoding="utf-8",
     )

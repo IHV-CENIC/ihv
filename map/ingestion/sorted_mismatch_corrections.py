@@ -24,7 +24,7 @@ DEFAULT_SORTED_MISMATCH_CSV_PATH = (
 DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH = (
     "/var/lib/map-ingestion/reports/sorted-media-mismatch-apply-report.json"
 )
-DEFAULT_SORTED_MISMATCH_ROOT_URI = "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
+DEFAULT_SORTED_MISMATCH_ROOT_URI = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
 
 
 @dataclass(frozen=True)

@@ -12,8 +12,8 @@ from storage.scripts.preupload_reconcile_sorted import reconcile_sorted_prefix_m
 def test_reconcile_sorted_prefix_moves_uses_rclone_moveto(tmp_path: Path) -> None:
     """Applied sorted-prefix corrections are mirrored locally with rclone moves."""
 
-    local_root = tmp_path / "IHV-UPLOAD"
-    source = local_root / "_sorted_data/BLOCKS/H2/old/DJI_0001.JPG"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
+    source = sorted_root / "H2/old/DJI_0001.JPG"
     source.parent.mkdir(parents=True)
     source.write_bytes(b"image")
     mismatch_report = tmp_path / "sorted-media-mismatch-apply-report.json"
@@ -23,12 +23,8 @@ def test_reconcile_sorted_prefix_moves_uses_rclone_moveto(tmp_path: Path) -> Non
                 "syncs": [
                     {
                         "status": "synced",
-                        "source_uri": (
-                            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H2/old/"
-                        ),
-                        "destination_uri": (
-                            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/new/"
-                        ),
+                        "source_uri": ("s3://ihv-cenic/IHV/SORTED/BLOCKS/H2/old/"),
+                        "destination_uri": ("s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/new/"),
                     }
                 ]
             }
@@ -43,17 +39,16 @@ def test_reconcile_sorted_prefix_moves_uses_rclone_moveto(tmp_path: Path) -> Non
 
     rows, plan_counts = reconcile_sorted_prefix_moves(
         mismatch_report,
-        local_root=local_root,
+        sorted_root=sorted_root,
         quarantine_root=tmp_path / "quarantine/20260702T010203Z",
         bucket="ihv-cenic",
-        s3_prefix="IHV_UPLOAD",
         plan_csv=tmp_path / "plan.csv",
         dry_run=False,
         rclone_bin="rclone",
         runner=fake_runner,
     )
 
-    destination = local_root / "_sorted_data/BLOCKS/H4/new/DJI_0001.JPG"
+    destination = sorted_root / "H4/new/DJI_0001.JPG"
     assert plan_counts == {"move": 1}
     assert [row.action for row in rows] == ["moved"]
     assert commands == [["rclone", "moveto", str(source), str(destination)]]
@@ -69,9 +64,9 @@ def test_reconcile_sorted_prefix_moves_quarantines_existing_destination(
 ) -> None:
     """Existing canonical files cause old sorted sources to be quarantined, not overwritten."""
 
-    local_root = tmp_path / "IHV-UPLOAD"
-    source = local_root / "_sorted_data/BLOCKS/H2/old/DJI_0001.JPG"
-    destination = local_root / "_sorted_data/BLOCKS/H4/new/DJI_0001.JPG"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
+    source = sorted_root / "H2/old/DJI_0001.JPG"
+    destination = sorted_root / "H4/new/DJI_0001.JPG"
     source.parent.mkdir(parents=True)
     destination.parent.mkdir(parents=True)
     source.write_bytes(b"old")
@@ -83,12 +78,8 @@ def test_reconcile_sorted_prefix_moves_quarantines_existing_destination(
                 "syncs": [
                     {
                         "status": "synced",
-                        "source_uri": (
-                            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H2/old/"
-                        ),
-                        "destination_uri": (
-                            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/new/"
-                        ),
+                        "source_uri": ("s3://ihv-cenic/IHV/SORTED/BLOCKS/H2/old/"),
+                        "destination_uri": ("s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/new/"),
                     }
                 ]
             }
@@ -101,19 +92,16 @@ def test_reconcile_sorted_prefix_moves_quarantines_existing_destination(
 
     rows, _ = reconcile_sorted_prefix_moves(
         mismatch_report,
-        local_root=local_root,
+        sorted_root=sorted_root,
         quarantine_root=tmp_path / "quarantine/20260702T010203Z",
         bucket="ihv-cenic",
-        s3_prefix="IHV_UPLOAD",
         plan_csv=tmp_path / "plan.csv",
         dry_run=False,
         rclone_bin="rclone",
         runner=fake_runner,
     )
 
-    quarantine = (
-        tmp_path / "quarantine/20260702T010203Z/_sorted_data/BLOCKS/H2/old/DJI_0001.JPG"
-    )
+    quarantine = tmp_path / "quarantine/20260702T010203Z/SORTED/H2/old/DJI_0001.JPG"
     assert rows[0].destination == str(quarantine)
     assert rows[0].reason == (
         "sorted prefix source quarantined because destination already exists"

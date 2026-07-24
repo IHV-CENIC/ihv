@@ -114,7 +114,7 @@ def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
                     "source": "m3m",
                     "set_name": "DJI_202603031519_004",
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/"
                         "2026-03-03/m3m/DJI_202603031519_004/"
                     ),
                     "reasons": ["GPS points intersect multiple blocks"],
@@ -245,7 +245,7 @@ def test_build_unsorted_review_table_keys_repeated_split_sections_by_index() -> 
                 "sorting_candidate": {
                     "status": "needs_review",
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/"
                         "2026-03-03/m3m/DJI_202603031519_004/"
                     ),
                     "reasons": ["GPS points intersect multiple blocks"],
@@ -309,7 +309,7 @@ def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_r
                 "sorting_candidate": {
                     "status": "needs_review",
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/"
                         "2026-05-27/m3m/DJI_202605271438_005/"
                     ),
                     "reasons": ["GPS points intersect multiple blocks"],
@@ -440,7 +440,7 @@ def test_build_unsorted_review_table_suppresses_dominant_split_payload() -> None
                 "classification": {"asset_class": "i360_row_video"},
                 "sorting_candidate": {
                     "status": "needs_review",
-                    "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/",
+                    "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/",
                 },
                 "files": [],
                 "extracted_metadata": {

@@ -4,8 +4,8 @@
 The nightly upload job syncs the local IHV-UPLOAD tree to S3. If files that were moved in S3
 still exist at their old local paths, the next upload can recreate duplicate S3 objects. Copy
 this script and its sibling helper modules to that local machine, change into its
-`IHV-UPLOAD/_sorted_data/BLOCKS` folder, and run it there. It plans local filesystem moves
-under the current `BLOCKS` folder so local paths match the live S3 keys before the upload runs.
+`IHV/SORTED/BLOCKS` folder, and run it there. It plans local filesystem moves under the
+canonical `SORTED` folder so local paths match the live S3 keys before the upload runs.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from .align_local_sorted_to_s3_inventory import (
     list_s3_entries,
     list_local_entries,
     parse_s3_uri,
-    resolve_blocks_root,
+    resolve_sorted_root,
 )
 from .align_local_sorted_to_s3_planning import (
     action_counts,
@@ -50,14 +50,14 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--local-root",
         default=".",
         help=(
-            "Local BLOCKS root. Defaults to the current working directory, so the expected "
-            "usage is: cd /path/to/IHV-UPLOAD/_sorted_data/BLOCKS && run this script."
+            "Local SORTED root. Defaults to the current working directory, so the expected "
+            "usage is: cd /path/to/IHV/SORTED/BLOCKS && run this script."
         ),
     )
     parser.add_argument(
         "--s3-root",
         default=DEFAULT_S3_ROOT,
-        help=f"Canonical S3 sorted BLOCKS root. Default: {DEFAULT_S3_ROOT}",
+        help=f"Canonical S3 sorted root. Default: {DEFAULT_S3_ROOT}",
     )
     parser.add_argument("--endpoint-url", default=os.environ.get("S3_ENDPOINT_URL"))
     parser.add_argument("--profile", default=os.environ.get("AWS_PROFILE"))
@@ -93,11 +93,6 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         help="After --execute, remove empty directories left under the local root.",
     )
     parser.add_argument(
-        "--include-hidden",
-        action="store_true",
-        help="Include .DS_Store, .gitkeep, and AppleDouble sidecar files.",
-    )
-    parser.add_argument(
         "--plan-csv",
         default="local-sorted-s3-alignment-plan.csv",
         help="Write the move/skip plan to this CSV path.",
@@ -117,28 +112,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
 
     args = parse_args(argv or sys.argv[1:])
-    local_root = resolve_blocks_root(Path(args.local_root).expanduser())
+    local_root = resolve_sorted_root(Path(args.local_root).expanduser())
     if not local_root.is_dir():
         print(f"ERROR: local sorted root not found: {local_root}", file=sys.stderr)
         return 2
-    if local_root.name != "BLOCKS":
+    if local_root.name != "SORTED":
         print(
-            "WARNING: local root is not named BLOCKS. "
+            "WARNING: local root is not named SORTED. "
             "Pass --local-root explicitly if this is intentional.",
             file=sys.stderr,
         )
 
     bucket, prefix = parse_s3_uri(args.s3_root)
     if args.folder_structure:
-        local_entries = list_folder_structure_entries(
-            Path(args.folder_structure),
-            include_hidden=args.include_hidden,
-        )
+        local_entries = list_folder_structure_entries(Path(args.folder_structure))
     else:
-        local_entries = list_local_entries(
-            local_root,
-            include_hidden=args.include_hidden,
-        )
+        local_entries = list_local_entries(local_root)
     if args.sync_report:
         prefix_moves = load_prefix_moves_from_report(
             Path(args.sync_report),
@@ -153,7 +142,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             prefix,
             endpoint_url=args.endpoint_url,
             profile=args.profile,
-            include_hidden=args.include_hidden,
         )
         plans = plan_local_alignment(local_root, local_entries, s3_entries)
     write_plan_csv(Path(args.plan_csv), plans)

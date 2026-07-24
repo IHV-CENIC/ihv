@@ -38,10 +38,10 @@ def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
     )
     assert report["sorted_locations"][0] == {
         "destination_key": (
-            "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
+            "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
         ),
         "destination_uri": (
-            "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+            "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
             "DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
         ),
         "etag": "etag-jpg",
@@ -59,10 +59,10 @@ def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
     assert report["processed_locations"] == [
         {
             "destination_prefix": (
-                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
+                "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
             ),
             "destination_uri": (
-                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
                 "DJI_202603251450_001/derivatives/cog/"
             ),
             "job_id": "m3m-2026-03-25-dji-001::cog",
@@ -72,7 +72,7 @@ def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
             "required_tool": "gdal",
             "set_id": "m3m-2026-03-25-dji-001",
             "source_uri": (
-                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
             ),
             "status": "planned",
         }
@@ -124,10 +124,10 @@ def _prepared_report() -> dict[str, object]:
                 "relative_set_path": "M3M/DJI_202603251450_001",
                 "sorting_candidate": {
                     "destination_prefix": (
-                        "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "status": "ready",
                 },
@@ -177,10 +177,10 @@ def _prepared_report() -> dict[str, object]:
         "derivative_jobs": [
             {
                 "destination_prefix": (
-                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
+                    "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
                 ),
                 "destination_uri": (
-                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                    "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
                     "DJI_202603251450_001/derivatives/cog/"
                 ),
                 "job_id": "m3m-2026-03-25-dji-001::cog",
@@ -189,7 +189,7 @@ def _prepared_report() -> dict[str, object]:
                 "required_tool": "gdal",
                 "set_id": "m3m-2026-03-25-dji-001",
                 "source_uri": (
-                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                    "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                 ),
                 "status": "planned",
             }

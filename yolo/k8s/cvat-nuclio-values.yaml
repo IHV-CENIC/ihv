@@ -1,7 +1,7 @@
 # Native CVAT automatic-annotation overrides.
 #
 # Nuclio requires cluster-scoped CRDs. Install the CRDs with a cluster-admin
-# account first. `yolo/scripts/deploy_cvat.sh` enables this overlay by default.
+# account first. Enable this overlay explicitly with CVAT_ENABLE_NUCLIO=1.
 
 nuclio:
   enabled: true

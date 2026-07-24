@@ -256,7 +256,7 @@ to sort, categorize, register, and rediscover these captures as they arrive:
 ```text
 S3 raw uploads under IHV_UPLOAD/_unsorted/
   -> Dagster-triggered scan, metadata extraction, and sorting/tagging candidates
-  -> sorter/organizer writes IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/
+  -> sorter/organizer writes IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/
   -> set assembly, spatial classification, derivatives, and catalog registration
   -> PostGIS + pgSTAC + InfluxDB for spatial metadata, catalog, and sensor time-series
   -> stac-fastapi + TiTiler for search and raster tiles
@@ -285,16 +285,14 @@ S3 is the media/object storage layer.
 It should be organized into areas like:
 
 ```text
-IHV_UPLOAD/
-  _unsorted/
-    <raw upload tree>/
-  _sorted_data/
-    BLOCKS/
-      <block>/
-        <date>/
-          <source>/
-            <set>/
-            <processed: ndvi, etc>/
+IHV_UPLOAD/_unsorted/
+  <raw upload tree>/
+IHV/SORTED/BLOCKS/
+  <block>/
+    <date>/
+      <source>/
+        <set>/
+        <processed: ndvi, etc>/
 ```
 
 ### Ingestion and Processing Layer

@@ -37,7 +37,7 @@ def test_load_s3_embedded_gps_metadata_passes_sample_density(
     )
     metadata = load_s3_embedded_gps_metadata(
         "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/video.mp4",
+        "IHV/SORTED/BLOCKS/H4/video.mp4",
         "https://s3-west.nrp-nautilus.io",
         90,
         sample_every=1,
@@ -55,8 +55,8 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
     """Batched S3 extraction should download many files but batch local parsing."""
 
     keys = [
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/video.MP4",
+        "IHV/SORTED/BLOCKS/H4/DJI_001/image.JPG",
+        "IHV/SORTED/BLOCKS/H4/DJI_001/video.MP4",
     ]
     commands: list[list[str]] = []
     batch_sizes: list[int] = []
@@ -121,7 +121,7 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
 
     metadata = load_s3_embedded_gps_metadata(
         "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
+        "IHV/SORTED/BLOCKS/H4/DJI_001/image.JPG",
         "https://s3-west.nrp-nautilus.io",
         90,
     )
@@ -136,7 +136,7 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
         "--bucket",
         "ihv-cenic",
         "--key",
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
+        "IHV/SORTED/BLOCKS/H4/DJI_001/image.JPG",
         "--range",
         "bytes=0-4194303",
         seen["download_command"][-1],
@@ -170,7 +170,7 @@ def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
 
     metadata = load_s3_embedded_gps_metadata(
         "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
+        "IHV/SORTED/BLOCKS/H4/DJI_001/image.JPG",
         None,
         90,
     )

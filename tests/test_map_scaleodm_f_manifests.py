@@ -8,8 +8,10 @@ import yaml
 
 
 ROOT = Path(__file__).parents[1]
-F_PREFIX = "IHV_UPLOAD/_sorted_data/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004"
-F_COG_KEY = "IHV/PUBLISHED/COG/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/odm_orthophoto.cog.tif"
+F_PREFIX = "IHV/SORTED/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004"
+F_COG_KEY = (
+    "IHV/PUBLISHED/COG/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/odm_orthophoto.cog.tif"
+)
 
 
 def _manifest(name: str) -> dict:
@@ -40,7 +42,8 @@ def test_f_cog_job_preserves_the_orthophoto_contract_before_publication() -> Non
     cog, upload = spec["containers"]
 
     assert manifest["metadata"]["namespace"] == "scaleodm"
-    assert f"{F_PREFIX}/derivatives/odm/odm_orthophoto/odm_orthophoto.tif" in download["args"][0]
+    source_key = f"{F_PREFIX}/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
+    assert source_key in download["args"][0]
     assert "-of COG" in cog["args"][0]
     assert "COG size changed" in cog["args"][0]
     assert "COG band count changed" in cog["args"][0]

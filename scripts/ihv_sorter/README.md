@@ -255,8 +255,8 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   result appends, and progress tracking
 - `scan_discovery.py`, `scan_discovery_media.py`, `scan_discovery_i360.py`,
   `scan_discovery_sources.py`, `scan_inventory.py`, and `scan_inventory_reports.py` - traversal,
-  I360 capture grouping/LRV proxy naming, Mini/drone/generic set construction, inventory
-  snapshots, and inventory report payloads
+  I360 capture grouping/LRV proxy naming, direct Mini timestamp and M3M folder set construction,
+  generic set construction, inventory snapshots, and inventory report payloads
 - `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - geometry, GPS parsing,
   and block assignment
 - `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping,

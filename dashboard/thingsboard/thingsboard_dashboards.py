@@ -1,13 +1,13 @@
-"""Read ThingsBoard dashboard summaries and definitions through the shared REST transport."""
+"""Read ThingsBoard dashboard summaries and definitions through authenticated sessions."""
 
 from __future__ import annotations
 
-import ssl as _ssl
 from typing import Any as _Any
 from urllib.parse import urlencode as _urlencode
 
-from dashboard.thingsboard.thingsboard_api import api_request as _api_request
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession as _ThingsBoardSession
 from dashboard.thingsboard.thingsboard_api import entity_id_from_value as _entity_id_from_value
+from dashboard.thingsboard.thingsboard_api import session_request as _session_request
 
 
 def dashboard_id_from_item(item: dict[str, _Any]) -> str | None:
@@ -17,24 +17,27 @@ def dashboard_id_from_item(item: dict[str, _Any]) -> str | None:
 
 
 def fetch_dashboard(
+    session: _ThingsBoardSession,
     *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: _ssl.SSLContext | None,
     dashboard_id: str,
 ) -> dict[str, _Any]:
     """Fetch one ThingsBoard dashboard definition by ID.
+
+    Args:
+        session: Authenticated ThingsBoard connection for the request.
+        dashboard_id: ThingsBoard dashboard identifier.
+
+    Returns:
+        Object-shaped dashboard definition returned by ThingsBoard.
 
     Raises:
         ValueError: If the endpoint does not return an object-shaped dashboard payload.
     """
 
-    payload = _api_request(
-        base_url=base_url,
+    payload = _session_request(
+        session,
         path=f"/api/dashboard/{dashboard_id}",
         method="GET",
-        headers=headers,
-        ssl_context=ssl_context,
     )
     if not isinstance(payload, dict):
         raise ValueError(f"ThingsBoard dashboard {dashboard_id} did not return JSON")
@@ -42,26 +45,30 @@ def fetch_dashboard(
 
 
 def fetch_dashboards(
+    session: _ThingsBoardSession,
     *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: _ssl.SSLContext | None,
     page_size: int,
     page: int = 0,
 ) -> dict[str, _Any]:
     """Fetch one tenant dashboard summary page.
+
+    Args:
+        session: Authenticated ThingsBoard connection for the request.
+        page_size: Number of dashboard summaries to request.
+        page: Zero-based tenant dashboard page number.
+
+    Returns:
+        Object-shaped ThingsBoard dashboard page.
 
     Raises:
         ValueError: If the endpoint does not return an object-shaped page payload.
     """
 
     query = _urlencode({"pageSize": page_size, "page": page})
-    payload = _api_request(
-        base_url=base_url,
+    payload = _session_request(
+        session,
         path=f"/api/tenant/dashboards?{query}",
         method="GET",
-        headers=headers,
-        ssl_context=ssl_context,
     )
     if not isinstance(payload, dict):
         raise ValueError("ThingsBoard dashboard list did not return a page payload")

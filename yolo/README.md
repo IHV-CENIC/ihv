@@ -14,14 +14,18 @@ vineyard image labels.
 - Helm chart: `oci://registry-1.docker.io/cvat/cvat`, pinned to chart/app version `2.69.0`.
 - Deploy/update: `yolo/scripts/deploy_cvat.sh`
 - Configure S3 cloud storages: `yolo/scripts/configure_cvat_s3_cloudstorages.sh`
-- Validate live state: `yolo/scripts/check_cvat.sh`
+- Validate live state (CVAT plus SAM3 service discovery): `yolo/scripts/check_cvat.sh`
 
 The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart overrides and
 [k8s/cvat-ingress.yaml](k8s/cvat-ingress.yaml) for the HAProxy ingress. The backend data PVC is
 `100Gi` RWX on `rook-cephfs-pacific` so the CVAT server and worker pods can share uploaded data;
-Postgres, Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-block` PVCs. Analytics is disabled,
-but ClickHouse remains enabled because the `2.69.0` OCI chart fails template rendering when
-`clickhouse.enabled=false`.
+the authoritative `ihv-data-cephfs` volume is also mounted read-only at CVAT's server-file path.
+Use paths such as `IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006.insv` when creating a
+task. CVAT treats `.insv` as `video/mp4` through the tracked
+[k8s/cvat-insv-mime.yaml](k8s/cvat-insv-mime.yaml) startup extension; this preserves the original
+dual-fisheye footage without a lossy transcode. Postgres, Redis, ClickHouse, and Kvrocks use RWO
+`rook-ceph-block` PVCs. Analytics is disabled, but ClickHouse remains enabled because the `2.69.0`
+OCI chart fails template rendering when `clickhouse.enabled=false`.
 
 The S3 cloud-storage configuration creates these CVAT storage records in the `IHVCENIC`
 organization workspace by default:
@@ -49,55 +53,37 @@ Job that runs inside `ihv-cenic`:
 ```bash
 yolo/scripts/mirror_sam3_to_s3.sh
 aws --endpoint-url https://s3-west.nrp-nautilus.io \
-  s3 ls s3://ihv-cenic/models/sam3/ --summarize --human-readable
+  s3 ls s3://ihv-cenic/_cvat/models/sam3/ --summarize --human-readable
 ```
 
 The script submits [k8s/sam3-mirror-job.yaml](k8s/sam3-mirror-job.yaml), which downloads
 `facebook/sam3` in-cluster, verifies the large artifact SHA-256 hashes against Hugging Face
 metadata, writes a small mirror manifest, and syncs the artifacts to
-`s3://ihv-cenic/models/sam3/` using the existing `s3-credentials` Secret. The Hugging Face model
+`s3://ihv-cenic/_cvat/models/sam3/` using the existing `s3-credentials` Secret. The Hugging Face model
 is gated, so the `huggingface-token` Secret must contain a token from an account that has accepted
 the model terms. If the Secret is missing, the wrapper creates it from
 `~/.cache/huggingface/token` or the `HF_TOKEN` environment variable before creating the Job.
 
-The current `ihv-cenic` annotation runtime remains on the deployed CVAT/SAM3 workaround. Native
-Nuclio is retained as a future option only if cluster support is intentionally added. The
-CVAT-specific native values live in
-[k8s/cvat-nuclio-values.yaml](k8s/cvat-nuclio-values.yaml) and are enabled by default by
-`yolo/scripts/deploy_cvat.sh`. The native dashboard service is `cvat-nuclio-dashboard`, which is
-the service CVAT would target for a future native serverless rollout. The standalone values live in
-[k8s/nuclio-namespace-values.yaml](k8s/nuclio-namespace-values.yaml). They disable CRD creation,
-disable Helm-managed Nuclio RBAC to avoid RBAC escalation in the namespace, use Kaniko builds, use
-the `gitlab-registry-push` Secret, and keep the controller scoped to the target namespace.
-The wrapper applies [k8s/nuclio-namespace-rbac.yaml](k8s/nuclio-namespace-rbac.yaml) separately
-with explicit verbs for the namespace resources Nuclio functions need, avoiding the wildcard RBAC
-rules that the upstream chart cannot grant under this namespace account.
-Deploy it with:
+CVAT automatic annotation is configured for the tracked
+[k8s/cvat-sam3-shim.yaml](k8s/cvat-sam3-shim.yaml), a Nuclio-dashboard-compatible SAM3 service
+at `cvat-sam3-shim:8070`. It is parked at zero replicas because the loaded model needs more than
+the long-lived baseline resource allowance. Before an intentional SAM3 annotation session, run
+`kubectl -n ihv-cenic scale deployment/cvat-sam3-shim --replicas=1`; when finished, scale it back
+to zero. Its init container reads
+`_cvat/models/sam3/` through the namespace `s3-credentials` Secret into node-local ephemeral
+storage; this avoids an RBD model-cache bottleneck during cross-node startup. The running SAM3
+process retains those S3 credentials and has read-only CephFS access to
+`ihv-data-cephfs` at `/data/ihv` and `cvat-backend-data` at `/data/cvat`.
 
-```bash
-yolo/scripts/deploy_nuclio_namespace.sh
-```
+Native Nuclio is optional (`CVAT_ENABLE_NUCLIO=1`) and is not part of the operational SAM3 path.
+It requires cluster-scoped Nuclio CRDs that this namespace cannot install. The optional values and
+namespace-scoped controller assets remain under `k8s/cvat-nuclio-values.yaml` and
+`k8s/nuclio-namespace-values.yaml`; use them only for an intentional native-function rollout.
 
-The Nuclio Kubernetes platform still depends on cluster-scoped Nuclio CRDs for function/project
-objects. If those CRDs are missing, the controller and dashboard pods run from the namespace-scoped
-Helm release and `GET /api/versions` works, but function APIs such as `GET /api/functions` fail
-until a cluster admin applies the CRDs:
-
-```bash
-yolo/scripts/render_nuclio_crds.sh | kubectl apply -f -
-```
-
-After the CRDs exist, rerun `yolo/scripts/deploy_nuclio_namespace.sh`; it will apply
-[k8s/nuclio-crd-rbac.yaml](k8s/nuclio-crd-rbac.yaml) so the `cvat-nuclio` service account can
-read and manage Nuclio function/project custom resources in `ihv-cenic`.
-
-When `CVAT_ENABLE_NUCLIO=1` is set, the deploy script passes
-`--set-string nuclio.controller.namespace="${NAMESPACE}"` to Helm and keeps
-`nuclio.rbac.crdAccessMode=namespaced`, so the Nuclio controller watches only the Helm release
-namespace.
-
-After the CRDs and native SAM3 function are cut over, validate the native function through CVAT's
-automatic-annotation flow before removing the transition gate in `TODO.md`.
+Idle capacity is deliberately bounded: long-lived CVAT server and worker pods use at most 1 CPU
+and 2 GiB, and chunk, export, and import each retain only one worker. SAM3 is on demand rather
+than holding a GPU and its 4-CPU/24-GiB model process while idle. Run
+`SAM3_SHIM_REQUIRED=1 yolo/scripts/check_cvat.sh` only while SAM3 is deliberately scaled up.
 
 YOLO JupyterHub Profile
 
@@ -112,23 +98,19 @@ GPU, and mounts the two shared data volumes used by the labeling workflow:
 Build and publish the profile image:
 
 ```bash
+notebooks/sync_profile_notebooks.sh
 kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
 kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
 kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
   --for=condition=complete --timeout=45m
 ```
 
-Deploy the profile by upgrading JupyterHub with [../notebooks/config.yaml](../notebooks/config.yaml):
-
-```bash
-helm upgrade --cleanup-on-fail --install jhub jupyterhub/jupyterhub \
-  --namespace ihv-cenic \
-  --version=4.3.3 \
-  --values notebooks/config.yaml
-```
-
 Then spawn the `YOLO` profile and open
 [../notebooks/yolo_training_inference_workflow.ipynb](../notebooks/yolo_training_inference_workflow.ipynb).
+The three tracked YOLO notebooks are mounted read-only at `/home/jovyan/ihv-notebooks` and appear
+in the JupyterLab file browser. Copy a notebook into the writable home directory before editing;
+after a notebook update, rerun `notebooks/sync_profile_notebooks.sh`, rebuild the image, and
+respawn the YOLO server.
 Export CVAT tasks in YOLO format, unpack them under `/home/shared/cvat-data`, and set
 `YOLO_DATASET_YAML` to the export's `data.yaml` when the default
 `/home/shared/cvat-data/yolo-dataset/data.yaml` path is not used.

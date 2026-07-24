@@ -19,14 +19,17 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 
 
 def export_dashboard(config_path: Path, dashboard_id: str) -> dict[str, Any]:
-    """Fetch one live ThingsBoard dashboard definition by dashboard ID."""
+    """Fetch one live ThingsBoard dashboard definition by dashboard ID.
+
+    Args:
+        config_path: Credentials configuration used to authenticate once.
+        dashboard_id: ThingsBoard dashboard identifier to export.
+
+    Returns:
+        Object-shaped live dashboard definition.
+    """
     session = _load_authenticated_session(config_path)
-    return _fetch_dashboard(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
-        dashboard_id=dashboard_id,
-    )
+    return _fetch_dashboard(session, dashboard_id=dashboard_id)
 
 
 def main() -> int:

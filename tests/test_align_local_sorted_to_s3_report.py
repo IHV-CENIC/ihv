@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from storage.scripts.align_local_sorted_to_s3_report import (
     PrefixMove,
     load_prefix_moves_from_report,
@@ -18,11 +20,11 @@ def test_prefix_move_from_report_sync_filters_non_moves() -> None:
         prefix_move_from_report_sync(
             {
                 "status": "skipped",
-                "source_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H2/",
-                "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/",
+                "source_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H2/",
+                "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/",
             },
             bucket="ihv-cenic",
-            root_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/",
+            root_prefix="IHV/SORTED/BLOCKS/",
         )
         is None
     )
@@ -30,11 +32,11 @@ def test_prefix_move_from_report_sync_filters_non_moves() -> None:
         prefix_move_from_report_sync(
             {
                 "status": "synced",
-                "source_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H2/",
-                "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H2/",
+                "source_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H2/",
+                "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H2/",
             },
             bucket="ihv-cenic",
-            root_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/",
+            root_prefix="IHV/SORTED/BLOCKS/",
         )
         is None
     )
@@ -46,14 +48,42 @@ def test_prefix_move_from_report_sync_returns_relative_prefixes() -> None:
     prefix_move = prefix_move_from_report_sync(
         {
             "status": "synced",
-            "source_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H2/old/",
-            "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/new/",
+            "source_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H2/old/",
+            "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/new/",
         },
         bucket="ihv-cenic",
-        root_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/",
+        root_prefix="IHV/SORTED/BLOCKS/",
     )
 
     assert prefix_move == PrefixMove("H2/old", "H4/new")
+
+
+def test_prefix_move_from_report_sync_ignores_wholly_retired_legacy_rows() -> None:
+    """A historical report cannot block the canonical sorted-tree uploader."""
+
+    assert (
+        prefix_move_from_report_sync(
+            {
+                "status": "synced",
+                "source_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/Cd/",
+                "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/Ce/",
+            },
+            bucket="ihv-cenic",
+            root_prefix="IHV/SORTED/BLOCKS/",
+        )
+        is None
+    )
+
+    with pytest.raises(ValueError, match="outside sorted root"):
+        prefix_move_from_report_sync(
+            {
+                "status": "synced",
+                "source_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/Cd/",
+                "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/Ce/",
+            },
+            bucket="ihv-cenic",
+            root_prefix="IHV/SORTED/BLOCKS/",
+        )
 
 
 def test_load_prefix_moves_from_report_deduplicates_synced_prefixes(tmp_path) -> None:
@@ -67,23 +97,19 @@ def test_load_prefix_moves_from_report_deduplicates_synced_prefixes(tmp_path) ->
                     {
                         "status": "synced",
                         "source_uri": (
-                            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
-                            "Cd/2025-12-15/mini/images/"
+                            "s3://ihv-cenic/IHV/SORTED/BLOCKS/Cd/2025-12-15/mini/images/"
                         ),
                         "destination_uri": (
-                            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
-                            "Ce/2025-12-15/mini/images/"
+                            "s3://ihv-cenic/IHV/SORTED/BLOCKS/Ce/2025-12-15/mini/images/"
                         ),
                     },
                     {
                         "status": "synced",
                         "source_uri": (
-                            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
-                            "Cd/2025-12-15/mini/images/"
+                            "s3://ihv-cenic/IHV/SORTED/BLOCKS/Cd/2025-12-15/mini/images/"
                         ),
                         "destination_uri": (
-                            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
-                            "Ce/2025-12-15/mini/images/"
+                            "s3://ihv-cenic/IHV/SORTED/BLOCKS/Ce/2025-12-15/mini/images/"
                         ),
                     },
                 ]
@@ -95,7 +121,7 @@ def test_load_prefix_moves_from_report_deduplicates_synced_prefixes(tmp_path) ->
     prefix_moves = load_prefix_moves_from_report(
         report,
         bucket="ihv-cenic",
-        root_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/",
+        root_prefix="IHV/SORTED/BLOCKS/",
     )
 
     assert prefix_moves == [

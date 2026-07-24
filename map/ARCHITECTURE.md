@@ -22,23 +22,22 @@ All production map resources live in the `ihv-cenic` Kubernetes namespace. The c
 Compose stack is for development and inspection; it is not a substitute for the deployed
 services or a production-control plane.
 
-## System context
+## System context (staged sorted-media target)
 
 ```text
 Backup Mac
   /Volumes/ihv-cenic-nvme/IHV-UPLOAD
+  /Volumes/ihv-cenic-nvme/IHV/SORTED
        |
        | scheduled sync
        v
-S3: s3://ihv-cenic/IHV_UPLOAD/
-  |_ _unsorted/ -----------------------+
-  |_ _sorted_data/                     |
-  |_ _dagster_artifacts/                | inventory, metadata, classification,
-  |_ _watch/ ready markers              | review, approved copy/tagging
+S3: s3://ihv-cenic/
+  |_ IHV_UPLOAD/_unsorted/ -------------+
+  |_ IHV_UPLOAD/_dagster_artifacts/     | inventory, metadata, classification,
+  |_ IHV_UPLOAD/_watch/ ready markers   | review, approved copy/tagging
        |                                v
        +--> CephFS mirror --> Dagster webserver / daemon --> run pods and reports PVC
-                                                   |
-                                                   +--> canonical S3: IHV/SORTED/...
+                                                   +--> canonical S3: IHV/SORTED/BLOCKS/...
                                                    +--> derivative workspaces and COG publication
                                                                     |
                                                                     v
@@ -70,11 +69,10 @@ records do not become STAC items.
 
 ## Data domains and durable locations
 
-| Domain | Owner | Current durable location | Operational meaning |
+| Domain | Owner | Durable location after the staged rollout | Operational meaning |
 | --- | --- | --- | --- |
 | Raw field intake | Backup Mac and S3 | `IHV_UPLOAD/_unsorted/` | New files waiting for inventory, classification, and review. |
-| Operational sorted intake | Dagster/sorter | `IHV_UPLOAD/_sorted_data/BLOCKS/` | Candidate or validated sorted structure used by current report paths. |
-| Canonical organized media | Approved organizer actions | `IHV/SORTED/<block>/<date>/<source>/<set>/` | Reviewed production organization. |
+| Canonical sorted media | Dagster/sorter and approved organizer actions | `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` | Candidate or validated sorted structure used by report paths and production organization. |
 | Intermediate artifacts | Dagster | `IHV_UPLOAD/_dagster_artifacts/map-ingestion/` | Per-set parts, caches, and report artifacts; not user-facing media. |
 | Published raster delivery | COG publisher | `IHV/PUBLISHED/COG/` | Public COGs eligible for TiTiler and catalog exposure after registration. |
 | Private Scout media | Field-capture API | `IHV/SCOUT/<owner>/<session-or-event>/<media>/...` | Server-owned, access-controlled attachments. |
@@ -82,10 +80,11 @@ records do not become STAC items.
 | Spatial and catalog metadata | PostGIS and pgSTAC | `map-postgis` | Boundaries, sensors, spatial records, STAC collections/items, and private field-capture tables. |
 | Sensor measurements | InfluxDB | Existing Influx deployment | Live readings; the public map currently uses only the PostGIS-linked location inventory. |
 
-The backup Mac reads `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` and synchronizes it to
-`s3://ihv-cenic/IHV_UPLOAD/`. The `ihv-s3-to-cephfs-nightly` CronJob mirrors that upload prefix
-to `/home/shared/ihv-data/IHV_UPLOAD` on the shared CephFS PVC so cluster workloads and
-JupyterHub users can read the operational intake.
+At the synchronized backup-machine rollout, the staged uploader will synchronize raw intake
+from `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/`, then synchronizes
+the sibling `/Volumes/ihv-cenic-nvme/IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. Until
+then no deployment is permitted. The `ihv-s3-to-cephfs-nightly` CronJob continues to mirror the
+operational intake prefix to `/home/shared/ihv-data/IHV_UPLOAD` on the shared CephFS PVC.
 
 S3 remains the durable media authority. The CephFS copy, Dagster PVC, local rclone report mount,
 and browser cache are operational replicas or views and must not be treated as independent
@@ -100,12 +99,15 @@ manual run. The current schedules refresh sorted-media metadata at `03:00 UTC` a
 review table at `04:00 UTC`. There is no deployed direct S3 event-notification trigger for this
 workflow.
 
-The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event listener. It checks
-the bounded snapshot of immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds,
-records the settled starting snapshot without replaying historic uploads, and starts a
-catalog-only production pipeline only when a later complete-batch marker appears. It also scales
-the private field-capture worker and STT Deployment from the durable media-job queue. Uploaders
-must write a ready marker only after the batch is complete.
+The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event listener. Its
+`dagster_upload_watcher_sensor` adapter supplies the daemon runtime, while
+`dagster_upload_watcher_core` owns the bounded snapshot and durable cursor, while
+`dagster_upload_watcher_scaling` owns the queue and scale-subresource contract. It checks
+immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled starting
+snapshot without replaying historic uploads, and starts a catalog-only production pipeline only
+when a later complete-batch marker appears. It also scales the private field-capture worker and
+STT Deployment from the durable media-job queue. Uploaders must write a ready marker only after
+the batch is complete.
 
 An intake or report run is safe to launch only when it is configured for report-local catalog
 state and no-copy actions. Any production copy, tag, delete, derivative, or live-catalog action

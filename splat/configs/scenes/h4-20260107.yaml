@@ -13,9 +13,9 @@ env:
   RUN_ID: ""
 
   S3_BUCKET: ihv-cenic
-  S3_PREFIX_IN: IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/m3m/
+  S3_PREFIX_IN: IHV/SORTED/BLOCKS/H4/2026-01-07/m3m/
   S3_PREFIX_IN_SOURCES: ""
-  S3_PREFIX_OUT: IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/combined/splat/${RUN_ID}/
+  S3_PREFIX_OUT: IHV/SORTED/BLOCKS/H4/2026-01-07/combined/splat/${RUN_ID}/
   S3_SECRET_NAME: s3-credentials
 
   COLMAP_PRESET: sequential

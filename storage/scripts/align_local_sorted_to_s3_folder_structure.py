@@ -7,13 +7,11 @@ from pathlib import Path
 from .align_local_sorted_to_s3_inventory import ObjectEntry, should_ignore
 
 
-def list_folder_structure_entries(path: Path, *, include_hidden: bool) -> list[ObjectEntry]:
+def list_folder_structure_entries(path: Path) -> list[ObjectEntry]:
     """Parse a `find | sed` folder structure capture into file entries.
 
     Args:
         path: Captured `folder_structure.txt` file to parse.
-        include_hidden: Whether ignored macOS/helper files should be retained.
-
     Returns:
         Object entries relative to the captured root. Captured entries do not carry real file
         sizes, so each returned entry has size `0`.
@@ -38,7 +36,7 @@ def list_folder_structure_entries(path: Path, *, include_hidden: bool) -> list[O
         if is_directory:
             stack.append(name)
             continue
-        if should_ignore(relative, include_hidden=include_hidden):
+        if should_ignore(relative):
             continue
         entries.append(ObjectEntry(relative, 0))
     return entries

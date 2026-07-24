@@ -1,7 +1,9 @@
 """Load live ThingsBoard devices for inventory, GIS, and sync workflows.
 
 This direct runtime owner authenticates to ThingsBoard, pages through device records, and
-retrieves device attributes or telemetry-key inventories.  The
+retrieves device attributes or telemetry-key inventories. ``DeviceInventorySession`` keeps the
+existing authenticated ``ThingsBoardSession`` with the fetched snapshot, so every endpoint uses
+the same typed request owner. The
 ``thingsboard_telemetry_keys`` command retains argument parsing and terminal presentation;
 device-block and GIS workflows import this module instead of routing through that CLI.
 """
@@ -9,6 +11,7 @@ device-block and GIS workflows import this module instead of routing through tha
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypedDict
 from urllib.parse import urlencode
@@ -16,6 +19,7 @@ from urllib.parse import urlencode
 from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_api import api_request as _api_request
 from dashboard.thingsboard.thingsboard_api import (
+    ThingsBoardSession,
     entity_id_from_value as _entity_id_from_value,
 )
 from dashboard.thingsboard.thingsboard_api import (
@@ -23,23 +27,16 @@ from dashboard.thingsboard.thingsboard_api import (
 )
 
 
-class DeviceInfoSession(TypedDict):
-    """Hold one authenticated session plus the device pages fetched through it.
+@dataclass(frozen=True)
+class DeviceInventorySession:
+    """Hold the authenticated session and its tenant device-info snapshot.
 
     Attributes:
-        base_url: ThingsBoard API base URL.
-        ssl_context: SSL context supplied by the authenticated session.
-        headers: Authentication headers for subsequent API requests.
-        auth_mode: Authentication mode reported by the session loader.
-        has_refresh_token: Whether the session can refresh its access token.
+        session: Authenticated ThingsBoard connection used for all inventory requests.
         device_infos: Tenant device-info payloads fetched from ThingsBoard.
     """
 
-    base_url: str
-    ssl_context: Any
-    headers: dict[str, str]
-    auth_mode: str
-    has_refresh_token: bool
+    session: ThingsBoardSession
     device_infos: list[dict[str, Any]]
 
 
@@ -58,18 +55,14 @@ class DeviceAttributeRecord(TypedDict):
 
 
 def fetch_device_infos(
+    session: ThingsBoardSession,
     *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: Any,
     page_size: int,
 ) -> list[dict[str, Any]]:
     """Fetch every ThingsBoard device-info page for the current tenant.
 
     Args:
-        base_url: ThingsBoard API base URL.
-        headers: Authenticated request headers.
-        ssl_context: SSL context for API requests.
+        session: Authenticated ThingsBoard connection for every page request.
         page_size: Number of device records requested per page.
 
     Returns:
@@ -84,11 +77,11 @@ def fetch_device_infos(
     while True:
         query = urlencode({"pageSize": page_size, "page": page})
         payload = _api_request(
-            base_url=base_url,
+            base_url=session.base_url,
             path=f"/api/tenant/deviceInfos?{query}",
             method="GET",
-            headers=headers,
-            ssl_context=ssl_context,
+            headers=session.headers,
+            ssl_context=session.ssl_context,
         )
         if not isinstance(payload, dict):
             raise ValueError("ThingsBoard device info list did not return a page payload")
@@ -102,18 +95,14 @@ def fetch_device_infos(
 
 
 def fetch_timeseries_keys(
+    session: ThingsBoardSession,
     *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: Any,
     device_id: str,
 ) -> list[str]:
     """Fetch the sorted telemetry keys exposed by one ThingsBoard device.
 
     Args:
-        base_url: ThingsBoard API base URL.
-        headers: Authenticated request headers.
-        ssl_context: SSL context for API requests.
+        session: Authenticated ThingsBoard connection for the request.
         device_id: ThingsBoard device identifier.
 
     Returns:
@@ -124,11 +113,11 @@ def fetch_timeseries_keys(
     """
 
     payload = _api_request(
-        base_url=base_url,
+        base_url=session.base_url,
         path=f"/api/plugins/telemetry/DEVICE/{device_id}/keys/timeseries",
         method="GET",
-        headers=headers,
-        ssl_context=ssl_context,
+        headers=session.headers,
+        ssl_context=session.ssl_context,
     )
     if not isinstance(payload, list):
         raise ValueError(
@@ -138,19 +127,15 @@ def fetch_timeseries_keys(
 
 
 def fetch_device_attributes(
+    session: ThingsBoardSession,
     *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: Any,
     current_device_id: str,
     keys: Sequence[str],
 ) -> dict[str, Any]:
     """Fetch selected server-scope attributes for one device entity.
 
     Args:
-        base_url: ThingsBoard API base URL.
-        headers: Authenticated request headers.
-        ssl_context: SSL context for API requests.
+        session: Authenticated ThingsBoard connection for the request.
         current_device_id: ThingsBoard device identifier.
         keys: Server-scope attribute names to request.
 
@@ -162,14 +147,14 @@ def fetch_device_attributes(
     """
 
     payload = _api_request(
-        base_url=base_url,
+        base_url=session.base_url,
         path=(
             f"/api/plugins/telemetry/DEVICE/{current_device_id}"
             f"/values/attributes?keys={','.join(keys)}"
         ),
         method="GET",
-        headers=headers,
-        ssl_context=ssl_context,
+        headers=session.headers,
+        ssl_context=session.ssl_context,
     )
     if not isinstance(payload, list):
         raise ValueError(
@@ -214,32 +199,23 @@ def device_name(device_info: dict[str, Any]) -> str:
     return name if isinstance(name, str) else "unknown-device"
 
 
-def load_device_info_session(config_path: Path, page_size: int) -> DeviceInfoSession:
-    """Authenticate once and retrieve the tenant's device-info records.
+def load_device_inventory_session(
+    config_path: Path,
+    page_size: int,
+) -> DeviceInventorySession:
+    """Authenticate once and retrieve the tenant's device-info snapshot.
 
     Args:
         config_path: Path to the ThingsBoard credentials configuration.
         page_size: Number of device records requested from each page.
 
     Returns:
-        Authenticated session fields and all fetched device-info payloads.
+        Authenticated session and all fetched device-info payloads.
     """
 
     session = _load_authenticated_session(config_path)
-    device_infos = fetch_device_infos(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
-        page_size=page_size,
-    )
-    return {
-        "base_url": session.base_url,
-        "ssl_context": session.ssl_context,
-        "headers": session.headers,
-        "auth_mode": session.auth_mode,
-        "has_refresh_token": session.has_refresh_token,
-        "device_infos": device_infos,
-    }
+    device_infos = fetch_device_infos(session, page_size=page_size)
+    return DeviceInventorySession(session=session, device_infos=device_infos)
 
 
 def load_device_attribute_records(
@@ -262,16 +238,14 @@ def load_device_attribute_records(
         Attribute records for device-info rows with usable identifiers and names.
     """
 
-    session = load_device_info_session(config_path, page_size)
+    inventory_session = load_device_inventory_session(config_path, page_size)
     records: list[DeviceAttributeRecord] = []
-    for info in session["device_infos"]:
+    for info in inventory_session.device_infos:
         current_device_id = device_id(info)
         if not current_device_id:
             continue
         attributes = fetch_device_attributes(
-            base_url=session["base_url"],
-            headers=session["headers"],
-            ssl_context=session["ssl_context"],
+            inventory_session.session,
             current_device_id=current_device_id,
             keys=attribute_keys,
         )
@@ -300,17 +274,15 @@ def collect_telemetry_inventory(config_path: Path, page_size: int) -> dict[str, 
         Redacted inventory payload with device metadata and globally observed telemetry keys.
     """
 
-    session = load_device_info_session(config_path, page_size)
+    inventory_session = load_device_inventory_session(config_path, page_size)
     inventory_devices: list[dict[str, Any]] = []
     global_keys: set[str] = set()
-    for info in session["device_infos"]:
+    for info in inventory_session.device_infos:
         current_id = device_id(info)
         if not current_id:
             continue
         keys = fetch_timeseries_keys(
-            base_url=session["base_url"],
-            headers=session["headers"],
-            ssl_context=session["ssl_context"],
+            inventory_session.session,
             device_id=current_id,
         )
         global_keys.update(keys)
@@ -323,9 +295,9 @@ def collect_telemetry_inventory(config_path: Path, page_size: int) -> dict[str, 
             }
         )
     return {
-        "base_url": session["base_url"],
-        "auth_mode": session["auth_mode"],
-        "has_refresh_token": session["has_refresh_token"],
+        "base_url": inventory_session.session.base_url,
+        "auth_mode": inventory_session.session.auth_mode,
+        "has_refresh_token": inventory_session.session.has_refresh_token,
         "device_count": len(inventory_devices),
         "global_timeseries_keys": sorted(global_keys),
         "devices": inventory_devices,
@@ -334,7 +306,7 @@ def collect_telemetry_inventory(config_path: Path, page_size: int) -> dict[str, 
 
 __all__ = [
     "DeviceAttributeRecord",
-    "DeviceInfoSession",
+    "DeviceInventorySession",
     "collect_telemetry_inventory",
     "device_id",
     "device_name",
@@ -342,5 +314,5 @@ __all__ = [
     "fetch_device_infos",
     "fetch_timeseries_keys",
     "load_device_attribute_records",
-    "load_device_info_session",
+    "load_device_inventory_session",
 ]

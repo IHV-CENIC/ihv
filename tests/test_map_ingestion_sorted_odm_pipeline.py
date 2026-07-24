@@ -63,7 +63,7 @@ def test_selected_ready_m3m_set_plans_odm_and_published_cog_contract() -> None:
     )
     odm_job = next(job for job in report["derivative_jobs"] if job["product_name"] == "odm")
     assert odm_job["source_uri"] == (
-        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/"
+        "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/"
     )
     assert odm_job["destination_uri"].endswith("/derivatives/odm/")
     assert report["summary"]["sorted_odm_pipeline"] == {
@@ -85,13 +85,13 @@ def test_selected_ready_m3m_set_plans_odm_and_published_cog_contract() -> None:
             "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
             "modality": "multispectral_orthomosaic",
             "odm_orthophoto_uri": (
-                "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/"
                 "DJI_202601081557_002/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
             ),
             "processing_state": "published",
             "processing_metadata": {
                 "source_orthophoto_uri": (
-                    "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
+                    "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/"
                     "DJI_202601081557_002/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
                 ),
                 "tool": "opendronemap",
@@ -136,9 +136,7 @@ def test_sorted_odm_public_cog_uri_escapes_block_path_characters() -> None:
     source = metadata_report["set_validation"]["sets"][0]
     source["path_metadata"]["block_id"] = "B North"
     source["relative_set_path"] = "B North/2026-01-08/m3m/DJI_202601081557_002"
-    source["set_prefix"] = (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/B North/2026-01-08/m3m/DJI_202601081557_002"
-    )
+    source["set_prefix"] = "IHV/SORTED/BLOCKS/B North/2026-01-08/m3m/DJI_202601081557_002"
 
     report = build_sorted_odm_pipeline_report(
         metadata_report,
@@ -258,8 +256,8 @@ def _metadata_report() -> dict[str, object]:
     return {
         "source": {
             "bucket": "ihv-cenic",
-            "prefix": "IHV_UPLOAD/_sorted_data/BLOCKS",
-            "uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+            "prefix": "IHV/SORTED/BLOCKS",
+            "uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/",
         },
         "set_validation": {
             "sets": [
@@ -282,9 +280,7 @@ def _metadata_report() -> dict[str, object]:
                         "source": "m3m",
                     },
                     "relative_set_path": "H4/2026-01-08/m3m/DJI_202601081557_002",
-                    "set_prefix": (
-                        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
-                    ),
+                    "set_prefix": ("IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"),
                     "status": "ready",
                     "total_size": 1_000,
                 },
@@ -298,7 +294,7 @@ def _metadata_report() -> dict[str, object]:
                         "source": "i360",
                     },
                     "relative_set_path": "H4/2026-01-09/i360/clip-001",
-                    "set_prefix": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-09/i360/clip-001",
+                    "set_prefix": "IHV/SORTED/BLOCKS/H4/2026-01-09/i360/clip-001",
                     "status": "ready",
                 },
             ]

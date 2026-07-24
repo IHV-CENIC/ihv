@@ -1,18 +1,41 @@
-"""Shared configuration and auth helpers for InfluxDB operator scripts."""
+"""Own shared InfluxDB request setup and JSON/Flux transport for operator probes."""
 
 from __future__ import annotations
 
 import base64
 import csv
 import io
+import json
 import ssl
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from scripts import config_loading
 from scripts.config_loading import load_config_section
 from scripts.config_placeholders import is_placeholder
+from scripts.service_urls import normalize_influxdb_base_url
+
+
+@dataclass(frozen=True)
+class InfluxRequestContext:
+    """Carry one authenticated InfluxDB request contract across a probe run.
+
+    Attributes:
+        base_url: Normalized InfluxDB API base URL.
+        config: Loaded InfluxDB configuration, including organization selection.
+        headers: Authentication headers for API calls.
+        auth_mode: Auth path selected for the probe, such as ``"token"`` or ``"session"``.
+        ssl_context: TLS context configured for the target endpoint.
+    """
+
+    base_url: str
+    config: dict[str, Any]
+    headers: dict[str, str]
+    auth_mode: str
+    ssl_context: ssl.SSLContext | None
 
 
 def load_config(path: Path) -> dict[str, Any]:
@@ -61,61 +84,131 @@ def signin_session_headers(
     return {"Cookie": cookie.split(";", 1)[0]}, "session"
 
 
-def api_flux_query(
-    *,
-    base_url: str,
-    config: dict[str, Any],
-    headers: dict[str, str],
-    query: str,
-    ssl_context: ssl.SSLContext | None,
-) -> str:
-    """Execute a Flux query and return the annotated CSV response body."""
-    params: dict[str, str] = {}
+def load_request_context(config_path: Path) -> InfluxRequestContext:
+    """Load config and establish the authenticated request contract for one probe run.
+
+    Args:
+        config_path: Path to the InfluxDB credentials configuration.
+
+    Returns:
+        Normalized URL, auth headers, selected auth mode, TLS context, and original config.
+
+    Raises:
+        ValueError: If the configured authentication cannot establish a usable session.
+    """
+    config = load_config(config_path)
+    base_url = normalize_influxdb_base_url(str(config.get("url", "")))
+    headers, auth_mode = build_auth_headers(config)
+    ssl_context = config_loading.build_ssl_context(config)
+    if auth_mode == "basic-bootstrap":
+        headers, auth_mode = signin_session_headers(
+            base_url=base_url,
+            config=config,
+            ssl_context=ssl_context,
+        )
+    return InfluxRequestContext(
+        base_url=base_url,
+        config=config,
+        headers=headers,
+        auth_mode=auth_mode,
+        ssl_context=ssl_context,
+    )
+
+
+def organization_query_params(config: dict[str, Any]) -> dict[str, str]:
+    """Return the InfluxDB organization query parameters from one probe configuration.
+
+    Args:
+        config: Loaded InfluxDB configuration with ``org_id`` or ``org`` selection.
+
+    Returns:
+        Query parameters using the explicit organization ID when available, otherwise its name.
+
+    Raises:
+        ValueError: If neither a usable organization ID nor organization name is configured.
+    """
     org_id = config.get("org_id")
     org = config.get("org")
     if isinstance(org_id, str) and not is_placeholder(org_id):
-        params["orgID"] = org_id
-    elif isinstance(org, str) and not is_placeholder(org):
-        params["org"] = org
-    else:
-        raise ValueError("InfluxDB config requires org_id or org for query inspection")
+        return {"orgID": org_id}
+    if isinstance(org, str) and not is_placeholder(org):
+        return {"org": org}
+    raise ValueError("InfluxDB config requires org_id or org for query inspection")
+
+
+def api_get_json(request_context: InfluxRequestContext, path: str) -> dict[str, Any]:
+    """Issue a JSON GET request using the shared InfluxDB request contract.
+
+    Args:
+        request_context: Authenticated request setup for the current probe run.
+        path: API path, optionally including encoded query parameters.
+
+    Returns:
+        Decoded JSON object returned by the InfluxDB API.
+    """
+    request = Request(
+        f"{request_context.base_url}{path}",
+        headers={**request_context.headers, "Accept": "application/json"},
+        method="GET",
+    )
+    with urlopen(request, context=request_context.ssl_context) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def api_flux_query(
+    request_context: InfluxRequestContext,
+    query: str,
+) -> str:
+    """Execute a Flux query and return its annotated CSV response body.
+
+    Args:
+        request_context: Authenticated request setup for the current probe run.
+        query: Flux source text to submit.
+
+    Returns:
+        Annotated CSV response body.
+
+    Raises:
+        ValueError: If the request context has no usable InfluxDB organization selection.
+    """
+    params = organization_query_params(request_context.config)
 
     request = Request(
-        f"{base_url}/api/v2/query?{urlencode(params)}",
+        f"{request_context.base_url}/api/v2/query?{urlencode(params)}",
         data=query.encode("utf-8"),
         headers={
-            **headers,
+            **request_context.headers,
             "Accept": "application/csv",
             "Content-Type": "application/vnd.flux",
         },
         method="POST",
     )
-    with urlopen(request, context=ssl_context) as response:
+    with urlopen(request, context=request_context.ssl_context) as response:
         return response.read().decode("utf-8")
 
 
 def measurement_names(
+    request_context: InfluxRequestContext,
     *,
-    base_url: str,
     bucket_name: str,
-    config: dict[str, Any],
-    headers: dict[str, str],
-    ssl_context: ssl.SSLContext | None,
     range_start: str,
 ) -> list[str]:
-    """Return the distinct measurement names observed in one bucket."""
+    """Return the distinct measurement names observed in one bucket.
+
+    Args:
+        request_context: Authenticated request setup for the current probe run.
+        bucket_name: Bucket to inspect for measurement names.
+        range_start: Flux duration or timestamp that bounds the inspection window.
+
+    Returns:
+        Sorted distinct measurement names observed in the requested window.
+    """
     query = f'''
 import "influxdata/influxdb/schema"
 
 schema.measurements(bucket: "{bucket_name}", start: {range_start})
 '''.strip()
-    payload = api_flux_query(
-        base_url=base_url,
-        config=config,
-        headers=headers,
-        query=query,
-        ssl_context=ssl_context,
-    )
+    payload = api_flux_query(request_context, query)
     return parse_annotated_csv_values(payload, ["_value"])
 
 

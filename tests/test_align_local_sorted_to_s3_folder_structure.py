@@ -37,13 +37,13 @@ def test_list_folder_structure_entries_filters_hidden_files(tmp_path) -> None:
         encoding="utf-8",
     )
 
-    entries = list_folder_structure_entries(folder_structure, include_hidden=False)
+    entries = list_folder_structure_entries(folder_structure)
 
     assert entries == [ObjectEntry("Cd/2025-12-15/mini/images/DJI_0001.JPG", 0)]
 
 
-def test_list_folder_structure_entries_can_include_hidden_files(tmp_path) -> None:
-    """The include-hidden flag keeps macOS helper files for audit-only plans."""
+def test_list_folder_structure_entries_always_ignores_finder_metadata(tmp_path) -> None:
+    """Finder metadata is never eligible for an alignment plan."""
 
     folder_structure = tmp_path / "folder_structure.txt"
     folder_structure.write_text(
@@ -57,9 +57,4 @@ def test_list_folder_structure_entries_can_include_hidden_files(tmp_path) -> Non
         encoding="utf-8",
     )
 
-    entries = list_folder_structure_entries(folder_structure, include_hidden=True)
-
-    assert entries == [
-        ObjectEntry(".DS_Store", 0),
-        ObjectEntry("._DJI_0001.JPG", 0),
-    ]
+    assert list_folder_structure_entries(folder_structure) == []

@@ -30,7 +30,10 @@ def test_local_mount_scripts_do_not_restore_binary_override_fallbacks() -> None:
         assert retired_surface not in cli_source
 
     assert "command -v rclone" in helper_source
-    assert 'rclone mount "${src}" "${MOUNT_POINT}"' in helper_source
+    assert 'rclone mount "${remote_path}" "${mount_path}"' in helper_source
+    assert "run_rclone_s3_mount" in helper_source
+    assert "prepare_rclone_config" in helper_source
+    assert 'rclone mount "${src}"' not in helper_source
 
 
 def test_root_mount_uses_rclone_from_path(tmp_path: Path) -> None:
@@ -42,9 +45,7 @@ def test_root_mount_uses_rclone_from_path(tmp_path: Path) -> None:
     rclone_log = tmp_path / "rclone.log"
     write_executable(
         fake_bin / "rclone",
-        "#!/usr/bin/env bash\n"
-        "set -euo pipefail\n"
-        'printf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
+        '#!/usr/bin/env bash\nset -euo pipefail\nprintf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
     )
     env = os.environ.copy()
     env.update(
@@ -88,9 +89,7 @@ def test_import_export_mount_uses_rclone_from_path_without_macos_array_fallbacks
     rclone_log = tmp_path / "rclone.log"
     write_executable(
         fake_bin / "rclone",
-        "#!/usr/bin/env bash\n"
-        "set -euo pipefail\n"
-        'printf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
+        '#!/usr/bin/env bash\nset -euo pipefail\nprintf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
     )
     env = os.environ.copy()
     env.update(
@@ -129,3 +128,49 @@ def test_import_export_mount_uses_rclone_from_path_without_macos_array_fallbacks
     assert len(logged_commands) == 2
     assert logged_commands[0].startswith("mount nautilus:demo-bucket/IHV_UPLOAD/incoming ")
     assert logged_commands[1].startswith("mount nautilus:demo-bucket/IHV_UPLOAD/outgoing ")
+    assert "--vfs-cache-mode full" in logged_commands[0]
+    assert "--read-only" in logged_commands[0]
+    assert "--vfs-cache-mode writes" in logged_commands[1]
+    assert "--read-only" not in logged_commands[1]
+
+
+def test_canonical_mount_builder_keeps_macos_and_daemon_flags(tmp_path: Path) -> None:
+    """Keep every mount mode on one macOS metadata and daemon flag implementation."""
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    rclone_log = tmp_path / "rclone.log"
+    write_executable(
+        fake_bin / "rclone",
+        '#!/usr/bin/env bash\nset -euo pipefail\nprintf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
+    )
+    env = os.environ.copy()
+    env.update(
+        {
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "RCLONE_LOG": str(rclone_log),
+        }
+    )
+    mount_path = tmp_path / "mount"
+    script = f"""
+        set -euo pipefail
+        source "{RCLONE_MOUNT_HELPER}"
+        export OSTYPE=darwin23
+        export RCLONE_DAEMON=1
+        export RCLONE_DIR_CACHE_TIME=15m
+        export RCLONE_ATTR_TIMEOUT=1m
+        export RCLONE_LOG_LEVEL=INFO
+        run_rclone_s3_mount \\
+          nautilus:demo-bucket "{mount_path}" /tmp/rclone.conf full 1 demo-volume
+    """
+
+    proc = run_shell(script, env)
+
+    assert proc.returncode == 0, proc.stderr
+    command = read_lines(rclone_log)[0]
+    assert "--vfs-cache-mode full" in command
+    assert "--read-only" in command
+    assert "--noapplexattr=false" in command
+    assert "--noappledouble=false" in command
+    assert "--volname demo-volume" in command
+    assert "--daemon" in command

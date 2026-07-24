@@ -19,6 +19,7 @@ from map.field_capture.repository import (
     FieldCaptureRepository,
     MediaProcessingJob,
     ScoutEvent,
+    _scout_event_filter_terms,
     json_adapter,
 )
 from map.field_capture.service import FieldCaptureService
@@ -240,6 +241,90 @@ def test_public_scout_queries_complete_their_database_transaction() -> None:
 
     assert repository.list_public_scout_events() == []
     assert connection.transaction_exits == 1
+
+
+def test_scout_event_filter_terms_preserve_parameter_order_without_access_scope() -> None:
+    """Shared Scout filters cannot choose the owner or public-visibility boundary."""
+
+    date_from = datetime.fromisoformat("2026-07-19T12:00:00+00:00")
+    date_to = datetime.fromisoformat("2026-07-20T12:00:00+00:00")
+
+    conditions, parameters = _scout_event_filter_terms(
+        date_from=date_from,
+        date_to=date_to,
+        event_type="scout_observation",
+        severity="high",
+        source="scout-mode",
+    )
+
+    assert conditions == [
+        "event.observed_at >= %s",
+        "event.observed_at <= %s",
+        "event.event_type = %s",
+        "event.severity = %s",
+        "coalesce(event.record #>> '{metadata,source}', '') = %s",
+    ]
+    assert parameters == [
+        date_from,
+        date_to,
+        "scout_observation",
+        "high",
+        "scout-mode",
+    ]
+    assert all("event.owner_id" not in condition for condition in conditions)
+    assert all("event.visibility" not in condition for condition in conditions)
+
+
+def test_scout_event_queries_prepend_their_own_access_scope() -> None:
+    """Private and public reads retain their distinct access predicates and parameter order."""
+
+    calls: list[tuple[str, list[object]]] = []
+    date_from = datetime.fromisoformat("2026-07-19T12:00:00+00:00")
+
+    class Cursor:
+        def __enter__(self) -> "Cursor":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def execute(self, query: str, parameters: list[object]) -> None:
+            calls.append((query, parameters))
+
+        def fetchall(self) -> list[object]:
+            return []
+
+    class Connection:
+        def __enter__(self) -> "Connection":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def cursor(self) -> Cursor:
+            return Cursor()
+
+    repository = FieldCaptureRepository(Connection())
+
+    assert (
+        repository.list_scout_events(
+            "owner_123", date_from=date_from, event_type="scout_observation"
+        )
+        == []
+    )
+    assert (
+        repository.list_public_scout_events(
+            date_from=date_from, event_type="scout_observation", user="public_scout"
+        )
+        == []
+    )
+
+    private_query, private_parameters = calls[0]
+    public_query, public_parameters = calls[1]
+    assert "where event.owner_id = %s and event.observed_at >= %s" in private_query
+    assert private_parameters == ["owner_123", date_from, "scout_observation"]
+    assert "where event.visibility = 'public' and event.observed_at >= %s" in public_query
+    assert public_parameters == [date_from, "scout_observation", "public_scout"]
 
 
 def test_repository_json_adapter_requires_the_packaged_psycopg_driver(

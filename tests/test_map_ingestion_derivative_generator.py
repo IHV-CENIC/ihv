@@ -50,7 +50,7 @@ def test_derivative_plan_covers_supported_media_products() -> None:
         "skipped_set_count": 1,
     }
     assert jobs_by_product[("m3m-2026-03-25-dji-001", "cog")]["destination_prefix"] == (
-        "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
+        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
     )
     assert (
         jobs_by_product[("i360-2026-01-07-vid-022", "panorama")]["required_tool"]
@@ -62,10 +62,10 @@ def test_derivative_plan_covers_supported_media_products() -> None:
     assert m3m_metadata["vegetation_index_products"] == [
         {
             "destination_prefix": (
-                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
+                "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
             ),
             "destination_uri": (
-                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/"
                 "DJI_202603251450_001/derivatives/ndvi-cog/"
             ),
             "job_id": "m3m-2026-03-25-dji-001::ndvi-cog",
@@ -73,10 +73,10 @@ def test_derivative_plan_covers_supported_media_products() -> None:
             "product_type": "ndvi_cog",
             "required_tool": "gdal",
             "source_asset_class": "drone_multispectral",
-            "source_prefix": ("IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"),
+            "source_prefix": ("IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"),
             "source_set_id": "m3m-2026-03-25-dji-001",
             "source_uri": (
-                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
             ),
             "status": "planned",
         }
@@ -136,10 +136,10 @@ def _organized_report() -> dict[str, object]:
                     "block_id": "H4",
                     "capture_date": "2026-03-25",
                     "destination_prefix": (
-                        "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "set_name": "DJI_202603251450_001",
                     "source": "m3m",
@@ -148,9 +148,9 @@ def _organized_report() -> dict[str, object]:
                 "extracted_metadata": {
                     "asset_organization": {
                         "destination_prefix": (
-                            "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                            "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                         ),
-                        "layout": "IHV/SORTED",
+                        "layout": "IHV/SORTED/BLOCKS",
                     },
                 },
             },
@@ -167,10 +167,10 @@ def _organized_report() -> dict[str, object]:
                     "block_id": "H4",
                     "capture_date": "2026-01-07",
                     "destination_prefix": (
-                        "IHV/SORTED/H4/2026-01-07/i360/20260107_120100_022/"
+                        "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/i360/20260107_120100_022/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/"
                     ),
                     "set_name": "20260107_120100_022",
                     "source": "i360",

@@ -1,7 +1,7 @@
 """Rewrite ready map-ingestion sets to the canonical sorted asset layout.
 
 The organizer keeps the incoming report structure intact while replacing ready sorting
-candidates with the stable ``IHV/SORTED`` destination prefix used by downstream approval,
+candidates with the stable ``IHV/SORTED/BLOCKS`` destination prefix used by downstream approval,
 storage-location, derivative, STAC, and publish stages.
 """
 
@@ -127,14 +127,14 @@ def _organize_set(
     candidate["destination_prefix"] = destination_prefix
     candidate["destination_uri"] = _s3_uri(bucket, destination_prefix)
     candidate["canonical_layout"] = {
-        "layout": f"{root}/SORTED",
+        "layout": f"{root}/SORTED/BLOCKS",
         "root": root,
     }
     media_set["sorting_candidate"] = candidate
     metadata = dict(media_set.get("extracted_metadata") or {})
     metadata["asset_organization"] = {
         "destination_prefix": destination_prefix,
-        "layout": f"{root}/SORTED",
+        "layout": f"{root}/SORTED/BLOCKS",
         "operation_count": len(media_set.get("files") or []),
         "root": root,
     }
@@ -173,7 +173,7 @@ def _organization_summary(
     organized = [event for event in events if event.get("status") == "organized"]
     skipped = [event for event in events if event.get("status") == "skipped"]
     return {
-        "layout": f"{root}/SORTED",
+        "layout": f"{root}/SORTED/BLOCKS",
         "operation_count": sum(int(event.get("operation_count") or 0) for event in organized),
         "organized_set_count": len(organized),
         "root": root,

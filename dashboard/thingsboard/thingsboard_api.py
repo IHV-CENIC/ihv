@@ -81,6 +81,39 @@ def api_request(
     return _json.loads(body)
 
 
+def session_request(
+    session: ThingsBoardSession,
+    *,
+    path: str,
+    method: str,
+    payload: dict[str, _Any] | None = None,
+) -> _Any:
+    """Issue one authenticated ThingsBoard REST request through a session.
+
+    Domain clients use this boundary after authentication so they do not unpack the
+    base URL, headers, and TLS context at each endpoint call. Login keeps using
+    :func:`api_request` because no authenticated session exists yet.
+
+    Args:
+        session: Authenticated ThingsBoard connection for the request.
+        path: API path, including any query string.
+        method: HTTP method to send.
+        payload: Optional JSON object encoded as the request body.
+
+    Returns:
+        Decoded JSON response value, or ``None`` for an empty response body.
+    """
+
+    return api_request(
+        base_url=session.base_url,
+        path=path,
+        method=method,
+        headers=session.headers,
+        ssl_context=session.ssl_context,
+        payload=payload,
+    )
+
+
 def entity_id_from_value(raw_value: object) -> str | None:
     """Normalize a nested or flat ThingsBoard entity ID into one string value."""
 
@@ -89,24 +122,23 @@ def entity_id_from_value(raw_value: object) -> str | None:
     return raw_value if isinstance(raw_value, str) and raw_value else None
 
 
-def fetch_current_user(
-    *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: _ssl.SSLContext | None,
-) -> dict[str, _Any]:
+def fetch_current_user(session: ThingsBoardSession) -> dict[str, _Any]:
     """Fetch the current authenticated ThingsBoard user payload.
+
+    Args:
+        session: Authenticated ThingsBoard connection for the request.
+
+    Returns:
+        Object-shaped current-user payload returned by ThingsBoard.
 
     Raises:
         ValueError: If the endpoint does not return an object-shaped user payload.
     """
 
-    payload = api_request(
-        base_url=base_url,
+    payload = session_request(
+        session,
         path="/api/auth/user",
         method="GET",
-        headers=headers,
-        ssl_context=ssl_context,
     )
     if not isinstance(payload, dict):
         raise ValueError("ThingsBoard /api/auth/user did not return a user payload")
@@ -201,4 +233,5 @@ __all__ = [
     "fetch_current_user",
     "load_authenticated_session",
     "login_headers",
+    "session_request",
 ]

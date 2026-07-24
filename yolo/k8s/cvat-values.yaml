@@ -8,9 +8,60 @@
 
 cvat:
   backend:
+    annotations:
+      # ConfigMap mounts made through subPath/directories are read only. Keep this
+      # version coupled to cvat-insv-mime.yaml so an intentional future MIME
+      # change causes the backend pods to roll.
+      ihv-cenic.io/insv-mime-version: "1"
     additionalEnv:
+      # Python imports sitecustomize from this directory before CVAT imports its
+      # media registry. The extension registers .insv as video/mp4 without
+      # replacing CVAT's upstream media.mimetypes file.
+      - name: PYTHONPATH
+        value: /opt/ihv-cvat:/home/django
       - name: SMOKESCREEN_ENABLED
         value: "false"
+      # CVAT talks to the in-namespace, Nuclio-dashboard-compatible SAM3 shim.
+      # Do not point this at the standalone Nuclio dashboard unless its CRDs and
+      # a native function are deliberately deployed.
+      - name: CVAT_SERVERLESS
+        value: "1"
+      - name: CVAT_NUCLIO_SCHEME
+        value: http
+      - name: CVAT_NUCLIO_HOST
+        value: cvat-sam3-shim
+      - name: CVAT_NUCLIO_PORT
+        value: "8070"
+      - name: CVAT_NUCLIO_FUNCTION_NAMESPACE
+        value: cvat
+      - name: CVAT_NUCLIO_INVOKE_METHOD
+        value: dashboard
+    additionalVolumes:
+      - name: cvat-insv-mime
+        configMap:
+          name: cvat-insv-mime
+      - name: ihv-data
+        persistentVolumeClaim:
+          claimName: ihv-data-cephfs
+          readOnly: true
+    additionalVolumeMounts:
+      - name: cvat-insv-mime
+        mountPath: /opt/ihv-cvat
+        readOnly: true
+      # CVAT's server-file browser and import workers both use this path.
+      # It exposes the source hierarchy as IHV_UPLOAD/... while ensuring
+      # annotation work cannot change the authoritative IHV source data.
+      - name: ihv-data
+        mountPath: /home/django/share
+        readOnly: true
+    permissionFix:
+      # The chart otherwise chmods all of /home/django, which would include the
+      # immutable source share above. Fix ownership only for CVAT's writable
+      # backend-data subpaths.
+      paths:
+        - /home/django/data
+        - /home/django/keys
+        - /home/django/logs
     resources:
       requests:
         cpu: 500m
@@ -21,11 +72,11 @@ cvat:
     initializer:
       resources:
         requests:
-          cpu: "2"
-          memory: 4Gi
+          cpu: "1"
+          memory: 2Gi
         limits:
-          cpu: "2"
-          memory: 4Gi
+          cpu: "1"
+          memory: 2Gi
     defaultStorage:
       enabled: true
       storageClassName: rook-cephfs-pacific
@@ -40,11 +91,11 @@ cvat:
           value: https://cvat-ihv-cenic.nrp-nautilus.io
       resources:
         requests:
-          cpu: "2"
-          memory: 4Gi
+          cpu: "1"
+          memory: 2Gi
         limits:
-          cpu: "2"
-          memory: 4Gi
+          cpu: "1"
+          memory: 2Gi
     worker:
       annotation:
         resources:
@@ -55,13 +106,14 @@ cvat:
             cpu: "1"
             memory: 2Gi
       chunks:
+        replicas: 1
         resources:
           requests:
-            cpu: "2"
-            memory: 4Gi
+            cpu: "1"
+            memory: 2Gi
           limits:
-            cpu: "2"
-            memory: 4Gi
+            cpu: "1"
+            memory: 2Gi
       consensus:
         resources:
           requests:
@@ -71,21 +123,23 @@ cvat:
             cpu: "1"
             memory: 2Gi
       export:
+        replicas: 1
         resources:
           requests:
-            cpu: "2"
-            memory: 4Gi
+            cpu: "1"
+            memory: 2Gi
           limits:
-            cpu: "2"
-            memory: 4Gi
+            cpu: "1"
+            memory: 2Gi
       import:
+        replicas: 1
         resources:
           requests:
-            cpu: "2"
-            memory: 4Gi
+            cpu: "1"
+            memory: 2Gi
           limits:
-            cpu: "2"
-            memory: 4Gi
+            cpu: "1"
+            memory: 2Gi
       qualityreports:
         resources:
           requests:
@@ -145,6 +199,12 @@ ingress:
   enabled: false
 
 traefik:
+  enabled: false
+
+# The SAM3 endpoint is retained as an on-demand Deployment at zero replicas.
+# Native Nuclio remains opt-in because it needs cluster-scoped CRDs that this
+# namespace cannot install itself.
+nuclio:
   enabled: false
 
 analytics:

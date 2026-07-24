@@ -6,13 +6,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from dashboard.thingsboard.thingsboard_dashboard_generation_io import (
-    load_dashboard_template_sources,
-    write_dashboard_export,
-)
 from dashboard.thingsboard.thingsboard_device_health_generation import (
     generate_dashboard as generate_device_health_dashboard,
 )
+from scripts.json_helpers import load_json_object, write_json
 
 
 def main() -> int:
@@ -23,12 +20,10 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
-    sources = load_dashboard_template_sources(
-        template_path=args.template,
-        telemetry_inventory_path=args.telemetry_inventory,
-    )
-    generated = generate_device_health_dashboard(sources.template, sources.telemetry_inventory)
-    write_dashboard_export(args.output, generated)
+    template = load_json_object(args.template)
+    telemetry_inventory = load_json_object(args.telemetry_inventory)
+    generated = generate_device_health_dashboard(template, telemetry_inventory)
+    write_json(args.output, generated, create_parents=True)
     return 0
 
 

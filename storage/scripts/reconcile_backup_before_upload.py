@@ -42,6 +42,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
     env = os.environ
     local_root = Path(env.get("LOCAL_DIR", DEFAULT_LOCAL_ROOT)).expanduser()
+    sorted_local_dir = Path(
+        env.get("SORTED_LOCAL_DIR", str(local_root.parent / "IHV" / "SORTED"))
+    ).expanduser()
+    sorted_root = sorted_local_dir / "BLOCKS"
     s3_bucket = env.get("S3_BUCKET", DEFAULT_BUCKET)
     s3_prefix = env.get("S3_PREFIX", DEFAULT_PREFIX).strip("/")
     reports_prefix = env.get(
@@ -74,6 +78,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     dry_run_default = env.get("PREUPLOAD_RECONCILE_DRY_RUN", env.get("DRY_RUN", "0"))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local-root", default=str(local_root))
+    parser.add_argument("--sorted-root", default=str(sorted_root))
     parser.add_argument("--quarantine-root", default=str(quarantine_root))
     parser.add_argument("--work-dir", default=str(work_dir))
     parser.add_argument("--s3-bucket", default=s3_bucket)
@@ -127,6 +132,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = parse_args(argv)
     local_root = Path(args.local_root).expanduser()
+    sorted_root = Path(args.sorted_root).expanduser()
     if not local_root.is_dir():
         print(f"ERROR: local upload root not found: {local_root}", file=sys.stderr)
         return 2
@@ -163,6 +169,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             reconcile_processed_unsorted_sources(
                 copy_report,
                 local_root=local_root,
+                sorted_root=sorted_root,
                 quarantine_root=quarantine_base,
                 conflict_quarantine_root=quarantine_root,
                 s3_prefix=str(args.s3_prefix).strip("/"),
@@ -178,10 +185,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if mismatch_report is not None:
         sorted_results, sorted_plan_counts = reconcile_sorted_prefix_moves(
             mismatch_report,
-            local_root=local_root,
+            sorted_root=sorted_root,
             quarantine_root=quarantine_root,
             bucket=args.s3_bucket,
-            s3_prefix=str(args.s3_prefix).strip("/"),
             plan_csv=sorted_plan_csv,
             dry_run=args.dry_run,
             rclone_bin=args.rclone_bin,
@@ -192,6 +198,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     audit = {
         "dry_run": args.dry_run,
         "local_root": str(local_root),
+        "sorted_root": str(sorted_root),
         "quarantine_root": str(quarantine_root),
         "copy_report": str(copy_report or ""),
         "sorted_mismatch_report": str(mismatch_report or ""),

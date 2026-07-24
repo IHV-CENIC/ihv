@@ -25,10 +25,7 @@ def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
 
     object_record = SortedMediaObject(
         bucket="ihv-cenic",
-        key=(
-            "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
-            "DJI_20260325150238_0001_D.JPG"
-        ),
+        key=("IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"),
         relative_path=("H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"),
         size=30,
         last_modified="2026-06-23T00:00:00+00:00",
@@ -41,7 +38,7 @@ def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
     set_path = sorted_set_report_cache_path(
         options,
         "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS",
+        "IHV/SORTED/BLOCKS",
         "H4/2026-03-25/m3m/DJI_001",
         [object_record],
     )
@@ -73,10 +70,7 @@ def test_build_sorted_media_metadata_report_reuses_embedded_gps_cache(
 ) -> None:
     """Embedded GPS extraction should be cached by immutable S3 object identity."""
 
-    image_key = (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
+    image_key = "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"
     cache_root = tmp_path / "embedded-gps-cache"
     seen_embedded_keys: list[str] = []
 
@@ -131,10 +125,7 @@ def test_sorted_media_metadata_report_for_set_reuses_set_report_cache(
 ) -> None:
     """Unchanged per-set inventories should reuse the cached partial report."""
 
-    image_key = (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
+    image_key = "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"
     cache_root = tmp_path / "set-report-cache"
     seen_embedded_keys: list[str] = []
 

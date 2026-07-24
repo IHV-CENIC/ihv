@@ -12,12 +12,12 @@ from failure_log_s3_test_support import setup_fake_s3_failure_log_harness
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_check_job_sources_the_canonical_splat_config_owner() -> None:
-    """Keep the deleted local common-helper probe from returning."""
+def test_check_job_sources_direct_splat_helper_owners() -> None:
+    """Keep the deleted aggregate helper from returning to the Job checker."""
 
     source = (REPO_ROOT / "scripts" / "check_job.sh").read_text(encoding="utf-8")
 
-    assert 'source "${here}/../splat/scripts/common.sh"' in source
+    assert 'source "${here}/../splat/scripts/scene_identity.sh"' in source
     assert 'common_sh="${here}/common.sh"' not in source
     assert 'if [[ ! -f "${common_sh}" ]]' not in source
 

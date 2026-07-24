@@ -30,14 +30,20 @@ from dashboard.thingsboard.thingsboard_variable_summary import (
 
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
-    """Collect the redacted ThingsBoard variables inventory payload."""
+    """Collect the redacted ThingsBoard variables inventory payload.
+
+    Args:
+        config_path: Credentials configuration used to authenticate once.
+        page_size: Number of dashboard summaries to request.
+
+    Returns:
+        Redacted dashboard-variable summaries and their global values.
+
+    Raises:
+        ValueError: If the dashboard page does not provide a list-shaped ``data`` field.
+    """
     session = _load_authenticated_session(config_path)
-    dashboard_page = _fetch_dashboards(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
-        page_size=page_size,
-    )
+    dashboard_page = _fetch_dashboards(session, page_size=page_size)
     dashboards = dashboard_page.get("data")
     if not isinstance(dashboards, list):
         raise ValueError("ThingsBoard dashboard list payload is missing data")
@@ -47,12 +53,7 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
         current_dashboard_id = _dashboard_id_from_item(dashboard)
         if not current_dashboard_id:
             continue
-        definition = _fetch_dashboard(
-            base_url=session.base_url,
-            headers=session.headers,
-            ssl_context=session.ssl_context,
-            dashboard_id=current_dashboard_id,
-        )
+        definition = _fetch_dashboard(session, dashboard_id=current_dashboard_id)
         summaries.append(summarize_dashboard(definition))
 
     return {

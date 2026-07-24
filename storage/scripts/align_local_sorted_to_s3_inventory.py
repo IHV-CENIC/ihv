@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 import subprocess
 
 
-DEFAULT_S3_ROOT = "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
+DEFAULT_S3_ROOT = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
 IGNORED_NAMES = {".DS_Store", ".gitkeep"}
 
 
@@ -26,14 +26,21 @@ class ObjectEntry:
         return PurePosixPath(self.relative_path).name
 
 
-def resolve_blocks_root(path: Path) -> Path:
-    """Accept either `_sorted_data` or `_sorted_data/BLOCKS` and return the BLOCKS root."""
+def resolve_sorted_root(path: Path) -> Path:
+    """Resolve the canonical ``IHV/SORTED/BLOCKS`` media root from sibling paths."""
 
     if path.name == "BLOCKS":
         return path
-    blocks = path / "BLOCKS"
-    if blocks.is_dir():
-        return blocks
+    if path.name == "IHV-UPLOAD":
+        sorted_root = path.parent / "IHV" / "SORTED" / "BLOCKS"
+    elif path.name == "IHV":
+        sorted_root = path / "SORTED" / "BLOCKS"
+    elif path.name == "SORTED":
+        sorted_root = path / "BLOCKS"
+    else:
+        sorted_root = path / "IHV" / "SORTED" / "BLOCKS"
+    if sorted_root.is_dir():
+        return sorted_root
     return path
 
 
@@ -59,7 +66,6 @@ def list_s3_entries(
     *,
     endpoint_url: str | None,
     profile: str | None,
-    include_hidden: bool,
 ) -> list[ObjectEntry]:
     """List S3 objects under the sorted root as relative object entries."""
 
@@ -76,11 +82,7 @@ def list_s3_entries(
         )
         payload = json.loads(subprocess.check_output(command, text=True))
         entries.extend(
-            object_entries_from_s3_page(
-                payload,
-                prefix,
-                include_hidden=include_hidden,
-            )
+            object_entries_from_s3_page(payload, prefix)
         )
         if not payload.get("IsTruncated"):
             break
@@ -93,16 +95,12 @@ def list_s3_entries(
 def object_entries_from_s3_page(
     payload: dict[str, object],
     prefix: str,
-    *,
-    include_hidden: bool,
 ) -> list[ObjectEntry]:
     """Extract sorted-root object entries from one S3 list response.
 
     Args:
         payload: Decoded `list-objects-v2` JSON response.
         prefix: S3 root prefix that entries must live under.
-        include_hidden: Whether ignored macOS/helper files should be retained.
-
     Returns:
         Object entries relative to `prefix`, excluding folder markers and out-of-root keys.
     """
@@ -119,7 +117,7 @@ def object_entries_from_s3_page(
             continue
         relative = key[len(prefix) :]
         size = int(item.get("Size") or 0)
-        if should_ignore(relative, include_hidden=include_hidden):
+        if should_ignore(relative):
             continue
         entries.append(ObjectEntry(relative, size))
     return entries
@@ -170,7 +168,7 @@ def list_s3_objects_command(
     return command
 
 
-def list_local_entries(root: Path, *, include_hidden: bool) -> list[ObjectEntry]:
+def list_local_entries(root: Path) -> list[ObjectEntry]:
     """Scan the local BLOCKS tree into relative file entries."""
 
     entries: list[ObjectEntry] = []
@@ -178,16 +176,14 @@ def list_local_entries(root: Path, *, include_hidden: bool) -> list[ObjectEntry]
         if not path.is_file():
             continue
         relative = path.relative_to(root).as_posix()
-        if should_ignore(relative, include_hidden=include_hidden):
+        if should_ignore(relative):
             continue
         entries.append(ObjectEntry(relative, path.stat().st_size))
     return entries
 
 
-def should_ignore(relative_path: str, *, include_hidden: bool) -> bool:
-    """Return whether a local or S3 path should be skipped during alignment."""
+def should_ignore(relative_path: str) -> bool:
+    """Return whether a local or S3 path is non-media helper metadata."""
 
-    if include_hidden:
-        return False
     name = PurePosixPath(relative_path).name
     return name in IGNORED_NAMES or name.startswith("._")

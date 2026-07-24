@@ -31,7 +31,10 @@ RUN python -m pip install --no-cache-dir \
 ENV JUPYTERHUB_SINGLEUSER_APP=jupyter_server.serverapp.ServerApp
 ENV NOTEBOOK_DATA_ROOT=/home/shared/ihv-data
 ENV CVAT_DATA_ROOT=/home/shared/cvat-data
+ENV IHV_NOTEBOOKS_DIR=/home/jovyan/ihv-notebooks
 ENV YOLO_RUNS_ROOT=/home/jovyan/yolo-runs
 ENV YOLO_DATASET_YAML=/home/shared/cvat-data/yolo-dataset/data.yaml
 
-CMD ["jupyterhub-singleuser", "--ip=0.0.0.0", "--port=8888", "--allow-root"]
+COPY *.ipynb /usr/local/share/ihv-notebooks/
+
+CMD ["bash", "-c", "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks && exec jupyterhub-singleuser --ip=0.0.0.0 --port=8888 --allow-root"]

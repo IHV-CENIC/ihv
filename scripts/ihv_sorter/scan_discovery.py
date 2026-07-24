@@ -11,7 +11,6 @@ from pathlib import Path
 
 from .models import MediaSet, S3Context
 from .scan_discovery_media import (
-    build_drone_sets_from_groups,
     collect_media_files_via_find as _collect_media_files_via_find,
     folder_media_files,
     media_paths_from_s3_keys,
@@ -21,6 +20,8 @@ from .scan_discovery_i360 import build_i360_video_sets
 from .scan_discovery_sources import (
     VIDEO_EXTS,
     build_generic_folder_sets,
+    build_m3m_folder_sets,
+    build_mini_timestamp_sets,
 )
 
 
@@ -117,15 +118,16 @@ def discover_sets_from_s3(
             continue
 
         if src_lower == "mini":
+            groups = source_media_groups(
+                source_root, source_media_files, recursive_child_folders=True
+            )
             if _extend_sets(
                 sets,
-                build_drone_sets_from_groups(
+                build_mini_timestamp_sets(
                     src_lower,
-                    source_media_groups(
-                        source_root,
-                        source_media_files,
-                        recursive_child_folders=True,
-                    ),
+                    source_root=groups.source_root,
+                    child_media_files=groups.child_media_files,
+                    loose_media=groups.loose_media,
                 ),
                 max_sets=max_sets,
             ):
@@ -133,15 +135,16 @@ def discover_sets_from_s3(
             continue
 
         if src_lower == "m3m":
+            groups = source_media_groups(
+                source_root, source_media_files, recursive_child_folders=False
+            )
             if _extend_sets(
                 sets,
-                build_drone_sets_from_groups(
+                build_m3m_folder_sets(
                     src_lower,
-                    source_media_groups(
-                        source_root,
-                        source_media_files,
-                        recursive_child_folders=False,
-                    ),
+                    source_root=groups.source_root,
+                    child_media_files=groups.child_media_files,
+                    loose_media=groups.loose_media,
                 ),
                 max_sets=max_sets,
             ):
@@ -200,15 +203,18 @@ def discover_sets(
             continue
 
         if src_lower == "mini":
+            groups = source_media_groups(
+                source_dir,
+                _collect_media_files_via_find(source_dir, recursive=True),
+                recursive_child_folders=True,
+            )
             if _extend_sets(
                 sets,
-                build_drone_sets_from_groups(
+                build_mini_timestamp_sets(
                     src_lower,
-                    source_media_groups(
-                        source_dir,
-                        _collect_media_files_via_find(source_dir, recursive=True),
-                        recursive_child_folders=True,
-                    ),
+                    source_root=groups.source_root,
+                    child_media_files=groups.child_media_files,
+                    loose_media=groups.loose_media,
                 ),
                 max_sets=max_sets,
             ):
@@ -216,15 +222,18 @@ def discover_sets(
             continue
 
         if src_lower == "m3m":
+            groups = source_media_groups(
+                source_dir,
+                _collect_media_files_via_find(source_dir, recursive=True),
+                recursive_child_folders=False,
+            )
             if _extend_sets(
                 sets,
-                build_drone_sets_from_groups(
+                build_m3m_folder_sets(
                     src_lower,
-                    source_media_groups(
-                        source_dir,
-                        _collect_media_files_via_find(source_dir, recursive=True),
-                        recursive_child_folders=False,
-                    ),
+                    source_root=groups.source_root,
+                    child_media_files=groups.child_media_files,
+                    loose_media=groups.loose_media,
                 ),
                 max_sets=max_sets,
             ):

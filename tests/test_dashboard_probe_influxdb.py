@@ -14,6 +14,17 @@ from dashboard.influxdb import (
 from scripts import config_loading
 
 
+def request_context() -> influxdb_common.InfluxRequestContext:
+    """Build a stable authenticated InfluxDB context for focused probe tests."""
+    return influxdb_common.InfluxRequestContext(
+        base_url="https://influx.example.invalid",
+        config={"org": "IHV"},
+        headers={"Authorization": "Token fake"},
+        auth_mode="token",
+        ssl_context=None,
+    )
+
+
 def test_influxdb_auth_helpers_share_one_contract(tmp_path: Path) -> None:
     """Keep the Influx inventory and variable probes on one shared auth/config contract."""
     config_path = tmp_path / "influx.yaml"
@@ -46,54 +57,100 @@ def test_influxdb_auth_helpers_share_one_contract(tmp_path: Path) -> None:
     assert config_loading.build_ssl_context(inventory_config) is not None
 
 
+def test_request_context_centralizes_token_setup(tmp_path: Path) -> None:
+    """Build both probe contracts once from the canonical token-auth setup path."""
+    config_path = tmp_path / "influx.yaml"
+    config_path.write_text(
+        "influxdb:\n"
+        "  url: https://influx.example.invalid/api/v2\n"
+        "  org_id: org-123\n"
+        "  auth:\n"
+        "    token_read: token-value\n",
+        encoding="utf-8",
+    )
+
+    context = influxdb_common.load_request_context(config_path)
+
+    assert context.base_url == "https://influx.example.invalid"
+    assert context.headers == {"Authorization": "Token token-value"}
+    assert context.auth_mode == "token"
+    assert influxdb_common.organization_query_params(context.config) == {"orgID": "org-123"}
+
+
+def test_request_context_centralizes_basic_session_bootstrap(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exchange Basic credentials once before either probe starts issuing API requests."""
+    config_path = tmp_path / "influx.yaml"
+    config_path.write_text(
+        "influxdb:\n"
+        "  url: https://influx.example.invalid\n"
+        "  org: IHV\n"
+        "  auth:\n"
+        "    username: reader\n"
+        "    password: secret\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        influxdb_common,
+        "signin_session_headers",
+        lambda **_: ({"Cookie": "sid=abc"}, "session"),
+    )
+
+    context = influxdb_common.load_request_context(config_path)
+
+    assert context.headers == {"Cookie": "sid=abc"}
+    assert context.auth_mode == "session"
+
+
 def test_influxdb_flux_query_helpers_share_org_validation() -> None:
-    """Keep both Influx probes on one shared pre-request org validation path."""
-    query_kwargs = {
-        "base_url": "https://influx.example.invalid",
-        "config": {"auth": {}},
-        "headers": {"Authorization": "Token fake"},
-        "query": 'from(bucket: "ihv") |> range(start: -1d)',
-        "ssl_context": None,
-    }
+    """Keep both probe coordinators off the shared transport's public facade surface."""
+    context = influxdb_common.InfluxRequestContext(
+        base_url="https://influx.example.invalid",
+        config={"auth": {}},
+        headers={"Authorization": "Token fake"},
+        auth_mode="token",
+        ssl_context=None,
+    )
 
-    assert influxdb_inventory.api_flux_query is influxdb_common.api_flux_query
-    assert influxdb_variables.api_flux_query is influxdb_common.api_flux_query
+    assert not hasattr(influxdb_inventory, "api_flux_query")
+    assert not hasattr(influxdb_variables, "api_flux_query")
+    assert not hasattr(influxdb_inventory, "api_get_json")
     with pytest.raises(ValueError, match="InfluxDB config requires org_id or org"):
-        influxdb_inventory.api_flux_query(**query_kwargs)
-
-    with pytest.raises(ValueError, match="InfluxDB config requires org_id or org"):
-        influxdb_variables.api_flux_query(**query_kwargs)
+        influxdb_common.api_flux_query(
+            context,
+            'from(bucket: "ihv") |> range(start: -1d)',
+        )
 
 
 def test_influxdb_measurement_helpers_share_one_contract(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Keep the inventory and variables probes on one shared measurement query helper."""
-    calls: list[dict[str, object]] = []
+    """Keep both probe flows on one shared measurement query helper."""
+    calls: list[tuple[influxdb_common.InfluxRequestContext, str]] = []
 
-    def fake_api_flux_query(**kwargs: object) -> str:
+    def fake_api_flux_query(
+        context: influxdb_common.InfluxRequestContext,
+        query: str,
+    ) -> str:
         """Stub InfluxDB flux query that records calls and returns sample measurements."""
-        calls.append(dict(kwargs))
+        calls.append((context, query))
         return ",result,table,_value\n,,0,device_uplink\n,,0,device_status\n"
 
     monkeypatch.setattr(influxdb_common, "api_flux_query", fake_api_flux_query)
-    assert influxdb_inventory.measurement_names is influxdb_common.measurement_names
-    assert influxdb_variables.measurements is influxdb_common.measurement_names
+    context = request_context()
+    assert not hasattr(influxdb_inventory, "measurement_names")
+    assert not hasattr(influxdb_variables, "measurements")
 
-    inventory_measurements = influxdb_inventory.measurement_names(
-        base_url="https://influx.example.invalid",
+    inventory_measurements = influxdb_common.measurement_names(
+        context,
         bucket_name="ihv",
-        config={"org": "IHV"},
-        headers={"Authorization": "Token fake"},
-        ssl_context=None,
         range_start="-30d",
     )
-    variable_measurements = influxdb_variables.measurements(
-        base_url="https://influx.example.invalid",
+    variable_measurements = influxdb_common.measurement_names(
+        context,
         bucket_name="ihv",
-        config={"org": "IHV"},
-        headers={"Authorization": "Token fake"},
-        ssl_context=None,
         range_start="-30d",
     )
 
@@ -101,10 +158,89 @@ def test_influxdb_measurement_helpers_share_one_contract(
     assert variable_measurements == ["device_status", "device_uplink"]
     assert len(calls) == 2
     assert all(
-        call["query"] == 'import "influxdata/influxdb/schema"\n\n'
+        query == 'import "influxdata/influxdb/schema"\n\n'
         'schema.measurements(bucket: "ihv", start: -30d)'
-        for call in calls
+        for _, query in calls
     )
+
+
+def test_inventory_probes_reuse_one_loaded_request_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Pass the canonical context through bucket, measurement, and field discovery."""
+    context = request_context()
+    calls: list[object] = []
+
+    monkeypatch.setattr(influxdb_inventory, "load_request_context", lambda _: context)
+    monkeypatch.setattr(
+        influxdb_inventory,
+        "_api_get_json",
+        lambda received_context, path: (
+            calls.append((received_context, path))
+            or {"buckets": [{"id": "bucket-1", "name": "ihv"}]}
+        ),
+    )
+    monkeypatch.setattr(
+        influxdb_inventory,
+        "_measurement_names",
+        lambda received_context, *, bucket_name, range_start: (
+            calls.append((received_context, bucket_name, range_start)) or ["device_uplink"]
+        ),
+    )
+    monkeypatch.setattr(
+        influxdb_inventory,
+        "field_names",
+        lambda **kwargs: calls.append(kwargs) or ["rssi"],
+    )
+
+    inventory = influxdb_inventory.collect_inventory(Path("influx.yaml"), "-30d")
+
+    assert inventory["base_url"] == context.base_url
+    assert inventory["auth_mode"] == "token"
+    assert inventory["buckets"][0]["measurements"] == [
+        {"name": "device_uplink", "fields": ["rssi"]},
+    ]
+    assert calls[0] == (context, "/api/v2/buckets?org=IHV")
+    assert all(call[0] is context for call in calls[:2])
+    assert calls[2]["request_context"] is context
+
+
+def test_variable_probe_reuses_one_loaded_request_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Pass the canonical context through measurement, tag-key, and tag-value discovery."""
+    context = request_context()
+    calls: list[object] = []
+
+    monkeypatch.setattr(influxdb_variables, "load_request_context", lambda _: context)
+    monkeypatch.setattr(
+        influxdb_variables,
+        "_measurement_names",
+        lambda received_context, *, bucket_name, range_start: (
+            calls.append((received_context, bucket_name, range_start)) or ["device_uplink"]
+        ),
+    )
+    monkeypatch.setattr(
+        influxdb_variables,
+        "measurement_tag_keys",
+        lambda **kwargs: calls.append(kwargs) or ["device_name"],
+    )
+    monkeypatch.setattr(
+        influxdb_variables,
+        "measurement_tag_values",
+        lambda **kwargs: calls.append(kwargs) or ["sensor-1"],
+    )
+
+    inventory = influxdb_variables.collect_inventory(Path("influx.yaml"), "ihv", "-30d")
+
+    assert inventory["base_url"] == context.base_url
+    assert inventory["auth_mode"] == "token"
+    assert inventory["measurements"] == [
+        {"name": "device_uplink", "tags": [{"name": "device_name", "values": ["sensor-1"]}]},
+    ]
+    assert all(call[0] is context for call in calls[:1])
+    assert calls[1]["request_context"] is context
+    assert calls[2]["request_context"] is context
 
 
 def test_render_influxdb_variables_markdown_handles_empty_values_and_system_tags() -> None:

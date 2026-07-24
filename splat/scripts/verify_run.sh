@@ -31,8 +31,10 @@ usage() {
 }
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=./common.sh
-source "${here}/common.sh"
+# shellcheck source=./scene_identity.sh
+source "${here}/scene_identity.sh"
+# shellcheck source=./kubernetes_environment.sh
+source "${here}/kubernetes_environment.sh"
 load_scene_config
 ensure_kubectl_binary
 

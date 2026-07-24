@@ -9,5 +9,5 @@
   "processing_state": "registered",
   "set_name": "m3m-multispectral-20260318-p",
   "source": "M3M",
-  "storage_uri": "s3://ihv-cenic/IHV/SORTED/P/2026-03-18/M3M/m3m-multispectral-20260318-p/"
+  "storage_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/P/2026-03-18/M3M/m3m-multispectral-20260318-p/"
 }

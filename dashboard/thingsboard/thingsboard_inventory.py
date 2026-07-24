@@ -28,14 +28,18 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
-    """Collect a redacted ThingsBoard auth and dashboard inventory payload."""
+    """Collect a redacted ThingsBoard auth and dashboard inventory payload.
+
+    Args:
+        config_path: Credentials configuration used to authenticate once.
+        page_size: Number of dashboard summaries to request.
+
+    Returns:
+        Redacted connection, current-user, and dashboard-summary inventory.
+    """
     session = _load_authenticated_session(config_path)
 
-    user = _fetch_current_user(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
-    )
+    user = _fetch_current_user(session)
 
     inventory: dict[str, Any] = {
         "base_url": session.base_url,
@@ -50,12 +54,7 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
     }
 
     try:
-        dashboards = _fetch_dashboards(
-            base_url=session.base_url,
-            headers=session.headers,
-            ssl_context=session.ssl_context,
-            page_size=page_size,
-        )
+        dashboards = _fetch_dashboards(session, page_size=page_size)
     except HTTPError as exc:
         inventory["dashboards"] = {
             "fetch_error": f"HTTP {exc.code}: {exc.reason}",

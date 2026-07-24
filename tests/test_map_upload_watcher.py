@@ -1,4 +1,4 @@
-"""Focused regression coverage for the Dagster-resident upload/queue watcher."""
+"""Focused regression coverage for the upload-watcher core and its deployment boundary."""
 
 from __future__ import annotations
 
@@ -8,15 +8,18 @@ from pathlib import Path
 import pytest
 import yaml
 
-from map.ingestion.dagster_upload_watcher import (
-    MediaQueueCounts,
-    ScaleDecision,
+import map.ingestion.dagster_upload_watcher_core as watcher_core
+from map.ingestion.dagster_upload_watcher_core import (
     UploadSnapshot,
     UploadWatcherSettings,
     UploadWatcherState,
-    apply_scale_decision,
     next_watcher_state,
     stable_upload_snapshot,
+)
+from map.ingestion.dagster_upload_watcher_scaling import (
+    MediaQueueCounts,
+    ScaleDecision,
+    apply_scale_decision,
 )
 
 
@@ -239,6 +242,16 @@ def test_scale_decision_touches_only_the_two_allowed_deployments() -> None:
             {"spec": {"replicas": 1}},
         )
     ]
+
+
+def test_watcher_core_has_no_dagster_adapter_or_legacy_module() -> None:
+    """The framework-free contract stays direct and cannot become a compatibility facade."""
+
+    source = Path(watcher_core.__file__).read_text(encoding="utf-8")
+
+    assert "from dagster import" not in source
+    assert "build_unified_upload_watcher_sensor" not in source
+    assert not Path(watcher_core.__file__).with_name("dagster_upload_watcher.py").exists()
 
 
 def test_dagster_daemon_has_only_the_watcher_scale_permission() -> None:

@@ -12,10 +12,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from GIS.scripts.ugcs_route_geometry import (
+from GIS.scripts.ugcs_route_coverage import route_blocks_covered
+from GIS.scripts.ugcs_route_points import (
     COORDINATE_UNITS,
     coerce_route_point,
-    route_blocks_covered,
     route_points_from_segments,
 )
 from GIS.scripts.ugcs_route_outputs import (

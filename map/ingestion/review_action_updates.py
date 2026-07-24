@@ -214,7 +214,7 @@ def _destination_prefix_with_block(candidate: Mapping[str, Any], block_id: str) 
         block_id: Reviewed block ID to insert into the destination path.
 
     Returns:
-        Normalized ``IHV_UPLOAD/_sorted_data/BLOCKS/...`` destination prefix ending with a
+        Normalized ``IHV/SORTED/BLOCKS/...`` destination prefix ending with a
         slash.
     """
 
@@ -227,7 +227,7 @@ def _destination_prefix_with_block(candidate: Mapping[str, Any], block_id: str) 
         date_index = parts.index(capture_date)
         root_parts = parts[: max(0, date_index - 1)]
     else:
-        root_parts = ["IHV_UPLOAD", "_sorted_data", "BLOCKS"]
+        root_parts = ["IHV", "SORTED"]
     return (
         "/".join(
             [

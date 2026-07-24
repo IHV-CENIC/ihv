@@ -320,6 +320,12 @@ spec:
                   value: status.phase!=Succeeded,status.phase!=Failed
                 - name: MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS
                   value: "900"
+                - name: MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT
+                  value: "30s"
+                - name: MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS
+                  value: "3"
+                - name: MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS
+                  value: "2"
                 - name: POD_NAME
                   valueFrom:
                     fieldRef:

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import ssl
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -12,15 +11,12 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 
-from scripts import config_loading
-from scripts.service_urls import normalize_influxdb_base_url
 from dashboard.influxdb.influxdb_common import (
-    api_flux_query,
-    build_auth_headers,
-    load_config,
-    measurement_names as measurements,
+    InfluxRequestContext,
+    api_flux_query as _api_flux_query,
+    load_request_context,
+    measurement_names as _measurement_names,
     parse_annotated_csv_values,
-    signin_session_headers,
 )
 from scripts.json_helpers import write_json
 
@@ -32,15 +28,22 @@ def is_system_tag(tag_name: str) -> bool:
 
 def measurement_tag_keys(
     *,
-    base_url: str,
+    request_context: InfluxRequestContext,
     bucket_name: str,
     measurement_name: str,
-    config: dict[str, Any],
-    headers: dict[str, str],
-    ssl_context: ssl.SSLContext | None,
     range_start: str,
 ) -> list[str]:
-    """Return the distinct non-system tag keys observed for one measurement."""
+    """Return the distinct non-system tag keys observed for one measurement.
+
+    Args:
+        request_context: Authenticated request setup for the current probe run.
+        bucket_name: Bucket that owns the measurement.
+        measurement_name: Measurement to inspect for tag keys.
+        range_start: Flux duration or timestamp that bounds the inspection window.
+
+    Returns:
+        Sorted distinct tag keys observed in the requested window.
+    """
     query = f'''
 import "influxdata/influxdb/schema"
 
@@ -50,28 +53,30 @@ schema.measurementTagKeys(
   start: {range_start},
 )
 '''.strip()
-    payload = api_flux_query(
-        base_url=base_url,
-        config=config,
-        headers=headers,
-        query=query,
-        ssl_context=ssl_context,
-    )
+    payload = _api_flux_query(request_context, query)
     return parse_annotated_csv_values(payload, ["_value"])
 
 
 def measurement_tag_values(
     *,
-    base_url: str,
+    request_context: InfluxRequestContext,
     bucket_name: str,
     measurement_name: str,
     tag_name: str,
-    config: dict[str, Any],
-    headers: dict[str, str],
-    ssl_context: ssl.SSLContext | None,
     range_start: str,
 ) -> list[str]:
-    """Return the distinct values observed for one measurement tag."""
+    """Return the distinct values observed for one measurement tag.
+
+    Args:
+        request_context: Authenticated request setup for the current probe run.
+        bucket_name: Bucket that owns the measurement.
+        measurement_name: Measurement that owns the tag.
+        tag_name: Tag key to inspect for values.
+        range_start: Flux duration or timestamp that bounds the inspection window.
+
+    Returns:
+        Sorted distinct tag values observed in the requested window.
+    """
     query = f'''
 import "influxdata/influxdb/schema"
 
@@ -82,35 +87,25 @@ schema.measurementTagValues(
   start: {range_start},
 )
 '''.strip()
-    payload = api_flux_query(
-        base_url=base_url,
-        config=config,
-        headers=headers,
-        query=query,
-        ssl_context=ssl_context,
-    )
+    payload = _api_flux_query(request_context, query)
     return parse_annotated_csv_values(payload, ["_value"])
 
 
 def collect_inventory(config_path: Path, bucket_name: str, range_start: str) -> dict[str, Any]:
-    """Collect the redacted InfluxDB variable inventory payload for one bucket."""
-    config = load_config(config_path)
-    base_url = normalize_influxdb_base_url(str(config.get("url", "")))
-    headers, auth_mode = build_auth_headers(config)
-    ssl_context = config_loading.build_ssl_context(config)
-    if auth_mode == "basic-bootstrap":
-        headers, auth_mode = signin_session_headers(
-            base_url=base_url,
-            config=config,
-            ssl_context=ssl_context,
-        )
+    """Collect the redacted InfluxDB variable inventory payload for one bucket.
 
-    measurement_list = measurements(
-        base_url=base_url,
+    Args:
+        config_path: Path to the InfluxDB credentials configuration.
+        bucket_name: Bucket to inspect for measurements and tag values.
+        range_start: Flux duration or timestamp that bounds the inspection window.
+
+    Returns:
+        Redacted measurement, tag-key, and tag-value inventory for the requested bucket.
+    """
+    request_context = load_request_context(config_path)
+    measurement_list = _measurement_names(
+        request_context,
         bucket_name=bucket_name,
-        config=config,
-        headers=headers,
-        ssl_context=ssl_context,
         range_start=range_start,
     )
 
@@ -119,25 +114,19 @@ def collect_inventory(config_path: Path, bucket_name: str, range_start: str) -> 
     measurement_records: list[dict[str, Any]] = []
     for measurement_name in measurement_list:
         tags = measurement_tag_keys(
-            base_url=base_url,
+            request_context=request_context,
             bucket_name=bucket_name,
             measurement_name=measurement_name,
-            config=config,
-            headers=headers,
-            ssl_context=ssl_context,
             range_start=range_start,
         )
         tags = [tag_name for tag_name in tags if not is_system_tag(tag_name)]
         tag_records: list[dict[str, Any]] = []
         for tag_name in tags:
             values = measurement_tag_values(
-                base_url=base_url,
+                request_context=request_context,
                 bucket_name=bucket_name,
                 measurement_name=measurement_name,
                 tag_name=tag_name,
-                config=config,
-                headers=headers,
-                ssl_context=ssl_context,
                 range_start=range_start,
             )
             tag_usage[tag_name].add(measurement_name)
@@ -146,10 +135,10 @@ def collect_inventory(config_path: Path, bucket_name: str, range_start: str) -> 
         measurement_records.append({"name": measurement_name, "tags": tag_records})
 
     return {
-        "base_url": base_url,
+        "base_url": request_context.base_url,
         "bucket": bucket_name,
         "range_start": range_start,
-        "auth_mode": auth_mode,
+        "auth_mode": request_context.auth_mode,
         "global_tags": [
             {
                 "name": tag_name,

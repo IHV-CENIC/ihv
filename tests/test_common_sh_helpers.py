@@ -1,4 +1,4 @@
-"""Regression tests for shared shell helpers in ``splat/scripts/common.sh``."""
+"""Regression tests for direct splat scene-identity and Kubernetes helper owners."""
 
 from __future__ import annotations
 
@@ -9,19 +9,28 @@ from shell_script_test_support import run_shell, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COMMON_SH = REPO_ROOT / "splat" / "scripts" / "common.sh"
+SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
+KUBERNETES_ENVIRONMENT_SH = REPO_ROOT / "splat" / "scripts" / "kubernetes_environment.sh"
 PUSH_IMAGE_FROM_POD_SH = REPO_ROOT / "scripts" / "push_image_from_pod.sh"
 
 
-def test_push_image_from_pod_uses_live_splat_helpers_and_templates():
-    """Keep relay recovery on its shared manifests and canonical Job waiter."""
+def test_aggregate_common_sh_stays_absent() -> None:
+    """Prevent direct helper owners from regressing to an aggregate shell facade."""
+
+    assert not (REPO_ROOT / "splat" / "scripts" / "common.sh").exists()
+
+
+def test_push_image_from_pod_uses_direct_splat_helpers_and_templates() -> None:
+    """Keep relay recovery on direct helpers, templates, and the canonical Job waiter."""
 
     script = PUSH_IMAGE_FROM_POD_SH.read_text(encoding="utf-8")
     canonical_wait = (
         'WAIT_TIMEOUT="${POD_WAIT_TIMEOUT_SECONDS}s" "${root}/scripts/wait_job.sh"'
     )
 
-    assert 'source "${root}/splat/scripts/common.sh"' in script
+    assert 'source "${root}/splat/scripts/scene_identity.sh"' in script
+    assert 'source "${root}/splat/scripts/kubernetes_environment.sh"' in script
+    assert 'source "${root}/splat/scripts/common_manifest_jobs.sh"' in script
     assert '"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml"' in script
     assert '"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml"' in script
     assert "SOURCE_TAR_FETCH_RETRIES:=5" in script
@@ -31,7 +40,7 @@ def test_push_image_from_pod_uses_live_splat_helpers_and_templates():
     assert "wait_for_relay_job" not in script
 
 
-def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):
+def test_kubernetes_environment_bootstraps_incluster_kubectl_config(tmp_path: Path):
     """Bootstrap an in-cluster kubeconfig before copying a secret across namespaces."""
     serviceaccount_dir = tmp_path / "serviceaccount"
     serviceaccount_dir.mkdir()
@@ -105,7 +114,8 @@ def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):
 
     script = f"""
         set -euo pipefail
-        source '{COMMON_SH}'
+        source '{SCENE_IDENTITY_SH}'
+        source '{KUBERNETES_ENVIRONMENT_SH}'
         namespace="$(current_kubectl_namespace)"
         ensure_secret_in_namespace s3-credentials target-ns "$namespace"
         printf '%s\n' "$namespace"
@@ -121,7 +131,7 @@ def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):
     assert "-n target-ns apply -f -" in log
 
 
-def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path):
+def test_kubernetes_environment_rejects_missing_nerfstudio_permissions(tmp_path: Path):
     """Emit the permission hint when Nerfstudio submit RBAC is missing."""
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
@@ -141,7 +151,8 @@ def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path):
 
     script = f"""
         set -euo pipefail
-        source '{COMMON_SH}'
+        source '{SCENE_IDENTITY_SH}'
+        source '{KUBERNETES_ENVIRONMENT_SH}'
         ensure_nerfstudio_submit_permissions ihv-cenic
     """
 
@@ -152,11 +163,11 @@ def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path):
     assert "kubectl auth can-i get configmaps -n ihv-cenic" in proc.stderr
 
 
-def test_common_sh_normalizes_s3_prefixes():
+def test_scene_identity_normalizes_s3_prefixes() -> None:
     """Normalize leading and trailing slashes in S3-style prefix values."""
     script = f"""
         set -euo pipefail
-        source '{COMMON_SH}'
+        source '{SCENE_IDENTITY_SH}'
         printf '%s\n' "$(normalize_s3_prefix '/IHV_UPLOAD/input///')"
         printf '%s\n' "$(normalize_s3_prefix 'IHV_UPLOAD/output')"
     """

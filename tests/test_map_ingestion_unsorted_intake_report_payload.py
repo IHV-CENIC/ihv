@@ -133,8 +133,8 @@ def _set_record(
         "sorting_candidate": {
             "block_id": "H4",
             "capture_date": "2026-03-25",
-            "destination_prefix": f"IHV_UPLOAD/_sorted_data/BLOCKS/H4/{relative_set_path}/",
-            "destination_uri": f"s3://ihv-cenic/IHV_UPLOAD/_sorted_data/{relative_set_path}/",
+            "destination_prefix": f"IHV/SORTED/BLOCKS/H4/{relative_set_path}/",
+            "destination_uri": f"s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/{relative_set_path}/",
             "reasons": [],
             "status": status,
         },

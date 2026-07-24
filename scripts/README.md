@@ -35,9 +35,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
   manifests and recreates the controlled restart validation Job, optionally rendering an
   override restart-tools image into the manifests when `RESTART_TOOLS_IMAGE` or `TAG` is set.
-- `check_job.sh`: checks or waits on a Kubernetes Job, loads scene defaults from the canonical
-  `splat/scripts/common.sh` owner, prints pod/log triage output, and persists failed-wait and
-  failed-inspection bundles through `persist_k8s_failure_logs.sh`.
+- `check_job.sh`: checks or waits on a Kubernetes Job, loads scene defaults from the direct
+  `splat/scripts/scene_identity.sh` owner, prints pod/log triage output, and persists failed-wait
+  and failed-inspection bundles through `persist_k8s_failure_logs.sh`.
 - `wait_job.sh`: shared Kubernetes Job wait helper reused by splat submit/build flows; failed
   waits now persist the same S3-backed triage bundles used by manual operators.
 - `push_image_from_pod.sh`: relays a built `/workspace/image.tar` from a source pod into a push

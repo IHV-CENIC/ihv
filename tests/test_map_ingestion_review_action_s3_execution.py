@@ -136,7 +136,7 @@ def test_copy_tagging_execution_uses_boto3_preflights(monkeypatch) -> None:
     """Executing copy/tagging should verify copies and delete accepted sources."""
 
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
-    destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
+    destination_key = "IHV/SORTED/BLOCKS/H4/file.JPG"
     client = _FakeManagedCopyClient({source_key: _source_payload()})
     endpoints = _use_client(monkeypatch, client)
 
@@ -212,7 +212,7 @@ def test_copy_tagging_treats_matching_destination_as_move_ready(monkeypatch) -> 
     """Reruns should delete a source when a prior apply copied a matching destination."""
 
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
-    destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
+    destination_key = "IHV/SORTED/BLOCKS/H4/file.JPG"
     client = _FakeManagedCopyClient(
         {
             source_key: _source_payload(),
@@ -236,7 +236,7 @@ def test_copy_tagging_is_idempotent_after_source_move(monkeypatch) -> None:
     """Reruns should report success when a verified destination outlives its source."""
 
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
-    destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
+    destination_key = "IHV/SORTED/BLOCKS/H4/file.JPG"
     client = _FakeManagedCopyClient({destination_key: _source_payload()})
     _use_client(monkeypatch, client)
 
@@ -256,8 +256,8 @@ def test_copy_tagging_deletes_duplicate_source_after_all_destinations(monkeypatc
     """One source should be deleted after every selected destination has been copied."""
 
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
-    first_destination = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
-    second_destination = "IHV_UPLOAD/_sorted_data/BLOCKS/H5/file.JPG"
+    first_destination = "IHV/SORTED/BLOCKS/H4/file.JPG"
+    second_destination = "IHV/SORTED/BLOCKS/H5/file.JPG"
     client = _FakeManagedCopyClient({source_key: _source_payload()})
     _use_client(monkeypatch, client)
     approval = {
@@ -294,7 +294,7 @@ def test_copy_tagging_deletes_same_size_duplicate_destination_sources(monkeypatc
 
     primary_source = "IHV_UPLOAD/_unsorted/Mini/2026-1-8/DCIM/DJI_001/file.MP4"
     duplicate_source = "IHV_UPLOAD/_unsorted/Mini/2026-01-08/DCIM/DJI_001/file.MP4"
-    destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/I/2026-01-08/mini/DJI_001/file.MP4"
+    destination_key = "IHV/SORTED/BLOCKS/I/2026-01-08/mini/DJI_001/file.MP4"
     client = _FakeManagedCopyClient(
         {
             primary_source: _source_payload("etag-primary", 100),
@@ -342,7 +342,7 @@ def test_rollback_execution_verifies_source_and_deletes_destination(monkeypatch)
     """Rollback should verify the approved source ETag before deleting its destination."""
 
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
-    destination_key = "IHV_UPLOAD/_sorted_data/file.JPG"
+    destination_key = "IHV_UPLOAD/unsafe-sorted-destination/file.JPG"
     client = _FakeManagedCopyClient(
         {
             source_key: _source_payload(),

@@ -1,0 +1,99 @@
+"""Direct-contract regressions for shared KML polygon geometry."""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+
+from GIS.kmz.kml_polygon_geometry import (
+    coordinate_rings_from_element,
+    nearest_inside_to_target,
+    point_in_polygon,
+    polygon_bounds,
+    polygon_centroid,
+    polygon_signed_area,
+    polylabel_point,
+)
+from GIS.kmz.kmz_label_geometry import best_interior_point
+from scripts.ihv_sorter.kml_blocks import blocks_for_point
+from tests.kmz_test_support import REPO_ROOT
+
+SQUARE = [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0)]
+CONCAVE = [
+    (0.0, 0.0),
+    (4.0, 0.0),
+    (4.0, 4.0),
+    (3.0, 4.0),
+    (3.0, 1.0),
+    (1.0, 1.0),
+    (1.0, 4.0),
+    (0.0, 4.0),
+    (0.0, 0.0),
+]
+
+
+def test_shared_polygon_owner_supports_block_lookup_and_label_math() -> None:
+    """Keep bounds, containment, and interior-anchor calculations on one direct contract."""
+    assert polygon_bounds(SQUARE) == (0.0, 4.0, 0.0, 4.0)
+    assert polygon_signed_area(SQUARE) == 16.0
+    assert polygon_centroid(SQUARE) == (2.0, 2.0)
+    assert point_in_polygon(2.0, 2.0, SQUARE)
+    assert not point_in_polygon(5.0, 2.0, SQUARE)
+    assert blocks_for_point(2.0, 2.0, {"F": [SQUARE]}) == ["F"]
+
+
+def test_polygon_owner_extracts_map_ready_coordinate_rings() -> None:
+    """Keep generic KML coordinate-ring parsing beside the polygon primitives."""
+
+    element = ET.fromstring(
+        "<Document><Polygon><coordinates>0,0 4,0 4,4</coordinates></Polygon>"
+        "<Point><coordinates>1,1</coordinates></Point></Document>"
+    )
+
+    assert coordinate_rings_from_element(element) == [[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0)]]
+
+
+def test_label_anchor_consumers_keep_concave_points_inside() -> None:
+    """Keep the generic fallback and label-specific anchor owner on the same geometry rules."""
+    polylabel = polylabel_point(CONCAVE)
+    assert polylabel is not None
+    assert point_in_polygon(*polylabel, CONCAVE)
+
+    clamped = nearest_inside_to_target(CONCAVE, 2.0, 2.0)
+    assert point_in_polygon(*clamped, CONCAVE)
+
+    anchor = best_interior_point(CONCAVE)
+    assert point_in_polygon(*anchor, CONCAVE)
+
+
+def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
+    """Reject generic polygon definitions or leaked imports from the retired owners."""
+    sorter_source = (REPO_ROOT / "scripts" / "ihv_sorter" / "kml_blocks.py").read_text(
+        encoding="utf-8"
+    )
+    label_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_geometry.py").read_text(
+        encoding="utf-8"
+    )
+    placement_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_placement.py").read_text(
+        encoding="utf-8"
+    )
+    tree_source = (REPO_ROOT / "GIS" / "kmz" / "kml_tree_helpers.py").read_text(
+        encoding="utf-8"
+    )
+    map_loader_source = (REPO_ROOT / "map" / "ingestion" / "spatial_kml.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "from GIS.kmz.kml_polygon_geometry import point_in_polygon, polygon_bounds" in (
+        sorter_source
+    )
+    assert "def point_in_polygon" not in sorter_source
+    assert "def polygon_bounds" not in sorter_source
+    assert "def polylabel_point" not in label_source
+    assert "def nearest_inside_to_target" not in label_source
+    assert "from GIS.kmz.kml_polygon_geometry import (" in placement_source
+    assert "def coordinate_rings_from_element" not in tree_source
+    assert "coordinate_rings_from_element" not in tree_source
+    assert "from GIS.kmz.kml_polygon_geometry import coordinate_rings_from_element" in (
+        map_loader_source
+    )
+    assert "def _polygons_from_element" not in map_loader_source

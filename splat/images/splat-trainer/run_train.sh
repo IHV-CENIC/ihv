@@ -151,7 +151,7 @@ run_nerfstudio() {
 	mkdir -p "$output_dir"
 
 	export CHECKPOINT_UPLOAD_DIR="$output_dir"
-	start_checkpoint_loop
+	start_checkpoint_loop TRAIN_S3_CHECKPOINT_EVERY_SECONDS 60 training upload_training_checkpoint
 
 	# Record environment + key versions into artifacts for reproducibility.
 	write_versions_json "/work/logs/versions.json"
@@ -298,7 +298,7 @@ run_custom() {
 	mkdir -p "$logs_dir" /work/out
 
 	export CHECKPOINT_UPLOAD_DIR="/work/out"
-	start_checkpoint_loop
+	start_checkpoint_loop TRAIN_S3_CHECKPOINT_EVERY_SECONDS 60 training upload_training_checkpoint
 
 	prepare_image_inputs
 	local images_dir="${PIPELINE_IMAGES_DIR}"

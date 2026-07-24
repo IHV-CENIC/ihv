@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cvat-insv-mime
+data:
+  sitecustomize.py: |
+    """Register Insta360's MP4 container extension before CVAT starts."""
+
+    from cvat.apps.engine.mime_types import mimetypes
+
+    mimetypes.add_type("video/mp4", ".insv")

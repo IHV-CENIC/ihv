@@ -569,8 +569,7 @@ def test_unsorted_media_intake_preview_is_readable() -> None:
                     "classification": {"asset_class": "drone_multispectral"},
                     "sorting_candidate": {
                         "destination_prefix": (
-                            "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/"
-                            "m3m/DJI_202603251450_001/"
+                            "IHV/SORTED/BLOCKS/_review/2026-03-25/m3m/DJI_202603251450_001/"
                         ),
                         "reasons": ["block assignment requires GPS/GIS classification"],
                         "status": "needs_review",

@@ -12,10 +12,7 @@ from tests.map_ingestion_unsorted_report_support import h4_block_polygons
 def test_build_sorted_media_metadata_report_uses_embedded_gps_fallback() -> None:
     """Sorted reports use embedded GPS when sidecars provide no points."""
 
-    video_key = (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/i360/Camera01/"
-        "VID_20260107_120100_00_022.insv"
-    )
+    video_key = "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/Camera01/VID_20260107_120100_00_022.insv"
 
     def fake_lister(
         bucket: str,
@@ -57,7 +54,7 @@ def test_build_sorted_media_metadata_report_uses_embedded_gps_fallback() -> None
 def test_build_sorted_media_metadata_report_skips_embedded_gps_with_sidecars() -> None:
     """Sidecar GPS should avoid redundant embedded media downloads by default."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     image_key = f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"
     sidecar_key = f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.SRT"
 
@@ -125,10 +122,7 @@ def test_build_sorted_media_metadata_report_skips_embedded_gps_with_sidecars() -
 def test_sorted_metadata_skips_unparseable_gps_sidecar_downloads() -> None:
     """Large GPS sidecar record types should not be downloaded when no parser uses them."""
 
-    sidecar_key = (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_001/"
-        "DJI_202601081523_001_PPKOBS.obs"
-    )
+    sidecar_key = "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_001/DJI_202601081523_001_PPKOBS.obs"
 
     def fake_lister(
         bucket: str,
@@ -161,7 +155,7 @@ def test_sorted_metadata_skips_unparseable_gps_sidecar_downloads() -> None:
 def test_build_sorted_media_metadata_report_processes_all_embedded_media() -> None:
     """Sorted reports process every eligible media file and keep sidecar evidence."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     keys = [
         f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG",
         f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150239_0002_D.JPG",
@@ -240,7 +234,7 @@ def test_build_sorted_media_metadata_report_processes_all_embedded_media() -> No
 def test_build_sorted_media_metadata_report_batches_default_embedded_loader() -> None:
     """Default sorted extraction should batch selected media for one set."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     keys = [
         f"{sorted_prefix}/H4/2026-03-25/mini/images/DJI_20260325150238_0001_D.JPG",
         f"{sorted_prefix}/H4/2026-03-25/mini/images/DJI_20260325150239_0002_D.JPG",
@@ -291,7 +285,7 @@ def test_build_sorted_media_metadata_report_batches_default_embedded_loader() ->
 def test_build_sorted_media_metadata_report_uses_current_m3m_band_extraction() -> None:
     """Current intake logic extracts each M3M band through its batch-capable path."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     keys = [
         f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_MS_G.TIF",
         f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_MS_R.TIF",

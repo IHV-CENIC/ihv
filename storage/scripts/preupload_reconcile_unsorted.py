@@ -24,10 +24,14 @@ from .preupload_reconcile_runtime import same_file_contents as _same_file_conten
 from .preupload_reconcile_runtime import unique_path as _unique_path
 
 
+CANONICAL_SORTED_PREFIX = "IHV/SORTED/BLOCKS/"
+
+
 def reconcile_processed_unsorted_sources(
     copy_report: Path,
     *,
     local_root: Path,
+    sorted_root: Path,
     quarantine_root: Path,
     conflict_quarantine_root: Path,
     s3_prefix: str,
@@ -40,6 +44,7 @@ def reconcile_processed_unsorted_sources(
     Args:
         copy_report: Sorting copy/move report containing source object keys.
         local_root: Local upload root corresponding to the report prefix.
+        sorted_root: Canonical local sorted-media root kept outside ``local_root``.
         quarantine_root: Base quarantine root whose historical copies are also drained.
         conflict_quarantine_root: Timestamped root for malformed or conflicting sources.
         s3_prefix: S3 prefix corresponding to ``local_root``.
@@ -75,7 +80,6 @@ def reconcile_processed_unsorted_sources(
         for operation in operations:
             destination_relative = _sorted_destination_relative_path(
                 str(operation.get("destination_key") or ""),
-                s3_prefix=s3_prefix,
             )
             if destination_relative is None:
                 candidate = candidates.pop(0) if candidates else None
@@ -105,7 +109,7 @@ def reconcile_processed_unsorted_sources(
                     )
                 continue
 
-            destination = local_root / destination_relative
+            destination = sorted_root / destination_relative
             if destination in seen_destinations:
                 continue
             seen_destinations.add(destination)
@@ -246,15 +250,11 @@ def _safe_relative_path(relative: str) -> Path | None:
     return Path(*path.parts)
 
 
-def _sorted_destination_relative_path(
-    destination_key: str,
-    *,
-    s3_prefix: str,
-) -> Path | None:
-    """Return a safe local path for an operational sorted destination key."""
+def _sorted_destination_relative_path(destination_key: str) -> Path | None:
+    """Return a safe relative path below the canonical sorted S3 prefix."""
 
-    relative = _relative_key_under_prefix(destination_key.strip("/"), s3_prefix)
-    if not relative or not relative.startswith("_sorted_data/BLOCKS/"):
+    relative = _relative_key_under_prefix(destination_key.strip("/"), CANONICAL_SORTED_PREFIX)
+    if not relative:
         return None
     return _safe_relative_path(relative)
 

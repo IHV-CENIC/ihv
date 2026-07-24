@@ -44,7 +44,7 @@ def test_batch_approval_queues_still_images_and_excludes_video_only_m3m() -> Non
             "reason": "video_only_not_odm_source",
             "relative_set_path": "H4/2026-07-17/m3m/DJI_VIDEO",
             "required_follow_up": "frame_extraction_policy",
-            "set_prefix": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-17/m3m/DJI_VIDEO",
+            "set_prefix": "IHV/SORTED/BLOCKS/H4/2026-07-17/m3m/DJI_VIDEO",
             "total_size": 20,
         }
     ]
@@ -93,7 +93,7 @@ def _set(
             "source": "m3m",
         },
         "relative_set_path": relative,
-        "set_prefix": f"IHV_UPLOAD/_sorted_data/BLOCKS/{relative}",
+        "set_prefix": f"IHV/SORTED/BLOCKS/{relative}",
         "status": status,
         "total_size": 20,
     }

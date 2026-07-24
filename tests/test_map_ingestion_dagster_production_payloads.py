@@ -76,7 +76,7 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         "stac_registration_report_output_path": str(tmp_path / "registered.json"),
         "publish_report_output_path": str(tmp_path / "publish.json"),
         "block_kml_dir": "GIS/IHV-current.kmz",
-        "sorted_prefix": "IHV_UPLOAD/_sorted_data/BLOCKS",
+        "sorted_prefix": "IHV/SORTED/BLOCKS",
         "asset_root": "IHV",
         "store_root": str(tmp_path / "catalog"),
         "store_kind": "local",
@@ -178,7 +178,7 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         "spatial": (
             str(intake_path),
             "GIS/IHV-current.kmz",
-            "IHV_UPLOAD/_sorted_data/BLOCKS",
+            "IHV/SORTED/BLOCKS",
         ),
         "organize": (str(tmp_path / "spatial.json"), "IHV"),
         "derivatives": str(tmp_path / "organized.json"),

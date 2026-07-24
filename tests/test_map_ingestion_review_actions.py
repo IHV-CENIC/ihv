@@ -151,7 +151,7 @@ def test_apply_review_actions_can_split_mixed_block_set() -> None:
     ]
     assert [item["sorting_candidate"]["block_id"] for item in split_sets] == ["H4", "H5"]
     assert split_sets[1]["sorting_candidate"]["destination_prefix"].startswith(
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H5/"
+        "IHV/SORTED/BLOCKS/H5/"
     )
     assert split_sets[1]["sorting_candidate"]["operator_review"]["action"] == "split_block"
 

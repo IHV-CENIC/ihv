@@ -50,7 +50,7 @@ def test_scaleodm_task_request_uses_s3_prefixes_and_multispectral_calibration() 
     request = build_scaleodm_task_request(_job(asset_class="drone_multispectral"))
 
     assert request.name == "ihv-set-a-odm"
-    assert request.read_s3_path == "s3://ihv-cenic/IHV/SORTED/H4/set-a/"
+    assert request.read_s3_path == "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/set-a/"
     assert request.write_s3_path.endswith("/derivatives/odm/")
     assert request.options == (
         ("radiometric-calibration", "camera"),
@@ -209,8 +209,8 @@ def _report() -> dict[str, object]:
                 "product_name": "ndvi-cog",
                 "product_type": "ndvi_cog",
                 "required_tool": "gdal",
-                "source_uri": "s3://ihv-cenic/IHV/SORTED/H4/set-a/",
-                "destination_uri": "s3://ihv-cenic/IHV/SORTED/H4/set-a/derivatives/ndvi-cog/",
+                "source_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/set-a/",
+                "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/set-a/derivatives/ndvi-cog/",
                 "status": "planned",
             },
         ],
@@ -224,7 +224,7 @@ def _job(*, asset_class: str) -> dict[str, object]:
         "product_type": "odm_outputs",
         "required_tool": "opendronemap",
         "source_asset_class": asset_class,
-        "source_uri": "s3://ihv-cenic/IHV/SORTED/H4/set-a/",
-        "destination_uri": "s3://ihv-cenic/IHV/SORTED/H4/set-a/derivatives/odm/",
+        "source_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/set-a/",
+        "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/set-a/derivatives/odm/",
         "status": "planned",
     }

@@ -13,6 +13,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_gen_nerfstudio_notebook.py`              | split Nerfstudio notebook generator assembly  |
 | `test_gps_exiftool.py`                         | ExifTool embedded GPS extraction helpers      |
 | `test_gps_sidecar.py`                          | GPS sidecar parsing and alignment helpers     |
+| `test_analyze_drone_schedule_inputs.py`        | field-capture i360 source and calibration boundary |
+| `test_enrich_sensor_sheet_kmz.py`              | direct KMZ point loading and sheet matching   |
+| `test_kml_polygon_geometry.py`                 | direct KML polygon, map, and label boundaries |
 | `test_dashboard_probe_influxdb.py`             | InfluxDB dashboard probe helper coverage      |
 | `test_dashboard_probe_services.py`             | shared dashboard service helper contracts     |
 | `test_dashboard_probe_thingsboard.py`          | ThingsBoard dashboard probe helper coverage   |
@@ -29,8 +32,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_indexer_cli_parser.py`                   | shared indexer CLI parser specs              |
 | `test_chunk_windowing.py`                      | token estimates and overlapping chunk windows |
 | `test_retrieval_ranking.py`                    | retrieval score fusion and reranking         |
+| `test_retrieval_runtime.py`                    | hybrid search and parent-aware fetch boundary |
 | `test_retrieval_support.py`                    | retrieval payload and candidate helpers      |
 | `test_video_transcription.py`                  | video audio and transcript helper contracts  |
+| `test_image_extract.py`                        | optional image backend and OCR fallback contract |
 | `test_map_ingestion_catalog.py`                | direct dataset/note contracts, catalog, and CLI |
 | `test_map_ingestion_spatial_assignment.py`     | GPS polygon assignment and review policy     |
 | `test_map_ingestion_sorted_datasets.py`        | sorted-media metadata and registration flows  |
@@ -40,11 +45,12 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces |
 | `test_mcp_server.py`                           | FastMCP v2 tool-registry contract             |
+| `test_mcp_server_http.py`                      | direct MCP HTTP request-processing boundary   |
 | `test_preupload_reconcile_reports.py`          | pre-upload report retrieval and public owners |
 | `test_preupload_reconcile_unsorted.py`         | processed-unsorted local reconciliation       |
 | `test_preupload_reconcile_sorted.py`           | sorted-prefix local reconciliation             |
 | `test_reconcile_backup_before_upload.py`       | pre-upload CLI, runtime, and installer wiring |
-| `test_s3_mount_rclone.py`                      | canonical local rclone mount boundary         |
+| `test_s3_mount_rclone.py`                      | canonical rclone command assembly and mount boundary |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py` | GPS sidecar points and metadata summaries |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py` | sidecar altitude format parsing     |
 | `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |
@@ -67,7 +73,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_sorter_scan_discovery_i360.py`           | direct I360 capture and LRV discovery ownership |
 | `test_sort_unsorted_launch_scripts.py`         | sort-unsorted CronJob launcher regressions    |
 | `test_sort_unsorted_trigger_launch.py`         | sort-unsorted manual Job trigger regressions  |
-| `test_common_sh_helpers.py`                    | shared `common.sh` shell helper behavior      |
+| `test_common_sh_helpers.py`                    | direct splat identity/Kubernetes shell helpers |
+| `test_splat_checkpoint_scheduler.py`           | shared COLMAP/Nerfstudio checkpoint scheduler  |
+| `test_k8s_image_build_common.py`                | shared in-cluster image-build helper contracts  |
 | `test_failure_log_upload.py`                   | Python-native S3 failure-log upload helper    |
 | `test_job_failure_logging_common.py`           | shared job failure-logging shell helpers      |
 | `test_check_job_failure_logging.py`            | S3 failure bundles from job inspection        |

@@ -10,5 +10,5 @@
   "set_name": "VID_20260107_120100_00_022",
   "source": "I360",
   "source_files": ["VID_20260107_120100_00_022.insv"],
-  "storage_uri": "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/I360/VID_20260107_120100_00_022/"
+  "storage_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/I360/VID_20260107_120100_00_022/"
 }

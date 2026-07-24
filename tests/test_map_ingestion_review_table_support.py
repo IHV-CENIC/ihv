@@ -30,7 +30,7 @@ def review_report() -> dict[str, Any]:
                 "classification": {"asset_class": "i360_row_video"},
                 "sorting_candidate": {
                     "status": "needs_review",
-                    "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/",
+                    "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/",
                     "reasons": ["block assignment requires GPS/GIS classification"],
                 },
                 "files": [
@@ -76,8 +76,7 @@ def review_report() -> dict[str, Any]:
                     "status": "ready",
                     "block_id": "H4",
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/"
-                        "2026-03-25/m3m/DJI_202603251450_001/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "reasons": [],
                 },
@@ -147,8 +146,7 @@ def split_payload_report(
                 "sorting_candidate": {
                     "status": "needs_review",
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
-                        "2026-06-01/m3m/DJI_001/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/2026-06-01/m3m/DJI_001/"
                     ),
                     "reasons": ["GPS points intersect multiple blocks"],
                 },

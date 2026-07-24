@@ -96,7 +96,7 @@ def test_asset_payload_report_helpers_write_json(
 
     sorted_path, sorted_report = sorted_metadata_report_output(
         {
-            "s3_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+            "s3_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/",
             "output_path": str(tmp_path / "sorted.json"),
             "embedded_gps_sample_every": 1,
             "skip_embedded_gps_when_sidecar_points": False,
@@ -120,7 +120,7 @@ def test_asset_payload_report_helpers_write_json(
         "sorted_sample_every": 1,
         "sorted_set_cache_root": "/tmp/sorted-set-report-cache",
         "sorted_skip_sidecar_embedded": False,
-        "sorted_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+        "sorted_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/",
         "unsorted_local_root": "/mnt/ihv",
         "unsorted_max_sets": None,
     }
@@ -169,7 +169,7 @@ def test_sorted_registration_preview_is_readable() -> None:
         {
             "source": {
                 "bucket": "ihv-cenic",
-                "prefix": "IHV_UPLOAD/_sorted_data/BLOCKS",
+                "prefix": "IHV/SORTED/BLOCKS",
                 "object_count": 3,
                 "set_count": 2,
             },
@@ -182,7 +182,7 @@ def test_sorted_registration_preview_is_readable() -> None:
     )
 
     assert "Sorted media registration" in preview
-    assert "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/" in preview
+    assert "s3://ihv-cenic/IHV/SORTED/BLOCKS/" in preview
     assert "Catalog root:" in preview
     assert "Registered: 2" in preview
     assert "Review datasets" in preview

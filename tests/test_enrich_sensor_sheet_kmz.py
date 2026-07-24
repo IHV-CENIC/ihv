@@ -7,12 +7,13 @@ from pathlib import Path
 
 import pytest
 
+from GIS.kmz.kml_text_helpers import extract_fix_quality
+from GIS.scripts import enrich_sensor_sheet_kmz
 from GIS.scripts.enrich_sensor_sheet_kmz import (
     expand_se0x_sensor_rows,
-    extract_fix_quality,
     format_kmz_points,
-    load_kmz_points,
 )
+from GIS.scripts.enrich_sensor_sheet_kmz_points import load_kmz_points
 from tests.kmz_test_support import write_kmz_doc
 
 
@@ -184,3 +185,23 @@ def test_expand_se0x_sensor_rows_adds_child_rows() -> None:
         assert child["Thingsboard coords"] == ""
         assert child["kmz coords"] == ""
         assert child["Label"].startswith("Soil Sensor (Quad) - Ca Sensor")
+
+
+def test_sheet_matching_owner_uses_direct_kmz_point_loader() -> None:
+    """Keep KMZ archive parsing and normalized point operations out of sheet matching."""
+
+    matching_source = Path(enrich_sensor_sheet_kmz.__file__).read_text(encoding="utf-8")
+    point_source = Path(enrich_sensor_sheet_kmz.__file__).with_name(
+        "enrich_sensor_sheet_kmz_points.py"
+    )
+
+    assert "from GIS.scripts.enrich_sensor_sheet_kmz_points import (" in matching_source
+    for retired_definition in (
+        "build_point_placemark",
+        "parse_point_placemarks",
+        "load_kmz_points",
+        "dedupe_points",
+        "point_sort_key",
+    ):
+        assert f"def {retired_definition}" not in matching_source
+        assert f"def {retired_definition}" in point_source.read_text(encoding="utf-8")

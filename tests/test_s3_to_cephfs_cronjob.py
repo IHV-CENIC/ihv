@@ -16,3 +16,12 @@ def test_s3_to_cephfs_release_sidecar_deletes_successful_sync_lease() -> None:
     assert 'print("Deleted lease after successful sync.")' in manifest
     assert "leaving lease to expire" not in manifest
     assert "lease_duration = 90000" in manifest
+
+
+def test_s3_to_cephfs_ignores_finder_metadata_at_every_depth() -> None:
+    """Finder metadata must never be mirrored into the canonical media volume."""
+
+    manifest = MANIFEST.read_text(encoding="utf-8")
+
+    for pattern in (".DS_Store", "**/.DS_Store", "._*", "**/._*"):
+        assert f'--exclude "{pattern}"' in manifest

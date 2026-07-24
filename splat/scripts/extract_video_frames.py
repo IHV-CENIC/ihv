@@ -20,59 +20,34 @@ from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
 from splat.scripts.cli_utils import prefixed_stderr_logger, run_cli
+from splat.scripts.video_frame_processing import (
+    FrameExtractionSettings,
+    VideoInfo,
+    build_frame_extraction_command,
+    build_video_info_command,
+    output_prefix_for_video,
+    parse_video_info,
+)
 
 
 log = prefixed_stderr_logger("extract_frames")
 
 
-def extract_frames_ffmpeg(
-    input_video: Path,
-    output_dir: Path,
-    fps: float | None = None,
-    interval: int | None = None,
-    quality: int = 95,
-    prefix: str = "frame",
-) -> bool:
-    """Extract frames from a video using ffmpeg.
+def _extract_frames(input_video: Path, settings: FrameExtractionSettings) -> bool:
+    """Run the documented frame-processing command and report its result for the CLI.
 
     Args:
-        input_video: Path to the source video file.
-        output_dir: Directory where extracted frames should be written.
-        fps: Target frame rate in frames per second.
-        interval: Extract every Nth frame instead of using fps.
-        quality: JPEG quality from 1 to 100.
-        prefix: Prefix for output frame filenames.
+        input_video: Existing source video to process.
+        settings: Validated frame-selection and JPEG-output settings.
 
     Returns:
-        True when frame extraction succeeds, otherwise False.
+        ``True`` when ffmpeg finishes successfully, otherwise ``False``.
     """
-    output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Build ffmpeg command
-    cmd = ["ffmpeg", "-i", str(input_video)]
-
-    # Frame selection filter
-    if fps is not None:
-        # Extract at specified fps
-        cmd.extend(["-vf", f"fps={fps}"])
-    elif interval is not None:
-        # Extract every Nth frame
-        cmd.extend(["-vf", f"select='not(mod(n\\,{interval}))'", "-vsync", "vfr"])
-    else:
-        # Default: extract all frames
-        pass
-
-    # Quality settings
-    # ffmpeg quality scale is inverse (2=high, 31=low)
-    cmd.extend(["-q:v", str(101 - quality)])
-
-    # Output pattern
-    output_pattern = str(output_dir / f"{prefix}_%06d.jpg")
-    cmd.append(output_pattern)
-
+    settings.output_dir.mkdir(parents=True, exist_ok=True)
     log(f"Extracting frames from {input_video.name}")
     try:
-        run_text_command(cmd, check=True)
+        run_text_command(build_frame_extraction_command(input_video, settings), check=True)
     except subprocess.CalledProcessError as exc:
         log(f"ERROR: Failed to extract frames from {input_video.name}")
         if exc.stderr:
@@ -83,32 +58,18 @@ def extract_frames_ffmpeg(
     return True
 
 
-def get_video_info(video_path: Path) -> dict[str, float | int] | None:
-    """Get video metadata using ffprobe.
+def _get_video_info(video_path: Path) -> VideoInfo | None:
+    """Run the documented video-info probe and report failures for the CLI.
 
     Args:
-        video_path: Path to the video file to inspect.
+        video_path: Existing source video to inspect before extraction.
 
     Returns:
-        A dictionary with fps, duration, and frame_count values when probing succeeds,
-        otherwise ``None``.
+        Parsed video metadata when the probe and CSV parsing succeed, otherwise ``None``.
     """
-    cmd = [
-        "ffprobe",
-        "-v",
-        "error",
-        "-select_streams",
-        "v:0",
-        "-count_frames",
-        "-show_entries",
-        "stream=nb_read_frames,r_frame_rate,duration",
-        "-of",
-        "csv=p=0",
-        str(video_path),
-    ]
 
     try:
-        result = run_text_command(cmd, check=True)
+        result = run_text_command(build_video_info_command(video_path), check=True)
     except subprocess.CalledProcessError as exc:
         log(f"WARNING: Could not get video info for {video_path.name}")
         if exc.stderr:
@@ -116,27 +77,10 @@ def get_video_info(video_path: Path) -> dict[str, float | int] | None:
         return None
 
     try:
-        parts = result.stdout.strip().split(",")
-        if len(parts) >= 2:
-            fps_str = parts[0]
-            if "/" in fps_str:
-                num, den = map(float, fps_str.split("/"))
-                fps = num / den if den != 0 else 0
-            else:
-                fps = float(fps_str)
-
-            duration = float(parts[1]) if len(parts) > 1 else 0
-            frame_count = int(parts[2]) if len(parts) > 2 else 0
-
-            return {
-                "fps": fps,
-                "duration": duration,
-                "frame_count": frame_count,
-            }
-    except (TypeError, ValueError) as exc:
+        return parse_video_info(result.stdout)
+    except ValueError as exc:
         log(f"WARNING: Could not parse video info for {video_path.name}: {exc}")
-
-    return None
+        return None
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -189,17 +133,18 @@ def build_parser() -> argparse.ArgumentParser:
 def run_with_args(args: argparse.Namespace) -> int:
     """Execute frame extraction for parsed CLI arguments."""
 
-    # Validate arguments
-    if args.fps is not None and args.interval is not None:
-        log("ERROR: --fps and --interval are mutually exclusive")
-        return 1
-
-    if args.quality < 1 or args.quality > 100:
-        log("ERROR: --quality must be between 1 and 100")
-        return 1
-
     output_dir = Path(args.output)
     video_paths = [Path(v) for v in args.input]
+    settings = FrameExtractionSettings(
+        output_dir=output_dir,
+        fps=args.fps,
+        interval=args.interval,
+        quality=args.quality,
+        prefix=args.prefix,
+    )
+    if error := settings.validation_error():
+        log(f"ERROR: {error}")
+        return 1
 
     for video_path in video_paths:
         if not video_path.exists():
@@ -218,25 +163,26 @@ def run_with_args(args: argparse.Namespace) -> int:
 
     success_count = 0
     for i, video_path in enumerate(video_paths):
-        info = get_video_info(video_path)
+        info = _get_video_info(video_path)
         if info:
             log(f"Video {i + 1}/{len(video_paths)}: {video_path.name}")
-            log(f"  Duration: {info['duration']:.2f}s")
-            log(f"  Native FPS: {info['fps']:.2f}")
-            log(f"  Total frames: {info['frame_count']}")
+            log(f"  Duration: {info.duration:.2f}s")
+            log(f"  Native FPS: {info.fps:.2f}")
+            log(f"  Total frames: {info.frame_count}")
 
-        if len(video_paths) > 1:
-            prefix = f"{args.prefix}_{video_path.stem}_"
-        else:
-            prefix = args.prefix
-
-        success = extract_frames_ffmpeg(
+        success = _extract_frames(
             video_path,
-            output_dir,
-            fps=args.fps,
-            interval=args.interval,
-            quality=args.quality,
-            prefix=prefix,
+            FrameExtractionSettings(
+                output_dir=settings.output_dir,
+                fps=settings.fps,
+                interval=settings.interval,
+                quality=settings.quality,
+                prefix=output_prefix_for_video(
+                    settings.prefix,
+                    video_path,
+                    video_count=len(video_paths),
+                ),
+            ),
         )
 
         if success:

@@ -33,13 +33,24 @@ def replace_dashboard(
     dashboard_path: Path,
     page_size: int,
 ) -> dict[str, Any]:
-    """Update one existing live dashboard in place, even when the new export renames it."""
+    """Update one live dashboard in place, even when its new export renames it.
+
+    Args:
+        config_path: Credentials configuration used to authenticate once.
+        current_title: Exact live dashboard title to replace.
+        dashboard_path: Checked-in replacement dashboard export.
+        page_size: Number of dashboard summaries to request per lookup page.
+
+    Returns:
+        Redacted replacement result with old/new titles and dashboard ID.
+
+    Raises:
+        ValueError: If the live title or replacement title is missing, or the saved ID changes.
+    """
     session = _load_authenticated_session(config_path)
 
     existing_id = find_dashboard_id_by_title(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
+        session,
         title=current_title,
         page_size=page_size,
     )
@@ -47,16 +58,12 @@ def replace_dashboard(
         raise ValueError(f"Could not find an existing dashboard titled '{current_title}'")
 
     existing_dashboard = _fetch_dashboard(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
+        session,
         dashboard_id=existing_id,
     )
     dashboard = load_json_object(dashboard_path)
     saved = save_dashboard(
-        base_url=session.base_url,
-        headers=session.headers,
-        ssl_context=session.ssl_context,
+        session,
         payload=prepare_dashboard_payload(
             dashboard,
             existing_dashboard=existing_dashboard,

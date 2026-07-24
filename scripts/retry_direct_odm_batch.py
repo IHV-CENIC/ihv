@@ -18,13 +18,20 @@ from collections.abc import Sequence
 from typing import Any
 
 from ihv.subprocess_helpers import run_text_command
-from map.ingestion.direct_odm_batch_runner import retry_failed_direct_odm_entry
+from map.ingestion.direct_odm_batch_retries import retry_failed_direct_odm_entry
 
 
 class _KubectlApiError(RuntimeError):
-    """Expose a Kubernetes-style status code to the reusable batch runner."""
+    """Expose a Kubernetes-style status code to the direct retry owner."""
 
     def __init__(self, status: int, message: str) -> None:
+        """Store the normalized Kubernetes status and operator-visible message.
+
+        Args:
+            status: Kubernetes-style HTTP status code.
+            message: Failure detail returned by ``kubectl``.
+        """
+
         super().__init__(message)
         self.status = status
 
@@ -33,7 +40,18 @@ class _KubectlBatchApi:
     """Minimal BatchV1Api adapter for local operators without the Kubernetes Python package."""
 
     def read_namespaced_job(self, *, name: str, namespace: str) -> dict[str, Any]:
-        """Read one Job JSON document through the configured ``kubectl`` context."""
+        """Read one Job JSON document through the configured ``kubectl`` context.
+
+        Args:
+            name: Kubernetes Job name to query.
+            namespace: Namespace containing the Job.
+
+        Returns:
+            Decoded Kubernetes Job object.
+
+        Raises:
+            _KubectlApiError: If ``kubectl get job`` exits nonzero.
+        """
 
         result = run_text_command(
             ["kubectl", "-n", namespace, "get", "job", name, "-o", "json"]
@@ -43,7 +61,15 @@ class _KubectlBatchApi:
         return json.loads(result.stdout)
 
     def create_namespaced_job(self, *, namespace: str, body: dict[str, Any]) -> None:
-        """Create one rendered Job through the configured ``kubectl`` context."""
+        """Create one rendered Job through the configured ``kubectl`` context.
+
+        Args:
+            namespace: Namespace where the Job should be created.
+            body: Rendered Kubernetes Job manifest.
+
+        Raises:
+            _KubectlApiError: If ``kubectl create`` exits nonzero.
+        """
 
         result = run_text_command(
             ["kubectl", "-n", namespace, "create", "-f", "-"],
@@ -54,7 +80,14 @@ class _KubectlBatchApi:
 
 
 def _kubectl_error(stderr: str) -> _KubectlApiError:
-    """Normalize a ``kubectl`` failure to the status protocol used by the batch runner."""
+    """Normalize a ``kubectl`` failure to the retry owner's status protocol.
+
+    Args:
+        stderr: Standard-error text returned by a failed ``kubectl`` command.
+
+    Returns:
+        Error with the status semantics expected by direct-ODM Kubernetes transport.
+    """
 
     message = stderr.strip() or "kubectl Batch API request failed"
     lowered = message.lower()
@@ -68,7 +101,14 @@ def _kubectl_error(stderr: str) -> _KubectlApiError:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse the exact failed batch entry and its operator-approved retry evidence."""
+    """Parse the exact failed batch entry and its operator-approved retry evidence.
+
+    Args:
+        argv: Optional command-line arguments. Defaults to process arguments.
+
+    Returns:
+        Parsed manifest location, report root, candidate ID, token, and retry reason.
+    """
 
     parser = argparse.ArgumentParser(
         description=(
@@ -92,7 +132,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Create the selected retry and print its durable state update as JSON."""
+    """Create the selected retry and print its durable state update as JSON.
+
+    Args:
+        argv: Optional command-line arguments. Defaults to process arguments.
+
+    Returns:
+        Zero after the direct retry owner persists the replacement Job and audit record.
+    """
 
     args = parse_args(argv)
     result = retry_failed_direct_odm_entry(

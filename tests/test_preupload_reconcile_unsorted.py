@@ -15,6 +15,7 @@ def test_reconcile_processed_unsorted_sources_moves_to_reported_destination(
     """Processed unsorted sources are mirrored into the reported local sorted path."""
 
     local_root = tmp_path / "IHV-UPLOAD"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
     source = local_root / "_unsorted/I360/VID_20260625_120935_00_001.insv"
     source.parent.mkdir(parents=True)
     source.write_bytes(b"video")
@@ -29,8 +30,7 @@ def test_reconcile_processed_unsorted_sources_moves_to_reported_destination(
                             "IHV_UPLOAD/_unsorted/I360/VID_20260625_120935_00_001.insv"
                         ),
                         "destination_key": (
-                            "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-06-25/i360/"
-                            "VID_20260625_120935_00_001.insv"
+                            "IHV/SORTED/BLOCKS/H4/2026-06-25/i360/VID_20260625_120935_00_001.insv"
                         ),
                     },
                     {
@@ -51,6 +51,7 @@ def test_reconcile_processed_unsorted_sources_moves_to_reported_destination(
     rows = reconcile_processed_unsorted_sources(
         copy_report,
         local_root=local_root,
+        sorted_root=sorted_root,
         quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE",
         conflict_quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE/20260702T010203Z",
         s3_prefix="IHV_UPLOAD",
@@ -59,7 +60,7 @@ def test_reconcile_processed_unsorted_sources_moves_to_reported_destination(
         runner=fake_runner,
     )
 
-    destination = local_root / "_sorted_data/BLOCKS/H4/2026-06-25/i360/"
+    destination = sorted_root / "H4/2026-06-25/i360/"
     destination /= "VID_20260625_120935_00_001.insv"
     assert [row.action for row in rows] == ["moved"]
     assert commands == [["rclone", "moveto", str(source), str(destination)]]
@@ -73,6 +74,7 @@ def test_reconcile_processed_unsorted_sources_drains_historical_quarantine(
     """Historical quarantine copies move to canonical storage instead of accumulating."""
 
     local_root = tmp_path / "IHV-UPLOAD"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
     quarantined = (
         tmp_path / "IHV-UPLOAD-QUARANTINE/20260702T010203Z/_unsorted/I360/" / "capture.insv"
     )
@@ -86,7 +88,7 @@ def test_reconcile_processed_unsorted_sources_drains_historical_quarantine(
                     {
                         "status": "moved",
                         "source_key": "IHV_UPLOAD/_unsorted/I360/capture.insv",
-                        "destination_key": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/capture.insv",
+                        "destination_key": "IHV/SORTED/BLOCKS/H4/capture.insv",
                     }
                 ]
             }
@@ -100,6 +102,7 @@ def test_reconcile_processed_unsorted_sources_drains_historical_quarantine(
     rows = reconcile_processed_unsorted_sources(
         copy_report,
         local_root=local_root,
+        sorted_root=sorted_root,
         quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE",
         conflict_quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE/20260713T010203Z",
         s3_prefix="IHV_UPLOAD",
@@ -108,7 +111,7 @@ def test_reconcile_processed_unsorted_sources_drains_historical_quarantine(
         runner=fake_runner,
     )
 
-    destination = local_root / "_sorted_data/BLOCKS/H4/capture.insv"
+    destination = sorted_root / "H4/capture.insv"
     assert [row.action for row in rows] == ["moved"]
     assert destination.read_bytes() == b"video"
     assert not quarantined.exists()
@@ -120,8 +123,9 @@ def test_reconcile_processed_unsorted_sources_removes_identical_duplicate(
     """A source duplicate is removed only after canonical local bytes match exactly."""
 
     local_root = tmp_path / "IHV-UPLOAD"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
     source = local_root / "_unsorted/I360/capture.insv"
-    destination = local_root / "_sorted_data/BLOCKS/H4/capture.insv"
+    destination = sorted_root / "H4/capture.insv"
     source.parent.mkdir(parents=True)
     destination.parent.mkdir(parents=True)
     source.write_bytes(b"same")
@@ -134,7 +138,7 @@ def test_reconcile_processed_unsorted_sources_removes_identical_duplicate(
                     {
                         "status": "moved",
                         "source_key": "IHV_UPLOAD/_unsorted/I360/capture.insv",
-                        "destination_key": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/capture.insv",
+                        "destination_key": "IHV/SORTED/BLOCKS/H4/capture.insv",
                     }
                 ]
             }
@@ -145,6 +149,7 @@ def test_reconcile_processed_unsorted_sources_removes_identical_duplicate(
     rows = reconcile_processed_unsorted_sources(
         copy_report,
         local_root=local_root,
+        sorted_root=sorted_root,
         quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE",
         conflict_quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE/20260713T010203Z",
         s3_prefix="IHV_UPLOAD",
@@ -164,7 +169,8 @@ def test_reconcile_processed_unsorted_sources_recognizes_existing_destination(
     """An existing canonical destination is already reconciled when the source is absent."""
 
     local_root = tmp_path / "IHV-UPLOAD"
-    destination = local_root / "_sorted_data/BLOCKS/H4/capture.insv"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
+    destination = sorted_root / "H4/capture.insv"
     destination.parent.mkdir(parents=True)
     destination.write_bytes(b"canonical")
     copy_report = tmp_path / "sorting-copy-report.json"
@@ -175,7 +181,7 @@ def test_reconcile_processed_unsorted_sources_recognizes_existing_destination(
                     {
                         "status": "moved",
                         "source_key": "IHV_UPLOAD/_unsorted/I360/capture.insv",
-                        "destination_key": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/capture.insv",
+                        "destination_key": "IHV/SORTED/BLOCKS/H4/capture.insv",
                     }
                 ]
             }
@@ -186,6 +192,7 @@ def test_reconcile_processed_unsorted_sources_recognizes_existing_destination(
     rows = reconcile_processed_unsorted_sources(
         copy_report,
         local_root=local_root,
+        sorted_root=sorted_root,
         quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE",
         conflict_quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE/20260713T010203Z",
         s3_prefix="IHV_UPLOAD",
@@ -204,8 +211,9 @@ def test_reconcile_processed_unsorted_sources_quarantines_conflicting_destinatio
     """Different local bytes are quarantined instead of overwriting canonical storage."""
 
     local_root = tmp_path / "IHV-UPLOAD"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
     source = local_root / "_unsorted/I360/capture.insv"
-    destination = local_root / "_sorted_data/BLOCKS/H4/capture.insv"
+    destination = sorted_root / "H4/capture.insv"
     source.parent.mkdir(parents=True)
     destination.parent.mkdir(parents=True)
     source.write_bytes(b"new")
@@ -218,7 +226,7 @@ def test_reconcile_processed_unsorted_sources_quarantines_conflicting_destinatio
                     {
                         "status": "moved",
                         "source_key": "IHV_UPLOAD/_unsorted/I360/capture.insv",
-                        "destination_key": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/capture.insv",
+                        "destination_key": "IHV/SORTED/BLOCKS/H4/capture.insv",
                     }
                 ]
             }
@@ -232,6 +240,7 @@ def test_reconcile_processed_unsorted_sources_quarantines_conflicting_destinatio
     rows = reconcile_processed_unsorted_sources(
         copy_report,
         local_root=local_root,
+        sorted_root=sorted_root,
         quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE",
         conflict_quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE/20260713T010203Z",
         s3_prefix="IHV_UPLOAD",

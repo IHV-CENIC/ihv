@@ -107,6 +107,12 @@ mounts both shared data volumes:
 - `/home/shared/ihv-data` -> `ihv-data-cephfs`, read-only field data mirrored from S3
 - `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data/export staging
 
+The three maintained YOLO notebooks are also mounted read-only at
+`/home/jovyan/ihv-notebooks`, so they appear in the JupyterLab file browser immediately after a
+YOLO server starts. The image build synchronizes their repository sources through the
+`yolo-profile-notebooks` ConfigMap; copy one into your home directory before making personal
+edits.
+
 The tracked workflow notebook is
 [yolo_training_inference_workflow.ipynb](yolo_training_inference_workflow.ipynb). Spawn the
 YOLO profile before opening it so the expected packages and mounts are already available.
@@ -157,6 +163,7 @@ kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c skopeo-push --tail=
 Build and publish the YOLO wrapper image with the matching checked-in Kaniko Job:
 
 ```bash
+notebooks/sync_profile_notebooks.sh
 kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
 kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
 kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
@@ -172,6 +179,9 @@ kubectl -n ihv-cenic wait pod/yolo-jh-env-check \
   --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
 kubectl -n ihv-cenic logs pod/yolo-jh-env-check
 ```
+
+After the image build completes, stop and respawn an existing YOLO server. The new server shows
+`ihv-notebooks/` in its JupyterLab root; no JupyterHub Helm upgrade is required.
 
 Build and publish the SAM3 wrapper image with the matching checked-in Kaniko Job:
 
@@ -296,9 +306,9 @@ These terms show up repeatedly in the notebook and in the shell examples.
 
 - `bucket`: the top-level S3 container. In this project the main bucket is `ihv-cenic`.
 - `key`: the full object name inside the bucket, such as
-  `IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-1-7/mini/image_0001.jpg`.
+  `IHV/SORTED/BLOCKS/H4/2026-1-7/mini/image_0001.jpg`.
 - `prefix`: the leading part of a key used for browsing or narrowing a search, such as
-  `IHV_UPLOAD/_sorted_data/BLOCKS/H4/`.
+  `IHV/SORTED/BLOCKS/H4/`.
 - `local path`: a normal filesystem path on your laptop, notebook pod, or mounted CephFS
   volume, such as `./tmp/s3_downloads/file.jpg` or `/workspace/exports/file.jpg`.
 - `PVC`: a PersistentVolumeClaim. This is the Kubernetes object that asks the cluster for
@@ -472,7 +482,7 @@ except ClientError as error:
 S3 object storage is not a normal mounted filesystem by default.
 
 - A bucket such as `ihv-cenic` is the top-level container.
-- A key such as `IHV_UPLOAD/_sorted_data/BLOCKS/H4/.../image.jpg` is the full path-like name of
+- A key such as `IHV/SORTED/BLOCKS/H4/.../image.jpg` is the full path-like name of
   one object inside the bucket.
 - Notebook code usually does two things in sequence: first list keys that match some prefix,
   and then download only the specific files you want to process locally.
@@ -482,7 +492,7 @@ A typical bucket listing flow from the notebook looks like this:
 ```python
 from fnmatch import fnmatch
 
-prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/"
+prefix = "IHV/SORTED/BLOCKS/"
 resp = s3.list_objects_v2(Bucket=bucket, Prefix=prefix, Delimiter="/")
 folders = [item["Prefix"] for item in resp.get("CommonPrefixes", [])]
 print("Top folders under prefix:")

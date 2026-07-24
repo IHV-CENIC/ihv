@@ -137,7 +137,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     asset_organize = subcommands.add_parser(
         "asset-organize",
-        help="Rewrite ready intake candidates to the canonical IHV/SORTED layout.",
+        help="Rewrite ready intake candidates to the canonical IHV/SORTED/BLOCKS layout.",
     )
     asset_organize.add_argument("--report", required=True)
     asset_organize.add_argument("--root", default=DEFAULT_ROOT)

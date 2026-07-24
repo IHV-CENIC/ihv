@@ -18,8 +18,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/job_failure_logging_common.sh
 source "${here}/job_failure_logging_common.sh"
 # The canonical scene-config owner lives with the Splat operator scripts.
-# shellcheck source=../splat/scripts/common.sh
-source "${here}/../splat/scripts/common.sh"
+# shellcheck source=../splat/scripts/scene_identity.sh
+source "${here}/../splat/scripts/scene_identity.sh"
 load_scene_config
 failure_log_require_command kubectl || exit 2
 

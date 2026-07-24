@@ -60,7 +60,9 @@ cluster instead of running notebooks locally.
 The shared field-data CephFS PVC `ihv-data-cephfs` is mounted read-only into every JupyterHub
 user pod at `/home/shared/ihv-data`; notebook workflows also receive `NOTEBOOK_DATA_ROOT`
 pointing at that path. See [notebooks/README.md](notebooks/README.md) for login, profiles, and
-notebook storage guidance.
+notebook storage guidance. The YOLO profile additionally mounts its maintained workflows at
+`/home/jovyan/ihv-notebooks`; rebuild that profile image after notebook changes to synchronize
+the visible files with their tracked sources.
 
 ## Field Data Flow
 

@@ -1,4 +1,9 @@
-"""Load vineyard block boundary polygons from KML and KMZ sources."""
+"""Load vineyard block boundary polygons from KML and KMZ sources.
+
+Archive and block naming stay local to this map-ingestion adapter. Generic coordinate-ring
+extraction is owned by :mod:`GIS.kmz.kml_polygon_geometry` so GIS, sorter, and map consumers
+share one parsing contract.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +13,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
-from GIS.kmz.kml_tree_helpers import coordinate_rings_from_element
+from GIS.kmz.kml_polygon_geometry import coordinate_rings_from_element
 
 Coordinate = tuple[float, float]
 Polygon = Sequence[Coordinate]
@@ -16,7 +21,15 @@ BlockPolygons = Mapping[str, Sequence[Polygon]]
 
 
 def parse_kml_polygons(kml_dir: str | Path) -> dict[str, list[list[Coordinate]]]:
-    """Load block boundary polygons from a KML directory, KML file, or KMZ archive."""
+    """Load block boundary polygons from a KML directory, file, or KMZ archive.
+
+    Args:
+        kml_dir: Directory of per-block KML files, one KML file, or one KMZ archive.
+
+    Returns:
+        Parsed polygon rings keyed by block name. Missing paths and malformed KML return an
+        empty mapping or omit only the malformed source.
+    """
 
     root = Path(kml_dir)
     if not root.exists():
@@ -64,7 +77,7 @@ def _blocks_from_kml_document(
         if not placemark.tag.lower().endswith("placemark"):
             continue
         block_id = _placemark_name(placemark) or source_path.stem
-        polygons = _polygons_from_element(placemark)
+        polygons = coordinate_rings_from_element(placemark)
         if polygons:
             blocks.setdefault(block_id, []).extend(polygons)
     return blocks
@@ -78,7 +91,7 @@ def _block_from_kml(kml_file: Path) -> tuple[str, list[list[Coordinate]]]:
     except ET.ParseError:
         return kml_file.stem, []
     block_id = _block_id_from_kml(tree, kml_file)
-    polygons = _polygons_from_element(tree.getroot())
+    polygons = coordinate_rings_from_element(tree.getroot())
     return block_id, polygons
 
 
@@ -106,11 +119,6 @@ def _placemark_name(placemark: ET.Element) -> str | None:
         name = (child.text or "").strip()
         return name or None
     return None
-
-
-def _polygons_from_element(element: ET.Element) -> list[list[Coordinate]]:
-    """Extract KML coordinate rings large enough to represent polygon boundaries."""
-    return coordinate_rings_from_element(element)
 
 
 __all__ = [

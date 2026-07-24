@@ -742,8 +742,8 @@ export K8S_NAMESPACE=ihv-cenic
 export SECRET_SOURCE_NAMESPACE=${SECRET_SOURCE_NAMESPACE:-$(kubectl config view --minify --output 'jsonpath={..namespace}')}
 export RUN_ID=${RUN_ID:-$(date +%Y%m%d-%H%M%S)}
 export S3_BUCKET=ihv-cenic
-export S3_PREFIX_IN=IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/m3m/
-export S3_PREFIX_OUT=IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/combined/nerfstudio/${RUN_ID}/
+export S3_PREFIX_IN=IHV/SORTED/BLOCKS/H4/2026-01-07/m3m/
+export S3_PREFIX_OUT=IHV/SORTED/BLOCKS/H4/2026-01-07/combined/nerfstudio/${RUN_ID}/
 export NS_INPUT_KIND=images
 export NS_PROCESS_ARGS="--num-downscales 2"
 export NS_TRAIN_ARGS="--max-num-iterations 30000"
@@ -754,8 +754,8 @@ export NS_TRAIN_ARGS="--max-num-iterations 30000"
 Video example:
 
 ```bash
-export S3_PREFIX_IN=IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/mini/videos/input.mp4
-export S3_PREFIX_OUT=IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/combined/nerfstudio-video/${RUN_ID}/
+export S3_PREFIX_IN=IHV/SORTED/BLOCKS/H4/2026-01-07/mini/videos/input.mp4
+export S3_PREFIX_OUT=IHV/SORTED/BLOCKS/H4/2026-01-07/combined/nerfstudio-video/${RUN_ID}/
 export NS_INPUT_KIND=video
 export NS_PROCESS_ARGS="--downscale-factor 2"
 export NS_TRAIN_ARGS="--max-num-iterations 30000"

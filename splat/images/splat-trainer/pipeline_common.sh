@@ -6,8 +6,8 @@
 # of the trainer image build context and is still reachable from the broader `splat/` build
 # context used by the COLMAP image. Keeping one checked-in copy avoids reintroducing duplicated
 # runtime scaffolding in both long entrypoint scripts. The helpers here cover timestamped
-# logging, fail-fast env validation, AWS retry behavior, optional scratch staging, and COLMAP
-# sparse-model selection shared by both image entrypoints.
+# logging, fail-fast env validation, AWS retry behavior, optional scratch staging, periodic
+# checkpoint scheduling, and COLMAP sparse-model selection shared by both image entrypoints.
 
 log() {
 	# log prints a timestamped message to stderr.
@@ -28,6 +28,66 @@ die() {
 	# die logs an error message and exits non-zero.
 	log "ERROR: $*"
 	exit 1
+}
+
+checkpoint_loop_pid=""
+
+# start_checkpoint_loop runs one stage-specific checkpoint action at a validated interval.
+# Args:
+#   $1: environment variable that supplies the interval in seconds
+#   $2: minimum allowed interval in seconds
+#   $3: human-readable stage name for log messages
+#   $4: zero-argument action function to run after each interval
+# Returns:
+#   0: scheduling is disabled or the background loop was started.
+# Exits:
+#   1: the interval is non-numeric or below the stage's safe minimum.
+start_checkpoint_loop() {
+	local interval_setting="$1"
+	local minimum_interval="$2"
+	local stage_name="$3"
+	local upload_action="$4"
+	local interval="${!interval_setting:-0}"
+
+	if [[ -z "$interval" || "$interval" == "0" ]]; then
+		return 0
+	fi
+	if ! [[ "$interval" =~ ^[0-9]+$ ]]; then
+		die "${interval_setting} must be an integer (got: ${interval})"
+	fi
+	if [[ "$interval" -lt "$minimum_interval" ]]; then
+		die "${interval_setting} too small (${interval}); expected >= ${minimum_interval}"
+	fi
+
+	log "Starting periodic ${stage_name} checkpoint uploads every ${interval}s"
+	(
+		while true; do
+			# Sleep in <=60s chunks so shutdowns do not wait for the full checkpoint interval.
+			local remaining="$interval"
+			while [[ "$remaining" -gt 0 ]]; do
+				local step=60
+				if [[ "$remaining" -lt 60 ]]; then
+					step="$remaining"
+				fi
+				sleep "$step"
+				remaining=$((remaining - step))
+			done
+			log "Periodic ${stage_name} checkpoint upload"
+			"${upload_action}" || log "Checkpoint upload failed (continuing)"
+		done
+	) &
+	checkpoint_loop_pid="$!"
+}
+
+# stop_checkpoint_loop terminates the shared background checkpoint scheduler when it is active.
+# Returns:
+#   0: the loop was absent or has been asked to stop and reaped.
+stop_checkpoint_loop() {
+	if [[ -n "${checkpoint_loop_pid}" ]]; then
+		kill "${checkpoint_loop_pid}" >/dev/null 2>&1 || true
+		wait "${checkpoint_loop_pid}" >/dev/null 2>&1 || true
+		checkpoint_loop_pid=""
+	fi
 }
 
 require() {

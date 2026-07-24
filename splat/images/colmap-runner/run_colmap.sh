@@ -39,7 +39,7 @@ main() {
 	trap stop_checkpoint_loop EXIT
 	mkdir -p /work/logs
 
-	start_checkpoint_loop
+	start_checkpoint_loop COLMAP_S3_CHECKPOINT_EVERY_SECONDS 30 COLMAP maybe_upload_s3
 
 	# COLMAP binaries are linked against Qt; in headless K8s pods we must force an offscreen backend.
 	export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"

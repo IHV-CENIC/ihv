@@ -202,7 +202,7 @@ def build_setup_cells() -> list[NotebookCell]:
             'K8S_NAMESPACE = "ihv-cenic"\n'
             'S3_BUCKET     = "ihv-cenic"                         # overridden by '
             ".env.notebook S3_BUCKET if present\n"
-            'S3_PREFIX_IN  = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-1-7/mini/images/"\n'
+            'S3_PREFIX_IN  = "IHV/SORTED/BLOCKS/H4/2026-1-7/mini/images/"\n'
             'S3_PREFIX_OUT = "IHV_UPLOAD/nerfstudio/${RUN_ID}/"  # ${RUN_ID} '
             "expanded by the script\n"
             "\n"

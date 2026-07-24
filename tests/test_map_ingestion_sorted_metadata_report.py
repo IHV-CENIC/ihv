@@ -131,8 +131,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
         return [
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/"
-                    "DJI_20251003120455_0383_D.JPG"
+                    "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
                 ),
                 "Size": 20,
                 "LastModified": "2026-02-27T20:09:52+00:00",
@@ -140,8 +139,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
             },
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/"
-                    "DJI_20251003120455_0383_D.SRT"
+                    "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
                 ),
                 "Size": 10,
                 "LastModified": "2026-02-27T20:09:53+00:00",
@@ -149,7 +147,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
             },
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/"
+                    "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/"
                     "DJI_20251003120455_0383_MS_NIR.TIF"
                 ),
                 "Size": 30,
@@ -187,8 +185,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
     assert report["set_validation"]["sets"][0]["status"] == "ready"
     assert report["set_validation"]["sets"][0]["asset_class"] == "drone_multispectral"
     assert files["DJI_20251003120455_0383_D.JPG"]["sidecar_keys"] == [
-        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
-        "DJI_001/DJI_20251003120455_0383_D.SRT"
+        "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
     ]
     assert files["DJI_20251003120455_0383_D.JPG"]["filename_metadata"] == {
         "camera_suffix": "D",
@@ -200,8 +197,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
         == "NIR"
     )
     assert files["DJI_20251003120455_0383_D.SRT"]["paired_media_keys"] == [
-        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
-        "DJI_001/DJI_20251003120455_0383_D.JPG"
+        "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
     ]
     assert files["DJI_20251003120455_0383_D.SRT"]["sidecar_content_metadata"] == {
         "byte_count": 49,
@@ -216,7 +212,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
 def test_sorted_report_uses_current_unsorted_i360_lrv_pairing() -> None:
     """Sorted reports should use the current intake handling for Insta360 LRV proxies."""
 
-    prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/i360"
+    prefix = "IHV/SORTED/BLOCKS/H4/2026-01-07/i360"
     media_key = f"{prefix}/VID_20260107_120100_00_022.insv"
     lrv_key = f"{prefix}/LRV_20260107_120100_01_022.lrv"
 
@@ -247,14 +243,8 @@ def test_build_sorted_media_metadata_report_records_extractor_outputs(
 ) -> None:
     """Opt-in sorted reports persist bounded extractor outputs for local files."""
 
-    tif_key = (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2026-01-01/m3m/DJI_001/"
-        "DJI_20260101120000_0001_MS_NIR.TIF"
-    )
-    video_key = (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2026-01-01/i360/VID_001/"
-        "VID_20260101_120000_00_001.mp4"
-    )
+    tif_key = "IHV/SORTED/BLOCKS/CREEK/2026-01-01/m3m/DJI_001/DJI_20260101120000_0001_MS_NIR.TIF"
+    video_key = "IHV/SORTED/BLOCKS/CREEK/2026-01-01/i360/VID_001/VID_20260101_120000_00_001.mp4"
     for key in (tif_key, video_key):
         local_path = tmp_path / key
         local_path.parent.mkdir(parents=True, exist_ok=True)
@@ -317,7 +307,7 @@ def test_build_sorted_media_metadata_report_records_extractor_outputs(
 def test_sorted_metadata_extractor_mode_excludes_derivatives_and_limits_media() -> None:
     """Selected extraction runs should not reprocess ODM outputs or every source frame."""
 
-    prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_001"
+    prefix = "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_001"
     raw_one = f"{prefix}/DJI_20260108120000_0001_MS_NIR.TIF"
     raw_two = f"{prefix}/DJI_20260108120001_0002_MS_NIR.TIF"
     sidecar = f"{prefix}/DJI_20260108120000_0001_MS_NIR.MRK"
@@ -356,7 +346,7 @@ def test_cli_metadata_report_writes_output(
     output_path = tmp_path / "metadata-report.json"
     report = {
         "schema_version": 1,
-        "source": {"bucket": "ihv-cenic", "prefix": "IHV_UPLOAD/_sorted_data/BLOCKS"},
+        "source": {"bucket": "ihv-cenic", "prefix": "IHV/SORTED/BLOCKS"},
         "summary": {"file_count": 0, "total_size": 0},
         "files": [],
     }
@@ -371,7 +361,7 @@ def test_cli_metadata_report_writes_output(
             [
                 "metadata-report",
                 "--s3-uri",
-                "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/",
                 "--output",
                 str(output_path),
                 "--no-sidecar-content",
@@ -390,7 +380,7 @@ def test_sorted_media_metadata_preview_is_readable() -> None:
 
     preview = sorted_media_metadata_preview(
         {
-            "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"},
+            "source": {"uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/"},
             "summary": {
                 "by_media_kind": {"image": 2, "video": 1},
                 "by_role": {"media": 2, "sidecar": 1},
@@ -412,7 +402,7 @@ def test_sorted_media_metadata_preview_is_readable() -> None:
                     "role": "media",
                     "media_kind": "image",
                     "sidecar_keys": [
-                        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
+                        "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
                     ],
                 },
                 {
@@ -422,7 +412,7 @@ def test_sorted_media_metadata_preview_is_readable() -> None:
                     "role": "sidecar",
                     "media_kind": "sidecar",
                     "paired_media_keys": [
-                        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
+                        "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
                     ],
                 },
             ],

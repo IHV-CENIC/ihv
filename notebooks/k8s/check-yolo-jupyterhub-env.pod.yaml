@@ -28,6 +28,17 @@ spec:
           if shutil.which("jupyterhub-singleuser") is None:
               raise SystemExit("missing jupyterhub-singleuser")
 
+          notebook_dir = Path("/usr/local/share/ihv-notebooks")
+          for notebook_name in (
+              "ultralytics_yolov8_quickstart_workflow.ipynb",
+              "yolo_training_inference_workflow.ipynb",
+              "yolov8_custom_object_detection_workflow.ipynb",
+          ):
+              notebook_path = notebook_dir / notebook_name
+              print(f"{notebook_path}: exists={notebook_path.exists()}")
+              if not notebook_path.is_file():
+                  raise SystemExit(f"missing packaged notebook: {notebook_path}")
+
           for env_name in ("NOTEBOOK_DATA_ROOT", "CVAT_DATA_ROOT"):
               path = Path(os.environ[env_name])
               print(f"{env_name}={path} exists={path.exists()}")
@@ -48,10 +59,10 @@ spec:
       resources:
         requests:
           cpu: "1"
-          memory: 4Gi
+          memory: 2Gi
         limits:
           cpu: "1"
-          memory: 4Gi
+          memory: 2Gi
   volumes:
     - name: ihv-data-cephfs
       persistentVolumeClaim:

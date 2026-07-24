@@ -81,7 +81,7 @@ def _split_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:
 def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() -> None:
     """Sorted reports compare GPS-derived block assignment with the folder block."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     media_key = f"{sorted_prefix}/H5/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"
     sidecar_key = f"{sorted_prefix}/H5/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.SRT"
 
@@ -138,7 +138,7 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
 def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
     """Contiguous multi-block GPS sections should be a split finding, not a move."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     media_key = f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"
     sidecar_key = f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.SRT"
 
@@ -193,7 +193,7 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
 def test_sorted_mini_metadata_ignores_big_route_boundary_fit() -> None:
     """Mini sorted sets should match field blocks, not Big-number M3M route boundaries."""
 
-    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    sorted_prefix = "IHV/SORTED/BLOCKS"
     media_key = f"{sorted_prefix}/H5/2026-03-25/mini/DJI_001/DJI_20260325150238_0001_D.JPG"
     sidecar_key = f"{sorted_prefix}/H5/2026-03-25/mini/DJI_001/DJI_20260325150238_0001_D.SRT"
 
@@ -262,10 +262,7 @@ def test_sorted_set_validation_ignores_route_boundary_suggestion_as_move() -> No
         "ihv-cenic",
         [
             {
-                "key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/"
-                    f"{relative_parent}/DJI_20260325150238_0001_D.JPG"
-                ),
+                "key": (f"IHV/SORTED/BLOCKS/{relative_parent}/DJI_20260325150238_0001_D.JPG"),
                 "relative_parent": relative_parent,
                 "role": "media",
                 "size": 30,
@@ -277,7 +274,7 @@ def test_sorted_set_validation_ignores_route_boundary_suggestion_as_move() -> No
                 },
             }
         ],
-        sorted_prefix="IHV_UPLOAD/_sorted_data/BLOCKS",
+        sorted_prefix="IHV/SORTED/BLOCKS",
         set_metadata_by_parent={
             relative_parent: {
                 "classification": {
@@ -314,7 +311,7 @@ def test_sorted_media_tag_mismatch_reports_flatten_findings(tmp_path: Path) -> N
 
     metadata_report = {
         "source": {
-            "uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+            "uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/",
         },
         "summary": {
             "set_validation": {
@@ -430,7 +427,7 @@ def test_build_sorted_media_metadata_report_flags_review_needed_sets() -> None:
     ) -> list[dict[str, object]]:
         return [
             {
-                "Key": "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/unknown/README.txt",
+                "Key": "IHV/SORTED/BLOCKS/OFFICE/unknown/README.txt",
                 "Size": 10,
                 "LastModified": "2026-03-23T19:14:33+00:00",
                 "ETag": '"etag-1"',

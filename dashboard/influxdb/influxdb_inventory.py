@@ -4,58 +4,42 @@
 from __future__ import annotations
 
 import argparse
-import json
-import ssl
 import sys
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
-
-from scripts import config_loading
-from scripts.config_placeholders import is_placeholder
-from scripts.service_urls import normalize_influxdb_base_url
 from dashboard.influxdb.influxdb_common import (
-    api_flux_query,
-    build_auth_headers,
-    load_config,
-    measurement_names,
+    InfluxRequestContext,
+    api_get_json as _api_get_json,
+    api_flux_query as _api_flux_query,
+    load_request_context,
+    measurement_names as _measurement_names,
+    organization_query_params,
     parse_annotated_csv_values,
-    signin_session_headers,
 )
 from scripts.json_helpers import write_json
 
 
-def api_get_json(
-    *,
-    base_url: str,
-    path: str,
-    headers: dict[str, str],
-    ssl_context: ssl.SSLContext | None,
-) -> dict[str, Any]:
-    """Issue a JSON GET request against one InfluxDB API path."""
-    request = Request(
-        f"{base_url}{path}",
-        headers={**headers, "Accept": "application/json"},
-        method="GET",
-    )
-    with urlopen(request, context=ssl_context) as response:
-        return json.loads(response.read().decode("utf-8"))
-
-
 def field_names(
     *,
-    base_url: str,
+    request_context: InfluxRequestContext,
     bucket_name: str,
     measurement_name: str,
-    config: dict[str, Any],
-    headers: dict[str, str],
-    ssl_context: ssl.SSLContext | None,
     range_start: str,
 ) -> list[str]:
-    """Return the distinct field names observed for one measurement."""
+    """Return the distinct field names observed for one measurement.
+
+    Args:
+        request_context: Authenticated request setup for the current probe run.
+        bucket_name: Bucket that owns the measurement.
+        measurement_name: Measurement to inspect for field names.
+        range_start: Flux duration or timestamp that bounds the inspection window.
+
+    Returns:
+        Sorted distinct field names observed in the requested window.
+    """
     query = f'''
 from(bucket: "{bucket_name}")
   |> range(start: {range_start})
@@ -63,26 +47,26 @@ from(bucket: "{bucket_name}")
   |> keep(columns: ["_field"])
   |> distinct(column: "_field")
 '''.strip()
-    payload = api_flux_query(
-        base_url=base_url,
-        config=config,
-        headers=headers,
-        query=query,
-        ssl_context=ssl_context,
-    )
+    payload = _api_flux_query(request_context, query)
     return parse_annotated_csv_values(payload, ["_field", "_value"])
 
 
 def summarize_bucket(
     *,
     bucket: dict[str, Any],
-    base_url: str,
-    config: dict[str, Any],
-    headers: dict[str, str],
-    ssl_context: ssl.SSLContext | None,
+    request_context: InfluxRequestContext,
     range_start: str,
 ) -> dict[str, Any]:
-    """Build the redacted inventory summary for one InfluxDB bucket."""
+    """Build the redacted inventory summary for one InfluxDB bucket.
+
+    Args:
+        bucket: Bucket record returned by the InfluxDB API.
+        request_context: Authenticated request setup for the current probe run.
+        range_start: Flux duration or timestamp that bounds the inspection window.
+
+    Returns:
+        Redacted bucket metadata with measurements and field names.
+    """
     bucket_name = bucket.get("name", "<unknown>")
     summary: dict[str, Any] = {
         "name": bucket_name,
@@ -97,12 +81,9 @@ def summarize_bucket(
         if isinstance(every_seconds, int):
             summary["retention_seconds"] = every_seconds
 
-    measurements = measurement_names(
-        base_url=base_url,
+    measurements = _measurement_names(
+        request_context,
         bucket_name=bucket_name,
-        config=config,
-        headers=headers,
-        ssl_context=ssl_context,
         range_start=range_start,
     )
 
@@ -111,12 +92,9 @@ def summarize_bucket(
             {
                 "name": name,
                 "fields": field_names(
-                    base_url=base_url,
+                    request_context=request_context,
                     bucket_name=bucket_name,
                     measurement_name=name,
-                    config=config,
-                    headers=headers,
-                    ssl_context=ssl_context,
                     range_start=range_start,
                 ),
             }
@@ -126,44 +104,26 @@ def summarize_bucket(
 
 
 def collect_inventory(config_path: Path, range_start: str) -> dict[str, Any]:
-    """Collect the redacted InfluxDB bucket and measurement inventory payload."""
-    config = load_config(config_path)
-    base_url = normalize_influxdb_base_url(str(config.get("url", "")))
-    headers, auth_mode = build_auth_headers(config)
-    ssl_context = config_loading.build_ssl_context(config)
+    """Collect the redacted InfluxDB bucket and measurement inventory payload.
 
-    if auth_mode == "basic-bootstrap":
-        headers, auth_mode = signin_session_headers(
-            base_url=base_url,
-            config=config,
-            ssl_context=ssl_context,
-        )
+    Args:
+        config_path: Path to the InfluxDB credentials configuration.
+        range_start: Flux duration or timestamp that bounds field inspection.
 
-    bucket_params: dict[str, str] = {}
-    org_id = config.get("org_id")
-    org = config.get("org")
-    if isinstance(org_id, str) and not is_placeholder(org_id):
-        bucket_params["orgID"] = org_id
-    elif isinstance(org, str) and not is_placeholder(org):
-        bucket_params["org"] = org
+    Returns:
+        Redacted API base URL, auth mode, buckets, measurements, and field names.
+    """
+    request_context = load_request_context(config_path)
+    bucket_query = urlencode(organization_query_params(request_context.config))
+    bucket_path = f"/api/v2/buckets?{bucket_query}"
 
-    bucket_query = urlencode(bucket_params)
-    bucket_path = "/api/v2/buckets"
-    if bucket_query:
-        bucket_path = f"{bucket_path}?{bucket_query}"
-
-    buckets_payload = api_get_json(
-        base_url=base_url,
-        path=bucket_path,
-        headers=headers,
-        ssl_context=ssl_context,
-    )
+    buckets_payload = _api_get_json(request_context, bucket_path)
 
     inventory: dict[str, Any] = {
-        "base_url": base_url,
-        "org": config.get("org"),
-        "org_id": config.get("org_id"),
-        "auth_mode": auth_mode,
+        "base_url": request_context.base_url,
+        "org": request_context.config.get("org"),
+        "org_id": request_context.config.get("org_id"),
+        "auth_mode": request_context.auth_mode,
         "buckets": [],
     }
 
@@ -171,10 +131,7 @@ def collect_inventory(config_path: Path, range_start: str) -> dict[str, Any]:
         inventory["buckets"].append(
             summarize_bucket(
                 bucket=bucket,
-                base_url=base_url,
-                config=config,
-                headers=headers,
-                ssl_context=ssl_context,
+                request_context=request_context,
                 range_start=range_start,
             )
         )

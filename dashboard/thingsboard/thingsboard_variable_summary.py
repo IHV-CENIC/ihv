@@ -1,49 +1,47 @@
-"""Summary and Markdown helpers for ThingsBoard variable inventories."""
+"""Summarize ThingsBoard dashboard variables from direct traversal helpers."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import Any
 
 from dashboard.thingsboard.thingsboard_dashboards import (
     dashboard_id_from_item as _dashboard_id_from_item,
 )
-
-DATA_KEY_COLLECTION_FIELDS = ("dataKeys", "additionalDataKeys")
-DATA_KEY_SUMMARY_BUCKETS = ("timeseries", "attributes", "functions")
-DATA_KEY_TYPE_BUCKET = {
-    "timeseries": "timeseries",
-    "attribute": "attributes",
-    "function": "functions",
-}
-
-
-def iter_json_objects(value: Any) -> Iterator[dict[str, Any]]:
-    """Yield object-shaped descendants from a nested JSON-like value.
-
-    Args:
-        value: Root JSON-like value to inspect.
-
-    Yields:
-        Dictionaries found in depth-first order, including ``value`` itself when it is
-        object-shaped.
-    """
-    if isinstance(value, dict):
-        yield value
-        for child in value.values():
-            yield from iter_json_objects(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from iter_json_objects(child)
-
-
-def unique_strings(values: list[str]) -> list[str]:
-    """Return sorted unique non-empty strings."""
-    return sorted({value for value in values if value})
+from dashboard.thingsboard.thingsboard_variable_traversal import (
+    DATA_KEY_SUMMARY_BUCKETS as _DATA_KEY_SUMMARY_BUCKETS,
+)
+from dashboard.thingsboard.thingsboard_variable_traversal import (
+    collect_string_field_values as _collect_string_field_values,
+)
+from dashboard.thingsboard.thingsboard_variable_traversal import (
+    data_key_summary_bucket as _data_key_summary_bucket,
+)
+from dashboard.thingsboard.thingsboard_variable_traversal import (
+    empty_data_key_summary as _empty_data_key_summary,
+)
+from dashboard.thingsboard.thingsboard_variable_traversal import (
+    iter_data_key_items as _iter_data_key_items,
+)
+from dashboard.thingsboard.thingsboard_variable_traversal import (
+    iter_string_field_values as _iter_string_field_values,
+)
+from dashboard.thingsboard.thingsboard_variable_traversal import (
+    unique_data_key_summary as _unique_data_key_summary,
+)
+from dashboard.thingsboard.thingsboard_variable_traversal import (
+    unique_strings as _unique_strings,
+)
 
 
 def summarize_aliases(configuration: dict[str, Any]) -> list[dict[str, Any]]:
-    """Summarize the entity aliases declared in one dashboard configuration."""
+    """Summarize the entity aliases declared in one dashboard configuration.
+
+    Args:
+        configuration: Dashboard configuration payload to inspect.
+
+    Returns:
+        Redacted alias summaries in stable alias-ID order.
+    """
     entity_aliases = configuration.get("entityAliases")
     if not isinstance(entity_aliases, dict):
         return []
@@ -70,97 +68,18 @@ def summarize_aliases(configuration: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def summarize_filters(configuration: dict[str, Any]) -> list[str]:
-    """Return the sorted filter identifiers declared by a dashboard."""
+    """Return the sorted filter identifiers declared by a dashboard.
+
+    Args:
+        configuration: Dashboard configuration payload to inspect.
+
+    Returns:
+        Filter identifiers in stable sorted order.
+    """
     filters = configuration.get("filters")
     if not isinstance(filters, dict):
         return []
     return sorted(filters.keys())
-
-
-def iter_data_key_items(configuration: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    """Yield ThingsBoard data-key entries from standard dashboard key lists.
-
-    Args:
-        configuration: Dashboard configuration payload to inspect.
-
-    Yields:
-        Object-shaped entries from ``dataKeys`` and ``additionalDataKeys`` lists throughout the
-        nested dashboard configuration.
-    """
-    for node in iter_json_objects(configuration):
-        for field_name in DATA_KEY_COLLECTION_FIELDS:
-            collection = node.get(field_name)
-            if not isinstance(collection, list):
-                continue
-            for item in collection:
-                if isinstance(item, dict):
-                    yield item
-
-
-def iter_string_field_values(
-    configuration: dict[str, Any],
-    field_name: str,
-) -> Iterator[str]:
-    """Yield string values for a field across a nested dashboard configuration.
-
-    Args:
-        configuration: Dashboard configuration payload to inspect.
-        field_name: JSON object field name to collect.
-
-    Yields:
-        String values from every object-shaped descendant containing ``field_name``.
-    """
-    for node in iter_json_objects(configuration):
-        value = node.get(field_name)
-        if isinstance(value, str):
-            yield value
-
-
-def collect_string_field_values(configuration: dict[str, Any], field_name: str) -> list[str]:
-    """Collect sorted unique string values for one dashboard JSON field.
-
-    Args:
-        configuration: Dashboard configuration payload to inspect.
-        field_name: JSON object field name to collect.
-
-    Returns:
-        Distinct non-empty strings in stable sorted order.
-    """
-    return unique_strings(list(iter_string_field_values(configuration, field_name)))
-
-
-def empty_data_key_summary() -> dict[str, list[str]]:
-    """Return an empty ThingsBoard data-key summary keyed by canonical bucket names."""
-    return {bucket: [] for bucket in DATA_KEY_SUMMARY_BUCKETS}
-
-
-def unique_data_key_summary(values: dict[str, list[str]]) -> dict[str, list[str]]:
-    """Return sorted unique data-key values for each canonical summary bucket.
-
-    Args:
-        values: Mutable data-key values keyed by names from ``DATA_KEY_SUMMARY_BUCKETS``.
-
-    Returns:
-        Distinct non-empty data-key values for every canonical bucket.
-    """
-    return {bucket: unique_strings(values[bucket]) for bucket in DATA_KEY_SUMMARY_BUCKETS}
-
-
-def data_key_summary_bucket(item_type: Any) -> str:
-    """Return the summary bucket name for one ThingsBoard data-key type.
-
-    Unknown ThingsBoard data-key types are treated as timeseries keys because dashboard exports
-    often omit ``type`` for ordinary telemetry references.
-
-    Args:
-        item_type: Raw ``type`` value from one ThingsBoard data-key entry.
-
-    Returns:
-        One of the summary bucket names used by :func:`summarize_data_keys`.
-    """
-    if isinstance(item_type, str):
-        return DATA_KEY_TYPE_BUCKET.get(item_type, "timeseries")
-    return "timeseries"
 
 
 def summarize_data_keys(configuration: dict[str, Any]) -> dict[str, list[str]]:
@@ -172,45 +91,74 @@ def summarize_data_keys(configuration: dict[str, Any]) -> dict[str, list[str]]:
     Returns:
         Sorted unique key names grouped into ``timeseries``, ``attributes``, and ``functions``.
     """
-    collected = empty_data_key_summary()
-    for item in iter_data_key_items(configuration):
+    collected = _empty_data_key_summary()
+    for item in _iter_data_key_items(configuration):
         name = item.get("name")
         if not isinstance(name, str):
             continue
-        collected[data_key_summary_bucket(item.get("type"))].append(name)
-    return unique_data_key_summary(collected)
+        collected[_data_key_summary_bucket(item.get("type"))].append(name)
+    return _unique_data_key_summary(collected)
 
 
 def summarize_widget_titles(configuration: dict[str, Any]) -> list[str]:
-    """Collect the distinct widget titles present in a dashboard configuration."""
-    return collect_string_field_values(configuration, "title")
+    """Collect the distinct widget titles present in a dashboard configuration.
+
+    Args:
+        configuration: Dashboard configuration payload to inspect.
+
+    Returns:
+        Distinct non-empty widget titles in stable sorted order.
+    """
+    return _collect_string_field_values(configuration, "title")
 
 
 def summarize_target_dashboards(configuration: dict[str, Any]) -> list[str]:
-    """Collect linked target dashboard IDs referenced by navigation actions."""
-    return collect_string_field_values(configuration, "targetDashboardId")
+    """Collect linked target dashboard IDs referenced by navigation actions.
+
+    Args:
+        configuration: Dashboard configuration payload to inspect.
+
+    Returns:
+        Distinct target dashboard IDs in stable sorted order.
+    """
+    return _collect_string_field_values(configuration, "targetDashboardId")
 
 
 def summarize_alias_references(
     configuration: dict[str, Any],
     aliases: list[dict[str, Any]],
 ) -> list[str]:
-    """Collect alias names actually referenced throughout the dashboard configuration."""
+    """Collect alias names actually referenced throughout a dashboard configuration.
+
+    Args:
+        configuration: Dashboard configuration payload to inspect.
+        aliases: Redacted alias summaries returned by :func:`summarize_aliases`.
+
+    Returns:
+        Distinct referenced alias names in stable sorted order.
+    """
     alias_names_by_id = {
         alias["id"]: alias["alias"]
         for alias in aliases
         if isinstance(alias.get("id"), str) and isinstance(alias.get("alias"), str)
     }
     referenced: list[str] = []
-    for alias_id in iter_string_field_values(configuration, "entityAliasId"):
+    for alias_id in _iter_string_field_values(configuration, "entityAliasId"):
         alias_name = alias_names_by_id.get(alias_id)
         if alias_name:
             referenced.append(alias_name)
-    return unique_strings(referenced)
+    return _unique_strings(referenced)
 
 
 def summarize_toolbar_settings(configuration: dict[str, Any]) -> dict[str, Any]:
-    """Retain the small subset of toolbar settings relevant to manual review."""
+    """Retain the toolbar settings relevant to manual review.
+
+    Args:
+        configuration: Dashboard configuration payload to inspect.
+
+    Returns:
+        Present review-relevant toolbar settings, or an empty mapping when absent.
+    """
     settings = configuration.get("settings")
     if not isinstance(settings, dict):
         return {}
@@ -227,7 +175,14 @@ def summarize_toolbar_settings(configuration: dict[str, Any]) -> dict[str, Any]:
 
 
 def summarize_dashboard(definition: dict[str, Any]) -> dict[str, Any]:
-    """Build the redacted summary for one ThingsBoard dashboard definition."""
+    """Build the redacted summary for one ThingsBoard dashboard definition.
+
+    Args:
+        definition: Full dashboard definition returned by ThingsBoard.
+
+    Returns:
+        Dashboard metadata, aliases, references, and data keys safe for inventory output.
+    """
     configuration = definition.get("configuration")
     if not isinstance(configuration, dict):
         configuration = {}
@@ -260,7 +215,7 @@ def collect_global_alias_names(dashboards: list[dict[str, Any]]) -> list[str]:
             alias_name = alias.get("alias")
             if isinstance(alias_name, str):
                 alias_names.append(alias_name)
-    return unique_strings(alias_names)
+    return _unique_strings(alias_names)
 
 
 def collect_global_data_keys(dashboards: list[dict[str, Any]]) -> dict[str, list[str]]:
@@ -272,16 +227,23 @@ def collect_global_data_keys(dashboards: list[dict[str, Any]]) -> dict[str, list
     Returns:
         Sorted unique data-key names grouped by canonical summary bucket.
     """
-    collected = empty_data_key_summary()
+    collected = _empty_data_key_summary()
     for dashboard in dashboards:
         data_keys = dashboard.get("data_keys") or {}
-        for bucket in DATA_KEY_SUMMARY_BUCKETS:
+        for bucket in _DATA_KEY_SUMMARY_BUCKETS:
             collected[bucket].extend(data_keys.get(bucket) or [])
-    return unique_data_key_summary(collected)
+    return _unique_data_key_summary(collected)
 
 
 def collect_global_values(dashboards: list[dict[str, Any]]) -> dict[str, list[str]]:
-    """Aggregate alias and data-key values across all summarized dashboards."""
+    """Aggregate alias and data-key values across all summarized dashboards.
+
+    Args:
+        dashboards: Dashboard summaries produced by :func:`summarize_dashboard`.
+
+    Returns:
+        Stable global alias and canonical data-key bucket values.
+    """
     return {
         "aliases": collect_global_alias_names(dashboards),
         **collect_global_data_keys(dashboards),

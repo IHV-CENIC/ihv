@@ -41,7 +41,7 @@ def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:
     assert media_set["sorting_candidate"]["status"] == "ready"
     assert media_set["sorting_candidate"]["block_id"] == "H4"
     assert media_set["sorting_candidate"]["destination_prefix"] == (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
+        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
     )
     assert media_set["extracted_metadata"]["spatial_assignment"] == {
         "assignment_confidence": "high",
@@ -126,12 +126,9 @@ def _intake_report() -> dict[str, object]:
                 "sorting_candidate": {
                     "block_id": None,
                     "capture_date": "2026-03-25",
-                    "destination_prefix": (
-                        "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/m3m/DJI_001/"
-                    ),
+                    "destination_prefix": ("IHV/SORTED/BLOCKS/_review/2026-03-25/m3m/DJI_001/"),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
-                        "2026-03-25/m3m/DJI_001/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/2026-03-25/m3m/DJI_001/"
                     ),
                     "reasons": ["block assignment requires GPS/GIS classification"],
                     "status": "needs_review",

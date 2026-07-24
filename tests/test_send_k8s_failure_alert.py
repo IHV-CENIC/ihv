@@ -23,6 +23,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         REPO_ROOT / "notebooks" / "k8s" / "k8s-failure-logging-scripts.configmap.yaml"
     ).read_text(encoding="utf-8")
     package_imports = {
+        "failure_log_python_commands.py": "DEFAULT_HELPER_MODULE =",
         "k8s_failure_capture.py": "from scripts.failure_log_upload import",
         "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
@@ -33,6 +34,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         source = (REPO_ROOT / "scripts" / module_name).read_text(encoding="utf-8")
         assert expected_import in source
     assert "  __init__.py: |" in configmap_manifest
+    assert "  failure_log_python_commands.py: |" in configmap_manifest
     assert "scripts.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest

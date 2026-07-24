@@ -15,7 +15,7 @@ from shell_script_test_support import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COMMON_SH = REPO_ROOT / "splat" / "scripts" / "common.sh"
+SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
 VERIFY_RUN_SH = REPO_ROOT / "splat" / "scripts" / "verify_run.sh"
 CLEANUP_SCENE_SH = REPO_ROOT / "splat" / "scripts" / "cleanup_scene.sh"
 
@@ -23,7 +23,7 @@ CLEANUP_SCENE_SH = REPO_ROOT / "splat" / "scripts" / "cleanup_scene.sh"
 def compute_job_name(prefix: str, scene_id: str, run_id: str) -> str:
     """Return the canonical bounded job name for one scene/run stage."""
     proc = run_shell(
-        f"set -euo pipefail\nsource '{COMMON_SH}'\n"
+        f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
         f"printf '%s\n' \"$(make_k8s_job_name '{prefix}' '{scene_id}' '{run_id}')\"\n"
     )
     assert proc.returncode == 0, proc.stderr

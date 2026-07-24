@@ -6,13 +6,16 @@ from pathlib import Path
 
 import pytest
 
+from scripts.ihv_sorter import scan_discovery_sources
+from scripts.ihv_sorter import scan_discovery_media
 from scripts.ihv_sorter.models import MediaSet, S3Context
 from scripts.ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
 from scripts.ihv_sorter.scan_discovery_sources import (
     MEDIA_EXTS,
     MINI_TIMESTAMP_SET_MODE,
     VIDEO_EXTS,
-    build_drone_source_sets,
+    build_m3m_folder_sets,
+    build_mini_timestamp_sets,
 )
 from scripts.ihv_sorter.set_report_chunks import build_destination_path
 
@@ -33,7 +36,7 @@ def test_mini_source_sets_group_files_by_capture_timestamp() -> None:
     source_root = Path("/unsorted/Mini")
     child = source_root / "DJI_001"
 
-    sets = build_drone_source_sets(
+    sets = build_mini_timestamp_sets(
         "mini",
         source_root=source_root,
         child_media_files={
@@ -132,6 +135,7 @@ def test_local_m3m_discovery_uses_direct_child_media_only(tmp_path: Path) -> Non
     m3m_root = tmp_path / "M3M"
     capture_folder = m3m_root / "DJI_202603251502_001"
     _touch(capture_folder / "IMG_0001.JPG")
+    _touch(capture_folder / "DJI_0001.MP4")
     _touch(capture_folder / "nested" / "IMG_0002.JPG")
     _touch(m3m_root / "loose.JPG")
 
@@ -141,7 +145,7 @@ def test_local_m3m_discovery_uses_direct_child_media_only(tmp_path: Path) -> Non
         ("folder-set", capture_folder),
         ("folder-set", m3m_root),
     ]
-    assert _media_names(sets[0]) == ["IMG_0001.JPG"]
+    assert _media_names(sets[0]) == ["DJI_0001.MP4", "IMG_0001.JPG"]
     assert _media_names(sets[1]) == ["loose.JPG"]
 
 
@@ -150,6 +154,7 @@ def test_s3_m3m_discovery_uses_direct_child_media_only(tmp_path: Path) -> None:
     prefix = "IHV_UPLOAD/_unsorted/M3M"
     rel_files = [
         "DJI_202603251502_001/IMG_0001.JPG",
+        "DJI_202603251502_001/DJI_0001.MP4",
         "DJI_202603251502_001/nested/IMG_0002.JPG",
         "loose.JPG",
     ]
@@ -171,7 +176,7 @@ def test_s3_m3m_discovery_uses_direct_child_media_only(tmp_path: Path) -> None:
         ("folder-set", s3ctx.virtual_root / "DJI_202603251502_001"),
         ("folder-set", s3ctx.virtual_root),
     ]
-    assert _media_names(sets[0]) == ["IMG_0001.JPG"]
+    assert _media_names(sets[0]) == ["DJI_0001.MP4", "IMG_0001.JPG"]
     assert _media_names(sets[1]) == ["loose.JPG"]
 
 
@@ -181,7 +186,7 @@ def test_mini_source_sets_reject_non_dji_media() -> None:
     child = source_root / "misc"
 
     with pytest.raises(ValueError, match="Unsupported Mini media filename"):
-        build_drone_source_sets(
+        build_mini_timestamp_sets(
             "mini",
             source_root=source_root,
             child_media_files={
@@ -192,6 +197,35 @@ def test_mini_source_sets_reject_non_dji_media() -> None:
             },
             loose_media=[],
         )
+
+
+def test_m3m_source_sets_keep_mixed_child_media_together() -> None:
+    """M3M folder ownership keeps stills and videos in one immediate-child set."""
+    source_root = Path("/unsorted/M3M")
+    child = source_root / "DJI_001"
+
+    sets = build_m3m_folder_sets(
+        "m3m",
+        source_root=source_root,
+        child_media_files={
+            child: [child / "DJI_0001.MP4", child / "IMG_0001.JPG"],
+        },
+        loose_media=[],
+    )
+
+    assert [(media_set.mode, media_set.set_path) for media_set in sets] == [
+        ("folder-set", child),
+    ]
+    assert _media_names(sets[0]) == ["DJI_0001.MP4", "IMG_0001.JPG"]
+
+
+def test_retired_generic_drone_dispatch_does_not_return() -> None:
+    """Keep Mini and M3M callers on their direct source-specific owners."""
+    for name in ("_build_folder_drone_source_sets", "build_drone_source_sets"):
+        assert name not in scan_discovery_sources.__all__
+        assert not hasattr(scan_discovery_sources, name)
+    assert "build_drone_sets_from_groups" not in scan_discovery_media.__all__
+    assert not hasattr(scan_discovery_media, "build_drone_sets_from_groups")
 
 
 def test_mini_timestamp_set_destination_uses_logical_set_leaf() -> None:

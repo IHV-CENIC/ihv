@@ -15,7 +15,7 @@ catalog, and pass parsed GPS points into block assignment when KML boundaries ar
 The Dagster runtime image now packages ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live
 cluster runs. Embedded-GPS extraction invokes the packaged PATH-resolved `exiftool` command;
 there is no map-specific environment override. Ready intake candidates can be rewritten into the
-canonical `IHV/SORTED/...`
+canonical `IHV/SORTED/BLOCKS/...`
 layout for approval planning, and ready organized reports can produce non-destructive
 derivative-generation plans. Ready report sets can also be explicitly registered through the
 local catalog or live PostGIS/pgSTAC store, then report-driven publish decisions can either
@@ -75,7 +75,7 @@ external-tool execution over every object.
 - `map.ingestion.spatial_classifier` can re-run block and route assignment against an existing
   unsorted intake report when `capture_geometry` already exists.
 - `map.ingestion.asset_organizer` rewrites ready sorting candidates from an intake report into
-  `IHV/SORTED/<block>/<date>/<source>/<set>/` destinations for approval planning.
+  `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` destinations for approval planning.
 - `map.ingestion.derivative_planning` builds planned COG, NDVI COG, thumbnail, frame-sample,
   proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets, while
   `map.ingestion.derivative_generator` owns JSON report loading and writing.
@@ -140,7 +140,7 @@ external-tool execution over every object.
 - I360 embedded metadata catalog links for captures whose embedded GPS points were parsed.
 - Standalone spatial-classification reports with refreshed sorting candidates, review queues,
   assignment confidence summaries, and `route_id` values for capture paths.
-- Asset-organization reports with canonical `IHV/SORTED/...` destination prefixes and
+- Asset-organization reports with canonical `IHV/SORTED/BLOCKS/...` destination prefixes and
   per-report organization summaries for ready candidates.
 - Derivative-generation reports with `derivative_jobs`, per-set derivative metadata,
   vegetation-index product links for multispectral source sets, product type counts, and

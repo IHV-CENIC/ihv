@@ -1,147 +1,9 @@
 #!/usr/bin/env bash
 
-# Shared shell helpers used across the splat operator scripts.
-#
-# These functions centralize the behaviors that need to stay consistent across submit, verify,
-# cleanup, and storage helpers, especially the bounded Kubernetes naming scheme introduced once
-# real scene/run identifiers grew too long for Job names. They also own the kubectl
-# bootstrap path used inside notebook or Job containers that do not start with a usable
-# kubeconfig on disk.
-
-SPLAT_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SPLAT_ROOT="$(cd "${SPLAT_SCRIPTS_DIR}/.." && pwd)"
-
-# sanitize_k8s_name converts an arbitrary string into a Kubernetes-compatible-ish token.
-# It lowercases and replaces invalid characters with '-'.
-# Args:
-#   $1: raw name
-sanitize_k8s_name() {
-	printf '%s' "$1" |
-		tr '[:upper:]' '[:lower:]' |
-		tr -c 'a-z0-9-' '-' |
-		sed -e 's/^[-]\+//' -e 's/[-]\+$//'
-}
-
-# compact_k8s_token truncates a token to a max length and appends a checksum suffix if needed.
-# Args:
-#   $1: raw token
-#   $2: max length
-compact_k8s_token() {
-	local raw="${1:-}"
-	local max_len="${2:-0}"
-	local token hash keep_len
-
-	token="$(sanitize_k8s_name "$raw")"
-	if [[ -z "$token" ]]; then
-		echo "x"
-		return 0
-	fi
-	if [[ "$max_len" -le 0 ]]; then
-		echo "$token"
-		return 0
-	fi
-	if [[ "${#token}" -le "$max_len" ]]; then
-		echo "$token"
-		return 0
-	fi
-
-	hash="$(printf '%s' "$token" | cksum | awk '{print $1}')"
-	hash="${hash:0:8}"
-	# Preserve a short checksum suffix when truncating so distinct long identifiers do not
-	# collapse to the same Kubernetes token after sanitization.
-	keep_len=$((max_len - ${#hash} - 1))
-	if [[ "$keep_len" -lt 1 ]]; then
-		keep_len=1
-	fi
-	token="${token:0:${keep_len}}"
-	token="${token%-}"
-	echo "${token}-${hash}"
-}
-
-# normalize_s3_prefix strips accidental leading slashes and enforces one trailing slash.
-# Args:
-#   $1: raw S3 prefix
-normalize_s3_prefix() {
-	local prefix="${1:-}"
-
-	while [[ "${prefix}" == /* ]]; do
-		prefix="${prefix#/}"
-	done
-	while [[ "${prefix}" == */ ]]; do
-		prefix="${prefix%/}"
-	done
-
-	if [[ -n "${prefix}" ]]; then
-		printf '%s/\n' "${prefix}"
-	fi
-}
-
-# assign_k8s_scene_run_tokens creates bounded scene/run tokens that fit all job-name prefixes.
-# It exports K8S_SCENE_TOKEN and K8S_RUN_TOKEN for reuse by submit/verify/cleanup helpers.
-# Args:
-#   $1: scene id
-#   $2: run id
-assign_k8s_scene_run_tokens() {
-	local scene_id="$1"
-	local run_id="$2"
-	local pair_budget=49
-	local min_scene_len=12
-	local run_limit=20
-	local max_run_len
-
-	max_run_len=$((pair_budget - min_scene_len))
-	if [[ "$run_limit" -gt "$max_run_len" ]]; then
-		run_limit="$max_run_len"
-	fi
-
-	# Reserve a minimum scene budget first so extremely long run IDs do not consume the full name
-	# budget and make every scene collapse to the same short prefix.
-	K8S_RUN_TOKEN="$(compact_k8s_token "$run_id" "$run_limit")"
-	K8S_SCENE_TOKEN="$(compact_k8s_token "$scene_id" "$((pair_budget - ${#K8S_RUN_TOKEN}))")"
-	export K8S_SCENE_TOKEN K8S_RUN_TOKEN
-}
-
-# make_k8s_job_name composes a Kubernetes-safe Job name for a scene/run pair.
-# Args:
-#   $1: job prefix without trailing dash
-#   $2: scene id
-#   $3: run id
-make_k8s_job_name() {
-	local prefix="$1"
-	local scene_id="$2"
-	local run_id="$3"
-
-	assign_k8s_scene_run_tokens "$scene_id" "$run_id"
-	echo "${prefix}-${K8S_SCENE_TOKEN}-${K8S_RUN_TOKEN}"
-}
-
-# require validates that an environment variable is set and non-empty.
-# Args:
-#   $1: env var name
-require() {
-	local name="$1"
-	if [[ -z "${!name:-}" ]]; then
-		echo "Missing required env var: ${name}" >&2
-		exit 2
-	fi
-}
-
-# load_scene_config loads scene defaults exactly once.
-# It is safe for callers to invoke this unconditionally near the top of a script.
-load_scene_config() {
-	if [[ -z "${SCENE_CONFIG_LOADED:-}" ]]; then
-		# shellcheck source=./scene_env.sh
-		source "${SPLAT_SCRIPTS_DIR}/scene_env.sh"
-	fi
-}
-
-# load_storage_config loads storage defaults exactly once.
-load_storage_config() {
-	if [[ -z "${STORAGE_CONFIG_LOADED:-}" ]]; then
-		# shellcheck source=./storage_env.sh
-		source "${SPLAT_SCRIPTS_DIR}/storage_env.sh"
-	fi
-}
+# Purpose: Bootstrap kubectl, in-cluster authentication, Secret sync, and submit RBAC for splat.
+# Usage: Source after scene_identity.sh so require() is available to storage Job preparation.
+# Environment: KUBECTL_*, KUBERNETES_SERVICE*, and S3_SECRET_NAME configure runtime access.
+# Notes: This file owns Kubernetes environment state; manifest rendering stays in common_manifest_jobs.sh.
 
 # ensure_kubectl_binary makes kubectl available on PATH, downloading a local copy when the
 # notebook image or shell environment did not bake it in.
@@ -416,6 +278,7 @@ ensure_nerfstudio_submit_permissions() {
 		done
 	fi
 }
+
 # prepare_incluster_storage_job applies the shared bootstrap for in-cluster storage Job scripts.
 # Args:
 #   remaining args: required environment-variable names beyond K8S_NAMESPACE
@@ -440,6 +303,3 @@ prepare_incluster_storage_job() {
 	# all derive from the same bootstrap-time identifier.
 	printf '%s\n' "${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 }
-
-# shellcheck source=./common_manifest_jobs.sh
-source "${SPLAT_SCRIPTS_DIR}/common_manifest_jobs.sh"

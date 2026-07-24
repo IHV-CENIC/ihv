@@ -1,13 +1,13 @@
 """KML block polygon loading and spatial lookup helpers.
 
-This module handles geometry lookup concerns for the sorter's block system:
+This module handles named-block lookup concerns for the sorter's block system:
 
-- Point-in-polygon testing via a ray-casting algorithm.
 - Mapping GPS points to named block polygons.
 
 KML/KMZ polygon loading is shared with map ingestion through
 ``map.ingestion.spatial_kml.parse_kml_polygons``. Distance and nearest-block review helpers
-live in ``scripts.ihv_sorter.kml_distance``.
+live in ``scripts.ihv_sorter.kml_distance``. Generic polygon containment and bounds are owned
+by ``GIS.kmz.kml_polygon_geometry``.
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+
+from GIS.kmz.kml_polygon_geometry import point_in_polygon, polygon_bounds
 
 UNKNOWN_BLOCK = "UNKNOWN"
 
@@ -36,22 +38,6 @@ class PointBlockHits:
     unmatched_point_count: int
 
 
-def polygon_bounds(
-    polygon: list[tuple[float, float]],
-) -> tuple[float, float, float, float]:
-    """Compute a bounding box for one polygon.
-
-    Args:
-        polygon: A polygon expressed as ``(lon, lat)`` tuples.
-
-    Returns:
-        ``(min_lon, max_lon, min_lat, max_lat)`` for the polygon.
-    """
-    lons = [lon for lon, _ in polygon]
-    lats = [lat for _, lat in polygon]
-    return (min(lons), max(lons), min(lats), max(lats))
-
-
 def build_block_bounds(
     block_polygons: dict[str, list[list[tuple[float, float]]]],
 ) -> dict[str, list[tuple[float, float, float, float]]]:
@@ -67,30 +53,6 @@ def build_block_bounds(
         block_id: [polygon_bounds(polygon) for polygon in polygons]
         for block_id, polygons in block_polygons.items()
     }
-
-
-def point_in_polygon(lon: float, lat: float, polygon: list[tuple[float, float]]) -> bool:
-    """Test whether a point lies inside a polygon.
-
-    Args:
-        lon: Point longitude.
-        lat: Point latitude.
-        polygon: Polygon expressed as ``(lon, lat)`` tuples.
-
-    Returns:
-        ``True`` when the point is inside the polygon.
-    """
-    inside = False
-    j = len(polygon) - 1
-    for i, (xi, yi) in enumerate(polygon):
-        xj, yj = polygon[j]
-        intersects = ((yi > lat) != (yj > lat)) and (
-            lon < (xj - xi) * (lat - yi) / ((yj - yi) if (yj - yi) else 1e-12) + xi
-        )
-        if intersects:
-            inside = not inside
-        j = i
-    return inside
 
 
 def blocks_for_point(
@@ -236,7 +198,5 @@ __all__ = [
     "count_point_block_hits",
     "ordered_block_count_payload",
     "ordered_block_hits",
-    "point_in_polygon",
-    "polygon_bounds",
     "ranked_block_counts",
 ]

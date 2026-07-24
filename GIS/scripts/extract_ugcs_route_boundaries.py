@@ -13,11 +13,11 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from GIS.kmz.kml_tree_helpers import KML, KML_NS_URI
-from GIS.scripts.ugcs_route_geometry import (
-    COORDINATE_UNITS,
+from GIS.scripts.ugcs_route_boundaries import (
     UgcsBoundaryPolygon,
     UgcsRouteBoundaries,
 )
+from GIS.scripts.ugcs_route_points import COORDINATE_UNITS
 from GIS.scripts.ugcs_route_outputs import (
     plan_route_boundary_outputs,
 )

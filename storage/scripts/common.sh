@@ -9,8 +9,12 @@ set -euo pipefail
 storage_scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 storage_repo_root="$(cd "${storage_scripts_dir}/../.." && pwd)"
 
-# shellcheck source=../../splat/scripts/common.sh
-source "${storage_repo_root}/splat/scripts/common.sh"
+# shellcheck source=../../splat/scripts/scene_identity.sh
+source "${storage_repo_root}/splat/scripts/scene_identity.sh"
+# shellcheck source=../../splat/scripts/kubernetes_environment.sh
+source "${storage_repo_root}/splat/scripts/kubernetes_environment.sh"
+# shellcheck source=../../splat/scripts/common_manifest_jobs.sh
+source "${storage_repo_root}/splat/scripts/common_manifest_jobs.sh"
 load_storage_config
 
 # run_incluster_storage_job renders and submits one storage maintenance Job with the shared S3

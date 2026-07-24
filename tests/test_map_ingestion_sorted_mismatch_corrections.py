@@ -54,7 +54,7 @@ def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
 ) -> None:
     """S3 helper ownership should preserve root parsing and paginated listing."""
 
-    root = mismatch_s3.parse_s3_root("s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/")
+    root = mismatch_s3.parse_s3_root("s3://ihv-cenic/IHV/SORTED/BLOCKS/")
     runtime = mismatch_s3.SortedMismatchRuntime(
         aws="aws",
         endpoint_url="https://s3-west.nrp-nautilus.io",
@@ -84,7 +84,7 @@ def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
 
     assert root == SortedMismatchS3Root(
         bucket="ihv-cenic",
-        prefix="IHV_UPLOAD/_sorted_data/BLOCKS",
+        prefix="IHV/SORTED/BLOCKS",
     )
     assert [item["Key"] for item in objects] == [
         f"{root.prefix}/H5/file-a.JPG",
@@ -92,8 +92,7 @@ def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
     ]
     assert "--continuation-token" in calls[1]
     assert mismatch_s3.backup_prefix(root, "", "2026-06-24T12:34:56Z") == (
-        "IHV_UPLOAD/_sorted_data/_correction_backups/"
-        "sorted-media-tag-mismatches-20260624T123456Z"
+        "IHV/SORTED/_correction_backups/sorted-media-tag-mismatches-20260624T123456Z"
     )
 
 
@@ -102,7 +101,7 @@ def test_build_sorted_mismatch_correction_plan_maps_spatial_rows() -> None:
 
     root = SortedMismatchS3Root(
         bucket="ihv-cenic",
-        prefix="IHV_UPLOAD/_sorted_data/BLOCKS",
+        prefix="IHV/SORTED/BLOCKS",
     )
     source_prefix = f"{root.prefix}/H4/2026-03-25/m3m/"
     source_objects = [
@@ -154,7 +153,7 @@ def test_apply_sorted_mismatch_corrections_plans_split_candidate(
     """Split candidates should copy media by block and duplicate sidecars."""
 
     source_set = "H4/2026-03-25/m3m/DJI_001"
-    root_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    root_prefix = "IHV/SORTED/BLOCKS"
     media_h4 = f"{root_prefix}/{source_set}/DJI_20260325150238_0001_D.JPG"
     media_h5 = f"{root_prefix}/{source_set}/DJI_20260325150239_0002_D.JPG"
     sidecar = f"{root_prefix}/{source_set}/DJI_001.MRK"

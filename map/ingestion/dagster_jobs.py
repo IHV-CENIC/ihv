@@ -50,7 +50,7 @@ from map.ingestion.dagster_sorted_metadata_parallel import (
 from map.ingestion.dagster_unsorted_intake_parallel import (
     operator_review_table_job as _operator_review_table_job,
 )
-from map.ingestion.dagster_upload_watcher import (
+from map.ingestion.dagster_upload_watcher_sensor import (
     build_unified_upload_watcher_sensor as _build_unified_upload_watcher_sensor,
 )
 

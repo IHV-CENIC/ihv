@@ -20,15 +20,12 @@ def test_dataset_metadata_from_sorted_set_builds_valid_record_shape() -> None:
     """Convert parsed sorted-prefix fields into a dataset metadata record."""
     media_set = SortedMediaSet(
         bucket="ihv-cenic",
-        set_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_202510031127_003",
+        set_prefix="IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_202510031127_003",
         relative_set_path="CREEK/2025-10-03/m3m/DJI_202510031127_003",
         object_count=3,
         total_size=60,
         latest_modified="2026-02-27T20:09:52+00:00",
-        sample_keys=(
-            "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
-            "DJI_202510031127_003/file1.JPG",
-        ),
+        sample_keys=("IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_202510031127_003/file1.JPG",),
     )
 
     metadata = dataset_metadata_from_sorted_set(
@@ -45,8 +42,7 @@ def test_dataset_metadata_from_sorted_set_builds_valid_record_shape() -> None:
     assert metadata["capture_end"] == "2025-10-03T23:59:59Z"
     assert metadata["processing_state"] == "sorted"
     assert metadata["storage_uri"] == (
-        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
-        "DJI_202510031127_003/"
+        "s3://ihv-cenic/IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_202510031127_003/"
     )
 
 
@@ -60,14 +56,12 @@ def test_dataset_metadata_from_sorted_set_flags_missing_date() -> None:
     """Review-queue metadata is emitted when a sorted path lacks a capture date."""
     media_set = SortedMediaSet(
         bucket="ihv-cenic",
-        set_prefix=(
-            "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/DJI_202512171652_016 office circling"
-        ),
+        set_prefix=("IHV/SORTED/BLOCKS/OFFICE/DJI_202512171652_016 office circling"),
         relative_set_path="OFFICE/DJI_202512171652_016 office circling",
         object_count=1,
         total_size=30,
         latest_modified="2026-03-23T19:14:33+00:00",
-        sample_keys=("IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/file.MP4",),
+        sample_keys=("IHV/SORTED/BLOCKS/OFFICE/file.MP4",),
     )
 
     metadata = dataset_metadata_from_sorted_set(
@@ -85,14 +79,12 @@ def test_dataset_metadata_normalizes_device_labelled_iphone_source() -> None:
     """Device-labelled iPhone folders use the stable catalog source token."""
     media_set = SortedMediaSet(
         bucket="ihv-cenic",
-        set_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse",
+        set_prefix="IHV/SORTED/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse",
         relative_set_path="H4/2026-07-12/iPhone16/Time-Lapse",
         object_count=1,
         total_size=100,
         latest_modified="2026-07-12T20:00:00+00:00",
-        sample_keys=(
-            "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse/IMG_1475.MOV",
-        ),
+        sample_keys=("IHV/SORTED/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse/IMG_1475.MOV",),
     )
 
     metadata = dataset_metadata_from_sorted_set(
@@ -108,52 +100,49 @@ def test_dataset_metadata_normalizes_device_labelled_iphone_source() -> None:
     ("sample_keys", "source_path", "asset_class", "modality"),
     [
         (
-            ("IHV_UPLOAD/_sorted_data/BLOCKS/H4/2025-08-26/i360/VID_001.insv",),
+            ("IHV/SORTED/BLOCKS/H4/2025-08-26/i360/VID_001.insv",),
             "H4/2025-08-26/i360/VID_001",
             "i360_row_video",
             "i360",
         ),
         (
-            (
-                "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
-                "DJI_001/DJI_001_MS_NIR.TIF",
-            ),
+            ("IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_001_MS_NIR.TIF",),
             "CREEK/2025-10-03/m3m/DJI_001",
             "drone_multispectral",
             "multispectral",
         ),
         (
-            ("IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/file.MP4",),
+            ("IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/file.MP4",),
             "CREEK/2025-10-03/m3m/DJI_001",
             "drone_rgb_video",
             "video",
         ),
         (
-            ("IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/file.JPG",),
+            ("IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/file.JPG",),
             "CREEK/2025-10-03/m3m/DJI_001",
             "drone_rgb_image",
             "rgb",
         ),
         (
-            ("IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse/IMG_1475.MOV",),
+            ("IHV/SORTED/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse/IMG_1475.MOV",),
             "H4/2026-07-12/iPhone16/Time-Lapse",
             "drone_rgb_video",
             "timelapse",
         ),
         (
-            ("IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-12/iPhone16/IMG_1476.HEIC",),
+            ("IHV/SORTED/BLOCKS/H4/2026-07-12/iPhone16/IMG_1476.HEIC",),
             "H4/2026-07-12/iPhone16",
             "drone_rgb_image",
             "rgb",
         ),
         (
-            ("IHV_UPLOAD/_sorted_data/BLOCKS/Cd/2025-12-13/Cd.ply",),
+            ("IHV/SORTED/BLOCKS/Cd/2025-12-13/Cd.ply",),
             "Cd/2025-12-13",
             "derived_3d_asset",
             "3d",
         ),
         (
-            ("IHV_UPLOAD/_sorted_data/BLOCKS/Cd/2025-12-17/m3m/sparse/0/cameras.bin",),
+            ("IHV/SORTED/BLOCKS/Cd/2025-12-17/m3m/sparse/0/cameras.bin",),
             "Cd/2025-12-17/m3m/sparse/0",
             "derived_3d_asset",
             "3d",
@@ -169,7 +158,7 @@ def test_classify_sorted_media_set(
     """Classify sorted-media sets from path fields and sampled object names."""
     media_set = SortedMediaSet(
         bucket="ihv-cenic",
-        set_prefix=f"IHV_UPLOAD/_sorted_data/BLOCKS/{source_path}",
+        set_prefix=f"IHV/SORTED/BLOCKS/{source_path}",
         relative_set_path=source_path,
         object_count=len(sample_keys),
         total_size=1,
@@ -187,12 +176,12 @@ def test_classify_sorted_media_set_flags_unknown_cases() -> None:
     """Unknown sampled files stay valid but are marked for review."""
     media_set = SortedMediaSet(
         bucket="ihv-cenic",
-        set_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/unknown",
+        set_prefix="IHV/SORTED/BLOCKS/OFFICE/unknown",
         relative_set_path="OFFICE/unknown",
         object_count=1,
         total_size=1,
         latest_modified="2026-02-27T20:09:52+00:00",
-        sample_keys=("IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/unknown/README.txt",),
+        sample_keys=("IHV/SORTED/BLOCKS/OFFICE/unknown/README.txt",),
     )
 
     classification = classify_sorted_media_set(media_set)
@@ -214,7 +203,7 @@ def test_register_sorted_media_scan_batches_discovered_sets(tmp_path: Path) -> N
         return [
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                    "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/"
                     "DJI_202510031127_003/DJI_20251003120455_0383_D.JPG"
                 ),
                 "Size": 20,
@@ -222,7 +211,7 @@ def test_register_sorted_media_scan_batches_discovered_sets(tmp_path: Path) -> N
                 "ETag": '"etag-1"',
             },
             {
-                "Key": "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/unknown/README.txt",
+                "Key": "IHV/SORTED/BLOCKS/OFFICE/unknown/README.txt",
                 "Size": 10,
                 "LastModified": "2026-03-23T19:14:33+00:00",
                 "ETag": '"etag-2"',
@@ -271,7 +260,7 @@ def test_register_sorted_media_scan_skips_duplicate_source_paths(tmp_path: Path)
         return [
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                    "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/"
                     "DJI_202510031127_003/DJI_20251003120455_0383_D.JPG"
                 ),
                 "Size": 20,

@@ -26,13 +26,15 @@ from .preupload_reconcile_runtime import run_command as _run_command
 from .preupload_reconcile_runtime import unique_path as _unique_path
 
 
+CANONICAL_SORTED_PREFIX = "IHV/SORTED/BLOCKS"
+
+
 def reconcile_sorted_prefix_moves(
     mismatch_report: Path,
     *,
-    local_root: Path,
+    sorted_root: Path,
     quarantine_root: Path,
     bucket: str,
-    s3_prefix: str,
     plan_csv: Path,
     dry_run: bool,
     rclone_bin: str,
@@ -42,10 +44,9 @@ def reconcile_sorted_prefix_moves(
 
     Args:
         mismatch_report: Applied sorted-media mismatch report.
-        local_root: Local upload root containing ``_sorted_data/BLOCKS``.
+        sorted_root: Canonical local sorted-media root kept outside the raw upload tree.
         quarantine_root: Timestamped root for destination conflicts.
         bucket: S3 bucket used by the mismatch report.
-        s3_prefix: S3 upload prefix corresponding to ``local_root``.
         plan_csv: Audit CSV path for the generated local alignment plan.
         dry_run: Whether to plan moves without changing local files.
         rclone_bin: Executable used for local moves.
@@ -56,20 +57,18 @@ def reconcile_sorted_prefix_moves(
     """
 
     command_runner = runner or _run_command
-    sorted_root = local_root / "_sorted_data" / "BLOCKS"
     if not sorted_root.is_dir():
         return [], {}
-    root_prefix = "/".join(part for part in [s3_prefix, "_sorted_data/BLOCKS"] if part)
     prefix_moves = _load_prefix_moves_from_report(
         mismatch_report,
         bucket=bucket,
-        root_prefix=root_prefix,
+        root_prefix=CANONICAL_SORTED_PREFIX,
     )
     if not prefix_moves:
         return [], {}
     plans = _plan_prefix_alignment(
         sorted_root,
-        _list_local_entries(sorted_root, include_hidden=False),
+        _list_local_entries(sorted_root),
         prefix_moves,
     )
     _write_plan_csv(plan_csv, plans)
@@ -77,7 +76,7 @@ def reconcile_sorted_prefix_moves(
         apply_sorted_move_plans_with_rclone(
             plans,
             sorted_root=sorted_root,
-            quarantine_root=quarantine_root / "_sorted_data" / "BLOCKS",
+            quarantine_root=quarantine_root / "SORTED",
             dry_run=dry_run,
             rclone_bin=rclone_bin,
             runner=command_runner,

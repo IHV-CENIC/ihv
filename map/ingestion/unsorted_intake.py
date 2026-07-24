@@ -41,7 +41,7 @@ from map.ingestion.unsorted_set_report_cache import (
 )
 
 DEFAULT_UNSORTED_MEDIA_URI = "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"
-DEFAULT_SORTED_PREFIX = "IHV_UPLOAD/_sorted_data/BLOCKS"
+DEFAULT_SORTED_PREFIX = "IHV/SORTED/BLOCKS"
 
 
 @dataclass(frozen=True)

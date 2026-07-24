@@ -1,0 +1,215 @@
+"""Regression coverage for the live CVAT SAM3 runtime manifest."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _resources() -> dict[tuple[str, str], dict[str, Any]]:
+    """Return the SAM3 manifest documents indexed by kind and name."""
+    manifest = REPO_ROOT / "yolo" / "k8s" / "cvat-sam3-shim.yaml"
+    documents = yaml.safe_load_all(manifest.read_text())
+    return {
+        (document["kind"], document["metadata"]["name"]): document
+        for document in documents
+        if document is not None
+    }
+
+
+def _cvat_values() -> dict[str, Any]:
+    """Load the CVAT Helm overrides that target the SAM3 shim."""
+    values = REPO_ROOT / "yolo" / "k8s" / "cvat-values.yaml"
+    return yaml.safe_load(values.read_text())
+
+
+def _insv_mime_config() -> dict[str, Any]:
+    """Load the startup extension that makes I360 MP4 containers task-ready."""
+    manifest = REPO_ROOT / "yolo" / "k8s" / "cvat-insv-mime.yaml"
+    return yaml.safe_load(manifest.read_text())
+
+
+def test_cvat_sam3_shim_uses_the_canonical_s3_model_prefix() -> None:
+    """Keep SAM3 model synchronization on the CVAT-owned S3 prefix."""
+    deployment = _resources()[("Deployment", "cvat-sam3-shim")]
+    pod_spec = deployment["spec"]["template"]["spec"]
+    sync = next(
+        container
+        for container in pod_spec["initContainers"]
+        if container["name"] == "sync-sam3-model"
+    )
+    runtime = pod_spec["containers"][0]
+    sync_env = {entry["name"]: entry["value"] for entry in sync["env"]}
+    runtime_env = {entry["name"]: entry["value"] for entry in runtime["env"]}
+
+    assert deployment["spec"]["replicas"] == 0
+    assert sync["envFrom"] == [{"secretRef": {"name": "s3-credentials"}}]
+    assert sync_env["SAM3_S3_PREFIX"] == "_cvat/models/sam3"
+    assert runtime["envFrom"] == [{"secretRef": {"name": "s3-credentials"}}]
+    assert runtime_env["SAM3_S3_PREFIX"] == "_cvat/models/sam3"
+
+    backend_env = {
+        entry["name"]: entry["value"]
+        for entry in _cvat_values()["cvat"]["backend"]["additionalEnv"]
+    }
+    assert backend_env["CVAT_NUCLIO_HOST"] == "cvat-sam3-shim"
+    assert backend_env["CVAT_NUCLIO_PORT"] == "8070"
+    assert _cvat_values()["nuclio"]["enabled"] is False
+
+
+def test_cvat_limits_idle_worker_reservations_and_parks_sam3() -> None:
+    """Keep long-lived CVAT requests at the namespace's ignored baseline."""
+    backend = _cvat_values()["cvat"]["backend"]
+    baseline_resources = {
+        "requests": {"cpu": "1", "memory": "2Gi"},
+        "limits": {"cpu": "1", "memory": "2Gi"},
+    }
+    assert backend["initializer"]["resources"] == baseline_resources
+    assert backend["server"]["resources"] == baseline_resources
+
+    workers = backend["worker"]
+    for worker_name in ("chunks", "export", "import"):
+        worker = workers[worker_name]
+        assert worker["replicas"] == 1
+        assert worker["resources"] == baseline_resources
+
+    deployment = _resources()[("Deployment", "cvat-sam3-shim")]
+    runtime = deployment["spec"]["template"]["spec"]["containers"][0]
+    assert deployment["spec"]["replicas"] == 0
+    assert runtime["resources"] == {
+        "requests": {"cpu": "4", "memory": "24Gi", "nvidia.com/gpu": "1"},
+        "limits": {"cpu": "4", "memory": "24Gi", "nvidia.com/gpu": "1"},
+    }
+
+
+def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:
+    """Avoid execing into the short-lived smoke Pod before it has started."""
+    script = (REPO_ROOT / "yolo" / "scripts" / "check_cvat.sh").read_text()
+
+    assert 'SAM3_SHIM_REQUIRED="${SAM3_SHIM_REQUIRED:-0}"' in script
+    assert "expected parked cvat-sam3-shim to have zero replicas" in script
+    assert 'smoke_checks+="' in script
+    assert '--command -- sh -ceu "${smoke_checks}"' in script
+    assert 'exec "${SMOKE_POD}"' not in script
+
+
+def test_cvat_registers_insv_as_mp4_and_mounts_ihv_sources_read_only() -> None:
+    """Keep CVAT task creation compatible with original I360 dual-fisheye files."""
+    config = _insv_mime_config()
+    backend = _cvat_values()["cvat"]["backend"]
+    environment = {entry["name"]: entry["value"] for entry in backend["additionalEnv"]}
+    volumes = {volume["name"]: volume for volume in backend["additionalVolumes"]}
+    mounts = {mount["name"]: mount for mount in backend["additionalVolumeMounts"]}
+
+    assert config["metadata"]["name"] == "cvat-insv-mime"
+    assert 'mimetypes.add_type("video/mp4", ".insv")' in config["data"]["sitecustomize.py"]
+    assert environment["PYTHONPATH"] == "/opt/ihv-cvat:/home/django"
+    assert volumes["cvat-insv-mime"] == {
+        "name": "cvat-insv-mime",
+        "configMap": {"name": "cvat-insv-mime"},
+    }
+    assert volumes["ihv-data"] == {
+        "name": "ihv-data",
+        "persistentVolumeClaim": {"claimName": "ihv-data-cephfs", "readOnly": True},
+    }
+    assert mounts["cvat-insv-mime"] == {
+        "name": "cvat-insv-mime",
+        "mountPath": "/opt/ihv-cvat",
+        "readOnly": True,
+    }
+    assert mounts["ihv-data"] == {
+        "name": "ihv-data",
+        "mountPath": "/home/django/share",
+        "readOnly": True,
+    }
+    assert backend["permissionFix"]["paths"] == [
+        "/home/django/data",
+        "/home/django/keys",
+        "/home/django/logs",
+    ]
+    assert backend["annotations"]["ihv-cenic.io/insv-mime-version"] == "1"
+
+    deploy_script = (REPO_ROOT / "yolo" / "scripts" / "deploy_cvat.sh").read_text()
+    expected_apply = 'kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-insv-mime.yaml"'
+    assert expected_apply in deploy_script
+
+
+def test_cvat_sam3_shim_exposes_both_cephfs_data_sets_read_only() -> None:
+    """Keep SAM3 able to read IHV and CVAT data without modifying either claim."""
+    deployment = _resources()[("Deployment", "cvat-sam3-shim")]
+    pod_spec = deployment["spec"]["template"]["spec"]
+    claims = {
+        volume["name"]: volume["persistentVolumeClaim"]
+        for volume in pod_spec["volumes"]
+        if "persistentVolumeClaim" in volume
+    }
+    runtime_mounts = {
+        mount["name"]: mount for mount in pod_spec["containers"][0]["volumeMounts"]
+    }
+
+    assert claims["ihv-data"] == {"claimName": "ihv-data-cephfs", "readOnly": True}
+    assert claims["cvat-data"] == {"claimName": "cvat-backend-data", "readOnly": True}
+    assert runtime_mounts["ihv-data"] == {
+        "name": "ihv-data",
+        "mountPath": "/data/ihv",
+        "readOnly": True,
+    }
+    assert runtime_mounts["cvat-data"] == {
+        "name": "cvat-data",
+        "mountPath": "/data/cvat",
+        "readOnly": True,
+    }
+
+
+def test_cvat_sam3_shim_requires_a_pytorch_compatible_gpu() -> None:
+    """Do not schedule SAM3 onto legacy GPUs unsupported by the bundled PyTorch."""
+    deployment = _resources()[("Deployment", "cvat-sam3-shim")]
+    affinity = deployment["spec"]["template"]["spec"]["affinity"]
+    terms = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+    terms = terms["nodeSelectorTerms"]
+
+    assert terms == [
+        {
+            "matchExpressions": [
+                {
+                    "key": "nvidia.com/gpu.compute.major",
+                    "operator": "In",
+                    "values": ["7"],
+                },
+                {
+                    "key": "nvidia.com/gpu.compute.minor",
+                    "operator": "In",
+                    "values": ["5"],
+                },
+            ]
+        },
+        {
+            "matchExpressions": [
+                {
+                    "key": "nvidia.com/gpu.compute.major",
+                    "operator": "In",
+                    "values": ["8", "9", "10", "12"],
+                }
+            ]
+        },
+    ]
+
+
+def test_cvat_sam3_service_and_local_model_volume_are_declared() -> None:
+    """Keep the CVAT endpoint backed by fast node-local S3-synchronized storage."""
+    resources = _resources()
+    service = resources[("Service", "cvat-sam3-shim")]
+    deployment = resources[("Deployment", "cvat-sam3-shim")]
+    volumes = {
+        volume["name"]: volume for volume in deployment["spec"]["template"]["spec"]["volumes"]
+    }
+
+    assert service["spec"]["ports"] == [
+        {"name": "http", "port": 8070, "protocol": "TCP", "targetPort": "http"}
+    ]
+    assert volumes["sam3-model"] == {"name": "sam3-model", "emptyDir": {"sizeLimit": "12Gi"}}

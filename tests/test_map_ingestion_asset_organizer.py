@@ -34,28 +34,28 @@ def test_asset_organizer_exposes_only_organization_operations() -> None:
 
 
 def test_asset_organizer_writes_canonical_sorted_destinations() -> None:
-    """Ready candidates are rewritten to the canonical IHV/SORTED layout."""
+    """Ready candidates are rewritten to the canonical IHV/SORTED/BLOCKS layout."""
 
     report = organize_unsorted_report_assets(_intake_report())
     media_set = report["sets"][0]
     candidate = media_set["sorting_candidate"]
-    expected_prefix = "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+    expected_prefix = "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
 
     assert candidate["destination_prefix"] == expected_prefix
     assert candidate["destination_uri"] == f"s3://ihv-cenic/{expected_prefix}"
     assert candidate["canonical_layout"] == {
-        "layout": "IHV/SORTED",
+        "layout": "IHV/SORTED/BLOCKS",
         "root": "IHV",
     }
     assert media_set["extracted_metadata"]["asset_organization"] == {
         "destination_prefix": expected_prefix,
-        "layout": "IHV/SORTED",
+        "layout": "IHV/SORTED/BLOCKS",
         "operation_count": 2,
         "root": "IHV",
     }
     assert report["summary"]["asset_organization"] == {
         "by_skip_reason": {"sorting_candidate_not_ready": 1},
-        "layout": "IHV/SORTED",
+        "layout": "IHV/SORTED/BLOCKS",
         "operation_count": 2,
         "organized_set_count": 1,
         "root": "IHV",
@@ -104,7 +104,7 @@ def test_cli_asset_organize_writes_report(
     assert response["output"] == str(output_path)
     assert response["summary"]["asset_organization"]["organized_set_count"] == 1
     assert organized["sets"][0]["sorting_candidate"]["destination_prefix"].startswith(
-        "IHV/SORTED/H4/"
+        "IHV/SORTED/BLOCKS/H4/"
     )
 
 
@@ -137,12 +137,10 @@ def _intake_report() -> dict[str, object]:
                     "block_id": "H4",
                     "capture_date": "2026-03-25",
                     "destination_prefix": (
-                        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/"
-                        "m3m/DJI_202603251450_001/"
+                        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/"
-                        "2026-03-25/m3m/DJI_202603251450_001/"
+                        "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "reasons": [],
                     "set_name": "DJI_202603251450_001",

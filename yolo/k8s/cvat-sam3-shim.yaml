@@ -1,0 +1,204 @@
+# CVAT's serverless client talks to this Nuclio-dashboard-compatible SAM3 shim.
+# Model artifacts are synchronized directly from S3 to node-local storage. This
+# avoids blocking model startup on a remote RBD cache while exposing the shared
+# IHV and CVAT CephFS data sets read-only for inference workflows.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cvat-sam3-shim
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat-sam3-shim
+spec:
+  selector:
+    app.kubernetes.io/name: cvat-sam3-shim
+  ports:
+    - name: http
+      port: 8070
+      protocol: TCP
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cvat-sam3-shim
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat-sam3-shim
+spec:
+  # SAM3 needs more than the long-lived 1-CPU/2-GiB baseline when it loads the
+  # model, so keep it parked until an annotation session explicitly needs it.
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cvat-sam3-shim
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cvat-sam3-shim
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      # The bundled PyTorch supports sm_75 and newer, but not Pascal sm_61.
+      # Select by NFD/GPU-feature-discovery capability labels rather than a
+      # hostname so the service can move between suitable NRP GPU nodes.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.compute.major
+                    operator: In
+                    values: ["7"]
+                  - key: nvidia.com/gpu.compute.minor
+                    operator: In
+                    values: ["5"]
+              - matchExpressions:
+                  - key: nvidia.com/gpu.compute.major
+                    operator: In
+                    values: ["8", "9", "10", "12"]
+      initContainers:
+        - name: sync-sam3-model
+          image: amazon/aws-cli:2.17.16
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              endpoint_args=""
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+              fi
+              aws ${endpoint_args} s3 sync \
+                "s3://${SAM3_S3_BUCKET}/${SAM3_S3_PREFIX}/" /models/sam3 \
+                --only-show-errors
+              test -s /models/sam3/model.safetensors
+              test -s /models/sam3/sam3.pt
+              test -s /models/sam3/config.json
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: SAM3_S3_BUCKET
+              value: ihv-cenic
+            - name: SAM3_S3_PREFIX
+              value: _cvat/models/sam3
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          volumeMounts:
+            - name: sam3-model
+              mountPath: /models/sam3
+        - name: check-cephfs-access
+          image: busybox:1.36.1
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -ceu
+            - |
+              test -d /data/ihv
+              test -d /data/cvat
+              test -r /data/ihv
+              test -r /data/cvat
+          volumeMounts:
+            - name: ihv-data
+              mountPath: /data/ihv
+              readOnly: true
+            - name: cvat-data
+              mountPath: /data/cvat
+              readOnly: true
+      containers:
+        - name: shim
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-sam3-shim:20260702-sam3-shim-tv
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SAM3_BACKEND
+              value: sam3
+            - name: SAM3_MODEL_DIR
+              value: /models/sam3
+            - name: SAM3_DEVICE
+              value: cuda
+            - name: SAM3_FUNCTION_NAMESPACE
+              value: cvat
+            - name: SAM3_FUNCTION_NAME
+              value: pth-facebookresearch-sam3
+            - name: SAM3_PUBLIC_PORT
+              value: "8070"
+            - name: SAM3_SHIM_VERSION
+              value: 0.1.0
+            - name: SAM3_LOAD_ON_STARTUP
+              value: "1"
+            - name: SAM3_S3_BUCKET
+              value: ihv-cenic
+            - name: SAM3_S3_PREFIX
+              value: _cvat/models/sam3
+            - name: IHV_DATA_ROOT
+              value: /data/ihv
+            - name: CVAT_DATA_ROOT
+              value: /data/cvat
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          readinessProbe:
+            httpGet:
+              path: /api/versions
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 180
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: "4"
+              memory: 24Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: 24Gi
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: sam3-model
+              mountPath: /models/sam3
+            - name: ihv-data
+              mountPath: /data/ihv
+              readOnly: true
+            - name: cvat-data
+              mountPath: /data/cvat
+              readOnly: true
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: sam3-model
+          emptyDir:
+            sizeLimit: 12Gi
+        - name: ihv-data
+          persistentVolumeClaim:
+            claimName: ihv-data-cephfs
+            readOnly: true
+        - name: cvat-data
+          persistentVolumeClaim:
+            claimName: cvat-backend-data
+            readOnly: true
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi

@@ -15,8 +15,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
-# shellcheck source=../common.sh
-source "${root}/scripts/common.sh"
+# shellcheck source=../scene_identity.sh
+source "${root}/scripts/scene_identity.sh"
 load_scene_config
 
 require K8S_NAMESPACE

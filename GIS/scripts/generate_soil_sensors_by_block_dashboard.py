@@ -8,11 +8,6 @@ import copy
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_generation_io import (
-    load_dashboard_generation_sources,
-    load_optional_dashboard,
-    write_dashboard_export,
-)
 from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     main_layout_from_dashboard,
 )
@@ -39,6 +34,7 @@ from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     widget_group_for_block,
 )
+from scripts.json_helpers import load_json_object, load_json_object_if_exists, write_json
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -171,22 +167,21 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    sources = load_dashboard_generation_sources(
-        template_path=args.template,
-        telemetry_inventory_path=args.telemetry_inventory,
-        mapping_path=args.mapping,
-    )
-    existing_dashboard = load_optional_dashboard(
-        args.existing_dashboard,
-        fallback_path=args.output,
+    template = load_json_object(args.template)
+    telemetry_inventory = load_json_object(args.telemetry_inventory)
+    mapping = load_json_object(args.mapping)
+    existing_dashboard = (
+        load_json_object(args.existing_dashboard)
+        if args.existing_dashboard is not None
+        else load_json_object_if_exists(args.output)
     )
     generated = generate_dashboard(
-        sources.template,
-        sources.telemetry_inventory,
-        sources.mapping,
+        template,
+        telemetry_inventory,
+        mapping,
         existing_dashboard=existing_dashboard,
     )
-    write_dashboard_export(args.output, generated)
+    write_json(args.output, generated, create_parents=True)
     return 0
 
 

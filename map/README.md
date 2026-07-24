@@ -448,7 +448,7 @@ the intended end-to-end flow is:
 4. Metadata extractor reads S3 object metadata plus ExifTool, ffmpeg, GDAL/Rasterio, and
    sidecars such as `.SRT`, `.MRK`, `.NAV`, and `.OBS`.
 5. The sorter/organizer proposes the canonical sorted prefix, currently
-   `s3://ihv-cenic/IHV/SORTED/<block>/<date>/<source>/<set>/`. After explicit review approval,
+   `s3://ihv-cenic/IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`. After explicit review approval,
    the guarded action path verifies the source ETag, copies/tags the objects, verifies the
    destinations, and removes the unsorted source only after the complete source group succeeds.
 6. Set assembler groups sorted files into logical datasets such as `drone_rgb_image`,
@@ -478,7 +478,7 @@ What happens today:
 - `standalone_sorted_media_metadata_report` scans every sorted object and records bucket/key
   /URI, size, modified time, ETag, parsed path fields, filename hints, media/sidecar role,
   sidecar links, and optional bounded extractor outputs.
-- `standalone_sorted_media_registration` scans `_sorted_data`, groups parent prefixes,
+- `standalone_sorted_media_registration` scans `IHV/SORTED/BLOCKS`, groups parent prefixes,
   classifies each group, creates dataset metadata, validates it, writes local catalog records,
   and writes local STAC JSON.
 
@@ -506,10 +506,10 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
   registration, STAC, and path-normalization code import `map.ingestion.dataset_contracts`
   directly; operator observations use the independent `map.ingestion.note_contracts` schema,
   while `map.ingestion.validation` owns their common error and timestamp primitives.
-- IHV S3 prefix helpers for canonical `IHV/SORTED/BLOCK/DATE/SOURCE/set/`,
-  `IHV/SORTED/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/` layouts. Operational
+- IHV S3 prefix helpers for canonical `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/set/`,
+  `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/` layouts. Operational
   intake and sorted scans continue to use `IHV_UPLOAD/_unsorted/` and
-  `IHV_UPLOAD/_sorted_data/BLOCKS/`; published COGs currently use the explicit
+  `IHV/SORTED/BLOCKS/`; published COGs currently use the explicit
   `IHV/PUBLISHED/COG/` delivery prefix.
 - Local JSON catalog, asset, product, event-log, and review-queue writes for development.
 - Local catalog audit history under `logs/catalog_audit.jsonl` and
@@ -533,7 +533,7 @@ The map ingestion workflow owns the raw-upload intake and sorted registration as
 stages. New field uploads land under `s3://ihv-cenic/IHV_UPLOAD/_unsorted/`; the unsorted
 intake pass runs before sorting, extracts the metadata needed for organization, and proposes
 canonical sorted destinations. The report-based `asset-organize` step rewrites ready candidates
-to `IHV/SORTED/...`; those sorting candidates are the handoff into the guarded copy/tagging
+to `IHV/SORTED/BLOCKS/...`; those sorting candidates are the handoff into the guarded copy/tagging
 step.
 
 Pipeline details live in [EXTRACTION.md](EXTRACTION.md) and
@@ -620,19 +620,19 @@ For a cluster reload, provide both files explicitly. The mounted GIS sheet is no
 copied separately before the identity fields can be populated.
 
 The sorted-media S3 scanner runs after the sorter/organizer has placed files into
-`_sorted_data/BLOCKS`. It inventories the canonical sorted output prefix and groups objects by
+`IHV/SORTED/BLOCKS`. It inventories the canonical sorted output prefix and groups objects by
 their parent media-set prefix:
 
 ```bash
 python -m map.ingestion.cli scan-s3 \
-  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/ \
+  --s3-uri s3://ihv-cenic/IHV/SORTED/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --set-limit 25
 ```
 
 This first scanner pass reports object totals, total bytes, and discovered parent prefixes. The
 sorted-path parser then extracts block, capture date, source, and set name fields from prefixes
-such as `IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_.../`. Classification remains
+such as `IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_.../`. Classification remains
 a separate step: the classifier maps sampled object names and parsed source fields to I360 row
 video, RGB image, RGB video (including iPhone video and `timelapse` modality), drone
 multispectral, derived 3D, or review-needed records. The parser accepts the classifier-selected
@@ -643,7 +643,7 @@ To run a bounded batch registration pass against the sorted prefix:
 
 ```bash
 python -m map.ingestion.cli --store-root tmp/map-ingestion ingest-sorted-s3 \
-  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/ \
+  --s3-uri s3://ihv-cenic/IHV/SORTED/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --max-sets 10
 ```
@@ -775,7 +775,7 @@ The command writes an augmented intake report with refreshed `spatial_assignment
 `route_id` such as `<set_id>-capture-path`.
 
 After spatial classification has produced ready candidates, rewrite the report to the canonical
-`IHV/SORTED/...` organization layout:
+`IHV/SORTED/BLOCKS/...` organization layout:
 
 ```bash
 python -m map.ingestion.cli asset-organize \
@@ -785,7 +785,7 @@ python -m map.ingestion.cli asset-organize \
 
 This command updates ready candidates with `destination_prefix`, `destination_uri`, and
 `extracted_metadata.asset_organization` values under
-`IHV/SORTED/<block>/<date>/<source>/<set>/`. It refreshes `summary.asset_organization` and the
+`IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`. It refreshes `summary.asset_organization` and the
 review queue, but it does not copy, tag, move, or delete S3 objects.
 
 Once an organized report has ready sorted destinations, plan derivative products for the
@@ -1168,7 +1168,7 @@ look like a safe all-purpose launch point:
 
 ```bash
 python -m map.ingestion.cli metadata-report \
-  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/ \
+  --s3-uri s3://ihv-cenic/IHV/SORTED/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --output tmp/sorted-media-metadata-report.json
 ```

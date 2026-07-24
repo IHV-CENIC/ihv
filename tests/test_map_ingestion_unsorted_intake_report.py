@@ -118,12 +118,9 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
         "sorting_candidate": {
             "block_id": None,
             "capture_date": "2026-01-07",
-            "destination_prefix": (
-                "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-01-07/i360/20260107_120100_022/"
-            ),
+            "destination_prefix": ("IHV/SORTED/BLOCKS/_review/2026-01-07/i360/20260107_120100_022/"),
             "destination_uri": (
-                "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
-                "2026-01-07/i360/20260107_120100_022/"
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/2026-01-07/i360/20260107_120100_022/"
             ),
             "status": "needs_review",
         },
@@ -190,7 +187,7 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
     assert [item["tool"] for item in jpg_file["extraction_requirements"]] == ["exiftool"]
     assert srt_file["sidecar_gps_metadata"]["point_count"] == 1
     assert m3m_set["sorting_candidate"]["destination_prefix"] == (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/m3m/DJI_202603251450_001/"
+        "IHV/SORTED/BLOCKS/_review/2026-03-25/m3m/DJI_202603251450_001/"
     )
     assert (
         "block assignment requires GPS/GIS classification"
@@ -314,7 +311,7 @@ def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
     assert media_set["sorting_candidate"]["status"] == "ready"
     assert media_set["sorting_candidate"]["block_id"] == "H4"
     assert media_set["sorting_candidate"]["destination_prefix"] == (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
+        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
     )
     assert media_set["extracted_metadata"]["spatial_assignment"] == {
         "assignment_confidence": "high",

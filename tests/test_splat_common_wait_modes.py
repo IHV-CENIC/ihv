@@ -1,4 +1,4 @@
-"""Regression tests for wait-mode handling in the shared splat shell helpers."""
+"""Regression tests for wait-mode handling in the direct splat manifest Job helper."""
 
 from __future__ import annotations
 
@@ -8,13 +8,15 @@ from shell_script_test_support import run_shell, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-COMMON_SH = REPO_ROOT / "splat" / "scripts" / "common.sh"
+SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
+COMMON_MANIFEST_JOBS_SH = REPO_ROOT / "splat" / "scripts" / "common_manifest_jobs.sh"
 
 
 def test_wait_for_k8s_job_completion_accepts_skip_mode() -> None:
     """Keep the shared wait helper's skip mode as a no-op success path."""
     proc = run_shell(
-        f"set -euo pipefail\nsource '{COMMON_SH}'\n"
+        f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
+        f"source '{COMMON_MANIFEST_JOBS_SH}'\n"
         "wait_for_k8s_job_completion demo-job demo-ns skip\n"
         "printf 'ok\\n'\n"
     )
@@ -39,7 +41,8 @@ def test_wait_for_k8s_job_completion_uses_repo_level_wait_helper(
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{COMMON_SH}'\n"
+        f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
+        f"source '{COMMON_MANIFEST_JOBS_SH}'\n"
         f"SPLAT_ROOT='{splat_root}'\n"
         f"SPLAT_SCRIPTS_DIR='{splat_scripts_dir}'\n"
         "wait_for_k8s_job_completion demo-job demo-ns required\n"
@@ -52,7 +55,8 @@ def test_wait_for_k8s_job_completion_uses_repo_level_wait_helper(
 def test_wait_for_k8s_job_completion_rejects_removed_fallback_mode() -> None:
     """Reject the removed fallback wait mode instead of silently accepting it."""
     proc = run_shell(
-        f"set -euo pipefail\nsource '{COMMON_SH}'\n"
+        f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
+        f"source '{COMMON_MANIFEST_JOBS_SH}'\n"
         "wait_for_k8s_job_completion demo-job demo-ns fallback\n"
     )
 

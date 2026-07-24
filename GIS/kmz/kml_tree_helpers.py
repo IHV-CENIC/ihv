@@ -5,7 +5,6 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 
-from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
 from GIS.scripts.text_normalization import normalize_text
 
 
@@ -60,26 +59,6 @@ def iter_kml_descendants(root: ET.Element, tag_name: str) -> Iterator[ET.Element
 def iter_placemarks(root: ET.Element) -> Iterator[ET.Element]:
     """Yield descendant placemarks below one KML element."""
     yield from iter_kml_descendants(root, "Placemark")
-
-
-def coordinate_rings_from_element(element: ET.Element) -> list[list[tuple[float, float]]]:
-    """Extract polygon-sized coordinate rings from a KML element subtree.
-
-    Args:
-        element: KML element whose descendants may contain ``coordinates`` nodes.
-
-    Returns:
-        Parsed ``(lon, lat)`` coordinate rings with at least three points. Malformed
-        coordinate tokens are skipped by the shared coordinate parser.
-    """
-    rings: list[list[tuple[float, float]]] = []
-    for child in element.iter():
-        if not child.tag.lower().endswith("coordinates"):
-            continue
-        points = parse_kml_coordinate_points(child.text or "")
-        if len(points) >= 3:
-            rings.append(points)
-    return rings
 
 
 def find_kml_child_by_name(
@@ -208,7 +187,6 @@ __all__ = [
     "KML_NS",
     "KML_NS_URI",
     "child_text",
-    "coordinate_rings_from_element",
     "document_or_folder_container",
     "ensure_kml_child",
     "find_kml_child_by_name",

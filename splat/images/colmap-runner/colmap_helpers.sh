@@ -75,51 +75,6 @@ print(json.dumps(data, indent=2, sort_keys=True))
 PY
 }
 
-checkpoint_pid=""
-
-# start_checkpoint_loop launches periodic COLMAP checkpoint uploads while the job is running.
-start_checkpoint_loop() {
-	local interval="${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}"
-	if [[ -z "$interval" || "$interval" == "0" ]]; then
-		return 0
-	fi
-	if ! [[ "$interval" =~ ^[0-9]+$ ]]; then
-		die "COLMAP_S3_CHECKPOINT_EVERY_SECONDS must be an integer (got: ${interval})"
-	fi
-	if [[ "$interval" -lt 30 ]]; then
-		die "COLMAP_S3_CHECKPOINT_EVERY_SECONDS too small (${interval}); expected >= 30"
-	fi
-
-	log "Starting periodic COLMAP checkpoint uploads every ${interval}s"
-	(
-		while true; do
-			# Sleep in <=60s chunks so shutdowns can stop the uploader promptly instead of waiting for
-			# the entire checkpoint interval to elapse.
-			local remaining="$interval"
-			while [[ "$remaining" -gt 0 ]]; do
-				local step=60
-				if [[ "$remaining" -lt 60 ]]; then
-					step="$remaining"
-				fi
-				sleep "$step"
-				remaining=$((remaining - step))
-			done
-			log "Periodic COLMAP checkpoint upload"
-			maybe_upload_s3 || log "Checkpoint upload failed (continuing)"
-		done
-	) &
-	checkpoint_pid="$!"
-}
-
-# stop_checkpoint_loop terminates the background checkpoint uploader, if one is active.
-stop_checkpoint_loop() {
-	if [[ -n "${checkpoint_pid}" ]]; then
-		kill "${checkpoint_pid}" >/dev/null 2>&1 || true
-		wait "${checkpoint_pid}" >/dev/null 2>&1 || true
-		checkpoint_pid=""
-	fi
-}
-
 # maybe_checkpoint_after_phase uploads a checkpoint after a named phase when enabled.
 maybe_checkpoint_after_phase() {
 	local phase="$1"

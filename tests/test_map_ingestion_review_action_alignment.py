@@ -40,12 +40,17 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
     approval = json.loads(paths.approval.read_text(encoding="utf-8"))
     candidate = approval["approval_candidates"][0]
     assert result["summary"]["approved_candidate_count"] == 1
-    assert candidate["destination"]["prefix"].startswith("IHV_UPLOAD/_sorted_data/BLOCKS/H5/")
+    assert candidate["destination"]["prefix"].startswith("IHV/SORTED/BLOCKS/H5/")
     assert candidate["approval"]["approved_by"] == "operator@example.com"
     script = Path(result["alignment_script_output"])
     script_text = script.read_text(encoding="utf-8")
     assert script.exists()
     assert 'case "$(basename "$PWD")" in' in script_text
+    assert 'IHV-UPLOAD|IHV_UPLOAD) SRC_BASE="."; DST_BASE="../IHV/SORTED/BLOCKS" ;;' in script_text
+    assert 'IHV) SRC_BASE="../IHV-UPLOAD"; DST_BASE="SORTED/BLOCKS" ;;' in script_text
+    assert 'SORTED) SRC_BASE="../../IHV-UPLOAD"; DST_BASE="BLOCKS" ;;' in script_text
+    assert 'BLOCKS) SRC_BASE="../../../IHV-UPLOAD"; DST_BASE="." ;;' in script_text
+    assert "_sorted_data" not in script_text
     assert ': > "$CONFLICTS"' not in script_text
     assert "folder_structure_before.txt" in script_text
     assert "folder_structure_after.txt" in script_text

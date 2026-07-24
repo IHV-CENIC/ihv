@@ -55,6 +55,8 @@ S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 # Local backup source and S3 destination:
 LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
 S3_PREFIX=IHV_UPLOAD  # historical destination prefix inside the bucket
+SORTED_LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV/SORTED
+SORTED_S3_PREFIX=IHV/SORTED
 DELETE_REMOVED=0    # nightly wrapper clears this before upload
 EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard; device check is optional
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
@@ -83,6 +85,8 @@ S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 # Local backup source and S3 destination:
 LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
 S3_PREFIX=IHV_UPLOAD  # historical destination prefix inside the bucket
+SORTED_LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV/SORTED
+SORTED_S3_PREFIX=IHV/SORTED
 DELETE_REMOVED=0    # set to 1 only when S3 should exactly mirror LOCAL_DIR
 EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard (disk identifiers can change; device check is optional)
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier

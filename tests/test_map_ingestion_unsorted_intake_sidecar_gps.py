@@ -102,7 +102,7 @@ def test_sidecar_gps_metadata_skips_unparseable_sidecars_without_loading() -> No
 
     assert sidecar_gps_metadata(
         "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/set/file.OBS",
+        "IHV/SORTED/BLOCKS/H4/set/file.OBS",
         ".obs",
         None,
         4096,

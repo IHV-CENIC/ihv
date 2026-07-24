@@ -107,6 +107,22 @@ def test_sorted_alignment_requirement_is_independent_of_copy_requirement(monkeyp
     assert alignment_args.require_sorted_alignment is True
 
 
+def test_reconcile_defaults_canonical_storage_to_the_sibling_ihv_tree(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    """The raw upload and canonical sorted paths remain separate local trees."""
+
+    raw_root = tmp_path / "IHV-UPLOAD"
+    monkeypatch.setenv("LOCAL_DIR", str(raw_root))
+    monkeypatch.delenv("SORTED_LOCAL_DIR", raising=False)
+
+    args = reconcile_cli.parse_args([])
+
+    assert Path(args.local_root) == raw_root
+    assert Path(args.sorted_root) == tmp_path / "IHV/SORTED/BLOCKS"
+
+
 def test_required_reconcile_cannot_skip_sorted_alignment(monkeypatch) -> None:
     """Required mode rejects an explicit alignment bypass."""
 

@@ -23,8 +23,8 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# shellcheck source=./common.sh
-source "${here}/common.sh"
+# shellcheck source=./scene_identity.sh
+source "${here}/scene_identity.sh"
 load_storage_config
 
 if ! command -v aws >/dev/null 2>&1; then

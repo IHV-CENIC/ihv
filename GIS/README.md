@@ -51,6 +51,11 @@ Rebuild the canonical `Block Labels` folder inside `IHV-2026-06-24.kmz` with
 block polygons, preserves the dedicated block-label styles, and consumes any temporary
 `<Block> Label Here` point placemarks that operators used as one-off manual anchors.
 
+Internally, `GIS.kmz.kml_polygon_geometry` owns KML ring parsing, containment, bounds, and
+interior-point candidates shared with the sorter and map boundary loader.
+`GIS.kmz.kmz_label_geometry` retains only label-anchor and guide-line placement, so the command
+above has one direct geometry contract.
+
 Group direct photo placemarks into per-block `<block> Photos` folders with
 `python3 -m GIS.kmz.organize_ihv_kmz_photos 'GIS/IHV-2026-06-24.kmz'`. The helper moves photo
 placemarks that still sit directly under each block `Document` into a dedicated photo folder so
@@ -92,6 +97,12 @@ actions.
 Both commands use the same deterministic boundary-output planner, so each CSV `route_kml` link
 matches the emitted KML path exactly, including duplicate route-name suffixes. Run the boundary
 export before regenerating summaries when rebuilding the output directory.
+
+The route implementation keeps three direct ownership boundaries: `ugcs_route_points.py`
+normalizes degree/radian coordinates and point collections, `ugcs_route_boundaries.py` extracts
+polygon-bearing route records, and `ugcs_route_coverage.py` derives vineyard-block evidence.
+The retired `ugcs_route_geometry.py` catch-all module has no compatibility import path.
+
 The June 24 CSVs can be regenerated with:
 
 ```bash
@@ -116,6 +127,10 @@ coordinate evidence falls cleanly inside one vineyard polygon, the helper now ba
 `Block` from `IHV-2026-06-24.kmz`. For `SE0X-LS-*` quad sensors, parent rows now use the
 dedicated SE0X parent placemark coordinates in `kmz coords`, while the CSV output still includes separate rows
 for each `SE0X-LS-* Sensor 1-4` placemark alongside the parent row.
+
+Internally, `enrich_sensor_sheet_kmz_points` owns KMZ archive/XML reading and normalized point
+records. `enrich_sensor_sheet_kmz` owns only sensor-sheet matching, coordinate formatting,
+fix-quality selection, and SE0X row expansion.
 
 ### IHV-2026-06-24.kmz
 

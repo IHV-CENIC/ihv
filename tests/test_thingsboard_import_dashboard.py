@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_import_dashboard import (
     find_dashboard_id_by_title,
     find_dashboard_id_in_page,
@@ -35,12 +36,17 @@ def test_find_dashboard_id_by_title_uses_paged_loader(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Page through dashboard summaries via the canonical ThingsBoard dashboard loader."""
-    calls: list[dict[str, object]] = []
+    calls: list[tuple[ThingsBoardSession, int, int]] = []
 
-    def fake_fetch_dashboards(**kwargs: object) -> dict[str, object]:
+    def fake_fetch_dashboards(
+        session: ThingsBoardSession,
+        *,
+        page_size: int,
+        page: int,
+    ) -> dict[str, object]:
         """Stub paginated dashboard list fetch that records calls and returns staged pages."""
-        calls.append(dict(kwargs))
-        if kwargs["page"] == 0:
+        calls.append((session, page_size, page))
+        if page == 0:
             return {
                 "data": [
                     {"title": "Device Health", "id": {"id": "dash-1"}},
@@ -59,31 +65,21 @@ def test_find_dashboard_id_by_title_uses_paged_loader(
         find_dashboard_id_by_title,
         {"_fetch_dashboards": fake_fetch_dashboards},
     )
-    dashboard_id = find_dashboard_id_by_title(
+    session = ThingsBoardSession(
         base_url="https://thingsboard.example.invalid",
         headers={"X-Authorization": "Bearer test"},
         ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    dashboard_id = find_dashboard_id_by_title(
+        session,
         title="Soil Sensors by Block",
         page_size=1,
     )
 
     assert dashboard_id == "dash-2"
-    assert calls == [
-        {
-            "base_url": "https://thingsboard.example.invalid",
-            "headers": {"X-Authorization": "Bearer test"},
-            "ssl_context": None,
-            "page_size": 1,
-            "page": 0,
-        },
-        {
-            "base_url": "https://thingsboard.example.invalid",
-            "headers": {"X-Authorization": "Bearer test"},
-            "ssl_context": None,
-            "page_size": 1,
-            "page": 1,
-        },
-    ]
+    assert calls == [(session, 1, 0), (session, 1, 1)]
 
 
 def test_prepare_dashboard_payload_strips_server_fields_for_create() -> None:
@@ -143,31 +139,41 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Load the authenticated dashboard session once and thread it through the import flow."""
-    title_lookups: list[dict[str, object]] = []
-    save_calls: list[dict[str, object]] = []
+    title_lookups: list[tuple[SimpleNamespace, str, int]] = []
+    save_calls: list[tuple[SimpleNamespace, dict[str, object]]] = []
+    session = SimpleNamespace(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
 
     def fake_load_authenticated_session(_path: Path) -> SimpleNamespace:
         """Stub authenticated session loader returning a test session."""
-        return SimpleNamespace(
-            base_url="https://thingsboard.example.invalid",
-            headers={"X-Authorization": "Bearer test"},
-            ssl_context=None,
-            auth_mode="token",
-            has_refresh_token=False,
-        )
+        return session
 
     def fake_load_json_object(_path: Path) -> dict[str, object]:
         """Stub JSON loader returning a sample dashboard payload."""
         return {"title": "Sensors Map", "configuration": {"widgets": {}}}
 
-    def fake_find_dashboard_id_by_title(**kwargs: object) -> None:
+    def fake_find_dashboard_id_by_title(
+        current_session: SimpleNamespace,
+        *,
+        title: str,
+        page_size: int,
+    ) -> None:
         """Stub dashboard ID lookup that records calls and returns None (not found)."""
-        title_lookups.append(dict(kwargs))
+        title_lookups.append((current_session, title, page_size))
         return None
 
-    def fake_save_dashboard(**kwargs: object) -> dict[str, object]:
+    def fake_save_dashboard(
+        current_session: SimpleNamespace,
+        *,
+        payload: dict[str, object],
+    ) -> dict[str, object]:
         """Stub dashboard save that records calls and returns a created dashboard ID."""
-        save_calls.append(dict(kwargs))
+        save_calls.append((current_session, payload))
         return {"id": {"id": "dash-1"}}
 
     def fake_prepare_dashboard_payload(
@@ -198,22 +204,9 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
         page_size=50,
     )
 
-    assert title_lookups == [
-        {
-            "base_url": "https://thingsboard.example.invalid",
-            "headers": {"X-Authorization": "Bearer test"},
-            "ssl_context": None,
-            "title": "Sensors Map",
-            "page_size": 50,
-        }
-    ]
+    assert title_lookups == [(session, "Sensors Map", 50)]
     assert save_calls == [
-        {
-            "base_url": "https://thingsboard.example.invalid",
-            "headers": {"X-Authorization": "Bearer test"},
-            "ssl_context": None,
-            "payload": {"title": "Sensors Map", "configuration": {"widgets": {}}},
-        }
+        (session, {"title": "Sensors Map", "configuration": {"widgets": {}}})
     ]
     assert result == {
         "title": "Sensors Map",

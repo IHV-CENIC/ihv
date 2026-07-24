@@ -7,13 +7,16 @@ from pathlib import Path
 from threading import Barrier, Thread
 from typing import Any
 
+import map.ingestion.direct_odm_batch_documents as direct_odm_batch_documents
+import map.ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
+import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
+import map.ingestion.direct_odm_batch_retries as direct_odm_batch_retries
 import map.ingestion.direct_odm_batch_runner as direct_odm_batch_runner
 from map.ingestion.direct_odm_batch_jobs import (
     DIRECT_ODM_JOB_NAMESPACE,
 )
 from map.ingestion.direct_odm_batch_runner import (
     advance_direct_odm_batch,
-    retry_failed_direct_odm_entry,
 )
 
 
@@ -121,18 +124,18 @@ def test_atomic_report_writes_do_not_share_a_temporary_file(
 
     report_path = tmp_path / "direct-odm-batch" / "shared-plan.json"
     write_barrier = Barrier(2)
-    original_write_json = direct_odm_batch_runner.write_json
+    original_write_json = direct_odm_batch_documents.write_json
 
     def synchronized_write_json(*args: Any, **kwargs: Any) -> None:
         original_write_json(*args, **kwargs)
         write_barrier.wait(timeout=5)
 
-    monkeypatch.setattr(direct_odm_batch_runner, "write_json", synchronized_write_json)
+    monkeypatch.setattr(direct_odm_batch_documents, "write_json", synchronized_write_json)
     errors: list[Exception] = []
 
     def write_report(payload: dict[str, str]) -> None:
         try:
-            direct_odm_batch_runner._write_object(report_path, payload)
+            direct_odm_batch_documents.write_object(report_path, payload)
         except Exception as exc:  # Keep both thread failures visible to the assertion.
             errors.append(exc)
 
@@ -342,18 +345,14 @@ def test_failed_workspace_upload_is_deleted_and_resubmitted(
 
     retry_queued = advance_direct_odm_batch(**args)
 
-    assert retry_queued["summary"]["candidate_states"] == {
-        "workspace_upload_retry_queued": 2
-    }
+    assert retry_queued["summary"]["candidate_states"] == {"workspace_upload_retry_queued": 2}
     assert len(api.deleted) == 2
     assert all(name.startswith("map-upload-") for _namespace, name in api.deleted)
 
     resubmitted = advance_direct_odm_batch(**args)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-    assert resubmitted["summary"]["candidate_states"] == {
-        "workspace_upload_submitted": 2
-    }
+    assert resubmitted["summary"]["candidate_states"] == {"workspace_upload_submitted": 2}
     assert all(
         entry["execution"]["publication_retry_attempts"] == {"workspace_upload": 1}
         for entry in manifest["candidates"]
@@ -467,14 +466,17 @@ def test_missing_cog_job_reenters_the_durable_publication_retry_queue(
 
 
 def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
-    """Missing namespace metadata resolves to the canonical direct-ODM owner only."""
+    """Transport owns namespace fallback without restoring the runner helper surface."""
 
     source = Path(direct_odm_batch_runner.__file__).read_text(encoding="utf-8")
+    transport_source = Path(direct_odm_batch_kubernetes.__file__).read_text(encoding="utf-8")
 
     assert (
-        direct_odm_batch_runner._job_namespace({}, "direct_odm_job_namespace")
+        direct_odm_batch_kubernetes.job_namespace({}, "direct_odm_job_namespace")
         == DIRECT_ODM_JOB_NAMESPACE
     )
+    assert not hasattr(direct_odm_batch_runner, "_job_namespace")
+    assert "def job_namespace" in transport_source
     assert "scale" + "odm" not in source.lower()
 
 
@@ -492,9 +494,7 @@ def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
                     {
                         "asset_class": "drone_multispectral",
                         "dataset_id": dataset_id,
-                        "set_prefix": (
-                            "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2025-12-16/m3m/DJI_MS"
-                        ),
+                        "set_prefix": ("IHV/SORTED/BLOCKS/H4/2025-12-16/m3m/DJI_MS"),
                         "execution": {
                             "direct_odm_job_name": "map-odm-original-failure",
                             "direct_odm_job_namespace": "ihv-cenic",
@@ -510,7 +510,7 @@ def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
     api = _BatchApi()
     api.states[("ihv-cenic", "map-odm-original-failure")] = "failed"
 
-    result = retry_failed_direct_odm_entry(
+    result = direct_odm_batch_retries.retry_failed_direct_odm_entry(
         approval_manifest_path=manifest_path,
         report_root=tmp_path,
         dataset_id=dataset_id,
@@ -574,14 +574,14 @@ def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence
             return _Response(200, {}, b'{"width": 123, "height": 45}')
         return _Response(206, {"Content-Range": "bytes 0-16383/99999"}, b"II*")
 
-    monkeypatch.setattr(direct_odm_batch_runner, "urlopen", fake_urlopen)
+    monkeypatch.setattr(direct_odm_batch_publication, "urlopen", fake_urlopen)
     monkeypatch.setattr(
-        direct_odm_batch_runner,
+        direct_odm_batch_publication,
         "_public_cog_spatial_metadata",
         lambda _uri: {"bbox": [-1, -2, 3, 4], "footprint": {"type": "Polygon"}},
     )
 
-    evidence = direct_odm_batch_runner._verify_published_cog(
+    evidence = direct_odm_batch_publication.verify_published_cog(
         "https://example.invalid/orthomosaic.tif",
         "https://titiler.invalid",
     )
@@ -602,6 +602,29 @@ def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence
         "status": "verified",
         "titiler_info": {"height": 45, "width": 123},
     }
+
+
+def test_direct_odm_runner_keeps_publication_and_transport_surfaces_direct() -> None:
+    """Keep COG evidence and Kubernetes operations out of the batch-tick coordinator."""
+
+    runner_source = Path(direct_odm_batch_runner.__file__).read_text(encoding="utf-8")
+    publication_source = Path(direct_odm_batch_publication.__file__).read_text(
+        encoding="utf-8"
+    )
+    transport_source = Path(direct_odm_batch_kubernetes.__file__).read_text(encoding="utf-8")
+    retry_script_source = (
+        Path(__file__).resolve().parents[1] / "scripts" / "retry_direct_odm_batch.py"
+    ).read_text(encoding="utf-8")
+
+    assert not hasattr(direct_odm_batch_runner, "_verify_published_cog")
+    assert not hasattr(direct_odm_batch_runner, "_job_state")
+    assert not hasattr(direct_odm_batch_runner, "retry_failed_direct_odm_entry")
+    assert "def _verify_published_cog" not in runner_source
+    assert "def _job_state" not in runner_source
+    assert "urlopen" not in runner_source
+    assert "def verify_published_cog" in publication_source
+    assert "def job_state" in transport_source
+    assert "from map.ingestion.direct_odm_batch_retries import" in retry_script_source
 
 
 def _report() -> dict[str, object]:
@@ -634,7 +657,7 @@ def _set(asset_class: str, set_name: str) -> dict[str, object]:
             "source": "m3m",
         },
         "relative_set_path": relative,
-        "set_prefix": f"IHV_UPLOAD/_sorted_data/BLOCKS/{relative}",
+        "set_prefix": f"IHV/SORTED/BLOCKS/{relative}",
         "status": "ready",
         "total_size": 20,
     }

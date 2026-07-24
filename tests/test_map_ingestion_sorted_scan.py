@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from map.ingestion import s3_scanner
 from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.s3_scanner import (
+    DEFAULT_SORTED_MEDIA_URI,
     SortedMediaObject,
     parse_s3_uri,
     scan_sorted_media,
@@ -16,9 +19,18 @@ from map.ingestion.sorted_paths import parse_sorted_set_path
 
 def test_parse_s3_uri_for_sorted_media_prefix() -> None:
     """Parse sorted-media S3 URIs into bucket and prefix components."""
-    assert parse_s3_uri("s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/") == (
+    assert parse_s3_uri("s3://ihv-cenic/IHV/SORTED/BLOCKS/") == (
         "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS",
+        "IHV/SORTED/BLOCKS",
+    )
+
+
+def test_sorted_media_scanner_default_uses_only_the_canonical_prefix() -> None:
+    """A fresh scan cannot silently return to the retired sorted-media tree."""
+
+    assert DEFAULT_SORTED_MEDIA_URI == "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
+    assert "IHV_UPLOAD/_sorted_data" not in Path(s3_scanner.__file__).read_text(
+        encoding="utf-8"
     )
 
 
@@ -26,9 +38,9 @@ def test_sorted_media_object_from_s3_object_normalizes_relative_path_and_etag() 
     """Normalize AWS object metadata into a stable sorted-media object record."""
     media_object = SortedMediaObject.from_s3_object(
         bucket="ihv-cenic",
-        sorted_prefix="IHV_UPLOAD/_sorted_data/BLOCKS",
+        sorted_prefix="IHV/SORTED/BLOCKS",
         payload={
-            "Key": "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/set/file.MP4",
+            "Key": "IHV/SORTED/BLOCKS/OFFICE/set/file.MP4",
             "Size": 42,
             "LastModified": "2026-03-23T19:14:33+00:00",
             "ETag": '"etag-1"',
@@ -37,7 +49,7 @@ def test_sorted_media_object_from_s3_object_normalizes_relative_path_and_etag() 
 
     assert media_object == SortedMediaObject(
         bucket="ihv-cenic",
-        key="IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/set/file.MP4",
+        key="IHV/SORTED/BLOCKS/OFFICE/set/file.MP4",
         relative_path="OFFICE/set/file.MP4",
         size=42,
         last_modified="2026-03-23T19:14:33+00:00",
@@ -73,7 +85,7 @@ def test_list_s3_objects_paginates_until_listing_is_complete(
 
     objects = list_s3_objects(
         "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS",
+        "IHV/SORTED/BLOCKS",
         "https://s3-west.nrp-nautilus.io",
     )
 
@@ -90,7 +102,7 @@ def test_list_s3_objects_paginates_until_listing_is_complete(
         "--bucket",
         "ihv-cenic",
         "--prefix",
-        "IHV_UPLOAD/_sorted_data/BLOCKS",
+        "IHV/SORTED/BLOCKS",
     ]
     assert commands[1] == [
         "aws",
@@ -101,7 +113,7 @@ def test_list_s3_objects_paginates_until_listing_is_complete(
         "--bucket",
         "ihv-cenic",
         "--prefix",
-        "IHV_UPLOAD/_sorted_data/BLOCKS",
+        "IHV/SORTED/BLOCKS",
         "--continuation-token",
         "token-1",
     ]
@@ -117,12 +129,12 @@ def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
     ) -> list[dict[str, object]]:
         """Return a mixed sorted-object listing spanning two dataset prefixes."""
         assert bucket == "ihv-cenic"
-        assert prefix == "IHV_UPLOAD/_sorted_data/BLOCKS"
+        assert prefix == "IHV/SORTED/BLOCKS"
         assert endpoint_url == "https://s3-west.nrp-nautilus.io"
         return [
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                    "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/"
                     "DJI_202510031127_003/DJI_20251003120447_0382_MS_NIR.TIF"
                 ),
                 "Size": 10,
@@ -131,7 +143,7 @@ def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
             },
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                    "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/"
                     "DJI_202510031127_003/DJI_20251003120455_0383_D.JPG"
                 ),
                 "Size": 20,
@@ -140,7 +152,7 @@ def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
             },
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/"
+                    "IHV/SORTED/BLOCKS/OFFICE/"
                     "DJI_202512171652_016 office circling/"
                     "DJI_20251217165804_0001_D_point0.MP4"
                 ),
@@ -149,14 +161,14 @@ def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
                 "ETag": '"etag-3"',
             },
             {
-                "Key": "IHV_UPLOAD/_sorted_data/BLOCKS/.gitkeep",
+                "Key": "IHV/SORTED/BLOCKS/.gitkeep",
                 "Size": 0,
                 "LastModified": "2026-02-26T21:23:36+00:00",
                 "ETag": '"etag-4"',
             },
             {
                 "Key": (
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                    "IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/"
                     "DJI_202510031127_003/._DJI_20251003120455_0383_D.JPG"
                 ),
                 "Size": 82,
@@ -166,7 +178,7 @@ def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
         ]
 
     scan = scan_sorted_media(
-        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+        "s3://ihv-cenic/IHV/SORTED/BLOCKS/",
         endpoint_url="https://s3-west.nrp-nautilus.io",
         object_lister=fake_lister,
     )

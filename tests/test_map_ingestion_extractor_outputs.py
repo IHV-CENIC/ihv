@@ -91,8 +91,8 @@ def test_required_extractor_summaries_deduplicate_tools_and_packages() -> None:
 def test_extractor_outputs_record_external_and_rasterio_metadata(tmp_path: Path) -> None:
     """Enabled extractor recording captures ExifTool, ffprobe, GDAL, and Rasterio outputs."""
 
-    tif_key = "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2026-01-01/m3m/DJI_001/image.TIF"
-    video_key = "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2026-01-01/i360/VID_001/video.insv"
+    tif_key = "IHV/SORTED/BLOCKS/CREEK/2026-01-01/m3m/DJI_001/image.TIF"
+    video_key = "IHV/SORTED/BLOCKS/CREEK/2026-01-01/i360/VID_001/video.insv"
     for key in (tif_key, video_key):
         local_path = tmp_path / key
         local_path.parent.mkdir(parents=True, exist_ok=True)
@@ -216,7 +216,7 @@ def test_extractor_outputs_skip_when_disabled_or_unmounted() -> None:
     requirements = extraction_requirements(".jpg", "media")
     assert (
         extractor_outputs_for_key(
-            "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG",
+            "IHV/SORTED/BLOCKS/CREEK/image.JPG",
             requirements,
             ExtractorOutputConfig(enabled=False),
         )
@@ -224,7 +224,7 @@ def test_extractor_outputs_skip_when_disabled_or_unmounted() -> None:
     )
 
     outputs = extractor_outputs_for_key(
-        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG",
+        "IHV/SORTED/BLOCKS/CREEK/image.JPG",
         requirements,
         ExtractorOutputConfig(enabled=True),
     )
@@ -262,7 +262,7 @@ def test_extractor_outputs_materialize_s3_inputs_and_remove_them_afterwards(
 
     temp_root = tmp_path / "extractor-temp"
     outputs = extractor_outputs_for_key(
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/image.JPG",
+        "IHV/SORTED/BLOCKS/H4/image.JPG",
         extraction_requirements(".jpg", "media"),
         build_extractor_output_config(
             enabled=True,
@@ -278,7 +278,7 @@ def test_extractor_outputs_materialize_s3_inputs_and_remove_them_afterwards(
 
     assert calls[0][:2] == (
         "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/image.JPG",
+        "IHV/SORTED/BLOCKS/H4/image.JPG",
     )
     assert calls[0][3] == "https://s3.example.invalid"
     assert commands[0][0:2] == ["exiftool", "-json"]
@@ -290,7 +290,7 @@ def test_extractor_outputs_skip_s3_inputs_above_the_configured_limit(tmp_path: P
     """The temporary extractor path must reject oversized objects before download."""
 
     outputs = extractor_outputs_for_key(
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/image.JPG",
+        "IHV/SORTED/BLOCKS/H4/image.JPG",
         extraction_requirements(".jpg", "media"),
         build_extractor_output_config(
             enabled=True,
@@ -315,7 +315,7 @@ def test_extractor_outputs_skip_s3_inputs_above_the_configured_limit(tmp_path: P
 def test_extractor_outputs_record_missing_tool_failure(tmp_path: Path) -> None:
     """Missing extractor binaries should be report data, not report-build crashes."""
 
-    key = "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG"
+    key = "IHV/SORTED/BLOCKS/CREEK/image.JPG"
     local_path = tmp_path / key
     local_path.parent.mkdir(parents=True, exist_ok=True)
     local_path.write_text("fixture", encoding="utf-8")

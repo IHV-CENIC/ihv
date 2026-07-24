@@ -93,9 +93,23 @@ body {
 .brand {
   grid-column: 2;
   grid-row: 1;
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
   justify-self: end;
   min-width: 0;
+}
+
+.brand-copy {
+  min-width: 0;
   text-align: right;
+}
+
+.co-brand-lockup {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  height: clamp(3.2rem, 6vw, 4rem);
 }
 
 .eyebrow {

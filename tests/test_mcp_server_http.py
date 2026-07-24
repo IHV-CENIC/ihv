@@ -1,19 +1,23 @@
-"""Regression tests for MCP HTTP request parsing helpers."""
+"""Regression tests for the direct MCP HTTP request-processing owner."""
 
 from __future__ import annotations
 
 import asyncio
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from starlette.responses import Response
 
-from ihv.mcp_server_http import (
+from ihv.mcp_server_http_requests import (
     build_http_fetch_response,
     build_http_search_response,
     coerce_top_k,
     parse_http_request_fields,
 )
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 @dataclass
@@ -127,3 +131,16 @@ def test_build_http_fetch_response_returns_not_found_payload() -> None:
 
     assert response.status_code == 200
     assert response_json(response) == {"error": "not_found", "id": "missing"}
+
+
+def test_http_route_registration_delegates_request_processing() -> None:
+    """Keep parsing and response-shaping helpers out of the route registration owner."""
+    routes_source = (REPO_ROOT / "mcp/src/ihv/mcp_server_http.py").read_text(encoding="utf-8")
+    requests_source = (REPO_ROOT / "mcp/src/ihv/mcp_server_http_requests.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "from ihv.mcp_server_http_requests import (" in routes_source
+    assert "def coerce_top_k(" not in routes_source
+    assert "async def parse_http_request_fields(" not in routes_source
+    assert "def register_http_routes(" not in requests_source

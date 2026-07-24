@@ -103,7 +103,7 @@ captures.
 Use separate S3 prefixes for:
 
 - Raw source media under `IHV_UPLOAD/_unsorted/`.
-- Sorted or categorized views under `IHV_UPLOAD/_sorted_data/BLOCKS/...`.
+- Sorted or categorized views under `IHV/SORTED/BLOCKS/...`.
 - Catalog metadata and registration outputs.
 - Derived raster products such as COGs and vegetation indices.
 - Proxy assets such as thumbnails, frame samples, stitched previews, or 360 viewer outputs.
@@ -123,7 +123,7 @@ proven. Each ingestion step should have a clear write target:
 - ExifTool and ffmpeg extract image/video timestamps, GPS, camera, and media metadata.
 - GDAL and Rasterio inspect geospatial rasters and prepare COG workflows.
 - The sorter/organizer uses extracted metadata to copy or tag files into
-  `IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/`.
+  `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`.
 - Set assembly groups sorted files into logical map datasets.
 - Block assignment uses `map.ingestion.spatial_assignment` after metadata extraction to parse
   checked-in KML block polygons, intersect sidecar or embedded GPS points, and emit assignment

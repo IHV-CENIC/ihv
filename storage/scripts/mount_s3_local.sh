@@ -33,8 +33,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../../splat/scripts/common.sh
-source "${root}/splat/scripts/common.sh"
+# shellcheck source=../../splat/scripts/scene_identity.sh
+source "${root}/splat/scripts/scene_identity.sh"
 # shellcheck source=./mount_s3_rclone.sh
 source "${here}/mount_s3_rclone.sh"
 load_storage_config

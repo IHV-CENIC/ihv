@@ -27,8 +27,10 @@ Core entrypoints:
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
 - `submit_scene_config.py`: invoke `submit_scene.sh` from a checked-in scene YAML config; run
   `python3 -m splat.scripts.submit_scene_config <scene-config.yaml>` from the repo root
-- `common.sh`: shared helpers for config loading, secret syncing, bounded K8s naming, and
-  reusable ConfigMap/job-submit scaffolding
+- `scene_identity.sh`: config loading, bounded K8s naming, and required-environment validation
+- `kubernetes_environment.sh`: kubectl bootstrap, namespace/Secret sync, and Nerfstudio submit
+  RBAC checks
+- `common_manifest_jobs.sh`: reusable manifest rendering and staged ConfigMap/job-submit helpers
 
 S3 build-context helpers:
 

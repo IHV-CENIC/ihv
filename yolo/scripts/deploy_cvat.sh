@@ -5,8 +5,10 @@ NAMESPACE="${NAMESPACE:-ihv-cenic}"
 RELEASE="${RELEASE:-cvat}"
 CHART_VERSION="${CHART_VERSION:-2.69.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
-# Native Nuclio is the only supported CVAT automatic-annotation path.
-CVAT_ENABLE_NUCLIO="${CVAT_ENABLE_NUCLIO:-1}"
+# The direct SAM3 shim is the maintained automatic-annotation path. Native
+# Nuclio remains an explicit opt-in because it requires cluster-scoped CRDs.
+CVAT_ENABLE_NUCLIO="${CVAT_ENABLE_NUCLIO:-0}"
+CVAT_ENABLE_SAM3_SHIM="${CVAT_ENABLE_SAM3_SHIM:-1}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YOLO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -86,6 +88,10 @@ helm pull "${CHART_REF}" \
   --untar \
   --untardir "${CHART_WORKDIR}"
 
+# CVAT recognizes media by extension. The namespace-owned startup extension
+# registers Insta360's MP4 container extension before any backend worker starts.
+kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-insv-mime.yaml"
+
 python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend/server/deployment.yml" <<'PY'
 from pathlib import Path
 import sys
@@ -130,11 +136,17 @@ PY
 helm "${helm_args[@]}" "${values_args[@]}" "${set_args[@]}"
 
 kubectl apply -f "${YOLO_DIR}/k8s/cvat-ingress.yaml"
+if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
+  kubectl apply -f "${YOLO_DIR}/k8s/cvat-sam3-shim.yaml"
+fi
 
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-postgresql --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-redis-master --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-clickhouse-shard0 --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-kvrocks --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status deployment -l app.kubernetes.io/instance=cvat --timeout=10m
+if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
+  kubectl -n "${NAMESPACE}" rollout status deployment/cvat-sam3-shim --timeout=15m
+fi
 
 echo "CVAT is deployed at https://cvat-ihv-cenic.nrp-nautilus.io/"

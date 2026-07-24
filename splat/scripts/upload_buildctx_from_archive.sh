@@ -50,8 +50,10 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 
-# shellcheck source=./common.sh
-source "${repo_root}/splat/scripts/common.sh"
+# shellcheck source=./kubernetes_environment.sh
+source "${repo_root}/splat/scripts/kubernetes_environment.sh"
+# shellcheck source=./common_manifest_jobs.sh
+source "${repo_root}/splat/scripts/common_manifest_jobs.sh"
 ensure_kubectl_binary
 
 namespace="${K8S_NAMESPACE:-ihv-cenic}"

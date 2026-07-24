@@ -52,28 +52,24 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 wait_job_helper="${root}/../scripts/wait_job.sh"
 common_manifest_jobs_sh="${root}/scripts/common_manifest_jobs.sh"
+image_build_common_sh="${root}/../scripts/k8s_image_build_common.sh"
 
 if [[ ! -f "${common_manifest_jobs_sh}" ]]; then
 	echo "Missing manifest helper: ${common_manifest_jobs_sh}" >&2
 	exit 2
 fi
+if [[ ! -f "${image_build_common_sh}" ]]; then
+	echo "Missing image-build helper: ${image_build_common_sh}" >&2
+	exit 2
+fi
 
 # shellcheck source=../scripts/common_manifest_jobs.sh
 source "${common_manifest_jobs_sh}"
+# shellcheck source=../../scripts/k8s_image_build_common.sh
+source "${image_build_common_sh}"
 
-# require validates that an environment variable is set and non-empty.
-# Args:
-#   $1: env var name
-require() {
-	local name="$1"
-	if [[ -z "${!name:-}" ]]; then
-		echo "Missing required env var: ${name}" >&2
-		exit 2
-	fi
-}
-
-require K8S_NAMESPACE
-require REGISTRY_REPO
+k8s_image_require_env K8S_NAMESPACE
+k8s_image_require_env REGISTRY_REPO
 
 REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME:-gitlab-registry-push}"
 BUILD_CONTEXT_SOURCE="${BUILD_CONTEXT_SOURCE:-auto}"
@@ -191,42 +187,16 @@ if [[ -n "${GIT_CLONE_SECRET_NAME}" ]]; then
 	fi
 fi
 
-# sanitize_k8s_name converts an arbitrary string into a K8s-friendly name.
-# Args:
-#   $1: raw string
-sanitize_k8s_name() {
-	# K8s name: lowercase alnum + '-' and must start/end with alnum.
-	local raw="$1"
-	raw="${raw,,}"
-	raw="${raw//[^a-z0-9-]/-}"
-	raw="${raw#-}"
-	raw="${raw%-}"
-	echo "$raw"
-}
-
-# sanitize_tag converts an arbitrary string into a Docker tag-safe string.
-# Args:
-#   $1: raw tag
-sanitize_tag() {
-	# Docker tags must match [A-Za-z0-9_][A-Za-z0-9_.-]{0,127}
-	local raw="$1"
-	raw="${raw//\//-}"
-	raw="${raw//:/-}"
-	raw="${raw//@/-}"
-	raw="${raw// /-}"
-	echo "$raw" | tr -cd 'A-Za-z0-9_.-'
-}
-
-TAG="$(sanitize_tag "$TAG")"
+TAG="$(k8s_image_sanitize_tag "$TAG")"
 run_id="$(date +%Y%m%d-%H%M%S)"
 
 colmap_image="${REGISTRY_REPO}/colmap-runner:${TAG}"
 train_base_image="${REGISTRY_REPO}/splat-trainer-base:${TAG}"
 train_image="${REGISTRY_REPO}/splat-trainer:${TAG}"
 
-colmap_job="$(sanitize_k8s_name "build-colmap-${run_id}")"
-train_base_job="$(sanitize_k8s_name "build-train-base-${run_id}")"
-train_job="$(sanitize_k8s_name "build-train-${run_id}")"
+colmap_job="$(k8s_image_sanitize_k8s_name "build-colmap-${run_id}")"
+train_base_job="$(k8s_image_sanitize_k8s_name "build-train-base-${run_id}")"
+train_job="$(k8s_image_sanitize_k8s_name "build-train-${run_id}")"
 
 train_base_build_args_block=""
 if [[ -n "${NERFSTUDIO_GIT_REF:-}" ]]; then

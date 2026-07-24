@@ -1,12 +1,34 @@
+<!-- working-on: i launched the yolo-jupyterhub container and the notebooks aren't visible in the jupyterhub interface; investigate and fix -->
 # YOLO - Tasklist
 
 ## Priority Tasks
 
-- [ ] investigate the source of this error: Create Task Task #1 Started by ordingj on Jul 2nd
-      26, 14:00 ValueError: No media data found
+- [x] make Insta360 `.insv` source files task-ready in CVAT: register the MP4 container MIME type
+      and expose the authoritative IHV CephFS source hierarchy read-only to the server and workers
 
-- [ ] i launched the yolo-jupyterhub container and the notebooks aren't visible in the
+- [x] i launched the yolo-jupyterhub container and the notebooks aren't visible in the
       jupyterhub interface; investigate and fix
+  - The rebuilt and published image packages all three tracked workflows in
+    `/usr/local/share/ihv-notebooks`; its single-user startup command links that directory to
+    `/home/jovyan/ihv-notebooks` for JupyterLab. The live baseline-resource smoke Pod verified
+    every notebook, required package, `jupyterhub-singleuser`, and both data mounts.
+  - There was no live single-user YOLO Pod to stop and respawn. Existing user servers should be
+    respawned once to pick up the immutable image contents; the profile always pulls `latest`.
+
+- [ ] Add a CVAT source-stream selection and deterministic extraction workflow for multi-stream
+      MP4 and Insta360 inputs.
+  - Keep CVAT upstream: provide a companion ingest wizard that lists `ffprobe` video streams,
+    previews a selected stream, and creates one reproducible CVAT task per selected output.
+  - Run extraction in a bounded Kubernetes Job from the read-only
+    `/home/django/share/IHV_UPLOAD/...` source mount to CVAT-owned writable storage. Record the
+    source identity, stream index, ffprobe metadata, command profile, output digest, and CVAT
+    task ID in a manifest so the derived video is auditable and safely reusable.
+
+- [x] Reduce CVAT's idle resource footprint without weakening active annotation capacity.
+  - Helm revision 16 runs the server, every persistent worker, and its short-lived initializer
+    at the 1-CPU/2-GiB baseline; SAM3 stays at zero until explicitly scaled for an annotation
+    session. The initializer completed, and the in-cluster CVAT smoke test and public API
+    returned `200` after rollout.
 
 - [x] deploy CVAT to cluster in ihv-cenic namespace; see
       <https://docs.cvat.ai/docs/administration/community/advanced/k8s_deployment_with_helm/#deployment>
@@ -14,14 +36,21 @@
       <https://docs.cvat.ai/docs/administration/community/advanced/k8s_deployment_with_helm/#deployment>
       for reference
 
-- [x] mirror sam3 from <https://huggingface.co/facebook/sam3> to s3:/ihv-cenic/models/sam3 and
+- [x] mirror sam3 from <https://huggingface.co/facebook/sam3> to s3:/ihv-cenic/_cvat/models/sam3 and
       wire into cvat deployment; refer to
       <https://docs.cvat.ai/docs/administration/community/advanced/installation_automatic_annotation/>
-  - [x] mirrored SAM3 in-cluster to `s3://ihv-cenic/models/sam3/`
+  - [x] mirrored SAM3 in-cluster to `s3://ihv-cenic/_cvat/models/sam3/`
   - [x] installed standalone `cvat-nuclio` Helm release in `ihv-cenic` with dashboard API
         running
   - [x] kept the deployed CVAT/SAM3 workaround as the active annotation path
   - [x] closed the native Nuclio cutover follow-up; revisit it only if cluster support is added
+  - [x] moved the canonical model prefix to `s3://ihv-cenic/_cvat/models/sam3/` and retained
+        versioned delete markers at the former `models/sam3/` keys
+  - [x] restored the tracked shim source, image Dockerfile, deployment manifest, and CVAT
+        serverless endpoint configuration
+  - [x] mounted `ihv-data-cephfs` and `cvat-backend-data` read-only in the shim, synchronized the
+        model directly from S3 to node-local storage, and excluded incompatible pre-sm_75 GPUs
+  - [x] validated CVAT-to-shim discovery and a live box-prompt SAM3 mask invocation
 
 - [x] create a YOLO container and jupyter notebook for training and inference; add to the
       ihv-cenic jupyterhub deployment
