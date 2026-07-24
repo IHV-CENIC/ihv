@@ -218,6 +218,24 @@ prevents successful report reads from emitting a warning. Set
 `RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS=true` only when the configured endpoint supports that
 AWS response-checksum behavior.
 
+### Mirror the source volume onto the external backup drive
+
+When replacing or refreshing the external backup, mirror the entire source volume first. The
+operator script is a no-write checksum plan by default; it requires `APPLY=1` before it copies
+or removes data on the external drive:
+
+```bash
+storage/macos/mirror_backup_volume.sh
+APPLY=1 storage/macos/mirror_backup_volume.sh
+```
+
+It mirrors `/Volumes/ihv-cenic-nvme/` to `/Volumes/ihv-studio-ext/`, including the `IHV`,
+`IHV-UPLOAD`, `i360studio`, and local pre-upload-reconcile trees. It deliberately excludes only
+macOS volume metadata (`.Spotlight-V100`, `.fseventsd`, `.Trashes`, `.TemporaryItems`, and
+`.DocumentRevisions-V100`) so each volume retains its own system state. The source is
+authoritative: an apply removes external-only user data after copying changed files, and does not
+write deleted-file backups to the internal system disk.
+
 Useful reconcile overrides:
 
 ```bash
