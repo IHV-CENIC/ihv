@@ -3,8 +3,8 @@
 #
 # This command is intentionally specific to the IHV backup topology.  It mirrors every
 # user-managed item at the source-volume root, including IHV, IHV-UPLOAD, i360studio, and the
-# pre-upload reconcile state. macOS volume-index and trash directories are excluded because they
-# are per-volume system state and may not be readable by the backup account.
+# pre-upload reconcile state. macOS volume-index/trash directories plus transient Finder metadata
+# are excluded because they are per-volume state and may not be readable by the backup account.
 #
 # Usage:
 #   storage/macos/mirror_backup_volume.sh              # no-write checksum plan
@@ -49,7 +49,8 @@ rsync_args=(
     --delete-delay
     --itemize-changes
     --stats
-    --exclude='/.DS_Store'
+    --exclude='.DS_Store'
+    --exclude='._*'
     --exclude='/.DocumentRevisions-V100/***'
     --exclude='/.Spotlight-V100/***'
     --exclude='/.TemporaryItems/***'

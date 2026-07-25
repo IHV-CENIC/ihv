@@ -2,6 +2,19 @@
 
 ## 2026-07-24
 
+- Fixed CVAT task creation at Helm revision 19 for large I360 source video. The 40 GiB,
+  3840x3840 HEVC `.insv` import exhausted the former 2 GiB import-worker limit while CVAT
+  built its default concurrent 36-frame chunks, which abandoned the RQ job. The single import
+  worker now requests and limits
+  8 GiB while the server and other long-lived workers remain at the 1-CPU/2-GiB baseline. The
+  `.insv` startup hook now uses Python's standard MIME registry instead of importing CVAT before
+  Django is initialized, eliminating the worker-startup error that could reject source media.
+
+- Fixed the CVAT 2.69 task-page `data/meta` endpoint during an in-progress video import. Its
+  handler left `media` undefined until a media type was assigned, causing HTTP 500 despite a
+  healthy RQ decoder. The server startup hook now supplies empty metadata only for that transient
+  state; server-only Helm revision 21 rolls the API independently of the active import worker.
+
 - Tuned the live CVAT server Pod at Helm revision 17 to request exactly 1 CPU/2 GiB and limit
   CPU/memory to 1.2 CPU/2.4 GiB. The colocated nginx sidecar retains only the namespace-minimum
   1m CPU/5 MiB scheduling request, while CVAT's backend preserves its 1 CPU/2 GiB active limit.
@@ -13,13 +26,23 @@
   uploader is loaded and its full dry-run now reconciles safely before uploading `IHV_UPLOAD/`
   and `IHV/SORTED/` separately. It skips historical correction rows wholly inside the retired
   prefix while keeping mixed or noncanonical rows as hard errors. Direct two-way S3 jobs remain
-  off: their no-write previews require more backup-disk headroom than the 494 GiB available.
+  off because their no-write previews require more backup-disk headroom than is safely available.
 
 - Rolled the Dagster webserver, daemon, and future run pods to immutable image
   `sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df`. The live source is
-  `s3://ihv-cenic/IHV/SORTED/BLOCKS/`; its in-cluster S3 inventory found 214,063 canonical
-  objects (3,210,013,564,092 bytes), zero retired-prefix objects, and healthy frontend/TiTiler
-  endpoints.
+  `s3://ihv-cenic/IHV/SORTED/BLOCKS/`; final in-cluster S3 verification found 214,141 objects
+  (3,210,013,984,088 bytes) under `IHV/SORTED/`, including 211,777 objects
+  (3,174,451,045,588 bytes) in the runtime `BLOCKS/` subtree, zero retired-prefix objects, and
+  healthy frontend/TiTiler endpoints. The latest `ihv-s3-to-cephfs-nightly` mirror also completed
+  successfully. The capacity-gated direct-S3 bisync jobs remain intentionally unloaded and are
+  now tracked as a follow-up rather than a cutover blocker.
+
+- Refreshed backup-machine proof over the VPN hostname `ihv-mac-studio`. The live no-delete
+  nightly uploader dry-run reconciled without local moves and resolved both raw `IHV_UPLOAD/`
+  and canonical `IHV/SORTED/` destinations. Its external mirror has 12 TiB free, but the direct
+  bisync roots use the separate `ihv-cenic-nvme` volume, which has only 367 GiB free. The two
+  bisync agents remain unloaded: a guarded bootstrap dry-run showed pending copies and modtime
+  updates, then was stopped without changing local or S3 data.
 
 - Made every in-cluster Skopeo push emit `OK: image push complete: …` only after its copy and
   manifest write succeed. Recovery relays now also accept the archive's source image reference

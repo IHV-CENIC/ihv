@@ -25,11 +25,20 @@
     task ID in a manifest so the derived video is auditable and safely reusable.
 
 - [x] Reduce CVAT's idle resource footprint without weakening active annotation capacity.
-  - Helm revision 17 runs every persistent worker and its short-lived initializer at the
-    1-CPU/2-GiB baseline. The server's colocated nginx sidecar is budgeted so the full Pod
-    requests 1 CPU/2 GiB and limits itself to 1.2 CPU/2.4 GiB; SAM3 stays at zero until
-    explicitly scaled for an annotation session. The initializer completed, and the in-cluster
-    CVAT smoke test and public API returned `200` after rollout.
+  - Helm revision 21 keeps the server and persistent chunk/export workers at the 1-CPU/2-GiB
+    baseline. The singular import worker uses 1 CPU/8 GiB because the default two concurrent
+    36-frame chunks for a 3840x3840 I360 video OOM-killed its former 2-GiB process. The server's
+    colocated nginx sidecar is budgeted so the full Pod requests 1 CPU/2 GiB and limits itself to
+    1.2 CPU/2.4 GiB; the `.insv` startup hook uses the standard MIME registry without importing
+    CVAT before Django is ready; and SAM3 stays at zero until explicitly scaled for an annotation
+    session.
+
+- [x] Keep task pages readable while a large CVAT video import is still assigning its media type.
+  - CVAT 2.69's `data/meta` handler left its local `media` variable undefined during this transient
+    state, returning HTTP 500 even though the import RQ worker remained healthy. The tracked
+    startup hook now returns valid empty metadata only for that exact state and preserves DRF
+    action routing; server-only Helm revision 21 rolled the API without interrupting the active
+    import worker.
 
 - [x] deploy CVAT to cluster in ihv-cenic namespace; see
       <https://docs.cvat.ai/docs/administration/community/advanced/k8s_deployment_with_helm/#deployment>

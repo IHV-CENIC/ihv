@@ -10,9 +10,9 @@ cvat:
   backend:
     annotations:
       # ConfigMap mounts made through subPath/directories are read only. Keep this
-      # version coupled to cvat-insv-mime.yaml so an intentional future MIME
-      # change causes the backend pods to roll.
-      ihv-cenic.io/insv-mime-version: "1"
+      # version coupled to cvat-insv-mime.yaml so future hooks are picked up by
+      # any backend pod that is intentionally restarted.
+      ihv-cenic.io/insv-mime-version: "2"
     additionalEnv:
       # Python imports sitecustomize from this directory before CVAT imports its
       # media registry. The extension registers .insv as video/mp4 without
@@ -84,6 +84,10 @@ cvat:
         - ReadWriteMany
       size: 100Gi
     server:
+      annotations:
+        # Roll only the API server for the incomplete-video-import metadata
+        # guard. The active import worker must remain uninterrupted.
+        ihv-cenic.io/incomplete-import-metadata-patch-version: "2"
       envs:
         ALLOWED_HOSTS: "*"
       additionalEnv:
@@ -135,13 +139,18 @@ cvat:
             memory: 2Gi
       import:
         replicas: 1
+        # CVAT creates two video chunks concurrently. A 3840x3840 HEVC I360
+        # source uses roughly 1.6 GiB for one decoded 36-frame chunk before
+        # the media cache and JPEG/ZIP encoding overhead, so the former 2 GiB
+        # limit OOM-killed the task-creation worker. Keep the worker singular
+        # and CPU-bounded, but give this active import path enough headroom.
         resources:
           requests:
             cpu: "1"
-            memory: 2Gi
+            memory: 8Gi
           limits:
             cpu: "1"
-            memory: 2Gi
+            memory: 8Gi
       qualityreports:
         resources:
           requests:

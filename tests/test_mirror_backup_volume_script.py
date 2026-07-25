@@ -28,5 +28,7 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert "--dry-run" in script
     assert '"${APPLY:-0}" != "1"' in script
     assert "--backup" not in script
+    assert "--exclude='.DS_Store'" in script
+    assert "--exclude='._*'" in script
     assert "/.DocumentRevisions-V100/***" in script
     assert "/.Trashes/***" in script

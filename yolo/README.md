@@ -23,7 +23,9 @@ the authoritative `ihv-data-cephfs` volume is also mounted read-only at CVAT's s
 Use paths such as `IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006.insv` when creating a
 task. CVAT treats `.insv` as `video/mp4` through the tracked
 [k8s/cvat-insv-mime.yaml](k8s/cvat-insv-mime.yaml) startup extension; this preserves the original
-dual-fisheye footage without a lossy transcode. Postgres, Redis, ClickHouse, and Kvrocks use RWO
+dual-fisheye footage without a lossy transcode. The same server-only hook returns empty metadata
+while a large asynchronous video import has not assigned its media type, so task pages remain
+readable instead of returning a CVAT 2.69 `data/meta` error. Postgres, Redis, ClickHouse, and Kvrocks use RWO
 `rook-ceph-block` PVCs. Analytics is disabled, but ClickHouse remains enabled because the `2.69.0`
 OCI chart fails template rendering when `clickhouse.enabled=false`.
 
@@ -64,10 +66,14 @@ is gated, so the `huggingface-token` Secret must contain a token from an account
 the model terms. If the Secret is missing, the wrapper creates it from
 `~/.cache/huggingface/token` or the `HF_TOKEN` environment variable before creating the Job.
 
-CVAT automatic annotation is configured for the tracked
+CVAT interactive segmentation is configured through the tracked
 [k8s/cvat-sam3-shim.yaml](k8s/cvat-sam3-shim.yaml), a Nuclio-dashboard-compatible SAM3 service
-at `cvat-sam3-shim:8070`. It is parked at zero replicas because the loaded model needs more than
-the long-lived baseline resource allowance. Before an intentional SAM3 annotation session, run
+at `cvat-sam3-shim:8070`. SAM3 is an `interactor`, not a detector, so it correctly does not appear
+in the task-level **Actions → Automatic annotation** model list. To use it, open a job with at least
+one task label, choose the Magic wand → **Interactors** tab, select `SAM3 Segment Anything`, click
+**Interact**, then place positive/negative points or an optional box before finishing the shape.
+It is parked at zero replicas because the loaded model needs more than the long-lived baseline
+resource allowance. Before an intentional SAM3 annotation session, run
 `kubectl -n ihv-cenic scale deployment/cvat-sam3-shim --replicas=1`; when finished, scale it back
 to zero. Its init container reads
 `_cvat/models/sam3/` through the namespace `s3-credentials` Secret into node-local ephemeral
@@ -80,11 +86,12 @@ It requires cluster-scoped Nuclio CRDs that this namespace cannot install. The o
 namespace-scoped controller assets remain under `k8s/cvat-nuclio-values.yaml` and
 `k8s/nuclio-namespace-values.yaml`; use them only for an intentional native-function rollout.
 
-Idle capacity is deliberately bounded: each long-lived CVAT worker uses at most 1 CPU and 2 GiB.
-The server's backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself to 1.2 CPU/2.4
-GiB; the sidecar holds only the namespace-minimum 1m CPU/5 MiB request. Chunk, export, and import
-each retain only one worker. SAM3 is on demand rather than holding a GPU and its 4-CPU/24-GiB
-model process while idle. Run
+Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1 CPU
+and 2 GiB. The server's backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself to
+1.2 CPU/2.4 GiB; the sidecar holds only the namespace-minimum 1m CPU/5 MiB request. The singular
+import worker retains 1 CPU but reserves 8 GiB because CVAT builds two 36-frame chunks at once;
+this is needed for large 3840x3840 I360 source videos. SAM3 is on demand rather than holding a GPU
+and its 4-CPU/24-GiB model process while idle. Run
 `SAM3_SHIM_REQUIRED=1 yolo/scripts/check_cvat.sh` only while SAM3 is deliberately scaled up.
 
 YOLO JupyterHub Profile

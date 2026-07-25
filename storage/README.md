@@ -232,9 +232,10 @@ APPLY=1 storage/macos/mirror_backup_volume.sh
 It mirrors `/Volumes/ihv-cenic-nvme/` to `/Volumes/ihv-studio-ext/`, including the `IHV`,
 `IHV-UPLOAD`, `i360studio`, and local pre-upload-reconcile trees. It deliberately excludes only
 macOS volume metadata (`.Spotlight-V100`, `.fseventsd`, `.Trashes`, `.TemporaryItems`, and
-`.DocumentRevisions-V100`) so each volume retains its own system state. The source is
-authoritative: an apply removes external-only user data after copying changed files, and does not
-write deleted-file backups to the internal system disk.
+`.DocumentRevisions-V100`) plus transient Finder metadata (`.DS_Store` and `._*`) so each volume
+retains its own system state. The source is authoritative: an apply removes external-only user
+data after copying changed files, and does not write deleted-file backups to the internal system
+disk.
 
 Useful reconcile overrides:
 

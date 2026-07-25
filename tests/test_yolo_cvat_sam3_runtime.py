@@ -63,7 +63,7 @@ def test_cvat_sam3_shim_uses_the_canonical_s3_model_prefix() -> None:
 
 
 def test_cvat_limits_idle_worker_reservations_and_parks_sam3() -> None:
-    """Keep long-lived CVAT requests at the namespace's ignored baseline."""
+    """Keep idle CVAT bounded while reserving import memory for large I360 video."""
     backend = _cvat_values()["cvat"]["backend"]
     baseline_resources = {
         "requests": {"cpu": "1", "memory": "2Gi"},
@@ -76,10 +76,17 @@ def test_cvat_limits_idle_worker_reservations_and_parks_sam3() -> None:
     }
 
     workers = backend["worker"]
-    for worker_name in ("chunks", "export", "import"):
+    for worker_name in ("chunks", "export"):
         worker = workers[worker_name]
         assert worker["replicas"] == 1
         assert worker["resources"] == baseline_resources
+    assert workers["import"] == {
+        "replicas": 1,
+        "resources": {
+            "requests": {"cpu": "1", "memory": "8Gi"},
+            "limits": {"cpu": "1", "memory": "8Gi"},
+        },
+    }
 
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
     runtime = deployment["spec"]["template"]["spec"]["containers"][0]
@@ -116,7 +123,17 @@ def test_cvat_registers_insv_as_mp4_and_mounts_ihv_sources_read_only() -> None:
     mounts = {mount["name"]: mount for mount in backend["additionalVolumeMounts"]}
 
     assert config["metadata"]["name"] == "cvat-insv-mime"
-    assert 'mimetypes.add_type("video/mp4", ".insv")' in config["data"]["sitecustomize.py"]
+    sitecustomize = config["data"]["sitecustomize.py"]
+    assert "import mimetypes" in sitecustomize
+    assert "import importlib.abc" in sitecustomize
+    assert "from cvat.apps.engine.mime_types import mimetypes" not in sitecustomize
+    assert 'mimetypes.add_type("video/mp4", ".insv")' in sitecustomize
+    assert "_CvatDataMetaPatchFinder" in sitecustomize
+    assert '"cvat.apps.engine.views"' in sitecustomize
+    assert "\"local variable 'media'\"" in sitecustomize
+    assert "module.TaskViewSet.metadata" in sitecustomize
+    assert "metadata.__dict__.update(original.__dict__)" in sitecustomize
+    assert "db_data.frames = []" in sitecustomize
     assert environment["PYTHONPATH"] == "/opt/ihv-cvat:/home/django"
     assert volumes["cvat-insv-mime"] == {
         "name": "cvat-insv-mime",
@@ -141,7 +158,10 @@ def test_cvat_registers_insv_as_mp4_and_mounts_ihv_sources_read_only() -> None:
         "/home/django/keys",
         "/home/django/logs",
     ]
-    assert backend["annotations"]["ihv-cenic.io/insv-mime-version"] == "1"
+    assert backend["annotations"]["ihv-cenic.io/insv-mime-version"] == "2"
+    assert backend["server"]["annotations"] == {
+        "ihv-cenic.io/incomplete-import-metadata-patch-version": "2"
+    }
 
     deploy_script = (REPO_ROOT / "yolo" / "scripts" / "deploy_cvat.sh").read_text()
     expected_apply = 'kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-insv-mime.yaml"'

@@ -30,40 +30,44 @@
 
 ## Priority Task
 
-- [/] change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/\_sorted_data to
+- [x] change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/\_sorted_data to
   s3:ihv-cenic/IHV/SORTED; prepare updates to all references to the old path but don't roll out
   until we're ready to deploy updates to the backup machine so everything is updated in sync
   - Prepared the new canonical path across map ingestion, direct-ODM manifests, local backup
     reconciliation, fixtures, tests, operator docs, and notebook examples. The staged backup
     uploader sends the sibling local `IHV/SORTED/` tree separately to `IHV/SORTED/`, and fails
-    before either sync if the local migration is incomplete. The guarded live migration is now
-    backfilling the canonical local tree from the retained old S3 prefix; it will size-check
-    local parity before copying and verifying the canonical S3 prefix. Backup uploads,
-    sorter/review-action copies, Dagster sorted-media jobs, and direct ODM jobs remain paused
-    until that cutover completes. Finder `.DS_Store` and AppleDouble `._*` files are excluded
+    before either sync if the local migration is incomplete. The guarded live migration completed
+    only after local-parity, copy, and canonical-S3 verification; scheduled uploads and map jobs
+    now use the canonical tree. Finder `.DS_Store` and AppleDouble `._*` files are excluded
     unconditionally from inventory, upload, S3 cutover, backup reconciliation, and bisync.
   - On 2026-07-24, the backup machine's final legacy-prefix check passed with 214,040 matching
     files and zero differences, then copied and verified 2.919 TiB into `IHV/SORTED/`. The
     retired S3 prefix is now empty.
-  - [/] finish direct-S3 reconciliation: access-health markers are now present at both ends so
-    the guarded `--check-access` path stays enabled. Both direct-bisync LaunchAgents remain
-    deliberately unloaded: the `unsorted` preview exceeded 615 GiB of S3-to-local changes, and
-    the `sorted-blocks` preview exceeded 369 GiB and was still increasing, while the backup
-    volume has only 494 GiB free. Do not load either recurring job until backup capacity is
-    increased or an explicit retention cleanup has created safe headroom.
+  - [ ] Reassess direct-S3 bisync only after backup capacity is increased or an explicit
+    retention cleanup has created safe headroom; it is not a prerequisite for the completed
+    canonical sorted-media cutover. Access-health markers are present at both ends so the
+    guarded `--check-access` path remains available. Both direct-bisync LaunchAgents stay
+    deliberately unloaded: prior `unsorted` and `sorted-blocks` previews exceeded 615 GiB and
+    369 GiB respectively, while their actual local root volume `ihv-cenic-nvme` now has only
+    367 GiB free. A fresh bootstrap dry-run began reporting planned copies and modtime updates,
+    then was stopped without changes because it cannot fit safely.
   - [x] Install the canonical no-delete nightly uploader on the backup Mac. It now validates
         the retired local root is absent, reconciles in dry-run mode without moving files, and
         uploads `IHV_UPLOAD/` and sibling `IHV/SORTED/` separately. The 2026-07-24 live dry-run
         passed; the `com.ihv.nightly-upload` LaunchAgent is loaded for its next 02:00 run.
   - On 2026-07-24, rolled the Dagster webserver, daemon, and future run-pod image to immutable
     `sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df`. The live runtime
-    reports `s3://ihv-cenic/IHV/SORTED/BLOCKS/`; an in-cluster direct-S3 inventory found
-    214,063 canonical objects (3,210,013,564,092 bytes) and zero objects in the retired prefix.
-    Frontend and TiTiler health checks returned `200`.
-  - This workstation does not currently have an SSH identity accepted by
-    `IHV-Mac-Studio.local`, so it could not directly invoke or inspect the backup LaunchAgent
-    after rollout. The existing 2026-07-24 backup dry-run and loaded-agent evidence remains
-    recorded above; grant an accepted SSH key to refresh that live-machine check.
+    reports `s3://ihv-cenic/IHV/SORTED/BLOCKS/`. Final in-cluster direct-S3 verification found
+    214,141 objects (3,210,013,984,088 bytes) under `IHV/SORTED/`, including 211,777 objects
+    (3,174,451,045,588 bytes) in its runtime `BLOCKS/` subtree, and zero objects in the retired
+    prefix. The latest `ihv-s3-to-cephfs-nightly` run completed successfully, and frontend and
+    TiTiler health checks returned `200`.
+  - On 2026-07-24, the VPN hostname `ihv-mac-studio` restored direct backup-machine verification:
+    the 16-TiB external mirror had 12 TiB free, the no-delete nightly uploader remained loaded,
+    and its fresh `DRY_RUN=1` run completed the pre-upload reconcile without local moves and
+    resolved both `IHV_UPLOAD/` and `IHV/SORTED/` S3 targets. The direct-bisync plist files are
+    installed but remain unloaded; their roots are on the separate 7.3-TiB `ihv-cenic-nvme`
+    volume, which is the capacity gate above.
 
 - [ ] investigate and fix the cause of this alert: Namespace: ihv-cenic Target:
       pod/map-dagster-run-pod-health-29748650-6g4kt Status: failing Observed at:
