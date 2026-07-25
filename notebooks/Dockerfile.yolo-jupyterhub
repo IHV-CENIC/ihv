@@ -16,7 +16,7 @@ RUN python -m pip install --no-cache-dir \
       "jupyter_server_terminals" \
       "jupyterlab>=4.0,<5" \
       "numpy>=1.26,<2" \
-      "ultralytics==8.3.162" \
+      "ultralytics==8.4.104" \
       "boto3>=1.34,<2" \
       "python-dotenv>=1,<2" \
       "pycocotools>=2.0.8,<3" \
@@ -35,6 +35,6 @@ ENV IHV_NOTEBOOKS_DIR=/home/jovyan/ihv-notebooks
 ENV YOLO_RUNS_ROOT=/home/jovyan/yolo-runs
 ENV YOLO_DATASET_YAML=/home/shared/cvat-data/yolo-dataset/data.yaml
 
-COPY *.ipynb /usr/local/share/ihv-notebooks/
+COPY *.ipynb vineyard_semantic_dataset.py /usr/local/share/ihv-notebooks/
 
 CMD ["bash", "-c", "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks && exec jupyterhub-singleuser --ip=0.0.0.0 --port=8888 --allow-root"]

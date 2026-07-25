@@ -51,6 +51,75 @@ def test_build_sorted_media_metadata_report_uses_embedded_gps_fallback() -> None
     assert extracted["capture_geometry"]["geometry_source"] == "embedded_gps"
 
 
+def test_sorted_review_groups_adjacent_i360_videos_with_majority_block_hits() -> None:
+    """Sorted review retains one logical I360 set with its majority-block evidence."""
+
+    prefix = "IHV/SORTED/BLOCKS/H4/2026-01-07/i360"
+    first_key = f"{prefix}/20260107_120100_022/VID_20260107_120100_00_022.insv"
+    second_key = f"{prefix}/20260107_120200_023/VID_20260107_120200_00_023.insv"
+    polygons = {
+        "H4": [[(-122.41, 38.49), (-122.40, 38.49), (-122.40, 38.51), (-122.41, 38.51)]],
+        "H5": [[(-122.40, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.40, 38.51)]],
+    }
+
+    def fake_lister(
+        bucket: str,
+        list_prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {"Key": first_key, "Size": 30, "ETag": '"etag-first"'},
+            {"Key": second_key, "Size": 30, "ETag": '"etag-second"'},
+        ]
+
+    def fake_embedded_gps_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_points: int,
+    ) -> dict[str, object]:
+        assert key in {first_key, second_key}
+        return {
+            "points": [
+                (-122.4050, 38.5000),
+                (-122.4051, 38.5001),
+                (-122.3950, 38.5000),
+            ]
+        }
+
+    report = build_sorted_media_metadata_report(
+        MetadataReportOptions(
+            parse_embedded_gps_content=True,
+            max_embedded_gps_files_per_set=1,
+            max_embedded_gps_sets=0,
+            max_embedded_gps_media_bytes=100,
+        ),
+        object_lister=fake_lister,
+        embedded_gps_loader=fake_embedded_gps_loader,
+        block_polygons=polygons,
+    )
+
+    sorted_sets = report["set_validation"]["sets"]
+    assert len(sorted_sets) == 1
+    sorted_set = sorted_sets[0]
+    assert sorted_set["relative_set_path"] == (
+        "H4/2026-01-07/i360/20260107_120100_022--20260107_120200_023"
+    )
+    assert sorted_set["status"] == "ready"
+    spatial = sorted_set["extracted_metadata"]["spatial_assignment"]
+    assert spatial["block_id"] == "H4"
+    assert spatial["assignment_method"] == "i360_majority_gps_polygon_intersection"
+    action_group = sorted_set["extracted_metadata"]["i360_action_group"]
+    assert action_group["grouped_for"] == "moves_and_actions"
+    assert action_group["member_relative_set_paths"] == [
+        "H4/2026-01-07/i360/20260107_120100_022",
+        "H4/2026-01-07/i360/20260107_120200_023",
+    ]
+    assert [
+        segment["spatial_assignment"]["block_id"] for segment in action_group["segments"]
+    ] == ["H4", "H4"]
+
+
 def test_build_sorted_media_metadata_report_skips_embedded_gps_with_sidecars() -> None:
     """Sidecar GPS should avoid redundant embedded media downloads by default."""
 

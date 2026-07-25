@@ -1,0 +1,16 @@
+# Vineyard scene-parsing contract for YOLO26m-sem.
+#
+# Each mask is a single-channel lossless PNG/TIFF with the same relative stem as
+# its image. Pixel 255 is reserved for unlabeled/ignored areas. Keep source
+# I360 imagery out of this dataset until it has been rendered as the same
+# rectilinear crop/tile representation used for inference.
+path: /home/shared/cvat-data/vineyard-semantic
+train: images/train
+val: images/val
+masks_dir: masks
+names:
+  0: background
+  1: canopy
+  2: ground_soil
+  3: sky_road
+  4: trellis_row

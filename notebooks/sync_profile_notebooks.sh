@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Synchronize the tracked YOLO notebooks into the image-build ConfigMap.
+# Synchronize the tracked YOLO notebooks and semantic-contract helper into the image-build ConfigMap.
 set -euo pipefail
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
@@ -10,6 +10,8 @@ notebooks=(
   "${SCRIPT_DIR}/ultralytics_yolov8_quickstart_workflow.ipynb"
   "${SCRIPT_DIR}/yolo_training_inference_workflow.ipynb"
   "${SCRIPT_DIR}/yolov8_custom_object_detection_workflow.ipynb"
+  "${SCRIPT_DIR}/yolo26_vineyard_semantic_workflow.ipynb"
+  "${SCRIPT_DIR}/vineyard_semantic_dataset.py"
 )
 
 configmap_args=()

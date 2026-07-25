@@ -159,6 +159,33 @@ def test_merge_sorted_media_metadata_reports_deduplicates_overlapping_partials()
     ]
 
 
+def test_merge_sorted_media_metadata_reports_groups_adjacent_i360_sets() -> None:
+    """The parallel sorted merger keeps adjacent same-block I360 videos actionable together."""
+
+    first_path = "H4/2026-01-07/i360/20260107_120100_022"
+    second_path = "H4/2026-01-07/i360/20260107_120200_023"
+    first = _ready_i360_partial(first_path, "VID_20260107_120100_00_022.insv")
+    second = _ready_i360_partial(second_path, "VID_20260107_120200_00_023.insv")
+
+    merged = merge_sorted_media_metadata_reports(
+        [first, second],
+        MetadataReportOptions(),
+    )
+
+    sets = merged["set_validation"]["sets"]
+    assert [item["relative_set_path"] for item in sets] == [
+        "H4/2026-01-07/i360/20260107_120100_022--20260107_120200_023"
+    ]
+    action_group = sets[0]["extracted_metadata"]["i360_action_group"]
+    assert action_group["grouped_for"] == "moves_and_actions"
+    assert [
+        segment["spatial_assignment"]["block_id"] for segment in action_group["segments"]
+    ] == ["H4", "H4"]
+    assert {item["relative_parent"] for item in merged["files"]} == {
+        sets[0]["relative_set_path"]
+    }
+
+
 def test_merge_sorted_media_metadata_reports_suppresses_split_for_sibling_sets() -> None:
     """Sorted sibling sets should not become split-block review rows."""
 
@@ -250,6 +277,56 @@ def test_sorted_metadata_report_payload_merge_sorts_and_summarizes_partials() ->
     assert merged["summary"]["media_sidecar_link_count"] == 1
     assert merged["summary"]["set_validation"]["by_finding_category"] == {
         "spatial_discrepancy": 1
+    }
+
+
+def _ready_i360_partial(relative_set_path: str, filename: str) -> dict[str, object]:
+    """Return one ready I360 per-set payload like a parallel extraction output."""
+
+    return {
+        "files": [
+            {
+                "extension": ".insv",
+                "key": f"IHV/SORTED/BLOCKS/{relative_set_path}/{filename}",
+                "media_kind": "video",
+                "path_metadata": {
+                    "block_id": "H4",
+                    "capture_date": "2026-01-07",
+                    "source": "i360",
+                    "set_name": relative_set_path.rsplit("/", 1)[-1],
+                },
+                "relative_parent": relative_set_path,
+                "role": "media",
+                "size": 10,
+            }
+        ],
+        "set_validation": {
+            "sets": [
+                {
+                    "asset_class": "i360_row_video",
+                    "by_role": {"media": 1},
+                    "extracted_metadata": {
+                        "spatial_assignment": {
+                            "assignment_method": "i360_majority_gps_polygon_intersection",
+                            "block_counts": {"H4": 2, "H5": 1},
+                            "block_id": "H4",
+                            "point_count": 3,
+                        }
+                    },
+                    "file_count": 1,
+                    "findings": [],
+                    "path_metadata": {
+                        "block_id": "H4",
+                        "capture_date": "2026-01-07",
+                        "source": "i360",
+                        "set_name": relative_set_path.rsplit("/", 1)[-1],
+                    },
+                    "relative_set_path": relative_set_path,
+                    "status": "ready",
+                    "total_size": 10,
+                }
+            ]
+        },
     }
 
 

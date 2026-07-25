@@ -57,8 +57,10 @@ Use existing I360 metadata and map-owned grouping rules for row-video captures:
   canonical `VID_YYYYMMDD_HHMMSS_00_NNN` capture.
 - `metadata/I360_EMBEDDED.csv` is the starting table for embedded GPS, timestamps, and camera
   metadata.
-- `map.ingestion.unsorted_intake_sets` contains the map-owned I360 video-set grouping rules;
-  the standalone sorter remains useful for operational comparisons while both paths run.
+- `map.ingestion.unsorted_intake_sets` contains the map-owned I360 video-set grouping rules:
+  each video is assigned from its own GPS evidence, then adjacent same-day videos with the same
+  canonical block become one review/approval/move set. The standalone sorter remains useful for
+  operational comparisons while both paths run.
 
 The map catalog should represent I360 captures as route-like assets with capture time, route
 geometry when available, block assignment evidence, and links to any generated proxy video,

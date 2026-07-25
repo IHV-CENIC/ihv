@@ -24,9 +24,10 @@ There are four related Dagster surfaces:
 2. `map_ingestion_production_pipeline_job` runs the numbered report chain. Stages 1 through 3
    build the intake, spatial assignment, and canonical destination reports. Later stages plan
    derivatives, locate storage, register ready records, and apply catalog publish decisions.
-3. `standalone_sorted_media_metadata_report_job` scans the existing sorted tree, runs the same
-   current intake set assembly used by the unsorted report, repeats the metadata/GPS matching
-   against the path's block, and emits mismatch and split findings for operator review.
+3. `standalone_sorted_media_metadata_report_job` scans source capture sets in the existing
+   sorted tree (generated `/derivatives/` subtrees are excluded), runs the same current intake
+   set assembly used by the unsorted report, repeats the metadata/GPS matching against the
+   path's block, and emits mismatch and split findings for operator review.
 4. `operator_review_actions_job` consumes approved unsorted decisions and can execute guarded
    copy/tagging. `operator_sorted_mismatch_corrections_job` is the corresponding approved
    correction path for already-sorted prefixes.
@@ -73,8 +74,11 @@ for grouping and source detection.
   token `i360`, `m3m`, `mini`, or `unknown`.
 
 The group is the unit of classification, date inference, GPS matching, review, and eventual
-approval. It is not necessarily a catalog group: I360 segments may later receive an adjacent
-segment catalog-group reference, but their sorting records and destinations remain separate.
+approval. I360 starts as one capture-token group so each video receives its own GPS evidence.
+Once ready, adjacent I360 videos that have the same canonical field block and capture date are
+merged into one action set when their filename timestamps are at most 15 minutes apart. That
+action set has one review/approval/move identity and one sorted destination, while retaining all
+member source files and the original member paths as audit evidence.
 
 ### 3. Record file evidence
 
@@ -177,6 +181,9 @@ The assignment branches are:
 
 - one retained winning block: `gps_polygon_intersection`; `high` confidence when no valid
   points are unmatched, otherwise `medium`;
+- an I360 video with multiple retained field blocks but one block holding a strict majority of
+  all valid GPS points: `i360_majority_gps_polygon_intersection`, with that block as the sole
+  `high` or `medium` assignment;
 - tied top block counts: `tied_gps_block_counts`, `needs_review`;
 - more than one retained block: `multi_block_gps_intersection`, `needs_review`;
 - no polygon hit: `nearest_block_review`, `needs_review`, with a nearest-block suggestion when
@@ -214,7 +221,7 @@ No candidate status means that S3 writes are authorized. Approval is a separate 
 
 | Source               | What it can match automatically                                                                               | What forces review                                                                                                   | Split behavior                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| I360                 | One field block with high/medium GPS assignment and a reliable date                                           | No GPS, multiple/adjacent field blocks, any route boundary, missing date, or classification issue                    | Never creates split candidates or split review rows                              |
+| I360                 | One field block, including a strict majority of all valid GPS points, with high/medium confidence and a reliable date | No GPS, a tied/no-majority field result, any route boundary, missing date, or classification issue                    | Never creates split candidates or split review rows                              |
 | M3M multispectral    | One field block; eligible Big-route evidence is reported but not used as a canonical block                    | Big-route-only result, weak/multiple field evidence, failed altitude gate, missing date/GPS, or classification issue | May create a field-block split candidate when ordered evidence passes all limits |
 | M3M RGB/video        | One field block with medium/high assignment                                                                   | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
 | Mini RGB/image/video | One field block with medium/high assignment                                                                   | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
@@ -309,7 +316,7 @@ The behavior in this document is distributed across these focused owners:
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
 - `unsorted_i360_segment_evidence.py` and `unsorted_i360_segment_grouping.py` — ready-capture
-  path/GPS normalization plus temporal-spatial adjacency policy and catalog annotation.
+  path normalization plus date/block/timestamp adjacency policy and action-set assembly.
 - `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
 - `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for

@@ -1,0 +1,68 @@
+# A single CVAT dashboard endpoint can discover multiple independently scaled
+# direct shims. It keeps SAM3 interactive and exposes YOLO detectors only when
+# their staged services are ready.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cvat-serverless-gateway
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat-serverless-gateway
+spec:
+  selector:
+    app.kubernetes.io/name: cvat-serverless-gateway
+  ports:
+    - name: http
+      port: 8070
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cvat-serverless-gateway
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat-serverless-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cvat-serverless-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cvat-serverless-gateway
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      containers:
+        - name: gateway
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway:20260725-yolo26
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: CVAT_SERVERLESS_UPSTREAMS
+              value: http://cvat-sam3-shim:8070,http://cvat-yolo26-sem-shim:8070,http://cvat-yolo26-seg-shim:8070
+            - name: CVAT_UPSTREAM_TIMEOUT_SECONDS
+              value: "2"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

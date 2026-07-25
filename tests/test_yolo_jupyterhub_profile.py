@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any
 
 import yaml
@@ -99,6 +101,8 @@ def test_yolo_build_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
         "ultralytics_yolov8_quickstart_workflow.ipynb",
         "yolo_training_inference_workflow.ipynb",
         "yolov8_custom_object_detection_workflow.ipynb",
+        "yolo26_vineyard_semantic_workflow.ipynb",
+        "vineyard_semantic_dataset.py",
     ):
         assert notebook_name in sync_script
     assert 'create configmap "${CONFIGMAP_NAME}"' in sync_script
@@ -106,9 +110,15 @@ def test_yolo_build_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
     assert "apply -f -" in sync_script
     assert sync_script.count("kubectl -n") == 2
     for source in (dockerfile, build_job):
-        assert "COPY *.ipynb /usr/local/share/ihv-notebooks/" in source
+        assert (
+            "COPY *.ipynb vineyard_semantic_dataset.py /usr/local/share/ihv-notebooks/"
+            in source
+        )
         assert "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks" in source
     assert "cp /source-notebooks/*.ipynb /workspace/" in build_job
+    assert "cp /source-notebooks/vineyard_semantic_dataset.py /workspace/" in build_job
+    assert "ultralytics==8.4.104" in dockerfile
+    assert "ultralytics==8.4.104" in build_job
     assert "name: yolo-profile-notebooks" in build_job
 
 
@@ -186,6 +196,69 @@ def test_yolo_reference_notebooks_are_cluster_local_and_dry_run_safe() -> None:
         )
 
 
+def test_yolo26_vineyard_semantic_notebook_has_a_review_gated_workflow() -> None:
+    """Keep semantic pre-annotation separate from later instance-label truth."""
+    notebook = json.loads(
+        (REPO_ROOT / "notebooks" / "yolo26_vineyard_semantic_workflow.ipynb").read_text()
+    )
+    sources = ["".join(cell.get("source", [])) for cell in notebook["cells"]]
+    combined = "\n".join(sources)
+
+    assert notebook["nbformat"] == 4
+    assert notebook["metadata"]["kernelspec"]["name"] == "python3"
+    assert "yolo26m-sem.pt" in combined
+    assert "YOLO_RUN_SEMANTIC_TRAIN" in combined
+    assert "YOLO_RUN_SEMANTIC_PREDICT" in combined
+    assert "validate_review_manifest" in combined
+    assert "block/date" in combined
+    assert "not an instance label generator" in combined
+    expected_labels = ("canopy", "ground_soil", "sky_road", "trellis_row")
+    assert all(label in combined for label in expected_labels)
+
+
+def test_vineyard_semantic_dataset_contract_rejects_block_date_leakage(tmp_path: Path) -> None:
+    """Validate the checked-in semantic template before spending GPU time on training."""
+    validator = REPO_ROOT / "notebooks" / "vineyard_semantic_dataset.py"
+    dataset_yaml = REPO_ROOT / "yolo" / "vineyard-semantic.dataset.yaml"
+    manifest = REPO_ROOT / "yolo" / "vineyard-semantic.sample-manifest.example.jsonl"
+
+    valid = subprocess.run(
+        [
+            sys.executable,
+            str(validator),
+            str(dataset_yaml),
+            str(manifest),
+            "--skip-file-check",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert valid.returncode == 0, valid.stderr
+    assert "2 samples in 2 block/date groups across train, val" in valid.stdout
+
+    leaking_records = manifest.read_text().splitlines()
+    leaking = json.loads(leaking_records[1])
+    leaking["block_id"] = "block-a"
+    leaking["capture_date"] = "2026-06-15"
+    leaking_path = tmp_path / "leaking-review-manifest.jsonl"
+    leaking_path.write_text(leaking_records[0] + "\n" + json.dumps(leaking) + "\n")
+    leaked = subprocess.run(
+        [
+            sys.executable,
+            str(validator),
+            str(dataset_yaml),
+            str(leaking_path),
+            "--skip-file-check",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert leaked.returncode != 0
+    assert "leaks across" in leaked.stderr
+
+
 def test_sam3_notebook_has_training_and_inference_cells() -> None:
     """Keep the tracked SAM3 notebook valid and pointed at the mounted data roots."""
     notebook = json.loads(
@@ -215,7 +288,7 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
         for arg in container.get("args", [])
     ]
     assert any("yolo-jupyterhub:latest" in arg for arg in init_args)
-    assert any("ultralytics==8.3.162" in arg for arg in init_args)
+    assert any("ultralytics==8.4.104" in arg for arg in init_args)
     assert any("numpy>=1.26,<2" in arg for arg in init_args)
     assert any("opencv-python>=4.10,<5" in arg for arg in init_args)
 
@@ -227,6 +300,8 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
         "ultralytics_yolov8_quickstart_workflow.ipynb",
         "yolo_training_inference_workflow.ipynb",
         "yolov8_custom_object_detection_workflow.ipynb",
+        "yolo26_vineyard_semantic_workflow.ipynb",
+        "vineyard_semantic_dataset.py",
     ):
         assert notebook_name in check_container["args"][0]
     assert check_container["resources"] == {

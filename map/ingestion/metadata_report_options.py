@@ -71,7 +71,7 @@ class MetadataReportOptions:
     extractor_s3_temp_root: str | None = None
     max_extractor_input_bytes: int = 0
     extractor_workers: int = 1
-    exclude_derivative_outputs: bool = False
+    exclude_derivative_outputs: bool = True
     max_extractor_media_files: int = 0
 
 

@@ -75,7 +75,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:de9526d6f10dd8687cd13a76a6f0f2baf419abc137c9e6581eaddb23137aba61
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -89,11 +89,11 @@ data:
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
           - MAP_REVIEW_ACTION_COPY_WORKERS=4
           - MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput
-          - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
+          - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org
           - MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2
           - MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
           - MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12
-          - MAP_UNSORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
+          - MAP_UNSORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org
           - MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT=2
           - MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
           - MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY=12
@@ -180,6 +180,10 @@ data:
                             - nautilus-it-gpu05.fullerton.edu
                             - nautilus-it-gpu06.fullerton.edu
                             - hpc-nrp-g1.nmsu.edu
+                            - ren-gp-argo-01.madren.org
+                            - nrp-c17.nysernet.org
+                            - dtn-sp.testbeds.rnp.br
+                            - nrp-c11.nysernet.org
           container_config:
             resources:
               requests:
@@ -412,9 +416,18 @@ spec:
         app: map-dagster-webserver
     spec:
       serviceAccountName: map-dagster
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - ren-gp-argo-01.madren.org
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:de9526d6f10dd8687cd13a76a6f0f2baf419abc137c9e6581eaddb23137aba61
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -429,7 +442,7 @@ spec:
             - name: MAP_REVIEW_ACTION_COPY_WORKERS
               value: "4"
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
+              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
@@ -437,7 +450,7 @@ spec:
             - name: MAP_SORTED_MEDIA_SET_POD_CONCURRENCY
               value: "12"
             - name: MAP_UNSORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
+              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org
             - name: MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
@@ -613,9 +626,18 @@ spec:
     spec:
       serviceAccountName: map-dagster-daemon
       automountServiceAccountToken: true
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - ren-gp-argo-01.madren.org
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:de9526d6f10dd8687cd13a76a6f0f2baf419abc137c9e6581eaddb23137aba61
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
@@ -643,7 +665,7 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
+              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
@@ -651,7 +673,7 @@ spec:
             - name: MAP_SORTED_MEDIA_SET_POD_CONCURRENCY
               value: "12"
             - name: MAP_UNSORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
+              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org
             - name: MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS

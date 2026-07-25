@@ -33,6 +33,8 @@ spec:
               "ultralytics_yolov8_quickstart_workflow.ipynb",
               "yolo_training_inference_workflow.ipynb",
               "yolov8_custom_object_detection_workflow.ipynb",
+              "yolo26_vineyard_semantic_workflow.ipynb",
+              "vineyard_semantic_dataset.py",
           ):
               notebook_path = notebook_dir / notebook_name
               print(f"{notebook_path}: exists={notebook_path.exists()}")

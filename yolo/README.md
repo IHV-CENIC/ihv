@@ -14,6 +14,8 @@ vineyard image labels.
 - Helm chart: `oci://registry-1.docker.io/cvat/cvat`, pinned to chart/app version `2.69.0`.
 - Deploy/update: `yolo/scripts/deploy_cvat.sh`
 - Configure S3 cloud storages: `yolo/scripts/configure_cvat_s3_cloudstorages.sh`
+- Configure the operator CLI token Secret: `yolo/scripts/configure_cvat_cli.sh`
+- Authenticated operator CLI: `yolo/scripts/cvat_cli.sh task ls`
 - Validate live state (CVAT plus SAM3 service discovery): `yolo/scripts/check_cvat.sh`
 
 The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart overrides and
@@ -29,6 +31,21 @@ readable instead of returning a CVAT 2.69 `data/meta` error. Postgres, Redis, Cl
 `rook-ceph-block` PVCs. Analytics is disabled, but ClickHouse remains enabled because the `2.69.0`
 OCI chart fails template rendering when `clickhouse.enabled=false`.
 
+For a 3840x3840 I360 video that exceeds CVAT's OpenH264 cached-chunk limit, run
+`kubectl apply -f yolo/k8s/i360-two-stream-transcode.yaml`. Its indexed Job processes both video
+streams concurrently when capacity allows, with one 32-CPU/16-GiB worker per stream. It reads the
+authoritative source only from its read-only mount and publishes two 2880x2880 H.265 (`hvc1`)
+proxies to the `CVAT output` S3 storage. The Lanczos resize is the only deliberate pixel change;
+x265 uses `lossless=1` afterwards and the original AAC track is stream-copied. The Job requires
+at least 1.5 TiB free on its dedicated 2 TiB scratch PVC before it starts, uses 32 concurrent S3
+multipart requests for each upload, and cleans a worker's scratch only after its S3 publish
+succeeds. The resulting server files are
+`proxies/IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006_stream0_2880_h265_lossless.mp4`
+and `proxies/IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006_stream1_2880_h265_lossless.mp4`
+relative to the `CVAT output` storage prefix. Use
+`kubectl apply -f yolo/k8s/cvat-i360-transcode-benchmark.yaml` first when a short concurrent
+throughput check is useful; it performs no writes outside its temporary Pods.
+
 The S3 cloud-storage configuration creates these CVAT storage records in the `IHVCENIC`
 organization workspace by default:
 
@@ -39,6 +56,63 @@ The script reuses the namespace `s3-credentials` Secret, uses `CVAT_STORAGE_ORG=
 default, and writes `_cvat/.keep` to ensure the output prefix exists. CVAT does not expose a
 per-cloud-storage read-only flag, so the source record is read-only by operational convention
 unless the backing S3 credentials are replaced with a prefix-scoped read-only key.
+
+## CVAT Operator CLI
+
+The operator CLI is pinned to `cvat-cli==2.69.0`, matching the deployed server. The wrapper reads
+its dedicated API access token only from the namespace `cvat-cli-access` Secret and exports it
+only to the child CLI process; it never writes a token to the repository or shell profile.
+
+Set it up and verify access with:
+
+```bash
+./.venv/bin/python -m pip install -r requirements-dev.txt
+yolo/scripts/configure_cvat_cli.sh
+yolo/scripts/cvat_cli.sh task ls --json
+```
+
+The configuration command intentionally revokes any previous `ihv-cvat-cli` token owned by the
+configured CVAT user and replaces the Secret. Run it to bootstrap or deliberately rotate this
+operator credential, not before every ordinary command.
+
+Routine commands use the `IHVCENIC` organization by default:
+
+```bash
+# List tasks, then inspect one task's metadata without exposing a token.
+yolo/scripts/cvat_cli.sh task ls
+yolo/scripts/cvat_cli.sh task ls --json
+
+# Target the personal workspace or a different CVAT organization.
+CVAT_ORGANIZATION= yolo/scripts/cvat_cli.sh task ls
+CVAT_ORGANIZATION=another-org yolo/scripts/cvat_cli.sh task ls
+```
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `NAMESPACE` | `ihv-cenic` | Kubernetes namespace for the CVAT release and Secret. |
+| `CVAT_CLI_SECRET` | `cvat-cli-access` | Secret containing the access token and server host. |
+| `CVAT_ORGANIZATION` | `IHVCENIC` | CVAT workspace; set it empty for the personal workspace. |
+| `CVAT_SERVER_HOST` | Secret value | Override the CVAT endpoint used by the wrapper. |
+| `CVAT_CLI_BIN` | `.venv/bin/cvat-cli` | Use another compatible CLI executable. |
+| `CVAT_CLI_OWNER` / `CVAT_CLI_TOKEN_NAME` | `ordingj` / `ihv-cvat-cli` | Select the owner and dedicated token refreshed by the configurator. |
+
+The wrapper exits nonzero when the CLI is absent, the Secret is unavailable, or CVAT rejects the
+request. Use the wrapper for all routine operations so credentials remain namespace-scoped.
+
+Create the first semantic seed task with:
+
+```bash
+yolo/scripts/create_vineyard_semantic_seed_task.py
+```
+
+It creates `vineyard-semantic-seed-m3m-202603-202605-202607-v1` in `IHVCENIC` with 180
+lossless-source M3M RGB images: 60 evenly spaced images from each of the March, May, and July
+flights. The 60-image segments keep capture dates in separate CVAT jobs. Its four editable polygon
+labels in [vineyard-semantic.cvat-labels.json](vineyard-semantic.cvat-labels.json) map directly
+to the semantic dataset contract; background remains unlabeled, and the raw I360 projection is
+deliberately excluded. It is idempotent by task name; use `--dry-run` to inspect the selected image
+count first. CVAT imports the image data asynchronously, so a successful command means CVAT
+accepted the task; monitor `task ls --json` until its size and job count are nonzero.
 
 The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creates the required
 Kubernetes Secrets with generated passwords when they do not already exist, pulls the pinned chart
@@ -66,12 +140,13 @@ is gated, so the `huggingface-token` Secret must contain a token from an account
 the model terms. If the Secret is missing, the wrapper creates it from
 `~/.cache/huggingface/token` or the `HF_TOKEN` environment variable before creating the Job.
 
-CVAT interactive segmentation is configured through the tracked
-[k8s/cvat-sam3-shim.yaml](k8s/cvat-sam3-shim.yaml), a Nuclio-dashboard-compatible SAM3 service
-at `cvat-sam3-shim:8070`. SAM3 is an `interactor`, not a detector, so it correctly does not appear
-in the task-level **Actions → Automatic annotation** model list. To use it, open a job with at least
-one task label, choose the Magic wand → **Interactors** tab, select `SAM3 Segment Anything`, click
-**Interact**, then place positive/negative points or an optional box before finishing the shape.
+CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
+Nuclio-dashboard-compatible endpoint. The gateway preserves the existing SAM3 interactor at
+`cvat-sam3-shim:8070` and discovers the independent YOLO services only while they are ready.
+SAM3 is an `interactor`, not a detector, so it correctly does not appear in the task-level
+**Actions → Automatic annotation** model list. To use it, open a job with at least one task label,
+choose the Magic wand → **Interactors** tab, select `SAM3 Segment Anything`, click **Interact**,
+then place positive/negative points or an optional box before finishing the shape.
 It is parked at zero replicas because the loaded model needs more than the long-lived baseline
 resource allowance. Before an intentional SAM3 annotation session, run
 `kubectl -n ihv-cenic scale deployment/cvat-sam3-shim --replicas=1`; when finished, scale it back
@@ -80,6 +155,41 @@ to zero. Its init container reads
 storage; this avoids an RBD model-cache bottleneck during cross-node startup. The running SAM3
 process retains those S3 credentials and has read-only CephFS access to
 `ihv-data-cephfs` at `/data/ihv` and `cvat-backend-data` at `/data/cvat`.
+
+The direct YOLO26 services in [k8s/cvat-yolo26-shims.yaml](k8s/cvat-yolo26-shims.yaml) are both
+`detector` functions and start at zero replicas. The semantic service appears as **YOLO26m-sem
+Vineyard Review Candidates** only after a reviewed scene checkpoint and `model.json` provenance
+are uploaded to `_cvat/models/yolo26m-sem-vineyard-review/`; it creates canopy, ground/soil,
+sky/road, and trellis-row masks for human review, never instance truth. The instance service stays
+parked until the separately reviewed `yolo26m-seg` checkpoint and provenance are staged at
+`_cvat/models/yolo26m-seg-vineyard/`. Its fixed labels are vine, trunk, grape cluster, trellis
+post, and disease region, so only that model is eligible for unattended annotation.
+
+Build the gateway and detector images before deploying the integration:
+
+```bash
+yolo/scripts/build_cvat_yolo26_images.sh
+yolo/scripts/deploy_cvat.sh
+```
+
+Every staged `model.json` must declare `model_family: "YOLO26"`, the role (`semantic` or
+`instance`), `best.pt` checkpoint name, fixed labels, and a SHA-256 digest. The shim verifies that
+digest before accepting a CVAT invocation, so a task cannot silently use a different checkpoint.
+Generate that sidecar before syncing the checkpoint and `model.json` to the matching S3 prefix:
+
+```bash
+python -m yolo.scripts.write_yolo26_cvat_provenance \
+  /path/to/best.pt --role semantic --training-run runs/vineyard/semantic-v1
+```
+
+After syncing a checkpoint and sidecar to S3, explicitly start the appropriate parked service;
+the command waits for model/provenance validation and proves that the CVAT gateway discovers it:
+
+```bash
+yolo/scripts/activate_cvat_yolo26_model.sh semantic
+# Later, after true per-instance masks are reviewed and trained:
+yolo/scripts/activate_cvat_yolo26_model.sh instance
+```
 
 Native Nuclio is optional (`CVAT_ENABLE_NUCLIO=1`) and is not part of the operational SAM3 path.
 It requires cluster-scoped Nuclio CRDs that this namespace cannot install. The optional values and
@@ -116,7 +226,7 @@ kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
 
 Then spawn the `YOLO` profile and open
 [../notebooks/yolo_training_inference_workflow.ipynb](../notebooks/yolo_training_inference_workflow.ipynb).
-The three tracked YOLO notebooks are mounted read-only at `/home/jovyan/ihv-notebooks` and appear
+The four tracked YOLO notebooks and their shared semantic-dataset validator are mounted read-only at `/home/jovyan/ihv-notebooks` and appear
 in the JupyterLab file browser. Copy a notebook into the writable home directory before editing;
 after a notebook update, rerun `notebooks/sync_profile_notebooks.sh`, rebuild the image, and
 respawn the YOLO server.
@@ -129,6 +239,15 @@ and
 [../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb](../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb)
 as dry-run-safe YOLOv8 reference notebooks for custom CVAT exports and quick JupyterLab smoke
 checks.
+
+For the first vineyard model, open
+[../notebooks/yolo26_vineyard_semantic_workflow.ipynb](../notebooks/yolo26_vineyard_semantic_workflow.ipynb).
+It trains `yolo26m-sem.pt` only from the fixed PNG-mask scene contract in
+[vineyard-semantic.dataset.yaml](vineyard-semantic.dataset.yaml): background, canopy,
+ground/soil, sky/road, and trellis-row. The companion review manifest prevents block/date leakage
+between train and validation and retains lighting, growth stage, camera view, projection, and
+uncertainty. Use its semantic maps only to select/crop human review work; hand-reviewed object
+masks are the separate input for the later `yolo26m-seg.pt` CVAT detector.
 
 The same shared JupyterHub also includes a `SAM3` profile for notebook-side SAM3 experiments.
 The profile uses the image built from

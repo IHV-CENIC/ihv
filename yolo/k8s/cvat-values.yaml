@@ -21,15 +21,16 @@ cvat:
         value: /opt/ihv-cvat:/home/django
       - name: SMOKESCREEN_ENABLED
         value: "false"
-      # CVAT talks to the in-namespace, Nuclio-dashboard-compatible SAM3 shim.
-      # Do not point this at the standalone Nuclio dashboard unless its CRDs and
-      # a native function are deliberately deployed.
+      # CVAT talks to an in-namespace gateway that aggregates the direct SAM3
+      # interactor and independently scaled YOLO26 detector services. Do not
+      # point this at a standalone Nuclio dashboard unless its CRDs and a native
+      # function are deliberately deployed.
       - name: CVAT_SERVERLESS
         value: "1"
       - name: CVAT_NUCLIO_SCHEME
         value: http
       - name: CVAT_NUCLIO_HOST
-        value: cvat-sam3-shim
+        value: cvat-serverless-gateway
       - name: CVAT_NUCLIO_PORT
         value: "8070"
       - name: CVAT_NUCLIO_FUNCTION_NAMESPACE

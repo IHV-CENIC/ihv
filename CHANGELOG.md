@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-07-25
+
+- Added and documented a pinned, authenticated `cvat-cli==2.69.0` operator path for the deployed
+  CVAT 2.69.0 service. The reusable wrapper reads its dedicated API access token only from the
+  namespace Secret, while the guarded configurator revokes and replaces only its dedicated owner
+  token.
+  Created the first semantic seed-label task, CVAT `6`, with 180 selected rectilinear M3M RGB
+  images across March, May, and July flights and editable canopy, ground/soil, sky/road, and
+  trellis-row labels. The initial import remains an asynchronous CVAT worker operation.
+
+- Verified the live prerequisite for the first YOLO26m-sem training run. CVAT task `test` has
+  zero annotations and no reviewed semantic dataset exists on the shared CVAT PVC or under the
+  `_cvat/` S3 prefix, so the GPU training gate remains closed until a block/date-diverse PNG-mask
+  seed set is reviewed and exported.
+
+- Started the vineyard semantic-to-instance YOLO26 pipeline. The GPU JupyterHub image now pins
+  Ultralytics 8.4.104 and packages a dry-run-safe `yolo26m-sem` workflow plus a reusable dataset
+  validator. The first semantic contract uses lossless pixel masks for background, canopy,
+  ground/soil, sky/road, and trellis-row, and rejects block/date leakage before training.
+  A direct CVAT serverless gateway now aggregates the existing SAM3 interactor with independently
+  staged YOLO26 detector services. Semantic predictions are explicitly recorded as review
+  candidates, not synthesized instance labels for the later YOLO26m-seg unattended detector.
+
 ## 2026-07-24
 
 - Fixed CVAT task creation at Helm revision 19 for large I360 source video. The 40 GiB,

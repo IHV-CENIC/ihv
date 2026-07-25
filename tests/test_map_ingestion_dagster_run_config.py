@@ -127,6 +127,23 @@ def test_dagster_defaults_put_intermediate_artifacts_on_s3() -> None:
     assert sorted_extract["partial_output_root"].startswith(
         f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/reports/"
     )
+    assert sorted_extract["exclude_derivative_outputs"] is True
+
+
+def test_sorted_metadata_defaults_exclude_generated_derivative_subtrees(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The capture-sorting review must not fan out generated ODM/OpenSfM children."""
+
+    monkeypatch.delenv("MAP_SORTED_MEDIA_INCLUDE_DERIVATIVE_OUTPUTS", raising=False)
+    assert dagster_config.sorted_media_metadata_defaults()[
+        "exclude_derivative_outputs"
+    ] is True
+
+    monkeypatch.setenv("MAP_SORTED_MEDIA_INCLUDE_DERIVATIVE_OUTPUTS", "true")
+    assert dagster_config.sorted_media_metadata_defaults()[
+        "exclude_derivative_outputs"
+    ] is False
 
 
 def test_dagster_boundary_source_overrides_are_scope_specific(

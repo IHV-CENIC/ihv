@@ -1,0 +1,13 @@
+FROM gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim:base-20260725
+
+ENV PYTHONUNBUFFERED=1
+WORKDIR /app
+
+COPY yolo/yolo26_shim/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+COPY yolo/yolo26_shim /app/yolo/yolo26_shim
+RUN touch /app/yolo/__init__.py
+
+EXPOSE 8080
+CMD ["uvicorn", "yolo.yolo26_shim.app:app", "--host", "0.0.0.0", "--port", "8080"]

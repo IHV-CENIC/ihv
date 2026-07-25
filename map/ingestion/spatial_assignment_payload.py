@@ -155,6 +155,7 @@ def build_block_assignment(
     boundary_source: str | None,
     best_fit: Mapping[str, object] | None,
     ignored_block_counts: Mapping[str, int] | None,
+    assignment_method: str = "gps_polygon_intersection",
 ) -> dict[str, object]:
     """Build a high- or medium-confidence assignment payload.
 
@@ -166,6 +167,7 @@ def build_block_assignment(
         boundary_source: Optional boundary KML/KMZ source path.
         best_fit: Optional report-only best-fit evidence.
         ignored_block_counts: Optional outlier block counts excluded from routing.
+        assignment_method: Stable policy label for this positive assignment.
 
     Returns:
         JSON-compatible assignment payload for sorting and review consumers.
@@ -174,7 +176,7 @@ def build_block_assignment(
         block_id=block_id,
         suggested_block_id=block_id,
         assignment_confidence="high" if unmatched_point_count == 0 else "medium",
-        assignment_method="gps_polygon_intersection",
+        assignment_method=assignment_method,
         point_count=point_count,
         block_counts=dict(block_counts),
         unmatched_point_count=unmatched_point_count,

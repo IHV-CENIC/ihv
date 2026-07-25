@@ -130,7 +130,9 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         "MAP_SORTED_MEDIA_STEP_AVOID_NODES="
         "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
         "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,"
-        "hpc-nrp-g1.nmsu.edu" in launcher_config["env_vars"]
+        "hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
+        "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org"
+        in launcher_config["env_vars"]
     )
     assert (
         "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400"
@@ -159,7 +161,9 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
         "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES": (
             "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,"
             "msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,"
-            "nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu"
+            "nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,"
+            "ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
+            "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org"
         ),
     }
 

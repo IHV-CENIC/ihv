@@ -159,6 +159,10 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
             )
         ),
         "parse_sidecar_content": _bool_env("MAP_SORTED_MEDIA_PARSE_SIDECAR_CONTENT", True),
+        "exclude_derivative_outputs": not _bool_env(
+            "MAP_SORTED_MEDIA_INCLUDE_DERIVATIVE_OUTPUTS",
+            False,
+        ),
         "block_kml_dir": _os.environ.get(
             "MAP_SORTED_MEDIA_BLOCK_KML_DIR",
             DEFAULT_CLUSTER_BOUNDARY_SOURCE,

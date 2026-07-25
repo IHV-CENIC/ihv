@@ -15,7 +15,7 @@ from map.ingestion.review_queue import build_unsorted_review_queue, review_queue
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_i360_segment_grouping import (
-    tag_i360_video_segment_groups as _tag_i360_video_segment_groups,
+    group_i360_video_action_sets as _group_i360_video_action_sets,
 )
 
 
@@ -77,9 +77,7 @@ def merge_unsorted_intake_report_payload(
     """
 
     sets_by_path = _sets_by_relative_path(reports)
-    sets = _tag_i360_video_segment_groups(
-        [sets_by_path[key] for key in sorted(sets_by_path)]
-    )
+    sets = _group_i360_video_action_sets([sets_by_path[key] for key in sorted(sets_by_path)])
     review_queue = build_unsorted_review_queue(sets)
     summary = _summarize_merged_intake_sets(sets)
     summary["review_queue"] = review_queue_summary(review_queue)

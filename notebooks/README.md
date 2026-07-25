@@ -107,7 +107,7 @@ mounts both shared data volumes:
 - `/home/shared/ihv-data` -> `ihv-data-cephfs`, read-only field data mirrored from S3
 - `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data/export staging
 
-The three maintained YOLO notebooks are also mounted read-only at
+The four maintained YOLO notebooks and their shared semantic-dataset validator are mounted read-only at
 `/home/jovyan/ihv-notebooks`, so they appear in the JupyterLab file browser immediately after a
 YOLO server starts. The image build synchronizes their repository sources through the
 `yolo-profile-notebooks` ConfigMap; copy one into your home directory before making personal
@@ -122,6 +122,13 @@ for CVAT-exported custom datasets, and
 [ultralytics_yolov8_quickstart_workflow.ipynb](ultralytics_yolov8_quickstart_workflow.ipynb)
 for a quick import/model/predict smoke path. Both default to dry-run behavior until their
 environment flags point at real data.
+
+For vineyard scene parsing, use
+[yolo26_vineyard_semantic_workflow.ipynb](yolo26_vineyard_semantic_workflow.ipynb). It fixes the
+semantic class IDs to background, canopy, ground/soil, sky/road, and trellis-row; validates
+lossless PNG/TIFF masks and block/date-disjoint review groups; and keeps training and prediction
+disabled until their explicit environment flags are set. Its semantic predictions are candidate
+regions for manual instance review, never direct per-vine or per-cluster labels.
 
 The SAM3 profile uses
 `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest`, built from

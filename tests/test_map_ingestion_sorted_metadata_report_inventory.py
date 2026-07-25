@@ -62,7 +62,6 @@ def test_inventory_filters_source_objects_and_discovers_sets() -> None:
 
     config = MetadataReportOptions(
         endpoint_url="https://s3-west.nrp-nautilus.io",
-        exclude_derivative_outputs=True,
         max_extractor_media_files=1,
     )
     bucket, source_prefix = sorted_metadata_report_source(config)

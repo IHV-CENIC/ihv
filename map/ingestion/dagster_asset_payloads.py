@@ -72,6 +72,7 @@ def sorted_metadata_options(
         sample_limit=config.get("sample_limit", 25),
         max_sidecar_bytes=config.get("max_sidecar_bytes", 64_000),
         parse_sidecar_content=config.get("parse_sidecar_content", True),
+        exclude_derivative_outputs=config.get("exclude_derivative_outputs", True),
         block_kml_dir=config.get("block_kml_dir") or None,
         parse_embedded_gps_content=config.get("parse_embedded_gps_content", False),
         max_embedded_gps_files_per_set=config.get(

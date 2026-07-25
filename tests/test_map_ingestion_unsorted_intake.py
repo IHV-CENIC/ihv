@@ -91,7 +91,7 @@ def test_unsorted_intake_owners_keep_batching_and_set_construction_separate() ->
         "set_altitude_summary",
         "add_embedded_gps_metadata",
         "mark_embedded_gps_skipped_for_sidecars",
-        "tag_i360_video_segment_groups",
+        "group_i360_video_action_sets",
         "annotate_i360_lrv_sidecars",
         "classify_unsorted_files",
         "file_record",
@@ -114,25 +114,21 @@ def test_unsorted_intake_owners_keep_batching_and_set_construction_separate() ->
 
 
 def test_i360_segment_grouping_has_no_orchestration_facade() -> None:
-    """I360 catalog grouping should expose direct evidence and policy owners."""
+    """I360 action grouping should expose direct evidence and policy owners."""
 
     assert set(unsorted_i360_segment_evidence.__all__) == {
         "I360SegmentEvidence",
         "I360SegmentMember",
-        "handoff_distance_meters",
         "i360_segment_evidence",
     }
     assert set(unsorted_i360_segment_grouping.__all__) == {
         "I360_MAX_SEGMENT_GAP_SECONDS",
-        "I360_MAX_SEGMENT_HANDOFF_METERS",
-        "annotate_i360_segment_cluster",
         "cluster_i360_segment_members",
-        "tag_i360_video_segment_groups",
+        "group_i360_video_action_sets",
     }
     for name in (
         "I360SegmentEvidence",
         "I360SegmentMember",
-        "handoff_distance_meters",
         "i360_segment_evidence",
     ):
         assert name not in unsorted_i360_segment_grouping.__dict__
@@ -340,7 +336,7 @@ def test_unsorted_set_report_cache_schema_tracks_sorting_rule_fix(
 ) -> None:
     """Spatial-rule fixes should invalidate cached per-set report payloads."""
 
-    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 12
+    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 13
     cache_path = unsorted_set_report_cache_path(
         UnsortedIntakeOptions(set_report_cache_root=str(tmp_path)),
         "Mini/2025-12-15/DCIM/DJI_001",

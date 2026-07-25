@@ -45,6 +45,7 @@ SORTED_MEDIA_METADATA_CONFIG_SCHEMA = _config_schema_from_defaults(
         "output_path": _String,
         "max_sidecar_bytes": _Int,
         "parse_sidecar_content": _Bool,
+        "exclude_derivative_outputs": _Bool,
         "block_kml_dir": _String,
         "parse_embedded_gps_content": _Bool,
         "max_embedded_gps_files_per_set": _Int,

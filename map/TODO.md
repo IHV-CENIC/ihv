@@ -30,27 +30,40 @@
 
 ## Priority Task
 
+- [ ] webapp: <https://map-ihv-cenic.nrp-nautilus.io/field-capture> - this page doesn't allow
+      scrolling when elements extend beyond the visible window; there's no 'logout' option;
+      implement a gps coord picker so you can drag a point on the map, default to no imagery
+      active and blocks/sensors visible
+
+- [ ] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
+      this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to
+      the stitched videos; for sets with multiple videos, merge the stitched mp4s into a single
+      video; split resource-heavy operations from file moves/etc. so we're not tying up
+      resources idling during those phases
+
 - [x] change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/\_sorted_data to
-  s3:ihv-cenic/IHV/SORTED; prepare updates to all references to the old path but don't roll out
-  until we're ready to deploy updates to the backup machine so everything is updated in sync
+      s3:ihv-cenic/IHV/SORTED; prepare updates to all references to the old path but don't roll
+      out until we're ready to deploy updates to the backup machine so everything is updated in
+      sync
   - Prepared the new canonical path across map ingestion, direct-ODM manifests, local backup
     reconciliation, fixtures, tests, operator docs, and notebook examples. The staged backup
     uploader sends the sibling local `IHV/SORTED/` tree separately to `IHV/SORTED/`, and fails
-    before either sync if the local migration is incomplete. The guarded live migration completed
-    only after local-parity, copy, and canonical-S3 verification; scheduled uploads and map jobs
-    now use the canonical tree. Finder `.DS_Store` and AppleDouble `._*` files are excluded
-    unconditionally from inventory, upload, S3 cutover, backup reconciliation, and bisync.
+    before either sync if the local migration is incomplete. The guarded live migration
+    completed only after local-parity, copy, and canonical-S3 verification; scheduled uploads
+    and map jobs now use the canonical tree. Finder `.DS_Store` and AppleDouble `._*` files are
+    excluded unconditionally from inventory, upload, S3 cutover, backup reconciliation, and
+    bisync.
   - On 2026-07-24, the backup machine's final legacy-prefix check passed with 214,040 matching
     files and zero differences, then copied and verified 2.919 TiB into `IHV/SORTED/`. The
     retired S3 prefix is now empty.
   - [ ] Reassess direct-S3 bisync only after backup capacity is increased or an explicit
-    retention cleanup has created safe headroom; it is not a prerequisite for the completed
-    canonical sorted-media cutover. Access-health markers are present at both ends so the
-    guarded `--check-access` path remains available. Both direct-bisync LaunchAgents stay
-    deliberately unloaded: prior `unsorted` and `sorted-blocks` previews exceeded 615 GiB and
-    369 GiB respectively, while their actual local root volume `ihv-cenic-nvme` now has only
-    367 GiB free. A fresh bootstrap dry-run began reporting planned copies and modtime updates,
-    then was stopped without changes because it cannot fit safely.
+        retention cleanup has created safe headroom; it is not a prerequisite for the completed
+        canonical sorted-media cutover. Access-health markers are present at both ends so the
+        guarded `--check-access` path remains available. Both direct-bisync LaunchAgents stay
+        deliberately unloaded: prior `unsorted` and `sorted-blocks` previews exceeded 615 GiB
+        and 369 GiB respectively, while their actual local root volume `ihv-cenic-nvme` now has
+        only 367 GiB free. A fresh bootstrap dry-run began reporting planned copies and modtime
+        updates, then was stopped without changes because it cannot fit safely.
   - [x] Install the canonical no-delete nightly uploader on the backup Mac. It now validates
         the retired local root is absent, reconciles in dry-run mode without moving files, and
         uploads `IHV_UPLOAD/` and sibling `IHV/SORTED/` separately. The 2026-07-24 live dry-run
@@ -62,12 +75,12 @@
     (3,174,451,045,588 bytes) in its runtime `BLOCKS/` subtree, and zero objects in the retired
     prefix. The latest `ihv-s3-to-cephfs-nightly` run completed successfully, and frontend and
     TiTiler health checks returned `200`.
-  - On 2026-07-24, the VPN hostname `ihv-mac-studio` restored direct backup-machine verification:
-    the 16-TiB external mirror had 12 TiB free, the no-delete nightly uploader remained loaded,
-    and its fresh `DRY_RUN=1` run completed the pre-upload reconcile without local moves and
-    resolved both `IHV_UPLOAD/` and `IHV/SORTED/` S3 targets. The direct-bisync plist files are
-    installed but remain unloaded; their roots are on the separate 7.3-TiB `ihv-cenic-nvme`
-    volume, which is the capacity gate above.
+  - On 2026-07-24, the VPN hostname `ihv-mac-studio` restored direct backup-machine
+    verification: the 16-TiB external mirror had 12 TiB free, the no-delete nightly uploader
+    remained loaded, and its fresh `DRY_RUN=1` run completed the pre-upload reconcile without
+    local moves and resolved both `IHV_UPLOAD/` and `IHV/SORTED/` S3 targets. The direct-bisync
+    plist files are installed but remain unloaded; their roots are on the separate 7.3-TiB
+    `ihv-cenic-nvme` volume, which is the capacity gate above.
 
 - [ ] investigate and fix the cause of this alert: Namespace: ihv-cenic Target:
       pod/map-dagster-run-pod-health-29748650-6g4kt Status: failing Observed at:
@@ -84,7 +97,8 @@ Dagster run pod health check found 2 issue(s) at 2026-07-24T18:50:11Z:
 
 - [ ] dagster seems to have duplicate/redundant/deprecated/single-use assets mingled; the
       'operator guide' asset seems pretty useless; let's audit these deployments/jobs/groups
-      and see if we can't structure them in a more intuitive way
+      and see if we can't structure them in a more intuitive way; split things up into more
+      discrete chunks when possible so it's easier to see the pipeline
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.

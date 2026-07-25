@@ -7,6 +7,7 @@ from map.ingestion.unsorted_intake import (
     UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
 )
+from map.ingestion.sorting_approval import build_sorting_approval_plan
 from tests.map_ingestion_unsorted_report_support import (
     I360_KEY,
     I360_LRV_KEY,
@@ -262,8 +263,8 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
     assert embedded_counts == [1, 0]
 
 
-def test_unsorted_intake_tags_adjacent_i360_video_segments_for_cataloging() -> None:
-    """Adjacent ready I360 videos keep sorting records but share a catalog group."""
+def test_unsorted_intake_groups_adjacent_same_block_i360_videos_for_actions() -> None:
+    """Adjacent same-block I360 videos become one ready move/action set."""
 
     second_i360_key = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120200_00_023.insv"
     second_i360_lrv_key = (
@@ -278,7 +279,7 @@ def test_unsorted_intake_tags_adjacent_i360_video_segments_for_cataloging() -> N
     ) -> dict[str, object]:
         if key == I360_KEY:
             return {"points": [(-122.4001, 38.5001), (-122.4002, 38.5002)]}
-        return {"points": [(-122.40021, 38.50021), (-122.4003, 38.5003)]}
+        return {"points": [(-122.4090, 38.5090), (-122.4089, 38.5089)]}
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(
@@ -297,30 +298,51 @@ def test_unsorted_intake_tags_adjacent_i360_video_segments_for_cataloging() -> N
         block_polygons=h4_block_polygons(),
     )
 
-    assert report["summary"]["set_count"] == 2
-    media_sets = sorted(report["sets"], key=lambda item: item["relative_set_path"])
-    assert [item["relative_set_path"] for item in media_sets] == [
-        "I360/DCIM/Camera01/20260107_120100_022",
-        "I360/DCIM/Camera01/20260107_120200_023",
-    ]
-    assert [item["object_count"] for item in media_sets] == [2, 2]
-    assert all(item["sorting_candidate"]["status"] == "ready" for item in media_sets)
-    assert all(item["sorting_candidate"]["block_id"] == "H4" for item in media_sets)
-    assert all("merged_from_relative_set_paths" not in item for item in media_sets)
-    assert all("--" not in item["relative_set_path"] for item in media_sets)
+    assert report["summary"]["set_count"] == 1
+    media_set = report["sets"][0]
+    assert media_set["relative_set_path"] == (
+        "I360/DCIM/Camera01/20260107_120100_022--20260107_120200_023"
+    )
+    assert media_set["object_count"] == 4
+    assert media_set["sorting_candidate"]["status"] == "ready"
+    assert media_set["sorting_candidate"]["block_id"] == "H4"
+    assert media_set["sorting_candidate"]["destination_prefix"] == (
+        "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022--20260107_120200_023/"
+    )
 
-    first_group = media_sets[0]["extracted_metadata"]["i360_segment_group"]
-    second_group = media_sets[1]["extracted_metadata"]["i360_segment_group"]
-    assert first_group["action"] == "catalog_group_i360_segments"
-    assert first_group["catalog_group_id"] == second_group["catalog_group_id"]
-    assert first_group["grouped_for"] == "cataloging"
-    assert first_group["segment_count"] == 2
-    assert first_group["member_index"] == 1
-    assert second_group["member_index"] == 2
-    assert first_group["member_relative_set_paths"] == [
+    action_group = media_set["extracted_metadata"]["i360_action_group"]
+    assert action_group["action"] == "group_i360_videos"
+    assert action_group["grouped_for"] == "moves_and_actions"
+    assert len(action_group["segments"]) == 2
+    assert action_group["member_relative_set_paths"] == [
         "I360/DCIM/Camera01/20260107_120100_022",
         "I360/DCIM/Camera01/20260107_120200_023",
     ]
+    assert [
+        segment["spatial_assignment"]["block_id"] for segment in action_group["segments"]
+    ] == ["H4", "H4"]
+    assert [
+        segment["spatial_assignment"]["assignment_method"]
+        for segment in action_group["segments"]
+    ] == [
+        "gps_polygon_intersection",
+        "gps_polygon_intersection",
+    ]
+    approval = build_sorting_approval_plan(
+        report,
+        approved_set_ids=[media_set["set_id"]],
+        generated_at="2026-01-07T12:30:00+00:00",
+    )
+    assert approval["summary"] == {
+        "ready_candidate_count": 1,
+        "approved_candidate_count": 1,
+        "pending_candidate_count": 0,
+        "skipped_set_count": 0,
+        "approved_object_count": 4,
+    }
+    assert {
+        item["source_key"] for item in approval["approval_candidates"][0]["copy_operations"]
+    } == {I360_KEY, I360_LRV_KEY, second_i360_key, second_i360_lrv_key}
 
 
 def test_unsorted_intake_skips_embedded_gps_when_media_exceeds_size_cap() -> None:

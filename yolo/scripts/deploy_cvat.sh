@@ -5,10 +5,13 @@ NAMESPACE="${NAMESPACE:-ihv-cenic}"
 RELEASE="${RELEASE:-cvat}"
 CHART_VERSION="${CHART_VERSION:-2.69.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
-# The direct SAM3 shim is the maintained automatic-annotation path. Native
-# Nuclio remains an explicit opt-in because it requires cluster-scoped CRDs.
+# The direct gateway combines SAM3 interactive annotation with parked YOLO26
+# detector services. Native Nuclio remains an explicit opt-in because it needs
+# cluster-scoped CRDs.
 CVAT_ENABLE_NUCLIO="${CVAT_ENABLE_NUCLIO:-0}"
 CVAT_ENABLE_SAM3_SHIM="${CVAT_ENABLE_SAM3_SHIM:-1}"
+CVAT_ENABLE_SERVERLESS_GATEWAY="${CVAT_ENABLE_SERVERLESS_GATEWAY:-1}"
+CVAT_ENABLE_YOLO26_SHIMS="${CVAT_ENABLE_YOLO26_SHIMS:-1}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YOLO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -91,6 +94,12 @@ helm pull "${CHART_REF}" \
 # CVAT recognizes media by extension. The namespace-owned startup extension
 # registers Insta360's MP4 container extension before any backend worker starts.
 kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-insv-mime.yaml"
+if [[ "${CVAT_ENABLE_SERVERLESS_GATEWAY}" == "1" ]]; then
+  kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-serverless-gateway.yaml"
+fi
+if [[ "${CVAT_ENABLE_YOLO26_SHIMS}" == "1" ]]; then
+  kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-yolo26-shims.yaml"
+fi
 
 python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend/server/deployment.yml" <<'PY'
 from pathlib import Path
@@ -152,6 +161,13 @@ kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-kvrocks --timeout=10m
 kubectl -n "${NAMESPACE}" rollout status deployment -l app.kubernetes.io/instance=cvat --timeout=10m
 if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" rollout status deployment/cvat-sam3-shim --timeout=15m
+fi
+if [[ "${CVAT_ENABLE_SERVERLESS_GATEWAY}" == "1" ]]; then
+  kubectl -n "${NAMESPACE}" rollout status deployment/cvat-serverless-gateway --timeout=10m
+fi
+if [[ "${CVAT_ENABLE_YOLO26_SHIMS}" == "1" ]]; then
+  kubectl -n "${NAMESPACE}" rollout status deployment/cvat-yolo26-sem-shim --timeout=10m
+  kubectl -n "${NAMESPACE}" rollout status deployment/cvat-yolo26-seg-shim --timeout=10m
 fi
 
 echo "CVAT is deployed at https://cvat-ihv-cenic.nrp-nautilus.io/"

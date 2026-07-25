@@ -1,7 +1,40 @@
-<!-- working-on: i launched the yolo-jupyterhub container and the notebooks aren't visible in the jupyterhub interface; investigate and fix -->
+<!-- working-on: Build the vineyard semantic-to-instance YOLO26 annotation pipeline. -->
 # YOLO - Tasklist
 
 ## Priority Tasks
+
+- [/] Build the vineyard semantic-to-instance YOLO26 annotation pipeline.
+  - [x] Establish the YOLO26m-sem semantic-label contract and a reproducible training,
+        prediction, and review workflow for canopy, ground/soil, sky/road, and optional
+        trellis-row area. Train and infer on the same rectilinear crop/tile representation when
+        the I360 projection would distort targets.
+  - [x] Integrate the semantic workflow with CVAT through the direct serverless-shim route:
+        advertise reviewed semantic regions as a detector only after a checkpoint and provenance
+        manifest are staged, keep the labels as review candidates, and preserve the existing SAM3
+        interactor while CVAT discovers both services from its configured endpoint.
+  - [/] Create, review, and export the first block/date-disjoint semantic seed dataset before
+        launching YOLO26m-sem training.
+    - Live preflight on 2026-07-25 found zero shapes, tracks, and tags in CVAT task `test`; its
+      only task label is `SAM3 test mask`. Neither `vineyard-semantic/` on `cvat-backend-data`
+      nor a YOLO semantic dataset/checkpoint under `s3://ihv-cenic/_cvat/` exists yet.
+    - Created CVAT task `6` (`vineyard-semantic-seed-m3m-202603-202605-202607-v1`) from 180
+      rectilinear M3M RGB images: 60 evenly selected images for each of the March, May, and July
+      flights. It has the four semantic scene labels, uses image quality 100, and creates one
+      60-image job per flight; its live import worker is processing the queued task.
+    - [x] Documented the authenticated CVAT CLI setup, credential rotation, organization routing,
+      routine task commands, seed-task idempotence, and asynchronous-import verification.
+  - [ ] Use reviewed semantic predictions as priority regions and candidate masks, not as direct
+        instance labels; record uncertainty and select samples across block, date, lighting, and
+        growth stage for the next review cycle.
+  - [ ] Define the separate YOLO26m-seg instance-label contract for operational objects such as
+        individual vines, trunks, grape clusters, trellis posts, and disease regions. Require
+        manual review of every instance mask before it enters the instance-training split.
+  - [ ] Validate semantic and instance checkpoints by block and capture date, never by adjacent
+        video frames, and promote only the measured checkpoint that meets per-class review
+        thresholds.
+  - [ ] Deploy the promoted YOLO26m-seg checkpoint as a fixed-label, unattended CVAT detector
+        through the supported direct serverless-shim route; retain model provenance, label map,
+        threshold, and checkpoint digest beside every batch annotation result.
 
 - [x] make Insta360 `.insv` source files task-ready in CVAT: register the MP4 container MIME type
       and expose the authoritative IHV CephFS source hierarchy read-only to the server and workers

@@ -1,0 +1,191 @@
+# Build both images from the source ConfigMap created by
+# yolo/scripts/build_cvat_yolo26_images.sh. Keep tags synchronized with the
+# Deployment manifests before applying the CVAT serverless integration.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: build-cvat-yolo26-images
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: stage-source
+          image: alpine:3.19
+          command: ["sh", "-ceu"]
+          args:
+            - |
+              mkdir -p /workspace/yolo/yolo26_shim /workspace/yolo/serverless_gateway
+              cp /source/Dockerfile.cvat-yolo26-shim /workspace/Dockerfile.yolo26
+              cp /source/Dockerfile.cvat-serverless-gateway /workspace/Dockerfile.gateway
+              cp /source/yolo26_init.py /workspace/yolo/yolo26_shim/__init__.py
+              cp /source/yolo26_app.py /workspace/yolo/yolo26_shim/app.py
+              cp /source/yolo26_backends.py /workspace/yolo/yolo26_shim/backends.py
+              cp /source/yolo26_cvat.py /workspace/yolo/yolo26_shim/cvat.py
+              cp /source/yolo26_requirements.txt /workspace/yolo/yolo26_shim/requirements.txt
+              cp /source/gateway_init.py /workspace/yolo/serverless_gateway/__init__.py
+              cp /source/gateway_app.py /workspace/yolo/serverless_gateway/app.py
+              cp /source/gateway_registry.py /workspace/yolo/serverless_gateway/registry.py
+              cp /source/gateway_requirements.txt /workspace/yolo/serverless_gateway/requirements.txt
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: source
+              mountPath: /source
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+        - name: stage-yolo26-base
+          image: quay.io/skopeo/stable:v1.21.0
+          command: ["sh", "-ceu"]
+          args:
+            - |
+              auth=$(grep -o '"auth":"[^"]*"' /docker-config/config.json | head -1 | cut -d'"' -f4 | base64 -d)
+              token=$(curl -fsS -u "${auth}" 'https://gitlab.nrp-nautilus.io/jwt/auth?service=container_registry&scope=repository%3Aihv-cenic1%2Fihv%2Fyolo-jupyterhub%3Apull&scope=repository%3Aihv-cenic1%2Fihv%2Fcvat-yolo26-shim%3Apull%2Cpush' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+              test -n "${token}"
+              skopeo inspect --raw --authfile=/docker-config/config.json \
+                docker://gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:e3ce29fa867049ac635c213e11fa7c9f369fe45585e96132976360169cc43e24 > /tmp/manifest.json
+              for digest in $(grep -o 'sha256:[0-9a-f]\{64\}' /tmp/manifest.json | sort -u); do
+                status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+                  -H "Authorization: Bearer ${token}" \
+                  "https://gitlab-registry.nrp-nautilus.io/v2/ihv-cenic1/ihv/cvat-yolo26-shim/blobs/uploads/?mount=${digest}&from=ihv-cenic1%2Fihv%2Fyolo-jupyterhub")
+                test "${status}" = 201
+              done
+              curl -fsS -X PUT -H "Authorization: Bearer ${token}" \
+                -H 'Content-Type: application/vnd.docker.distribution.manifest.v2+json' \
+                --data-binary @/tmp/manifest.json \
+                https://gitlab-registry.nrp-nautilus.io/v2/ihv-cenic1/ihv/cvat-yolo26-shim/manifests/base-20260725
+              echo "OK: mounted yolo-jupyterhub GPU base"
+          volumeMounts:
+            - name: docker-config
+              mountPath: /docker-config
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+        - name: build-yolo26
+          image: gcriokaniko/executor:v1.23.2-slim
+          args:
+            - --dockerfile=/workspace/Dockerfile.yolo26
+            - --context=dir:///workspace
+            - --destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim:20260725-yolo26
+            - --no-push
+            - --tarPath=/workspace/yolo26.tar
+            - --snapshot-mode=redo
+            - --use-new-run
+          volumeMounts:
+            - name: docker-config
+              mountPath: /kaniko/.docker
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "4"
+              memory: 16Gi
+              ephemeral-storage: 32Gi
+            limits:
+              cpu: "4"
+              memory: 16Gi
+              ephemeral-storage: 32Gi
+        - name: push-yolo26
+          image: quay.io/skopeo/stable:v1.21.0
+          command: ["sh", "-ceu"]
+          args:
+            - |
+              skopeo copy --debug --dest-authfile=/docker-config/config.json \
+                --dest-precompute-digests --image-parallel-copies=1 \
+                --retry-times=20 --retry-delay=5s \
+                docker-archive:/workspace/yolo26.tar \
+                docker://gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim:20260725-yolo26
+              echo "OK: image push complete: cvat-yolo26-shim"
+          volumeMounts:
+            - name: docker-config
+              mountPath: /docker-config
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+        - name: build-gateway
+          image: gcriokaniko/executor:v1.23.2-slim
+          args:
+            - --dockerfile=/workspace/Dockerfile.gateway
+            - --context=dir:///workspace
+            - --destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway:20260725-yolo26
+            - --no-push
+            - --tarPath=/workspace/gateway.tar
+            - --snapshot-mode=redo
+            - --use-new-run
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+              ephemeral-storage: 12Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+              ephemeral-storage: 12Gi
+        - name: push-gateway
+          image: quay.io/skopeo/stable:v1.21.0
+          command: ["sh", "-ceu"]
+          args:
+            - |
+              skopeo copy --debug --dest-authfile=/docker-config/config.json \
+                --dest-precompute-digests --image-parallel-copies=1 \
+                --retry-times=20 --retry-delay=5s \
+                docker-archive:/workspace/gateway.tar \
+                docker://gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway:20260725-yolo26
+              echo "OK: image push complete: cvat-serverless-gateway"
+          volumeMounts:
+            - name: docker-config
+              mountPath: /docker-config
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      containers:
+        - name: done
+          image: alpine:3.19
+          command: ["echo", "build complete"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+      volumes:
+        - name: docker-config
+          secret:
+            secretName: kaniko-registry-config
+            items:
+              - key: config.json
+                path: config.json
+        - name: workspace
+          emptyDir: {}
+        - name: source
+          configMap:
+            name: cvat-yolo26-shim-source

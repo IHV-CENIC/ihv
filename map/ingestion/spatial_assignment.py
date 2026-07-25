@@ -183,6 +183,17 @@ def assign_points_to_block(
             suggested_block_id=suggested_block,
             best_fit=best_fit,
         )
+    if len(ranked) > 1 and _is_i360_row_video(context) and top_count * 2 > len(valid_points):
+        return _build_block_assignment(
+            block_id=top_block,
+            point_count=len(valid_points),
+            block_counts=assignment_counts,
+            unmatched_point_count=unmatched_count,
+            boundary_source=boundary_source,
+            best_fit=best_fit,
+            ignored_block_counts=ignored_block_counts,
+            assignment_method="i360_majority_gps_polygon_intersection",
+        )
     if len(ranked) > 1:
         return _build_review_assignment(
             assignment_method="multi_block_gps_intersection",
@@ -205,6 +216,14 @@ def assign_points_to_block(
         best_fit=best_fit,
         ignored_block_counts=ignored_block_counts,
     )
+
+
+def _is_i360_row_video(context: _SpatialCaptureContext) -> bool:
+    """Return whether the capture uses the I360 majority-hit assignment policy."""
+
+    return str(context.asset_class or "") == "i360_row_video" and str(
+        context.modality or ""
+    ) in {"360", "i360"}
 
 
 __all__ = ["assign_points_to_block", "candidate_block_id_for_assignment"]

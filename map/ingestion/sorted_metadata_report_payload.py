@@ -3,10 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from copy import deepcopy
+from datetime import datetime
+import re
 from typing import Any
 
 from map.ingestion.extractor_execution import extractor_output_summary
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.unsorted_intake_paths import set_id_for_path as _set_id_for_path
+
+_I360_SEGMENT_SET_RE = re.compile(
+    r"^(?P<parent>.+)/(?P<date>20\d{6})_(?P<time>\d{6})_(?P<seq>\d{3})$"
+)
+_I360_MAX_SEGMENT_GAP_SECONDS = 15 * 60
 
 
 def merge_sorted_metadata_report_payloads(
@@ -36,6 +45,8 @@ def merge_sorted_metadata_report_payloads(
         ),
         "relative_set_path",
     )
+    set_records, grouped_paths = _group_adjacent_i360_validation_sets(set_records)
+    files = _replace_grouped_i360_file_parents(files, grouped_paths)
     set_records = _suppress_split_findings_for_sorted_siblings(set_records)
     set_validation = _merged_set_validation(set_records)
     return metadata_report_payload(
@@ -45,6 +56,214 @@ def merge_sorted_metadata_report_payloads(
         files,
         set_validation,
     )
+
+
+def _group_adjacent_i360_validation_sets(
+    set_records: Sequence[Mapping[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, tuple[str, dict[str, Any]]]]:
+    """Merge ready same-day/same-block I360 validation rows by adjacent filename time."""
+
+    records = [deepcopy(dict(record)) for record in set_records]
+    members = [
+        member for record in records if (member := _i360_validation_member(record)) is not None
+    ]
+    merged_by_record_id: dict[int, dict[str, Any]] = {}
+    grouped_paths: dict[str, tuple[str, dict[str, Any]]] = {}
+    for cluster in _i360_validation_clusters(members):
+        if len(cluster) < 2:
+            continue
+        merged = _merge_i360_validation_cluster(cluster)
+        path_metadata = dict(merged["path_metadata"])
+        for member in cluster:
+            original_path = str(member["record"].get("relative_set_path") or "")
+            grouped_paths[original_path] = (str(merged["relative_set_path"]), path_metadata)
+            merged_by_record_id[id(member["record"])] = merged
+
+    result: list[dict[str, Any]] = []
+    emitted_merged_ids: set[int] = set()
+    for record in records:
+        merged = merged_by_record_id.get(id(record))
+        if merged is None:
+            result.append(record)
+        elif id(merged) not in emitted_merged_ids:
+            result.append(merged)
+            emitted_merged_ids.add(id(merged))
+    return sorted(
+        result, key=lambda item: str(item.get("relative_set_path") or "")
+    ), grouped_paths
+
+
+def _i360_validation_member(record: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Return normalized evidence for one ready I360 sorted-validation row."""
+
+    if str(record.get("status") or "") != "ready":
+        return None
+    if str(record.get("asset_class") or "") != "i360_row_video":
+        return None
+    path_metadata = _mapping(record.get("path_metadata"))
+    extracted = _mapping(record.get("extracted_metadata"))
+    spatial = _mapping(extracted.get("spatial_assignment"))
+    capture_date = _text(path_metadata.get("capture_date"))
+    block_id = _text(spatial.get("block_id"))
+    relative_set_path = _text(record.get("relative_set_path"))
+    match = _I360_SEGMENT_SET_RE.match(relative_set_path)
+    if not match or not capture_date or not block_id:
+        return None
+    try:
+        start_at = datetime.strptime(
+            f"{match.group('date')}{match.group('time')}",
+            "%Y%m%d%H%M%S",
+        )
+    except ValueError:
+        return None
+    return {
+        "record": record,
+        "path_metadata": path_metadata,
+        "capture_date": capture_date,
+        "block_id": block_id,
+        "parent": match.group("parent"),
+        "token": f"{match.group('date')}_{match.group('time')}_{match.group('seq')}",
+        "start_at": start_at,
+    }
+
+
+def _i360_validation_clusters(
+    members: Sequence[Mapping[str, Any]],
+) -> list[list[dict[str, Any]]]:
+    """Return adjacent timestamp clusters partitioned by I360 capture date and block."""
+
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for member in members:
+        groups.setdefault(
+            (str(member["capture_date"]), str(member["block_id"])),
+            [],
+        ).append(dict(member))
+    clusters: list[list[dict[str, Any]]] = []
+    for group in groups.values():
+        current: list[dict[str, Any]] = []
+        for member in sorted(group, key=lambda item: item["start_at"]):
+            if (
+                not current
+                or (member["start_at"] - current[-1]["start_at"]).total_seconds()
+                <= _I360_MAX_SEGMENT_GAP_SECONDS
+            ):
+                current.append(member)
+                continue
+            clusters.append(current)
+            current = [member]
+        if current:
+            clusters.append(current)
+    return clusters
+
+
+def _merge_i360_validation_cluster(cluster: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Return one merged sorted-validation row for an actionable I360 video set."""
+
+    first = cluster[0]
+    last = cluster[-1]
+    set_name = f"{first['token']}--{last['token']}"
+    relative_set_path = f"{first['parent']}/{set_name}"
+    path_metadata = dict(first["path_metadata"])
+    path_metadata.update({"source": "i360", "set_name": set_name})
+    member_records = [member["record"] for member in cluster]
+    merged = deepcopy(dict(first["record"]))
+    extracted = dict(merged.get("extracted_metadata") or {})
+    extracted["i360_action_group"] = _i360_validation_group_payload(
+        cluster,
+        relative_set_path=relative_set_path,
+        set_name=set_name,
+    )
+    merged.update(
+        {
+            "relative_set_path": relative_set_path,
+            "file_count": sum(int(record.get("file_count") or 0) for record in member_records),
+            "total_size": sum(int(record.get("total_size") or 0) for record in member_records),
+            "by_role": _combined_by_role(member_records),
+            "path_metadata": path_metadata,
+            "extracted_metadata": extracted,
+            "findings": [],
+            "status": "ready",
+        }
+    )
+    return merged
+
+
+def _replace_grouped_i360_file_parents(
+    files: Sequence[Mapping[str, Any]],
+    grouped_paths: Mapping[str, tuple[str, Mapping[str, Any]]],
+) -> list[dict[str, Any]]:
+    """Point file records at the merged validation path that owns their set evidence."""
+
+    replaced: list[dict[str, Any]] = []
+    for file_record in files:
+        record = dict(file_record)
+        grouped = grouped_paths.get(_text(record.get("relative_parent")))
+        if grouped:
+            relative_parent, path_metadata = grouped
+            record["relative_parent"] = relative_parent
+            record["path_metadata"] = dict(path_metadata)
+        replaced.append(record)
+    return replaced
+
+
+def _combined_by_role(records: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+    """Return summed file-role counts across records merged into one I360 action set."""
+
+    counts: dict[str, int] = {}
+    for record in records:
+        for role, count in _mapping(record.get("by_role")).items():
+            try:
+                counts[str(role)] = counts.get(str(role), 0) + int(count)
+            except (TypeError, ValueError):
+                continue
+    return dict(sorted(counts.items()))
+
+
+def _i360_validation_group_payload(
+    cluster: Sequence[Mapping[str, Any]],
+    *,
+    relative_set_path: str,
+    set_name: str,
+) -> dict[str, Any]:
+    """Return the grouped-video audit record carried by sorted review artifacts."""
+
+    first = cluster[0]
+    capture_date = str(first["capture_date"])
+    return {
+        "action": "group_i360_videos",
+        "group_id": _set_id_for_path("i360", capture_date, set_name, relative_set_path),
+        "group_kind": "i360_same_block_adjacent_videos",
+        "grouped_for": "moves_and_actions",
+        "block_id": str(first["block_id"]),
+        "capture_date": capture_date,
+        "relative_set_path": relative_set_path,
+        "max_gap_seconds": _I360_MAX_SEGMENT_GAP_SECONDS,
+        "member_relative_set_paths": [
+            _text(member["record"].get("relative_set_path")) for member in cluster
+        ],
+        "segments": [
+            {
+                "relative_set_path": _text(member["record"].get("relative_set_path")),
+                "start_at": member["start_at"].isoformat(),
+                "gap_from_previous_seconds": (
+                    round(
+                        (member["start_at"] - cluster[index - 1]["start_at"]).total_seconds(),
+                        3,
+                    )
+                    if index
+                    else None
+                ),
+                "spatial_assignment": dict(
+                    _mapping(
+                        _mapping(member["record"].get("extracted_metadata")).get(
+                            "spatial_assignment"
+                        )
+                    )
+                ),
+            }
+            for index, member in enumerate(cluster)
+        ],
+    }
 
 
 def metadata_report_payload(

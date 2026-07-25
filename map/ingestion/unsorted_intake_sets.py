@@ -26,7 +26,7 @@ from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from map.ingestion.s3_inventory import is_ignored_object_name as _is_ignored_object_name
 from map.ingestion.unsorted_i360_segment_grouping import (
-    tag_i360_video_segment_groups as _tag_i360_video_segment_groups,
+    group_i360_video_action_sets as _group_i360_video_action_sets,
 )
 from map.ingestion.unsorted_intake_paths import (
     group_path as _group_path,
@@ -87,7 +87,7 @@ def build_set_records(
         options: Shared construction settings and bounded processing limits.
 
     Returns:
-        Complete set records, with I360 segment groups annotated after all sets are built.
+        Complete set records, with eligible adjacent I360 videos merged into one action set.
     """
     groups = _group_objects(objects)
     if options.max_sets is not None:
@@ -114,7 +114,7 @@ def build_set_records(
         ):
             embedded_sets_used += 1
         records.append(record)
-    return _tag_i360_video_segment_groups(records)
+    return _group_i360_video_action_sets(records)
 
 
 def _group_objects(

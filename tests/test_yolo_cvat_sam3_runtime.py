@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -34,8 +35,8 @@ def _insv_mime_config() -> dict[str, Any]:
     return yaml.safe_load(manifest.read_text())
 
 
-def test_cvat_sam3_shim_uses_the_canonical_s3_model_prefix() -> None:
-    """Keep SAM3 model synchronization on the CVAT-owned S3 prefix."""
+def test_cvat_serverless_gateway_preserves_sam3_and_stages_yolo_detectors() -> None:
+    """Keep SAM3 model synchronization intact behind the aggregated CVAT endpoint."""
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
     pod_spec = deployment["spec"]["template"]["spec"]
     sync = next(
@@ -57,7 +58,7 @@ def test_cvat_sam3_shim_uses_the_canonical_s3_model_prefix() -> None:
         entry["name"]: entry["value"]
         for entry in _cvat_values()["cvat"]["backend"]["additionalEnv"]
     }
-    assert backend_env["CVAT_NUCLIO_HOST"] == "cvat-sam3-shim"
+    assert backend_env["CVAT_NUCLIO_HOST"] == "cvat-serverless-gateway"
     assert backend_env["CVAT_NUCLIO_PORT"] == "8070"
     assert _cvat_values()["nuclio"]["enabled"] is False
 
@@ -227,6 +228,57 @@ def test_cvat_sam3_shim_requires_a_pytorch_compatible_gpu() -> None:
             ]
         },
     ]
+
+
+def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> None:
+    """Keep the reproducible CLI authenticated without committing credentials."""
+    script = (REPO_ROOT / "yolo" / "scripts" / "cvat_cli.sh").read_text()
+    configure_script = (REPO_ROOT / "yolo" / "scripts" / "configure_cvat_cli.sh").read_text()
+    readme = (REPO_ROOT / "yolo" / "README.md").read_text()
+    requirements = (REPO_ROOT / "requirements-dev.txt").read_text()
+
+    assert 'SECRET_NAME="${CVAT_CLI_SECRET:-cvat-cli-access}"' in script
+    assert 'CVAT_ACCESS_TOKEN="$(secret_value access-token)"' in script
+    assert 'server-host "${SERVER_HOST}"' in script
+    assert 'organization_args=(--organization "${ORGANIZATION}")' in script
+    assert "# Purpose: Run a CVAT CLI command" in script
+    assert "CVAT_CLI_TOKEN_NAME" in configure_script
+    assert "tail -n 1" in configure_script
+    assert '^[A-Za-z0-9]{8}\\.[A-Za-z0-9]{32}$' in configure_script
+    assert "# Side effects: Revokes the previous dedicated access token" in configure_script
+    assert "cvat-cli==2.69.0" in requirements
+    assert "yolo/scripts/cvat_cli.sh task ls" in readme
+    assert "## CVAT Operator CLI" in readme
+    assert "CVAT imports the image data asynchronously" in readme
+
+
+def test_seed_task_creator_keeps_rectilinear_dates_and_semantic_labels_separate() -> None:
+    """Prevent the first reviewed seed task from silently using 360 video frames."""
+    from yolo.scripts.create_vineyard_semantic_seed_task import (
+        DEFAULT_FLIGHTS,
+        select_evenly,
+    )
+
+    labels_path = REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json"
+    labels = json.loads(labels_path.read_text())
+
+    assert DEFAULT_FLIGHTS == (
+        "IHV_UPLOAD/_unsorted/M3M/DJI_202603031411_002",
+        "IHV_UPLOAD/_unsorted/M3M/DJI_202605271529_007",
+        "IHV_UPLOAD/_unsorted/M3M/DJI_202607151133_004",
+    )
+    assert [label["name"] for label in labels] == [
+        "canopy",
+        "ground_soil",
+        "sky_road",
+        "trellis_row",
+    ]
+    assert select_evenly([str(index) for index in range(10)], 4) == ["0", "3", "6", "9"]
+    creator_path = REPO_ROOT / "yolo" / "scripts" / "create_vineyard_semantic_seed_task.py"
+    creator = creator_path.read_text()
+    assert '"--image_quality"' in creator
+    assert '"--segment_size"' in creator
+    assert '"--use_cache"' in creator
 
 
 def test_cvat_sam3_service_and_local_model_volume_are_declared() -> None:

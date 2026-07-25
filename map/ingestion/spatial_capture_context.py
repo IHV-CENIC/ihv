@@ -112,9 +112,12 @@ class SpatialCaptureContext:
         evidence only.
         """
 
+        source = self.source
+        if self.asset_class == "i360_row_video":
+            source = "i360"
         return filter_big_route_boundaries_for_capture(
             block_polygons,
-            source=self.source,
+            source=source,
             asset_class=self.asset_class,
             modality=self.modality,
             average_altitude_m=self.average_altitude_m,

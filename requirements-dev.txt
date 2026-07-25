@@ -1,2 +1,4 @@
 ruff>=0.6.0
 pytest>=9.0.0
+# Keep the operator CLI compatible with the deployed CVAT 2.69.0 server.
+cvat-cli==2.69.0
