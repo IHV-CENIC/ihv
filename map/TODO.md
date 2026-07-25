@@ -1,5 +1,3 @@
-<!-- working-on: Priority Task — change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/_sorted_data to s3:ihv-cenic/IHV/SORTED -->
-
 # Map Application TODO
 
 ## MVP Checklist
@@ -30,10 +28,14 @@
 
 ## Priority Task
 
-- [ ] webapp: <https://map-ihv-cenic.nrp-nautilus.io/field-capture> - this page doesn't allow
+- [x] webapp: <https://map-ihv-cenic.nrp-nautilus.io/field-capture> - this page doesn't allow
       scrolling when elements extend beyond the visible window; there's no 'logout' option;
       implement a gps coord picker so you can drag a point on the map, default to no imagery
       active and blocks/sensors visible
+  - Completed with a route-scoped scroll layout and a prominent signed-in-header sign-out action.
+    Standalone notes now have a draggable/clickable MapLibre GPS picker that synchronizes the
+    coordinate inputs, uses no catalog imagery, and displays static vineyard-boundary and sensor
+    reference layers. Active Scout records remain locked to their latest tracked position.
 
 - [ ] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
       this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to

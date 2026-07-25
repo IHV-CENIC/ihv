@@ -35,6 +35,18 @@ def _insv_mime_config() -> dict[str, Any]:
     return yaml.safe_load(manifest.read_text())
 
 
+def _import_worker_liveness_patch() -> dict[str, Any]:
+    """Load the post-Helm import-worker health-check override."""
+    manifest = REPO_ROOT / "yolo" / "k8s" / "cvat-import-worker-liveness-patch.yaml"
+    return yaml.safe_load(manifest.read_text())
+
+
+def _i360_fisheye_frame_sampler() -> dict[str, Any]:
+    """Load the standalone raw-fisheye frame extraction Job."""
+    manifest = REPO_ROOT / "yolo" / "k8s" / "i360-fisheye-frame-sampler.yaml"
+    return yaml.safe_load(manifest.read_text())
+
+
 def test_cvat_serverless_gateway_preserves_sam3_and_stages_yolo_detectors() -> None:
     """Keep SAM3 model synchronization intact behind the aggregated CVAT endpoint."""
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
@@ -63,8 +75,8 @@ def test_cvat_serverless_gateway_preserves_sam3_and_stages_yolo_detectors() -> N
     assert _cvat_values()["nuclio"]["enabled"] is False
 
 
-def test_cvat_limits_idle_worker_reservations_and_parks_sam3() -> None:
-    """Keep idle CVAT bounded while reserving import memory for large I360 video."""
+def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
+    """Keep idle CVAT bounded while reserving resilient I360 import capacity."""
     backend = _cvat_values()["cvat"]["backend"]
     baseline_resources = {
         "requests": {"cpu": "1", "memory": "2Gi"},
@@ -84,10 +96,23 @@ def test_cvat_limits_idle_worker_reservations_and_parks_sam3() -> None:
     assert workers["import"] == {
         "replicas": 1,
         "resources": {
-            "requests": {"cpu": "1", "memory": "8Gi"},
-            "limits": {"cpu": "1", "memory": "8Gi"},
+            "requests": {"cpu": "4", "memory": "8Gi"},
+            "limits": {"cpu": "4", "memory": "8Gi"},
         },
     }
+    probe = _import_worker_liveness_patch()["spec"]["template"]["spec"]["containers"][0][
+        "livenessProbe"
+    ]
+    assert probe["exec"]["command"] == [
+        "python",
+        "manage.py",
+        "workerprobe",
+        "import",
+        "--expected-num-workers",
+        "1",
+    ]
+    assert probe["timeoutSeconds"] == 60
+    assert probe["failureThreshold"] == 5
 
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
     runtime = deployment["spec"]["template"]["spec"]["containers"][0]
@@ -102,6 +127,7 @@ def test_cvat_limits_idle_worker_reservations_and_parks_sam3() -> None:
     assert '"              memory: 5Mi\\n",' in deploy_script
     assert '"              cpu: 200m\\n",' in deploy_script
     assert '"              memory: \\"429496730\\"\\n",' in deploy_script
+    assert "cvat-import-worker-liveness-patch.yaml" in deploy_script
 
 
 def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:
@@ -252,11 +278,18 @@ def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> N
     assert "CVAT imports the image data asynchronously" in readme
 
 
-def test_seed_task_creator_keeps_rectilinear_dates_and_semantic_labels_separate() -> None:
-    """Prevent the first reviewed seed task from silently using 360 video frames."""
+def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
+    """Keep M3M and raw-I360 seed tasks separately reproducible."""
     from yolo.scripts.create_vineyard_semantic_seed_task import (
         DEFAULT_FLIGHTS,
         select_evenly,
+    )
+    from yolo.scripts.create_vineyard_i360_semantic_seed_task import (
+        DEFAULT_CLOUD_STORAGE_ID,
+        DEFAULT_FRAME_COUNT,
+        DEFAULT_FRAME_PREFIX,
+        DEFAULT_SEGMENT_SIZE,
+        frame_paths,
     )
 
     labels_path = REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json"
@@ -274,11 +307,51 @@ def test_seed_task_creator_keeps_rectilinear_dates_and_semantic_labels_separate(
         "trellis_row",
     ]
     assert select_evenly([str(index) for index in range(10)], 4) == ["0", "3", "6", "9"]
-    creator_path = REPO_ROOT / "yolo" / "scripts" / "create_vineyard_semantic_seed_task.py"
-    creator = creator_path.read_text()
-    assert '"--image_quality"' in creator
-    assert '"--segment_size"' in creator
-    assert '"--use_cache"' in creator
+    assert DEFAULT_CLOUD_STORAGE_ID == 2
+    assert DEFAULT_FRAME_COUNT == 178
+    assert DEFAULT_FRAME_PREFIX == "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames"
+    assert DEFAULT_SEGMENT_SIZE == 60
+    assert frame_paths(DEFAULT_FRAME_PREFIX, 2) == [
+        "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000001.png",
+        "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000002.png",
+    ]
+    for creator_name in (
+        "create_vineyard_semantic_seed_task.py",
+        "create_vineyard_i360_semantic_seed_task.py",
+    ):
+        creator = (REPO_ROOT / "yolo" / "scripts" / creator_name).read_text()
+        assert '"--image_quality"' in creator
+        assert '"--segment_size"' in creator
+        assert '"--use_cache"' in creator
+    i360_creator = (
+        REPO_ROOT / "yolo" / "scripts" / "create_vineyard_i360_semantic_seed_task.py"
+    ).read_text()
+    assert '"--cloud_storage_id"' in i360_creator
+    assert '"remote"' in i360_creator
+
+
+def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
+    """Extract and publish a bounded lossless image set before CVAT import."""
+    sampler = _i360_fisheye_frame_sampler()
+    extract = sampler["spec"]["template"]["spec"]["initContainers"][0]
+    publish = sampler["spec"]["template"]["spec"]["containers"][0]
+
+    assert sampler["metadata"]["name"] == "i360-fisheye-frame-sampler"
+    assert sampler["spec"]["backoffLimit"] == 0
+    assert sampler["spec"]["activeDeadlineSeconds"] == 21600
+    assert extract["resources"] == {
+        "requests": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "20Gi"},
+        "limits": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "20Gi"},
+    }
+    assert "select='not(mod(n\\\\,300))'" in extract["args"][0]
+    assert '"${frames}/raw-fisheye-%06d.png"' in extract["args"][0]
+    assert "test \"${frame_count}\" = \"178\"" in extract["args"][0]
+    assert "raw-dual-fisheye" in extract["args"][0]
+    assert publish["env"][2] == {
+        "name": "S3_PREFIX",
+        "value": "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1",
+    }
+    assert "test \"${published_count}\" = \"178\"" in publish["args"][0]
 
 
 def test_cvat_sam3_service_and_local_model_volume_are_declared() -> None:

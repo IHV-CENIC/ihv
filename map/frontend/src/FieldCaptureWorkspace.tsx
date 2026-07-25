@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +38,11 @@ export default function FieldCaptureWorkspace() {
   const [isSubmittingAccount, setIsSubmittingAccount] = useState(false);
   const [isStartingCapture, setIsStartingCapture] = useState(false);
   const scoutMode = useScoutMode(captureSessionId);
+
+  useEffect(() => {
+    document.body.classList.add("field-capture-page");
+    return () => document.body.classList.remove("field-capture-page");
+  }, []);
 
   function switchAccountMode(mode: AccountMode) {
     if (mode === "sign-in" && registrationPending) {
@@ -366,13 +371,20 @@ export default function FieldCaptureWorkspace() {
   return (
     <main className="auth-page">
       <Card className="auth-card workspace-card">
-        <CardHeader>
-          <p className="eyebrow">IHV field workspace</p>
-          <CardTitle>Ready for field capture</CardTitle>
-          <CardDescription>
-            Signed in as {session.user.name || session.user.email}. Field records and media
-            stay scoped to your account.
-          </CardDescription>
+        <CardHeader className="workspace-header">
+          <div className="workspace-heading">
+            <div>
+              <p className="eyebrow">IHV field workspace</p>
+              <CardTitle>Ready for field capture</CardTitle>
+              <CardDescription>
+                Signed in as {session.user.name || session.user.email}. Field records and media
+                stay scoped to your account.
+              </CardDescription>
+            </div>
+            <Button onClick={() => void signOut()} type="button" variant="outline">
+              Sign out
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="auth-card-actions">
           <p className="workspace-status">
@@ -403,9 +415,6 @@ export default function FieldCaptureWorkspace() {
           {actionError ? <p className="auth-error">{actionError}</p> : null}
           <div className="workspace-links">
             <a href="/">Public map</a>
-            <Button onClick={() => void signOut()} type="button" variant="outline">
-              Sign out
-            </Button>
           </div>
         </CardContent>
       </Card>

@@ -149,6 +149,13 @@ PY
 
 helm "${helm_args[@]}" "${values_args[@]}" "${set_args[@]}"
 
+# The chart shares a short worker liveness probe across all queue types. A
+# high-resolution I360 import can consume its full CPU allocation while still
+# making progress, so apply the guarded, import-only health window after Helm.
+kubectl -n "${NAMESPACE}" patch deployment cvat-backend-worker-import \
+  --type=strategic \
+  --patch-file "${YOLO_DIR}/k8s/cvat-import-worker-liveness-patch.yaml"
+
 kubectl apply -f "${YOLO_DIR}/k8s/cvat-ingress.yaml"
 if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
   kubectl apply -f "${YOLO_DIR}/k8s/cvat-sam3-shim.yaml"

@@ -144,13 +144,14 @@ cvat:
         # source uses roughly 1.6 GiB for one decoded 36-frame chunk before
         # the media cache and JPEG/ZIP encoding overhead, so the former 2 GiB
         # limit OOM-killed the task-creation worker. Keep the worker singular
-        # and CPU-bounded, but give this active import path enough headroom.
+        # and give this active import path enough CPU headroom to decode video
+        # without starving its worker health check.
         resources:
           requests:
-            cpu: "1"
+            cpu: "4"
             memory: 8Gi
           limits:
-            cpu: "1"
+            cpu: "4"
             memory: 8Gi
       qualityreports:
         resources:

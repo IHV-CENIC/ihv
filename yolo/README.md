@@ -109,9 +109,26 @@ It creates `vineyard-semantic-seed-m3m-202603-202605-202607-v1` in `IHVCENIC` wi
 lossless-source M3M RGB images: 60 evenly spaced images from each of the March, May, and July
 flights. The 60-image segments keep capture dates in separate CVAT jobs. Its four editable polygon
 labels in [vineyard-semantic.cvat-labels.json](vineyard-semantic.cvat-labels.json) map directly
-to the semantic dataset contract; background remains unlabeled, and the raw I360 projection is
-deliberately excluded. It is idempotent by task name; use `--dry-run` to inspect the selected image
-count first. CVAT imports the image data asynchronously, so a successful command means CVAT
+to the semantic dataset contract; background remains unlabeled. It is idempotent by task name; use
+`--dry-run` to inspect the selected image count first.
+
+Create the complementary raw-I360 fisheye seed task with:
+
+```bash
+kubectl apply -f yolo/k8s/i360-fisheye-frame-sampler.yaml
+kubectl -n ihv-cenic wait --for=condition=complete job/i360-fisheye-frame-sampler --timeout=6h
+yolo/scripts/create_vineyard_i360_semantic_seed_task.py
+```
+
+The sampler reads the original `.insv` file once through a read-only mount, decodes every 300th
+frame from stream 0, and writes 178 lossless PNGs plus an auditable manifest to
+`s3://ihv-cenic/_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/`. The creator imports that
+image set through the existing `CVAT output` S3 storage at quality 100 with 60-frame review jobs;
+it never invokes CVAT's high-resolution video decoder. It uses the same four semantic labels and is
+idempotent by task name. Do not mix its labels with rectilinear examples unless the training split
+explicitly records and balances both representations.
+
+CVAT imports the image data asynchronously for both creators, so a successful command means CVAT
 accepted the task; monitor `task ls --json` until its size and job count are nonzero.
 
 The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creates the required
@@ -199,9 +216,11 @@ namespace-scoped controller assets remain under `k8s/cvat-nuclio-values.yaml` an
 Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1 CPU
 and 2 GiB. The server's backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself to
 1.2 CPU/2.4 GiB; the sidecar holds only the namespace-minimum 1m CPU/5 MiB request. The singular
-import worker retains 1 CPU but reserves 8 GiB because CVAT builds two 36-frame chunks at once;
-this is needed for large 3840x3840 I360 source videos. SAM3 is on demand rather than holding a GPU
-and its 4-CPU/24-GiB model process while idle. Run
+import worker reserves 4 CPU/8 GiB because CVAT builds two 36-frame chunks at once; this is needed
+for large 3840x3840 I360 source videos. Its post-Helm, import-only liveness patch allows a
+60-second check and five failures, so an actively decoding worker is not restarted merely because
+the short health subprocess is CPU-starved. SAM3 is on demand rather than holding a GPU and its
+4-CPU/24-GiB model process while idle. Run
 `SAM3_SHIM_REQUIRED=1 yolo/scripts/check_cvat.sh` only while SAM3 is deliberately scaled up.
 
 YOLO JupyterHub Profile

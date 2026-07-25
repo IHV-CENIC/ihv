@@ -2,6 +2,12 @@
 
 ## 2026-07-25
 
+- Reworked the private field-capture workspace for long forms: its route now scrolls, sign-out
+  is visible in the signed-in header, and standalone field notes gain a draggable/clickable GPS
+  picker that keeps its numeric coordinates synchronized. The picker deliberately loads no
+  catalog imagery while showing the vineyard-block and sensor reference layers; active Scout
+  records still follow their live tracked point.
+
 - Added and documented a pinned, authenticated `cvat-cli==2.69.0` operator path for the deployed
   CVAT 2.69.0 service. The reusable wrapper reads its dedicated API access token only from the
   namespace Secret, while the guarded configurator revokes and replaces only its dedicated owner
@@ -9,6 +15,12 @@
   Created the first semantic seed-label task, CVAT `6`, with 180 selected rectilinear M3M RGB
   images across March, May, and July flights and editable canopy, ground/soil, sky/road, and
   trellis-row labels. The initial import remains an asynchronous CVAT worker operation.
+  Paused the direct raw-I360 task imports after empty tasks `7` and `8` showed that CVAT's
+  high-resolution video decoder is not a reliable sampler. The dedicated import worker now reserves
+  4 CPU/8 GiB and receives a post-Helm 60-second, five-failure liveness patch. Added a standalone
+  raw-fisheye sampler that selects every 300th source frame outside CVAT, verifies and publishes
+  178 lossless PNGs plus a manifest under the existing `_cvat` S3 storage, then creates the CVAT
+  seed task from those explicit cloud-storage images.
 
 - Verified the live prerequisite for the first YOLO26m-sem training run. CVAT task `test` has
   zero annotations and no reviewed semantic dataset exists on the shared CVAT PVC or under the

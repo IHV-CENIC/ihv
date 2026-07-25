@@ -1,0 +1,114 @@
+# Extract a reviewable raw-fisheye image set without using CVAT's high-resolution
+# video importer. The source is immutable; only lossless decoded PNG frames and
+# an auditable manifest are published under CVAT's existing S3 output prefix.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: i360-fisheye-frame-sampler
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: i360-fisheye-frame-sampler
+    app.kubernetes.io/part-of: ihv-media
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 21600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: i360-fisheye-frame-sampler
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: extract
+          image: jrottenberg/ffmpeg:7.1-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-ceu"]
+          args:
+            - |
+              source="/source/IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006.insv"
+              workdir="/work/i360-fisheye-frame-sampler"
+              frames="${workdir}/frames"
+              mkdir -p "${frames}"
+              test -s "${source}"
+              ffprobe -v error -select_streams v:0 -show_format -show_streams -of json \
+                "${source}" > "${workdir}/source-stream0.json"
+              ffmpeg -nostdin -hide_banner -y -threads 8 -i "${source}" -map 0:v:0 -an \
+                -vf "select='not(mod(n\\,300))'" -fps_mode passthrough -compression_level 1 \
+                "${frames}/raw-fisheye-%06d.png"
+              frame_count="$(find "${frames}" -maxdepth 1 -name '*.png' -type f | wc -l | tr -d ' ')"
+              test "${frame_count}" = "178"
+              printf '%s\n' \
+                '{' \
+                '  "source": "IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006.insv",' \
+                '  "source_stream": 0,' \
+                '  "representation": "raw-dual-fisheye",' \
+                '  "frame_step": 300,' \
+                "  \"frame_count\": ${frame_count}," \
+                '  "format": "png",' \
+                '  "pixel_change": "none after source video decode"' \
+                '}' > "${workdir}/manifest.json"
+          resources:
+            requests:
+              cpu: "8"
+              memory: 16Gi
+              ephemeral-storage: 20Gi
+            limits:
+              cpu: "8"
+              memory: 16Gi
+              ephemeral-storage: 20Gi
+          volumeMounts:
+            - name: ihv-data
+              mountPath: /source
+              readOnly: true
+            - name: work
+              mountPath: /work
+      containers:
+        - name: publish
+          image: amazon/aws-cli:2.17.16
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-ceu"]
+          args:
+            - |
+              workdir="/work/i360-fisheye-frame-sampler"
+              destination="s3://${S3_BUCKET}/${S3_PREFIX}"
+              endpoint_args=""
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+              fi
+              frame_count="$(find "${workdir}/frames" -maxdepth 1 -name '*.png' -type f | wc -l | tr -d ' ')"
+              test "${frame_count}" = "178"
+              aws configure set default.s3.max_concurrent_requests 32
+              aws ${endpoint_args} s3 sync "${workdir}" "${destination}" --only-show-errors
+              published_count="$(aws ${endpoint_args} s3 ls "${destination}/frames/" | awk '$4 ~ /\.png$/ { count += 1 } END { print count + 0 }')"
+              test "${published_count}" = "178"
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_BUCKET
+              value: ihv-cenic
+            - name: S3_PREFIX
+              value: _cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi
+              ephemeral-storage: 1Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+              ephemeral-storage: 1Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+      volumes:
+        - name: ihv-data
+          persistentVolumeClaim:
+            claimName: ihv-data-cephfs
+            readOnly: true
+        - name: work
+          emptyDir:
+            sizeLimit: 16Gi

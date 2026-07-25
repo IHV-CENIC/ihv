@@ -159,8 +159,9 @@ To create a note:
    visibility.
 4. Enter a title/source and either a note or an editable transcript. At least one of those text
    fields is required.
-5. Use **Use current GPS**, or enter latitude and longitude manually. A valid location is
-   required for every field record.
+5. Use **Use current GPS**, drag the GPS-picker marker (or click its map), or enter latitude
+   and longitude manually. The picker keeps catalog imagery off while showing vineyard blocks
+   and sensor points for location context. A valid location is required for every field record.
 6. Optionally attach one or more photos, audio files, or video files, then save the record.
 
 For each attachment, the form shows whether it is ready, uploading, queued for processing, or
@@ -186,7 +187,7 @@ Stop Scout mode and allow an in-progress upload to finish before signing out.
 
 The browser asks separately for location, microphone, and camera permission. If a permission is
 denied or the device cannot supply it, the workspace reports the problem and preserves manual
-coordinate entry for ordinary field notes.
+coordinate entry and the draggable GPS picker for ordinary field notes.
 
 ### Review, playback, and sharing
 

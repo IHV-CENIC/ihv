@@ -126,7 +126,9 @@ points, records note/scout events, issues server-owned S3 PUT URLs, and queues m
 only after S3 confirms the declared object size. The workspace submits geolocated notes or scout
 observations with typed source/severity metadata, editable transcript drafts, and
 photo/audio/video attachments. It uses current browser GPS when available, retains manual
-coordinate entry as a fallback, and shows each file's secure-upload or processing-queue state.
+coordinate entry as a fallback, and provides a draggable GPS picker with only block and sensor
+reference layers (no catalog imagery). It shows each file's secure-upload or processing-queue
+state.
 
 After a field session starts, Scout mode is opt-in: it records high-accuracy browser GPS points
 to that private session no more than once every five seconds and updates the note form to the

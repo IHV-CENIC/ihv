@@ -6,8 +6,9 @@
 - [/] Build the vineyard semantic-to-instance YOLO26 annotation pipeline.
   - [x] Establish the YOLO26m-sem semantic-label contract and a reproducible training,
         prediction, and review workflow for canopy, ground/soil, sky/road, and optional
-        trellis-row area. Train and infer on the same rectilinear crop/tile representation when
-        the I360 projection would distort targets.
+        trellis-row area. Train and infer on the same recorded representation: raw-I360 fisheye
+        when deployment receives fisheye frames, or a paired rectilinear crop/tile representation
+        when projection is selected for both training and inference.
   - [x] Integrate the semantic workflow with CVAT through the direct serverless-shim route:
         advertise reviewed semantic regions as a detector only after a checkpoint and provenance
         manifest are staged, keep the labels as review candidates, and preserve the existing SAM3
@@ -19,8 +20,21 @@
       nor a YOLO semantic dataset/checkpoint under `s3://ihv-cenic/_cvat/` exists yet.
     - Created CVAT task `6` (`vineyard-semantic-seed-m3m-202603-202605-202607-v1`) from 180
       rectilinear M3M RGB images: 60 evenly selected images for each of the March, May, and July
-      flights. It has the four semantic scene labels, uses image quality 100, and creates one
-      60-image job per flight; its live import worker is processing the queued task.
+      flights. It has the four semantic scene labels, uses image quality 100, and has one 60-image
+      job per flight.
+    - Paused the direct-video raw-I360 seed attempt: CVAT tasks `7` and `8` had zero data, jobs, or
+      annotations. Task `7` was interrupted by its former 10-second liveness probe; task `8` then
+      blocked in CVAT's high-resolution video decoder without reading additional source bytes.
+      The importer remains healthy at 4 CPU/8 GiB with its import-only 60-second, five-failure
+      liveness window, but it is not the chosen extraction path.
+    - [x] Implement the standalone raw-I360 fisheye frame sampler. It reads the source once through
+      the immutable mount, selects every 300th stream-0 frame, writes 178 lossless PNGs plus source
+      metadata to the `_cvat/seed/i360/` S3 prefix, and verifies the published count. The CVAT
+      creator imports those explicit remote PNG paths from cloud storage `2` with the semantic
+      labels and 60-frame jobs.
+    - [ ] Run the sampler Job and verify its S3 manifest plus all 178 PNGs, then create
+      `vineyard-semantic-seed-i360-fisheye-20260717-images-v1` and wait for CVAT to report its
+      frame count and jobs before starting labels.
     - [x] Documented the authenticated CVAT CLI setup, credential rotation, organization routing,
       routine task commands, seed-task idempotence, and asynchronous-import verification.
   - [ ] Use reviewed semantic predictions as priority regions and candidate masks, not as direct
@@ -59,12 +73,13 @@
 
 - [x] Reduce CVAT's idle resource footprint without weakening active annotation capacity.
   - Helm revision 21 keeps the server and persistent chunk/export workers at the 1-CPU/2-GiB
-    baseline. The singular import worker uses 1 CPU/8 GiB because the default two concurrent
-    36-frame chunks for a 3840x3840 I360 video OOM-killed its former 2-GiB process. The server's
-    colocated nginx sidecar is budgeted so the full Pod requests 1 CPU/2 GiB and limits itself to
-    1.2 CPU/2.4 GiB; the `.insv` startup hook uses the standard MIME registry without importing
-    CVAT before Django is ready; and SAM3 stays at zero until explicitly scaled for an annotation
-    session.
+    baseline. The singular import worker uses 4 CPU/8 GiB because the default two concurrent
+    36-frame chunks for a 3840x3840 I360 video OOM-killed its former 2-GiB process and its
+    10-second liveness check can time out while decoding. A post-Helm, import-only patch permits
+    a 60-second check and five failures without weakening the other workers. The server's colocated
+    nginx sidecar is budgeted so the full Pod requests 1 CPU/2 GiB and limits itself to 1.2 CPU/
+    2.4 GiB; the `.insv` startup hook uses the standard MIME registry without importing CVAT before
+    Django is ready; and SAM3 stays at zero until explicitly scaled for an annotation session.
 
 - [x] Keep task pages readable while a large CVAT video import is still assigning its media type.
   - CVAT 2.69's `data/meta` handler left its local `media` variable undefined during this transient

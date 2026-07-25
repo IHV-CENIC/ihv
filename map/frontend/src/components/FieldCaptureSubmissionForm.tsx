@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 
+import { GpsCoordinatePicker } from "./GpsCoordinatePicker";
 import {
   createCaptureEvent,
   type CapturePosition,
@@ -49,6 +50,7 @@ export function FieldCaptureSubmissionForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const sessionId = recordScope === "session" ? captureSessionId : null;
+  const locationLockedToScoutTrack = Boolean(sessionId && trackedPosition);
 
   useEffect(() => {
     if (!trackedPosition || !sessionId) return;
@@ -80,6 +82,14 @@ export function FieldCaptureSubmissionForm({
       () => setMessage("Location access was unavailable; enter coordinates manually."),
       { enableHighAccuracy: true, maximumAge: 30_000, timeout: 15_000 },
     );
+  }
+
+  function setPickedLocation({
+    latitude: nextLatitude,
+    longitude: nextLongitude,
+  }: Pick<CapturePosition, "latitude" | "longitude">) {
+    setLatitude(String(nextLatitude));
+    setLongitude(String(nextLongitude));
   }
 
   async function uploadFile(file: File, eventId: string) {
@@ -261,6 +271,12 @@ export function FieldCaptureSubmissionForm({
           />
         </label>
       </div>
+      <GpsCoordinatePicker
+        disabled={locationLockedToScoutTrack}
+        latitude={latitude}
+        longitude={longitude}
+        onPositionChange={setPickedLocation}
+      />
       {sessionId && trackedPosition ? (
         <p className="workspace-status">
           Scout mode keeps this record at the latest track point.

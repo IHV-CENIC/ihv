@@ -1,0 +1,21 @@
+# CVAT's chart exposes one liveness probe configuration for every worker type.
+# Patch only the video-import worker after Helm so a CPU-bound decoder is not
+# killed while its short health-check subprocess waits for CPU time.
+spec:
+  template:
+    spec:
+      containers:
+        - name: cvat-backend
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - manage.py
+                - workerprobe
+                - import
+                - --expected-num-workers
+                - "1"
+            initialDelaySeconds: 30
+            periodSeconds: 120
+            timeoutSeconds: 60
+            failureThreshold: 5

@@ -84,6 +84,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     submission = (
         ROOT / "map/frontend/src/components/FieldCaptureSubmissionForm.tsx"
     ).read_text()
+    coordinate_picker = (
+        ROOT / "map/frontend/src/components/GpsCoordinatePicker.tsx"
+    ).read_text()
     field_capture_api = (ROOT / "map/frontend/src/fieldCaptureApi.ts").read_text()
     scout_controls = (ROOT / "map/frontend/src/components/ScoutModeControls.tsx").read_text()
     scout_mode = (ROOT / "map/frontend/src/hooks/useScoutMode.ts").read_text()
@@ -115,7 +118,11 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert 'proxy_set_header Cookie "";' in nginx_conf
     assert "FieldCaptureSubmissionForm" in workspace
     assert "Start a Scout session" in workspace
+    assert 'document.body.classList.add("field-capture-page")' in workspace
+    assert "Sign out" in workspace
     assert "navigator.geolocation.getCurrentPosition" in submission
+    assert "GpsCoordinatePicker" in submission
+    assert "onPositionChange={setPickedLocation}" in submission
     assert 'accept="image/*,audio/*,video/*"' in submission
     assert "createCaptureEvent" in submission
     assert "uploadCaptureMedia" in submission
@@ -144,6 +151,13 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "Your records" in scout_records
     assert "ScoutRouteContext" in scout_route
     assert "Editable transcript" in submission
+    assert 'new window.maplibregl.Marker({ draggable: !disabled })' in coordinate_picker
+    assert "marker.on(\"dragend\"" in coordinate_picker
+    assert 'map.on("click"' in coordinate_picker
+    assert 'basemapStyle("street")' in coordinate_picker
+    assert 'data: "/boundaries.geojson"' in coordinate_picker
+    assert 'data: "/sensors.geojson"' in coordinate_picker
+    assert "No catalog imagery is active here" in coordinate_picker
 
 
 def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
@@ -568,6 +582,8 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert ".layer-group-heading" in styles
     assert ".active-layers" in styles
     assert ".dataset-order-card.is-drop-target" in styles
+    assert "body.field-capture-page" in styles
+    assert ".gps-coordinate-picker-map" in styles
 
 
 def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:

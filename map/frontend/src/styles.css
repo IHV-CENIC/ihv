@@ -64,6 +64,16 @@ body {
   overflow: hidden;
 }
 
+body.field-capture-page {
+  overflow-y: auto;
+}
+
+body.field-capture-page,
+body.field-capture-page #root {
+  height: auto;
+  min-height: 100%;
+}
+
 .app-shell {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -170,6 +180,10 @@ body {
   place-items: center;
   background:
     radial-gradient(circle at top, rgb(41 76 66 / 72%), transparent 34rem), var(--background);
+}
+
+.field-capture-page .auth-page {
+  min-height: 100dvh;
 }
 
 .auth-card {
@@ -290,6 +304,18 @@ body {
 
 .workspace-card {
   width: min(100%, 46rem);
+}
+
+.workspace-heading {
+  display: flex;
+  gap: 1rem;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.workspace-heading > div {
+  display: grid;
+  gap: 0.35rem;
 }
 
 .scout-mode {
@@ -534,6 +560,45 @@ body {
   resize: vertical;
 }
 
+.gps-coordinate-picker {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem;
+  background: rgb(0 0 0 / 13%);
+  border: 1px solid rgb(168 217 178 / 24%);
+  border-radius: 0.7rem;
+}
+
+.gps-coordinate-picker-heading h4,
+.gps-coordinate-picker-heading p,
+.gps-coordinate-picker-help {
+  margin: 0;
+}
+
+.gps-coordinate-picker-heading h4 {
+  color: #d8ecdd;
+  font-size: 0.88rem;
+}
+
+.gps-coordinate-picker-heading p,
+.gps-coordinate-picker-help {
+  color: #a9bdb1;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.gps-coordinate-picker-map {
+  min-height: 16rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 0.55rem;
+}
+
+.gps-coordinate-picker-map[data-disabled] {
+  pointer-events: none;
+  opacity: 0.72;
+}
+
 .capture-upload-status {
   padding: 0;
   margin: 0;
@@ -590,6 +655,10 @@ body {
 
   .scout-filter-summary {
     display: none;
+  }
+
+  .workspace-heading {
+    display: grid;
   }
 }
 
