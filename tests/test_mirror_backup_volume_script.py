@@ -34,7 +34,10 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert "--exclude='._*'" in script
     assert "--exclude='**/._*'" in script
     assert "--exclude='.ArchiveServiceTemp*'" in script
-    assert "grape-leaf-disease-augmented-dataset/.git/***" in script
+    assert "grape-leaf-disease-augmented-dataset/.git/lfs/incomplete/***" in script
+    assert "grape-leaf-disease-augmented-dataset/.git/lfs/tmp/***" in script
+    assert "grape-leaf-disease-augmented-dataset/.git/objects/info/***" in script
+    assert "grape-leaf-disease-augmented-dataset/.git/refs/tags/***" in script
     assert "/.DocumentRevisions-V100/***" in script
     assert "/.Trashes/***" in script
     assert "Phase 1/2" in script
