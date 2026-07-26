@@ -10,9 +10,11 @@
 #   storage/macos/mirror_backup_volume.sh              # no-write checksum plan
 #   APPLY=1 storage/macos/mirror_backup_volume.sh      # make external match the source
 #
-# The source is authoritative. An apply uses --delete after copying changed files, so items that
-# exist only on the external backup volume are removed. No deleted-file backup is written to the
-# internal disk: that would defeat an exact mirror and could exhaust the boot volume.
+# The source is authoritative. An apply first copies and checksum-verifies every source item
+# without deleting anything. Only after that phase succeeds does it run the exact-mirror prune.
+# This prevents a transient source-side failure from turning a partial copy into an incomplete
+# external backup. No deleted-file backup is written to the internal disk: that would defeat an
+# exact mirror and could exhaust the boot volume.
 
 set -euo pipefail
 
@@ -45,12 +47,13 @@ verify_volume "${DESTINATION_VOLUME}" "${DESTINATION_VOLUME_NAME}"
 rsync_args=(
     -aE
     --checksum
-    --delete
-    --delete-delay
     --itemize-changes
     --stats
     --exclude='.DS_Store'
     --exclude='._*'
+    --exclude='**/._*'
+    --exclude='.ArchiveServiceTemp*'
+    --exclude='IHV-UPLOAD/research papers/_datasets/grape-leaf-disease-augmented-dataset/.git/***'
     --exclude='/.DocumentRevisions-V100/***'
     --exclude='/.Spotlight-V100/***'
     --exclude='/.TemporaryItems/***'
@@ -59,12 +62,19 @@ rsync_args=(
 )
 
 if [[ "${APPLY:-0}" != "1" ]]; then
-    rsync_args+=(--dry-run)
-    echo "[DRY RUN] Set APPLY=1 to update ${DESTINATION_VOLUME}." >&2
+    rsync_args+=(--delete --delete-delay --delete-excluded --dry-run)
+    echo "[DRY RUN] Set APPLY=1 to populate and then exactly mirror ${DESTINATION_VOLUME}." >&2
+    echo "Source:      ${SOURCE_VOLUME}/" >&2
+    echo "Destination: ${DESTINATION_VOLUME}/" >&2
+    exec rsync "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
 else
-    echo "[APPLY] ${DESTINATION_VOLUME} will exactly mirror ${SOURCE_VOLUME}." >&2
+    echo "[APPLY] Phase 1/2: populate and checksum-verify ${DESTINATION_VOLUME}; no deletion occurs in this phase." >&2
 fi
 
 echo "Source:      ${SOURCE_VOLUME}/" >&2
 echo "Destination: ${DESTINATION_VOLUME}/" >&2
-exec rsync "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
+rsync --partial "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
+
+echo "[APPLY] Phase 2/2: checksum-verify and prune items absent from ${SOURCE_VOLUME}." >&2
+exec rsync "${rsync_args[@]}" --delete --delete-delay --delete-excluded \
+    "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"

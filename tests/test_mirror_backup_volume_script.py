@@ -25,10 +25,17 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert 'readonly DESTINATION_VOLUME_NAME="ihv-studio-ext"' in script
     assert "--checksum" in script
     assert "--delete-delay" in script
+    assert "--delete-excluded" in script
+    assert "--partial" in script
     assert "--dry-run" in script
     assert '"${APPLY:-0}" != "1"' in script
     assert "--backup" not in script
     assert "--exclude='.DS_Store'" in script
     assert "--exclude='._*'" in script
+    assert "--exclude='**/._*'" in script
+    assert "--exclude='.ArchiveServiceTemp*'" in script
+    assert "grape-leaf-disease-augmented-dataset/.git/***" in script
     assert "/.DocumentRevisions-V100/***" in script
     assert "/.Trashes/***" in script
+    assert "Phase 1/2" in script
+    assert "Phase 2/2" in script
