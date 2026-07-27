@@ -41,6 +41,7 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert "grape-leaf-disease-augmented-dataset/.git/objects/info/***" in script
     assert "grape-leaf-disease-augmented-dataset/.git/refs/tags/***" in script
     assert "/.DocumentRevisions-V100/***" in script
+    assert "--exclude='/.Trashes'" in script
     assert "/.Trashes/***" in script
     assert "[FAST CHECK]" in script
     assert "Phase 1/2: populate and fast-check" in script

@@ -62,6 +62,9 @@ rsync_args=(
     --exclude='/.DocumentRevisions-V100/***'
     --exclude='/.Spotlight-V100/***'
     --exclude='/.TemporaryItems/***'
+    # Exclude the protected directory itself as well as its children.  openrsync can still try
+    # to inspect the root during a delete pass when only the /*** contents pattern is present.
+    --exclude='/.Trashes'
     --exclude='/.Trashes/***'
     --exclude='/.fseventsd/***'
 )
