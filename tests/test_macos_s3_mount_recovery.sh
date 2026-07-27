@@ -39,7 +39,7 @@ else
     /usr/bin/id "$@"
 fi
 EOF
-for command in mkdir chown chmod; do
+for command in rmdir mkdir chown chmod; do
     cat >"${fixture}/bin/${command}" <<EOF
 #!/usr/bin/env bash
 printf '${command} %s\n' "\$*" >>"${fixture}/actions"
@@ -54,6 +54,7 @@ expected="${fixture}/expected"
 cat >"${expected}" <<'EOF'
 launchctl stop gui/501/com.ihv.s3-mount
 umount -f /Volumes/ihv-s3
+rmdir /Volumes/ihv-s3
 mkdir -p /Volumes/ihv-s3
 chown testuser:staff /Volumes/ihv-s3
 chmod 755 /Volumes/ihv-s3
@@ -66,6 +67,7 @@ PATH="${fixture}/bin:/usr/bin:/bin" \
     "${fixture}/scripts/ensure-s3-mountpoint.sh" /Volumes/ihv-s3 testuser staff
 
 cat >"${expected}" <<'EOF'
+rmdir /Volumes/ihv-s3
 mkdir -p /Volumes/ihv-s3
 chown testuser:staff /Volumes/ihv-s3
 chmod 755 /Volumes/ihv-s3

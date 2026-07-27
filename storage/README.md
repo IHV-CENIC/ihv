@@ -351,6 +351,10 @@ entrypoint when the Mac only needs the Finder-visible S3 mount. It provisions `/
 for the LaunchAgent, installs the root `com.ihv.s3-mountpoint` LaunchDaemon to recreate that
 mountpoint after restarts or sleep, may ask for `sudo` once to install that daemon under
 `/Library`, and installs `rclone` with the official upstream installer when it is missing.
+The mounted bucket defaults to rclone `--vfs-cache-mode full` with a 20G cache so Finder,
+`cp`, and cloud-file-provider sources can complete read/write flows before rclone uploads
+objects to S3. Override `RCLONE_VFS_CACHE_MODE` or `RCLONE_VFS_CACHE_MAX_SIZE` in
+`~/.config/ihv/upload.env` only when the field machine needs a different cache policy.
 
 The S3 mount uses two launchd jobs:
 

@@ -1,0 +1,291 @@
+"""Tests for I360 Media SDK stitch Kubernetes Job rendering."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from map.ingestion.cli import main as ingestion_main
+from map.ingestion.i360_stitch_jobs import (
+    I360_STITCH_JOB_NAMESPACE,
+    I360_STITCH_SCRATCH_CLAIM,
+    build_i360_stitch_job_set,
+    i360_stitch_download_job_name,
+    i360_stitch_process_job_name,
+    i360_stitch_publish_job_name,
+)
+from map.ingestion.i360_stitch_manifest import build_i360_stitch_kubernetes_list
+
+
+PROCESS_IMAGE = (
+    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/"
+    "ihv-map-i360-media-sdk@sha256:"
+    "1111111111111111111111111111111111111111111111111111111111111111"
+)
+
+
+def test_i360_stitch_jobs_split_transfers_from_media_sdk_processing() -> None:
+    """Only the Media SDK stage reserves heavy resources; transfers stay small."""
+
+    jobs = build_i360_stitch_job_set(
+        _i360_job(),
+        batch_id="20260726-i360-stitch",
+        process_image=PROCESS_IMAGE,
+    )
+
+    download, process, publish = jobs
+    assert [job["metadata"]["namespace"] for job in jobs] == [
+        I360_STITCH_JOB_NAMESPACE,
+        I360_STITCH_JOB_NAMESPACE,
+        I360_STITCH_JOB_NAMESPACE,
+    ]
+    assert [job["metadata"]["labels"]["ihv.cenic/stage"] for job in jobs] == [
+        "source-download",
+        "media-sdk-stitch",
+        "publish",
+    ]
+    assert [job["metadata"]["labels"]["ihv.cenic/resource-profile"] for job in jobs] == [
+        "transfer",
+        "media-sdk",
+        "transfer",
+    ]
+    assert [job["spec"]["template"]["spec"]["volumes"][0] for job in jobs] == [
+        {
+            "name": "workspace",
+            "persistentVolumeClaim": {"claimName": I360_STITCH_SCRATCH_CLAIM},
+        },
+        {
+            "name": "workspace",
+            "persistentVolumeClaim": {"claimName": I360_STITCH_SCRATCH_CLAIM},
+        },
+        {
+            "name": "workspace",
+            "persistentVolumeClaim": {"claimName": I360_STITCH_SCRATCH_CLAIM},
+        },
+    ]
+
+    downloader = download["spec"]["template"]["spec"]["containers"][0]
+    stitcher = process["spec"]["template"]["spec"]["containers"][0]
+    publisher = publish["spec"]["template"]["spec"]["containers"][0]
+    assert downloader["resources"]["requests"] == {
+        "cpu": "2",
+        "memory": "8Gi",
+        "ephemeral-storage": "10Gi",
+    }
+    assert stitcher["resources"]["requests"] == {
+        "cpu": "16",
+        "memory": "96Gi",
+        "ephemeral-storage": "20Gi",
+        "nvidia.com/gpu": "1",
+    }
+    assert stitcher["resources"]["limits"]["nvidia.com/gpu"] == "1"
+    assert process["spec"]["template"]["spec"]["nodeSelector"] == {
+        "feature.node.kubernetes.io/pci-10de.present": "true",
+        "kubernetes.io/os": "linux",
+    }
+    assert process["spec"]["template"]["spec"]["tolerations"] == [
+        {"effect": "NoSchedule", "key": "nvidia.com/gpu", "operator": "Exists"}
+    ]
+    assert "nvidia.com/gpu" not in downloader["resources"]["requests"]
+    assert "nvidia.com/gpu" not in publisher["resources"]["requests"]
+    assert publisher["resources"]["requests"] == {
+        "cpu": "1",
+        "memory": "2Gi",
+        "ephemeral-storage": "2Gi",
+    }
+    assert stitcher["image"] == PROCESS_IMAGE
+    assert all(
+        container["image"] == "docker.io/rclone/rclone:1"
+        for container in (downloader, publisher)
+    )
+    assert "rclone copy" not in stitcher["args"][0]
+    assert "--filter '+ *.insv'" in downloader["args"][0]
+    assert "--filter '- derivatives/**'" in downloader["args"][0]
+    assert "rclone lsl" in publisher["args"][0]
+    assert "metadata/stabilized.validation.json" in publisher["args"][0]
+
+
+def test_i360_stitch_process_script_uses_media_sdk_contract_and_validates_metadata() -> None:
+    """The process script maps to MediaSDK APIs and rejects unvalidated output."""
+
+    process = build_i360_stitch_job_set(
+        _i360_job(),
+        batch_id="sdk-contract",
+        process_image=PROCESS_IMAGE,
+    )[1]
+    script = process["spec"]["template"]["spec"]["containers"][0]["args"][0]
+
+    assert "ihv-i360-media-sdk-stitch" in script
+    assert "source-groups.tsv" in script
+    assert "stitch_input_args+=(--input" in script
+    assert "--stitch-type aiflow" in script
+    assert "--enable-flowstate" in script
+    assert "--encoding h265" in script
+    assert "--output-bitrate source" in script
+    assert "--output-size auto" in script
+    assert "ffmpeg -nostdin -hide_banner -y -f concat" in script
+    assert "-map 0 -c copy" in script
+    assert "'source_groups': source_groups" in script
+    assert "stitched output is missing GPS metadata" in script
+    assert "stitched output is missing gyro/accelerometer metadata" in script
+    assert "stabilized.validation.json" in script
+
+
+def test_i360_stitch_job_names_are_bounded_and_stage_distinct() -> None:
+    """Generated names fit Kubernetes limits and remain distinct per stage."""
+
+    dataset_id = "i360-2026-01-07-vid-022-with-a-very-long-stitching-dataset-name"
+    names = {
+        i360_stitch_download_job_name(dataset_id),
+        i360_stitch_process_job_name(dataset_id),
+        i360_stitch_publish_job_name(dataset_id),
+    }
+
+    assert len(names) == 3
+    assert all(len(name) <= 63 for name in names)
+
+
+def test_i360_stitch_jobs_use_batch_isolated_names_and_selected_sources() -> None:
+    """A retry gets a fresh workspace and can limit the source transfer to one INSV."""
+
+    entry = _i360_job() | {"source_files": ["VID_20250926_115010_00_004.insv"]}
+    first = build_i360_stitch_job_set(
+        entry,
+        batch_id="i360-proof-one",
+        process_image=PROCESS_IMAGE,
+    )
+    second = build_i360_stitch_job_set(
+        entry,
+        batch_id="i360-proof-two",
+        process_image=PROCESS_IMAGE,
+    )
+
+    assert {job["metadata"]["name"] for job in first}.isdisjoint(
+        {job["metadata"]["name"] for job in second}
+    )
+    first_download_script = first[0]["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    assert "--filter '+ /VID_20250926_115010_00_004.insv'" in first_download_script
+    assert "--filter '+ *.insv'" not in first_download_script
+
+
+def test_i360_stitch_jobs_can_pin_transfer_stages_without_constraining_gpu() -> None:
+    """A temporary CephFS node issue can avoid only the non-GPU stages."""
+
+    jobs = build_i360_stitch_job_set(
+        _i360_job(),
+        batch_id="transfer-node",
+        process_image=PROCESS_IMAGE,
+        transfer_node="hcc-nrp-shor-c5905.unl.edu",
+    )
+
+    assert jobs[0]["spec"]["template"]["spec"]["nodeSelector"] == {
+        "kubernetes.io/hostname": "hcc-nrp-shor-c5905.unl.edu",
+        "kubernetes.io/os": "linux",
+    }
+    assert jobs[2]["spec"]["template"]["spec"]["nodeSelector"] == {
+        "kubernetes.io/hostname": "hcc-nrp-shor-c5905.unl.edu",
+        "kubernetes.io/os": "linux",
+    }
+    assert jobs[1]["spec"]["template"]["spec"]["nodeSelector"] == {
+        "feature.node.kubernetes.io/pci-10de.present": "true",
+        "kubernetes.io/os": "linux",
+    }
+
+
+def test_cli_i360_stitch_jobs_writes_kubernetes_list(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    """The CLI writes directly applicable Kubernetes Jobs for I360 derivatives."""
+
+    report_path = tmp_path / "derivatives.json"
+    output_path = tmp_path / "i360-stitch-jobs.json"
+    report_path.write_text(json.dumps(_derivative_report()), encoding="utf-8")
+
+    assert (
+        ingestion_main(
+            [
+                "i360-stitch-jobs",
+                "--report",
+                str(report_path),
+                "--output",
+                str(output_path),
+                "--batch-id",
+                "20260726-i360",
+                "--process-image",
+                PROCESS_IMAGE,
+            ]
+        )
+        == 0
+    )
+
+    response = json.loads(capsys.readouterr().out)
+    manifest = json.loads(output_path.read_text(encoding="utf-8"))
+    assert response["summary"] == {
+        "by_stage": {"media-sdk-stitch": 1, "publish": 1, "source-download": 1},
+        "dataset_count": 1,
+        "job_count": 3,
+    }
+    assert manifest["kind"] == "List"
+    assert [item["kind"] for item in manifest["items"]] == ["Job", "Job", "Job"]
+
+
+def test_i360_stitch_manifest_ignores_non_i360_derivatives() -> None:
+    """Only MediaSDK-backed I360 panorama rows become stitch Jobs."""
+
+    manifest = build_i360_stitch_kubernetes_list(
+        _derivative_report(),
+        batch_id="filter",
+        process_image=PROCESS_IMAGE,
+    )
+
+    assert len(manifest["items"]) == 3
+
+
+def _derivative_report() -> dict[str, object]:
+    return {
+        "schema_version": 1,
+        "source": {"bucket": "ihv-cenic"},
+        "summary": {"derivative_generation": {"planned_product_count": 2}},
+        "derivative_jobs": [
+            _i360_job(),
+            {
+                "destination_prefix": "IHV/SORTED/BLOCKS/H4/set/derivatives/thumbnail/",
+                "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/set/derivatives/thumbnail/",
+                "job_id": "i360-2026-01-07-vid-022::thumbnail",
+                "product_name": "thumbnail",
+                "product_type": "thumbnail",
+                "required_tool": "ffmpeg",
+                "set_id": "i360-2026-01-07-vid-022",
+                "source_asset_class": "i360_row_video",
+                "source_prefix": "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/",
+                "source_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/",
+                "status": "planned",
+            },
+        ],
+    }
+
+
+def _i360_job() -> dict[str, str]:
+    return {
+        "destination_prefix": (
+            "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/derivatives/panorama/"
+        ),
+        "destination_uri": (
+            "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/"
+            "20260107_120100_022/derivatives/panorama/"
+        ),
+        "job_id": "i360-2026-01-07-vid-022::panorama",
+        "product_name": "panorama",
+        "product_type": "panorama",
+        "required_tool": "i360_media_sdk",
+        "set_id": "i360-2026-01-07-vid-022",
+        "source_asset_class": "i360_row_video",
+        "source_prefix": "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/",
+        "source_uri": (
+            "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/"
+        ),
+        "status": "planned",
+    }

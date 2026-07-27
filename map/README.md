@@ -802,10 +802,56 @@ python -m map.ingestion.cli derivative-plan \
 This command writes `derivative_jobs` for COGs, NDVI COGs, thumbnails, frame samples, proxy
 videos, I360 panoramas, and OpenDroneMap outputs where the source asset class supports them.
 Each job records its source prefix, destination prefix, product type, and required processor.
+I360 panorama jobs use the `i360_media_sdk` processor contract, record the expected
+`stabilized.mp4` plus validation sidecars, and preserve a three-stage execution plan:
+source download, Media SDK stitching, and publication. Common dual-lens `_00_`/`_10_`
+`.insv` tracks are grouped as one MediaSDK segment before multi-segment sets are concat-copied.
 For multispectral source sets, NDVI and other vegetation-index jobs are also mirrored into
 `vegetation_index_products` links on the set metadata and registered STAC item properties. The
 command is still non-destructive: it plans derivative work but does not run GDAL, ffmpeg, I360
 stitching, or OpenDroneMap.
+
+To render runnable Kubernetes Jobs for planned I360 panorama derivatives, build or select an
+immutable image that contains the Insta360 Desktop MediaSDK C++ runtime and the repo-owned
+`ihv-i360-media-sdk-stitch` adapter, then write the manifest. The checked-in build helper
+stages the Linux SDK zip from the local S3 mount into the temporary Kaniko context, installs
+the packaged `libMediaSDK-dev` deb, compiles the packaged sample stitcher as
+`ins_mediasdk_stitcher`, and prints the immutable `MAP_I360_STITCH_IMAGE` export:
+
+```bash
+eval "$(TAG=20260726-i360-mediasdk bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"
+
+python -m map.ingestion.cli i360-stitch-jobs \
+  --report tmp/unsorted-media-intake-derivatives.json \
+  --output tmp/i360-stitch-jobs.json \
+  --batch-id 20260726-i360-stitch \
+  --process-image "$MAP_I360_STITCH_IMAGE" \
+  --apply
+```
+
+Without `--apply`, the generated manifest is a Kubernetes `List` for review. With `--apply`, the
+CLI creates exactly one low-resource source-download Job, waits for it, then creates the
+GPU-scheduled Media SDK stitch Job, waits for it, and finally creates the low-resource
+publish/cleanup Job. It uses `kubectl create`, so a retry must use a new batch ID instead of
+silently treating an old completed Job as a new run. The processor adapter maps to the Desktop MediaSDK C++
+APIs for
+`SetInputPath`, `SetOutputPath`, `SetOutputSize`, `EnableFlowState`, `SetStitchType`, and
+`EnableH265Encoder`; ffmpeg is used only to concat-copy multiple stitched segments into one
+MP4. The process script emits multiple `--input` flags for paired `_00_`/`_10_` raw tracks and
+asks the adapter to resolve a 2:1 output size from the source stream. Local SDK staging
+currently begins at `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk`; the expected Linux source package is
+`/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip` once the mounted
+copy has nonzero content. The already-mounted iOS v1.9.2 bundle is useful API reference, while
+the production processor image should be built from the Linux Desktop MediaSDK package
+documented by Insta360Develop.
+
+For a deliberately bounded manual proof or retry, an I360 derivative job may include
+`source_files`, a list of relative `.insv` paths below its `source_prefix`. The download stage
+then fetches only those sources rather than every raw INSV below the prefix.
+
+When a CephFS mount issue is isolated to one worker, `--transfer-node <hostname>` pins only the
+source-download and publish Jobs to a known-good Linux node. It does not constrain GPU scheduling
+for the MediaSDK stage.
 
 Before registration or processor execution, locate the raw source files, sorted-copy
 destinations, and processed-output targets in one storage report:

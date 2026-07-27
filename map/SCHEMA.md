@@ -402,7 +402,15 @@ The first catalog structure maps each allowed map asset class to one STAC collec
 
 - I360 captures may have both `.insv` source files and exported video duplicates. When embedded
   GPS parsing succeeds, source records link to the matching `metadata/I360_EMBEDDED.csv` GPS
-  telemetry field records.
+  telemetry field records. Planned I360 panorama derivative jobs use `required_tool:
+  i360_media_sdk` and record a `processing_contract` for the `ihv-i360-media-sdk-stitch`
+  adapter. The contract groups common dual-lens `_00_`/`_10_` raw tracks as one MediaSDK
+  segment before concat-copying multiple stitched segments. Expected outputs live under the job
+  destination prefix as `stabilized.mp4` plus `metadata/stabilized.ffprobe.json`,
+  `metadata/stabilized.exiftool.json`, and `metadata/stabilized.validation.json`; the validation
+  sidecar confirms equirectangular video shape and GPS/gyro metadata before publication. A
+  bounded operator proof or retry may add `source_files`, containing `.insv` paths relative to
+  `source_prefix`; this limits the download Job to those exact raw objects.
 - iPhone exports may contain `.MOV` videos, `.HEIC`/`.HEIF`/`.JPG`/`.PNG` stills, and time-lapse
   videos. Time-lapse is a modality only when the source path or filename contains an explicit
   `timelapse`, `time-lapse`, or `time lapse` marker; an otherwise identical `.MOV` remains

@@ -327,6 +327,18 @@ MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" \
   bash map/scripts/deploy_map_stack.sh
 ```
 
+Build the I360 MediaSDK processor image separately when applying generated panorama stitch Jobs:
+
+```bash
+eval "$(TAG=i360-mediasdk bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"
+```
+
+The `i360-stitch-jobs --apply` operator path creates source download, MediaSDK processing, and
+publication Jobs serially. Each stage shares a batch-isolated CephFS workspace, but only the
+middle stage reserves a GPU; `kubectl create` rejects an already-used batch instead of reusing a
+completed Job. An optional `--transfer-node` host pin applies only to the two CephFS transfer
+stages when a worker has a transient volume-mount failure.
+
 ## Operator procedures
 
 ### Local access to cluster services

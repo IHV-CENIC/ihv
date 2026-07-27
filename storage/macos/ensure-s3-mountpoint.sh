@@ -45,6 +45,20 @@ prepare_mountpoint() {
     chmod 755 "${mount_point}"
 }
 
+recreate_unmounted_mountpoint() {
+    if s3_mount_is_active "${mount_point}"; then
+        echo "Refusing to recreate active mountpoint: ${mount_point}" >&2
+        return 1
+    fi
+
+    if [[ -d "${mount_point}" ]]; then
+        # Removing only the mountpoint directory is intentionally narrow. It clears macFUSE
+        # Resource-busy leftovers without touching bucket contents; rmdir refuses non-empty paths.
+        rmdir "${mount_point}" 2>/dev/null || true
+    fi
+    prepare_mountpoint
+}
+
 if [[ -z "${mount_point}" || -z "${owner}" || -z "${group}" ]]; then
     echo "Usage: $0 <mount-point> <owner> <group>" >&2
     exit 2
@@ -97,12 +111,12 @@ if s3_mount_is_active "${mount_point}"; then
         exit 1
     fi
 
-    prepare_mountpoint
+    recreate_unmounted_mountpoint
     start_mount_agent
     exit 0
 fi
 
-prepare_mountpoint
+recreate_unmounted_mountpoint
 # rclone can exit cleanly when macOS tears down FUSE during sleep, logout, or a network
 # transition. `NetworkState` alone does not restart a cleanly exited LaunchAgent, so make the
 # root watchdog repair the no-mount state as well as stale listed mounts.

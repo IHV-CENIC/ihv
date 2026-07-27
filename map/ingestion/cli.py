@@ -31,6 +31,8 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
 
     if args.command == "scaleodm-submit":
         return _cli_report_commands.run_scaleodm_submit_command(args)
+    if args.command == "i360-stitch-jobs":
+        return _cli_report_commands.run_i360_stitch_jobs_command(args)
 
     if args.command == "load-boundaries":
         store = _catalog_backends.live_catalog_store_from_settings(

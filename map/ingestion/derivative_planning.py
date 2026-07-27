@@ -54,7 +54,7 @@ DERIVATIVE_RULES: dict[str, tuple[DerivativeProductRule, ...]] = {
         DerivativeProductRule("proxy-video", "proxy_video", "ffmpeg"),
     ),
     "i360_row_video": (
-        DerivativeProductRule("panorama", "panorama", "i360_stitcher"),
+        DerivativeProductRule("panorama", "panorama", "i360_media_sdk"),
         DerivativeProductRule("thumbnail", "thumbnail", "ffmpeg"),
         DerivativeProductRule("frame-samples", "frame_samples", "ffmpeg"),
         DerivativeProductRule("proxy-video", "proxy_video", "ffmpeg"),
@@ -175,7 +175,7 @@ def _job(
         rule.product_name,
     )
     set_id = report_set_id(item)
-    return {
+    job = {
         "destination_prefix": destination_prefix,
         "destination_uri": s3_uri(bucket, destination_prefix),
         "job_id": f"{set_id}::{rule.product_name}",
@@ -188,6 +188,10 @@ def _job(
         "source_uri": _source_uri(item, bucket, source_prefix),
         "status": "planned",
     }
+    if _asset_class(item) == "i360_row_video" and rule.product_name == "panorama":
+        job["outputs"] = _i360_stitch_outputs(destination_prefix, bucket=bucket)
+        job["processing_contract"] = _i360_stitch_contract()
+    return job
 
 
 def _source_prefix(item: Mapping[str, Any]) -> str:
@@ -215,6 +219,87 @@ def _asset_class(item: Mapping[str, Any]) -> str:
 
     classification = dict(item.get("classification") or {})
     return stripped_text(item.get("asset_class") or classification.get("asset_class"))
+
+
+def _i360_stitch_outputs(destination_prefix: str, *, bucket: str) -> list[dict[str, str]]:
+    """Return the expected published files for one stitched I360 panorama job."""
+
+    return [
+        _output(
+            destination_prefix,
+            "stabilized.mp4",
+            bucket=bucket,
+            role="stitched_video",
+            content_type="video/mp4",
+        ),
+        _output(
+            destination_prefix,
+            "metadata/stabilized.ffprobe.json",
+            bucket=bucket,
+            role="ffprobe_metadata",
+            content_type="application/json",
+        ),
+        _output(
+            destination_prefix,
+            "metadata/stabilized.exiftool.json",
+            bucket=bucket,
+            role="exiftool_metadata",
+            content_type="application/json",
+        ),
+        _output(
+            destination_prefix,
+            "metadata/stabilized.validation.json",
+            bucket=bucket,
+            role="validation_manifest",
+            content_type="application/json",
+        ),
+    ]
+
+
+def _output(
+    destination_prefix: str,
+    relative_path: str,
+    *,
+    bucket: str,
+    role: str,
+    content_type: str,
+) -> dict[str, str]:
+    """Return one derivative output location row."""
+
+    key = f"{destination_prefix}{relative_path}"
+    return {
+        "content_type": content_type,
+        "key": key,
+        "relative_path": relative_path,
+        "role": role,
+        "uri": s3_uri(bucket, key),
+    }
+
+
+def _i360_stitch_contract() -> dict[str, object]:
+    """Return the processor contract for Media-SDK-backed I360 stitching."""
+
+    return {
+        "adapter": "ihv-i360-media-sdk-stitch",
+        "bitrate_policy": "source_bitrate",
+        "encoding": "h265",
+        "execution_stages": ["source-download", "media-sdk-stitch", "publish"],
+        "media_sdk_api": {
+            "encoding": "EnableH265Encoder",
+            "input": "SetInputPath",
+            "output": "SetOutputPath",
+            "output_size": "SetOutputSize",
+            "stabilization": "EnableFlowState",
+            "stitch_type": "SetStitchType",
+        },
+        "metadata_policy": "preserve_gps_and_gyro_on_stitched_mp4",
+        "projection": "equirectangular",
+        "segment_merge": "ffmpeg_concat_copy",
+        "source_file_globs": ["*.insv", "*.INSV"],
+        "source_grouping": "pair_common_00_10_insv_tracks",
+        "stabilization": "flowstate",
+        "stitch_type": "aiflow",
+    }
 
 
 def _derivative_summary(

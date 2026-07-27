@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from map.ingestion.asset_organizer import build_asset_organization_report
 from map.ingestion.derivative_generator import build_derivative_generation_report
+from map.ingestion.i360_stitch_manifest import write_i360_stitch_kubernetes_list
+from map.ingestion.i360_stitch_runner import run_i360_stitch_jobs
 from map.ingestion.metadata_report import build_sorted_media_metadata_report
 from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.publish_service import apply_publish_report_from_path
@@ -90,6 +93,28 @@ def run_scaleodm_submit_command(args: argparse.Namespace) -> dict[str, Any]:
         "output": args.output,
         "summary": report["summary"],
     }
+
+
+def run_i360_stitch_jobs_command(args: argparse.Namespace) -> dict[str, Any]:
+    """Write Kubernetes Jobs for planned I360 Media SDK stitch derivatives."""
+
+    if not args.process_image:
+        raise ValueError("--process-image or MAP_I360_STITCH_IMAGE is required")
+    result = write_i360_stitch_kubernetes_list(
+        args.report,
+        args.output,
+        batch_id=args.batch_id,
+        process_image=args.process_image,
+        transfer_node=args.transfer_node,
+    )
+    if args.apply:
+        manifest = json.loads(Path(args.output).read_text(encoding="utf-8"))
+        result["execution"] = run_i360_stitch_jobs(
+            manifest,
+            kubectl_binary=args.kubectl,
+            wait_timeout=args.wait_timeout,
+        )
+    return result
 
 
 def run_storage_locations_command(args: argparse.Namespace) -> dict[str, Any]:
@@ -233,6 +258,7 @@ def _json_output_result(payload: dict[str, Any], output: str | None) -> dict[str
 __all__ = [
     "run_asset_organize_command",
     "run_derivative_plan_command",
+    "run_i360_stitch_jobs_command",
     "run_metadata_report_command",
     "run_publish_report_command",
     "run_sorting_approval_command",

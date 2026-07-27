@@ -169,6 +169,45 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
 
+    i360_stitch_jobs = subcommands.add_parser(
+        "i360-stitch-jobs",
+        help="Render Kubernetes Jobs for planned I360 Media SDK stitching derivatives.",
+    )
+    i360_stitch_jobs.add_argument("--report", required=True)
+    i360_stitch_jobs.add_argument("--output", required=True)
+    i360_stitch_jobs.add_argument("--batch-id", required=True)
+    i360_stitch_jobs.add_argument(
+        "--process-image",
+        default=os.environ.get("MAP_I360_STITCH_IMAGE"),
+        help=(
+            "Image containing the ihv-i360-media-sdk-stitch adapter; required unless "
+            "MAP_I360_STITCH_IMAGE is set."
+        ),
+    )
+    i360_stitch_jobs.add_argument(
+        "--apply",
+        action="store_true",
+        help=(
+            "Create and wait for source-download, MediaSDK-stitch, and publish Jobs in order. "
+            "Without this flag only the manifest is written."
+        ),
+    )
+    i360_stitch_jobs.add_argument(
+        "--kubectl",
+        default=os.environ.get("KUBECTL", "kubectl"),
+        help="kubectl executable used with --apply.",
+    )
+    i360_stitch_jobs.add_argument(
+        "--wait-timeout",
+        default="25h",
+        help="per-stage kubectl wait timeout used with --apply.",
+    )
+    i360_stitch_jobs.add_argument(
+        "--transfer-node",
+        default=os.environ.get("MAP_I360_TRANSFER_NODE"),
+        help="Optional Kubernetes hostname pin for the source-download and publish Jobs.",
+    )
+
     storage_locations = subcommands.add_parser(
         "storage-locations",
         help="Locate raw, sorted, and processed storage paths in a prepared report.",

@@ -1,3 +1,5 @@
+<!-- working-on: implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the stitched videos; for sets with multiple videos, merge the stitched mp4s into a single video; split resource-heavy operations from file moves/etc. so we're not tying up resources idling during those phases -->
+
 # Map Application TODO
 
 ## MVP Checklist
@@ -32,16 +34,42 @@
       scrolling when elements extend beyond the visible window; there's no 'logout' option;
       implement a gps coord picker so you can drag a point on the map, default to no imagery
       active and blocks/sensors visible
-  - Completed with a route-scoped scroll layout and a prominent signed-in-header sign-out action.
-    Standalone notes now have a draggable/clickable MapLibre GPS picker that synchronizes the
-    coordinate inputs, uses no catalog imagery, and displays static vineyard-boundary and sensor
-    reference layers. Active Scout records remain locked to their latest tracked position.
+  - Completed with a route-scoped scroll layout and a prominent signed-in-header sign-out
+    action. Standalone notes now have a draggable/clickable MapLibre GPS picker that
+    synchronizes the coordinate inputs, uses no catalog imagery, and displays static
+    vineyard-boundary and sensor reference layers. Active Scout records remain locked to their
+    latest tracked position.
 
-- [ ] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
+- [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
       this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to
       the stitched videos; for sets with multiple videos, merge the stitched mp4s into a single
       video; split resource-heavy operations from file moves/etc. so we're not tying up
       resources idling during those phases
+  - Implemented the derivative contract, adapter CLI, SDK image build helper, and split
+    Kubernetes source-download / GPU MediaSDK-stitch / publish Jobs. SDK packages are staged in
+    S3. The in-cluster build Job
+    `build-ihv-map-i360-media-sdk-20260726-i360-mediasdk-live1-19402` completed and published
+    `ihv-map-i360-media-sdk@sha256:f78b0e59eeccf8f6bf043ab7099e1d31406c22d4981dad629d2cc2f73b9661dd`.
+    Keep this open until at least one real INSV stitch job publishes a validated
+    `stabilized.mp4`.
+  - On 2026-07-26, the 51 MiB raw source
+    `IHV_UPLOAD/_unsorted/I360/VID_20250926_115010_00_004.insv` was selected for the live proof;
+    its embedded Insta360 accelerometer telemetry was independently observed. Eight sequential
+    source-download attempts were cancelled before their container started because the shared
+    `map-direct-odm-scratch` CephFS claim failed to mount with `MountDevice` `DeadlineExceeded`
+    and `operation ... already exists` errors. The retries included scheduler-selected placement
+    and six previously successful CephFS workload hosts; neither reserved a GPU or wrote an
+    output object.
+  - On 2026-07-27, the active mount-blocked `ihv-sort-unsorted-nightly` Job was deleted and its
+    CronJob plus the repeatedly failing `ihv-cephfs-free-space-health` CronJob were suspended.
+    No pending PVC consumers or active Jobs remained afterward. A controlled fresh mount while
+    both CronJobs remained suspended still failed on the same CSI operation, so do not resume
+    either CronJob or retry this proof until the CSI mount health is repaired.
+  - At the user's explicit direction on 2026-07-27, both CronJobs were resumed and
+    `20260727-i360-liveproof9` was launched; its Kubernetes source-download Job was left running
+    for live observation.
+    Restore the claim's CSI mount health, then rerun the recorded one-file proof with a new batch
+    ID and `--apply`.
 
 - [x] change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/\_sorted_data to
       s3:ihv-cenic/IHV/SORTED; prepare updates to all references to the old path but don't roll

@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-07-26
+
+- Added the I360 Media SDK stitching execution path for planned panorama derivatives. The
+  derivative report now records the `i360_media_sdk` processor contract, stabilized MP4 and
+  validation sidecar outputs, and the source-download / Media-SDK-stitch / publish stage split.
+  A new `i360-stitch-jobs` CLI writes directly applicable Kubernetes Jobs that keep heavy,
+  GPU-scheduled SDK processing separate from S3 transfers, group common `_00_`/`_10_` raw INSV
+  tracks as one SDK segment, and validate GPS/gyro metadata before publication. Its optional
+  `--apply` execution path uses batch-isolated Job names and waits for each stage in order, so a
+  GPU is never retained during transfer-only work and an old completed batch cannot be mistaken
+  for a retry. An optional transfer-node pin can keep the two CephFS transfer stages off a
+  transiently unhealthy worker without constraining GPU placement. The new I360
+  MediaSDK image build helper stages the Linux SDK zip from the local S3 mount, installs the
+  packaged MediaSDK deb, compiles the packaged sample stitcher, and emits an immutable
+  `MAP_I360_STITCH_IMAGE` digest.
+
+- Hardened the local macOS S3 mount for bidirectional Finder and terminal transfers. The
+  LaunchAgent now defaults to rclone `--vfs-cache-mode full` with a configurable 20G cache, and
+  the root mountpoint watchdog recreates the unmounted `/Volumes/ihv-s3` directory before
+  restarting rclone so macFUSE `Resource busy` leftovers do not strand the mountpoint.
+
 ## 2026-07-25
 
 - Reworked the private field-capture workspace for long forms: its route now scrolls, sign-out

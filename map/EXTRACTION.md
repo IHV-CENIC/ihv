@@ -79,6 +79,16 @@ external-tool execution over every object.
 - `map.ingestion.derivative_planning` builds planned COG, NDVI COG, thumbnail, frame-sample,
   proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets, while
   `map.ingestion.derivative_generator` owns JSON report loading and writing.
+- `map.ingestion.i360_stitch_manifest`, `map.ingestion.i360_stitch_jobs`, and
+  `map.ingestion.i360_stitch_runner` render and optionally submit Media-SDK-backed I360 panorama
+  derivative Jobs. The runner creates and waits for raw-source download, GPU-scheduled SDK
+  stitching, and stitched-output publication in that order on the shared CephFS workspace, so
+  the GPU allocation does not idle during transfers.
+- `map.ingestion.i360_stitch_process_scripts` owns the processor script contract for the
+  `ihv-i360-media-sdk-stitch` adapter. The adapter wraps Insta360's Desktop MediaSDK C++ APIs
+  for `.insv` to 2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding, and
+  source-bitrate preservation. The script groups common dual-lens `_00_`/`_10_` raw tracks as
+  one MediaSDK segment; ffmpeg is only used for concat-copying multiple stitched segments.
 - `map.ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
   sorted-copy destinations, and planned processed-output locations.
 - `map.ingestion.stac_dataset_metadata` converts ready report sets and planned derivative jobs
@@ -116,6 +126,10 @@ external-tool execution over every object.
   sidecar content evidence, and coordinate summaries to those set records.
 - `map/k8s/Dockerfile.dagster` packages the cluster runtime tools used by extractor-capable
   Dagster jobs.
+- `map/k8s/Dockerfile.i360-media-sdk` and
+  `map/scripts/build_i360_media_sdk_image_in_k8s.sh` package the Linux Insta360 MediaSDK
+  runtime, compile the packaged sample stitcher, and publish the immutable processor image used
+  by generated I360 stitching Jobs.
 
 ## Inputs the extractor already uses
 
@@ -144,7 +158,8 @@ external-tool execution over every object.
   per-report organization summaries for ready candidates.
 - Derivative-generation reports with `derivative_jobs`, per-set derivative metadata,
   vegetation-index product links for multispectral source sets, product type counts, and
-  required processor counts.
+  required processor counts. I360 panorama derivatives also record expected `stabilized.mp4`
+  and validation sidecar outputs plus the MediaSDK execution contract.
 - Storage-location reports with raw source URIs, sorted-copy destination keys, and processed
   output prefixes for planned derivative jobs.
 - STAC-registration reports with registered dataset IDs, skipped-set reasons, and catalog
@@ -167,7 +182,9 @@ external-tool execution over every object.
   `apply_extraction=true`; it remains opt-in, defaults to no selected set, and applies the
   configured per-file input limit before downloading from S3.
 - Live execution of approved copy/tagging decisions after operator review.
-- Live execution of planned derivative jobs with GDAL, ffmpeg, I360 stitching, or OpenDroneMap.
+- Automatic state advancement for planned derivative jobs with GDAL, ffmpeg, I360 stitching, or
+  OpenDroneMap. I360 stitching has an explicit operator-controlled `--apply` runner that waits
+  for each stage, but it is not yet a durable scheduler-owned workflow.
 
 ## Related implementation files
 
@@ -188,6 +205,10 @@ external-tool execution over every object.
 - [map/ingestion/asset_organizer.py](ingestion/asset_organizer.py)
 - [map/ingestion/derivative_planning.py](ingestion/derivative_planning.py)
 - [map/ingestion/derivative_generator.py](ingestion/derivative_generator.py)
+- [map/ingestion/i360_stitch_manifest.py](ingestion/i360_stitch_manifest.py)
+- [map/ingestion/i360_stitch_jobs.py](ingestion/i360_stitch_jobs.py)
+- [map/ingestion/i360_stitch_runner.py](ingestion/i360_stitch_runner.py)
+- [map/ingestion/i360_stitch_process_scripts.py](ingestion/i360_stitch_process_scripts.py)
 - [map/ingestion/storage_locations.py](ingestion/storage_locations.py)
 - [map/ingestion/stac_dataset_metadata.py](ingestion/stac_dataset_metadata.py)
 - [map/ingestion/sorted_media_registration.py](ingestion/sorted_media_registration.py)

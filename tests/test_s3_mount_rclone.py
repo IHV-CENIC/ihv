@@ -11,6 +11,7 @@ from shell_script_test_support import read_lines, run_shell, write_executable
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RCLONE_MOUNT_HELPER = REPO_ROOT / "storage" / "scripts" / "mount_s3_rclone.sh"
 MOUNT_CLI = REPO_ROOT / "storage" / "scripts" / "mount_s3_local.sh"
+MACOS_RUN_S3_MOUNT = REPO_ROOT / "storage" / "macos" / "run-s3-mount.sh"
 
 
 def test_local_mount_scripts_do_not_restore_binary_override_fallbacks() -> None:
@@ -174,3 +175,14 @@ def test_canonical_mount_builder_keeps_macos_and_daemon_flags(tmp_path: Path) ->
     assert "--noappledouble=false" in command
     assert "--volname demo-volume" in command
     assert "--daemon" in command
+
+
+def test_macos_launchagent_mount_defaults_to_full_vfs_cache() -> None:
+    """Keep the Finder-visible S3 mount safe for macOS/cloud-provider file copies."""
+
+    source = MACOS_RUN_S3_MOUNT.read_text(encoding="utf-8")
+
+    assert 'RCLONE_VFS_CACHE_MODE="${RCLONE_VFS_CACHE_MODE:-full}"' in source
+    assert 'RCLONE_VFS_CACHE_MAX_SIZE="${RCLONE_VFS_CACHE_MAX_SIZE:-20G}"' in source
+    assert '--vfs-cache-mode "${RCLONE_VFS_CACHE_MODE}"' in source
+    assert '--vfs-cache-max-size "${RCLONE_VFS_CACHE_MAX_SIZE}"' in source

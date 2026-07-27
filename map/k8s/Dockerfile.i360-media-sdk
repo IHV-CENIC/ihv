@@ -1,0 +1,47 @@
+FROM nvidia/cuda:11.7.1-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models \
+    I360_MEDIASDK_STITCH_BINARY=ins_mediasdk_stitcher \
+    PYTHONPATH=/opt/ihv
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        exiftool \
+        ffmpeg \
+        g++ \
+        python3 \
+        unzip \
+        xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip /tmp/i360-sdk.zip
+COPY map/__init__.py /opt/ihv/map/__init__.py
+COPY map/ingestion/__init__.py /opt/ihv/map/ingestion/__init__.py
+COPY map/ingestion/i360_media_sdk_adapter.py /opt/ihv/map/ingestion/i360_media_sdk_adapter.py
+
+RUN set -eux; \
+    mkdir -p /opt/insta360/sdk /opt/insta360/mediasdk; \
+    unzip -q /tmp/i360-sdk.zip -d /tmp/i360-sdk; \
+    sdk_root="$(find /tmp/i360-sdk -maxdepth 1 -type d -name 'Linux_CameraSDK*MediaSDK*' -print -quit)"; \
+    media_tar="$(find "${sdk_root}" -maxdepth 1 -type f -name 'libMediaSDK-dev-*.tar_*' -print -quit)"; \
+    test -n "${media_tar}"; \
+    tar -xf "${media_tar}" -C /opt/insta360/sdk; \
+    media_root="$(find /opt/insta360/sdk -maxdepth 1 -type d -name 'libMediaSDK-dev-*' -print -quit)"; \
+    test -n "${media_root}"; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends "${media_root}"/libMediaSDK-dev-*.deb; \
+    rm -rf /var/lib/apt/lists/*; \
+    cp -R "${media_root}/models" /opt/insta360/mediasdk/models; \
+    g++ "${media_root}/example/main.cc" -std=c++11 -lMediaSDK -lpthread -o /usr/local/bin/ins_mediasdk_stitcher; \
+    ldconfig; \
+    printf '%s\n' \
+        '#!/usr/bin/env bash' \
+        'set -euo pipefail' \
+        'exec python3 -m map.ingestion.i360_media_sdk_adapter "$@"' \
+        > /usr/local/bin/ihv-i360-media-sdk-stitch; \
+    chmod 755 /usr/local/bin/ihv-i360-media-sdk-stitch; \
+    rm -rf /tmp/i360-sdk /tmp/i360-sdk.zip
+
+CMD ["ihv-i360-media-sdk-stitch", "--help"]

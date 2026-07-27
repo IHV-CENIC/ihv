@@ -40,7 +40,7 @@ def test_derivative_plan_covers_supported_media_products() -> None:
         "by_required_tool": {
             "ffmpeg": 4,
             "gdal": 2,
-            "i360_stitcher": 1,
+            "i360_media_sdk": 1,
             "opendronemap": 1,
         },
         "by_skip_reason": {"sorting_candidate_not_ready": 1},
@@ -54,8 +54,43 @@ def test_derivative_plan_covers_supported_media_products() -> None:
     )
     assert (
         jobs_by_product[("i360-2026-01-07-vid-022", "panorama")]["required_tool"]
-        == "i360_stitcher"
+        == "i360_media_sdk"
     )
+    i360_job = jobs_by_product[("i360-2026-01-07-vid-022", "panorama")]
+    assert i360_job["processing_contract"] == {
+        "adapter": "ihv-i360-media-sdk-stitch",
+        "bitrate_policy": "source_bitrate",
+        "encoding": "h265",
+        "execution_stages": ["source-download", "media-sdk-stitch", "publish"],
+        "media_sdk_api": {
+            "encoding": "EnableH265Encoder",
+            "input": "SetInputPath",
+            "output": "SetOutputPath",
+            "output_size": "SetOutputSize",
+            "stabilization": "EnableFlowState",
+            "stitch_type": "SetStitchType",
+        },
+        "metadata_policy": "preserve_gps_and_gyro_on_stitched_mp4",
+        "projection": "equirectangular",
+        "segment_merge": "ffmpeg_concat_copy",
+        "source_file_globs": ["*.insv", "*.INSV"],
+        "source_grouping": "pair_common_00_10_insv_tracks",
+        "stabilization": "flowstate",
+        "stitch_type": "aiflow",
+    }
+    assert i360_job["outputs"][0] == {
+        "content_type": "video/mp4",
+        "key": (
+            "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/"
+            "20260107_120100_022/derivatives/panorama/stabilized.mp4"
+        ),
+        "relative_path": "stabilized.mp4",
+        "role": "stitched_video",
+        "uri": (
+            "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-07/i360/"
+            "20260107_120100_022/derivatives/panorama/stabilized.mp4"
+        ),
+    }
     m3m_metadata = report["sets"][0]["extracted_metadata"]
     assert m3m_metadata["derivative_generation"]["planned_product_count"] == 4
     assert m3m_metadata["derivative_generation"]["vegetation_index_product_count"] == 1

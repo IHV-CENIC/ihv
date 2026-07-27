@@ -25,6 +25,8 @@
 #   S3_BUCKET                — bucket name (default: ihv-s3)
 #   S3_ENDPOINT_URL          — Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
 #   IHV_MOUNT_POINT          — local mount directory (default: /Volumes/ihv-s3)
+#   RCLONE_VFS_CACHE_MODE    — rclone VFS cache mode (default: full)
+#   RCLONE_VFS_CACHE_MAX_SIZE — maximum local VFS cache size (default: 20G)
 #
 # Prerequisites: macFUSE (https://osxfuse.github.io) and rclone (brew install rclone).
 
@@ -48,6 +50,8 @@ fi
 S3_BUCKET="${S3_BUCKET:-ihv-s3}"
 S3_ENDPOINT_URL="${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
 MOUNT_POINT="${IHV_MOUNT_POINT:-$(default_s3_mount_point "${S3_BUCKET}")}"
+RCLONE_VFS_CACHE_MODE="${RCLONE_VFS_CACHE_MODE:-full}"
+RCLONE_VFS_CACHE_MAX_SIZE="${RCLONE_VFS_CACHE_MAX_SIZE:-20G}"
 RCLONE_VFS_DISK_SPACE_TOTAL_SIZE="${RCLONE_VFS_DISK_SPACE_TOTAL_SIZE:-1P}"
 USER_NAME="$(id -un)"
 GROUP_NAME="$(id -gn)"
@@ -112,8 +116,8 @@ rclone mount \
     ":s3:${S3_BUCKET}" \
     "${MOUNT_POINT}" \
     --volname "${S3_BUCKET}" \
-    --vfs-cache-mode writes \
-    --vfs-cache-max-size 2G \
+    --vfs-cache-mode "${RCLONE_VFS_CACHE_MODE}" \
+    --vfs-cache-max-size "${RCLONE_VFS_CACHE_MAX_SIZE}" \
     --vfs-disk-space-total-size "${RCLONE_VFS_DISK_SPACE_TOTAL_SIZE}" \
     --vfs-write-back 5s \
     --dir-cache-time 5m \
