@@ -23,7 +23,9 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert 'readonly DESTINATION_VOLUME="/Volumes/ihv-studio-ext"' in script
     assert 'readonly SOURCE_VOLUME_NAME="ihv-cenic-nvme"' in script
     assert 'readonly DESTINATION_VOLUME_NAME="ihv-studio-ext"' in script
-    assert "--checksum" in script
+    assert "-aE" not in script
+    assert '"${FULL_CHECKSUM:-0}" == "1"' in script
+    assert "rsync_args+=(--checksum)" in script
     assert "--delete-delay" in script
     assert "--delete-excluded" in script
     assert "--partial" in script
@@ -40,5 +42,6 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert "grape-leaf-disease-augmented-dataset/.git/refs/tags/***" in script
     assert "/.DocumentRevisions-V100/***" in script
     assert "/.Trashes/***" in script
-    assert "Phase 1/2" in script
-    assert "Phase 2/2" in script
+    assert "[FAST CHECK]" in script
+    assert "Phase 1/2: populate and fast-check" in script
+    assert "Phase 2/2: fast-check and prune" in script

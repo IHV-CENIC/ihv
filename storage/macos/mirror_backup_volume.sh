@@ -10,11 +10,13 @@
 #   storage/macos/mirror_backup_volume.sh              # no-write checksum plan
 #   APPLY=1 storage/macos/mirror_backup_volume.sh      # make external match the source
 #
-# The source is authoritative. An apply first copies and checksum-verifies every source item
-# without deleting anything. Only after that phase succeeds does it run the exact-mirror prune.
-# This prevents a transient source-side failure from turning a partial copy into an incomplete
-# external backup. No deleted-file backup is written to the internal disk: that would defeat an
-# exact mirror and could exhaust the boot volume.
+# The source is authoritative. An apply first uses rsync's fast size-and-mtime check to populate
+# every source item without deleting anything. Only after that phase succeeds does it run the
+# exact-mirror prune. This prevents a transient source-side failure from turning a partial copy
+# into an incomplete external backup. Set FULL_CHECKSUM=1 only when there is time for a full
+# content rehash; the normal recovery path avoids rereading a multi-terabyte transfer that rsync
+# has already copied. No deleted-file backup is written to the internal disk: that would defeat
+# an exact mirror and could exhaust the boot volume.
 
 set -euo pipefail
 
@@ -45,8 +47,7 @@ verify_volume "${DESTINATION_VOLUME}" "${DESTINATION_VOLUME_NAME}"
 [[ "${SOURCE_VOLUME}" != "${DESTINATION_VOLUME}" ]] || die "Source and destination must differ"
 
 rsync_args=(
-    -aE
-    --checksum
+    -a
     --itemize-changes
     --stats
     --exclude='.DS_Store'
@@ -64,6 +65,16 @@ rsync_args=(
     --exclude='/.fseventsd/***'
 )
 
+if [[ "${FULL_CHECKSUM:-0}" == "1" ]]; then
+    rsync_args+=(--checksum)
+    echo "[FULL CHECKSUM] Rehashing source and destination content before deciding changes." >&2
+else
+    # macOS openrsync's -E/copyfile path creates AppleDouble sidecars for long names and can
+    # abort an otherwise-complete data copy. The explicit ._* filters plus archive mode retain
+    # user data while omitting that per-filesystem metadata.
+    echo "[FAST CHECK] Comparing names, sizes, and mtimes; set FULL_CHECKSUM=1 for a full rehash." >&2
+fi
+
 if [[ "${APPLY:-0}" != "1" ]]; then
     rsync_args+=(--delete --delete-delay --delete-excluded --dry-run)
     echo "[DRY RUN] Set APPLY=1 to populate and then exactly mirror ${DESTINATION_VOLUME}." >&2
@@ -71,13 +82,13 @@ if [[ "${APPLY:-0}" != "1" ]]; then
     echo "Destination: ${DESTINATION_VOLUME}/" >&2
     exec rsync "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
 else
-    echo "[APPLY] Phase 1/2: populate and checksum-verify ${DESTINATION_VOLUME}; no deletion occurs in this phase." >&2
+    echo "[APPLY] Phase 1/2: populate and fast-check ${DESTINATION_VOLUME}; no deletion occurs in this phase." >&2
 fi
 
 echo "Source:      ${SOURCE_VOLUME}/" >&2
 echo "Destination: ${DESTINATION_VOLUME}/" >&2
 rsync --partial "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
 
-echo "[APPLY] Phase 2/2: checksum-verify and prune items absent from ${SOURCE_VOLUME}." >&2
+echo "[APPLY] Phase 2/2: fast-check and prune items absent from ${SOURCE_VOLUME}." >&2
 exec rsync "${rsync_args[@]}" --delete --delete-delay --delete-excluded \
     "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
