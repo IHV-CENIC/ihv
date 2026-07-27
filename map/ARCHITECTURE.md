@@ -76,7 +76,7 @@ records do not become STAC items.
 | Intermediate artifacts | Dagster | `IHV_UPLOAD/_dagster_artifacts/map-ingestion/` | Per-set parts, caches, and report artifacts; not user-facing media. |
 | Published raster delivery | COG publisher | `IHV/PUBLISHED/COG/` | Public COGs eligible for TiTiler and catalog exposure after registration. |
 | Private Scout media | Field-capture API | `IHV/SCOUT/<owner>/<session-or-event>/<media>/...` | Server-owned, access-controlled attachments. |
-| Operational reports | Dagster | `map-dagster-data-v5` PVC, mounted locally at `~/mnt/map-dagster-reports` | Review tables, run reports, manifests, and audit artifacts. |
+| Operational reports | Dagster | `map-dagster-data-v6` Central CephFS PVC, mounted locally at `~/mnt/map-dagster-reports` | Review tables, run reports, manifests, and audit artifacts. |
 | Spatial and catalog metadata | PostGIS and pgSTAC | `map-postgis` | Boundaries, sensors, spatial records, STAC collections/items, and private field-capture tables. |
 | Sensor measurements | InfluxDB | Existing Influx deployment | Live readings; the public map currently uses only the PostGIS-linked location inventory. |
 

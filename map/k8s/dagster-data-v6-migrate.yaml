@@ -1,0 +1,85 @@
+# One-time, in-cluster copy from the retired Pacific CephFS claim to the Central
+# CephFS replacement.  Run this while the direct-ODM schedule is paused, verify
+# the Job succeeds, then apply dagster.yaml and dagster-pvc-webdav.yaml to switch
+# consumers to map-dagster-data-v6.  The old claim contains an unreadable stale
+# dynamic-artifact file.  The inactive dagster-storage tree and historical
+# per-run report partials and regenerable runtime cache are not copied; fresh
+# runs create new, run-scoped artifacts while final reports, catalog, logs, and
+# recovery archives are copied.  Do not delete the source claim until the
+# replacement has
+# passed a real Dagster run and
+# report/WebDAV verification.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: map-dagster-data-v6-migrate
+  namespace: ihv-cenic
+  labels:
+    app: map-dagster-data-v6-migrate
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 14400
+  template:
+    metadata:
+      labels:
+        app: map-dagster-data-v6-migrate
+    spec:
+      # The old Pacific claim is presently mounted and readable on this node;
+      # keeping the copy there avoids another stale cross-node mount operation.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - pas.phil.net.internet2.edu
+      serviceAccountName: map-dagster
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:de9526d6f10dd8687cd13a76a6f0f2baf419abc137c9e6581eaddb23137aba61
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              mkdir -p /destination/map-ingestion
+              test ! -e /destination/map-ingestion/.migration-from-v5-complete
+              cd /source
+              tar --xattrs --acls --numeric-owner \
+                --exclude=./dagster-storage \
+                --exclude=./dagster-storage/** \
+                --exclude=./reports/unsorted-media-intake-set-parts \
+                --exclude=./reports/unsorted-media-intake-set-parts/** \
+                --exclude=./reports/sorted-media-metadata-set-parts \
+                --exclude=./reports/sorted-media-metadata-set-parts/** \
+                --exclude=./cache \
+                --exclude=./cache/** \
+                -cpf - . | (
+                cd /destination/map-ingestion
+                tar --xattrs --acls --numeric-owner -xpf -
+              )
+              mkdir -p /destination/map-ingestion/dagster-storage
+              touch /destination/map-ingestion/.migration-from-v5-complete
+          volumeMounts:
+            - name: source
+              mountPath: /source
+              subPath: map-ingestion
+              readOnly: true
+            - name: destination
+              mountPath: /destination
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              cpu: "1200m"
+              memory: 2400Mi
+      volumes:
+        - name: source
+          persistentVolumeClaim:
+            claimName: map-dagster-data-v5
+        - name: destination
+          persistentVolumeClaim:
+            claimName: map-dagster-data-v6

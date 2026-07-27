@@ -1407,7 +1407,7 @@ permission to clean up failed step pods after parent run failures or admission e
 Dynamic step pods still depend on shared Dagster local artifact storage because discovery
 outputs are loaded by later extraction pods. [k8s/dagster.yaml](k8s/dagster.yaml) sets
 `local_artifact_storage` to `/var/lib/map-ingestion/dagster-storage` on the
-`map-dagster-data-v5` PVC; do not move it back to the default `/dagster-home/storage` emptyDir
+`map-dagster-data-v6` Central CephFS PVC; do not move it back to the default `/dagster-home/storage` emptyDir
 path unless the job stops using dynamic cross-pod inputs. The write-heavy report partials and
 metadata caches use the S3 artifact root described above, leaving Dagster step outputs as the
 remaining PVC-backed intermediate artifact class.
@@ -1433,8 +1433,8 @@ The Dagster pods also mount the minimal `scripts` package because the ingestion 
 The webserver, daemon, and run pods store Dagster run/event/schedule metadata in `map-postgis`
 through `dagster-postgres`. Runtime dependencies now come from the packaged image and its
 `/opt/map-dagster-venv` virtual environment instead of being installed during pod startup. The
-webserver, daemon, and run/step pods mount the `map-dagster-data-v5` ReadWriteMany
-`rook-cephfs-pacific` PVC at `/var/lib/map-ingestion` so reports and Dagster dynamic-step
+webserver, daemon, and run/step pods mount the `map-dagster-data-v6` ReadWriteMany
+`rook-cephfs-central` PVC at `/var/lib/map-ingestion` so reports and Dagster dynamic-step
 artifacts are available across pods.
 
 Earlier RWO block-backed claims could leave the daemon or webserver stranded behind stale RBD
@@ -1451,7 +1451,9 @@ If you need to inspect Dagster definitions from inside a pod, use
 The original `map-dagster-data`, intermediate `map-dagster-data-v2`, and stale
 `map-dagster-data-v3` claims were removed from the live namespace on June 15, 2026 after
 important report and Dagster metadata paths were archived under
-`/var/lib/map-ingestion/_legacy-pvc-backup/20260615T221243Z/` on `map-dagster-data-v5`.
+`/var/lib/map-ingestion/_legacy-pvc-backup/20260615T221243Z/` on the retained recovery source
+`map-dagster-data-v5`. The live services use v6; retain v5 until a real post-cutover run and
+WebDAV report check have succeeded.
 
 Use the [Quick Access](#quick-access) LaunchAgent for local Dagster access instead of a manual
 long-running `kubectl port-forward`.

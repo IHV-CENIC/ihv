@@ -91,7 +91,7 @@ spec:
       volumes:
         - name: dagster-data
           persistentVolumeClaim:
-            claimName: map-dagster-data-v5
+            claimName: map-dagster-data-v6
 ---
 apiVersion: v1
 kind: Service

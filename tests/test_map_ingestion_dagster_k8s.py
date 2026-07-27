@@ -48,6 +48,12 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
         if item.get("kind") == "ConfigMap"
         and item["metadata"]["name"] == "map-dagster-instance"
     )
+    artifact_pvc = next(
+        item
+        for item in documents
+        if item.get("kind") == "PersistentVolumeClaim"
+        and item["metadata"]["name"] == "map-dagster-data-v6"
+    )
 
     webserver_spec = webserver["spec"]["template"]["spec"]
     webserver_mounts = {
@@ -68,12 +74,12 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
     assert webserver_mounts["dagster-data"] == "/var/lib/map-ingestion"
     assert (
         webserver_volumes["dagster-data"]["persistentVolumeClaim"]["claimName"]
-        == "map-dagster-data-v5"
+        == "map-dagster-data-v6"
     )
     assert daemon_mounts["dagster-data"] == "/var/lib/map-ingestion"
     assert (
         daemon_volumes["dagster-data"]["persistentVolumeClaim"]["claimName"]
-        == "map-dagster-data-v5"
+        == "map-dagster-data-v6"
     )
     assert (
         instance_config["local_artifact_storage"]["config"]["base_dir"]
@@ -83,8 +89,42 @@ def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
     assert launcher_config["volume_mounts"][0]["mount_path"] == "/var/lib/map-ingestion"
     assert (
         launcher_config["volumes"][0]["persistent_volume_claim"]["claim_name"]
-        == "map-dagster-data-v5"
+        == "map-dagster-data-v6"
     )
+    # The storage cutover must not serialize otherwise independent Dagster runs.
+    assert "run_coordinator" not in instance_config
+    assert "max_concurrent_runs" not in launcher_config
+    assert artifact_pvc["spec"]["accessModes"] == ["ReadWriteMany"]
+    assert artifact_pvc["spec"]["storageClassName"] == "rook-cephfs-central"
+
+
+def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
+    """Keep the one-time CephFS cutover reproducible without direct node assignment."""
+
+    migration = yaml.safe_load(
+        Path("map/k8s/dagster-data-v6-migrate.yaml").read_text(encoding="utf-8")
+    )
+    pod_spec = migration["spec"]["template"]["spec"]
+    mounts = {mount["name"]: mount for mount in pod_spec["containers"][0]["volumeMounts"]}
+    volumes = {volume["name"]: volume for volume in pod_spec["volumes"]}
+
+    assert "nodeName" not in pod_spec
+    assert (
+        pod_spec["affinity"]["nodeAffinity"]
+        ["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"][0]
+        ["matchExpressions"][0]["values"]
+        == ["pas.phil.net.internet2.edu"]
+    )
+    assert mounts["source"]["readOnly"] is True
+    assert mounts["source"]["subPath"] == "map-ingestion"
+    assert volumes["source"]["persistentVolumeClaim"]["claimName"] == "map-dagster-data-v5"
+    assert volumes["destination"]["persistentVolumeClaim"]["claimName"] == "map-dagster-data-v6"
+    command = pod_spec["containers"][0]["args"][0]
+    assert "--exclude=./dagster-storage" in command
+    assert "--exclude=./reports/unsorted-media-intake-set-parts" in command
+    assert "--exclude=./reports/sorted-media-metadata-set-parts" in command
+    assert "--exclude=./cache" in command
+    assert ".migration-from-v5-complete" in command
 
 
 def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:

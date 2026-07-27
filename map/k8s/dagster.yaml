@@ -133,7 +133,7 @@ data:
         volumes:
           - name: dagster-data
             persistent_volume_claim:
-              claim_name: map-dagster-data-v5
+              claim_name: map-dagster-data-v6
           - name: odm-contract-hotfix
             config_map:
               name: map-dagster-odm-contract-hotfix
@@ -386,12 +386,12 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: map-dagster-data-v5
+  name: map-dagster-data-v6
   namespace: ihv-cenic
 spec:
   accessModes:
     - ReadWriteMany
-  storageClassName: rook-cephfs-pacific
+  storageClassName: rook-cephfs-central
   resources:
     requests:
       storage: 20Gi
@@ -579,7 +579,7 @@ spec:
             name: map-dagster-instance
         - name: dagster-data
           persistentVolumeClaim:
-            claimName: map-dagster-data-v5
+            claimName: map-dagster-data-v6
         - name: odm-contract-hotfix
           configMap:
             name: map-dagster-odm-contract-hotfix
@@ -788,7 +788,7 @@ spec:
             name: map-dagster-instance
         - name: dagster-data
           persistentVolumeClaim:
-            claimName: map-dagster-data-v5
+            claimName: map-dagster-data-v6
         - name: odm-contract-hotfix
           configMap:
             name: map-dagster-odm-contract-hotfix
