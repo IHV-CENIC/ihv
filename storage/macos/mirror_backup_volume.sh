@@ -7,8 +7,9 @@
 # are excluded because they are per-volume state and may not be readable by the backup account.
 #
 # Usage:
-#   storage/macos/mirror_backup_volume.sh              # no-write checksum plan
+#   storage/macos/mirror_backup_volume.sh              # no-write fast-check plan
 #   APPLY=1 storage/macos/mirror_backup_volume.sh      # make external match the source
+#   FULL_CHECKSUM=1 storage/macos/mirror_backup_volume.sh  # no-write content rehash plan
 #
 # The source is authoritative. An apply first uses rsync's fast size-and-mtime check to populate
 # every source item without deleting anything. Only after that phase succeeds does it run the
