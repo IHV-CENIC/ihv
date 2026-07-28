@@ -26,16 +26,18 @@ function addAtmos41Measurement(measurements, errors, key, value) {
 }
 
 function atmos41R0Measurements(rawResponse) {
-  var tokens = String(rawResponse).match(
-    /[+-](?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/g
-  );
+  var tokens = String(rawResponse).match(/[+-](?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/g);
 
   if (!tokens || tokens.length < 17) {
     return null;
   }
 
   var values = tokens.map(Number);
-  if (values.some(function (value) { return !isFinite(value); })) {
+  if (
+    values.some(function (value) {
+      return !isFinite(value);
+    })
+  ) {
     return null;
   }
 
@@ -72,17 +74,16 @@ function atmos41R0Measurements(rawResponse) {
   addAtmos41Measurement(measurements, errors, "eastWindSpeed", values[16]);
   if (errors.length > 0) {
     measurements.atmos41MeasurementErrorCodes = errors
-      .filter(function (value, index, all) { return all.indexOf(value) === index; })
+      .filter(function (value, index, all) {
+        return all.indexOf(value) === index;
+      })
       .join(",");
   }
   return measurements;
 }
 
 function normalizeAtmos41Telemetry(msg, metadata, msgType) {
-  if (
-    metadata.deviceName !== "SDI-12-LS-US915-3" ||
-    typeof msg.data_data_sum !== "string"
-  ) {
+  if (metadata.deviceName !== "SDI-12-LS-US915-3" || typeof msg.data_data_sum !== "string") {
     return { msg: msg, metadata: metadata, msgType: msgType };
   }
 

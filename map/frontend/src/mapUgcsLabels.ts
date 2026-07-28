@@ -7,11 +7,7 @@
  * rather than manipulating a MapLibre layer so layer synchronization stays a separate concern.
  */
 
-import {
-  boundaryBounds,
-  boundaryName,
-  geometryContainsPoint,
-} from "./mapBoundaryGeometry";
+import { boundaryBounds, boundaryName, geometryContainsPoint } from "./mapBoundaryGeometry";
 
 const BIG_ONE_BOUNDARY_NAME = "Big 1/Still boundary";
 const C_HIGH_BOUNDARY_NAME = "C High PG boundary";

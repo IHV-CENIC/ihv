@@ -60,9 +60,7 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
         setPlayback(null);
         setRoute(null);
         setStatus(
-          events.length
-            ? `${events.length} scout records.`
-            : "No scout records match.",
+          events.length ? `${events.length} scout records.` : "No scout records match.",
         );
       })
       .catch((requestError: unknown) => {
@@ -151,7 +149,9 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
       <div className="scout-records-heading">
         <div>
           <h3 id="scout-records-heading">Scout records</h3>
-          <p>Only your records are available here; you control each record's public visibility.</p>
+          <p>
+            Only your records are available here; you control each record's public visibility.
+          </p>
         </div>
         <Button
           onClick={() => setFilters({ ...EMPTY_FILTERS, userId: currentUserId })}

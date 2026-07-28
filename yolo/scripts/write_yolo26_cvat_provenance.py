@@ -3,32 +3,37 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
 
 from yolo.yolo26_shim.cvat import labels_for_kind
-
-
-def sha256(path: Path) -> str:
-    """Return a streaming SHA-256 digest for a possibly large model checkpoint."""
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+from yolo.yolo26_shim.model_artifacts import sha256_file as _sha256_file
 
 
 def provenance(checkpoint: Path, role: str, training_run: str | None) -> dict[str, object]:
-    """Build the exact model.json contract enforced by the direct CVAT shim."""
+    """Build the exact ``model.json`` contract enforced by the direct CVAT shim.
+
+    Args:
+        checkpoint: Reviewed YOLO26 artifact represented by the sidecar.
+        role: Detector contract, either ``semantic`` or ``instance``.
+        training_run: Optional training-run identity retained for audit history.
+
+    Returns:
+        Provenance fields written beside the checkpoint and validated before inference.
+
+    Raises:
+        OSError: If the checkpoint cannot be read for digest calculation.
+        ValueError: If ``role`` is not a supported detector contract.
+    """
+
     if role not in {"semantic", "instance"}:
         raise ValueError("role must be semantic or instance")
     return {
         "model_family": "YOLO26",
         "model_role": role,
         "checkpoint": checkpoint.name,
-        "checkpoint_sha256": sha256(checkpoint),
+        "checkpoint_sha256": _sha256_file(checkpoint),
         "labels": list(labels_for_kind(role)),
         "training_run": training_run,
         "created_at": datetime.now(UTC).isoformat(),
@@ -36,7 +41,7 @@ def provenance(checkpoint: Path, role: str, training_run: str | None) -> dict[st
 
 
 def main() -> None:
-    """Write model.json beside a reviewed checkpoint before its S3 upload."""
+    """Write ``model.json`` beside a reviewed checkpoint before its S3 upload."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--role", choices=("semantic", "instance"), required=True)

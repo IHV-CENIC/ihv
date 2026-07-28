@@ -9,8 +9,8 @@ import pytest
 import yaml
 
 from yolo.serverless_gateway.registry import discover
-from yolo.yolo26_shim import cvat
-from yolo.scripts.write_yolo26_cvat_provenance import provenance
+from yolo.scripts import write_yolo26_cvat_provenance as provenance_writer
+from yolo.yolo26_shim import backends, cvat, model_artifacts
 
 
 def test_semantic_detector_advertises_only_reviewable_vineyard_labels(
@@ -122,9 +122,16 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert "build-cvat-yolo26-images" in build_script
     assert "cvat_shim_support.py=${YOLO_DIR}/cvat_shim_support.py" in build_script
     assert "cvat_shim_http.py=${YOLO_DIR}/cvat_shim_http.py" in build_script
+    assert (
+        "yolo26_model_artifacts.py=${YOLO_DIR}/yolo26_shim/model_artifacts.py" in build_script
+    )
     assert "stage-yolo26-base" in build_job
     assert "cp /source/cvat_shim_support.py /workspace/yolo/cvat_shim_support.py" in build_job
     assert "cp /source/cvat_shim_http.py /workspace/yolo/cvat_shim_http.py" in build_job
+    assert (
+        "cp /source/yolo26_model_artifacts.py "
+        "/workspace/yolo/yolo26_shim/model_artifacts.py" in build_job
+    )
     assert "blobs/uploads/?mount=${digest}" in build_job
     assert (
         "yolo-jupyterhub@sha256:e3ce29fa867049ac635c213e11fa7c9f369fe45585e96132976360169cc43e24"
@@ -151,7 +158,11 @@ def test_provenance_sidecar_binds_checkpoint_digest_to_the_instance_contract(
     checkpoint = tmp_path / "best.pt"
     checkpoint.write_bytes(b"reviewed-yolo26-instance-checkpoint")
 
-    metadata = provenance(checkpoint, "instance", "runs/vineyard/instance-v1")
+    metadata = provenance_writer.provenance(
+        checkpoint,
+        "instance",
+        "runs/vineyard/instance-v1",
+    )
 
     assert metadata["model_family"] == "YOLO26"
     assert metadata["model_role"] == "instance"
@@ -163,4 +174,22 @@ def test_provenance_sidecar_binds_checkpoint_digest_to_the_instance_contract(
         "trellis_post",
         "disease_region",
     ]
-    assert len(str(metadata["checkpoint_sha256"])) == 64
+    assert metadata["checkpoint_sha256"] == (
+        "f2e832f9ba1d2ddbad3c355c8ff47733e5af9574238f3ea646e8acdf8bc478a9"
+    )
+
+
+def test_checkpoint_digest_has_one_owner_for_provenance_and_runtime(tmp_path: Path) -> None:
+    """Keep sidecar creation and detector validation on the same digest implementation."""
+
+    checkpoint = tmp_path / "best.pt"
+    checkpoint.write_bytes(b"reviewed-yolo26-instance-checkpoint")
+
+    assert model_artifacts.sha256_file(checkpoint) == (
+        "f2e832f9ba1d2ddbad3c355c8ff47733e5af9574238f3ea646e8acdf8bc478a9"
+    )
+    assert provenance_writer._sha256_file is model_artifacts.sha256_file
+    assert backends._sha256_file is model_artifacts.sha256_file
+    assert "sha256" not in provenance_writer.__dict__
+    assert "_sha256" not in backends.__dict__
+    assert model_artifacts.__all__ == ["sha256_file"]

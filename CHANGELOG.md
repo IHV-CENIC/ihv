@@ -2,6 +2,15 @@
 
 ## 2026-07-28
 
+- Normalized the tracked repository Prettier baseline across documentation, Playwright
+  snapshots, dashboard and map data, frontend sources, and maintained manifests. Parsed
+  JSON/GeoJSON/YAML values remain unchanged, and the formatted frontend and Python suite retain
+  their existing behavior.
+
+- Consolidated YOLO26 checkpoint SHA-256 calculation in the model-artifact owner. Provenance
+  generation and detector activation now stream each checkpoint through the same
+  implementation, and the in-cluster image build stages that owner with the runtime backend.
+
 - Consolidated sorted-report mapping, false-like text, and non-negative integer coercion in the
   shared map-ingestion value owner. Metadata merging, I360 grouping, split planning, and
   mismatch artifacts retain their report contracts without local normalization helpers.

@@ -42,14 +42,15 @@ carry review reasons forward so they can be routed into the review queue.
   that capture token inside a DCIM folder, and M3M/DCIM fallbacks still use the camera folder
   when no explicit DJI set folder is present.
 - `map.ingestion.unsorted_intake_sets.build_set_records` owns grouped iteration and bounded
-  embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each reviewable
-  set record, inferring capture dates from folders, filename metadata, or S3 last-modified time.
+  embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each
+  reviewable set record, inferring capture dates from folders, filename metadata, or S3
+  last-modified time.
 - `map.ingestion.spatial_assignment` can load KML block polygons and intersect parsed sidecar
   or embedded GPS points with those polygons when `block_kml_dir` is configured.
 - `map.ingestion.spatial_geometry` turns bounded GPS samples into GeoJSON point or `LineString`
   capture geometry, bbox footprints, and future spatial-record candidates.
-- `map.ingestion.unsorted_sorting_candidate.build_sorting_candidate` constructs the proposed sorted
-  destination prefix and marks sets as `ready` or `needs_review`.
+- `map.ingestion.unsorted_sorting_candidate.build_sorting_candidate` constructs the proposed
+  sorted destination prefix and marks sets as `ready` or `needs_review`.
 - `map.ingestion.unsorted_intake.build_unsorted_media_intake_report` writes those candidates
   into the unsorted intake report.
 

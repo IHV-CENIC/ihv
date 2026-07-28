@@ -80,8 +80,8 @@ Recommended fields:
 - `resolution`: Spatial, temporal, or media resolution when available.
 - `tags`: Lightweight labels for search and filtering.
 - `review_notes`: Notes for ambiguous, incomplete, or manually corrected records.
-- `public_asset_uri`: Explicit browser-loadable `http://` or `https://` URL for the primary STAC
-  asset when the internal `storage_uri` is an S3, database, or service reference.
+- `public_asset_uri`: Explicit browser-loadable `http://` or `https://` URL for the primary
+  STAC asset when the internal `storage_uri` is an S3, database, or service reference.
 - `media_type`: Optional STAC asset media type, such as
   `image/tiff; application=geotiff; profile=cloud-optimized` for a COG.
 
@@ -188,8 +188,8 @@ catalog contract. A verified Better Auth `sub` becomes `owner_id` on every recor
 parent session/event lookup is constrained by that owner before the API generates an S3
 presigned URL.
 
-- `gis.field_capture_sessions`: User-owned capture windows with start/end timestamps and
-  JSON metadata.
+- `gis.field_capture_sessions`: User-owned capture windows with start/end timestamps and JSON
+  metadata.
 - `gis.field_capture_track_points`: Timestamped WGS84 `Point` GPS samples, accuracy, altitude,
   heading, and speed linked to a session.
 - `gis.field_capture_events`: Point-backed `note` and `scout_observation` records, with text,
@@ -215,10 +215,10 @@ locations are stored in `gis.map_catalog_sensors`; the loader reads the enriched
 `GIS/IHV Sensors.csv` sheet, prefers `Thingsboard coords` over `kmz coords`, stores a PostGIS
 point geometry, links matching rows to the `metadata/influxdb device query.csv` `device_name`
 tag export, and appends `sensor_loaded` or `sensor_updated` audit rows to
-`gis.map_catalog_audit`. The July 13, 2026 refresh populated `record.influx_device_id` on all 40
-of the live catalog's 40 spatial rows. The four newly reconciled EM500 CO2 devices are keyed by
-their matching `device_name` and `dev_eui` tags; the map-facing readings query remains Phase 4
-work.
+`gis.map_catalog_audit`. The July 13, 2026 refresh populated `record.influx_device_id` on all
+40 of the live catalog's 40 spatial rows. The four newly reconciled EM500 CO2 devices are keyed
+by their matching `device_name` and `dev_eui` tags; the map-facing readings query remains Phase
+4 work.
 
 Required fields:
 
@@ -402,19 +402,20 @@ The first catalog structure maps each allowed map asset class to one STAC collec
 
 - I360 captures may have both `.insv` source files and exported video duplicates. When embedded
   GPS parsing succeeds, source records link to the matching `metadata/I360_EMBEDDED.csv` GPS
-  telemetry field records. Planned I360 panorama derivative jobs use `required_tool:
-  i360_media_sdk` and record a `processing_contract` for the `ihv-i360-media-sdk-stitch`
-  adapter. The contract groups common dual-lens `_00_`/`_10_` raw tracks as one MediaSDK
-  segment before concat-copying multiple stitched segments. Expected outputs live under the job
-  destination prefix as `stabilized.mp4` plus `metadata/stabilized.ffprobe.json`,
-  `metadata/stabilized.exiftool.json`, and `metadata/stabilized.validation.json`; the validation
-  sidecar confirms equirectangular video shape and GPS/gyro metadata before publication. A
-  bounded operator proof or retry may add `source_files`, containing `.insv` paths relative to
-  `source_prefix`; this limits the download Job to those exact raw objects.
-- iPhone exports may contain `.MOV` videos, `.HEIC`/`.HEIF`/`.JPG`/`.PNG` stills, and time-lapse
-  videos. Time-lapse is a modality only when the source path or filename contains an explicit
-  `timelapse`, `time-lapse`, or `time lapse` marker; an otherwise identical `.MOV` remains
-  ordinary `video`.
+  telemetry field records. Planned I360 panorama derivative jobs use
+  `required_tool: i360_media_sdk` and record a `processing_contract` for the
+  `ihv-i360-media-sdk-stitch` adapter. The contract groups common dual-lens `_00_`/`_10_` raw
+  tracks as one MediaSDK segment before concat-copying multiple stitched segments. Expected
+  outputs live under the job destination prefix as `stabilized.mp4` plus
+  `metadata/stabilized.ffprobe.json`, `metadata/stabilized.exiftool.json`, and
+  `metadata/stabilized.validation.json`; the validation sidecar confirms equirectangular video
+  shape and GPS/gyro metadata before publication. A bounded operator proof or retry may add
+  `source_files`, containing `.insv` paths relative to `source_prefix`; this limits the
+  download Job to those exact raw objects.
+- iPhone exports may contain `.MOV` videos, `.HEIC`/`.HEIF`/`.JPG`/`.PNG` stills, and
+  time-lapse videos. Time-lapse is a modality only when the source path or filename contains an
+  explicit `timelapse`, `time-lapse`, or `time lapse` marker; an otherwise identical `.MOV`
+  remains ordinary `video`.
 - Some captures may have timestamps but no usable GPS.
 - Some GPS samples may fall outside known block polygons.
 - A route or folder may span multiple blocks and need segment-level assignments.

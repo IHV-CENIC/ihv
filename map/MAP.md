@@ -460,10 +460,10 @@ It handles:
 - Layer toggles.
 
 The first frontend slice is served by `map-frontend` at
-`https://map-ihv-cenic.nrp-nautilus.io`. Nginx proxies the existing STAC API and internal TiTiler
-Service under `/stac/` and `/titiler/`, and the UI creates one raster layer per published COG.
-Published assets without an explicit HTTP(S) href remain catalog metadata and are intentionally
-not offered as browser layers.
+`https://map-ihv-cenic.nrp-nautilus.io`. Nginx proxies the existing STAC API and internal
+TiTiler Service under `/stac/` and `/titiler/`, and the UI creates one raster layer per
+published COG. Published assets without an explicit HTTP(S) href remain catalog metadata and
+are intentionally not offered as browser layers.
 
 This is the primary user workspace.
 

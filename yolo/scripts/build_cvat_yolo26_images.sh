@@ -23,6 +23,8 @@ sources=(
   "yolo26_app.py=${YOLO_DIR}/yolo26_shim/app.py"
   "yolo26_backends.py=${YOLO_DIR}/yolo26_shim/backends.py"
   "yolo26_cvat.py=${YOLO_DIR}/yolo26_shim/cvat.py"
+  # Provenance generation and runtime activation share this checkpoint digest owner.
+  "yolo26_model_artifacts.py=${YOLO_DIR}/yolo26_shim/model_artifacts.py"
   "yolo26_requirements.txt=${YOLO_DIR}/yolo26_shim/requirements.txt"
   "gateway_init.py=${YOLO_DIR}/serverless_gateway/__init__.py"
   "gateway_app.py=${YOLO_DIR}/serverless_gateway/app.py"

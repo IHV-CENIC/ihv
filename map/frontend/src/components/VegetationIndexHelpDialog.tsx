@@ -50,9 +50,9 @@ export function VegetationIndexHelpDialog({
           </Button>
         </header>
         <p className="vegetation-index-help-intro">
-          Red means lower and green means higher on the visible scale. Compare the same index from
-          captures with compatible timing and processing; use field observations before making a
-          management decision.
+          Red means lower and green means higher on the visible scale. Compare the same index
+          from captures with compatible timing and processing; use field observations before
+          making a management decision.
         </p>
         <dl className="vegetation-index-help-list">
           {VEGETATION_INDEX_HELP_ITEMS.map(({ description, label }) => (

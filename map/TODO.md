@@ -41,10 +41,10 @@
     latest tracked position.
 
 - [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
-      this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to
-      the stitched videos; for sets with multiple videos, merge the stitched mp4s into a single
-      video; split resource-heavy operations from file moves/etc. so we're not tying up
-      resources idling during those phases
+  this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the
+  stitched videos; for sets with multiple videos, merge the stitched mp4s into a single video;
+  split resource-heavy operations from file moves/etc. so we're not tying up resources idling
+  during those phases
   - Implemented the derivative contract, adapter CLI, SDK image build helper, and split
     Kubernetes source-download / GPU MediaSDK-stitch / publish Jobs. SDK packages are staged in
     S3. The in-cluster build Job
@@ -53,33 +53,34 @@
     Keep this open until at least one real INSV stitch job publishes a validated
     `stabilized.mp4`.
   - On 2026-07-26, the 51 MiB raw source
-    `IHV_UPLOAD/_unsorted/I360/VID_20250926_115010_00_004.insv` was selected for the live proof;
-    its embedded Insta360 accelerometer telemetry was independently observed. Eight sequential
-    source-download attempts were cancelled before their container started because the shared
-    `map-direct-odm-scratch` CephFS claim failed to mount with `MountDevice` `DeadlineExceeded`
-    and `operation ... already exists` errors. The retries included scheduler-selected placement
-    and six previously successful CephFS workload hosts; neither reserved a GPU or wrote an
-    output object.
+    `IHV_UPLOAD/_unsorted/I360/VID_20250926_115010_00_004.insv` was selected for the live
+    proof; its embedded Insta360 accelerometer telemetry was independently observed. Eight
+    sequential source-download attempts were cancelled before their container started because
+    the shared `map-direct-odm-scratch` CephFS claim failed to mount with `MountDevice`
+    `DeadlineExceeded` and `operation ... already exists` errors. The retries included
+    scheduler-selected placement and six previously successful CephFS workload hosts; neither
+    reserved a GPU or wrote an output object.
   - On 2026-07-27, the active mount-blocked `ihv-sort-unsorted-nightly` Job was deleted and its
     CronJob plus the repeatedly failing `ihv-cephfs-free-space-health` CronJob were suspended.
     No pending PVC consumers or active Jobs remained afterward. A controlled fresh mount while
     both CronJobs remained suspended still failed on the same CSI operation, so do not resume
     either CronJob or retry this proof until the CSI mount health is repaired.
   - At the user's explicit direction on 2026-07-27, both CronJobs were resumed and
-    `20260727-i360-liveproof9` was launched; its Kubernetes source-download Job was left running
-    for live observation.
+    `20260727-i360-liveproof9` was launched; its Kubernetes source-download Job was left
+    running for live observation.
   - Later that day, the `20260727-i360-liveproof9` source-download Job failed before its
     container began (the Job reached `BackoffLimitExceeded` after 81 minutes, and its ephemeral
     Pod was already garbage-collected). Fresh 2026-07-28 UTC events then showed `MountDevice`
-    `DeadlineExceeded` and existing-volume-operation failures on both Pacific and Central CephFS
-    volumes. This is a cluster-wide CSI incident, not a transfer-node or MediaSDK defect; this
-    identity cannot inspect `VolumeAttachment`/`CSIDriver` resources or Rook Pods. Do not submit
-    another batch until the cluster operator repairs CSI and a fresh scratch-claim mount succeeds.
+    `DeadlineExceeded` and existing-volume-operation failures on both Pacific and Central
+    CephFS volumes. This is a cluster-wide CSI incident, not a transfer-node or MediaSDK
+    defect; this identity cannot inspect `VolumeAttachment`/`CSIDriver` resources or Rook Pods.
+    Do not submit another batch until the cluster operator repairs CSI and a fresh
+    scratch-claim mount succeeds.
   - At the user's direction, `20260727-i360-liveproof10` submitted the same one-file proof with
-    a fresh batch ID. Its source-download Pod is active on
-    `sdsmt.gp-argo.greatplains.net` with the scratch volume attached, but remains
-    `ContainerCreating`; no GPU or publish Job has been created. Leave this bounded source stage
-    running for the CSI mount outcome before considering another retry.
+    a fresh batch ID. Its source-download Pod is active on `sdsmt.gp-argo.greatplains.net` with
+    the scratch volume attached, but remains `ContainerCreating`; no GPU or publish Job has
+    been created. Leave this bounded source stage running for the CSI mount outcome before
+    considering another retry.
   - The `liveproof10` source stage eventually completed, proving the selected source can be
     downloaded through the Pacific claim; its GPU stage then reproduced the mount failure on a
     different node. New Pacific and Central recovery claims both failed provisioning with fresh
@@ -87,9 +88,8 @@
     original claim. The I360 CLI now supports one explicit alternate `--scratch-claim` for all
     stages. `20260727-i360-centralproof1` is running the same one-file proof against existing
     Central `map-dagster-data-v6` (16 GiB free) and remains in `ContainerCreating` while the
-    current Central CSI operation retries.
-    Restore the claim's CSI mount health, then rerun the recorded one-file proof with a new batch
-    ID and `--apply`.
+    current Central CSI operation retries. Restore the claim's CSI mount health, then rerun the
+    recorded one-file proof with a new batch ID and `--apply`.
 
 - [x] change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/\_sorted_data to
       s3:ihv-cenic/IHV/SORTED; prepare updates to all references to the old path but don't roll
@@ -151,24 +151,25 @@ Dagster run pod health check found 2 issue(s) at 2026-07-24T18:50:11Z:
       discrete chunks when possible so it's easier to see the pipeline
   - [x] Make the two supported direct-ODM publication retry states explicit and reject invalid
         manifest state before any replacement Job is rendered or submitted.
-  - [x] Build derivative source identity once per organized set instead of re-reading candidate,
-        asset-class, set-ID, and source-URI fields for each planned product.
+  - [x] Build derivative source identity once per organized set instead of re-reading
+        candidate, asset-class, set-ID, and source-URI fields for each planned product.
   - [x] Remove the redundant I360 selected-source container renderer; keep exact-file and
         prefix-wide rclone filter contracts behind one source-download owner.
   - [x] Consolidate repeated rclone container envelopes from direct-ODM and I360 Job renderers
         in their shared Kubernetes support owner, retaining each stage's script and resources.
-  - [x] Move the direct-ODM per-entry download, processing, and publication state machine out of
-        the batch manifest/report coordinator without changing scheduler behavior.
+  - [x] Move the direct-ODM per-entry download, processing, and publication state machine out
+        of the batch manifest/report coordinator without changing scheduler behavior.
   - [x] Split bounded S3 ready-marker snapshot scanning from the watcher cursor and queue-state
         owner, retaining the Dagster adapter's daemon behavior.
   - [x] Consolidate repeated map-ingestion S3 URI parsing in `s3_paths`, retaining scanner,
         watcher-marker, and sorted-mismatch caller contracts.
   - [x] Move the duplicated optional local/S3 cache JSON transport from sorted and unsorted
-        set-report owners into `dagster_artifact_io`, preserving their distinct cache contracts.
+        set-report owners into `dagster_artifact_io`, preserving their distinct cache
+        contracts.
   - [x] Route selected ODM, extractor, and direct-ODM job configs through the canonical
         `ops_run_config` envelope while retaining every default and override.
-  - [x] Retire the single-purpose `map_ingestion_00_start_here` guide asset without changing the
-        eight-stage production report chain or standalone jobs.
+  - [x] Retire the single-purpose `map_ingestion_00_start_here` guide asset without changing
+        the eight-stage production report chain or standalone jobs.
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.

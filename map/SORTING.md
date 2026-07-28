@@ -40,8 +40,8 @@ s3://ihv-cenic/IHV_UPLOAD/_unsorted/
 
 The boundary source in the cluster is the checked-in/current KMZ mounted at
 `/var/lib/map-ingestion/gis/IHV-current.kmz`. The intake candidate prefix defaults to
-`IHV/SORTED/BLOCKS`; the asset-organization stage rewrites ready candidates to the
-canonical `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` layout before approval planning.
+`IHV/SORTED/BLOCKS`; the asset-organization stage rewrites ready candidates to the canonical
+`IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` layout before approval planning.
 
 ## The decision sequence
 
@@ -77,8 +77,8 @@ The group is the unit of classification, date inference, GPS matching, review, a
 approval. I360 starts as one capture-token group so each video receives its own GPS evidence.
 Once ready, adjacent I360 videos that have the same canonical field block and capture date are
 merged into one action set when their filename timestamps are at most 15 minutes apart. That
-action set has one review/approval/move identity and one sorted destination, while retaining all
-member source files and the original member paths as audit evidence.
+action set has one review/approval/move identity and one sorted destination, while retaining
+all member source files and the original member paths as audit evidence.
 
 ### 3. Record file evidence
 
@@ -124,11 +124,11 @@ this order:
    or `.ini`, becomes `derived_3d_asset` / `3d` with `high` confidence.
 3. An `m3m` source with `.tif`/`.tiff` data and `_MS_`, `_NIR`, `_RE`, or `multispectral` name
    evidence becomes `drone_multispectral` / `multispectral` with `high` confidence.
-4. Video suffixes `.lrf`, `.m4v`, `.mp4`, or `.mov` become `drone_rgb_video` / `video`.
-   iPhone paths or filenames with `timelapse`, `time-lapse`, or `time lapse` become
-   `drone_rgb_video` / `timelapse`.
-5. Image or raster suffixes `.jpg`, `.jpeg`, `.heic`, `.heif`, `.png`, `.dng`, `.tif`, or `.tiff` become
-   `drone_rgb_image` / `rgb`.
+4. Video suffixes `.lrf`, `.m4v`, `.mp4`, or `.mov` become `drone_rgb_video` / `video`. iPhone
+   paths or filenames with `timelapse`, `time-lapse`, or `time lapse` become `drone_rgb_video`
+   / `timelapse`.
+5. Image or raster suffixes `.jpg`, `.jpeg`, `.heic`, `.heif`, `.png`, `.dng`, `.tif`, or
+   `.tiff` become `drone_rgb_image` / `rgb`.
 
 For unsorted intake, RGB image/video results are `medium` confidence for the known `iphone`,
 `m3m`, and `mini` source tokens. Device-labelled folders such as `iphone16` normalize to the
@@ -144,8 +144,8 @@ Before point-in-polygon matching, the workflow creates a `SpatialCaptureContext`
 source, asset class, modality, and set-level altitude summary. That context filters the loaded
 KML/KMZ polygons:
 
-- I360 keeps field-block polygons only. All route-boundary polygons, including
-  Big-number routes, are excluded before matching.
+- I360 keeps field-block polygons only. All route-boundary polygons, including Big-number
+  routes, are excluded before matching.
 - M3M and Mini keep field blocks and non-Big route boundaries. Big-number route boundaries are
   removed unless the capture passes the M3M multispectral altitude gate below.
 - Other or unknown sources also lose Big-number route boundaries. A non-Big route boundary can
@@ -219,13 +219,13 @@ No candidate status means that S3 writes are authorized. Approval is a separate 
 
 ## Source-specific outcomes
 
-| Source               | What it can match automatically                                                                               | What forces review                                                                                                   | Split behavior                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| I360                 | One field block, including a strict majority of all valid GPS points, with high/medium confidence and a reliable date | No GPS, a tied/no-majority field result, any route boundary, missing date, or classification issue                    | Never creates split candidates or split review rows                              |
-| M3M multispectral    | One field block; eligible Big-route evidence is reported but not used as a canonical block                    | Big-route-only result, weak/multiple field evidence, failed altitude gate, missing date/GPS, or classification issue | May create a field-block split candidate when ordered evidence passes all limits |
-| M3M RGB/video        | One field block with medium/high assignment                                                                   | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
-| Mini RGB/image/video | One field block with medium/high assignment                                                                   | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
-| Unknown/other        | Only a field-block match with no remaining candidate reasons can be marked ready by the current payload logic | Unknown-source review category, unsupported classification, missing date/GPS, route evidence, or ambiguous blocks    | Generic split policy applies when all evidence gates pass; I360 remains excluded |
+| Source               | What it can match automatically                                                                                       | What forces review                                                                                                   | Split behavior                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| I360                 | One field block, including a strict majority of all valid GPS points, with high/medium confidence and a reliable date | No GPS, a tied/no-majority field result, any route boundary, missing date, or classification issue                   | Never creates split candidates or split review rows                              |
+| M3M multispectral    | One field block; eligible Big-route evidence is reported but not used as a canonical block                            | Big-route-only result, weak/multiple field evidence, failed altitude gate, missing date/GPS, or classification issue | May create a field-block split candidate when ordered evidence passes all limits |
+| M3M RGB/video        | One field block with medium/high assignment                                                                           | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
+| Mini RGB/image/video | One field block with medium/high assignment                                                                           | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
+| Unknown/other        | Only a field-block match with no remaining candidate reasons can be marked ready by the current payload logic         | Unknown-source review category, unsupported classification, missing date/GPS, route evidence, or ambiguous blocks    | Generic split policy applies when all evidence gates pass; I360 remains excluded |
 
 The review queue is intentionally more conservative than the candidate status: it records an
 `unknown_source_type` item whenever the extracted source is unknown or classification is
@@ -318,7 +318,8 @@ The behavior in this document is distributed across these focused owners:
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
 - `i360_timestamp_adjacency.py` — canonical 15-minute, date/block-partitioned timestamp
-  clustering shared by I360 report owners; it does not parse records or assign action identities.
+  clustering shared by I360 report owners; it does not parse records or assign action
+  identities.
 - `unsorted_i360_segment_evidence.py` and `unsorted_i360_segment_grouping.py` — ready-capture
   path normalization, adaptation to the shared timestamp policy, and unsorted action-set
   assembly.
@@ -351,8 +352,8 @@ The behavior in this document is distributed across these focused owners:
 - `review_queue.py`, `review_table_base_rows.py`, and `review_table_rows.py` — operator-facing
   review routing, base evidence cells, and duplicate/sort/count row orchestration.
 - `review_table_split_rows.py` — split-row eligibility, identity, and destination decisions.
-- `review_table_split_cells.py` — split-candidate review-table columns, blank cells, and section
-  evidence serialization.
+- `review_table_split_cells.py` — split-candidate review-table columns, blank cells, and
+  section evidence serialization.
 - `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval
   manifests.
 - `review_action_execution_reports.py`, `review_action_copy_move.py`,

@@ -18,9 +18,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - Dashboard entrypoints live under `dashboard/thingsboard/`, `dashboard/influxdb/`, and
   `GIS/scripts/`; see `dashboard/README.md` for current commands.
 - `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and
-  uploads it to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`.
-  Its Bash implementation delegates Kubernetes capture, optional Secret credential lookup, and
-  AWS CLI upload to helper files included with the mounted ConfigMap. Its Python helpers run as
+  uploads it to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`. Its
+  Bash implementation delegates Kubernetes capture, optional Secret credential lookup, and AWS
+  CLI upload to helper files included with the mounted ConfigMap. Its Python helpers run as
   `scripts.*` modules from that mounted package.
 - `scripts.k8s_failure_alert_state` and `scripts.send_k8s_failure_alert`: persist
   transition-aware workload state and send optional SMTP alerts for the wrapper entrypoints.
@@ -36,8 +36,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   manifests and recreates the controlled restart validation Job, optionally rendering an
   override restart-tools image into the manifests when `RESTART_TOOLS_IMAGE` or `TAG` is set.
 - `check_job.sh`: checks or waits on a Kubernetes Job, loads scene defaults from the direct
-  `splat/scripts/scene_identity.sh` owner, prints pod/log triage output, and persists failed-wait
-  and failed-inspection bundles through `persist_k8s_failure_logs.sh`.
+  `splat/scripts/scene_identity.sh` owner, prints pod/log triage output, and persists
+  failed-wait and failed-inspection bundles through `persist_k8s_failure_logs.sh`.
 - `wait_job.sh`: shared Kubernetes Job wait helper reused by splat submit/build flows; failed
   waits now persist the same S3-backed triage bundles used by manual operators.
 - `push_image_from_pod.sh`: relays a built `/workspace/image.tar` from a source pod into a push
@@ -46,13 +46,13 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   from `DESTINATION_IMAGE`.
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec; run it as
   `PYTHONPATH=mcp/src python3 -m scripts.retry_k8s_job` from the repo root.
-- `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor with
-  a fresh Job name, preserved failed-job evidence, its retained CephFS workspace, and a durable
-  batch-manifest audit. Run it with
+- `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor
+  with a fresh Job name, preserved failed-job evidence, its retained CephFS workspace, and a
+  durable batch-manifest audit. Run it with
   `PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch`.
 - `scripts.json_helpers`: canonical object-shaped JSON readers and writers for reusable Python
-  workflows. Its atomic object writer uses a unique same-directory temporary file, so concurrent
-  direct-ODM lifecycle writes cannot share a replace target.
+  workflows. Its atomic object writer uses a unique same-directory temporary file, so
+  concurrent direct-ODM lifecycle writes cannot share a replace target.
 
 Developer-only diagnostics live under `scripts/dev/`.
 
@@ -62,9 +62,10 @@ removed emoji characters does not produce a false positive, and it accepts repea
 `--ignore-path` globs for narrower sweeps. It exits non-zero when matches are found and prints
 root-relative `path:line` locations for each match.
 
-Use `PYTHONPATH=mcp/src python3 -m scripts.dev.audit_cluster --namespace ihv-cenic
---threshold-days 3` to list pods, jobs, deployments, cronjobs, and statefulsets with computed
-UTC age plus an `OLD` marker for resources older than the configured threshold.
+Use
+`PYTHONPATH=mcp/src python3 -m scripts.dev.audit_cluster --namespace ihv-cenic --threshold-days 3`
+to list pods, jobs, deployments, cronjobs, and statefulsets with computed UTC age plus an `OLD`
+marker for resources older than the configured threshold.
 
 Use `make k8s-resource-ratio-advisory` to report CPU and memory limit/request ratios above the
 cluster policy threshold across maintained deployment manifests. Use `make k8s-resource-ratio`
@@ -147,8 +148,7 @@ PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_diagnose \
 ```
 
 Use
-`PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_v2_probe --registry-repo
-<group>/<repo>/<image> --tag <tag>`
+`PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`
 when you need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace
 from the `gitlab-registry-push` Secret rather than the higher-level GitLab API metadata check.
 

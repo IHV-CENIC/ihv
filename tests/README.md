@@ -7,86 +7,86 @@ elsewhere in the repo do not run during normal validation.
 
 ## Current Coverage
 
-| File                                           | Coverage area                                 |
-| ---------------------------------------------- | --------------------------------------------- |
-| `test_gps_seam_detection.py`                   | GPS seam boundary and hard-transition behavior |
-| `test_gen_nerfstudio_notebook.py`              | split Nerfstudio notebook generator assembly  |
-| `test_gps_exiftool.py`                         | ExifTool embedded GPS extraction helpers      |
-| `test_gps_sidecar.py`                          | GPS sidecar parsing and alignment helpers     |
-| `test_analyze_drone_schedule_inputs.py`        | field-capture i360 source and calibration boundary |
-| `test_enrich_sensor_sheet_kmz.py`              | direct KMZ point loading and sheet matching   |
-| `test_kml_polygon_geometry.py`                 | direct KML polygon, map, and label boundaries |
-| `test_dashboard_probe_influxdb.py`             | InfluxDB dashboard probe helper coverage      |
-| `test_dashboard_probe_services.py`             | shared dashboard service helper contracts     |
-| `test_dashboard_probe_thingsboard.py`          | ThingsBoard dashboard probe helper coverage   |
-| `test_thingsboard_dashboard_readers.py`        | ThingsBoard reader/template ownership boundary |
-| `test_device_block_map_collection.py`          | device-block-map payload collection output    |
-| `test_device_block_map_resolution.py`          | device-block-map record resolution helpers    |
-| `test_device_block_map_wrappers.py`            | device-block-map shared wrapper alignment     |
-| `test_extract_ugcs_route_boundaries.py`        | UgCS route-boundary KML extraction helpers    |
-| `test_extract_ugcs_route_sources.py`           | UgCS JSON source loading helper contracts     |
-| `test_extract_ugcs_route_summaries.py`         | UgCS route-summary CSV export helpers         |
-| `test_indexing_progress.py`                    | incremental indexer state and result helpers  |
-| `test_indexing_runtime.py`                     | shared indexer context and loop requests      |
-| `test_indexer_cli_arguments.py`                | reusable indexer CLI argument registration   |
-| `test_indexer_cli_parser.py`                   | shared indexer CLI parser specs              |
-| `test_chunk_windowing.py`                      | token estimates and overlapping chunk windows |
-| `test_retrieval_ranking.py`                    | retrieval score fusion and reranking         |
-| `test_retrieval_runtime.py`                    | hybrid search and parent-aware fetch boundary |
-| `test_retrieval_support.py`                    | retrieval payload and candidate helpers      |
-| `test_video_transcription.py`                  | video audio and transcript helper contracts  |
-| `test_image_extract.py`                        | optional image backend and OCR fallback contract |
-| `test_map_ingestion_catalog.py`                | direct dataset/note contracts, catalog, and CLI |
-| `test_map_ingestion_spatial_assignment.py`     | GPS polygon assignment and review policy     |
-| `test_map_ingestion_sorted_datasets.py`        | sorted-media metadata and registration flows  |
-| `test_map_ingestion_sorted_metadata_report.py` | sorted-media metadata-report CLI output       |
-| `test_map_ingestion_sorted_metadata_report_inventory.py` | sorted S3 inventory filters and fan-out ownership |
-| `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
-| `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
-| `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces |
-| `test_mcp_server.py`                           | FastMCP v2 tool-registry contract             |
-| `test_mcp_server_http.py`                      | direct MCP HTTP request-processing boundary   |
-| `test_preupload_reconcile_reports.py`          | pre-upload report retrieval and public owners |
-| `test_preupload_reconcile_unsorted.py`         | processed-unsorted local reconciliation       |
-| `test_preupload_reconcile_sorted.py`           | sorted-prefix local reconciliation             |
-| `test_reconcile_backup_before_upload.py`       | pre-upload CLI, runtime, and installer wiring |
-| `test_s3_mount_rclone.py`                      | canonical rclone command assembly and mount boundary |
-| `test_map_ingestion_unsorted_intake_sidecar_gps.py` | GPS sidecar points and metadata summaries |
-| `test_map_ingestion_unsorted_intake_sidecar_altitude.py` | sidecar altitude format parsing     |
-| `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |
-| `test_map_ingestion_review_table.py`           | review-table rows, split policy, and Markdown |
-| `test_map_ingestion_review_table_artifacts.py` | review-table artifact writes and decisions    |
-| `test_map_ingestion_review_action_python_s3.py` | review-action Python S3 helper contracts     |
-| `test_map_ingestion_dagster_module_surfaces.py` | Dagster module export boundaries             |
-| `test_map_ingestion_dagster_definitions.py`    | optional definitions, schedules, and assets   |
-| `test_map_ingestion_dagster_artifacts.py`      | file-backed artifacts and human-readable previews |
-| `test_map_ingestion_dagster_k8s.py`            | Kubernetes runtime manifest and RBAC contract |
-| `test_map_ingestion_dagster_run_config.py`     | zero-config Dagster run-config defaults       |
-| `test_map_ingestion_dagster_production_surfaces.py` | production module export boundaries       |
-| `test_map_ingestion_dagster_production_pipeline.py` | production wiring, run-config, and guidance |
-| `test_map_ingestion_dagster_production_payloads.py` | production and smoke payload execution     |
-| `test_sorter_reporting_failures.py`            | sorter failure records and retry continuation |
-| `test_sorter_reporting_paths.py`               | report path/date resolution and cache helpers |
-| `test_sorter_reporting_records.py`             | sorter waypoint and position record helpers   |
-| `test_sorter_reporting_rendering.py`           | sorter report line rendering helpers          |
-| `test_sorter_dji_capture_keys.py`              | DJI capture-key owner and map boundary        |
-| `test_sorter_scan_discovery_i360.py`           | direct I360 capture and LRV discovery ownership |
-| `test_sort_unsorted_launch_scripts.py`         | sort-unsorted CronJob launcher regressions    |
-| `test_sort_unsorted_trigger_launch.py`         | sort-unsorted manual Job trigger regressions  |
-| `test_common_sh_helpers.py`                    | direct splat identity/Kubernetes shell helpers |
-| `test_splat_checkpoint_scheduler.py`           | shared COLMAP/Nerfstudio checkpoint scheduler  |
-| `test_k8s_image_build_common.py`                | shared in-cluster image-build helper contracts  |
-| `test_failure_log_upload.py`                   | Python-native S3 failure-log upload helper    |
-| `test_job_failure_logging_common.py`           | shared job failure-logging shell helpers      |
-| `test_check_job_failure_logging.py`            | S3 failure bundles from job inspection        |
-| `test_wait_job_failure_logging.py`             | S3 failure bundles from shared job waiting    |
-| `test_persist_k8s_failure_logs_statefulset.py` | statefulset failure-log bundle persistence    |
-| `test_run_with_python_failure_logging.py`      | Python wrapper failure bundle and alerts      |
-| `test_run_with_rclone_failure_logging.py`      | rclone wrapper failure bundle and alerts      |
-| `test_wrap_k8s_job_with_logging.py`            | Kubernetes wrapper failure bundle and alerts  |
-| `test_validate_mcp_restart_cronjob_logging.py` | restart CronJob failure-logging manifest      |
-| `test_send_k8s_failure_alert.py`               | SMTP alert sender transition behavior         |
-| `test_subprocess_helpers.py`                   | shared subprocess helper behavior             |
+| File                                                      | Coverage area                                        |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| `test_gps_seam_detection.py`                              | GPS seam boundary and hard-transition behavior       |
+| `test_gen_nerfstudio_notebook.py`                         | split Nerfstudio notebook generator assembly         |
+| `test_gps_exiftool.py`                                    | ExifTool embedded GPS extraction helpers             |
+| `test_gps_sidecar.py`                                     | GPS sidecar parsing and alignment helpers            |
+| `test_analyze_drone_schedule_inputs.py`                   | field-capture i360 source and calibration boundary   |
+| `test_enrich_sensor_sheet_kmz.py`                         | direct KMZ point loading and sheet matching          |
+| `test_kml_polygon_geometry.py`                            | direct KML polygon, map, and label boundaries        |
+| `test_dashboard_probe_influxdb.py`                        | InfluxDB dashboard probe helper coverage             |
+| `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |
+| `test_dashboard_probe_thingsboard.py`                     | ThingsBoard dashboard probe helper coverage          |
+| `test_thingsboard_dashboard_readers.py`                   | ThingsBoard reader/template ownership boundary       |
+| `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
+| `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
+| `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |
+| `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers           |
+| `test_extract_ugcs_route_sources.py`                      | UgCS JSON source loading helper contracts            |
+| `test_extract_ugcs_route_summaries.py`                    | UgCS route-summary CSV export helpers                |
+| `test_indexing_progress.py`                               | incremental indexer state and result helpers         |
+| `test_indexing_runtime.py`                                | shared indexer context and loop requests             |
+| `test_indexer_cli_arguments.py`                           | reusable indexer CLI argument registration           |
+| `test_indexer_cli_parser.py`                              | shared indexer CLI parser specs                      |
+| `test_chunk_windowing.py`                                 | token estimates and overlapping chunk windows        |
+| `test_retrieval_ranking.py`                               | retrieval score fusion and reranking                 |
+| `test_retrieval_runtime.py`                               | hybrid search and parent-aware fetch boundary        |
+| `test_retrieval_support.py`                               | retrieval payload and candidate helpers              |
+| `test_video_transcription.py`                             | video audio and transcript helper contracts          |
+| `test_image_extract.py`                                   | optional image backend and OCR fallback contract     |
+| `test_map_ingestion_catalog.py`                           | direct dataset/note contracts, catalog, and CLI      |
+| `test_map_ingestion_spatial_assignment.py`                | GPS polygon assignment and review policy             |
+| `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows         |
+| `test_map_ingestion_sorted_metadata_report.py`            | sorted-media metadata-report CLI output              |
+| `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership    |
+| `test_map_ingestion_sorted_scan.py`                       | sorted-media S3 scanning and path parsing            |
+| `test_map_ingestion_unsorted_intake.py`                   | unsorted-intake helpers, CLI, and previews           |
+| `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces                     |
+| `test_mcp_server.py`                                      | FastMCP v2 tool-registry contract                    |
+| `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary          |
+| `test_preupload_reconcile_reports.py`                     | pre-upload report retrieval and public owners        |
+| `test_preupload_reconcile_unsorted.py`                    | processed-unsorted local reconciliation              |
+| `test_preupload_reconcile_sorted.py`                      | sorted-prefix local reconciliation                   |
+| `test_reconcile_backup_before_upload.py`                  | pre-upload CLI, runtime, and installer wiring        |
+| `test_s3_mount_rclone.py`                                 | canonical rclone command assembly and mount boundary |
+| `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries            |
+| `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                      |
+| `test_map_ingestion_unsorted_intake_report.py`            | unsorted-intake reports and review routing           |
+| `test_map_ingestion_review_table.py`                      | review-table rows, split policy, and Markdown        |
+| `test_map_ingestion_review_table_artifacts.py`            | review-table artifact writes and decisions           |
+| `test_map_ingestion_review_action_python_s3.py`           | review-action Python S3 helper contracts             |
+| `test_map_ingestion_dagster_module_surfaces.py`           | Dagster module export boundaries                     |
+| `test_map_ingestion_dagster_definitions.py`               | optional definitions, schedules, and assets          |
+| `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and human-readable previews    |
+| `test_map_ingestion_dagster_k8s.py`                       | Kubernetes runtime manifest and RBAC contract        |
+| `test_map_ingestion_dagster_run_config.py`                | zero-config Dagster run-config defaults              |
+| `test_map_ingestion_dagster_production_surfaces.py`       | production module export boundaries                  |
+| `test_map_ingestion_dagster_production_pipeline.py`       | production wiring, run-config, and guidance          |
+| `test_map_ingestion_dagster_production_payloads.py`       | production and smoke payload execution               |
+| `test_sorter_reporting_failures.py`                       | sorter failure records and retry continuation        |
+| `test_sorter_reporting_paths.py`                          | report path/date resolution and cache helpers        |
+| `test_sorter_reporting_records.py`                        | sorter waypoint and position record helpers          |
+| `test_sorter_reporting_rendering.py`                      | sorter report line rendering helpers                 |
+| `test_sorter_dji_capture_keys.py`                         | DJI capture-key owner and map boundary               |
+| `test_sorter_scan_discovery_i360.py`                      | direct I360 capture and LRV discovery ownership      |
+| `test_sort_unsorted_launch_scripts.py`                    | sort-unsorted CronJob launcher regressions           |
+| `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions         |
+| `test_common_sh_helpers.py`                               | direct splat identity/Kubernetes shell helpers       |
+| `test_splat_checkpoint_scheduler.py`                      | shared COLMAP/Nerfstudio checkpoint scheduler        |
+| `test_k8s_image_build_common.py`                          | shared in-cluster image-build helper contracts       |
+| `test_failure_log_upload.py`                              | Python-native S3 failure-log upload helper           |
+| `test_job_failure_logging_common.py`                      | shared job failure-logging shell helpers             |
+| `test_check_job_failure_logging.py`                       | S3 failure bundles from job inspection               |
+| `test_wait_job_failure_logging.py`                        | S3 failure bundles from shared job waiting           |
+| `test_persist_k8s_failure_logs_statefulset.py`            | statefulset failure-log bundle persistence           |
+| `test_run_with_python_failure_logging.py`                 | Python wrapper failure bundle and alerts             |
+| `test_run_with_rclone_failure_logging.py`                 | rclone wrapper failure bundle and alerts             |
+| `test_wrap_k8s_job_with_logging.py`                       | Kubernetes wrapper failure bundle and alerts         |
+| `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest             |
+| `test_send_k8s_failure_alert.py`                          | SMTP alert sender transition behavior                |
+| `test_subprocess_helpers.py`                              | shared subprocess helper behavior                    |
 
 `conftest.py` adds `mcp/src` and the repo root to `sys.path` so repository tests can import
 package-owned helpers without requiring an editable install.
@@ -105,29 +105,30 @@ template-validation exports.
 
 The metric-dashboard generator test also checks its three direct grouped-layout owners: source
 reading tolerates optional existing exports, ordering preserves matched layout sequence before
-canonical fallback, and placement reuses valid coordinates before stacking unmatched groups.
-It guards the absence of the former mixed layout-position module.
+canonical fallback, and placement reuses valid coordinates before stacking unmatched groups. It
+guards the absence of the former mixed layout-position module.
 
-Map-ingestion dataset and operator-note contracts are separate direct owners. Catalog, STAC, and
-path classification use `dataset_contracts.py`; observation validation uses `note_contracts.py`;
-and `validation.py` contains only their shared error and timestamp primitives. The catalog
-regression guards those exports and the absence of the former mixed contract module.
+Map-ingestion dataset and operator-note contracts are separate direct owners. Catalog, STAC,
+and path classification use `dataset_contracts.py`; observation validation uses
+`note_contracts.py`; and `validation.py` contains only their shared error and timestamp
+primitives. The catalog regression guards those exports and the absence of the former mixed
+contract module.
 
 I360 capture discovery owns canonical video keys, capture-level LRV proxy naming, and preferred
-one-video set construction. The Mini/drone/generic source owner retains shared media suffixes and
-non-I360 set construction; focused coverage checks both direct behavior and the absence of I360
-exports from that generic owner.
+one-video set construction. The Mini/drone/generic source owner retains shared media suffixes
+and non-I360 set construction; focused coverage checks both direct behavior and the absence of
+I360 exports from that generic owner.
 
 Pre-upload reconciliation regressions are separated by report retrieval, processed-unsorted
 reconciliation, sorted-prefix reconciliation, and CLI/runtime integration. The CLI suite only
 asserts orchestration and installed-agent wiring; direct owners retain their own move and fetch
 contracts without test-only compatibility imports.
 
-Map-ingestion Dagster regressions are separated by module surface, optional-definition assembly,
-file-backed artifact/preview, Kubernetes runtime, production pipeline wiring, and payload
-execution ownership. Definition and run-config suites share optional-definition loading plus
-run-config op-name and op-config access through `map_ingestion_dagster_test_support.py`, so
-assertions focus on behavior instead of nested Dagster config dictionary plumbing.
+Map-ingestion Dagster regressions are separated by module surface, optional-definition
+assembly, file-backed artifact/preview, Kubernetes runtime, production pipeline wiring, and
+payload execution ownership. Definition and run-config suites share optional-definition loading
+plus run-config op-name and op-config access through `map_ingestion_dagster_test_support.py`,
+so assertions focus on behavior instead of nested Dagster config dictionary plumbing.
 
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their
@@ -142,22 +143,25 @@ persisted-bundle file-content and reported-S3-URI assertions so tests do not dup
 object-store path construction.
 
 The Bash failure-log entrypoint sources direct capture, Kubernetes-Secret credential, and AWS
-upload owners. Its focused regression checks that those source dependencies are also packaged in
-the generated ConfigMap, while job/wait and controller-bundle tests retain end-to-end behavior.
+upload owners. Its focused regression checks that those source dependencies are also packaged
+in the generated ConfigMap, while job/wait and controller-bundle tests retain end-to-end
+behavior.
 
 The macOS installer keeps its command-line coordination in `install.sh`, while direct support
 and summary owners retain launchd/filesystem effects and mode-specific operator guidance.
-Ownership regression coverage prevents those former installer concerns from collapsing back into
-the CLI coordinator and keeps installed nightly payload dependencies covered at their owner.
+Ownership regression coverage prevents those former installer concerns from collapsing back
+into the CLI coordinator and keeps installed nightly payload dependencies covered at their
+owner.
 
 The split sort-unsorted launchers source direct common, ConfigMap-asset, and manifest owners.
-`sort_unsorted_launch_support.py` stages all three with the fake repo assets, so CronJob installer
-and manual Job trigger coverage can stay focused without duplicating manifests or helper scripts.
+`sort_unsorted_launch_support.py` stages all three with the fake repo assets, so CronJob
+installer and manual Job trigger coverage can stay focused without duplicating manifests or
+helper scripts.
 
 The review-table regression modules share compact report payloads through
-`test_map_ingestion_review_table_support.py`; row/rendering tests and artifact/decision tests can
-therefore stay focused on their respective contracts without duplicating nested GPS and split
-candidate fixtures.
+`test_map_ingestion_review_table_support.py`; row/rendering tests and artifact/decision tests
+can therefore stay focused on their respective contracts without duplicating nested GPS and
+split candidate fixtures.
 
 ## Running Tests
 

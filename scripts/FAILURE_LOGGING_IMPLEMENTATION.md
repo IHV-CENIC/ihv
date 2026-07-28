@@ -32,8 +32,8 @@ A reusable wrapper script that:
 The Bash wrapper directly sources `job_failure_logging_common.sh`; that paired helper is a
 required entry in the generated failure-logging ConfigMap, so a partial mount now fails during
 startup instead of reaching an undefined job-resolution function later. The common helper owns
-the paired `persist_k8s_failure_logs.sh` path, so all Bash callers use the colocated persistence
-entrypoint rather than accepting a helper-path override.
+the paired `persist_k8s_failure_logs.sh` path, so all Bash callers use the colocated
+persistence entrypoint rather than accepting a helper-path override.
 
 **Usage:**
 
@@ -42,24 +42,26 @@ entrypoint rather than accepting a helper-path override.
 ```
 
 Python-only jobs use `scripts/run_with_python_failure_logging.py` with
-`scripts.persist_k8s_failure_logs` and `scripts.failure_log_upload`, which capture
-through the Kubernetes API and upload with direct path-style SigV4 requests. Rclone/sync jobs
-use `scripts/run_with_rclone_failure_logging.sh`, which mirrors command output and uploads with
-the container's existing `rclone` binary. All wrapper families share the same failure reason,
-object-prefix slug rules, and optional SMTP alert helper. In a workload, they resolve the target
-namespace from the Downward-API `POD_NAMESPACE`; manual operator runs may set
+`scripts.persist_k8s_failure_logs` and `scripts.failure_log_upload`, which capture through the
+Kubernetes API and upload with direct path-style SigV4 requests. Rclone/sync jobs use
+`scripts/run_with_rclone_failure_logging.sh`, which mirrors command output and uploads with the
+container's existing `rclone` binary. All wrapper families share the same failure reason,
+object-prefix slug rules, and optional SMTP alert helper. In a workload, they resolve the
+target namespace from the Downward-API `POD_NAMESPACE`; manual operator runs may set
 `K8S_NAMESPACE` instead. The former generic `NAMESPACE` alias is not supported.
 
 ### 2. ConfigMap Generator: `scripts/generate_failure_logging_configmap.sh`
 
 Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap containing:
 
-- `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command check
+- `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command
+  check
 - `k8s_failure_log_capture.sh` - Bash kubectl artifact capture for supported resource types
 - `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret S3 credential lookup
 - `failure_log_aws_upload.sh` - AWS CLI S3 bundle upload with path-style endpoint settings
 - `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
-- `scripts.failure_log_upload` - Python-native S3 settings, object-prefix, and SigV4 upload helper
+- `scripts.failure_log_upload` - Python-native S3 settings, object-prefix, and SigV4 upload
+  helper
 - `scripts.k8s_failure_capture` - Python-native Kubernetes API capture helper
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 upload coordinator
 - `scripts.k8s_failure_alert_state` - JSON state persistence and workload transition identity
@@ -123,17 +125,17 @@ Each failure bundle includes:
 
 ## Environment Variables
 
-| Variable               | Default            | Description                       |
-| ---------------------- | ------------------ | --------------------------------- |
-| `PERSIST_FAILURE_LOGS` | `1`                | Set to `0` to disable             |
-| `SEND_FAILURE_ALERTS`      | `1`                                      | Set to `0` to disable SMTP alerts |
-| `SEND_RECOVERY_ALERTS`     | `0`                                      | Set to `1` for recovery mail      |
+| Variable                   | Default                                 | Description                       |
+| -------------------------- | --------------------------------------- | --------------------------------- |
+| `PERSIST_FAILURE_LOGS`     | `1`                                     | Set to `0` to disable             |
+| `SEND_FAILURE_ALERTS`      | `1`                                     | Set to `0` to disable SMTP alerts |
+| `SEND_RECOVERY_ALERTS`     | `0`                                     | Set to `1` for recovery mail      |
 | `FAILURE_ALERT_STATE_FILE` | `/tmp/ihv-k8s-failure-alert-state.json` | JSON alert-dedupe state file      |
-| `LOG_S3_BUCKET`            | `ihv-cenic`                              | S3 bucket                         |
-| `LOG_S3_PREFIX`            | `_logs`                                  | S3 prefix                         |
-| `LOG_S3_ENDPOINT_URL`      | `https://s3-west.nrp-nautilus.io`        | Map from the S3 Secret key        |
-| `RESOURCE_TYPE`            | `job`/`pod`                              | Target resource type              |
-| `RESOURCE_NAME`            | (derived from pod)                       | Target resource name              |
+| `LOG_S3_BUCKET`            | `ihv-cenic`                             | S3 bucket                         |
+| `LOG_S3_PREFIX`            | `_logs`                                 | S3 prefix                         |
+| `LOG_S3_ENDPOINT_URL`      | `https://s3-west.nrp-nautilus.io`       | Map from the S3 Secret key        |
+| `RESOURCE_TYPE`            | `job`/`pod`                             | Target resource type              |
+| `RESOURCE_NAME`            | (derived from pod)                      | Target resource name              |
 
 ## Required Secrets
 

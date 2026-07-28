@@ -132,9 +132,9 @@ database.
           set the device entity `label`
     - [x] Regenerate `dashboard/device_block_map.json` against the live tenant once ThingsBoard
           credentials are available (re-run `GIS/scripts/generate_device_block_map.py`)
-    - [x] Re-run `python3 -m dashboard.thingsboard.sync_thingsboard_device_blocks --apply` after
-          regenerating the map to write refreshed `block`, `slope`, coordinates, legacy-key
-          cleanup, managed-key cleanup, and device entity labels into ThingsBoard
+    - [x] Re-run `python3 -m dashboard.thingsboard.sync_thingsboard_device_blocks --apply`
+          after regenerating the map to write refreshed `block`, `slope`, coordinates,
+          legacy-key cleanup, managed-key cleanup, and device entity labels into ThingsBoard
     - [ ] Optionally: create `tmp/write_influxdb_device_meta.py` to write a static
           `device_meta` bucket entry per device, enabling Flux `join()` enrichment on
           historical time-series without pipeline changes

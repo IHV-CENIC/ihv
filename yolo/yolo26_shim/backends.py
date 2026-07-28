@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import threading
@@ -12,6 +11,7 @@ from typing import Any, Protocol
 
 from yolo.cvat_shim_support import decode_cvat_image as _decode_image
 from yolo.yolo26_shim.cvat import annotation_from_mask, labels_for_kind, model_kind
+from yolo.yolo26_shim.model_artifacts import sha256_file as _sha256_file
 
 
 class DetectorBackend(Protocol):
@@ -96,6 +96,18 @@ class UltralyticsBackend:
     def _validate_metadata(
         self, metadata: Mapping[str, Any], model_path: Path, names: Mapping[int, str]
     ) -> None:
+        """Require provenance to match the selected service and staged checkpoint.
+
+        Args:
+            metadata: Parsed ``model.json`` provenance.
+            model_path: Staged checkpoint whose name and digest must match the provenance.
+            names: Class names loaded from the checkpoint.
+
+        Raises:
+            OSError: If the checkpoint cannot be read for digest calculation.
+            ValueError: If the provenance, labels, or checkpoint digest do not match.
+        """
+
         if metadata.get("model_family") != "YOLO26":
             raise ValueError("model provenance must declare model_family=YOLO26")
         if metadata.get("model_role") != model_kind():
@@ -112,7 +124,7 @@ class UltralyticsBackend:
         digest = metadata.get("checkpoint_sha256")
         if not isinstance(digest, str) or len(digest) != 64:
             raise ValueError("model provenance needs a SHA-256 checkpoint digest")
-        if _sha256(model_path) != digest.lower():
+        if _sha256_file(model_path) != digest.lower():
             raise ValueError("staged checkpoint does not match its provenance digest")
 
     def preload(self) -> None:
@@ -193,12 +205,3 @@ def backend_from_env() -> DetectorBackend:
     if backend == "disabled":
         return DisabledBackend()
     raise ValueError(f"unknown YOLO26_BACKEND value: {backend}")
-
-
-def _sha256(path: Path) -> str:
-    """Calculate the staged model digest before allowing unattended annotation."""
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()

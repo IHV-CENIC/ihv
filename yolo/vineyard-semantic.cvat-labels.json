@@ -1,6 +1,6 @@
 [
-  {"name": "canopy", "color": "#2E7D32", "type": "any", "attributes": []},
-  {"name": "ground_soil", "color": "#8D6E63", "type": "any", "attributes": []},
-  {"name": "sky_road", "color": "#42A5F5", "type": "any", "attributes": []},
-  {"name": "trellis_row", "color": "#F9A825", "type": "any", "attributes": []}
+  { "name": "canopy", "color": "#2E7D32", "type": "any", "attributes": [] },
+  { "name": "ground_soil", "color": "#8D6E63", "type": "any", "attributes": [] },
+  { "name": "sky_road", "color": "#42A5F5", "type": "any", "attributes": [] },
+  { "name": "trellis_row", "color": "#F9A825", "type": "any", "attributes": [] }
 ]

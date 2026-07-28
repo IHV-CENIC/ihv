@@ -531,12 +531,12 @@ The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, 
 
 The `Weather Station` dashboard is bound to `SDI-12-LS-US915-3` (`a8404166ab5c5efb`), the ATMOS
 41 device at block `I`. Its rule-chain normalizer parses the Dragino `data_data_sum` raw `R0!`
-response into `Solar`, `Precipitation`, `atmos41Precipitation`, `Strikes`, `StrikeDistance`, `windSpeed`,
-`windDirection`, `gustWindSpeed`, `airTemperature`, `vaporPressure`, `atmosphericPressure`,
-`relativeHumidity`, `relativeHumidityFraction`, `humiditySensorTemperature`, `xOrientation`,
-`yOrientation`, `northWindSpeed`, and `eastWindSpeed`. The Gen2 guide reports humidity as a 0–1
-fraction; `relativeHumidity` is the dashboard-friendly percent and the raw fraction remains in
-`relativeHumidityFraction`.
+response into `Solar`, `Precipitation`, `atmos41Precipitation`, `Strikes`, `StrikeDistance`,
+`windSpeed`, `windDirection`, `gustWindSpeed`, `airTemperature`, `vaporPressure`,
+`atmosphericPressure`, `relativeHumidity`, `relativeHumidityFraction`,
+`humiditySensorTemperature`, `xOrientation`, `yOrientation`, `northWindSpeed`, and
+`eastWindSpeed`. The Gen2 guide reports humidity as a 0–1 fraction; `relativeHumidity` is the
+dashboard-friendly percent and the raw fraction remains in `relativeHumidityFraction`.
 
 The predecessor calculated-field decoders for `solar`, `windSpeed`, `windDirection`, and
 `airTemperature` were exact, partial `data_data_sum` splits. They have been retired because the
@@ -554,18 +554,19 @@ since the prior measurement, not a millimetres-per-hour rate. Do not change that
 
 The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
 silently averaged into a fractional interval. The dedicated `Rainfall` widget fetches the clean
-normalizer-owned interval value twice: the left-axis line is the raw interval and the right-axis
-line uses a ThingsBoard data-key post-processing function to cumulatively add those intervals.
-It runs again for every active global time-window subscription, so its first point starts at the
-selected window and its `Latest` is that window's rainfall total. It is not persisted telemetry
-and needs no backfill. The cross-series legend deliberately suppresses `Total` because summing
-the already cumulative line is not meaningful. Lightning has separate count and distance axes
-rather than sharing the rainfall scale.
+normalizer-owned interval value twice: the left-axis line is the raw interval and the
+right-axis line uses a ThingsBoard data-key post-processing function to cumulatively add those
+intervals. It runs again for every active global time-window subscription, so its first point
+starts at the selected window and its `Latest` is that window's rainfall total. It is not
+persisted telemetry and needs no backfill. The cross-series legend deliberately suppresses
+`Total` because summing the already cumulative line is not meaningful. Lightning has separate
+count and distance axes rather than sharing the rainfall scale.
 
 Widget layout is user-owned. Before revising this dashboard, export the live `Weather Station`
-definition into `weather_station.json`; the generator preserves its saved main-layout coordinates,
-and normal imports/replacements preserve the live layout even if an export is stale. Use
-`--replace-layout` only with an explicit request to move, resize, add, or remove widgets.
+definition into `weather_station.json`; the generator preserves its saved main-layout
+coordinates, and normal imports/replacements preserve the live layout even if an export is
+stale. Use `--replace-layout` only with an explicit request to move, resize, add, or remove
+widgets.
 
 The nearby `SDI-12-LS-US915-2` is a Cc matric-sensor device; it must not receive the weather
 station label or dashboard datasource. Regenerate `dashboard/device_block_map.json` after any
@@ -573,9 +574,10 @@ GIS inventory correction, review a targeted sync, and apply it only to the affec
 names when repairing this pair.
 
 `dashboard/thingsboard/backfill_atmos41_telemetry.py` replays only absent derived values at
-their original raw-packet timestamps. Applied runs require a report path; every completed chunk,
-bounded write retry, and terminal failure is persisted there. Resume from one millisecond after
-`last_processed_ts` only when `complete` is `false` and `failure` has been reviewed.
+their original raw-packet timestamps. Applied runs require a report path; every completed
+chunk, bounded write retry, and terminal failure is persisted there. Resume from one
+millisecond after `last_processed_ts` only when `complete` is `false` and `failure` has been
+reviewed.
 
 ### Probe Artifact
 

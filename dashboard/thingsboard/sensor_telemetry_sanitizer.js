@@ -13,7 +13,7 @@ var SOIL_DEVICE_PATTERN = /^SE0[1X]-LS-\d+$/;
 var TEROS_DEVICE_NAMES = {
   "SDI-12-LS-US915-1": true,
   "SDI-12-LS-US915-2": true,
-  "SDI-12-LS-US915-4": true
+  "SDI-12-LS-US915-4": true,
 };
 var TEROS_ERROR_CODES = [-9999, -9992];
 
@@ -44,11 +44,21 @@ function deleteKeys(message, keys) {
 
 function soilMeasurementKeys() {
   return [
-    "data_water_SOIL", "data_temp_SOIL", "data_conduct_SOIL",
-    "data_water_SOIL1", "data_temp_SOIL1", "data_conduct_SOIL1",
-    "data_water_SOIL2", "data_temp_SOIL2", "data_conduct_SOIL2",
-    "data_water_SOIL3", "data_temp_SOIL3", "data_conduct_SOIL3",
-    "data_water_SOIL4", "data_temp_SOIL4", "data_conduct_SOIL4"
+    "data_water_SOIL",
+    "data_temp_SOIL",
+    "data_conduct_SOIL",
+    "data_water_SOIL1",
+    "data_temp_SOIL1",
+    "data_conduct_SOIL1",
+    "data_water_SOIL2",
+    "data_temp_SOIL2",
+    "data_conduct_SOIL2",
+    "data_water_SOIL3",
+    "data_temp_SOIL3",
+    "data_conduct_SOIL3",
+    "data_water_SOIL4",
+    "data_temp_SOIL4",
+    "data_conduct_SOIL4",
   ];
 }
 
@@ -88,7 +98,8 @@ function sanitizeTeros22(message, deviceName) {
     return;
   }
 
-  var hasError = contains(TEROS_ERROR_CODES, message.matric_potential) ||
+  var hasError =
+    contains(TEROS_ERROR_CODES, message.matric_potential) ||
     contains(TEROS_ERROR_CODES, message.temp);
   if (hasError) {
     delete message.matric_potential;
@@ -109,17 +120,16 @@ function sanitizeEm500Co2(message, deviceName) {
 
   // A failed collection is all 0xFF: CO2=65535 ppm, pressure=6553.5 hPa,
   // and humidity=127.5 %RH after the vendor's normal scaling.
-  var hasError = equals(message.data_co2, 65535) ||
+  var hasError =
+    equals(message.data_co2, 65535) ||
     equals(message.data_pressure, 6553.5) ||
     equals(message.data_humidity, 127.5);
   if (hasError) {
-    deleteKeys(message, [
-      "data_co2", "data_pressure", "data_temperature", "data_humidity"
-    ]);
+    deleteKeys(message, ["data_co2", "data_pressure", "data_temperature", "data_humidity"]);
     message.em500Co2MeasurementAvailable = false;
-  } else if (hasAnyKey(message, [
-    "data_co2", "data_pressure", "data_temperature", "data_humidity"
-  ])) {
+  } else if (
+    hasAnyKey(message, ["data_co2", "data_pressure", "data_temperature", "data_humidity"])
+  ) {
     message.em500Co2MeasurementAvailable = true;
   }
 }

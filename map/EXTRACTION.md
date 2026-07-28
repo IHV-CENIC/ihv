@@ -14,22 +14,22 @@ objects, link parsed I360 embedded GPS summaries to the `metadata/I360_EMBEDDED.
 catalog, and pass parsed GPS points into block assignment when KML boundaries are configured.
 The Dagster runtime image now packages ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live
 cluster runs. Embedded-GPS extraction invokes the packaged PATH-resolved `exiftool` command;
-there is no map-specific environment override. Ready intake candidates can be rewritten into the
-canonical `IHV/SORTED/BLOCKS/...`
-layout for approval planning, and ready organized reports can produce non-destructive
-derivative-generation plans. Ready report sets can also be explicitly registered through the
-local catalog or live PostGIS/pgSTAC store, then report-driven publish decisions can either
-make registered datasets visible or keep them catalog-only with an audit event. Dagster now
-exposes that report chain through `map_ingestion_production_pipeline_job`. The pipeline does
-not execute the full media extractor stack across every raw media asset by default or upload
-processed outputs by itself. `map_sorted_extractor_job` provides an explicit selected-set path
-for full-media metadata extraction without a FUSE mount: it excludes nested `derivatives/`
-outputs, gives each bounded worker one source object in temporary storage, removes it after
-extraction, and records bounded tool output. This selected batch path carries an extractor-only
-Kubernetes resource profile rather than inheriting the generic report-job cap: `throughput`
-requests 16 CPU and 32 GiB for 16 workers, and the pod releases that allocation immediately
-after the run completes. In Dagster, the production job exposes each report step as a numbered
-stage asset so operators can see the sequence before and after a run.
+there is no map-specific environment override. Ready intake candidates can be rewritten into
+the canonical `IHV/SORTED/BLOCKS/...` layout for approval planning, and ready organized reports
+can produce non-destructive derivative-generation plans. Ready report sets can also be
+explicitly registered through the local catalog or live PostGIS/pgSTAC store, then
+report-driven publish decisions can either make registered datasets visible or keep them
+catalog-only with an audit event. Dagster now exposes that report chain through
+`map_ingestion_production_pipeline_job`. The pipeline does not execute the full media extractor
+stack across every raw media asset by default or upload processed outputs by itself.
+`map_sorted_extractor_job` provides an explicit selected-set path for full-media metadata
+extraction without a FUSE mount: it excludes nested `derivatives/` outputs, gives each bounded
+worker one source object in temporary storage, removes it after extraction, and records bounded
+tool output. This selected batch path carries an extractor-only Kubernetes resource profile
+rather than inheriting the generic report-job cap: `throughput` requests 16 CPU and 32 GiB for
+16 workers, and the pod releases that allocation immediately after the run completes. In
+Dagster, the production job exposes each report step as a numbered stage asset so operators can
+see the sequence before and after a run.
 
 As of 2026-07-13, the live definitions expose 7 jobs, 17 assets, and 2 nightly schedules. The
 latest scheduled sorted-media report contains 78,848 objects across 130 sets, but records 0
@@ -47,8 +47,8 @@ external-tool execution over every object.
 - `map.ingestion.unsorted_intake_set_record_analysis` owns derived capture, classification,
   altitude, spatial, split, and sorting evidence; `..._set_records` assembles those direct
   payloads into the stable report envelope.
-- `map.ingestion.extractor_requirements.extraction_requirements` enumerates the planned toolchain
-  for each file type:
+- `map.ingestion.extractor_requirements.extraction_requirements` enumerates the planned
+  toolchain for each file type:
   - `exiftool` for image and container metadata.
   - `ffmpeg` / `ffprobe` for video streams and timing.
   - `gdalinfo` for raster spatial metadata.
@@ -60,9 +60,10 @@ external-tool execution over every object.
   Rasterio metadata normalization, and per-report status summaries.
 - `map.ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
-- `map.ingestion.altitude_samples` owns finite-value coercion, source tags, and altitude-reference
-  classification; `map.ingestion.altitude_summaries` owns report-facing and weighted set-level
-  aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import their direct owner.
+- `map.ingestion.altitude_samples` owns finite-value coercion, source tags, and
+  altitude-reference classification; `map.ingestion.altitude_summaries` owns report-facing and
+  weighted set-level aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import
+  their direct owner.
 - `map.ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
 - `map.ingestion.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to the
@@ -84,10 +85,10 @@ external-tool execution over every object.
   direct-ODM and I360 renderers. Those renderers retain their pipeline-specific containers,
   resource-profile choices, PVC contracts, and execution stages.
 - `map.ingestion.i360_stitch_manifest`, `map.ingestion.i360_stitch_jobs`, and
-  `map.ingestion.i360_stitch_runner` render and optionally submit Media-SDK-backed I360 panorama
-  derivative Jobs. The runner creates and waits for raw-source download, GPU-scheduled SDK
-  stitching, and stitched-output publication in that order on the shared CephFS workspace, so
-  the GPU allocation does not idle during transfers.
+  `map.ingestion.i360_stitch_runner` render and optionally submit Media-SDK-backed I360
+  panorama derivative Jobs. The runner creates and waits for raw-source download, GPU-scheduled
+  SDK stitching, and stitched-output publication in that order on the shared CephFS workspace,
+  so the GPU allocation does not idle during transfers.
 - `map.ingestion.i360_stitch_process_scripts` owns the processor script contract for the
   `ihv-i360-media-sdk-stitch` adapter. The adapter wraps Insta360's Desktop MediaSDK C++ APIs
   for `.insv` to 2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding, and
@@ -100,15 +101,16 @@ external-tool execution over every object.
   skip reporting, and local STAC or live pgSTAC registration.
 - `map.ingestion.stac_query` owns the normalized STAC-style query contract and serialization;
   `map.ingestion.stac` owns local FeatureCollection assembly and dataset-record matching.
-- `map.ingestion.live_catalog_related_records` owns live asset/product reads, upserts, and their
-  audit writes. `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter
-  serialization; `map.ingestion.live_catalog_sql` owns connection-backed lookups,
+- `map.ingestion.live_catalog_related_records` owns live asset/product reads, upserts, and
+  their audit writes. `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and
+  SQL-parameter serialization; `map.ingestion.live_catalog_sql` owns connection-backed lookups,
   boundary/sensor upserts, and shared audit writes used by the live catalog store.
 - `map.ingestion.publish_service` applies registration-report publish decisions, either
   promoting selected datasets to `published` or recording catalog-only audit events while
   preserving current dataset state.
-- `map.ingestion.sorted_media_registration` scans, classifies, de-duplicates, and batch-registers
-  sorted S3 media sets; `map.ingestion.pipeline` remains the dataset lifecycle owner.
+- `map.ingestion.sorted_media_registration` scans, classifies, de-duplicates, and
+  batch-registers sorted S3 media sets; `map.ingestion.pipeline` remains the dataset lifecycle
+  owner.
 - `map.ingestion.dagster_defs.map_ingestion_production_pipeline_job` materializes the ordered
   report chain as numbered Dagster assets: unsorted intake, spatial classification, asset
   organization, derivative planning, storage locations, STAC registration, publish decision,
@@ -122,18 +124,17 @@ external-tool execution over every object.
   path fields, and sidecar pairings.
 - `map.ingestion.metadata_set_validation` groups sorted files, classifies each set, and builds
   validation summary counts.
-- `map.ingestion.metadata_set_validation_findings` compares sorted paths with classifier, split,
-  and spatial evidence to produce the set's review findings.
+- `map.ingestion.metadata_set_validation_findings` compares sorted paths with classifier,
+  split, and spatial evidence to produce the set's review findings.
 - `map.ingestion.sorted_metadata_report_assembly` reuses current unsorted-intake set assembly
   for sorted reports and preserves embedded-GPS cache status before validation runs.
 - `map.ingestion.sorted_metadata_report_adaptation` adds sorted-path metadata, sidecar links,
   sidecar content evidence, and coordinate summaries to those set records.
 - `map/k8s/Dockerfile.dagster` packages the cluster runtime tools used by extractor-capable
   Dagster jobs.
-- `map/k8s/Dockerfile.i360-media-sdk` and
-  `map/scripts/build_i360_media_sdk_image_in_k8s.sh` package the Linux Insta360 MediaSDK
-  runtime, compile the packaged sample stitcher, and publish the immutable processor image used
-  by generated I360 stitching Jobs.
+- `map/k8s/Dockerfile.i360-media-sdk` and `map/scripts/build_i360_media_sdk_image_in_k8s.sh`
+  package the Linux Insta360 MediaSDK runtime, compile the packaged sample stitcher, and
+  publish the immutable processor image used by generated I360 stitching Jobs.
 
 ## Inputs the extractor already uses
 
@@ -178,9 +179,10 @@ external-tool execution over every object.
 - Fresh sorted-media metadata reports that do not depend on standalone sorter output, including
   set-level validation findings for sorted groups whose path metadata or classification
   confidence still need review.
-- Sorted I360 validation rows grouped into one action record only when their canonical block and
-  capture date match and their segment timestamps are adjacent within the documented 15-minute
-  maximum gap; grouped file rows retain the same virtual parent and membership evidence.
+- Sorted I360 validation rows grouped into one action record only when their canonical block
+  and capture date match and their segment timestamps are adjacent within the documented
+  15-minute maximum gap; grouped file rows retain the same virtual parent and membership
+  evidence.
 
 ## What is still pending
 

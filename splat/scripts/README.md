@@ -30,7 +30,8 @@ Core entrypoints:
 - `scene_identity.sh`: config loading, bounded K8s naming, and required-environment validation
 - `kubernetes_environment.sh`: kubectl bootstrap, namespace/Secret sync, and Nerfstudio submit
   RBAC checks
-- `common_manifest_jobs.sh`: reusable manifest rendering and staged ConfigMap/job-submit helpers
+- `common_manifest_jobs.sh`: reusable manifest rendering and staged ConfigMap/job-submit
+  helpers
 
 S3 build-context helpers:
 

@@ -11,8 +11,9 @@ Dagster-backed map workflow.
 
 The cluster entrypoint remains
 [../trigger_sort_unsorted_job.sh](../trigger_sort_unsorted_job.sh). The Python CLI entrypoint
-is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py). Run it from the repository
-root as `PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.ihv_sorter.sort_unsorted_media_by_block`;
+is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py). Run it from the
+repository root as
+`PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.ihv_sorter.sort_unsorted_media_by_block`;
 direct file execution is not supported.
 
 ## What It Does
@@ -28,13 +29,13 @@ Set boundaries are source-specific: I360 captures are one video per set, M3M cap
 immediate child folder, and Mini captures use the leading DJI timestamp/index token on matching
 `.mp4`, `.lrf`, and still-image filenames. That Mini rule lets one shared subfolder produce
 multiple logical video sets while keeping each media file paired with its per-file `.srt`,
-`.csv`, or `.gpx` sidecar during GPS assignment. Mini media must use that DJI filename contract;
-the sorter rejects non-DJI Mini media instead of silently falling back to folder or per-video
-grouping.
+`.csv`, or `.gpx` sidecar during GPS assignment. Mini media must use that DJI filename
+contract; the sorter rejects non-DJI Mini media instead of silently falling back to folder or
+per-video grouping.
 
 `dji_capture_keys.py` owns the shared DJI filename parser and Mini suffix allowlist. Map intake
-imports that sorter owner directly, so both paths apply the same grouping rule without staging a
-map-ingestion compatibility module in the sorter Job ConfigMap.
+imports that sorter owner directly, so both paths apply the same grouping rule without staging
+a map-ingestion compatibility module in the sorter Job ConfigMap.
 
 In cluster runs, the Job reads media directly from the `ihv-data-cephfs` PVC and uploads report
 artifacts to the configured S3 output prefix. When a previous `unsorted_media_report.json` is
@@ -73,23 +74,23 @@ The CronJob runs at 01:00 Pacific time and follows daylight-saving changes throu
 `timeZone: America/Los_Angeles`. Nightly runs use the same 10-hour active deadline as the
 one-shot Job so larger unsorted backlogs can finish instead of being killed at the previous
 six-hour limit. Both templates load the 44 `vineyard_block` geometries from the live
-`gis.map_catalog_boundaries` PostGIS table and do not download KMZ boundary archives. Kubernetes
-allows one replacement pod for a failed attempt. Embedded ExifTool GPS extraction is bounded by the
-`SORTER_EXIFTOOL_TIMEOUT_SECONDS` setting (900 seconds in the templates), and segmented I360
-`.insv` files resolve their capture-level `.lrv` proxy before reading the large source video;
-the reduced proxy is read directly on CephFS, and expanded ExifTool reads request only GPS tags
-instead of dumping the full Insta360 telemetry atom.
+`gis.map_catalog_boundaries` PostGIS table and do not download KMZ boundary archives.
+Kubernetes allows one replacement pod for a failed attempt. Embedded ExifTool GPS extraction is
+bounded by the `SORTER_EXIFTOOL_TIMEOUT_SECONDS` setting (900 seconds in the templates), and
+segmented I360 `.insv` files resolve their capture-level `.lrv` proxy before reading the large
+source video; the reduced proxy is read directly on CephFS, and expanded ExifTool reads request
+only GPS tags instead of dumping the full Insta360 telemetry atom.
 
 Before the sorter runs, both templates use the staged package command
-`python -m scripts.ihv_sorter.postgis_boundaries export` to materialize transient KML files from
-PostGIS. Direct execution of the staged `postgis_boundaries.py` file is not supported.
+`python -m scripts.ihv_sorter.postgis_boundaries export` to materialize transient KML files
+from PostGIS. Direct execution of the staged `postgis_boundaries.py` file is not supported.
 
 ## Insta360 Timed Metadata and Accelerometer Extraction
 
 An Insta360 `.insv` file stores its timed telemetry in the QuickTime `inst` trailer/atom. It is
-not a separate accelerometer file. A normal ExifTool read may report that the `inst` atom is too
-large and recommend `ExtractEmbedded`; ExifTool's `-ee` option is the `ExtractEmbedded` option
-that expands this timed metadata.
+not a separate accelerometer file. A normal ExifTool read may report that the `inst` atom is
+too large and recommend `ExtractEmbedded`; ExifTool's `-ee` option is the `ExtractEmbedded`
+option that expands this timed metadata.
 
 The expanded records can contain `Time Code`, `Accelerometer`, `Angular Velocity`, and GPS
 fields. `Accelerometer` is a repeated three-number vector (normally expressed in `g` by
@@ -123,14 +124,14 @@ exiftool -ee \
 ```
 
 With `-ee`, ExifTool evaluates `-p` once for each embedded/timed document, so the final command
-is the useful starting point for a time-aligned telemetry export. Empty fields are expected when
-a timed record does not contain GPS data. The raw field names and sample values are cataloged in
-[`metadata/I360_EMBEDDED.csv`](../../metadata/I360_EMBEDDED.csv), and the two checked-in full
-sample dumps are under
+is the useful starting point for a time-aligned telemetry export. Empty fields are expected
+when a timed record does not contain GPS data. The raw field names and sample values are
+cataloged in [`metadata/I360_EMBEDDED.csv`](../../metadata/I360_EMBEDDED.csv), and the two
+checked-in full sample dumps are under
 [`GIS/field_capture/metadata_dumps/`](../../GIS/field_capture/metadata_dumps/).
 
-The nightly sorter intentionally does not extract the accelerometer atom. Its bounded GPS pass is
-equivalent to:
+The nightly sorter intentionally does not extract the accelerometer atom. Its bounded GPS pass
+is equivalent to:
 
 ```bash
 exiftool -ee -n -GPSLatitude -GPSLongitude \
@@ -138,16 +139,16 @@ exiftool -ee -n -GPSLatitude -GPSLongitude \
 ```
 
 If the expanded GPS fallback is needed, it requests only `GPSLatitude` and `GPSLongitude`; it
-does not request the full telemetry stream. For a network-mounted `.insv`, the sorter prefers the
-matching capture-level `.lrv` sibling for this GPS-only pass and reads that proxy directly on
-CephFS. An IMU extraction should use the source `.insv` unless the desired fields have been
+does not request the full telemetry stream. For a network-mounted `.insv`, the sorter prefers
+the matching capture-level `.lrv` sibling for this GPS-only pass and reads that proxy directly
+on CephFS. An IMU extraction should use the source `.insv` unless the desired fields have been
 verified in the proxy. `SORTER_EXIFTOOL_TIMEOUT_SECONDS` bounds each pass at 900 seconds in the
 cluster templates.
 
 Do not replace `-ee` with `-fast2` when investigating the trailer: fast mode can stop before
-metadata stored after the QuickTime media data. `-ee3` is for scanning an entire H.264 stream and
-is not the normal choice for the Insta360 `inst` trailer. `-m` only suppresses minor warnings; it
-does not make an unfiltered accelerometer dump small or safe for a nightly run.
+metadata stored after the QuickTime media data. `-ee3` is for scanning an entire H.264 stream
+and is not the normal choice for the Insta360 `inst` trailer. `-m` only suppresses minor
+warnings; it does not make an unfiltered accelerometer dump small or safe for a nightly run.
 
 To regenerate the summarized field catalog from the checked-in dumps:
 
@@ -156,7 +157,8 @@ To regenerate the summarized field catalog from the checked-in dumps:
 ```
 
 That command updates `metadata/I360_EMBEDDED.csv`; it does not extract media and is not a
-replacement for preserving the raw timed-metadata output when a full telemetry archive is needed.
+replacement for preserving the raw timed-metadata output when a full telemetry archive is
+needed.
 
 For ExifTool option semantics, see the official
 [application documentation](https://exiftool.org/exiftool_pod.html) and
@@ -203,14 +205,14 @@ install paths.
 
 When reading from S3 paths, the sorter has a separate local-CLI staging mode for one media file
 and sidecars at a time. That mode is not used by the mounted-CephFS I360 path described above;
-the canonical capture-level I360 LRV proxy is read in place and is never copied to local scratch.
-Segmented INSV files use that same capture-level proxy name; suffix-preserving LRV names are not
-supported.
+the canonical capture-level I360 LRV proxy is read in place and is never copied to local
+scratch. Segmented INSV files use that same capture-level proxy name; suffix-preserving LRV
+names are not supported.
 
 Internally, `s3_media_localization` owns virtual-path conversion, object-key construction,
 download retries, and temporary staging cleanup. `gps_localization` owns only per-file and
-folder-sidecar point discovery, so sorter orchestration, inventory, and GPS media analysis import
-S3 staging directly without making GPS parsing a compatibility surface.
+folder-sidecar point discovery, so sorter orchestration, inventory, and GPS media analysis
+import S3 staging directly without making GPS parsing a compatibility surface.
 
 ## Report Behavior
 
@@ -250,17 +252,17 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 - `orchestration_discovery.py`, `orchestration_run_setup.py`, `orchestration_gps_settings.py`,
   `orchestration_inventory.py`, `orchestration_initial_outputs.py`,
   `orchestration_final_outputs.py`, `orchestration_set_processing.py`,
-  `orchestration_set_fresh.py`, and `orchestration_set_results.py` - discovery helpers,
-  run setup, GPS settings, inventory prep, initial/final output emission, per-set processing flow,
+  `orchestration_set_fresh.py`, and `orchestration_set_results.py` - discovery helpers, run
+  setup, GPS settings, inventory prep, initial/final output emission, per-set processing flow,
   result appends, and progress tracking
 - `scan_discovery.py`, `scan_discovery_media.py`, `scan_discovery_i360.py`,
-  `scan_discovery_sources.py`, `scan_inventory.py`, and `scan_inventory_reports.py` - traversal,
-  I360 capture grouping/LRV proxy naming, direct Mini timestamp and M3M folder set construction,
-  generic set construction, inventory snapshots, and inventory report payloads
-- `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - geometry, GPS parsing,
-  and block assignment
-- `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping,
-  metadata resolution, and final date-provenance records
+  `scan_discovery_sources.py`, `scan_inventory.py`, and `scan_inventory_reports.py` -
+  traversal, I360 capture grouping/LRV proxy naming, direct Mini timestamp and M3M folder set
+  construction, generic set construction, inventory snapshots, and inventory report payloads
+- `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - geometry, GPS parsing, and
+  block assignment
+- `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping, metadata
+  resolution, and final date-provenance records
 - `set_report_*.py` and `set_reuse*.py` modules - set-level report records and unchanged-set
   reuse policy
 - `reporting*.py` and `report_section_*.py` - text/JSON report assembly, paths, output writes,
@@ -269,14 +271,14 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   dumps that regenerates `metadata/I360_EMBEDDED.csv`
 - `models.py` - shared dataclasses and report models
 
-Recent docstring passes expanded the `set_*` helpers so the date-candidate collection/cache flow
-and non-adjacent block seam analysis can be understood from module/function docs without treating
-this README as the only reference. The same pass now documents the i360 metadata-summary script
-as a small helper pipeline instead of one long module-scope scan. It also expands the shared
-sorter dataclass contracts in `models.py`, so record fields are documented where discovery,
-reporting, and runtime layers exchange them. The same set-date slice now documents the
-`SetDateInfo` record in `set_date_resolution.py`, so the final date provenance payload is
-described at the type boundary instead of only where it is assembled.
+Recent docstring passes expanded the `set_*` helpers so the date-candidate collection/cache
+flow and non-adjacent block seam analysis can be understood from module/function docs without
+treating this README as the only reference. The same pass now documents the i360
+metadata-summary script as a small helper pipeline instead of one long module-scope scan. It
+also expands the shared sorter dataclass contracts in `models.py`, so record fields are
+documented where discovery, reporting, and runtime layers exchange them. The same set-date
+slice now documents the `SetDateInfo` record in `set_date_resolution.py`, so the final date
+provenance payload is described at the type boundary instead of only where it is assembled.
 
 Keep detailed option semantics in module and function docstrings rather than expanding this
 README into an API reference.

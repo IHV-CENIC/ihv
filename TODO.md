@@ -1,4 +1,5 @@
 <!-- working-on: audit the ATMOS 41 weather station configuration in ChirpStack, InfluxDB, and ThingsBoard -->
+
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -92,6 +93,19 @@
       global MQTT broker details are server-side and are not exposed by the tenant API.
 
 ## Maintenance
+
+- [x] Consolidate YOLO26 checkpoint digest computation across provenance generation and runtime
+      validation.
+  - [x] Move streaming SHA-256 calculation to one documented artifact owner and route both the
+        sidecar generator and detector backend through it.
+  - [x] Stage the owner in the in-cluster image build and cover the retired duplicate helper
+        boundaries without changing the provenance contract.
+
+- [x] Normalize the repository-wide tracked Prettier baseline without changing behavior.
+  - [x] Format the 78 tracked documentation, snapshot, generated-data, manifest, and frontend
+        files reported by the repository check.
+  - [x] Re-run formatting, Markdown, and behavior gates and inspect the resulting diff for
+        semantic changes.
 
 - [x] Consolidate sorted-report value normalization in `value_helpers` while preserving report
       contracts.
@@ -345,7 +359,8 @@
       owner while preserving Field Capture service and worker contracts.
   - [x] Update the service, worker, and focused tests to use the connection-bound media-job
         owner directly, then remove the aggregate forwarding methods.
-  - [x] Document the direct ownership boundary and prove the former forwarding API stays absent.
+  - [x] Document the direct ownership boundary and prove the former forwarding API stays
+        absent.
 
 - [x] Consolidate zero-clamping positive-integer parsing across split-candidate and
       spatial-analysis owners.

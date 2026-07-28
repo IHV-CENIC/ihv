@@ -27,6 +27,7 @@ spec:
               cp /source/yolo26_app.py /workspace/yolo/yolo26_shim/app.py
               cp /source/yolo26_backends.py /workspace/yolo/yolo26_shim/backends.py
               cp /source/yolo26_cvat.py /workspace/yolo/yolo26_shim/cvat.py
+              cp /source/yolo26_model_artifacts.py /workspace/yolo/yolo26_shim/model_artifacts.py
               cp /source/yolo26_requirements.txt /workspace/yolo/yolo26_shim/requirements.txt
               cp /source/gateway_init.py /workspace/yolo/serverless_gateway/__init__.py
               cp /source/gateway_app.py /workspace/yolo/serverless_gateway/app.py

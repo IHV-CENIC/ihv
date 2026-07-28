@@ -98,25 +98,24 @@ The Nerfstudio profile uses a thin wrapper image built on top of the official
 and then starts the Jupyter single-user server, so the profile can run Nerfstudio inside
 JupyterHub without per-spawn package installs.
 
-The YOLO profile uses
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest`, built from
-[Dockerfile.yolo-jupyterhub](Dockerfile.yolo-jupyterhub). It starts from the CUDA PyTorch
-notebook image, adds Ultralytics YOLO plus CVAT/export helper libraries, requests one GPU, and
-mounts both shared data volumes:
+The YOLO profile uses `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest`,
+built from [Dockerfile.yolo-jupyterhub](Dockerfile.yolo-jupyterhub). It starts from the CUDA
+PyTorch notebook image, adds Ultralytics YOLO plus CVAT/export helper libraries, requests one
+GPU, and mounts both shared data volumes:
 
 - `/home/shared/ihv-data` -> `ihv-data-cephfs`, read-only field data mirrored from S3
 - `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data/export staging
 
-The four maintained YOLO notebooks and their shared semantic-dataset validator are mounted read-only at
-`/home/jovyan/ihv-notebooks`, so they appear in the JupyterLab file browser immediately after a
-YOLO server starts. The image build synchronizes their repository sources through the
-`yolo-profile-notebooks` ConfigMap; copy one into your home directory before making personal
-edits.
+The four maintained YOLO notebooks and their shared semantic-dataset validator are mounted
+read-only at `/home/jovyan/ihv-notebooks`, so they appear in the JupyterLab file browser
+immediately after a YOLO server starts. The image build synchronizes their repository sources
+through the `yolo-profile-notebooks` ConfigMap; copy one into your home directory before making
+personal edits.
 
 The tracked workflow notebook is
 [yolo_training_inference_workflow.ipynb](yolo_training_inference_workflow.ipynb). Spawn the
-YOLO profile before opening it so the expected packages and mounts are already available.
-Two additional YOLO references are checked in for common browser-notebook flows:
+YOLO profile before opening it so the expected packages and mounts are already available. Two
+additional YOLO references are checked in for common browser-notebook flows:
 [yolov8_custom_object_detection_workflow.ipynb](yolov8_custom_object_detection_workflow.ipynb)
 for CVAT-exported custom datasets, and
 [ultralytics_yolov8_quickstart_workflow.ipynb](ultralytics_yolov8_quickstart_workflow.ipynb)
@@ -124,19 +123,18 @@ for a quick import/model/predict smoke path. Both default to dry-run behavior un
 environment flags point at real data.
 
 For vineyard scene parsing, use
-[yolo26_vineyard_semantic_workflow.ipynb](yolo26_vineyard_semantic_workflow.ipynb). It fixes the
-semantic class IDs to background, canopy, ground/soil, sky/road, and trellis-row; validates
-lossless PNG/TIFF masks and block/date-disjoint review groups; and keeps training and prediction
-disabled until their explicit environment flags are set. Its semantic predictions are candidate
-regions for manual instance review, never direct per-vine or per-cluster labels.
+[yolo26_vineyard_semantic_workflow.ipynb](yolo26_vineyard_semantic_workflow.ipynb). It fixes
+the semantic class IDs to background, canopy, ground/soil, sky/road, and trellis-row; validates
+lossless PNG/TIFF masks and block/date-disjoint review groups; and keeps training and
+prediction disabled until their explicit environment flags are set. Its semantic predictions
+are candidate regions for manual instance review, never direct per-vine or per-cluster labels.
 
-The SAM3 profile uses
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest`, built from
-[Dockerfile.sam3-jupyterhub](Dockerfile.sam3-jupyterhub). It starts from the CUDA PyTorch
-notebook image, adds the Hugging Face SAM3 model stack used by native CVAT/Nuclio annotation,
-requests one GPU,
-mounts the same IHV/CVAT shared data volumes, and mounts the optional `huggingface-token` Secret
-read-only at `/home/shared/huggingface` for gated `facebook/sam3` access.
+The SAM3 profile uses `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest`,
+built from [Dockerfile.sam3-jupyterhub](Dockerfile.sam3-jupyterhub). It starts from the CUDA
+PyTorch notebook image, adds the Hugging Face SAM3 model stack used by native CVAT/Nuclio
+annotation, requests one GPU, mounts the same IHV/CVAT shared data volumes, and mounts the
+optional `huggingface-token` Secret read-only at `/home/shared/huggingface` for gated
+`facebook/sam3` access.
 
 The tracked workflow notebook is
 [sam3_training_inference_workflow.ipynb](sam3_training_inference_workflow.ipynb). Spawn the
@@ -489,8 +487,8 @@ except ClientError as error:
 S3 object storage is not a normal mounted filesystem by default.
 
 - A bucket such as `ihv-cenic` is the top-level container.
-- A key such as `IHV/SORTED/BLOCKS/H4/.../image.jpg` is the full path-like name of
-  one object inside the bucket.
+- A key such as `IHV/SORTED/BLOCKS/H4/.../image.jpg` is the full path-like name of one object
+  inside the bucket.
 - Notebook code usually does two things in sequence: first list keys that match some prefix,
   and then download only the specific files you want to process locally.
 

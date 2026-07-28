@@ -382,8 +382,7 @@ If a `/v2` request returns `401`, check the `WWW-Authenticate` header before con
 registry secret is wrong. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth`
 means the registry wants a scoped token exchange; it is not proof of bad credentials. The
 helper
-`PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_diagnose --project-path
-<group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
+`PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_diagnose --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
 checks GitLab API v4 metadata first and then classifies the registry challenge.
 
 If you see a push log like `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the

@@ -93,10 +93,9 @@ Write route-parameter CSV summaries beside those KML folders with
 sources, skips non-mission JSON payloads, links each row to its generated route KML when the
 route has a boundary, infers covered blocks from `IHV-2026-06-24.kmz`, and records vehicle
 profile, route altitude/speed settings, pattern parameters, waypoint coordinates, and camera
-actions.
-Both commands use the same deterministic boundary-output planner, so each CSV `route_kml` link
-matches the emitted KML path exactly, including duplicate route-name suffixes. Run the boundary
-export before regenerating summaries when rebuilding the output directory.
+actions. Both commands use the same deterministic boundary-output planner, so each CSV
+`route_kml` link matches the emitted KML path exactly, including duplicate route-name suffixes.
+Run the boundary export before regenerating summaries when rebuilding the output directory.
 
 The route implementation keeps three direct ownership boundaries: `ugcs_route_points.py`
 normalizes degree/radian coordinates and point collections, `ugcs_route_boundaries.py` extracts
@@ -125,8 +124,8 @@ live `Thingsboard coords` from device attributes and `kmz coords` from point pla
 `IHV-2026-06-24.kmz`. When a workbook-appended row still has a blank `Block` but its gathered
 coordinate evidence falls cleanly inside one vineyard polygon, the helper now backfills that
 `Block` from `IHV-2026-06-24.kmz`. For `SE0X-LS-*` quad sensors, parent rows now use the
-dedicated SE0X parent placemark coordinates in `kmz coords`, while the CSV output still includes separate rows
-for each `SE0X-LS-* Sensor 1-4` placemark alongside the parent row.
+dedicated SE0X parent placemark coordinates in `kmz coords`, while the CSV output still
+includes separate rows for each `SE0X-LS-* Sensor 1-4` placemark alongside the parent row.
 
 Internally, `enrich_sensor_sheet_kmz_points` owns KMZ archive/XML reading and normalized point
 records. `enrich_sensor_sheet_kmz` owns only sensor-sheet matching, coordinate formatting,

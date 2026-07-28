@@ -176,9 +176,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -560,9 +558,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               }
             }
           ],
@@ -616,10 +612,7 @@
               "color": "rgba(0, 0, 0, 0.87)",
               "gradient": {
                 "advancedMode": false,
-                "gradient": [
-                  "rgb(0, 1, 255)",
-                  "rgba(255, 0, 0, 1)"
-                ],
+                "gradient": ["rgb(0, 1, 255)", "rgba(255, 0, 0, 1)"],
                 "gradientAdvanced": [
                   {
                     "source": {
@@ -1094,9 +1087,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -1772,9 +1763,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -2296,9 +2285,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -2853,9 +2840,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -3410,9 +3395,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }

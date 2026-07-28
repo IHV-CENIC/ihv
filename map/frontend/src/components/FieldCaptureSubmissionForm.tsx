@@ -218,8 +218,8 @@ export function FieldCaptureSubmissionForm({
       </div>
       {visibility === "public" ? (
         <p className="workspace-status">
-          Public records share this note, location, attachments, and a bounded nearby route with
-          anyone who opens the map.
+          Public records share this note, location, attachments, and a bounded nearby route
+          with anyone who opens the map.
         </p>
       ) : null}
       <label className="auth-field">

@@ -48,9 +48,9 @@ RBAC and the Python/rclone validation Jobs now live at
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` instead of under `tmp/`.
 
 SMTP alerts are transition-based. The wrappers report both failing and successful child
-commands to `scripts.send_k8s_failure_alert`; the helper sends a failure email only when the stored
-workload state moves from OK/unknown to failing. Repeated failing runs update the state file
-but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
+commands to `scripts.send_k8s_failure_alert`; the helper sends a failure email only when the
+stored workload state moves from OK/unknown to failing. Repeated failing runs update the state
+file but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
 recovery email on failing-to-OK transitions.
 
 ## Components
@@ -59,16 +59,21 @@ recovery email on failing-to-OK transitions.
 
 Contains the scripts needed for failure log capture:
 
-- `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command check
+- `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command
+  check
 - `k8s_failure_log_capture.sh` - Bash kubectl capture helpers for jobs, pods, and controllers
-- `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret lookup for missing S3 credentials
+- `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret lookup for missing S3
+  credentials
 - `failure_log_aws_upload.sh` - AWS CLI uploader for one captured bundle
 - `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
-- `scripts.failure_log_upload` - Python-native S3 settings, object-prefix, and SigV4 upload helper
+- `scripts.failure_log_upload` - Python-native S3 settings, object-prefix, and SigV4 upload
+  helper
 - `scripts.k8s_failure_capture` - Python-native Kubernetes API capture helper
-- `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python jobs
+- `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python
+  jobs
 - `scripts.k8s_failure_alert_state` - JSON state persistence for workload alert transitions
-- `scripts.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by wrapper entrypoints
+- `scripts.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by wrapper
+  entrypoints
 - `job_failure_logging_common.sh` - Shared target-resolution functions and the colocated Bash
   persistence entrypoint
 - `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart-tools jobs
@@ -200,19 +205,19 @@ In your job's error handler:
 
 ## Environment Variables
 
-| Variable                         | Default                                | Description                               |
-| -------------------------------- | -------------------------------------- | ----------------------------------------- |
-| `PERSIST_FAILURE_LOGS`           | `1`                                    | Set to `0` to disable failure log capture |
-| `SEND_FAILURE_ALERTS`            | `1`                                    | Set to `0` to disable SMTP alerts         |
-| `SEND_RECOVERY_ALERTS`           | `0`                                    | Set to `1` to send failing-to-OK mail     |
-| `FAILURE_ALERT_STATE_FILE`       | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe        |
-| `LOG_S3_BUCKET`                  | `ihv-cenic`                            | S3 bucket for log storage                 |
-| `LOG_S3_PREFIX`                  | `_logs`                                | Prefix path within the bucket             |
-| `LOG_S3_ENDPOINT_URL`            | `https://s3-west.nrp-nautilus.io`      | Failure-log endpoint; map Secret key explicitly |
-| `RESOURCE_TYPE`                  | `job` or `pod`                         | Target resource type override             |
-| `RESOURCE_NAME`                  | (derived from the pod when possible)   | Target resource name override             |
-| `POD_NAME`                       | (from `metadata.name`)                 | Lets the wrapper resolve the current Job  |
-| `POD_NAMESPACE`                  | (from `metadata.namespace`)            | Namespace override for the capture target |
+| Variable                   | Default                                 | Description                                     |
+| -------------------------- | --------------------------------------- | ----------------------------------------------- |
+| `PERSIST_FAILURE_LOGS`     | `1`                                     | Set to `0` to disable failure log capture       |
+| `SEND_FAILURE_ALERTS`      | `1`                                     | Set to `0` to disable SMTP alerts               |
+| `SEND_RECOVERY_ALERTS`     | `0`                                     | Set to `1` to send failing-to-OK mail           |
+| `FAILURE_ALERT_STATE_FILE` | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe                |
+| `LOG_S3_BUCKET`            | `ihv-cenic`                             | S3 bucket for log storage                       |
+| `LOG_S3_PREFIX`            | `_logs`                                 | Prefix path within the bucket                   |
+| `LOG_S3_ENDPOINT_URL`      | `https://s3-west.nrp-nautilus.io`       | Failure-log endpoint; map Secret key explicitly |
+| `RESOURCE_TYPE`            | `job` or `pod`                          | Target resource type override                   |
+| `RESOURCE_NAME`            | (derived from the pod when possible)    | Target resource name override                   |
+| `POD_NAME`                 | (from `metadata.name`)                  | Lets the wrapper resolve the current Job        |
+| `POD_NAMESPACE`            | (from `metadata.namespace`)             | Namespace override for the capture target       |
 
 ## Required Secrets
 

@@ -1,1 +1,526 @@
-{"type":"FeatureCollection","bbox":[-122.899243,38.455324,-122.8905,38.463355],"features":[{"type":"Feature","id":"sensor:em500-co2-915m-3","properties":{"sensor_id":"sensor:em500-co2-915m-3","sensor_name":"EM500-CO2-915M-3","block_id":"B North","label":"CO\u2082 Sensor - B North","description":"Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)","influx_device_id":"EM500-CO2-915M-3"},"geometry":{"type":"Point","coordinates":[-122.894511,38.461897]}},{"type":"Feature","id":"sensor:em500-co2-915m-5","properties":{"sensor_id":"sensor:em500-co2-915m-5","sensor_name":"EM500-CO2-915M-5","block_id":"B North","label":"CO\u2082 Sensor - B North","description":"Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)","influx_device_id":"EM500-CO2-915M-5"},"geometry":{"type":"Point","coordinates":[-122.894541,38.463355]}},{"type":"Feature","id":"sensor:sdi-12-ls-us915-4","properties":{"sensor_id":"sensor:sdi-12-ls-us915-4","sensor_name":"SDI-12-LS-US915-4","block_id":"B North","label":"Soil Matric Sensor - B North","description":"LoRaWAN SDI-12 interface node for soil matric sensor (915 MHz)","influx_device_id":"SDI-12-LS-US915-4"},"geometry":{"type":"Point","coordinates":[-122.894511,38.461897]}},{"type":"Feature","id":"sensor:se01-ls-3","properties":{"sensor_id":"sensor:se01-ls-3","sensor_name":"SE01-LS-3","block_id":"B North","label":"Soil Sensor - B North","description":"SenseEdge LoRaWAN soil/environment sensor node","influx_device_id":"SE01-LS-3"},"geometry":{"type":"Point","coordinates":[-122.894511,38.461897]}},{"type":"Feature","id":"sensor:se0x-ls-4","properties":{"sensor_id":"sensor:se0x-ls-4","sensor_name":"SE0X-LS-4","block_id":"B North","label":"Soil Sensor (Quad) - B North","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-4"},"geometry":{"type":"Point","coordinates":[-122.894522,38.463351]}},{"type":"Feature","id":"sensor:se0x-ls-4-sensor-1","properties":{"sensor_id":"sensor:se0x-ls-4-sensor-1","sensor_name":"SE0X-LS-4 Sensor 1","block_id":"B North","label":"Soil Sensor (Quad) - B North Sensor 1","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-4"},"geometry":{"type":"Point","coordinates":[-122.894522,38.463351]}},{"type":"Feature","id":"sensor:se0x-ls-4-sensor-2","properties":{"sensor_id":"sensor:se0x-ls-4-sensor-2","sensor_name":"SE0X-LS-4 Sensor 2","block_id":"B North","label":"Soil Sensor (Quad) - B North Sensor 2","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-4"},"geometry":{"type":"Point","coordinates":[-122.894522,38.463351]}},{"type":"Feature","id":"sensor:se0x-ls-4-sensor-3","properties":{"sensor_id":"sensor:se0x-ls-4-sensor-3","sensor_name":"SE0X-LS-4 Sensor 3","block_id":"B North","label":"Soil Sensor (Quad) - B North Sensor 3","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-4"},"geometry":{"type":"Point","coordinates":[-122.894522,38.463351]}},{"type":"Feature","id":"sensor:se0x-ls-4-sensor-4","properties":{"sensor_id":"sensor:se0x-ls-4-sensor-4","sensor_name":"SE0X-LS-4 Sensor 4","block_id":"B North","label":"Soil Sensor (Quad) - B North Sensor 4","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-4"},"geometry":{"type":"Point","coordinates":[-122.894522,38.463351]}},{"type":"Feature","id":"sensor:em500-co2-915m-6","properties":{"sensor_id":"sensor:em500-co2-915m-6","sensor_name":"EM500-CO2-915M-6","block_id":"Ca","label":"CO\u2082 Sensor - Ca","description":"Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)","influx_device_id":"EM500-CO2-915M-6"},"geometry":{"type":"Point","coordinates":[-122.890506,38.460176]}},{"type":"Feature","id":"sensor:se0x-ls-2","properties":{"sensor_id":"sensor:se0x-ls-2","sensor_name":"SE0X-LS-2","block_id":"Ca","label":"Soil Sensor (Quad) - Ca","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-2"},"geometry":{"type":"Point","coordinates":[-122.8905,38.46017]}},{"type":"Feature","id":"sensor:se0x-ls-2-sensor-1","properties":{"sensor_id":"sensor:se0x-ls-2-sensor-1","sensor_name":"SE0X-LS-2 Sensor 1","block_id":"Ca","label":"Soil Sensor (Quad) - Ca Sensor 1","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-2"},"geometry":{"type":"Point","coordinates":[-122.8905,38.46017]}},{"type":"Feature","id":"sensor:se0x-ls-2-sensor-2","properties":{"sensor_id":"sensor:se0x-ls-2-sensor-2","sensor_name":"SE0X-LS-2 Sensor 2","block_id":"Ca","label":"Soil Sensor (Quad) - Ca Sensor 2","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-2"},"geometry":{"type":"Point","coordinates":[-122.8905,38.46017]}},{"type":"Feature","id":"sensor:se0x-ls-2-sensor-3","properties":{"sensor_id":"sensor:se0x-ls-2-sensor-3","sensor_name":"SE0X-LS-2 Sensor 3","block_id":"Ca","label":"Soil Sensor (Quad) - Ca Sensor 3","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-2"},"geometry":{"type":"Point","coordinates":[-122.8905,38.46017]}},{"type":"Feature","id":"sensor:se0x-ls-2-sensor-4","properties":{"sensor_id":"sensor:se0x-ls-2-sensor-4","sensor_name":"SE0X-LS-2 Sensor 4","block_id":"Ca","label":"Soil Sensor (Quad) - Ca Sensor 4","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-2"},"geometry":{"type":"Point","coordinates":[-122.8905,38.46017]}},{"type":"Feature","id":"sensor:em500-co2-915m-2","properties":{"sensor_id":"sensor:em500-co2-915m-2","sensor_name":"EM500-CO2-915M-2","block_id":"Cc","label":"CO\u2082 Sensor - Cc","description":"Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)","influx_device_id":"EM500-CO2-915M-2"},"geometry":{"type":"Point","coordinates":[-122.89846,38.46157]}},{"type":"Feature","id":"sensor:sdi-12-ls-us915-3","properties":{"sensor_id":"sensor:sdi-12-ls-us915-3","sensor_name":"SDI-12-LS-US915-3","block_id":"Cc","label":"Soil Matric Sensor - Cc","description":"LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).","influx_device_id":"SDI-12-LS-US915-3"},"geometry":{"type":"Point","coordinates":[-122.89238,38.459052]}},{"type":"Feature","id":"sensor:se01-ls-1","properties":{"sensor_id":"sensor:se01-ls-1","sensor_name":"SE01-LS-1","block_id":"Cc","label":"Soil Sensor - Cc","description":"SenseEdge LoRaWAN soil/environment sensor node","influx_device_id":"SE01-LS-1"},"geometry":{"type":"Point","coordinates":[-122.89846,38.46157]}},{"type":"Feature","id":"sensor:em500-co2-915m-4","properties":{"sensor_id":"sensor:em500-co2-915m-4","sensor_name":"EM500-CO2-915M-4","block_id":"F","label":"CO\u2082 Sensor - F","description":"Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)","influx_device_id":"EM500-CO2-915M-4"},"geometry":{"type":"Point","coordinates":[-122.898579,38.459515]}},{"type":"Feature","id":"sensor:em500-co2-915m-7","properties":{"sensor_id":"sensor:em500-co2-915m-7","sensor_name":"EM500-CO2-915M-7","block_id":"F","label":"CO\u2082 Sensor - F","description":"Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)","influx_device_id":"EM500-CO2-915M-7"},"geometry":{"type":"Point","coordinates":[-122.898721,38.459952]}},{"type":"Feature","id":"sensor:sdi-12-ls-us915-5","properties":{"sensor_id":"sensor:sdi-12-ls-us915-5","sensor_name":"SDI-12-LS-US915-5","block_id":"F","label":"Soil Matric Sensor - F","description":"LoRaWAN SDI-12 interface node for soil matric sensor (915 MHz)","influx_device_id":"SDI-12-LS-US915-5"},"geometry":{"type":"Point","coordinates":[-122.898578,38.459499]}},{"type":"Feature","id":"sensor:se01-ls-4","properties":{"sensor_id":"sensor:se01-ls-4","sensor_name":"SE01-LS-4","block_id":"F","label":"Soil Sensor - F","description":"SenseEdge LoRaWAN soil/environment sensor node","influx_device_id":"SE01-LS-4"},"geometry":{"type":"Point","coordinates":[-122.898578,38.459501]}},{"type":"Feature","id":"sensor:se0x-ls-3","properties":{"sensor_id":"sensor:se0x-ls-3","sensor_name":"SE0X-LS-3","block_id":"F","label":"Soil Sensor (Quad) - F","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-3"},"geometry":{"type":"Point","coordinates":[-122.898739,38.45994]}},{"type":"Feature","id":"sensor:se0x-ls-3-sensor-1","properties":{"sensor_id":"sensor:se0x-ls-3-sensor-1","sensor_name":"SE0X-LS-3 Sensor 1","block_id":"F","label":"Soil Sensor (Quad) - F Sensor 1","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-3"},"geometry":{"type":"Point","coordinates":[-122.898739,38.45994]}},{"type":"Feature","id":"sensor:se0x-ls-3-sensor-2","properties":{"sensor_id":"sensor:se0x-ls-3-sensor-2","sensor_name":"SE0X-LS-3 Sensor 2","block_id":"F","label":"Soil Sensor (Quad) - F Sensor 2","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-3"},"geometry":{"type":"Point","coordinates":[-122.898739,38.45994]}},{"type":"Feature","id":"sensor:se0x-ls-3-sensor-3","properties":{"sensor_id":"sensor:se0x-ls-3-sensor-3","sensor_name":"SE0X-LS-3 Sensor 3","block_id":"F","label":"Soil Sensor (Quad) - F Sensor 3","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-3"},"geometry":{"type":"Point","coordinates":[-122.898739,38.45994]}},{"type":"Feature","id":"sensor:se0x-ls-3-sensor-4","properties":{"sensor_id":"sensor:se0x-ls-3-sensor-4","sensor_name":"SE0X-LS-3 Sensor 4","block_id":"F","label":"Soil Sensor (Quad) - F Sensor 4","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-3"},"geometry":{"type":"Point","coordinates":[-122.898739,38.45994]}},{"type":"Feature","id":"sensor:sdi-12-ls-us915-2","properties":{"sensor_id":"sensor:sdi-12-ls-us915-2","sensor_name":"SDI-12-LS-US915-2","block_id":"I","label":"Weather Station - I","description":"LoRaWAN SDI-12 interface node for ATMOS 41 weather station (915 MHz)","influx_device_id":"SDI-12-LS-US915-2"},"geometry":{"type":"Point","coordinates":[-122.899243,38.455324]}},{"type":"Feature","id":"sensor:em500-pp-4842","properties":{"sensor_id":"sensor:em500-pp-4842","sensor_name":"EM500-PP-4842","block_id":"Office","label":"Water Pressure Sensor","description":"Milesight EM500 LoRaWAN pulse-count interface","influx_device_id":"EM500-PP-4842"},"geometry":{"type":"Point","coordinates":[-122.89878,38.45562]}},{"type":"Feature","id":"sensor:sensecap-s2103-co2-1","properties":{"sensor_id":"sensor:sensecap-s2103-co2-1","sensor_name":"SenseCAP-S2103-CO2-1","block_id":"Office","label":"CO\u2082 Sensor - Office","description":"SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor","influx_device_id":"SenseCAP-S2103-CO2-1"},"geometry":{"type":"Point","coordinates":[-122.89868,38.45583]}},{"type":"Feature","id":"sensor:sensecap-s2103-co2-2","properties":{"sensor_id":"sensor:sensecap-s2103-co2-2","sensor_name":"SenseCAP-S2103-CO2-2","block_id":"Office","label":"CO\u2082 Sensor - Office","description":"SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor","influx_device_id":"SenseCAP-S2103-CO2-2"},"geometry":{"type":"Point","coordinates":[-122.89876,38.45569]}},{"type":"Feature","id":"sensor:em500-co2-915m-1","properties":{"sensor_id":"sensor:em500-co2-915m-1","sensor_name":"EM500-CO2-915M-1","block_id":"P","label":"CO\u2082 Sensor - P","description":"Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)","influx_device_id":"EM500-CO2-915M-1"},"geometry":{"type":"Point","coordinates":[-122.89238,38.45904]}},{"type":"Feature","id":"sensor:em500-co2-915m-8","properties":{"sensor_id":"sensor:em500-co2-915m-8","sensor_name":"EM500-CO2-915M-8","block_id":"P","label":"CO\u2082 Sensor - P","description":"Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)","influx_device_id":"EM500-CO2-915M-8"},"geometry":{"type":"Point","coordinates":[-122.898497,38.462148]}},{"type":"Feature","id":"sensor:sdi-12-ls-us915-1","properties":{"sensor_id":"sensor:sdi-12-ls-us915-1","sensor_name":"SDI-12-LS-US915-1","block_id":"P","label":"Soil Matric Sensor - P","description":"LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).","influx_device_id":"SDI-12-LS-US915-1"},"geometry":{"type":"Point","coordinates":[-122.898461,38.461576]}},{"type":"Feature","id":"sensor:se01-ls-2","properties":{"sensor_id":"sensor:se01-ls-2","sensor_name":"SE01-LS-2","block_id":"P","label":"Soil Sensor - P","description":"SenseEdge LoRaWAN soil/environment sensor node","influx_device_id":"SE01-LS-2"},"geometry":{"type":"Point","coordinates":[-122.89238,38.45904]}},{"type":"Feature","id":"sensor:se0x-ls-1","properties":{"sensor_id":"sensor:se0x-ls-1","sensor_name":"SE0X-LS-1","block_id":"P","label":"Soil Sensor (Quad) - P","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-1"},"geometry":{"type":"Point","coordinates":[-122.89849,38.46214]}},{"type":"Feature","id":"sensor:se0x-ls-1-sensor-1","properties":{"sensor_id":"sensor:se0x-ls-1-sensor-1","sensor_name":"SE0X-LS-1 Sensor 1","block_id":"P","label":"Soil Sensor (Quad) - P Sensor 1","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-1"},"geometry":{"type":"Point","coordinates":[-122.89849,38.46214]}},{"type":"Feature","id":"sensor:se0x-ls-1-sensor-2","properties":{"sensor_id":"sensor:se0x-ls-1-sensor-2","sensor_name":"SE0X-LS-1 Sensor 2","block_id":"P","label":"Soil Sensor (Quad) - P Sensor 2","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-1"},"geometry":{"type":"Point","coordinates":[-122.89849,38.46214]}},{"type":"Feature","id":"sensor:se0x-ls-1-sensor-3","properties":{"sensor_id":"sensor:se0x-ls-1-sensor-3","sensor_name":"SE0X-LS-1 Sensor 3","block_id":"P","label":"Soil Sensor (Quad) - P Sensor 3","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-1"},"geometry":{"type":"Point","coordinates":[-122.89849,38.46214]}},{"type":"Feature","id":"sensor:se0x-ls-1-sensor-4","properties":{"sensor_id":"sensor:se0x-ls-1-sensor-4","sensor_name":"SE0X-LS-1 Sensor 4","block_id":"P","label":"Soil Sensor (Quad) - P Sensor 4","description":"SenseEdge LoRaWAN environmental sensor node - Quad Version","influx_device_id":"SE0X-LS-1"},"geometry":{"type":"Point","coordinates":[-122.89849,38.46214]}}]}
+{
+  "type": "FeatureCollection",
+  "bbox": [-122.899243, 38.455324, -122.8905, 38.463355],
+  "features": [
+    {
+      "type": "Feature",
+      "id": "sensor:em500-co2-915m-3",
+      "properties": {
+        "sensor_id": "sensor:em500-co2-915m-3",
+        "sensor_name": "EM500-CO2-915M-3",
+        "block_id": "B North",
+        "label": "CO\u2082 Sensor - B North",
+        "description": "Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)",
+        "influx_device_id": "EM500-CO2-915M-3"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894511, 38.461897] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:em500-co2-915m-5",
+      "properties": {
+        "sensor_id": "sensor:em500-co2-915m-5",
+        "sensor_name": "EM500-CO2-915M-5",
+        "block_id": "B North",
+        "label": "CO\u2082 Sensor - B North",
+        "description": "Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)",
+        "influx_device_id": "EM500-CO2-915M-5"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894541, 38.463355] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:sdi-12-ls-us915-4",
+      "properties": {
+        "sensor_id": "sensor:sdi-12-ls-us915-4",
+        "sensor_name": "SDI-12-LS-US915-4",
+        "block_id": "B North",
+        "label": "Soil Matric Sensor - B North",
+        "description": "LoRaWAN SDI-12 interface node for soil matric sensor (915 MHz)",
+        "influx_device_id": "SDI-12-LS-US915-4"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894511, 38.461897] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se01-ls-3",
+      "properties": {
+        "sensor_id": "sensor:se01-ls-3",
+        "sensor_name": "SE01-LS-3",
+        "block_id": "B North",
+        "label": "Soil Sensor - B North",
+        "description": "SenseEdge LoRaWAN soil/environment sensor node",
+        "influx_device_id": "SE01-LS-3"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894511, 38.461897] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-4",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-4",
+        "sensor_name": "SE0X-LS-4",
+        "block_id": "B North",
+        "label": "Soil Sensor (Quad) - B North",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-4"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894522, 38.463351] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-4-sensor-1",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-4-sensor-1",
+        "sensor_name": "SE0X-LS-4 Sensor 1",
+        "block_id": "B North",
+        "label": "Soil Sensor (Quad) - B North Sensor 1",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-4"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894522, 38.463351] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-4-sensor-2",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-4-sensor-2",
+        "sensor_name": "SE0X-LS-4 Sensor 2",
+        "block_id": "B North",
+        "label": "Soil Sensor (Quad) - B North Sensor 2",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-4"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894522, 38.463351] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-4-sensor-3",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-4-sensor-3",
+        "sensor_name": "SE0X-LS-4 Sensor 3",
+        "block_id": "B North",
+        "label": "Soil Sensor (Quad) - B North Sensor 3",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-4"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894522, 38.463351] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-4-sensor-4",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-4-sensor-4",
+        "sensor_name": "SE0X-LS-4 Sensor 4",
+        "block_id": "B North",
+        "label": "Soil Sensor (Quad) - B North Sensor 4",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-4"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.894522, 38.463351] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:em500-co2-915m-6",
+      "properties": {
+        "sensor_id": "sensor:em500-co2-915m-6",
+        "sensor_name": "EM500-CO2-915M-6",
+        "block_id": "Ca",
+        "label": "CO\u2082 Sensor - Ca",
+        "description": "Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)",
+        "influx_device_id": "EM500-CO2-915M-6"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.890506, 38.460176] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-2",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-2",
+        "sensor_name": "SE0X-LS-2",
+        "block_id": "Ca",
+        "label": "Soil Sensor (Quad) - Ca",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.8905, 38.46017] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-2-sensor-1",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-2-sensor-1",
+        "sensor_name": "SE0X-LS-2 Sensor 1",
+        "block_id": "Ca",
+        "label": "Soil Sensor (Quad) - Ca Sensor 1",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.8905, 38.46017] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-2-sensor-2",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-2-sensor-2",
+        "sensor_name": "SE0X-LS-2 Sensor 2",
+        "block_id": "Ca",
+        "label": "Soil Sensor (Quad) - Ca Sensor 2",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.8905, 38.46017] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-2-sensor-3",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-2-sensor-3",
+        "sensor_name": "SE0X-LS-2 Sensor 3",
+        "block_id": "Ca",
+        "label": "Soil Sensor (Quad) - Ca Sensor 3",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.8905, 38.46017] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-2-sensor-4",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-2-sensor-4",
+        "sensor_name": "SE0X-LS-2 Sensor 4",
+        "block_id": "Ca",
+        "label": "Soil Sensor (Quad) - Ca Sensor 4",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.8905, 38.46017] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:em500-co2-915m-2",
+      "properties": {
+        "sensor_id": "sensor:em500-co2-915m-2",
+        "sensor_name": "EM500-CO2-915M-2",
+        "block_id": "Cc",
+        "label": "CO\u2082 Sensor - Cc",
+        "description": "Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)",
+        "influx_device_id": "EM500-CO2-915M-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89846, 38.46157] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:sdi-12-ls-us915-3",
+      "properties": {
+        "sensor_id": "sensor:sdi-12-ls-us915-3",
+        "sensor_name": "SDI-12-LS-US915-3",
+        "block_id": "Cc",
+        "label": "Soil Matric Sensor - Cc",
+        "description": "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).",
+        "influx_device_id": "SDI-12-LS-US915-3"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89238, 38.459052] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se01-ls-1",
+      "properties": {
+        "sensor_id": "sensor:se01-ls-1",
+        "sensor_name": "SE01-LS-1",
+        "block_id": "Cc",
+        "label": "Soil Sensor - Cc",
+        "description": "SenseEdge LoRaWAN soil/environment sensor node",
+        "influx_device_id": "SE01-LS-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89846, 38.46157] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:em500-co2-915m-4",
+      "properties": {
+        "sensor_id": "sensor:em500-co2-915m-4",
+        "sensor_name": "EM500-CO2-915M-4",
+        "block_id": "F",
+        "label": "CO\u2082 Sensor - F",
+        "description": "Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)",
+        "influx_device_id": "EM500-CO2-915M-4"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898579, 38.459515] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:em500-co2-915m-7",
+      "properties": {
+        "sensor_id": "sensor:em500-co2-915m-7",
+        "sensor_name": "EM500-CO2-915M-7",
+        "block_id": "F",
+        "label": "CO\u2082 Sensor - F",
+        "description": "Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)",
+        "influx_device_id": "EM500-CO2-915M-7"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898721, 38.459952] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:sdi-12-ls-us915-5",
+      "properties": {
+        "sensor_id": "sensor:sdi-12-ls-us915-5",
+        "sensor_name": "SDI-12-LS-US915-5",
+        "block_id": "F",
+        "label": "Soil Matric Sensor - F",
+        "description": "LoRaWAN SDI-12 interface node for soil matric sensor (915 MHz)",
+        "influx_device_id": "SDI-12-LS-US915-5"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898578, 38.459499] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se01-ls-4",
+      "properties": {
+        "sensor_id": "sensor:se01-ls-4",
+        "sensor_name": "SE01-LS-4",
+        "block_id": "F",
+        "label": "Soil Sensor - F",
+        "description": "SenseEdge LoRaWAN soil/environment sensor node",
+        "influx_device_id": "SE01-LS-4"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898578, 38.459501] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-3",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-3",
+        "sensor_name": "SE0X-LS-3",
+        "block_id": "F",
+        "label": "Soil Sensor (Quad) - F",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-3"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898739, 38.45994] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-3-sensor-1",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-3-sensor-1",
+        "sensor_name": "SE0X-LS-3 Sensor 1",
+        "block_id": "F",
+        "label": "Soil Sensor (Quad) - F Sensor 1",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-3"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898739, 38.45994] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-3-sensor-2",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-3-sensor-2",
+        "sensor_name": "SE0X-LS-3 Sensor 2",
+        "block_id": "F",
+        "label": "Soil Sensor (Quad) - F Sensor 2",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-3"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898739, 38.45994] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-3-sensor-3",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-3-sensor-3",
+        "sensor_name": "SE0X-LS-3 Sensor 3",
+        "block_id": "F",
+        "label": "Soil Sensor (Quad) - F Sensor 3",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-3"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898739, 38.45994] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-3-sensor-4",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-3-sensor-4",
+        "sensor_name": "SE0X-LS-3 Sensor 4",
+        "block_id": "F",
+        "label": "Soil Sensor (Quad) - F Sensor 4",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-3"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898739, 38.45994] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:sdi-12-ls-us915-2",
+      "properties": {
+        "sensor_id": "sensor:sdi-12-ls-us915-2",
+        "sensor_name": "SDI-12-LS-US915-2",
+        "block_id": "I",
+        "label": "Weather Station - I",
+        "description": "LoRaWAN SDI-12 interface node for ATMOS 41 weather station (915 MHz)",
+        "influx_device_id": "SDI-12-LS-US915-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.899243, 38.455324] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:em500-pp-4842",
+      "properties": {
+        "sensor_id": "sensor:em500-pp-4842",
+        "sensor_name": "EM500-PP-4842",
+        "block_id": "Office",
+        "label": "Water Pressure Sensor",
+        "description": "Milesight EM500 LoRaWAN pulse-count interface",
+        "influx_device_id": "EM500-PP-4842"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89878, 38.45562] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:sensecap-s2103-co2-1",
+      "properties": {
+        "sensor_id": "sensor:sensecap-s2103-co2-1",
+        "sensor_name": "SenseCAP-S2103-CO2-1",
+        "block_id": "Office",
+        "label": "CO\u2082 Sensor - Office",
+        "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
+        "influx_device_id": "SenseCAP-S2103-CO2-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89868, 38.45583] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:sensecap-s2103-co2-2",
+      "properties": {
+        "sensor_id": "sensor:sensecap-s2103-co2-2",
+        "sensor_name": "SenseCAP-S2103-CO2-2",
+        "block_id": "Office",
+        "label": "CO\u2082 Sensor - Office",
+        "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
+        "influx_device_id": "SenseCAP-S2103-CO2-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89876, 38.45569] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:em500-co2-915m-1",
+      "properties": {
+        "sensor_id": "sensor:em500-co2-915m-1",
+        "sensor_name": "EM500-CO2-915M-1",
+        "block_id": "P",
+        "label": "CO\u2082 Sensor - P",
+        "description": "Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)",
+        "influx_device_id": "EM500-CO2-915M-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89238, 38.45904] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:em500-co2-915m-8",
+      "properties": {
+        "sensor_id": "sensor:em500-co2-915m-8",
+        "sensor_name": "EM500-CO2-915M-8",
+        "block_id": "P",
+        "label": "CO\u2082 Sensor - P",
+        "description": "Milesight EM500 LoRaWAN CO\u2082, temperature, and humidity sensor (915 MHz)",
+        "influx_device_id": "EM500-CO2-915M-8"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898497, 38.462148] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:sdi-12-ls-us915-1",
+      "properties": {
+        "sensor_id": "sensor:sdi-12-ls-us915-1",
+        "sensor_name": "SDI-12-LS-US915-1",
+        "block_id": "P",
+        "label": "Soil Matric Sensor - P",
+        "description": "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).",
+        "influx_device_id": "SDI-12-LS-US915-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.898461, 38.461576] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se01-ls-2",
+      "properties": {
+        "sensor_id": "sensor:se01-ls-2",
+        "sensor_name": "SE01-LS-2",
+        "block_id": "P",
+        "label": "Soil Sensor - P",
+        "description": "SenseEdge LoRaWAN soil/environment sensor node",
+        "influx_device_id": "SE01-LS-2"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89238, 38.45904] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-1",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-1",
+        "sensor_name": "SE0X-LS-1",
+        "block_id": "P",
+        "label": "Soil Sensor (Quad) - P",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89849, 38.46214] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-1-sensor-1",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-1-sensor-1",
+        "sensor_name": "SE0X-LS-1 Sensor 1",
+        "block_id": "P",
+        "label": "Soil Sensor (Quad) - P Sensor 1",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89849, 38.46214] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-1-sensor-2",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-1-sensor-2",
+        "sensor_name": "SE0X-LS-1 Sensor 2",
+        "block_id": "P",
+        "label": "Soil Sensor (Quad) - P Sensor 2",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89849, 38.46214] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-1-sensor-3",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-1-sensor-3",
+        "sensor_name": "SE0X-LS-1 Sensor 3",
+        "block_id": "P",
+        "label": "Soil Sensor (Quad) - P Sensor 3",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89849, 38.46214] }
+    },
+    {
+      "type": "Feature",
+      "id": "sensor:se0x-ls-1-sensor-4",
+      "properties": {
+        "sensor_id": "sensor:se0x-ls-1-sensor-4",
+        "sensor_name": "SE0X-LS-1 Sensor 4",
+        "block_id": "P",
+        "label": "Soil Sensor (Quad) - P Sensor 4",
+        "description": "SenseEdge LoRaWAN environmental sensor node - Quad Version",
+        "influx_device_id": "SE0X-LS-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.89849, 38.46214] }
+    }
+  ]
+}

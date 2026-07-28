@@ -389,7 +389,8 @@ export default function FieldCaptureWorkspace() {
         <CardContent className="auth-card-actions">
           <p className="workspace-status">
             Save a standalone field note below whenever you do not need a GPS track. Start a
-            Scout session only for live tracking, route context, or browser audio/video capture.
+            Scout session only for live tracking, route context, or browser audio/video
+            capture.
           </p>
           <Button
             disabled={isStartingCapture}

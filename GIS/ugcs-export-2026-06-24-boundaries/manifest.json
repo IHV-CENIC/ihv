@@ -31,9 +31,7 @@
       ],
       "output_folder": "Jake Summer Flights Final",
       "route_count": 18,
-      "skipped_routes_without_boundaries": [
-        "Picture Calibration"
-      ],
+      "skipped_routes_without_boundaries": ["Picture Calibration"],
       "source_file": "Jake Summer Flights Final.json",
       "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake Summer Flights Final.json"
     },
@@ -80,9 +78,7 @@
       ],
       "output_folder": "Mission of 12_16_2025 2-40 PM",
       "route_count": 4,
-      "skipped_routes_without_boundaries": [
-        "IHV-flyby"
-      ],
+      "skipped_routes_without_boundaries": ["IHV-flyby"],
       "source_file": "Mission of 12_16_2025 2:40 PM.json",
       "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 12_16_2025 2:40 PM.json"
     },
@@ -99,9 +95,7 @@
       ],
       "output_folder": "Mission of 1_7_2026 12-11 PM",
       "route_count": 6,
-      "skipped_routes_without_boundaries": [
-        "Flight Sensor Joy"
-      ],
+      "skipped_routes_without_boundaries": ["Flight Sensor Joy"],
       "source_file": "Mission of 1_7_2026 12:11 PM.json",
       "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_7_2026 12:11 PM.json"
     },
@@ -148,9 +142,7 @@
       ],
       "output_folder": "Mission of 2_17_2026 2-42 PM",
       "route_count": 5,
-      "skipped_routes_without_boundaries": [
-        "Salmon Route"
-      ],
+      "skipped_routes_without_boundaries": ["Salmon Route"],
       "source_file": "Mission of 2_17_2026 2:42 PM.json",
       "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 2_17_2026 2:42 PM.json"
     },
@@ -172,16 +164,10 @@
       "boundary_polygon_count": 1,
       "boundary_route_count": 1,
       "kml_file_count": 1,
-      "kml_files": [
-        "SalmonHabitatFlight/SalmonV3.kml"
-      ],
+      "kml_files": ["SalmonHabitatFlight/SalmonV3.kml"],
       "output_folder": "SalmonHabitatFlight",
       "route_count": 4,
-      "skipped_routes_without_boundaries": [
-        "SalmonV1",
-        "SalmonV2",
-        "SalmonV3 (converted)"
-      ],
+      "skipped_routes_without_boundaries": ["SalmonV1", "SalmonV2", "SalmonV3 (converted)"],
       "source_file": "SalmonHabitatFlight.json",
       "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/SalmonHabitatFlight.json"
     }

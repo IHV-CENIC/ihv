@@ -32,8 +32,11 @@ export function useMapCatalogData(initialUiState: PersistedUiState) {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const { boundaries: boundaryResult, datasets: datasetResult, sensors: sensorResult } =
-        await fetchMapCatalogSources();
+      const {
+        boundaries: boundaryResult,
+        datasets: datasetResult,
+        sensors: sensorResult,
+      } = await fetchMapCatalogSources();
       if (cancelled) return;
 
       if (datasetResult.status === "fulfilled") {

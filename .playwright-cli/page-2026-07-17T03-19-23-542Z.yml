@@ -1,176 +1,176 @@
 - main [ref=f1e3]:
-  - generic [ref=f1e4]:
-    - generic [ref=f1e5]:
-      - paragraph [ref=f1e6]: IHV-CENIC Precision Agriculture Project
-      - paragraph [ref=f1e7]: Explore imagery and sensor data from the catalog.
-    - navigation "Map layer controls" [ref=f1e8]:
-      - heading [level=3] [ref=f1e11]:
-        - button "Imagery layers" [ref=f1e12] [cursor=pointer]
-      - generic [ref=f1e15]:
-        - heading [level=3] [ref=f1e16]:
-          - button "Boundaries" [expanded] [active] [ref=f1e17] [cursor=pointer]
-        - region "Boundaries" [ref=f1e42]:
-          - generic [ref=f1e43]:
-            - group "Boundary selection actions" [ref=f1e44]:
-              - button "All" [ref=f1e45]
-              - button "None" [ref=f1e46]
-              - button "Invert" [ref=f1e47]
-            - generic [ref=f1e48]:
-              - generic [ref=f1e50]:
-                - heading [level=3] [ref=f1e51]:
-                  - button "UGCS 5" [expanded] [ref=f1e52] [cursor=pointer]:
-                    - generic [ref=f1e53]:
-                      - generic [ref=f1e54]: UGCS
-                      - generic [ref=f1e55]: "5"
-                - region "UGCS 5" [ref=f1e56]:
-                  - generic [ref=f1e58]:
-                    - generic [ref=f1e59] [cursor=pointer]:
-                      - checkbox "Big 1" [checked] [ref=f1e60]
-                      - generic [ref=f1e61]: Big 1
-                    - generic [ref=f1e62] [cursor=pointer]:
-                      - checkbox "Big 2" [checked] [ref=f1e63]
-                      - generic [ref=f1e64]: Big 2
-                    - generic [ref=f1e65] [cursor=pointer]:
-                      - checkbox "Big 3" [checked] [ref=f1e66]
-                      - generic [ref=f1e67]: Big 3
-                    - generic [ref=f1e68] [cursor=pointer]:
-                      - checkbox "Big 4" [checked] [ref=f1e69]
-                      - generic [ref=f1e70]: Big 4
-                    - generic [ref=f1e71] [cursor=pointer]:
-                      - checkbox "Ca" [checked] [ref=f1e72]
-                      - generic [ref=f1e73]: Ca
-              - generic [ref=f1e74] [cursor=pointer]:
-                - checkbox "1" [checked] [ref=f1e75]
-                - generic [ref=f1e76]: "1"
-              - generic [ref=f1e77] [cursor=pointer]:
-                - checkbox "2" [checked] [ref=f1e78]
-                - generic [ref=f1e79]: "2"
-              - generic [ref=f1e80] [cursor=pointer]:
-                - checkbox "B North" [checked] [ref=f1e81]
-                - generic [ref=f1e82]: B North
-              - generic [ref=f1e83] [cursor=pointer]:
-                - checkbox "B South" [checked] [ref=f1e84]
-                - generic [ref=f1e85]: B South
-              - generic [ref=f1e86] [cursor=pointer]:
-                - checkbox "C1" [checked] [ref=f1e87]
-                - generic [ref=f1e88]: C1
-              - generic [ref=f1e89] [cursor=pointer]:
-                - checkbox "C3" [checked] [ref=f1e90]
-                - generic [ref=f1e91]: C3
-              - generic [ref=f1e92] [cursor=pointer]:
-                - checkbox "C4" [checked] [ref=f1e93]
-                - generic [ref=f1e94]: C4
-              - generic [ref=f1e95] [cursor=pointer]:
-                - checkbox "C5" [checked] [ref=f1e96]
-                - generic [ref=f1e97]: C5
-              - generic [ref=f1e98] [cursor=pointer]:
-                - checkbox "C8" [checked] [ref=f1e99]
-                - generic [ref=f1e100]: C8
-              - generic [ref=f1e101] [cursor=pointer]:
-                - checkbox "Ca" [checked] [ref=f1e102]
-                - generic [ref=f1e103]: Ca
-              - generic [ref=f1e104] [cursor=pointer]:
-                - checkbox "Cb" [checked] [ref=f1e105]
-                - generic [ref=f1e106]: Cb
-              - generic [ref=f1e107] [cursor=pointer]:
-                - checkbox "Cc" [checked] [ref=f1e108]
-                - generic [ref=f1e109]: Cc
-              - generic [ref=f1e110] [cursor=pointer]:
-                - checkbox "Cd" [checked] [ref=f1e111]
-                - generic [ref=f1e112]: Cd
-              - generic [ref=f1e113] [cursor=pointer]:
-                - checkbox "Ce" [checked] [ref=f1e114]
-                - generic [ref=f1e115]: Ce
-              - generic [ref=f1e116] [cursor=pointer]:
-                - checkbox "Cf" [checked] [ref=f1e117]
-                - generic [ref=f1e118]: Cf
-              - generic [ref=f1e119] [cursor=pointer]:
-                - checkbox "E" [checked] [ref=f1e120]
-                - generic [ref=f1e121]: E
-              - generic [ref=f1e122] [cursor=pointer]:
-                - checkbox "F" [checked] [ref=f1e123]
-                - generic [ref=f1e124]: F
-              - generic [ref=f1e125] [cursor=pointer]:
-                - checkbox "G" [checked] [ref=f1e126]
-                - generic [ref=f1e127]: G
-              - generic [ref=f1e128] [cursor=pointer]:
-                - checkbox "H1" [checked] [ref=f1e129]
-                - generic [ref=f1e130]: H1
-              - generic [ref=f1e131] [cursor=pointer]:
-                - checkbox "H2" [checked] [ref=f1e132]
-                - generic [ref=f1e133]: H2
-              - generic [ref=f1e134] [cursor=pointer]:
-                - checkbox "H3" [checked] [ref=f1e135]
-                - generic [ref=f1e136]: H3
-              - generic [ref=f1e137] [cursor=pointer]:
-                - checkbox "H4" [checked] [ref=f1e138]
-                - generic [ref=f1e139]: H4
-              - generic [ref=f1e140] [cursor=pointer]:
-                - checkbox "H5" [checked] [ref=f1e141]
-                - generic [ref=f1e142]: H5
-              - generic [ref=f1e143] [cursor=pointer]:
-                - checkbox "H6" [checked] [ref=f1e144]
-                - generic [ref=f1e145]: H6
-              - generic [ref=f1e146] [cursor=pointer]:
-                - checkbox "I" [checked] [ref=f1e147]
-                - generic [ref=f1e148]: I
-              - generic [ref=f1e149] [cursor=pointer]:
-                - checkbox "J1" [checked] [ref=f1e150]
-                - generic [ref=f1e151]: J1
-              - generic [ref=f1e152] [cursor=pointer]:
-                - checkbox "J2" [checked] [ref=f1e153]
-                - generic [ref=f1e154]: J2
-              - generic [ref=f1e155] [cursor=pointer]:
-                - checkbox "L" [checked] [ref=f1e156]
-                - generic [ref=f1e157]: L
-              - generic [ref=f1e158] [cursor=pointer]:
-                - checkbox "M" [checked] [ref=f1e159]
-                - generic [ref=f1e160]: M
-              - generic [ref=f1e161] [cursor=pointer]:
-                - checkbox "N" [checked] [ref=f1e162]
-                - generic [ref=f1e163]: "N"
-              - generic [ref=f1e164] [cursor=pointer]:
-                - checkbox "O" [checked] [ref=f1e165]
-                - generic [ref=f1e166]: O
-              - generic [ref=f1e167] [cursor=pointer]:
-                - checkbox "P" [checked] [ref=f1e168]
-                - generic [ref=f1e169]: P
-              - generic [ref=f1e170] [cursor=pointer]:
-                - checkbox "P2" [checked] [ref=f1e171]
-                - generic [ref=f1e172]: P2
-              - generic [ref=f1e173] [cursor=pointer]:
-                - checkbox "P6" [checked] [ref=f1e174]
-                - generic [ref=f1e175]: P6
-              - generic [ref=f1e176] [cursor=pointer]:
-                - checkbox "P7" [checked] [ref=f1e177]
-                - generic [ref=f1e178]: P7
-              - generic [ref=f1e179] [cursor=pointer]:
-                - checkbox "P9" [checked] [ref=f1e180]
-                - generic [ref=f1e181]: P9
-              - generic [ref=f1e182] [cursor=pointer]:
-                - checkbox "Q" [checked] [ref=f1e183]
-                - generic [ref=f1e184]: Q
-              - generic [ref=f1e185] [cursor=pointer]:
-                - checkbox "Train Barn" [checked] [ref=f1e186]
-                - generic [ref=f1e187]: Train Barn
-              - generic [ref=f1e188] [cursor=pointer]:
-                - checkbox "Triangle A" [checked] [ref=f1e189]
-                - generic [ref=f1e190]: Triangle A
-      - heading [level=3] [ref=f1e22]:
-        - button "Sensors" [ref=f1e23] [cursor=pointer]
-  - region "Interactive vineyard map" [ref=f1e26]:
-    - generic [ref=f1e27]:
-      - region "Map" [ref=f1e28]
-      - generic:
-        - generic [ref=f1e29]:
-          - button "Zoom in" [ref=f1e30] [cursor=pointer]
-          - button "Zoom out" [ref=f1e32] [cursor=pointer]
-          - button "Drag to rotate map, click to reset north" [ref=f1e34]
-        - generic: 1 km
-        - group [ref=f1e37]:
-          - generic "Toggle attribution" [ref=f1e38] [cursor=pointer]
-          - generic [ref=f1e39]:
-            - text: © OpenStreetMap contributors |
-            - link "MapLibre" [ref=f1e40] [cursor=pointer]:
-              - /url: https://maplibre.org/
-    - generic [ref=f1e41]: Map data © OpenStreetMap contributors · Imagery © IHV
+    - generic [ref=f1e4]:
+        - generic [ref=f1e5]:
+            - paragraph [ref=f1e6]: IHV-CENIC Precision Agriculture Project
+            - paragraph [ref=f1e7]: Explore imagery and sensor data from the catalog.
+        - navigation "Map layer controls" [ref=f1e8]:
+            - heading [level=3] [ref=f1e11]:
+                - button "Imagery layers" [ref=f1e12] [cursor=pointer]
+            - generic [ref=f1e15]:
+                - heading [level=3] [ref=f1e16]:
+                    - button "Boundaries" [expanded] [active] [ref=f1e17] [cursor=pointer]
+                - region "Boundaries" [ref=f1e42]:
+                    - generic [ref=f1e43]:
+                        - group "Boundary selection actions" [ref=f1e44]:
+                            - button "All" [ref=f1e45]
+                            - button "None" [ref=f1e46]
+                            - button "Invert" [ref=f1e47]
+                        - generic [ref=f1e48]:
+                            - generic [ref=f1e50]:
+                                - heading [level=3] [ref=f1e51]:
+                                    - button "UGCS 5" [expanded] [ref=f1e52] [cursor=pointer]:
+                                        - generic [ref=f1e53]:
+                                            - generic [ref=f1e54]: UGCS
+                                            - generic [ref=f1e55]: "5"
+                                - region "UGCS 5" [ref=f1e56]:
+                                    - generic [ref=f1e58]:
+                                        - generic [ref=f1e59] [cursor=pointer]:
+                                            - checkbox "Big 1" [checked] [ref=f1e60]
+                                            - generic [ref=f1e61]: Big 1
+                                        - generic [ref=f1e62] [cursor=pointer]:
+                                            - checkbox "Big 2" [checked] [ref=f1e63]
+                                            - generic [ref=f1e64]: Big 2
+                                        - generic [ref=f1e65] [cursor=pointer]:
+                                            - checkbox "Big 3" [checked] [ref=f1e66]
+                                            - generic [ref=f1e67]: Big 3
+                                        - generic [ref=f1e68] [cursor=pointer]:
+                                            - checkbox "Big 4" [checked] [ref=f1e69]
+                                            - generic [ref=f1e70]: Big 4
+                                        - generic [ref=f1e71] [cursor=pointer]:
+                                            - checkbox "Ca" [checked] [ref=f1e72]
+                                            - generic [ref=f1e73]: Ca
+                            - generic [ref=f1e74] [cursor=pointer]:
+                                - checkbox "1" [checked] [ref=f1e75]
+                                - generic [ref=f1e76]: "1"
+                            - generic [ref=f1e77] [cursor=pointer]:
+                                - checkbox "2" [checked] [ref=f1e78]
+                                - generic [ref=f1e79]: "2"
+                            - generic [ref=f1e80] [cursor=pointer]:
+                                - checkbox "B North" [checked] [ref=f1e81]
+                                - generic [ref=f1e82]: B North
+                            - generic [ref=f1e83] [cursor=pointer]:
+                                - checkbox "B South" [checked] [ref=f1e84]
+                                - generic [ref=f1e85]: B South
+                            - generic [ref=f1e86] [cursor=pointer]:
+                                - checkbox "C1" [checked] [ref=f1e87]
+                                - generic [ref=f1e88]: C1
+                            - generic [ref=f1e89] [cursor=pointer]:
+                                - checkbox "C3" [checked] [ref=f1e90]
+                                - generic [ref=f1e91]: C3
+                            - generic [ref=f1e92] [cursor=pointer]:
+                                - checkbox "C4" [checked] [ref=f1e93]
+                                - generic [ref=f1e94]: C4
+                            - generic [ref=f1e95] [cursor=pointer]:
+                                - checkbox "C5" [checked] [ref=f1e96]
+                                - generic [ref=f1e97]: C5
+                            - generic [ref=f1e98] [cursor=pointer]:
+                                - checkbox "C8" [checked] [ref=f1e99]
+                                - generic [ref=f1e100]: C8
+                            - generic [ref=f1e101] [cursor=pointer]:
+                                - checkbox "Ca" [checked] [ref=f1e102]
+                                - generic [ref=f1e103]: Ca
+                            - generic [ref=f1e104] [cursor=pointer]:
+                                - checkbox "Cb" [checked] [ref=f1e105]
+                                - generic [ref=f1e106]: Cb
+                            - generic [ref=f1e107] [cursor=pointer]:
+                                - checkbox "Cc" [checked] [ref=f1e108]
+                                - generic [ref=f1e109]: Cc
+                            - generic [ref=f1e110] [cursor=pointer]:
+                                - checkbox "Cd" [checked] [ref=f1e111]
+                                - generic [ref=f1e112]: Cd
+                            - generic [ref=f1e113] [cursor=pointer]:
+                                - checkbox "Ce" [checked] [ref=f1e114]
+                                - generic [ref=f1e115]: Ce
+                            - generic [ref=f1e116] [cursor=pointer]:
+                                - checkbox "Cf" [checked] [ref=f1e117]
+                                - generic [ref=f1e118]: Cf
+                            - generic [ref=f1e119] [cursor=pointer]:
+                                - checkbox "E" [checked] [ref=f1e120]
+                                - generic [ref=f1e121]: E
+                            - generic [ref=f1e122] [cursor=pointer]:
+                                - checkbox "F" [checked] [ref=f1e123]
+                                - generic [ref=f1e124]: F
+                            - generic [ref=f1e125] [cursor=pointer]:
+                                - checkbox "G" [checked] [ref=f1e126]
+                                - generic [ref=f1e127]: G
+                            - generic [ref=f1e128] [cursor=pointer]:
+                                - checkbox "H1" [checked] [ref=f1e129]
+                                - generic [ref=f1e130]: H1
+                            - generic [ref=f1e131] [cursor=pointer]:
+                                - checkbox "H2" [checked] [ref=f1e132]
+                                - generic [ref=f1e133]: H2
+                            - generic [ref=f1e134] [cursor=pointer]:
+                                - checkbox "H3" [checked] [ref=f1e135]
+                                - generic [ref=f1e136]: H3
+                            - generic [ref=f1e137] [cursor=pointer]:
+                                - checkbox "H4" [checked] [ref=f1e138]
+                                - generic [ref=f1e139]: H4
+                            - generic [ref=f1e140] [cursor=pointer]:
+                                - checkbox "H5" [checked] [ref=f1e141]
+                                - generic [ref=f1e142]: H5
+                            - generic [ref=f1e143] [cursor=pointer]:
+                                - checkbox "H6" [checked] [ref=f1e144]
+                                - generic [ref=f1e145]: H6
+                            - generic [ref=f1e146] [cursor=pointer]:
+                                - checkbox "I" [checked] [ref=f1e147]
+                                - generic [ref=f1e148]: I
+                            - generic [ref=f1e149] [cursor=pointer]:
+                                - checkbox "J1" [checked] [ref=f1e150]
+                                - generic [ref=f1e151]: J1
+                            - generic [ref=f1e152] [cursor=pointer]:
+                                - checkbox "J2" [checked] [ref=f1e153]
+                                - generic [ref=f1e154]: J2
+                            - generic [ref=f1e155] [cursor=pointer]:
+                                - checkbox "L" [checked] [ref=f1e156]
+                                - generic [ref=f1e157]: L
+                            - generic [ref=f1e158] [cursor=pointer]:
+                                - checkbox "M" [checked] [ref=f1e159]
+                                - generic [ref=f1e160]: M
+                            - generic [ref=f1e161] [cursor=pointer]:
+                                - checkbox "N" [checked] [ref=f1e162]
+                                - generic [ref=f1e163]: "N"
+                            - generic [ref=f1e164] [cursor=pointer]:
+                                - checkbox "O" [checked] [ref=f1e165]
+                                - generic [ref=f1e166]: O
+                            - generic [ref=f1e167] [cursor=pointer]:
+                                - checkbox "P" [checked] [ref=f1e168]
+                                - generic [ref=f1e169]: P
+                            - generic [ref=f1e170] [cursor=pointer]:
+                                - checkbox "P2" [checked] [ref=f1e171]
+                                - generic [ref=f1e172]: P2
+                            - generic [ref=f1e173] [cursor=pointer]:
+                                - checkbox "P6" [checked] [ref=f1e174]
+                                - generic [ref=f1e175]: P6
+                            - generic [ref=f1e176] [cursor=pointer]:
+                                - checkbox "P7" [checked] [ref=f1e177]
+                                - generic [ref=f1e178]: P7
+                            - generic [ref=f1e179] [cursor=pointer]:
+                                - checkbox "P9" [checked] [ref=f1e180]
+                                - generic [ref=f1e181]: P9
+                            - generic [ref=f1e182] [cursor=pointer]:
+                                - checkbox "Q" [checked] [ref=f1e183]
+                                - generic [ref=f1e184]: Q
+                            - generic [ref=f1e185] [cursor=pointer]:
+                                - checkbox "Train Barn" [checked] [ref=f1e186]
+                                - generic [ref=f1e187]: Train Barn
+                            - generic [ref=f1e188] [cursor=pointer]:
+                                - checkbox "Triangle A" [checked] [ref=f1e189]
+                                - generic [ref=f1e190]: Triangle A
+            - heading [level=3] [ref=f1e22]:
+                - button "Sensors" [ref=f1e23] [cursor=pointer]
+    - region "Interactive vineyard map" [ref=f1e26]:
+        - generic [ref=f1e27]:
+            - region "Map" [ref=f1e28]
+            - generic:
+                - generic [ref=f1e29]:
+                    - button "Zoom in" [ref=f1e30] [cursor=pointer]
+                    - button "Zoom out" [ref=f1e32] [cursor=pointer]
+                    - button "Drag to rotate map, click to reset north" [ref=f1e34]
+                - generic: 1 km
+                - group [ref=f1e37]:
+                    - generic "Toggle attribution" [ref=f1e38] [cursor=pointer]
+                    - generic [ref=f1e39]:
+                        - text: © OpenStreetMap contributors |
+                        - link "MapLibre" [ref=f1e40] [cursor=pointer]:
+                            - /url: https://maplibre.org/
+        - generic [ref=f1e41]: Map data © OpenStreetMap contributors · Imagery © IHV

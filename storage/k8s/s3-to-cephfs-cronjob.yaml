@@ -478,7 +478,8 @@ spec:
             - name: free-space-health
               image: python:3.12-alpine
               imagePullPolicy: IfNotPresent
-              command: ["python", "/scripts/run_with_python_failure_logging.py", "--", "python", "-c"]
+              command:
+                ["python", "/scripts/run_with_python_failure_logging.py", "--", "python", "-c"]
               args:
                 - |
                   import os

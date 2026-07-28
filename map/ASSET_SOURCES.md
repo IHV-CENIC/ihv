@@ -37,16 +37,17 @@ the physical deployment fields and the InfluxDB identity fields so readings can 
 to vineyard blocks and nearby capture sessions.
 
 Use the live InfluxDB `dev_eui` tag as the primary telemetry join key and `device_name` as the
-human-facing Influx device label. The current checked-in GIS sheet produces 40 coordinate-bearing
-sensor records, all with `dev_eui` values. The checked-in Influx inventory export now matches all
-40 rows to 24 unique `device_name` values. The current `map.ingestion.sensors` loader consumes the
-GIS sheet plus the checked-in inventory export; it does not import the dashboard map automatically.
+human-facing Influx device label. The current checked-in GIS sheet produces 40
+coordinate-bearing sensor records, all with `dev_eui` values. The checked-in Influx inventory
+export now matches all 40 rows to 24 unique `device_name` values. The current
+`map.ingestion.sensors` loader consumes the GIS sheet plus the checked-in inventory export; it
+does not import the dashboard map automatically.
 
-The live PostGIS catalog contains all 40 spatial sensor rows, and the July 13, 2026 refresh loaded
-the checked-in Influx inventory export through the PostGIS port-forward so all 40 JSON records carry
-an `influx_device_id`. A bounded live query confirmed the four newly added EM500 CO2 identities
-under matching `device_name` and `dev_eui` tags with current decoded readings. Phase 4 still owns
-the map-facing readings query and time-window UI.
+The live PostGIS catalog contains all 40 spatial sensor rows, and the July 13, 2026 refresh
+loaded the checked-in Influx inventory export through the PostGIS port-forward so all 40 JSON
+records carry an `influx_device_id`. A bounded live query confirmed the four newly added EM500
+CO2 identities under matching `device_name` and `dev_eui` tags with current decoded readings.
+Phase 4 still owns the map-facing readings query and time-window UI.
 
 ## Insta360 Source of Truth
 
@@ -75,8 +76,8 @@ Treat iPhone exports as a first-class RGB capture source:
   stills.
 - A phone video is assigned the `timelapse` modality only when its path or filename explicitly
   contains `timelapse`, `time-lapse`, or `time lapse`.
-- `map.ingestion` owns the source normalization and classification rules so iPhone media follows
-  the same review, storage, and catalog path as other RGB media.
+- `map.ingestion` owns the source normalization and classification rules so iPhone media
+  follows the same review, storage, and catalog path as other RGB media.
 
 ## Drone Source of Truth
 
@@ -90,9 +91,9 @@ Treat existing drone data as distinct map asset classes:
 `map.ingestion.unsorted_intake_paths` and `map.ingestion.unsorted_intake_sets` own the map
 intake grouping for drone folder sets and video sets. Mini DCIM folders can contain multiple
 logical video sets, so DJI timestamp/index file tokens define the starting Mini set boundary
-before downstream GPS, split-candidate, and review routing logic runs. Intake rejects Mini media
-without that DJI contract rather than silently grouping it by folder. Use the standalone sorter
-output as an operational comparison source, then add catalog fields for raster products,
+before downstream GPS, split-candidate, and review routing logic runs. Intake rejects Mini
+media without that DJI contract rather than silently grouping it by folder. Use the standalone
+sorter output as an operational comparison source, then add catalog fields for raster products,
 footprints, flight paths, and derived vegetation-index outputs in the map pipeline.
 
 ## Raw and Derived Storage Rules
@@ -148,8 +149,8 @@ The standalone sorter still runs operationally, but map-domain ownership now liv
 `map.ingestion`. Treat the sorter as a source of current behavior to compare against when
 validating map outputs, not as the place for new map ingestion decisions.
 
-- `map.ingestion.spatial_assignment` parses boundary polygons, builds bounds, maps GPS
-  points to blocks, and records nearest-block evidence for no-hit samples.
+- `map.ingestion.spatial_assignment` parses boundary polygons, builds bounds, maps GPS points
+  to blocks, and records nearest-block evidence for no-hit samples.
 - `map.ingestion.unsorted_intake_sets` groups I360 videos, drone videos, and drone folder-based
   image sets before sorting-candidate generation.
 - `map.ingestion.prefixes` derives canonical map storage prefixes.

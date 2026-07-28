@@ -1,100 +1,100 @@
 - main [ref=e3]:
-  - generic [ref=e4]:
-    - generic [ref=e5]:
-      - paragraph [ref=e6]: IHV-CENIC Precision Agriculture Project
-      - paragraph [ref=e7]: Explore imagery and sensor data from the catalog.
-    - navigation "Map layer controls" [ref=e8]:
-      - heading [level=3] [ref=e11]:
-        - button "Imagery layers 5/5" [ref=e12] [cursor=pointer]:
-          - generic [ref=e13]: Imagery layers
-          - generic [ref=e14]: 5/5
-      - heading [level=3] [ref=e17]:
-        - button "Boundaries 44/44" [ref=e18] [cursor=pointer]:
-          - generic [ref=e19]:
-            - generic [ref=e20]: Boundaries
-            - generic [ref=e21]: 44/44
-      - heading [level=3] [ref=e24]:
-        - button "Sensors 40/40" [ref=e25] [cursor=pointer]:
-          - generic [ref=e26]:
-            - generic [ref=e27]: Sensors
-            - generic [ref=e28]: 40/40
-  - region "Interactive vineyard map" [ref=e29]:
-    - generic [ref=e30]:
-      - region "Map" [ref=e31]
-      - generic:
-        - generic [ref=e32]:
-          - button "Zoom in" [ref=e33] [cursor=pointer]
-          - button "Zoom out" [ref=e35] [cursor=pointer]
-          - button "Drag to rotate map, click to reset north" [ref=e37]
-        - generic: 1 km
-        - group [ref=e40]:
-          - generic "Toggle attribution" [ref=e41] [cursor=pointer]
-          - generic [ref=e42]:
-            - text: © OpenStreetMap contributors |
-            - link "MapLibre" [ref=e43] [cursor=pointer]:
-              - /url: https://maplibre.org/
-    - group "Basemap" [ref=e44]:
-      - group "Basemap options" [ref=e46]:
-        - button "Street" [pressed] [ref=e47]
-        - button "Topo" [ref=e48]
-        - button "Satellite" [ref=e49]
-    - region "Vegetation index color scale" [ref=e52]:
-      - generic [ref=e53]:
-        - button [expanded] [ref=e54] [cursor=pointer]:
-          - strong [ref=e55]: Vegetation index
-        - button "Move Vegetation index color scale" [ref=e57]
-      - generic [ref=e61]:
-        - generic [ref=e62]: Low −1
-        - generic [ref=e63]: "0"
-        - generic [ref=e64]: High +1
-    - region [ref=e67]:
-      - generic [ref=e68]:
-        - button [expanded] [ref=e69] [cursor=pointer]:
-          - generic [ref=e70]:
-            - paragraph [ref=e71]: Imagery draw order
-            - heading "Active Layers" [level=2] [ref=e72]
-        - button "Move Active layers draw order" [ref=e74]
-      - generic [ref=e77]:
-        - paragraph [ref=e78]: Active Layers · top renders on top
-        - generic [ref=e79]:
-          - generic [ref=e80]:
-            - generic "Drag to change draw order" [ref=e81]: ⠿
-            - generic [ref=e82]:
-              - generic [ref=e83]: ODM - Orthomosaic - F
-              - generic [ref=e84]: NDVI · 2026-07-03
-          - generic [ref=e85]:
-            - generic "Drag to change draw order" [ref=e86]: ⠿
-            - generic [ref=e87]:
-              - generic [ref=e88]: Pix4D - Orthomosaic - All
-              - generic [ref=e89]: RGB · 2026-06-01
-          - generic [ref=e90]:
-            - generic "Drag to change draw order" [ref=e91]: ⠿
-            - generic [ref=e92]:
-              - generic [ref=e93]: GIS - NDVI - All
-              - generic [ref=e94]: NDVI · 2026-06-01
-          - generic [ref=e95]:
-            - generic "Drag to change draw order" [ref=e96]: ⠿
-            - generic [ref=e97]:
-              - generic [ref=e98]: ODM - Orthomosaic - Ca
-              - generic [ref=e99]: NDVI · 2026-02-08
-          - generic [ref=e100]:
-            - generic "Drag to change draw order" [ref=e101]: ⠿
-            - generic [ref=e102]:
-              - generic [ref=e103]: ODM - Orthomosaic - H4
-              - generic [ref=e104]: NDVI · 2026-01-08
-    - region [ref=e107]:
-      - generic [ref=e108]:
-        - button [expanded] [ref=e109] [cursor=pointer]:
-          - generic [ref=e110]:
-            - paragraph [ref=e111]: Capture date
-            - heading "Imagery timeline" [level=2] [ref=e112]
-        - button "Move timeline" [ref=e114]
-      - generic [ref=e116]:
-        - slider "Select imagery date" [ref=e121]: "3"
-        - generic [ref=e122]:
-          - generic "Enabled imagery available 2026-01-08" [ref=e123]
-          - generic "Enabled imagery available 2026-02-08" [ref=e124]
-          - generic "Enabled imagery available 2026-06-01" [ref=e125]
-          - generic "Enabled imagery available 2026-07-03" [ref=e126]
-        - paragraph [ref=e127]: 2026-07-03 · 1 enabled layer(s)
-    - generic [ref=e128]: © OpenStreetMap contributors · Imagery © IHV
+    - generic [ref=e4]:
+        - generic [ref=e5]:
+            - paragraph [ref=e6]: IHV-CENIC Precision Agriculture Project
+            - paragraph [ref=e7]: Explore imagery and sensor data from the catalog.
+        - navigation "Map layer controls" [ref=e8]:
+            - heading [level=3] [ref=e11]:
+                - button "Imagery layers 5/5" [ref=e12] [cursor=pointer]:
+                    - generic [ref=e13]: Imagery layers
+                    - generic [ref=e14]: 5/5
+            - heading [level=3] [ref=e17]:
+                - button "Boundaries 44/44" [ref=e18] [cursor=pointer]:
+                    - generic [ref=e19]:
+                        - generic [ref=e20]: Boundaries
+                        - generic [ref=e21]: 44/44
+            - heading [level=3] [ref=e24]:
+                - button "Sensors 40/40" [ref=e25] [cursor=pointer]:
+                    - generic [ref=e26]:
+                        - generic [ref=e27]: Sensors
+                        - generic [ref=e28]: 40/40
+    - region "Interactive vineyard map" [ref=e29]:
+        - generic [ref=e30]:
+            - region "Map" [ref=e31]
+            - generic:
+                - generic [ref=e32]:
+                    - button "Zoom in" [ref=e33] [cursor=pointer]
+                    - button "Zoom out" [ref=e35] [cursor=pointer]
+                    - button "Drag to rotate map, click to reset north" [ref=e37]
+                - generic: 1 km
+                - group [ref=e40]:
+                    - generic "Toggle attribution" [ref=e41] [cursor=pointer]
+                    - generic [ref=e42]:
+                        - text: © OpenStreetMap contributors |
+                        - link "MapLibre" [ref=e43] [cursor=pointer]:
+                            - /url: https://maplibre.org/
+        - group "Basemap" [ref=e44]:
+            - group "Basemap options" [ref=e46]:
+                - button "Street" [pressed] [ref=e47]
+                - button "Topo" [ref=e48]
+                - button "Satellite" [ref=e49]
+        - region "Vegetation index color scale" [ref=e52]:
+            - generic [ref=e53]:
+                - button [expanded] [ref=e54] [cursor=pointer]:
+                    - strong [ref=e55]: Vegetation index
+                - button "Move Vegetation index color scale" [ref=e57]
+            - generic [ref=e61]:
+                - generic [ref=e62]: Low −1
+                - generic [ref=e63]: "0"
+                - generic [ref=e64]: High +1
+        - region [ref=e67]:
+            - generic [ref=e68]:
+                - button [expanded] [ref=e69] [cursor=pointer]:
+                    - generic [ref=e70]:
+                        - paragraph [ref=e71]: Imagery draw order
+                        - heading "Active Layers" [level=2] [ref=e72]
+                - button "Move Active layers draw order" [ref=e74]
+            - generic [ref=e77]:
+                - paragraph [ref=e78]: Active Layers · top renders on top
+                - generic [ref=e79]:
+                    - generic [ref=e80]:
+                        - generic "Drag to change draw order" [ref=e81]: ⠿
+                        - generic [ref=e82]:
+                            - generic [ref=e83]: ODM - Orthomosaic - F
+                            - generic [ref=e84]: NDVI · 2026-07-03
+                    - generic [ref=e85]:
+                        - generic "Drag to change draw order" [ref=e86]: ⠿
+                        - generic [ref=e87]:
+                            - generic [ref=e88]: Pix4D - Orthomosaic - All
+                            - generic [ref=e89]: RGB · 2026-06-01
+                    - generic [ref=e90]:
+                        - generic "Drag to change draw order" [ref=e91]: ⠿
+                        - generic [ref=e92]:
+                            - generic [ref=e93]: GIS - NDVI - All
+                            - generic [ref=e94]: NDVI · 2026-06-01
+                    - generic [ref=e95]:
+                        - generic "Drag to change draw order" [ref=e96]: ⠿
+                        - generic [ref=e97]:
+                            - generic [ref=e98]: ODM - Orthomosaic - Ca
+                            - generic [ref=e99]: NDVI · 2026-02-08
+                    - generic [ref=e100]:
+                        - generic "Drag to change draw order" [ref=e101]: ⠿
+                        - generic [ref=e102]:
+                            - generic [ref=e103]: ODM - Orthomosaic - H4
+                            - generic [ref=e104]: NDVI · 2026-01-08
+        - region [ref=e107]:
+            - generic [ref=e108]:
+                - button [expanded] [ref=e109] [cursor=pointer]:
+                    - generic [ref=e110]:
+                        - paragraph [ref=e111]: Capture date
+                        - heading "Imagery timeline" [level=2] [ref=e112]
+                - button "Move timeline" [ref=e114]
+            - generic [ref=e116]:
+                - slider "Select imagery date" [ref=e121]: "3"
+                - generic [ref=e122]:
+                    - generic "Enabled imagery available 2026-01-08" [ref=e123]
+                    - generic "Enabled imagery available 2026-02-08" [ref=e124]
+                    - generic "Enabled imagery available 2026-06-01" [ref=e125]
+                    - generic "Enabled imagery available 2026-07-03" [ref=e126]
+                - paragraph [ref=e127]: 2026-07-03 · 1 enabled layer(s)
+        - generic [ref=e128]: © OpenStreetMap contributors · Imagery © IHV
