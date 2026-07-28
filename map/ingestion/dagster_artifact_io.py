@@ -1,9 +1,9 @@
 """Read, write, and publish local or S3-backed Dagster report artifacts.
 
 Dagster report coordinators and caches use this module for artifact location
-normalization, JSON persistence, S3 transfers, and retry behavior. Workflow
-modules keep report assembly and Dagster-specific configuration separate from
-this transport boundary.
+normalization, JSON persistence, optional cache transport, S3 transfers, and
+retry behavior. Workflow modules keep report assembly and Dagster-specific
+configuration separate from this transport boundary.
 """
 
 from __future__ import annotations
@@ -16,6 +16,8 @@ import time
 from typing import Any, Mapping
 
 import map.ingestion.s3_cli as _s3_cli
+from map.ingestion.s3_paths import is_s3_uri as _is_s3_uri
+from map.ingestion.s3_paths import parse_s3_uri as _parse_s3_uri
 from scripts.json_helpers import write_json
 
 ArtifactLocation = str | Path
@@ -31,7 +33,7 @@ def write_json_report(location: ArtifactLocation, report: Mapping[str, Any]) -> 
         report: JSON-serializable report payload to persist.
     """
 
-    if is_s3_uri(location):
+    if _is_s3_uri(location):
         _write_s3_json_report(str(location), report)
         return
     write_json(Path(location), report, create_parents=True, sort_keys=True)
@@ -47,7 +49,7 @@ def read_json_report(location: ArtifactLocation) -> dict[str, Any]:
         The decoded report payload.
     """
 
-    if is_s3_uri(location):
+    if _is_s3_uri(location):
         return _read_s3_json_report(str(location))
     payload = json.loads(Path(location).read_text(encoding="utf-8"))
     return dict(payload) if isinstance(payload, Mapping) else payload
@@ -65,11 +67,50 @@ def read_json_reports(locations: list[str]) -> list[dict[str, Any]]:
 
     if not locations:
         return []
-    if all(is_s3_uri(location) for location in locations):
+    if all(_is_s3_uri(location) for location in locations):
         batched = _read_s3_json_reports_from_one_parent(locations)
         if batched is not None:
             return batched
     return [read_json_report(location) for location in locations]
+
+
+def read_optional_json_report(location: ArtifactLocation | None) -> dict[str, Any] | None:
+    """Read one cache-style JSON payload without failing its caller on cache unavailability.
+
+    Args:
+        location: Optional local path or S3 URI for a cached JSON payload.
+
+    Returns:
+        A decoded mapping when the cache entry exists and is readable; otherwise
+        ``None`` for disabled, missing, malformed, or unavailable entries.
+    """
+
+    if location is None or (not _is_s3_uri(location) and not Path(location).exists()):
+        return None
+    try:
+        payload = read_json_report(location)
+    except (OSError, RuntimeError, json.JSONDecodeError):
+        return None
+    return dict(payload) if isinstance(payload, Mapping) else None
+
+
+def write_optional_json_report(
+    location: ArtifactLocation | None,
+    report: Mapping[str, Any],
+) -> None:
+    """Write one cache-style payload without failing its caller on cache unavailability.
+
+    Args:
+        location: Optional local path or S3 URI for a cached JSON payload.
+        report: JSON-serializable cache payload to persist.
+    """
+
+    if location is None:
+        return
+    try:
+        write_json_report(location, report)
+    except (OSError, RuntimeError):
+        return
 
 
 def publish_local_artifacts_to_s3(
@@ -94,14 +135,14 @@ def publish_local_artifacts_to_s3(
     root = str(destination_root or "").rstrip("/")
     if not root:
         return {}
-    if not is_s3_uri(root):
+    if not _is_s3_uri(root):
         raise ValueError(f"final report root must be an S3 URI: {root}")
     published: dict[str, str] = {}
     for name, artifact in artifacts.items():
         location = str(artifact)
         if not location:
             continue
-        if is_s3_uri(location):
+        if _is_s3_uri(location):
             published[name] = location
             continue
         source = Path(location)
@@ -133,23 +174,10 @@ def join_artifact_uri(root: str | Path, *parts: str) -> ArtifactLocation:
 
     root_text = str(root).rstrip("/")
     clean_parts = [str(part).strip("/") for part in parts if str(part).strip("/")]
-    if is_s3_uri(root_text):
+    if _is_s3_uri(root_text):
         suffix = "/".join(clean_parts)
         return f"{root_text}/{suffix}" if suffix else root_text
     return Path(root_text).joinpath(*clean_parts)
-
-
-def is_s3_uri(location: ArtifactLocation | None) -> bool:
-    """Return whether a location is an S3 URI.
-
-    Args:
-        location: Optional artifact location to classify.
-
-    Returns:
-        ``True`` when ``location`` starts with ``s3://``.
-    """
-
-    return str(location or "").startswith("s3://")
 
 
 def _write_s3_json_report(uri: str, report: Mapping[str, Any]) -> None:
@@ -194,7 +222,12 @@ def _read_s3_json_reports_from_one_parent(
         bucket and parent prefix.
     """
 
-    parsed = [_split_s3_uri(location) for location in locations]
+    parsed = [_parse_s3_uri(location) for location in locations]
+    if any(not key for _bucket, key in parsed):
+        invalid_location = next(
+            location for location, (_bucket, key) in zip(locations, parsed) if not key
+        )
+        raise ValueError(f"S3 report URI must include bucket and key: {invalid_location}")
     buckets = {bucket for bucket, _key in parsed}
     parent_keys = {key.rsplit("/", 1)[0] for _bucket, key in parsed if "/" in key}
     if len(buckets) != 1 or len(parent_keys) != 1:
@@ -220,28 +253,6 @@ def _read_s3_json_reports_from_one_parent(
             payload = json.loads(path.read_text(encoding="utf-8"))
             payloads.append(dict(payload) if isinstance(payload, Mapping) else payload)
         return payloads
-
-
-def _split_s3_uri(uri: str) -> tuple[str, str]:
-    """Return the bucket and key from a valid S3 URI.
-
-    Args:
-        uri: S3 URI that includes both bucket and object key.
-
-    Returns:
-        The bucket and object key.
-
-    Raises:
-        ValueError: If ``uri`` is not an S3 URI with a bucket and key.
-    """
-
-    if not is_s3_uri(uri):
-        raise ValueError(f"not an S3 URI: {uri}")
-    bucket_and_key = uri[len("s3://") :]
-    bucket, _, key = bucket_and_key.partition("/")
-    if not bucket or not key:
-        raise ValueError(f"S3 URI must include bucket and key: {uri}")
-    return bucket, key
 
 
 def _s3_endpoint_url() -> str | None:
@@ -276,10 +287,11 @@ def _run_aws(command: list[str]) -> _s3_cli.AwsCliTextResult:
 
 __all__ = [
     "ArtifactLocation",
-    "is_s3_uri",
     "join_artifact_uri",
     "publish_local_artifacts_to_s3",
     "read_json_report",
     "read_json_reports",
+    "read_optional_json_report",
     "write_json_report",
+    "write_optional_json_report",
 ]

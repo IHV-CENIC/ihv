@@ -1,5 +1,67 @@
 # Changelog
 
+## 2026-07-28
+
+- Split review-action storage-alignment shell rendering from approval-plan artifact assembly. The
+  generated executable retains its dry-run, conflict, path, and exit contracts and now documents
+  its purpose, usage, environment variables, and exit outcomes in its header.
+
+- Consolidated Dagster's repeated unsorted and sorted embedded-GPS environment defaults through
+  one private scoped builder. Their public default dictionaries, environment-variable prefixes,
+  cache roots, and distinct media-byte limits are unchanged.
+
+- Consolidated artifact S3 URI classification and parsing in `s3_paths`. Dagster report transport
+  and its direct report-writer and embedded-GPS cache consumers retain their local/S3 behavior,
+  while artifact batching preserves its object-key validation without a private parser.
+
+- Removed the implicit direct-ODM publication-retry fallback. Only workspace-upload and COG retry
+  states can render replacements; malformed manifest state now fails before any Kubernetes side
+  effect.
+
+- Consolidated per-set derivative source facts before product-rule expansion. Planned product rows
+  retain their existing source, asset-class, set-ID, and destination contracts without repeatedly
+  rebuilding them for every rule.
+
+- Unified I360 exact-file and prefix-wide source downloads behind one rclone container renderer
+  and a documented filter-script owner. The selected-input and broad-source filter contracts are
+  unchanged, and the redundant selected-source container wrapper is gone.
+
+- Consolidated the invariant rclone image, credential, shell, configuration-bootstrap, and mount
+  envelope in `kubernetes_job_support`. Direct-ODM and I360 renderers retain their own commands,
+  resource profiles, PVC choices, and COG init-stage configuration.
+
+- Split direct-ODM per-entry source download, processing, workspace upload, COG/retry, and
+  registration advancement from durable batch-manifest persistence. The runner now supplies a
+  typed tick context while retaining the manifest and aggregate-report contract.
+
+- Split bounded S3 ready-marker snapshot transport from the upload watcher's settings and durable
+  cursor state. The Dagster adapter now imports each direct owner, and marker-trigger and queue
+  scaling behavior is unchanged.
+
+- Consolidated map-ingestion S3 URI parsing in `s3_paths`. Scanner, ready-marker watcher, and
+  sorted-mismatch callers now use the direct owner while preserving their prefix and error
+  contracts.
+
+- Consolidated optional sorted and unsorted per-set cache JSON transport in
+  `dagster_artifact_io`. Their cache signatures and raw or wrapped payload contracts are
+  unchanged, while unavailable cache entries still fall back to fresh report generation.
+
+- Consolidated selected ODM, selected extractor, and direct-ODM batch run-config envelopes
+  through the shared Dagster `ops_run_config` owner. Their safe defaults and direct-ODM override
+  contract are unchanged, and the builders no longer leak imported typing names.
+
+- Retired the single-purpose `map_ingestion_00_start_here` Dagster guide asset and its synthetic
+  dependency before intake. The production job now exposes only its eight numbered report stages;
+  their stage previews still list the separate standalone operator jobs.
+
+- Consolidated repeated default-to-Dagster-Field adapters for direct ODM, selected sorted ODM,
+  and selected full-media extraction assets. Their local field sets and defaults are unchanged;
+  the shared lazy schema owner now constructs the common Dagster configuration contract.
+
+- Consolidated the I360 15-minute timestamp-adjacency rule in one typed ingestion owner. Sorted
+  validation and unsorted action reports now adapt their distinct record evidence to that owner,
+  while retaining their separate action identities, payloads, and file-parent behavior.
+
 ## 2026-07-27
 
 - Split sorted-report I360 validation grouping from generic metadata payload assembly. The new

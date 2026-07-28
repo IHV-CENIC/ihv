@@ -23,3 +23,28 @@ def test_sorted_registration_uses_the_canonical_sorted_media_source(
     assert "MAP_REGISTER_SORTED_MEDIA_URI" not in Path(dagster_config.__file__).read_text(
         encoding="utf-8"
     )
+
+
+def test_embedded_gps_defaults_keep_unsorted_and_sorted_environment_scopes_distinct(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Shared defaults must retain each workflow's own environment-variable contract."""
+
+    monkeypatch.setenv("MAP_UNSORTED_PARSE_EMBEDDED_GPS_CONTENT", "false")
+    monkeypatch.setenv("MAP_UNSORTED_MAX_EMBEDDED_GPS_MEDIA_BYTES", "123")
+    monkeypatch.setenv("MAP_UNSORTED_EMBEDDED_GPS_CACHE_ROOT", "s3://ihv-cenic/unsorted-cache")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_PARSE_EMBEDDED_GPS_CONTENT", "true")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_MEDIA_BYTES", "456")
+    monkeypatch.setenv(
+        "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT", "s3://ihv-cenic/sorted-cache"
+    )
+
+    unsorted = dagster_config.unsorted_media_intake_defaults()
+    sorted_metadata = dagster_config.sorted_media_metadata_defaults()
+
+    assert unsorted["parse_embedded_gps_content"] is False
+    assert unsorted["max_embedded_gps_media_bytes"] == 123
+    assert unsorted["embedded_gps_cache_root"] == "s3://ihv-cenic/unsorted-cache"
+    assert sorted_metadata["parse_embedded_gps_content"] is True
+    assert sorted_metadata["max_embedded_gps_media_bytes"] == 456
+    assert sorted_metadata["embedded_gps_cache_root"] == "s3://ihv-cenic/sorted-cache"

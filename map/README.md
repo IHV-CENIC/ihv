@@ -431,10 +431,8 @@ derivative processors. It can now write a derivative-generation plan for ready o
 and `map_ingestion_production_pipeline_job` materializes the production path as numbered
 Dagster assets in sequence: unsorted intake, spatial classification, asset organization,
 derivative planning, storage locations, STAC registration, publish decision, and final summary.
-The `map_ingestion_00_start_here` asset exists only as an operator guide so the asset list has
-a clear entry point. The production job defaults to a report-local catalog and catalog-only
-publish decisions; set `store_kind=live` and `catalog_only=false` only for an intentional
-production catalog publish.
+The production job defaults to a report-local catalog and catalog-only publish decisions; set
+`store_kind=live` and `catalog_only=false` only for an intentional production catalog publish.
 
 Explicit COG publication is now proven for a production drone RGB raster: the June 1 Pix4D
 orthomosaic is available at
@@ -1011,9 +1009,6 @@ copy/tagging or derivative processors.
 
 Production pipeline sequence in the Dagster asset graph:
 
-0. `map_ingestion_00_start_here`: operator guide for production vs standalone jobs; the
-   production job selects this guide and makes stage 1 depend on it so the asset graph has an
-   explicit start node.
 1. `map_ingestion_01_unsorted_intake`: use the unsorted intake report as production input.
 2. `map_ingestion_02_spatial_classification`: assign blocks, routes, and spatial records.
 3. `map_ingestion_03_asset_organization`: write canonical sorted-layout destinations.
@@ -1222,7 +1217,6 @@ an image-specific path.
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
 
-- `operator_guide`: start-here guide with the job-choice table.
 - `operator_review`: standalone unsorted intake, review table, and guarded review actions.
 - `standalone_sorted_media`: sorted file-level metadata and sorted-media registration.
 - `standalone_validation`: combined validation summary.

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 
 import map.ingestion.review_action_alignment as alignment
+import map.ingestion.review_action_alignment_script as alignment_script
 from map.ingestion.review_actions import write_review_action_workflow
 from map_ingestion_review_action_support import (
     review_action_workflow_request,
@@ -45,8 +47,20 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
     script = Path(result["alignment_script_output"])
     script_text = script.read_text(encoding="utf-8")
     assert script.exists()
+    assert script.stat().st_mode & 0o111
+    assert (
+        "# Purpose: Align approved local unsorted media with canonical "
+        "sorted paths." in script_text
+    )
+    assert (
+        "# Environment: DRY_RUN=0 applies moves; CONFLICTS selects the "
+        "report path." in script_text
+    )
     assert 'case "$(basename "$PWD")" in' in script_text
-    assert 'IHV-UPLOAD|IHV_UPLOAD) SRC_BASE="."; DST_BASE="../IHV/SORTED/BLOCKS" ;;' in script_text
+    assert (
+        'IHV-UPLOAD|IHV_UPLOAD) SRC_BASE="."; '
+        'DST_BASE="../IHV/SORTED/BLOCKS" ;;' in script_text
+    )
     assert 'IHV) SRC_BASE="../IHV-UPLOAD"; DST_BASE="SORTED/BLOCKS" ;;' in script_text
     assert 'SORTED) SRC_BASE="../../IHV-UPLOAD"; DST_BASE="BLOCKS" ;;' in script_text
     assert 'BLOCKS) SRC_BASE="../../../IHV-UPLOAD"; DST_BASE="." ;;' in script_text
@@ -58,6 +72,15 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
     assert 'echo "no conflicts logged"' in script_text
     assert "$SRC_BASE/_unsorted/M3M/DJI_202603251450_001" in script_text
     assert "$DST_BASE/H5/2026-03-25/m3m/DJI_202603251450_001" in script_text
+    subprocess.run(["bash", "-n", str(script)], check=True, capture_output=True, text=True)
+
+
+def test_alignment_plan_and_shell_rendering_keep_direct_module_boundaries() -> None:
+    """Plan assembly should not publish the generated-script renderer as a façade."""
+
+    assert "write_alignment_shell_script" not in alignment.__dict__
+    assert alignment.__all__ == ["write_review_action_alignment_artifacts"]
+    assert alignment_script.__all__ == ["write_alignment_shell_script"]
 
 
 def test_write_review_action_workflow_sequences_alignment_artifacts(

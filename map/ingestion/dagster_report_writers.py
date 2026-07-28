@@ -13,6 +13,7 @@ import re
 from typing import Any, Mapping
 
 import map.ingestion.dagster_artifact_io as _artifact_io
+from map.ingestion.s3_paths import is_s3_uri as _is_s3_uri
 
 
 def positive_int_or_none(value: Any) -> int | None:
@@ -46,7 +47,7 @@ def write_configured_report(
     """
 
     location = str(config[output_path_key])
-    if _artifact_io.is_s3_uri(location):
+    if _is_s3_uri(location):
         _artifact_io.write_json_report(location, report)
         return location, report
     path = Path(location)

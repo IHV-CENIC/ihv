@@ -1,9 +1,9 @@
 """Group adjacent sorted I360 validation records into one actionable report set.
 
 Sorted metadata reports carry validation rows and file records rather than unsorted-intake
-action sets. This owner preserves that report-specific contract while keeping timestamp
-adjacency, membership evidence, and file-parent rewrites out of generic report-envelope
-assembly.
+action sets. This owner preserves that report-specific contract while adapting eligible rows to
+the shared timestamp policy and keeping membership evidence and file-parent rewrites out of
+generic report-envelope assembly.
 """
 
 from __future__ import annotations
@@ -14,13 +14,17 @@ from datetime import datetime
 import re
 from typing import Any
 
+from map.ingestion.i360_timestamp_adjacency import (
+    I360_MAX_SEGMENT_GAP_SECONDS,
+    I360TimestampMember,
+    cluster_i360_timestamp_members,
+)
 from map.ingestion.unsorted_intake_paths import set_id_for_path as _set_id_for_path
 
 
 _I360_SEGMENT_SET_RE = re.compile(
     r"^(?P<parent>.+)/(?P<date>20\d{6})_(?P<time>\d{6})_(?P<seq>\d{3})$"
 )
-I360_MAX_SEGMENT_GAP_SECONDS = 15 * 60
 
 
 def group_sorted_i360_validation_sets(
@@ -42,7 +46,7 @@ def group_sorted_i360_validation_sets(
     ]
     merged_by_record_id: dict[int, dict[str, Any]] = {}
     grouped_paths: dict[str, tuple[str, dict[str, Any]]] = {}
-    for cluster in _i360_validation_clusters(members):
+    for cluster in cluster_i360_timestamp_members(members):
         if len(cluster) < 2:
             continue
         merged = _merge_i360_validation_cluster(cluster)
@@ -93,14 +97,17 @@ def replace_grouped_i360_file_parents(
     return replaced
 
 
-def _i360_validation_member(record: Mapping[str, Any]) -> dict[str, Any] | None:
+def _i360_validation_member(
+    record: Mapping[str, Any],
+) -> I360TimestampMember[dict[str, Any]] | None:
     """Return normalized clustering evidence for one ready sorted-I360 validation row.
 
     Args:
         record: Sorted metadata validation row to inspect.
 
     Returns:
-        Record, path, spatial, and timestamp evidence, or ``None`` when the row is ineligible.
+        A common timestamp member whose value holds sorted-only record, path, and spatial
+        evidence, or ``None`` when the row is ineligible.
     """
 
     if str(record.get("status") or "") != "ready":
@@ -123,51 +130,20 @@ def _i360_validation_member(record: Mapping[str, Any]) -> dict[str, Any] | None:
         )
     except ValueError:
         return None
-    return {
-        "record": record,
-        "path_metadata": path_metadata,
-        "capture_date": capture_date,
-        "block_id": block_id,
-        "parent": match.group("parent"),
-        "token": f"{match.group('date')}_{match.group('time')}_{match.group('seq')}",
-        "start_at": start_at,
-    }
-
-
-def _i360_validation_clusters(
-    members: Sequence[Mapping[str, Any]],
-) -> list[list[dict[str, Any]]]:
-    """Partition I360 evidence into date/block timestamp-adjacency clusters.
-
-    Args:
-        members: Eligible normalized validation evidence records.
-
-    Returns:
-        Time-ordered clusters with no gap greater than the documented maximum.
-    """
-
-    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for member in members:
-        groups.setdefault(
-            (str(member["capture_date"]), str(member["block_id"])),
-            [],
-        ).append(dict(member))
-    clusters: list[list[dict[str, Any]]] = []
-    for group in groups.values():
-        current: list[dict[str, Any]] = []
-        for member in sorted(group, key=lambda item: item["start_at"]):
-            if (
-                not current
-                or (member["start_at"] - current[-1]["start_at"]).total_seconds()
-                <= I360_MAX_SEGMENT_GAP_SECONDS
-            ):
-                current.append(member)
-                continue
-            clusters.append(current)
-            current = [member]
-        if current:
-            clusters.append(current)
-    return clusters
+    return I360TimestampMember(
+        value={
+            "record": record,
+            "path_metadata": path_metadata,
+            "capture_date": capture_date,
+            "block_id": block_id,
+            "parent": match.group("parent"),
+            "token": f"{match.group('date')}_{match.group('time')}_{match.group('seq')}",
+            "start_at": start_at,
+        },
+        capture_date=capture_date,
+        block_id=block_id,
+        start_at=start_at,
+    )
 
 
 def _merge_i360_validation_cluster(cluster: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

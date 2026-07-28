@@ -14,10 +14,10 @@ from map.ingestion.i360_stitch_process_scripts import build_stitch_process_scrip
 from map.ingestion.kubernetes_job_support import (
     bounded_kubernetes_job_name,
     build_kubernetes_job_manifest,
+    build_rclone_container,
     kubernetes_job_resources,
     kubernetes_slug,
     kubernetes_stage_labels,
-    rclone_config_script,
     volume_mounts,
 )
 
@@ -204,82 +204,88 @@ def _download_container(
     *,
     source_files: Sequence[str] = (),
 ) -> dict[str, Any]:
-    """Return the rclone source-copy container for raw INSV media and sidecars."""
+    """Return the rclone source-copy container for raw INSV media and sidecars.
 
-    if source_files:
-        return _selected_download_container(source_prefix, workdir, source_files)
+    Args:
+        source_prefix: Canonical S3 prefix containing the raw source set.
+        workdir: Batch-isolated CephFS workspace for the downloaded source files.
+        source_files: Optional validated relative INSV paths to copy instead of the full prefix.
 
-    return {
-        "name": "download",
-        "image": "docker.io/rclone/rclone:1",
-        "command": ["/bin/sh", "-c"],
-        "args": [
-            rclone_config_script()
-            + f"rm -rf '{workdir}'\n"
-            + f"mkdir -p '{workdir}/source'\n"
-            + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/source' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.insv' \\\n  --filter '+ *.INSV' \\\n  --filter '+ *.lrv' \\\n  --filter '+ *.LRV' \\\n  --filter '+ *.gpx' \\\n  --filter '+ *.GPX' \\\n  --filter '+ *.csv' \\\n  --filter '+ *.CSV' \\\n  --filter '+ *.json' \\\n  --filter '+ *.JSON' \\\n  --filter '+ *.xmp' \\\n  --filter '+ *.XMP' \\\n  --filter '- *'\n"
-            + f"test -n \"$(find '{workdir}/source' -type f -iname '*.insv' -print -quit)\"\n"
-        ],
-        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": kubernetes_job_resources(
+    Returns:
+        Low-resource rclone container with either exact-file or prefix-wide filters.
+    """
+
+    return build_rclone_container(
+        name="download",
+        script=_download_script(source_prefix, workdir, source_files),
+        resources=kubernetes_job_resources(
             cpu="2",
             memory="8Gi",
             ephemeral_request="10Gi",
             ephemeral_limit="50Gi",
         ),
-        "volumeMounts": volume_mounts("workspace", "/workspace")
+        volume_mounts=volume_mounts("workspace", "/workspace")
         + volume_mounts("rclone-config", "/config/rclone"),
-    }
+    )
 
 
-def _selected_download_container(
+def _download_script(
     source_prefix: str,
     workdir: str,
     source_files: Sequence[str],
-) -> dict[str, Any]:
-    """Return an exact-file source download container without broad source-prefix reads."""
+) -> str:
+    """Return source-copy shell with exact-file or prefix-wide rclone filters.
 
-    filters = " ".join(shlex.quote("+ /" + path) for path in source_files)
-    container = _download_container(source_prefix, workdir)
-    container["args"] = [
-        rclone_config_script()
-        + f"rm -rf '{workdir}'\n"
+    Args:
+        source_prefix: Canonical S3 prefix containing the raw source set.
+        workdir: Batch-isolated CephFS workspace for the downloaded source files.
+        source_files: Optional validated relative INSV paths to copy instead of the full prefix.
+
+    Returns:
+        POSIX shell that materializes eligible raw media and requires at least one INSV file.
+    """
+
+    if source_files:
+        filters = " ".join(shlex.quote("+ /" + path) for path in source_files)
+        return (
+            f"rm -rf '{workdir}'\n"
+            + f"mkdir -p '{workdir}/source'\n"
+            + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/source' "
+            + "--config /config/rclone/rclone.conf "
+            + "--filter '- derivatives/**' --filter '- output/**' "
+            + "--filter '- **/output/**' "
+            + f"--filter {filters} --filter '- *'\n"
+            + f"test -n \"$(find '{workdir}/source' -type f -iname '*.insv' -print -quit)\"\n"
+        )
+    return (
+        f"rm -rf '{workdir}'\n"
         + f"mkdir -p '{workdir}/source'\n"
-        + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/source' "
-        + "--config /config/rclone/rclone.conf "
-        + "--filter '- derivatives/**' --filter '- output/**' "
-        + "--filter '- **/output/**' "
-        + f"--filter {filters} --filter '- *'\n"
+        + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/source' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.insv' \\\n  --filter '+ *.INSV' \\\n  --filter '+ *.lrv' \\\n  --filter '+ *.LRV' \\\n  --filter '+ *.gpx' \\\n  --filter '+ *.GPX' \\\n  --filter '+ *.csv' \\\n  --filter '+ *.CSV' \\\n  --filter '+ *.json' \\\n  --filter '+ *.JSON' \\\n  --filter '+ *.xmp' \\\n  --filter '+ *.XMP' \\\n  --filter '- *'\n"
         + f"test -n \"$(find '{workdir}/source' -type f -iname '*.insv' -print -quit)\"\n"
-    ]
-    return container
+    )
 
 
 def _publish_container(destination_prefix: str, workdir: str) -> dict[str, Any]:
     """Return the rclone publication container for stitched output and validation metadata."""
 
     destination = f"s3:ihv-cenic/{destination_prefix}/"
-    return {
-        "name": "publish",
-        "image": "docker.io/rclone/rclone:1",
-        "command": ["/bin/sh", "-c"],
-        "args": [
-            rclone_config_script()
-            + f"test -s '{workdir}/output/stabilized.mp4'\n"
+    return build_rclone_container(
+        name="publish",
+        script=(
+            f"test -s '{workdir}/output/stabilized.mp4'\n"
             + f"test -s '{workdir}/metadata/stabilized.validation.json'\n"
             + f"rclone copy '{workdir}/output' '{destination}' \\\n  --config /config/rclone/rclone.conf \\\n  --include 'stabilized.mp4' \\\n  --exclude '*'\n"
             + f"rclone copy '{workdir}/metadata' '{destination}metadata/' \\\n  --config /config/rclone/rclone.conf \\\n  --include '*.json' \\\n  --exclude '*'\n"
             + f"rclone lsl '{destination}stabilized.mp4' --config /config/rclone/rclone.conf\n"
             + f"rclone lsl '{destination}metadata/stabilized.validation.json' --config /config/rclone/rclone.conf\n"
             + f"rm -rf '{workdir}'\n"
-        ],
-        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": kubernetes_job_resources(
+        ),
+        resources=kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
         ),
-        "volumeMounts": volume_mounts("workspace", "/workspace")
+        volume_mounts=volume_mounts("workspace", "/workspace")
         + volume_mounts("rclone-config", "/config/rclone"),
-    }
+    )
 
 
 def _require_i360_stitch_entry(entry: Mapping[str, Any]) -> None:

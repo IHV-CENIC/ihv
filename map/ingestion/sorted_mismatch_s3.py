@@ -10,6 +10,7 @@ from typing import Any
 from urllib.parse import quote
 
 from map.ingestion.s3_cli import aws_cli_base as _aws_cli_base
+from map.ingestion.s3_paths import parse_s3_uri as _parse_s3_uri
 from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root as _SortedMismatchS3Root,
     same_object as _same_object,
@@ -40,13 +41,13 @@ def runtime_from_request(
 def parse_s3_root(uri: str) -> _SortedMismatchS3Root:
     """Parse a sorted-media correction root S3 URI into bucket and prefix parts."""
 
-    if not uri.startswith("s3://"):
-        raise ValueError(f"root_uri must be an S3 URI: {uri}")
-    bucket_and_prefix = uri.removeprefix("s3://")
-    bucket, _, prefix = bucket_and_prefix.partition("/")
-    if not bucket:
-        raise ValueError(f"root_uri is missing bucket: {uri}")
-    return _SortedMismatchS3Root(bucket=bucket, prefix=prefix.strip("/"))
+    try:
+        bucket, prefix = _parse_s3_uri(uri)
+    except ValueError as exc:
+        if str(exc).startswith("Missing bucket"):
+            raise ValueError(f"root_uri is missing bucket: {uri}") from exc
+        raise ValueError(f"root_uri must be an S3 URI: {uri}") from exc
+    return _SortedMismatchS3Root(bucket=bucket, prefix=prefix)
 
 
 def backup_prefix(root: _SortedMismatchS3Root, configured: str, timestamp: str) -> str:

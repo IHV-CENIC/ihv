@@ -10,11 +10,11 @@ from typing import Any
 
 from map.ingestion.dagster_artifact_io import (
     ArtifactLocation as _ArtifactLocation,
-    is_s3_uri as _is_s3_uri,
     join_artifact_uri as _join_artifact_uri,
     read_json_report as _read_json_report,
     write_json_report as _write_json_report,
 )
+from map.ingestion.s3_paths import is_s3_uri as _is_s3_uri
 
 UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 6
 

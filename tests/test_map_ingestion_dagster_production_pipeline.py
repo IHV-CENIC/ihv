@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.dagster_guidance import (
-    operator_guide_markdown,
-    operator_guide_payload,
-    production_pipeline_sequence_markdown,
-)
+from map.ingestion.dagster_guidance import production_pipeline_sequence_markdown
 from map.ingestion.dagster_production_run_config import map_production_ingestion_run_config
 from map.ingestion.dagster_production_sequence import production_pipeline_sequence
 from tests.map_ingestion_dagster_test_support import (
@@ -16,8 +12,8 @@ from tests.map_ingestion_dagster_test_support import (
 )
 
 
-def test_production_start_here_dependency_is_lineage_only() -> None:
-    """Stage 1 should not require a persisted guide payload to materialize."""
+def test_production_intake_has_no_synthetic_dependency() -> None:
+    """Stage 1 should have no dependency before its real production input exists."""
 
     definitions = load_optional_dagster_definitions()
     if definitions is None:
@@ -30,13 +26,8 @@ def test_production_start_here_dependency_is_lineage_only() -> None:
     asset_graph = definitions.get_repository_def().asset_graph
     stage_1 = AssetKey(["map_ingestion_01_unsorted_intake"])
     parent_keys = {key.to_user_string() for key in asset_graph.get(stage_1).parent_keys}
-    guide_inputs = {
-        input_def.name: input_def
-        for input_def in map_ingestion_01_unsorted_intake.op.input_defs
-    }
-
-    assert parent_keys == {"map_ingestion_00_start_here"}
-    assert guide_inputs["map_ingestion_00_start_here"].dagster_type.is_nothing
+    assert parent_keys == set()
+    assert not map_ingestion_01_unsorted_intake.op.input_defs
 
 
 def test_production_ingestion_job_chains_report_outputs() -> None:
@@ -82,15 +73,12 @@ def test_production_ingestion_job_chains_report_outputs() -> None:
 
 
 def test_production_pipeline_sequence_is_readable() -> None:
-    """Dagster previews should separate ordered pipeline assets from standalone jobs."""
+    """Dagster previews should enumerate eight stages and separate standalone jobs."""
 
     sequence = production_pipeline_sequence()
     markdown = production_pipeline_sequence_markdown()
-    guide = operator_guide_payload()
-    guide_markdown = operator_guide_markdown()
 
     assert [stage["asset"] for stage in sequence] == [
-        "map_ingestion_00_start_here",
         "map_ingestion_01_unsorted_intake",
         "map_ingestion_02_spatial_classification",
         "map_ingestion_03_asset_organization",
@@ -100,16 +88,13 @@ def test_production_pipeline_sequence_is_readable() -> None:
         "map_ingestion_07_publish_decision",
         "map_ingestion_08_pipeline_summary",
     ]
-    assert sequence[0]["stage"] == "0"
-    assert sequence[0]["kind"] == "guide"
+    assert [stage["stage"] for stage in sequence] == [str(index) for index in range(1, 9)]
+    assert sequence[0]["kind"] == "pipeline"
     assert (
-        "`map_ingestion_production_pipeline_job` materializes the start-here guide" in markdown
+        "`map_ingestion_production_pipeline_job` materializes these eight production assets"
+        in markdown
     )
     assert "`standalone_validation_reports_job`" in markdown
     assert "`standalone_cluster_smoke_job`" in markdown
     assert "`standalone_validation`" in markdown
     assert "`standalone_smoke`" in markdown
-    assert "Run this Dagster job" in guide_markdown
-    assert "`map_ingestion_production_pipeline_job`" in guide_markdown
-    assert guide["production_pipeline"] == sequence
-    assert guide["standalone_jobs"][0]["group"] == "standalone_validation"

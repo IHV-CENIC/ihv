@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
+import pytest
+
 from map.ingestion import dagster_artifact_io as artifact_io
 from map.ingestion import dagster_report_writers as writers
 from map.ingestion import s3_cli
@@ -63,6 +65,37 @@ def test_write_and_read_json_report_handles_local_paths(tmp_path: Path) -> None:
     artifact_io.write_json_report(path, {"ok": True})
 
     assert artifact_io.read_json_report(path) == {"ok": True}
+
+
+def test_optional_json_report_helpers_keep_cache_io_best_effort(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Optional cache helpers should ignore missing, malformed, and unavailable entries."""
+
+    path = tmp_path / "cache.json"
+
+    assert artifact_io.read_optional_json_report(None) is None
+    assert artifact_io.read_optional_json_report(path) is None
+
+    artifact_io.write_optional_json_report(path, {"cached": True})
+
+    assert artifact_io.read_optional_json_report(path) == {"cached": True}
+
+    path.write_text("{not json", encoding="utf-8")
+
+    assert artifact_io.read_optional_json_report(path) is None
+
+    def unavailable(*_args, **_kwargs) -> None:
+        raise RuntimeError("cache backend unavailable")
+
+    monkeypatch.setattr(artifact_io, "read_json_report", unavailable)
+
+    assert artifact_io.read_optional_json_report(path) is None
+
+    monkeypatch.setattr(artifact_io, "write_json_report", unavailable)
+
+    artifact_io.write_optional_json_report(path, {"cached": False})
 
 
 def test_write_json_report_uses_aws_cli_for_s3(
@@ -127,6 +160,13 @@ def test_read_json_reports_batches_same_s3_parent(
 
     assert reports == [{"id": "b"}, {"id": "a"}]
     assert len(calls) == 1
+
+
+def test_read_json_reports_rejects_s3_bucket_without_an_object_key() -> None:
+    """Artifact batching should retain its report-object requirement after parser sharing."""
+
+    with pytest.raises(ValueError, match="must include bucket and key"):
+        artifact_io.read_json_reports(["s3://ihv-cenic"])
 
 
 def test_run_aws_retries_transient_cli_failure(monkeypatch) -> None:

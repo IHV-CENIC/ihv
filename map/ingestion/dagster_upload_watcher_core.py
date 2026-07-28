@@ -1,37 +1,33 @@
-"""Own the framework-free upload snapshot and durable state-machine contracts.
+"""Own framework-free upload watcher settings and durable state-machine contracts.
 
-The Dagster adapter supplies daemon time, S3, and Kubernetes clients. This module keeps the
-bounded snapshot and durable cursor behavior independently testable without importing Dagster.
-Postgres queue access and Kubernetes scaling live in ``dagster_upload_watcher_scaling``.
+The Dagster adapter supplies daemon time, while the snapshot owner performs
+bounded S3 listing. This module keeps environment settings and durable cursor
+behavior independently testable without importing Dagster. Postgres queue access
+and Kubernetes scaling live in
+``dagster_upload_watcher_scaling``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from hashlib import sha256
 import json
 import os
-from typing import Any, Mapping, Protocol
-from urllib.parse import urlparse
+from typing import Any, Mapping
 
 from map.ingestion.dagster_upload_watcher_scaling import (
     MediaQueueCounts,
     ScaleDecision,
 )
+from map.ingestion.dagster_upload_watcher_snapshot import (
+    UploadSnapshot as _UploadSnapshot,
+)
+from map.ingestion.s3_paths import parse_s3_uri as _shared_parse_s3_uri
 
 _DEFAULT_MAX_OBJECTS = 5_000
 _DEFAULT_SETTLE_SECONDS = 90
 _DEFAULT_POLL_SECONDS = 15
 _DEFAULT_COOLDOWN_SECONDS = 300
 _DEFAULT_READY_MARKER_URI = "s3://ihv-cenic/IHV_UPLOAD/_watch/"
-
-
-class S3ListClient(Protocol):
-    """Describe the bounded S3 listing operation used to build upload snapshots."""
-
-    def list_objects_v2(self, **kwargs: Any) -> Mapping[str, Any]:
-        """Return one S3 ListObjectsV2 response."""
 
 
 @dataclass(frozen=True)
@@ -75,9 +71,16 @@ class UploadWatcherSettings:
         """
 
         values = os.environ if environ is None else environ
-        bucket, prefix = _parse_s3_uri(
-            values.get("MAP_UPLOAD_WATCHER_URI", _DEFAULT_READY_MARKER_URI)
-        )
+        marker_uri = values.get("MAP_UPLOAD_WATCHER_URI", _DEFAULT_READY_MARKER_URI)
+        try:
+            bucket, prefix = _shared_parse_s3_uri(
+                marker_uri,
+                preserve_trailing_slash=True,
+            )
+        except ValueError as exc:
+            raise ValueError(
+                "MAP_UPLOAD_WATCHER_URI must be an s3://bucket/prefix URI"
+            ) from exc
         return cls(
             bucket=bucket,
             prefix=prefix,
@@ -113,27 +116,16 @@ class UploadWatcherSettings:
         )
 
 
-@dataclass(frozen=True, order=True)
-class UploadObject:
-    """Represent one stable S3 upload with only durable identity fields."""
-
-    key: str
-    etag: str
-    size: int
-    last_modified_epoch: int
-
-
-@dataclass(frozen=True)
-class UploadSnapshot:
-    """Represent the deterministic identity of a settled S3 upload-prefix scan."""
-
-    fingerprint: str
-    object_count: int
-
-
 @dataclass(frozen=True)
 class UploadWatcherState:
-    """Persist upload detection and queue cooldown state in Dagster's sensor cursor."""
+    """Persist upload detection and queue cooldown state in Dagster's sensor cursor.
+
+    Attributes:
+        upload_fingerprint: Most recently observed settled marker snapshot.
+        idle_since_epoch: Start of the current empty-queue interval, when known.
+        worker_replicas: Last applied field-capture worker replica count.
+        stt_replicas: Last applied STT Deployment replica count.
+    """
 
     upload_fingerprint: str | None = None
     idle_since_epoch: int | None = None
@@ -185,68 +177,9 @@ class UploadWatcherState:
         )
 
 
-def stable_upload_snapshot(
-    client: S3ListClient,
-    settings: UploadWatcherSettings,
-    *,
-    now_epoch: int,
-) -> UploadSnapshot:
-    """List settled upload objects and return their bounded, content-sensitive snapshot.
-
-    The scan fails closed when the prefix exceeds ``max_objects`` rather than treating a
-    partial lexical listing as a complete upload state.
-
-    Args:
-        client: S3-compatible client used only for paginated object listings.
-        settings: Validated marker-prefix and settle-window settings.
-        now_epoch: Current UTC epoch used to determine whether objects have settled.
-
-    Returns:
-        Stable fingerprint and object count for all settled non-directory objects.
-
-    Raises:
-        RuntimeError: If the configured bound cannot represent the complete marker prefix.
-    """
-
-    objects: list[UploadObject] = []
-    continuation_token: str | None = None
-    settle_before = now_epoch - settings.settle_seconds
-    while True:
-        request: dict[str, Any] = {
-            "Bucket": settings.bucket,
-            "Prefix": settings.prefix,
-        }
-        if continuation_token:
-            request["ContinuationToken"] = continuation_token
-        response = client.list_objects_v2(**request)
-        for payload in response.get("Contents", []):
-            item = _upload_object(payload)
-            if item is None or item.last_modified_epoch > settle_before:
-                continue
-            objects.append(item)
-            if len(objects) > settings.max_objects:
-                raise RuntimeError(
-                    "MAP_UPLOAD_WATCHER_MAX_OBJECTS is too small for the upload prefix"
-                )
-        if not response.get("IsTruncated"):
-            break
-        continuation_token = _required_text(response.get("NextContinuationToken"))
-
-    digest = sha256()
-    for item in sorted(objects):
-        digest.update(
-            json.dumps(
-                [item.key, item.etag, item.size, item.last_modified_epoch],
-                separators=(",", ":"),
-            ).encode("utf-8")
-        )
-        digest.update(b"\n")
-    return UploadSnapshot(fingerprint=digest.hexdigest(), object_count=len(objects))
-
-
 def next_watcher_state(
     state: UploadWatcherState,
-    snapshot: UploadSnapshot,
+    snapshot: _UploadSnapshot,
     queue_counts: MediaQueueCounts,
     *,
     now_epoch: int,
@@ -312,48 +245,6 @@ def next_watcher_state(
     )
 
 
-def _parse_s3_uri(uri: str) -> tuple[str, str]:
-    """Return the bucket and normalized prefix from a required S3 URI.
-
-    Raises:
-        ValueError: If ``uri`` is not an ``s3://bucket/prefix`` value.
-    """
-
-    parsed = urlparse(uri)
-    if parsed.scheme != "s3" or not parsed.netloc:
-        raise ValueError("MAP_UPLOAD_WATCHER_URI must be an s3://bucket/prefix URI")
-    return parsed.netloc, parsed.path.lstrip("/")
-
-
-def _upload_object(payload: Mapping[str, Any]) -> UploadObject | None:
-    """Convert one S3 listing entry to a fingerprintable object or skip directories."""
-
-    key = _optional_text(payload.get("Key"))
-    if key is None or key.endswith("/"):
-        return None
-    return UploadObject(
-        key=key,
-        etag=_optional_text(payload.get("ETag")) or "",
-        size=int(payload.get("Size") or 0),
-        last_modified_epoch=_last_modified_epoch(payload.get("LastModified")),
-    )
-
-
-def _last_modified_epoch(value: Any) -> int:
-    """Normalize one S3 last-modified value to a UTC epoch.
-
-    Raises:
-        ValueError: If the listing does not provide a timestamp-compatible value.
-    """
-
-    if isinstance(value, datetime):
-        timestamp = value.replace(tzinfo=UTC) if value.tzinfo is None else value
-        return int(timestamp.timestamp())
-    if isinstance(value, (int, float)):
-        return int(value)
-    raise ValueError("S3 object LastModified must be a timestamp")
-
-
 def _bounded_int(
     values: Mapping[str, str],
     name: str,
@@ -363,6 +254,16 @@ def _bounded_int(
     maximum: int,
 ) -> int:
     """Read one integer setting and reject values outside its deployment-owned bound.
+
+    Args:
+        values: Environment-like mapping that supplies the raw setting.
+        name: Environment variable name used in errors.
+        default: Value used when the setting is absent.
+        minimum: Inclusive minimum accepted value.
+        maximum: Inclusive maximum accepted value.
+
+    Returns:
+        Validated integer setting.
 
     Raises:
         ValueError: If the value is not an integer within the inclusive range.
@@ -379,28 +280,29 @@ def _bounded_int(
 
 
 def _optional_text(value: Any) -> str | None:
-    """Return nonempty stripped text, otherwise ``None``."""
+    """Return nonempty stripped text only when a cursor field is already a string.
+
+    Args:
+        value: Raw decoded cursor field.
+
+    Returns:
+        Stripped text, or ``None`` for blanks and non-string values.
+    """
 
     if not isinstance(value, str):
         return None
     return value.strip() or None
 
 
-def _required_text(value: Any) -> str:
-    """Return required listing text or fail closed on an incomplete pagination response.
-
-    Raises:
-        RuntimeError: If a truncated listing omits its continuation token.
-    """
-
-    text = _optional_text(value)
-    if text is None:
-        raise RuntimeError("truncated S3 listing omitted NextContinuationToken")
-    return text
-
-
 def _optional_nonnegative_int(value: Any) -> int | None:
-    """Return a nonnegative integer cursor field or ``None`` for invalid input."""
+    """Return a nonnegative integer cursor field or ``None`` for invalid input.
+
+    Args:
+        value: Raw decoded cursor field.
+
+    Returns:
+        Nonnegative integer value, or ``None`` when invalid.
+    """
 
     if not isinstance(value, int) or value < 0:
         return None
@@ -408,7 +310,14 @@ def _optional_nonnegative_int(value: Any) -> int | None:
 
 
 def _optional_replica_count(value: Any) -> int | None:
-    """Return a binary replica cursor field or ``None`` for invalid input."""
+    """Return a binary replica cursor field or ``None`` for invalid input.
+
+    Args:
+        value: Raw decoded cursor field.
+
+    Returns:
+        Zero or one, or ``None`` when the value is invalid.
+    """
 
     if not isinstance(value, int) or value not in {0, 1}:
         return None
@@ -416,11 +325,7 @@ def _optional_replica_count(value: Any) -> int | None:
 
 
 __all__ = [
-    "S3ListClient",
-    "UploadObject",
-    "UploadSnapshot",
     "UploadWatcherSettings",
     "UploadWatcherState",
     "next_watcher_state",
-    "stable_upload_snapshot",
 ]

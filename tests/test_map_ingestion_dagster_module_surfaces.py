@@ -17,12 +17,13 @@ def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() ->
 
     for name in (
         "ArtifactLocation",
-        "is_s3_uri",
         "join_artifact_uri",
         "publish_local_artifacts_to_s3",
         "read_json_report",
         "read_json_reports",
+        "read_optional_json_report",
         "write_json_report",
+        "write_optional_json_report",
     ):
         assert name not in dagster_report_writers.__dict__
     assert set(dagster_report_writers.__all__) == {
@@ -33,12 +34,13 @@ def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() ->
     }
     assert dagster_artifact_io.__all__ == [
         "ArtifactLocation",
-        "is_s3_uri",
         "join_artifact_uri",
         "publish_local_artifacts_to_s3",
         "read_json_report",
         "read_json_reports",
+        "read_optional_json_report",
         "write_json_report",
+        "write_optional_json_report",
     ]
 
 

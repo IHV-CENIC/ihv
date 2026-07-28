@@ -93,6 +93,94 @@
 
 ## Maintenance
 
+- [x] Split review-action alignment shell rendering from approval-plan orchestration while
+      preserving the generated storage-machine safety contract.
+  - [x] Move the dry-run script, conflict handling, path quoting, and executable mode into a
+        documented direct renderer owner.
+  - [x] Retain approval-plan artifact names and content, then cover module boundaries and generated
+        shell syntax with focused tests.
+
+- [x] Consolidate repeated Dagster embedded-GPS default builders in `dagster_config` while
+      retaining independently scoped environment variables.
+  - [x] Move the common extraction, bounds, sidecar preference, and cache-root defaults into one
+        documented private builder.
+  - [x] Preserve the unsorted and sorted environment prefixes and distinct media-byte baselines
+        with focused configuration-boundary coverage.
+
+- [x] Reject unsupported direct-ODM publication retry states explicitly instead of treating them
+      as COG retries.
+  - [x] Preserve only workspace-upload and COG retry state-to-Job mappings.
+  - [x] Fail invalid manifest state before rendering or submitting a replacement Job, with focused
+        side-effect-free regression coverage.
+
+- [x] Construct direct derivative source context once per organized media set while preserving
+      every planned product row.
+  - [x] Resolve candidate, source prefix/URI, asset class, and set ID once before rule expansion.
+  - [x] Pass the immutable source context to each product builder and protect the retired
+        per-product lookup helpers with focused planning coverage.
+
+- [x] Unify I360 selected and prefix-wide source-download rendering while retaining their distinct
+      rclone filter contracts.
+  - [x] Retire the selected-source container wrapper in favor of one shared transfer envelope.
+  - [x] Keep exact-file and prefix-wide rclone filters in a documented source-script owner with
+        focused rendered-manifest and absence coverage.
+
+- [x] Consolidate repeated rclone container envelopes in map Kubernetes Job renderers while
+      preserving every stage-specific command and resource profile.
+  - [x] Move the rclone image, credential source, shell command, configuration bootstrap, and
+        copied mount envelope to `kubernetes_job_support`.
+  - [x] Retain direct-ODM and I360 stage scripts, resource profiles, PVC choice, and COG
+        init-stage configuration, with focused renderer-boundary coverage.
+
+- [x] Extract direct-ODM per-entry advancement from batch manifest persistence while preserving
+      scheduler behavior.
+  - [x] Move source-download, ODM, workspace-upload, COG/retry, and registration transitions
+        behind one typed per-entry context.
+  - [x] Retain manifest creation, persistence, and aggregate reporting in the batch coordinator,
+        with boundary and scheduler regression coverage.
+
+- [x] Split bounded upload snapshot scanning from Dagster watcher cursor state while retaining
+      daemon behavior.
+  - [x] Move the paginated S3 listing, settle filtering, and deterministic marker fingerprint
+        into its own framework-free snapshot owner.
+  - [x] Retain the settings/cursor and queue transition owner, update the sensor and architecture
+        boundary, and protect the direct module/export contracts with focused tests.
+
+- [x] Consolidate map-ingestion S3 URI parsing in `s3_paths` while preserving scanner, watcher,
+      and mismatch-root contracts.
+  - [x] Move generic bucket/prefix normalization from the sorted scanner, ready-marker watcher,
+        and sorted-mismatch root parsing into one documented direct owner.
+  - [x] Preserve scanner prefix trimming, watcher trailing-slash listing, and mismatch-specific
+        error contracts with focused caller and export-boundary coverage.
+
+- [x] Consolidate artifact S3 URI classification through `s3_paths` while preserving Dagster
+      report and embedded-GPS cache transport behavior.
+  - [x] Move URI classification out of `dagster_artifact_io`, then update its two direct
+        consumers without changing local or S3 report behavior.
+  - [x] Retire the artifact-local bucket/key parser, document the direct owner, and cover the
+        module boundaries with focused tests.
+
+- [x] Consolidate optional per-set cache JSON transport in `dagster_artifact_io` while preserving
+      sorted and unsorted cache-key and payload contracts.
+  - [x] Move missing, malformed, and unavailable local or S3 cache handling plus best-effort
+        writes into artifact transport, leaving both per-set key/signature builders local.
+  - [x] Keep unsorted raw reports and sorted signature-wrapped reports intact, document the
+        owner boundary, and cover cache transport fallback plus export boundaries.
+
+- [x] Consolidate selected Dagster job run-config envelopes through the existing shared
+      `ops_run_config` owner without changing defaults or operator overrides.
+  - [x] Route selected ODM, selected extractor, and direct-ODM batch builders through the common
+        copying envelope while retaining their stage-specific default selection and overrides.
+  - [x] Normalize their public builder contracts and make imported typing names private, with
+        focused defaults, override, and export-boundary coverage.
+
+- [x] Retire the single-purpose `map_ingestion_00_start_here` Dagster guide asset while
+      preserving the eight-stage production pipeline.
+  - [x] Remove the stage-zero guide materialization, its synthetic stage-one dependency, and
+        now-dead guide renderers while retaining standalone-job metadata in real stage previews.
+  - [x] Update the production sequence, public Dagster runbook, and focused regression coverage
+        to describe the eight numbered report stages and the remaining asset groups.
+
 - [x] Split sorted I360 validation grouping from generic metadata report payload assembly while
       preserving report contracts.
   - [x] Move adjacent-segment clustering, merged validation records, and file-parent rewrites to
@@ -100,8 +188,18 @@
   - [x] Keep report envelopes and split-finding suppression in their direct owner, prove grouped
         path/action evidence is unchanged, and document the resulting boundary.
 
-- [ ] Assess a shared I360 timestamp-adjacency primitive for sorted and unsorted records while
+- [x] Assess a shared I360 timestamp-adjacency primitive for sorted and unsorted records while
       keeping their distinct report contracts and action identities in their current owners.
+  - [x] Move the inclusive 15-minute, date/block-partitioned timestamp clustering and policy
+        constant into a typed direct owner with focused boundary coverage.
+  - [x] Keep sorted validation evidence/file-parent rewrites and unsorted action-set assembly
+        local, then document both adapters in the sorting ownership map.
+
+- [x] Consolidate repeated Dagster default-to-Field schemas for direct ODM, sorted ODM, and
+      selected extractor assets while preserving their per-asset configuration contracts.
+  - [x] Replace the three private default-to-Field helpers with the existing lazy Dagster schema
+        owner, retaining every field name, type, and environment-backed default.
+  - [x] Add dependency-free schema/absence coverage and document the ownership boundary.
 
 - [x] Split ATMOS 41 calculated-field retirement from root rule-chain normalization while
       preserving the checked-in CLI contract.

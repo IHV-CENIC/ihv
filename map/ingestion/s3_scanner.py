@@ -16,6 +16,7 @@ from map.ingestion.s3_inventory import (
     _relative_key,
     list_s3_objects,
 )
+from map.ingestion.s3_paths import parse_s3_uri as _parse_s3_uri
 from map.ingestion.value_helpers import optional_str as _optional_str
 
 DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
@@ -128,32 +129,6 @@ class SortedMediaScan:
         }
 
 
-def parse_s3_uri(uri: str) -> tuple[str, str]:
-    """Parse an ``s3://`` URI into bucket and prefix parts.
-
-    Args:
-        uri: S3 URI to split into bucket and prefix components.
-
-    Returns:
-        A tuple of ``(bucket, prefix)`` with the prefix stripped of leading and trailing
-        slashes.
-
-    Raises:
-        ValueError: If the URI does not use the ``s3://`` scheme or omits the bucket name.
-    """
-
-    value = uri.strip()
-    if not value.lower().startswith("s3://"):
-        raise ValueError(f"Not an s3:// URI: {uri}")
-    body = value[5:]
-    bucket, _, prefix = body.partition("/")
-    bucket = bucket.strip()
-    prefix = prefix.strip("/")
-    if not bucket:
-        raise ValueError(f"Missing bucket in S3 URI: {uri}")
-    return bucket, prefix
-
-
 def scan_sorted_media(
     uri: str = DEFAULT_SORTED_MEDIA_URI,
     *,
@@ -176,7 +151,7 @@ def scan_sorted_media(
         A summarized scan result containing discovered objects and grouped parent prefixes.
     """
 
-    bucket, prefix = parse_s3_uri(uri)
+    bucket, prefix = _parse_s3_uri(uri)
     sorted_prefix = prefix.strip("/")
     lister = object_lister or list_s3_objects
     objects = [
@@ -252,6 +227,5 @@ __all__ = [
     "SortedMediaObject",
     "SortedMediaScan",
     "SortedMediaSet",
-    "parse_s3_uri",
     "scan_sorted_media",
 ]

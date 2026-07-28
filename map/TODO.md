@@ -149,6 +149,26 @@ Dagster run pod health check found 2 issue(s) at 2026-07-24T18:50:11Z:
       'operator guide' asset seems pretty useless; let's audit these deployments/jobs/groups
       and see if we can't structure them in a more intuitive way; split things up into more
       discrete chunks when possible so it's easier to see the pipeline
+  - [x] Make the two supported direct-ODM publication retry states explicit and reject invalid
+        manifest state before any replacement Job is rendered or submitted.
+  - [x] Build derivative source identity once per organized set instead of re-reading candidate,
+        asset-class, set-ID, and source-URI fields for each planned product.
+  - [x] Remove the redundant I360 selected-source container renderer; keep exact-file and
+        prefix-wide rclone filter contracts behind one source-download owner.
+  - [x] Consolidate repeated rclone container envelopes from direct-ODM and I360 Job renderers
+        in their shared Kubernetes support owner, retaining each stage's script and resources.
+  - [x] Move the direct-ODM per-entry download, processing, and publication state machine out of
+        the batch manifest/report coordinator without changing scheduler behavior.
+  - [x] Split bounded S3 ready-marker snapshot scanning from the watcher cursor and queue-state
+        owner, retaining the Dagster adapter's daemon behavior.
+  - [x] Consolidate repeated map-ingestion S3 URI parsing in `s3_paths`, retaining scanner,
+        watcher-marker, and sorted-mismatch caller contracts.
+  - [x] Move the duplicated optional local/S3 cache JSON transport from sorted and unsorted
+        set-report owners into `dagster_artifact_io`, preserving their distinct cache contracts.
+  - [x] Route selected ODM, extractor, and direct-ODM job configs through the canonical
+        `ops_run_config` envelope while retaining every default and override.
+  - [x] Retire the single-purpose `map_ingestion_00_start_here` guide asset without changing the
+        eight-stage production report chain or standalone jobs.
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.

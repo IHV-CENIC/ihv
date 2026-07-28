@@ -8,10 +8,13 @@ import pytest
 
 from map.ingestion import (
     dagster_config,
+    dagster_direct_odm_batch_run_config,
     dagster_operational_config,
     dagster_review_actions,
     dagster_run_config,
     dagster_run_config_helpers,
+    dagster_sorted_extractor_run_config,
+    dagster_sorted_odm_run_config,
 )
 from map.ingestion.dagster_config import (
     DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
@@ -69,6 +72,9 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
             "unsorted_media_review_table_run_config",
             "unsorted_review_intake_defaults",
         },
+        dagster_direct_odm_batch_run_config: {"map_direct_odm_batch_run_config"},
+        dagster_sorted_extractor_run_config: {"map_sorted_extractor_run_config"},
+        dagster_sorted_odm_run_config: {"map_sorted_odm_pipeline_run_config"},
     }
     private_names = {
         "Any",

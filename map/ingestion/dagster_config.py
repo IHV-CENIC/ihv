@@ -2,8 +2,10 @@
 
 The functions in this module collect process environment overrides into plain
 configuration dictionaries used by Dagster assets, schedules, and run-config
-builders. Defaults are evaluated once at import time for the module-level
-constants consumed by the Dagster definitions.
+builders. Its private embedded-GPS builder keeps the unsorted and sorted
+environment prefixes independent while sharing their common field contract.
+Defaults are evaluated once at import time for the module-level constants
+consumed by the Dagster definitions.
 """
 
 from __future__ import annotations
@@ -46,6 +48,58 @@ def dagster_artifact_root_default(*parts: str) -> str:
     return "/".join([root.rstrip("/"), *clean_parts])
 
 
+def _embedded_gps_defaults(
+    env_prefix: str,
+    *,
+    default_max_media_bytes: int,
+) -> dict[str, _Any]:
+    """Return embedded-GPS defaults for one independently scoped media workflow.
+
+    Args:
+        env_prefix: Environment-variable prefix for one workflow, such as
+            ``MAP_UNSORTED`` or ``MAP_SORTED_MEDIA``.
+        default_max_media_bytes: Bounded media-byte default for the workflow.
+
+    Returns:
+        Shared embedded-GPS extraction, limits, sidecar preference, and cache-root defaults.
+
+    Raises:
+        ValueError: If a configured integer override cannot be parsed.
+    """
+
+    return {
+        "parse_embedded_gps_content": _bool_env(
+            f"{env_prefix}_PARSE_EMBEDDED_GPS_CONTENT",
+            True,
+        ),
+        "max_embedded_gps_files_per_set": _int_env(
+            f"{env_prefix}_MAX_EMBEDDED_GPS_FILES_PER_SET",
+            0,
+        ),
+        "max_embedded_gps_sets": _int_env(f"{env_prefix}_MAX_EMBEDDED_GPS_SETS", 0),
+        "max_embedded_gps_media_bytes": _int_env(
+            f"{env_prefix}_MAX_EMBEDDED_GPS_MEDIA_BYTES",
+            default_max_media_bytes,
+        ),
+        "embedded_gps_max_points": _int_env(
+            f"{env_prefix}_EMBEDDED_GPS_MAX_POINTS",
+            500,
+        ),
+        "embedded_gps_sample_every": _int_env(
+            f"{env_prefix}_EMBEDDED_GPS_SAMPLE_EVERY",
+            1,
+        ),
+        "skip_embedded_gps_when_sidecar_points": not _bool_env(
+            f"{env_prefix}_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS",
+            False,
+        ),
+        "embedded_gps_cache_root": _os.environ.get(
+            f"{env_prefix}_EMBEDDED_GPS_CACHE_ROOT",
+            dagster_artifact_root_default("cache", "embedded-gps"),
+        ),
+    }
+
+
 def unsorted_media_intake_defaults() -> dict[str, _Any]:
     """Return defaults used by the unsorted intake asset and schedule.
 
@@ -81,31 +135,9 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
             "MAP_UNSORTED_BLOCK_KML_DIR",
             DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         ),
-        "parse_embedded_gps_content": _bool_env(
-            "MAP_UNSORTED_PARSE_EMBEDDED_GPS_CONTENT",
-            True,
-        ),
-        "max_embedded_gps_files_per_set": _int_env(
-            "MAP_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET",
-            0,
-        ),
-        "max_embedded_gps_sets": _int_env("MAP_UNSORTED_MAX_EMBEDDED_GPS_SETS", 0),
-        "max_embedded_gps_media_bytes": _int_env(
-            "MAP_UNSORTED_MAX_EMBEDDED_GPS_MEDIA_BYTES",
-            0,
-        ),
-        "embedded_gps_max_points": _int_env("MAP_UNSORTED_EMBEDDED_GPS_MAX_POINTS", 500),
-        "embedded_gps_sample_every": _int_env(
-            "MAP_UNSORTED_EMBEDDED_GPS_SAMPLE_EVERY",
-            1,
-        ),
-        "skip_embedded_gps_when_sidecar_points": not _bool_env(
-            "MAP_UNSORTED_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS",
-            False,
-        ),
-        "embedded_gps_cache_root": _os.environ.get(
-            "MAP_UNSORTED_EMBEDDED_GPS_CACHE_ROOT",
-            dagster_artifact_root_default("cache", "embedded-gps"),
+        **_embedded_gps_defaults(
+            "MAP_UNSORTED",
+            default_max_media_bytes=0,
         ),
         "set_report_cache_root": _os.environ.get(
             "MAP_UNSORTED_SET_REPORT_CACHE_ROOT",
@@ -167,34 +199,9 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
             "MAP_SORTED_MEDIA_BLOCK_KML_DIR",
             DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         ),
-        "parse_embedded_gps_content": _bool_env(
-            "MAP_SORTED_MEDIA_PARSE_EMBEDDED_GPS_CONTENT",
-            True,
-        ),
-        "max_embedded_gps_files_per_set": _int_env(
-            "MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_FILES_PER_SET",
-            0,
-        ),
-        "max_embedded_gps_sets": _int_env("MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_SETS", 0),
-        "max_embedded_gps_media_bytes": _int_env(
-            "MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_MEDIA_BYTES",
-            DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES,
-        ),
-        "embedded_gps_max_points": _int_env(
-            "MAP_SORTED_MEDIA_EMBEDDED_GPS_MAX_POINTS",
-            500,
-        ),
-        "embedded_gps_sample_every": _int_env(
-            "MAP_SORTED_MEDIA_EMBEDDED_GPS_SAMPLE_EVERY",
-            1,
-        ),
-        "skip_embedded_gps_when_sidecar_points": not _bool_env(
-            "MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS",
-            False,
-        ),
-        "embedded_gps_cache_root": _os.environ.get(
-            "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
-            dagster_artifact_root_default("cache", "embedded-gps"),
+        **_embedded_gps_defaults(
+            "MAP_SORTED_MEDIA",
+            default_max_media_bytes=DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES,
         ),
         "set_report_cache_root": _os.environ.get(
             "MAP_SORTED_MEDIA_SET_REPORT_CACHE_ROOT",

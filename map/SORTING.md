@@ -310,17 +310,24 @@ report root so the backup-machine pre-upload reconcile can pull the apply report
 The behavior in this document is distributed across these focused owners:
 
 - `dagster_unsorted_intake_parallel.py` — dynamic unsorted review job and report artifacts.
+- `dagster_schema.py` — direct default/type-to-Dagster-Field conversion shared by specialized
+  asset decorators without changing their local configuration keys.
 - `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
   current unsorted intake set builder before path-specific validation.
 - `dagster_production_assets.py` — ordered production stages.
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
+- `i360_timestamp_adjacency.py` — canonical 15-minute, date/block-partitioned timestamp
+  clustering shared by I360 report owners; it does not parse records or assign action identities.
 - `unsorted_i360_segment_evidence.py` and `unsorted_i360_segment_grouping.py` — ready-capture
-  path normalization plus date/block/timestamp adjacency policy and action-set assembly.
+  path normalization, adaptation to the shared timestamp policy, and unsorted action-set
+  assembly.
 - `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
 - `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for
   sorted reports.
+- `sorted_i360_validation_grouping.py` — sorted validation-row adaptation to the shared
+  timestamp policy plus sorted-only action evidence and file-parent rewrites.
 - `metadata_set_validation.py` and `metadata_set_validation_findings.py` — sorted-set grouping
   and classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_capture_context.py` and `spatial_route_boundaries.py` — source-specific polygon

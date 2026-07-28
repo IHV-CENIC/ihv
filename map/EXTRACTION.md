@@ -205,6 +205,7 @@ external-tool execution over every object.
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
 - [map/ingestion/sorted_metadata_report_payload.py](ingestion/sorted_metadata_report_payload.py)
+- [map/ingestion/i360_timestamp_adjacency.py](ingestion/i360_timestamp_adjacency.py)
 - [map/ingestion/sorted_i360_validation_grouping.py](ingestion/sorted_i360_validation_grouping.py)
 - [map/ingestion/metadata_set_validation.py](ingestion/metadata_set_validation.py)
 - [map/ingestion/metadata_set_validation_findings.py](ingestion/metadata_set_validation_findings.py)

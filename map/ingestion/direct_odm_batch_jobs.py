@@ -19,10 +19,10 @@ from map.ingestion.direct_odm_batch_profiles import (
 from map.ingestion.kubernetes_job_support import (
     bounded_kubernetes_job_name,
     build_kubernetes_job_manifest,
+    build_rclone_container,
     kubernetes_job_resources,
     kubernetes_slug,
     kubernetes_stage_labels,
-    rclone_config_script,
     volume_mounts,
 )
 
@@ -196,27 +196,23 @@ def _download_container(
 ) -> dict[str, Any]:
     """Return the low-resource rclone container for source imagery."""
 
-    return {
-        "name": "download",
-        "image": "docker.io/rclone/rclone:1",
-        "command": ["/bin/sh", "-c"],
-        "args": [
-            rclone_config_script()
-            + f"rm -rf '{workdir}'\n"
+    return build_rclone_container(
+        name="download",
+        script=(
+            f"rm -rf '{workdir}'\n"
             + f"mkdir -p '{workdir}/images'\n"
             + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/images' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.jpg' \\\n  --filter '+ *.jpeg' \\\n  --filter '+ *.JPG' \\\n  --filter '+ *.JPEG' \\\n  --filter '+ *.tiff' \\\n  --filter '+ *.tif' \\\n  --filter '+ *.TIFF' \\\n  --filter '+ *.TIF' \\\n  --filter '- *'\n"
             + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
-        ],
-        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": kubernetes_job_resources(
+        ),
+        resources=kubernetes_job_resources(
             cpu=profile.download_cpu,
             memory=profile.download_memory,
             ephemeral_request=profile.download_ephemeral_request,
             ephemeral_limit=profile.download_ephemeral_limit,
         ),
-        "volumeMounts": volume_mounts("workspace", "/workspace")
+        volume_mounts=volume_mounts("workspace", "/workspace")
         + volume_mounts("rclone-config", "/config/rclone"),
-    }
+    )
 
 
 def _process_container(
@@ -259,45 +255,37 @@ def _process_container(
 def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, Any]:
     """Return the rclone container that publishes then removes the completed workspace."""
 
-    return {
-        "name": "upload",
-        "image": "docker.io/rclone/rclone:1",
-        "command": ["/bin/sh", "-c"],
-        "args": [
-            rclone_config_script()
-            + f"test -d '{workdir}'\n"
+    return build_rclone_container(
+        name="upload",
+        script=(
+            f"test -d '{workdir}'\n"
             + f"rm -rf '{workdir}/images'\n"
             + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude 'images/**'\n"
             + f"rm -rf '{workdir}'\n"
-        ],
-        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": kubernetes_job_resources(
+        ),
+        resources=kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
         ),
-        "volumeMounts": volume_mounts("workspace", "/workspace")
+        volume_mounts=volume_mounts("workspace", "/workspace")
         + volume_mounts("rclone-config", "/config/rclone"),
-    }
+    )
 
 
 def _cog_download_container(source_uri: str) -> dict[str, Any]:
     """Return the COG source-download init container."""
 
-    return {
-        "name": "download",
-        "image": "docker.io/rclone/rclone:1",
-        "command": ["/bin/sh", "-c"],
-        "args": [
-            rclone_config_script()
-            + f"rclone copyto '{_rclone_uri(source_uri)}' /work/input/odm_orthophoto.tif \\\n  --config /config/rclone/rclone.conf\n"
+    return build_rclone_container(
+        name="download",
+        script=(
+            f"rclone copyto '{_rclone_uri(source_uri)}' /work/input/odm_orthophoto.tif \\\n  --config /config/rclone/rclone.conf\n"
             + "test -s /work/input/odm_orthophoto.tif\n"
-        ],
-        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": kubernetes_job_resources(
+        ),
+        resources=kubernetes_job_resources(
             cpu="2", memory="8Gi", ephemeral_request="100Gi", ephemeral_limit="300Gi"
         ),
-        "volumeMounts": volume_mounts("work", "/work")
+        volume_mounts=volume_mounts("work", "/work")
         + volume_mounts("rclone-config", "/config/rclone"),
-    }
+    )
 
 
 def _cog_container() -> dict[str, Any]:
@@ -330,22 +318,20 @@ def _cog_container() -> dict[str, Any]:
 def _cog_upload_container(destination_uri: str) -> dict[str, Any]:
     """Return the COG-publication container that verifies its uploaded object exists."""
 
-    return {
-        "name": "upload",
-        "image": "docker.io/rclone/rclone:1",
-        "command": ["/bin/sh", "-c"],
-        "args": [
+    return build_rclone_container(
+        name="upload",
+        script=(
             "set -eu\n"
             f"rclone copyto /work/odm_orthophoto.cog.tif '{_rclone_uri(destination_uri)}' \\\n  --config /config/rclone/rclone.conf\n"
             f"rclone lsl '{_rclone_uri(destination_uri)}' --config /config/rclone/rclone.conf\n"
-        ],
-        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": kubernetes_job_resources(
+        ),
+        resources=kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
         ),
-        "volumeMounts": volume_mounts("work", "/work")
+        volume_mounts=volume_mounts("work", "/work")
         + volume_mounts("rclone-config", "/config/rclone"),
-    }
+        bootstrap_config=False,
+    )
 
 
 def _scratch_workspace_volume() -> dict[str, Any]:

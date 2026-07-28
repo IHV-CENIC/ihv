@@ -7,18 +7,18 @@ from pathlib import Path
 import pytest
 
 from map.ingestion import s3_scanner
+from map.ingestion.s3_paths import parse_s3_uri
 from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI,
     SortedMediaObject,
-    parse_s3_uri,
     scan_sorted_media,
 )
 from map.ingestion.sorted_paths import parse_sorted_set_path
 
 
-def test_parse_s3_uri_for_sorted_media_prefix() -> None:
-    """Parse sorted-media S3 URIs into bucket and prefix components."""
+def test_shared_s3_parser_handles_the_sorted_media_prefix() -> None:
+    """Sorted-media callers should use the shared S3 URI parser directly."""
     assert parse_s3_uri("s3://ihv-cenic/IHV/SORTED/BLOCKS/") == (
         "ihv-cenic",
         "IHV/SORTED/BLOCKS",
@@ -222,12 +222,12 @@ def test_s3_scanner_does_not_reexport_grouping_or_value_helpers() -> None:
     assert "group_items_by_key" not in s3_scanner.__dict__
     assert "latest_timestamp" not in s3_scanner.__dict__
     assert "optional_str" not in s3_scanner.__dict__
+    assert "parse_s3_uri" not in s3_scanner.__dict__
     assert set(s3_scanner.__all__) == {
         "DEFAULT_SORTED_MEDIA_URI",
         "ObjectLister",
         "SortedMediaObject",
         "SortedMediaScan",
         "SortedMediaSet",
-        "parse_s3_uri",
         "scan_sorted_media",
     }

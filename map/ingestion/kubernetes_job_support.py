@@ -1,8 +1,8 @@
 """Build shared Kubernetes Job fragments for map-ingestion batch renderers.
 
 Stage-specific modules own their container commands, PVC choices, and resource profiles. This
-module owns the invariant Kubernetes envelope and small fragments that must render identically
-for direct-ODM and I360 MediaSDK batch Jobs.
+module owns common Kubernetes and rclone envelopes. Its fragments render identically for
+direct-ODM and I360 MediaSDK batch Jobs.
 """
 
 from __future__ import annotations
@@ -96,6 +96,43 @@ def kubernetes_job_resources(
         requests["nvidia.com/gpu"] = gpu
         limits["nvidia.com/gpu"] = gpu
     return {"requests": requests, "limits": limits}
+
+
+def build_rclone_container(
+    *,
+    name: str,
+    script: str,
+    resources: Mapping[str, Mapping[str, str]],
+    volume_mounts: Sequence[Mapping[str, str]],
+    bootstrap_config: bool = True,
+) -> dict[str, Any]:
+    """Build one rclone transfer container with the IHV storage configuration contract.
+
+    Stage owners provide their command, resources, and mounts. The COG upload stage may disable
+    configuration bootstrap because its preceding init container has already written the shared
+    rclone configuration volume.
+
+    Args:
+        name: Kubernetes container name for the pipeline stage.
+        script: POSIX shell command sequence owned by the calling stage.
+        resources: Kubernetes resource requirements for the transfer container.
+        volume_mounts: Mounts required by the stage, including its rclone configuration volume.
+        bootstrap_config: Whether to write the rclone configuration before running ``script``.
+
+    Returns:
+        Kubernetes container definition using the standard rclone image and IHV credentials.
+    """
+
+    configuration = rclone_config_script() if bootstrap_config else ""
+    return {
+        "name": name,
+        "image": "docker.io/rclone/rclone:1",
+        "command": ["/bin/sh", "-c"],
+        "args": [configuration + script],
+        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
+        "resources": dict(resources),
+        "volumeMounts": list(volume_mounts),
+    }
 
 
 def rclone_config_script() -> str:
@@ -194,6 +231,7 @@ def kubernetes_slug(value: str) -> str:
 __all__ = [
     "bounded_kubernetes_job_name",
     "build_kubernetes_job_manifest",
+    "build_rclone_container",
     "kubernetes_job_resources",
     "kubernetes_slug",
     "kubernetes_stage_labels",

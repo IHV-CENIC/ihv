@@ -104,10 +104,14 @@ def resume_publication_retry(
         batch_id: Durable batch identifier embedded in rendered Job labels.
         submit: Whether this tick may create a missing replacement Job.
         batch_api: Kubernetes BatchV1 API-compatible client.
-        state: Queued retry state that identifies the publication stage.
+        state: Queued retry state, either ``workspace_upload_retry_queued`` or
+            ``cog_retry_queued``.
 
     Returns:
         Dataset ID and the retained or newly submitted execution state.
+
+    Raises:
+        ValueError: If ``state`` is not a supported publication retry state.
     """
 
     dataset_id = str(entry["dataset_id"])
@@ -115,10 +119,12 @@ def resume_publication_retry(
         stage = "workspace_upload"
         job = _build_workspace_upload_job(entry, batch_id=batch_id)
         submitted_state = "workspace_upload_submitted"
-    else:
+    elif state == "cog_retry_queued":
         stage = "cog"
         job = _build_cog_job(entry, product, batch_id=batch_id)
         submitted_state = "cog_submitted"
+    else:
+        raise ValueError(f"unsupported direct-ODM publication retry state: {state}")
     metadata = dict(job["metadata"])
     job_name = str(metadata["name"])
     job_namespace = str(metadata["namespace"])

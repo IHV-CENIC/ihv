@@ -331,12 +331,15 @@ def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() 
     for source in (direct_odm_source, i360_source):
         assert "def _job_manifest" not in source
         assert "def _rclone_config_script" not in source
+        assert '"image": "docker.io/rclone/rclone:1"' not in source
         assert "def _resources" not in source
         assert "def _mounts" not in source
     assert "def build_kubernetes_job_manifest" in support_source
+    assert "def build_rclone_container" in support_source
     assert "def rclone_config_script" in support_source
     assert "def kubernetes_job_resources" in support_source
     assert "def volume_mounts" in support_source
+    assert "build_rclone_container" in kubernetes_job_support.__all__
 
 
 def _entry() -> dict[str, str]:

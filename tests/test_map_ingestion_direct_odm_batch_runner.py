@@ -7,7 +7,10 @@ from pathlib import Path
 from threading import Barrier, Thread
 from typing import Any
 
+import pytest
+
 import map.ingestion.direct_odm_batch_documents as direct_odm_batch_documents
+import map.ingestion.direct_odm_batch_entry as direct_odm_batch_entry
 import map.ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
 import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
 import map.ingestion.direct_odm_batch_retries as direct_odm_batch_retries
@@ -89,7 +92,7 @@ def test_first_tick_persists_approval_and_submits_every_still_image(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = _BatchApi()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
         lambda _uri: False,
     )
 
@@ -167,7 +170,7 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = _BatchApi()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
         lambda _uri: False,
     )
     args = {
@@ -214,7 +217,7 @@ def test_failed_source_download_surfaces_before_the_high_resource_odm_job(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = _BatchApi()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
         lambda _uri: False,
     )
     args = {
@@ -255,7 +258,7 @@ def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = _BatchApi()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
         lambda _uri: False,
     )
     args = {
@@ -315,7 +318,7 @@ def test_failed_workspace_upload_is_deleted_and_resubmitted(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = _BatchApi()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
         lambda _uri: False,
     )
     args = {
@@ -390,7 +393,7 @@ def test_publication_retry_stops_after_the_bounded_attempt_limit(
     api = _BatchApi()
     api.states[("ihv-cenic", "map-cog-drone-multispectral-20260717-h4-dji-ms")] = "failed"
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
         lambda _uri: False,
     )
 
@@ -442,7 +445,7 @@ def test_missing_cog_job_reenters_the_durable_publication_retry_queue(
         encoding="utf-8",
     )
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
         lambda _uri: False,
     )
 
@@ -463,6 +466,26 @@ def test_missing_cog_job_reenters_the_durable_publication_retry_queue(
     execution = manifest["candidates"][0]["execution"]
     assert execution["reason"] == "fullres_cog_job_missing"
     assert execution["publication_retry_attempts"] == {"cog": 1}
+
+
+def test_publication_retry_rejects_unknown_state_before_rendering_a_job() -> None:
+    """A malformed manifest state must not silently create a COG replacement Job."""
+
+    api = _BatchApi()
+
+    with pytest.raises(ValueError, match="unsupported direct-ODM publication retry state"):
+        direct_odm_batch_publication.resume_publication_retry(
+            {"dataset_id": "invalid-retry-state"},
+            {},
+            {},
+            batch_id="invalid-retry-state",
+            submit=False,
+            batch_api=api,
+            state="unexpected_retry_state",
+        )
+
+    assert api.created == []
+    assert api.deleted == []
 
 
 def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
@@ -604,10 +627,11 @@ def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence
     }
 
 
-def test_direct_odm_runner_keeps_publication_and_transport_surfaces_direct() -> None:
-    """Keep COG evidence and Kubernetes operations out of the batch-tick coordinator."""
+def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> None:
+    """Keep manifest lifecycle, entry state, publication, and transport in direct owners."""
 
     runner_source = Path(direct_odm_batch_runner.__file__).read_text(encoding="utf-8")
+    entry_source = Path(direct_odm_batch_entry.__file__).read_text(encoding="utf-8")
     publication_source = Path(direct_odm_batch_publication.__file__).read_text(
         encoding="utf-8"
     )
@@ -618,10 +642,17 @@ def test_direct_odm_runner_keeps_publication_and_transport_surfaces_direct() -> 
 
     assert not hasattr(direct_odm_batch_runner, "_verify_published_cog")
     assert not hasattr(direct_odm_batch_runner, "_job_state")
+    assert not hasattr(direct_odm_batch_runner, "_advance_entry")
     assert not hasattr(direct_odm_batch_runner, "retry_failed_direct_odm_entry")
     assert "def _verify_published_cog" not in runner_source
     assert "def _job_state" not in runner_source
+    assert "def _advance_entry" not in runner_source
     assert "urlopen" not in runner_source
+    assert direct_odm_batch_entry.__all__ == [
+        "DirectOdmBatchEntryContext",
+        "advance_direct_odm_batch_entry",
+    ]
+    assert "def advance_direct_odm_batch_entry" in entry_source
     assert "def verify_published_cog" in publication_source
     assert "def job_state" in transport_source
     assert "from map.ingestion.direct_odm_batch_retries import" in retry_script_source

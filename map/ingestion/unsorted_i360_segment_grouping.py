@@ -1,10 +1,15 @@
-"""Group adjacent, same-block I360 captures into one actionable set."""
+"""Build unsorted I360 action sets from the shared timestamp-adjacency policy."""
 
 from __future__ import annotations
 
 from copy import deepcopy
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.i360_timestamp_adjacency import (
+    I360_MAX_SEGMENT_GAP_SECONDS,
+    I360TimestampMember,
+    cluster_i360_timestamp_members,
+)
 from map.ingestion.unsorted_i360_segment_evidence import (
     I360SegmentMember as _I360SegmentMember,
     i360_segment_evidence as _i360_segment_evidence,
@@ -14,25 +19,34 @@ from map.ingestion.unsorted_intake_paths import (
     sorting_destination_prefix as _sorting_destination_prefix,
 )
 
-I360_MAX_SEGMENT_GAP_SECONDS = 15 * 60
-
 
 def cluster_i360_segment_members(
     members: Sequence[_I360SegmentMember],
     *,
     max_gap_seconds: int,
 ) -> list[list[_I360SegmentMember]]:
-    """Cluster I360 videos that have the same date/block and adjacent timestamps."""
+    """Cluster ready I360 action members through the canonical timestamp policy.
 
-    grouped: dict[tuple[str, str], list[_I360SegmentMember]] = {}
-    for member in members:
-        evidence = member.evidence
-        grouped.setdefault((evidence.capture_date, evidence.block_id), []).append(member)
-    return [
-        cluster
-        for group in grouped.values()
-        for cluster in _i360_segment_clusters(group, max_gap_seconds=max_gap_seconds)
-    ]
+    Args:
+        members: Unsorted action records paired with their path and spatial evidence.
+        max_gap_seconds: Largest inclusive gap that keeps consecutive segments together.
+
+    Returns:
+        Date/block-partitioned, timestamp-ordered member clusters for local action assembly.
+    """
+
+    return cluster_i360_timestamp_members(
+        [
+            I360TimestampMember(
+                value=member,
+                capture_date=member.evidence.capture_date,
+                block_id=member.evidence.block_id,
+                start_at=member.evidence.start_at,
+            )
+            for member in members
+        ],
+        max_gap_seconds=max_gap_seconds,
+    )
 
 
 def group_i360_video_action_sets(
@@ -45,6 +59,13 @@ def group_i360_video_action_sets(
     Each member must already be a ready ``i360_row_video`` record with one canonical
     block assignment. The merged record owns one review, approval, move, and future
     action identity; its file list retains every source object from every member.
+
+    Args:
+        sets: Unsorted intake records that may contain eligible I360 video action members.
+        max_gap_seconds: Largest inclusive gap that keeps consecutive segments together.
+
+    Returns:
+        Original and merged report records in stable relative-set-path order.
     """
 
     records = [deepcopy(dict(item)) for item in sets]
@@ -76,47 +97,17 @@ def group_i360_video_action_sets(
     return sorted(grouped_records, key=lambda item: str(item.get("relative_set_path") or ""))
 
 
-def _i360_segment_clusters(
-    members: Sequence[_I360SegmentMember],
-    *,
-    max_gap_seconds: int,
-) -> list[list[_I360SegmentMember]]:
-    """Return timestamp-ordered adjacency clusters from one date/block I360 group."""
-
-    ordered = sorted(members, key=lambda member: member.evidence.start_at)
-    clusters: list[list[_I360SegmentMember]] = []
-    current: list[_I360SegmentMember] = []
-    for member in ordered:
-        if not current or _i360_segments_are_adjacent(
-            current[-1],
-            member,
-            max_gap_seconds=max_gap_seconds,
-        ):
-            current.append(member)
-            continue
-        clusters.append(current)
-        current = [member]
-    if current:
-        clusters.append(current)
-    return clusters
-
-
-def _i360_segments_are_adjacent(
-    left: _I360SegmentMember,
-    right: _I360SegmentMember,
-    *,
-    max_gap_seconds: int,
-) -> bool:
-    """Return whether two time-ordered I360 captures are adjacent."""
-
-    gap_seconds = (right.evidence.start_at - left.evidence.start_at).total_seconds()
-    return 0 <= gap_seconds <= max_gap_seconds
-
-
 def _merge_i360_segment_cluster(
     cluster: Sequence[_I360SegmentMember],
 ) -> dict[str, Any]:
-    """Build one report record that owns moves and actions for an I360 cluster."""
+    """Build one report record that owns moves and actions for an I360 cluster.
+
+    Args:
+        cluster: Adjacent, same-block action members in timestamp order.
+
+    Returns:
+        One merged intake record with combined files, destination, and action evidence.
+    """
 
     first = cluster[0]
     last = cluster[-1]
@@ -211,7 +202,16 @@ def _i360_action_group_payload(
     set_id: str,
     relative_set_path: str,
 ) -> dict[str, Any]:
-    """Return auditable membership evidence for one grouped I360 action set."""
+    """Return auditable membership evidence for one grouped I360 action set.
+
+    Args:
+        cluster: Adjacent, same-block action members in timestamp order.
+        set_id: Canonical action identity for the merged record.
+        relative_set_path: Virtual source path assigned to the merged record.
+
+    Returns:
+        JSON-compatible membership, timestamp-gap, and spatial-assignment evidence.
+    """
 
     first = cluster[0].evidence
     return {

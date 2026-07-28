@@ -1,23 +1,24 @@
-"""Dagster asset for the durable capacity-driven direct ODM batch."""
+"""Declare the Dagster asset for the durable capacity-driven direct ODM batch.
+
+The asset keeps batch advancement local while the shared Dagster schema owner maps its defaults
+and field types into the decorator's configuration contract.
+"""
 
 from __future__ import annotations
 
 from typing import Any
 
-from dagster import Bool, Field, MetadataValue, Output, String, asset  # type: ignore[import-not-found]
+from dagster import Bool, MetadataValue, Output, String, asset  # type: ignore[import-not-found]
 
 from map.ingestion.dagster_direct_odm_batch_config import (
     DIRECT_ODM_BATCH_DEFAULTS as _DIRECT_ODM_BATCH_DEFAULTS,
 )
+from map.ingestion.dagster_schema import (
+    config_schema_from_defaults as _config_schema_from_defaults,
+)
 from map.ingestion.direct_odm_batch_runner import (
     advance_direct_odm_batch as _advance_batch,
 )
-
-
-def _config_field(name: str, dagster_type: type) -> Field:
-    """Return one direct-batch configuration field with a conservative default."""
-
-    return Field(dagster_type, default_value=_DIRECT_ODM_BATCH_DEFAULTS[name])
 
 
 @asset(
@@ -26,20 +27,30 @@ def _config_field(name: str, dagster_type: type) -> Field:
         "Persist or advance the approved M3M direct-ODM batch. Every queued still-image "
         "Job is submitted immediately; Kubernetes schedules only resources that fit."
     ),
-    config_schema={
-        "approval_manifest_path": _config_field("approval_manifest_path", String),
-        "approved_by": _config_field("approved_by", String),
-        "create_approval": _config_field("create_approval", Bool),
-        "metadata_report_path": _config_field("metadata_report_path", String),
-        "report_root": _config_field("report_root", String),
-        "store_kind": _config_field("store_kind", String),
-        "store_root": _config_field("store_root", String),
-        "submit": _config_field("submit", Bool),
-        "titiler_url": _config_field("titiler_url", String),
-    },
+    config_schema=_config_schema_from_defaults(
+        _DIRECT_ODM_BATCH_DEFAULTS,
+        {
+            "approval_manifest_path": String,
+            "approved_by": String,
+            "create_approval": Bool,
+            "metadata_report_path": String,
+            "report_root": String,
+            "store_kind": String,
+            "store_root": String,
+            "submit": Bool,
+            "titiler_url": String,
+        },
+    ),
 )
 def map_direct_odm_batch(context) -> Any:
-    """Create or advance all approved direct ODM entries in one short scheduler tick."""
+    """Create or advance all approved direct ODM entries in one scheduler tick.
+
+    Args:
+        context: Dagster execution context providing optional asset configuration overrides.
+
+    Yields:
+        One Dagster output containing the batch report and its approval/summary metadata.
+    """
 
     config = {**_DIRECT_ODM_BATCH_DEFAULTS, **dict(context.op_config)}
     report = _advance_batch(**config)

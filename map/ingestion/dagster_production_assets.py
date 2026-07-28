@@ -11,7 +11,6 @@ from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
     MetadataValue,
-    Output,
     asset,
 )
 
@@ -26,10 +25,6 @@ from map.ingestion.dagster_production_payloads import (
     stac_registration_report_output as _stac_registration_report_output,
     storage_location_report_output as _storage_location_report_output,
 )
-from map.ingestion.dagster_guidance import (
-    operator_guide_markdown as _operator_guide_markdown,
-    operator_guide_payload as _operator_guide_payload,
-)
 from map.ingestion.dagster_production_context import (
     production_config_from_context as _production_config_from_context,
     registration_publish_report as _registration_publish_report,
@@ -37,7 +32,6 @@ from map.ingestion.dagster_production_context import (
     stage_output_path as _stage_output_path,
 )
 from map.ingestion.dagster_production_outputs import (
-    production_pipeline_metadata as _production_pipeline_metadata,
     production_stage_output as _production_stage_output,
 )
 from map.ingestion.dagster_production_summary_asset import (
@@ -58,28 +52,8 @@ from map.ingestion.dagster_operator_schemas import (
 
 
 @asset(
-    group_name="operator_guide",
-    description="START HERE: choose the production pipeline or a standalone operator job.",
-)
-def map_ingestion_00_start_here() -> Any:
-    """Surface the map ingestion operator guide in the Dagster asset list."""
-
-    guide = _operator_guide_payload()
-    yield Output(
-        guide,
-        metadata={
-            "preview": MetadataValue.md(_operator_guide_markdown()),
-            **_production_pipeline_metadata("map_ingestion_00_start_here"),
-            "production_pipeline": MetadataValue.json(guide["production_pipeline"]),
-            "standalone_jobs": MetadataValue.json(guide["standalone_jobs"]),
-        },
-    )
-
-
-@asset(
     group_name="production_pipeline",
     description="STAGE 1/8: use the unsorted intake report as production input.",
-    deps=[map_ingestion_00_start_here],
     config_schema=_UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
 )
 def map_ingestion_01_unsorted_intake(context) -> Any:
@@ -87,20 +61,7 @@ def map_ingestion_01_unsorted_intake(context) -> Any:
 
     config = {**_UNSORTED_REVIEW_INTAKE_DEFAULTS, **dict(context.op_config)}
     path, report = _unsorted_intake_report_output(config)
-    operator_guide = _operator_guide_payload()
-    yield _production_stage_output(
-        "map_ingestion_01_unsorted_intake",
-        path,
-        report,
-        metadata_extra={
-            "operator_guide": MetadataValue.json(
-                {
-                    "asset": "map_ingestion_00_start_here",
-                    "standalone_job_count": len(operator_guide["standalone_jobs"]),
-                }
-            ),
-        },
-    )
+    yield _production_stage_output("map_ingestion_01_unsorted_intake", path, report)
 
 
 @asset(
@@ -244,7 +205,6 @@ def map_ingestion_07_publish_decision(
 
 
 PRODUCTION_PIPELINE_ASSETS = (
-    map_ingestion_00_start_here,
     map_ingestion_01_unsorted_intake,
     map_ingestion_02_spatial_classification,
     map_ingestion_03_asset_organization,
@@ -257,7 +217,6 @@ PRODUCTION_PIPELINE_ASSETS = (
 
 __all__ = [
     "PRODUCTION_PIPELINE_ASSETS",
-    "map_ingestion_00_start_here",
     "map_ingestion_01_unsorted_intake",
     "map_ingestion_02_spatial_classification",
     "map_ingestion_03_asset_organization",

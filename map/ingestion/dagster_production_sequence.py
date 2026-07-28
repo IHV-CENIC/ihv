@@ -1,16 +1,8 @@
-"""Canonical production Dagster pipeline sequence for map ingestion."""
+"""Canonical eight-stage production Dagster pipeline sequence for map ingestion."""
 
 from __future__ import annotations
 
 PRODUCTION_PIPELINE_STAGES: tuple[dict[str, str], ...] = (
-    {
-        "asset": "map_ingestion_00_start_here",
-        "kind": "guide",
-        "label": "Start here",
-        "output": "Dagster guide materialization",
-        "purpose": "Choose the production job or a standalone operator tool.",
-        "stage": "0",
-    },
     {
         "asset": "map_ingestion_01_unsorted_intake",
         "kind": "pipeline",
@@ -79,13 +71,28 @@ PRODUCTION_PIPELINE_STAGES: tuple[dict[str, str], ...] = (
 
 
 def production_pipeline_sequence() -> list[dict[str, str]]:
-    """Return the ordered production Dagster pipeline stage descriptions."""
+    """Return detached descriptions of the ordered production pipeline stages.
+
+    Returns:
+        One dictionary per numbered production asset, ordered from intake through
+        the final pipeline summary.
+    """
 
     return [dict(stage) for stage in PRODUCTION_PIPELINE_STAGES]
 
 
 def production_pipeline_stage(asset_name: str) -> dict[str, str]:
-    """Return the configured production pipeline stage for a Dagster asset."""
+    """Return a detached configured production stage for one Dagster asset.
+
+    Args:
+        asset_name: Name of the numbered production asset.
+
+    Returns:
+        The stage description for ``asset_name``.
+
+    Raises:
+        KeyError: If ``asset_name`` is not part of the production pipeline.
+    """
 
     for stage in PRODUCTION_PIPELINE_STAGES:
         if stage["asset"] == asset_name:

@@ -1,7 +1,7 @@
 """Adapt the upload-watcher core to the production Dagster daemon.
 
-This module is the only watcher owner that imports Dagster or creates in-cluster clients. The
-framework-free state and transport contracts live in :mod:`dagster_upload_watcher_core`.
+This module is the only watcher owner that imports Dagster or creates in-cluster clients. Its
+framework-free cursor and S3 snapshot contracts live in their direct watcher modules.
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ from map.ingestion.dagster_upload_watcher_core import (
     UploadWatcherSettings,
     UploadWatcherState,
     next_watcher_state,
-    stable_upload_snapshot,
 )
+from map.ingestion.dagster_upload_watcher_snapshot import stable_upload_snapshot
 from map.ingestion.dagster_upload_watcher_scaling import (
     DeploymentScaleClient,
     apply_scale_decision,

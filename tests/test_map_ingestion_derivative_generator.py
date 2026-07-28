@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from map.ingestion import derivative_generator
+import map.ingestion.derivative_planning as derivative_planning
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.derivative_planning import plan_derivatives_for_report
 
@@ -17,6 +18,17 @@ def test_derivative_generator_exposes_only_the_report_builder() -> None:
 
     assert "write_derivative_generation_report" not in derivative_generator.__dict__
     assert set(derivative_generator.__all__) == {"build_derivative_generation_report"}
+
+
+def test_derivative_planner_keeps_per_set_source_facts_in_one_context() -> None:
+    """Avoid restoring per-product candidate, source, and class lookup helpers."""
+
+    source = Path(derivative_planning.__file__).read_text(encoding="utf-8")
+
+    assert not hasattr(derivative_planning, "_source_prefix")
+    assert not hasattr(derivative_planning, "_source_uri")
+    assert not hasattr(derivative_planning, "_asset_class")
+    assert "class _DerivativeSource" in source
 
 
 def test_derivative_plan_covers_supported_media_products() -> None:

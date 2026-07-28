@@ -386,7 +386,9 @@ def test_unsorted_set_report_cache_exposes_only_cache_operations() -> None:
     assert "is_s3_uri" not in unsorted_set_report_cache.__dict__
     assert "join_artifact_uri" not in unsorted_set_report_cache.__dict__
     assert "read_json_report" not in unsorted_set_report_cache.__dict__
+    assert "read_optional_json_report" not in unsorted_set_report_cache.__dict__
     assert "write_json_report" not in unsorted_set_report_cache.__dict__
+    assert "write_optional_json_report" not in unsorted_set_report_cache.__dict__
     assert set(unsorted_set_report_cache.__all__) == {
         "UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION",
         "UnsortedSetReportCacheOptions",

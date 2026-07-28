@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import map.ingestion.i360_stitch_jobs as i360_stitch_jobs
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.i360_stitch_jobs import (
     I360_STITCH_JOB_NAMESPACE,
@@ -168,6 +169,16 @@ def test_i360_stitch_jobs_use_batch_isolated_names_and_selected_sources() -> Non
     first_download_script = first[0]["spec"]["template"]["spec"]["containers"][0]["args"][0]
     assert "--filter '+ /VID_20250926_115010_00_004.insv'" in first_download_script
     assert "--filter '+ *.insv'" not in first_download_script
+
+
+def test_i360_stitch_jobs_keep_selected_filters_in_the_source_script_owner() -> None:
+    """Avoid restoring a second container renderer solely for selected source filters."""
+
+    source = Path(i360_stitch_jobs.__file__).read_text(encoding="utf-8")
+
+    assert not hasattr(i360_stitch_jobs, "_selected_download_container")
+    assert "def _selected_download_container" not in source
+    assert "def _download_script" in source
 
 
 def test_i360_stitch_jobs_can_pin_transfer_stages_without_constraining_gpu() -> None:

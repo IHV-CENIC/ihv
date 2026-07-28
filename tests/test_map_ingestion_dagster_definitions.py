@@ -70,7 +70,7 @@ def test_dagster_assets_are_split_into_operator_groups() -> None:
     assert "default" not in groups
     assert "validation_reports" not in groups
     assert "cluster_smoke" not in groups
-    assert groups["operator_guide"] == {"map_ingestion_00_start_here"}
+    assert "operator_guide" not in groups
     assert groups["operator_review"] == {
         "operator_review_actions",
         "operator_review_table",

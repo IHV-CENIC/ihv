@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from map.ingestion import (
     sorted_mismatch_contracts,
     sorted_mismatch_plan_builder,
@@ -94,6 +96,15 @@ def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
     assert mismatch_s3.backup_prefix(root, "", "2026-06-24T12:34:56Z") == (
         "IHV/SORTED/_correction_backups/sorted-media-tag-mismatches-20260624T123456Z"
     )
+
+
+def test_sorted_mismatch_root_parser_keeps_operation_specific_errors() -> None:
+    """Correction input should preserve its root-URI error contract after sharing parsing."""
+
+    with pytest.raises(ValueError, match="root_uri must be an S3 URI"):
+        mismatch_s3.parse_s3_root("bucket/IHV/SORTED/BLOCKS")
+    with pytest.raises(ValueError, match="root_uri is missing bucket"):
+        mismatch_s3.parse_s3_root("s3:///IHV/SORTED/BLOCKS")
 
 
 def test_build_sorted_mismatch_correction_plan_maps_spatial_rows() -> None:

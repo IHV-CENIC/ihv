@@ -1,4 +1,8 @@
-"""Dagster asset for safe selected-set full-media extractor execution."""
+"""Declare the Dagster asset for safe selected-set full-media extractor execution.
+
+The asset owns selected-set execution and report metadata. The shared schema owner converts its
+defaults and Dagster types into the decorator configuration.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +10,6 @@ from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
     Bool,
-    Field,
     Int,
     MetadataValue,
     Output,
@@ -17,6 +20,9 @@ from dagster import (  # type: ignore[import-not-found]
 from map.ingestion.dagster_report_writers import write_configured_report as _write_report
 from map.ingestion.dagster_sorted_extractor_config import (
     SORTED_EXTRACTOR_DEFAULTS as _SORTED_EXTRACTOR_DEFAULTS,
+)
+from map.ingestion.dagster_schema import (
+    config_schema_from_defaults as _config_schema_from_defaults,
 )
 from map.ingestion.dagster_sorted_extractor_resources import (
     sorted_extractor_resource_profile_name as _sorted_extractor_resource_profile_name,
@@ -29,34 +35,38 @@ from map.ingestion.sorted_extractor import (
 )
 
 
-def _config_field(name: str, dagster_type: type) -> Field:
-    """Return one Dagster config field with its environment-backed default."""
-
-    return Field(dagster_type, default_value=_SORTED_EXTRACTOR_DEFAULTS[name])
-
-
 @asset(
     group_name="sorted_extractor",
     description=(
         "Select one sorted set, exclude processor outputs, and optionally run local "
         "extractors against temporary S3 downloads."
     ),
-    config_schema={
-        "apply_extraction": _config_field("apply_extraction", Bool),
-        "endpoint_url": _config_field("endpoint_url", String),
-        "extractor_local_root": _config_field("extractor_local_root", String),
-        "extractor_s3_temp_root": _config_field("extractor_s3_temp_root", String),
-        "extractor_workers": _config_field("extractor_workers", Int),
-        "max_extractor_input_bytes": _config_field("max_extractor_input_bytes", Int),
-        "max_extractor_media_files": _config_field("max_extractor_media_files", Int),
-        "max_extractor_output_bytes": _config_field("max_extractor_output_bytes", Int),
-        "output_path": _config_field("output_path", String),
-        "selected_set_path": _config_field("selected_set_path", String),
-        "s3_uri": _config_field("s3_uri", String),
-    },
+    config_schema=_config_schema_from_defaults(
+        _SORTED_EXTRACTOR_DEFAULTS,
+        {
+            "apply_extraction": Bool,
+            "endpoint_url": String,
+            "extractor_local_root": String,
+            "extractor_s3_temp_root": String,
+            "extractor_workers": Int,
+            "max_extractor_input_bytes": Int,
+            "max_extractor_media_files": Int,
+            "max_extractor_output_bytes": Int,
+            "output_path": String,
+            "selected_set_path": String,
+            "s3_uri": String,
+        },
+    ),
 )
 def map_sorted_extractor(context) -> Any:
-    """Write a source-only selected-set extraction report; execute only when enabled."""
+    """Write a source-only selected-set extraction report; execute only when enabled.
+
+    Args:
+        context: Dagster execution context providing optional asset configuration overrides.
+
+    Yields:
+        One Dagster output containing the report path, summary, and extractor metadata.
+    """
 
     config = {**_SORTED_EXTRACTOR_DEFAULTS, **dict(context.op_config)}
     report = _build_extractor_report(

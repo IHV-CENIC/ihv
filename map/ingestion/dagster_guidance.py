@@ -1,4 +1,4 @@
-"""Render operator-facing Dagster guidance for map ingestion.
+"""Render production-stage and standalone-job Dagster guidance for map ingestion.
 
 The constants and helpers in this module define the canonical production
 pipeline stage list, standalone operator surfaces, and Markdown previews shown
@@ -13,7 +13,6 @@ from typing import Any, Mapping
 
 from map.ingestion.dagster_production_sequence import (
     PRODUCTION_PIPELINE_STAGES as _PRODUCTION_PIPELINE_STAGES,
-    production_pipeline_sequence as _production_pipeline_sequence,
     production_pipeline_stage as _production_pipeline_stage,
 )
 
@@ -100,8 +99,8 @@ def production_pipeline_sequence_markdown() -> str:
         "# Map ingestion production sequence",
         "",
         (
-            "`map_ingestion_production_pipeline_job` materializes the start-here guide "
-            "and these assets in order:"
+            "`map_ingestion_production_pipeline_job` materializes these eight "
+            "production assets in order:"
         ),
         "",
         "| Stage | Asset | Purpose | Output |",
@@ -120,51 +119,6 @@ def production_pipeline_sequence_markdown() -> str:
     )
     for item in STANDALONE_DAGSTER_SURFACES:
         lines.append("| `{job}` | `{group}` | {when} | {writes} |".format(**item))
-    return "\n".join(lines)
-
-
-def operator_guide_payload() -> dict[str, Any]:
-    """Return the lightweight operator guide payload for the start-here asset.
-
-    Returns:
-        JSON-serializable payload with production pipeline stages and standalone
-        Dagster job descriptions.
-    """
-
-    return {
-        "production_pipeline": _production_pipeline_sequence(),
-        "standalone_jobs": [dict(item) for item in STANDALONE_DAGSTER_SURFACES],
-    }
-
-
-def operator_guide_markdown() -> str:
-    """Render a start-here guide for the Dagster asset list.
-
-    Returns:
-        Markdown text that helps operators choose between the production
-        pipeline job and standalone validation, review, smoke, or inventory
-        jobs.
-    """
-
-    job_choices = [
-        "| Production publish path | `map_ingestion_production_pipeline_job` | "
-        "`production_pipeline` | Ordered stage outputs and catalog-only publish by default. |",
-    ]
-    job_choices.extend(
-        "| {label} | `{job}` | `{group}` | {writes} |".format(**item)
-        for item in STANDALONE_DAGSTER_SURFACES
-    )
-    lines = [
-        "# Start here: map ingestion",
-        "",
-        "Choose one job; production assets and standalone tools are intentionally separate.",
-        "",
-        "| Goal | Run this Dagster job | Asset group | Writes |",
-        "| --- | --- | --- | --- |",
-        *job_choices,
-        "",
-        production_pipeline_sequence_markdown(),
-    ]
     return "\n".join(lines)
 
 
@@ -244,8 +198,6 @@ def production_ingestion_preview(result: Mapping[str, Any]) -> str:
 
 __all__ = [
     "STANDALONE_DAGSTER_SURFACES",
-    "operator_guide_markdown",
-    "operator_guide_payload",
     "production_ingestion_preview",
     "production_pipeline_sequence_markdown",
     "production_stage_preview",

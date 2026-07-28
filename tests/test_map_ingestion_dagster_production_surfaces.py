@@ -74,8 +74,6 @@ def test_dagster_guidance_exposes_only_guidance_operations() -> None:
         assert name not in dagster_guidance.__dict__
     assert set(dagster_guidance.__all__) == {
         "STANDALONE_DAGSTER_SURFACES",
-        "operator_guide_markdown",
-        "operator_guide_payload",
         "production_ingestion_preview",
         "production_pipeline_sequence_markdown",
         "production_stage_preview",
@@ -170,8 +168,6 @@ def test_dagster_production_assets_exposes_only_asset_declarations() -> None:
         "spatial_classification_report_output",
         "stac_registration_report_output",
         "storage_location_report_output",
-        "operator_guide_markdown",
-        "operator_guide_payload",
         "production_config_from_context",
         "registration_publish_report",
         "registration_store_overrides",
@@ -190,7 +186,6 @@ def test_dagster_production_assets_exposes_only_asset_declarations() -> None:
         assert name not in dagster_production_assets.__dict__
     assert set(dagster_production_assets.__all__) == {
         "PRODUCTION_PIPELINE_ASSETS",
-        "map_ingestion_00_start_here",
         "map_ingestion_01_unsorted_intake",
         "map_ingestion_02_spatial_classification",
         "map_ingestion_03_asset_organization",

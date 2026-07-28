@@ -9,11 +9,14 @@ import pytest
 import yaml
 
 import map.ingestion.dagster_upload_watcher_core as watcher_core
+import map.ingestion.dagster_upload_watcher_snapshot as watcher_snapshot
 from map.ingestion.dagster_upload_watcher_core import (
-    UploadSnapshot,
     UploadWatcherSettings,
     UploadWatcherState,
     next_watcher_state,
+)
+from map.ingestion.dagster_upload_watcher_snapshot import (
+    UploadSnapshot,
     stable_upload_snapshot,
 )
 from map.ingestion.dagster_upload_watcher_scaling import (
@@ -244,13 +247,29 @@ def test_scale_decision_touches_only_the_two_allowed_deployments() -> None:
     ]
 
 
-def test_watcher_core_has_no_dagster_adapter_or_legacy_module() -> None:
-    """The framework-free contract stays direct and cannot become a compatibility facade."""
+def test_watcher_owners_keep_snapshot_transport_out_of_durable_cursor_state() -> None:
+    """Snapshot transport and durable cursor state should retain direct boundaries."""
 
-    source = Path(watcher_core.__file__).read_text(encoding="utf-8")
+    core_source = Path(watcher_core.__file__).read_text(encoding="utf-8")
+    snapshot_source = Path(watcher_snapshot.__file__).read_text(encoding="utf-8")
 
-    assert "from dagster import" not in source
-    assert "build_unified_upload_watcher_sensor" not in source
+    assert "from dagster import" not in core_source
+    assert "from dagster import" not in snapshot_source
+    assert "build_unified_upload_watcher_sensor" not in core_source
+    assert "def stable_upload_snapshot" not in core_source
+    assert "def next_watcher_state" not in snapshot_source
+    for name in ("S3ListClient", "UploadObject", "UploadSnapshot", "stable_upload_snapshot"):
+        assert name not in watcher_core.__dict__
+    assert watcher_core.__all__ == [
+        "UploadWatcherSettings",
+        "UploadWatcherState",
+        "next_watcher_state",
+    ]
+    assert watcher_snapshot.__all__ == [
+        "S3ListClient",
+        "UploadSnapshot",
+        "stable_upload_snapshot",
+    ]
     assert not Path(watcher_core.__file__).with_name("dagster_upload_watcher.py").exists()
 
 

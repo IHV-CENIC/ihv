@@ -112,7 +112,8 @@ workflow.
 
 The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event listener. Its
 `dagster_upload_watcher_sensor` adapter supplies the daemon runtime, while
-`dagster_upload_watcher_core` owns the bounded snapshot and durable cursor, while
+`dagster_upload_watcher_snapshot` owns the bounded S3 snapshot,
+`dagster_upload_watcher_core` owns settings and the durable cursor, while
 `dagster_upload_watcher_scaling` owns the queue and scale-subresource contract. It checks
 immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled starting
 snapshot without replaying historic uploads, and starts a catalog-only production pipeline only

@@ -1,11 +1,18 @@
-"""Build Dagster run config for the capacity-driven direct ODM batch."""
+"""Build the capacity-driven direct-ODM Dagster run-config contract.
+
+The direct-ODM scheduler consumes this owner while ``dagster_run_config_helpers``
+owns the common Dagster ``ops`` envelope.
+"""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any as _Any
 
 from map.ingestion.dagster_direct_odm_batch_config import (
     DIRECT_ODM_BATCH_DEFAULTS as _DIRECT_ODM_BATCH_DEFAULTS,
+)
+from map.ingestion.dagster_run_config_helpers import (
+    ops_run_config as _ops_run_config,
 )
 
 
@@ -15,8 +22,19 @@ def map_direct_odm_batch_run_config(
     create_approval: bool | None = None,
     store_kind: str | None = None,
     submit: bool | None = None,
-) -> dict[str, Any]:
-    """Return configuration for one direct-ODM batch advancement tick."""
+) -> dict[str, _Any]:
+    """Return config for one direct-ODM batch advancement tick.
+
+    Args:
+        approved_by: Optional approval identity for a newly persisted batch.
+        create_approval: Whether to create the approval manifest before planning.
+        store_kind: Optional catalog-store override for this tick.
+        submit: Whether to submit approved direct-ODM jobs.
+
+    Returns:
+        Dagster config for the direct-ODM batch asset, with only supplied
+        optional values overriding the environment-backed defaults.
+    """
 
     config = dict(_DIRECT_ODM_BATCH_DEFAULTS)
     if approved_by is not None:
@@ -27,7 +45,7 @@ def map_direct_odm_batch_run_config(
         config["store_kind"] = store_kind
     if submit is not None:
         config["submit"] = submit
-    return {"ops": {"map_direct_odm_batch": {"config": config}}}
+    return _ops_run_config({"map_direct_odm_batch": config})
 
 
 __all__ = ["map_direct_odm_batch_run_config"]

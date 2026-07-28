@@ -1,18 +1,20 @@
-"""Per-set report cache helpers for unsorted media intake fan-out."""
+"""Define unsorted per-set cache identity and delegate optional JSON transport.
+
+This module retains the unsorted intake cache key and raw payload contract;
+``dagster_artifact_io`` owns best-effort local and S3 cache transport.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence
 
 from map.ingestion.dagster_artifact_io import (
     ArtifactLocation as _ArtifactLocation,
-    is_s3_uri as _is_s3_uri,
     join_artifact_uri as _join_artifact_uri,
-    read_json_report as _read_json_report,
-    write_json_report as _write_json_report,
+    read_optional_json_report as _read_optional_json_report,
+    write_optional_json_report as _write_optional_json_report,
 )
 from map.ingestion.s3_scanner import SortedMediaObject
 
@@ -108,15 +110,7 @@ def read_unsorted_set_report_cache(
         Cached report payload when present and readable; otherwise ``None``.
     """
 
-    if cache_path is None:
-        return None
-    if not _is_s3_uri(cache_path) and not Path(cache_path).exists():
-        return None
-    try:
-        payload = _read_json_report(cache_path)
-    except (OSError, RuntimeError, json.JSONDecodeError):
-        return None
-    return payload if isinstance(payload, dict) else None
+    return _read_optional_json_report(cache_path)
 
 
 def write_unsorted_set_report_cache(
@@ -131,12 +125,7 @@ def write_unsorted_set_report_cache(
         report: Per-set unsorted report payload to cache.
     """
 
-    if cache_path is None:
-        return
-    try:
-        _write_json_report(cache_path, dict(report))
-    except (OSError, RuntimeError):
-        return
+    _write_optional_json_report(cache_path, report)
 
 
 __all__ = [

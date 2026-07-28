@@ -36,6 +36,23 @@ class DerivativeProductRule:
     required_tool: str
 
 
+@dataclass(frozen=True)
+class _DerivativeSource:
+    """Hold immutable source facts shared by every planned derivative product.
+
+    Attributes:
+        asset_class: Normalized source media class used to select derivative rules.
+        set_id: Stable report identifier embedded in every product Job ID.
+        source_prefix: Canonical source S3 prefix for derivative input.
+        source_uri: Canonical source S3 URI recorded on each planned product row.
+    """
+
+    asset_class: str
+    set_id: str
+    source_prefix: str
+    source_uri: str
+
+
 DERIVATIVE_RULES: dict[str, tuple[DerivativeProductRule, ...]] = {
     "drone_multispectral": (
         DerivativeProductRule("cog", "cog", "gdal"),
@@ -115,18 +132,15 @@ def _plan_set_derivatives(
             ),
         )
 
-    source_prefix = _source_prefix(media_set)
-    if not source_prefix:
+    source = _derivative_source(media_set, bucket=bucket)
+    if source is None:
         return media_set, [], _event(media_set, "skipped", "missing_source_prefix")
 
-    asset_class = _asset_class(media_set)
-    rules = DERIVATIVE_RULES.get(asset_class, ())
+    rules = DERIVATIVE_RULES.get(source.asset_class, ())
     if not rules:
         return media_set, [], _event(media_set, "skipped", "unsupported_asset_class")
 
-    set_jobs = [
-        _job(media_set, rule, source_prefix=source_prefix, bucket=bucket) for rule in rules
-    ]
+    set_jobs = [_job(source, rule, bucket=bucket) for rule in rules]
     vegetation_links = vegetation_index_product_links(set_jobs)
     metadata = dict(media_set.get("extracted_metadata") or {})
     derivative_generation = {
@@ -140,7 +154,7 @@ def _plan_set_derivatives(
             }
             for job in set_jobs
         ],
-        "source_prefix": source_prefix,
+        "source_prefix": source.source_prefix,
         "status": "planned",
     }
     if vegetation_links:
@@ -161,64 +175,74 @@ def _plan_set_derivatives(
 
 
 def _job(
-    item: Mapping[str, Any],
+    source: _DerivativeSource,
     rule: DerivativeProductRule,
     *,
-    source_prefix: str,
     bucket: str,
 ) -> dict[str, Any]:
     """Build one planned derivative job row for a media set and product rule."""
 
     destination_prefix = append_prefix_tail(
-        source_prefix,
+        source.source_prefix,
         "derivatives",
         rule.product_name,
     )
-    set_id = report_set_id(item)
     job = {
         "destination_prefix": destination_prefix,
         "destination_uri": s3_uri(bucket, destination_prefix),
-        "job_id": f"{set_id}::{rule.product_name}",
+        "job_id": f"{source.set_id}::{rule.product_name}",
         "product_name": rule.product_name,
         "product_type": rule.product_type,
         "required_tool": rule.required_tool,
-        "set_id": set_id,
-        "source_asset_class": _asset_class(item),
-        "source_prefix": source_prefix,
-        "source_uri": _source_uri(item, bucket, source_prefix),
+        "set_id": source.set_id,
+        "source_asset_class": source.asset_class,
+        "source_prefix": source.source_prefix,
+        "source_uri": source.source_uri,
         "status": "planned",
     }
-    if _asset_class(item) == "i360_row_video" and rule.product_name == "panorama":
+    if source.asset_class == "i360_row_video" and rule.product_name == "panorama":
         job["outputs"] = _i360_stitch_outputs(destination_prefix, bucket=bucket)
         job["processing_contract"] = _i360_stitch_contract()
     return job
 
 
-def _source_prefix(item: Mapping[str, Any]) -> str:
-    """Return the canonical source prefix for derivative outputs."""
+def _derivative_source(
+    item: Mapping[str, Any],
+    *,
+    bucket: str,
+) -> _DerivativeSource | None:
+    """Return shared derivative source facts, or ``None`` without a canonical prefix.
+
+    Args:
+        item: Asset-organized media-set record with sorting-candidate evidence.
+        bucket: Source S3 bucket used when the candidate omits its destination URI.
+
+    Returns:
+        Immutable facts consumed by every planned product, or ``None`` when the item has no
+        canonical derivative input prefix.
+    """
 
     candidate = sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     organization = dict(metadata.get("asset_organization") or {})
-    return stripped_text(
+    source_prefix = stripped_text(
         candidate.get("destination_prefix") or organization.get("destination_prefix")
     )
-
-
-def _source_uri(item: Mapping[str, Any], bucket: str, source_prefix: str) -> str:
-    """Return the source URI recorded on derivative job rows."""
-
-    candidate = sorting_candidate(item)
-    if candidate.get("destination_uri"):
-        return str(candidate["destination_uri"])
-    return s3_uri(bucket, source_prefix)
-
-
-def _asset_class(item: Mapping[str, Any]) -> str:
-    """Return the media-set asset class used to select derivative rules."""
-
+    if not source_prefix:
+        return None
     classification = dict(item.get("classification") or {})
-    return stripped_text(item.get("asset_class") or classification.get("asset_class"))
+    asset_class = stripped_text(item.get("asset_class") or classification.get("asset_class"))
+    source_uri = (
+        str(candidate["destination_uri"])
+        if candidate.get("destination_uri")
+        else s3_uri(bucket, source_prefix)
+    )
+    return _DerivativeSource(
+        asset_class=asset_class,
+        set_id=report_set_id(item),
+        source_prefix=source_prefix,
+        source_uri=source_uri,
+    )
 
 
 def _i360_stitch_outputs(destination_prefix: str, *, bucket: str) -> list[dict[str, str]]:
