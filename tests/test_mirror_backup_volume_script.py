@@ -36,6 +36,8 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert "--exclude='._*'" in script
     assert "--exclude='**/._*'" in script
     assert "--exclude='.ArchiveServiceTemp*'" in script
+    assert "--exclude='.sync_*.db*'" in script
+    assert "--exclude='**/.sync_*.db*'" in script
     assert "grape-leaf-disease-augmented-dataset/.git/lfs/incomplete/***" in script
     assert "grape-leaf-disease-augmented-dataset/.git/lfs/tmp/***" in script
     assert "grape-leaf-disease-augmented-dataset/.git/objects/info/***" in script
@@ -46,3 +48,5 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert "[FAST CHECK]" in script
     assert "Phase 1/2: populate and fast-check" in script
     assert "Phase 2/2: fast-check and prune" in script
+    assert '"${PRUNE_ONLY:-0}" == "1"' in script
+    assert "PRUNE_ONLY=1 requires APPLY=1" in script

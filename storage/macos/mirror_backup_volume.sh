@@ -3,13 +3,14 @@
 #
 # This command is intentionally specific to the IHV backup topology.  It mirrors every
 # user-managed item at the source-volume root, including IHV, IHV-UPLOAD, i360studio, and the
-# pre-upload reconcile state. macOS volume-index/trash directories plus transient Finder metadata
-# are excluded because they are per-volume state and may not be readable by the backup account.
+# pre-upload reconcile state. macOS volume-index/trash directories, transient Finder metadata,
+# and local sync databases are excluded because they are per-volume state rather than payload.
 #
 # Usage:
 #   storage/macos/mirror_backup_volume.sh              # no-write fast-check plan
 #   APPLY=1 storage/macos/mirror_backup_volume.sh      # make external match the source
 #   FULL_CHECKSUM=1 storage/macos/mirror_backup_volume.sh  # no-write content rehash plan
+#   APPLY=1 PRUNE_ONLY=1 storage/macos/mirror_backup_volume.sh  # resume only Phase 2 after Phase 1 succeeded
 #
 # The source is authoritative. An apply first uses rsync's fast size-and-mtime check to populate
 # every source item without deleting anything. Only after that phase succeeds does it run the
@@ -57,6 +58,8 @@ rsync_args=(
     --exclude='._*'
     --exclude='**/._*'
     --exclude='.ArchiveServiceTemp*'
+    --exclude='.sync_*.db*'
+    --exclude='**/.sync_*.db*'
     --exclude='IHV-UPLOAD/research papers/_datasets/grape-leaf-disease-augmented-dataset/.git/lfs/incomplete/***'
     --exclude='IHV-UPLOAD/research papers/_datasets/grape-leaf-disease-augmented-dataset/.git/lfs/tmp/***'
     --exclude='IHV-UPLOAD/research papers/_datasets/grape-leaf-disease-augmented-dataset/.git/objects/info/***'
@@ -79,6 +82,13 @@ else
     # abort an otherwise-complete data copy. The explicit ._* filters plus archive mode retain
     # user data while omitting that per-filesystem metadata.
     echo "[FAST CHECK] Comparing names, sizes, and mtimes; set FULL_CHECKSUM=1 for a full rehash." >&2
+fi
+
+if [[ "${PRUNE_ONLY:-0}" == "1" ]]; then
+    [[ "${APPLY:-0}" == "1" ]] || die "PRUNE_ONLY=1 requires APPLY=1 after a successful Phase 1"
+    echo "[APPLY] Phase 2/2 only: fast-check and prune in-scope items absent from ${SOURCE_VOLUME}." >&2
+    exec rsync "${rsync_args[@]}" --delete --delete-delay \
+        "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
 fi
 
 if [[ "${APPLY:-0}" != "1" ]]; then
