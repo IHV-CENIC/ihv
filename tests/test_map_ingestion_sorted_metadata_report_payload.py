@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report_for_set,
     discover_sorted_media_metadata_sets,
@@ -184,6 +186,15 @@ def test_merge_sorted_media_metadata_reports_groups_adjacent_i360_sets() -> None
     assert {item["relative_parent"] for item in merged["files"]} == {
         sets[0]["relative_set_path"]
     }
+    payload_source = Path("map/ingestion/sorted_metadata_report_payload.py").read_text(
+        encoding="utf-8"
+    )
+    grouping_source = Path("map/ingestion/sorted_i360_validation_grouping.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def _group_adjacent_i360_validation_sets" not in payload_source
+    assert "_group_sorted_i360_validation_sets" in payload_source
+    assert "def group_sorted_i360_validation_sets" in grouping_source
 
 
 def test_merge_sorted_media_metadata_reports_suppresses_split_for_sibling_sets() -> None:

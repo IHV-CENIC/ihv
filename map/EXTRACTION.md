@@ -79,6 +79,10 @@ external-tool execution over every object.
 - `map.ingestion.derivative_planning` builds planned COG, NDVI COG, thumbnail, frame-sample,
   proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets, while
   `map.ingestion.derivative_generator` owns JSON report loading and writing.
+- `map.ingestion.kubernetes_job_support` owns the shared `batch/v1` Job envelope, resource
+  requirements, rclone bootstrap, volume mounts, and bounded identity mechanics used by the
+  direct-ODM and I360 renderers. Those renderers retain their pipeline-specific containers,
+  resource-profile choices, PVC contracts, and execution stages.
 - `map.ingestion.i360_stitch_manifest`, `map.ingestion.i360_stitch_jobs`, and
   `map.ingestion.i360_stitch_runner` render and optionally submit Media-SDK-backed I360 panorama
   derivative Jobs. The runner creates and waits for raw-source download, GPU-scheduled SDK
@@ -174,6 +178,9 @@ external-tool execution over every object.
 - Fresh sorted-media metadata reports that do not depend on standalone sorter output, including
   set-level validation findings for sorted groups whose path metadata or classification
   confidence still need review.
+- Sorted I360 validation rows grouped into one action record only when their canonical block and
+  capture date match and their segment timestamps are adjacent within the documented 15-minute
+  maximum gap; grouped file rows retain the same virtual parent and membership evidence.
 
 ## What is still pending
 
@@ -197,6 +204,8 @@ external-tool execution over every object.
 - [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
+- [map/ingestion/sorted_metadata_report_payload.py](ingestion/sorted_metadata_report_payload.py)
+- [map/ingestion/sorted_i360_validation_grouping.py](ingestion/sorted_i360_validation_grouping.py)
 - [map/ingestion/metadata_set_validation.py](ingestion/metadata_set_validation.py)
 - [map/ingestion/metadata_set_validation_findings.py](ingestion/metadata_set_validation_findings.py)
 - [map/ingestion/sorted_metadata_report_inventory.py](ingestion/sorted_metadata_report_inventory.py)

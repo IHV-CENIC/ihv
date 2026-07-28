@@ -2,6 +2,36 @@
 
 ## 2026-07-27
 
+- Split sorted-report I360 validation grouping from generic metadata payload assembly. The new
+  owner now contains only timestamp clustering, grouped validation/action evidence, and grouped
+  file-parent rewrites; report envelope construction and sibling split-finding suppression remain
+  direct payload responsibilities.
+
+- Split the ATMOS 41 legacy calculated-field audit and guarded deletion path into
+  `atmos41_calculated_fields`. The normalizer CLI retains its existing flag and snapshot gate,
+  while the focused owner prevents duplicate deletion requests for an exact selected decoder.
+
+- Split Field Capture Scout visibility and route-query persistence into a focused
+  `scout_records` owner. The aggregate repository remains the reconnect-aware composition root,
+  while the service now consumes the focused owner directly for private/public event filters,
+  visibility changes, public playback authorization, and bounded route context.
+
+- Split Field Capture media-job persistence into dedicated `media_jobs` and shared `persistence`
+  owners. The aggregate repository continues to compose the reconnect-aware connection and stable
+  worker-facing API, while the queue owner now exclusively performs job enqueue, atomic leasing,
+  completion, failure, and stale-lease recovery. API exception handling and the worker value type
+  import their direct owners, and focused coverage protects the atomic `SKIP LOCKED` claim seam.
+
+- Consolidated the shared CVAT/Nuclio function document, dashboard-version payload, and full-image
+  mask RLE encoding used by the independently deployed SAM3 and YOLO26 shims. Both image contexts
+  now stage the same documented protocol owner while their model-specific annotations, labels, and
+  handlers remain separate.
+
+- Consolidated the repeated Kubernetes Job envelope, resource requirements, rclone bootstrap,
+  volume-mount, label, and bounded-name mechanics for direct-ODM and I360 MediaSDK manifests.
+  Stage-specific renderers retain their distinct container contracts, resource profiles, PVC
+  handling, and scheduling policies; focused regression coverage protects the owner boundary.
+
 - Added an explicit I360 `--scratch-claim` / `MAP_I360_STITCH_SCRATCH_CLAIM` recovery override.
   It directs the source, GPU, and publication stages to the same validated alternate RWX
   workspace, so a bounded proof can bypass a separately unhealthy default claim without mixing

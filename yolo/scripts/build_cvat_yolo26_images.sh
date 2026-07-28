@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Build and publish the direct YOLO26 detector and CVAT gateway images in-cluster.
 set -euo pipefail
+
+# Purpose: Stage shared and service-specific sources, then build and publish the YOLO26 detector
+#          and CVAT gateway images in-cluster.
+# Usage: yolo/scripts/build_cvat_yolo26_images.sh
+# Environment: NAMESPACE selects the Kubernetes namespace (default: ihv-cenic).
+# Output: Replaces the source ConfigMap and waits for the image-build Job to complete.
+# Exit: Stops on missing source files, failed kubectl operations, or a failed image build.
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 CONFIGMAP_NAME="cvat-yolo26-shim-source"
@@ -10,6 +16,7 @@ YOLO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 sources=(
   "Dockerfile.cvat-yolo26-shim=${YOLO_DIR}/k8s/Dockerfile.cvat-yolo26-shim"
   "Dockerfile.cvat-serverless-gateway=${YOLO_DIR}/k8s/Dockerfile.cvat-serverless-gateway"
+  "cvat_shim_support.py=${YOLO_DIR}/cvat_shim_support.py"
   "yolo26_init.py=${YOLO_DIR}/yolo26_shim/__init__.py"
   "yolo26_app.py=${YOLO_DIR}/yolo26_shim/app.py"
   "yolo26_backends.py=${YOLO_DIR}/yolo26_shim/backends.py"

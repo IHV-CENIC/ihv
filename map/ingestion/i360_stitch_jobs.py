@@ -11,6 +11,15 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from map.ingestion.i360_stitch_process_scripts import build_stitch_process_script
+from map.ingestion.kubernetes_job_support import (
+    bounded_kubernetes_job_name,
+    build_kubernetes_job_manifest,
+    kubernetes_job_resources,
+    kubernetes_slug,
+    kubernetes_stage_labels,
+    rclone_config_script,
+    volume_mounts,
+)
 
 I360_STITCH_JOB_NAMESPACE = "ihv-cenic"
 I360_STITCH_SCRATCH_CLAIM = "map-direct-odm-scratch"
@@ -46,8 +55,9 @@ def build_i360_stitch_download_job(
     _require_i360_stitch_entry(entry)
     dataset_id = str(entry["set_id"])
     job_id = _workspace_id(dataset_id, batch_id)
-    return _job_manifest(
+    return build_kubernetes_job_manifest(
         name=i360_stitch_download_job_name(dataset_id, batch_id=batch_id),
+        namespace=I360_STITCH_JOB_NAMESPACE,
         labels=_profile_labels(batch_id, dataset_id, "source-download", "transfer"),
         active_deadline_seconds=43200,
         containers=[
@@ -77,8 +87,9 @@ def build_i360_stitch_process_job(
     _require_i360_stitch_entry(entry)
     dataset_id = str(entry["set_id"])
     job_id = _workspace_id(dataset_id, batch_id)
-    return _job_manifest(
+    return build_kubernetes_job_manifest(
         name=i360_stitch_process_job_name(dataset_id, batch_id=batch_id),
+        namespace=I360_STITCH_JOB_NAMESPACE,
         labels=_profile_labels(batch_id, dataset_id, "media-sdk-stitch", "media-sdk"),
         active_deadline_seconds=86400,
         containers=[
@@ -99,14 +110,14 @@ def build_i360_stitch_process_job(
                         "value": "ihv-i360-media-sdk-stitch",
                     }
                 ],
-                "resources": _resources(
+                "resources": kubernetes_job_resources(
                     cpu="16",
                     memory="96Gi",
                     ephemeral_request="20Gi",
                     ephemeral_limit="100Gi",
                     gpu="1",
                 ),
-                "volumeMounts": _mounts("workspace", "/workspace"),
+                "volumeMounts": volume_mounts("workspace", "/workspace"),
             }
         ],
         volumes=[_scratch_workspace_volume(scratch_claim)],
@@ -136,8 +147,9 @@ def build_i360_stitch_publish_job(
     _require_i360_stitch_entry(entry)
     dataset_id = str(entry["set_id"])
     job_id = _workspace_id(dataset_id, batch_id)
-    return _job_manifest(
+    return build_kubernetes_job_manifest(
         name=i360_stitch_publish_job_name(dataset_id, batch_id=batch_id),
+        namespace=I360_STITCH_JOB_NAMESPACE,
         labels=_profile_labels(batch_id, dataset_id, "publish", "transfer"),
         active_deadline_seconds=43200,
         containers=[
@@ -186,46 +198,6 @@ def build_i360_stitch_job_set(
     ]
 
 
-def _job_manifest(
-    *,
-    name: str,
-    labels: Mapping[str, str],
-    active_deadline_seconds: int,
-    containers: Sequence[Mapping[str, Any]],
-    volumes: Sequence[Mapping[str, Any]],
-    node_selector: Mapping[str, str] | None = None,
-    tolerations: Sequence[Mapping[str, str]] | None = None,
-) -> dict[str, Any]:
-    """Build the shared Kubernetes Job envelope for I360 stitching stages."""
-
-    job = {
-        "apiVersion": "batch/v1",
-        "kind": "Job",
-        "metadata": {
-            "name": name,
-            "namespace": I360_STITCH_JOB_NAMESPACE,
-            "labels": dict(labels),
-        },
-        "spec": {
-            "backoffLimit": 0,
-            "activeDeadlineSeconds": active_deadline_seconds,
-            "ttlSecondsAfterFinished": 604800,
-            "template": {
-                "metadata": {"labels": dict(labels)},
-                "spec": {
-                    "restartPolicy": "Never",
-                    "nodeSelector": dict(node_selector or {"kubernetes.io/os": "linux"}),
-                    "containers": list(containers),
-                    "volumes": list(volumes),
-                },
-            },
-        },
-    }
-    if tolerations:
-        job["spec"]["template"]["spec"]["tolerations"] = list(tolerations)
-    return job
-
-
 def _download_container(
     source_prefix: str,
     workdir: str,
@@ -242,21 +214,21 @@ def _download_container(
         "image": "docker.io/rclone/rclone:1",
         "command": ["/bin/sh", "-c"],
         "args": [
-            _rclone_config_script()
+            rclone_config_script()
             + f"rm -rf '{workdir}'\n"
             + f"mkdir -p '{workdir}/source'\n"
             + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/source' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.insv' \\\n  --filter '+ *.INSV' \\\n  --filter '+ *.lrv' \\\n  --filter '+ *.LRV' \\\n  --filter '+ *.gpx' \\\n  --filter '+ *.GPX' \\\n  --filter '+ *.csv' \\\n  --filter '+ *.CSV' \\\n  --filter '+ *.json' \\\n  --filter '+ *.JSON' \\\n  --filter '+ *.xmp' \\\n  --filter '+ *.XMP' \\\n  --filter '- *'\n"
             + f"test -n \"$(find '{workdir}/source' -type f -iname '*.insv' -print -quit)\"\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(
+        "resources": kubernetes_job_resources(
             cpu="2",
             memory="8Gi",
             ephemeral_request="10Gi",
             ephemeral_limit="50Gi",
         ),
-        "volumeMounts": _mounts("workspace", "/workspace")
-        + _mounts("rclone-config", "/config/rclone"),
+        "volumeMounts": volume_mounts("workspace", "/workspace")
+        + volume_mounts("rclone-config", "/config/rclone"),
     }
 
 
@@ -270,7 +242,7 @@ def _selected_download_container(
     filters = " ".join(shlex.quote("+ /" + path) for path in source_files)
     container = _download_container(source_prefix, workdir)
     container["args"] = [
-        _rclone_config_script()
+        rclone_config_script()
         + f"rm -rf '{workdir}'\n"
         + f"mkdir -p '{workdir}/source'\n"
         + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/source' "
@@ -292,7 +264,7 @@ def _publish_container(destination_prefix: str, workdir: str) -> dict[str, Any]:
         "image": "docker.io/rclone/rclone:1",
         "command": ["/bin/sh", "-c"],
         "args": [
-            _rclone_config_script()
+            rclone_config_script()
             + f"test -s '{workdir}/output/stabilized.mp4'\n"
             + f"test -s '{workdir}/metadata/stabilized.validation.json'\n"
             + f"rclone copy '{workdir}/output' '{destination}' \\\n  --config /config/rclone/rclone.conf \\\n  --include 'stabilized.mp4' \\\n  --exclude '*'\n"
@@ -302,11 +274,11 @@ def _publish_container(destination_prefix: str, workdir: str) -> dict[str, Any]:
             + f"rm -rf '{workdir}'\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(
+        "resources": kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
         ),
-        "volumeMounts": _mounts("workspace", "/workspace")
-        + _mounts("rclone-config", "/config/rclone"),
+        "volumeMounts": volume_mounts("workspace", "/workspace")
+        + volume_mounts("rclone-config", "/config/rclone"),
     }
 
 
@@ -348,35 +320,6 @@ def _source_files(entry: Mapping[str, Any]) -> list[str]:
     return sorted(set(source_files))
 
 
-def _rclone_config_script() -> str:
-    """Return the shared rclone configuration bootstrap for S3-backed containers."""
-
-    return (
-        "set -eu\nmkdir -p /config/rclone\ncat > /config/rclone/rclone.conf <<EOF\n"
-        "[s3]\ntype = s3\nprovider = Other\nenv_auth = true\n"
-        "region = ${AWS_DEFAULT_REGION:-us-east-1}\nendpoint = ${AWS_S3_ENDPOINT}\n"
-        "force_path_style = true\nEOF\n"
-    )
-
-
-def _resources(
-    *,
-    cpu: str,
-    memory: str,
-    ephemeral_request: str,
-    ephemeral_limit: str,
-    gpu: str | None = None,
-) -> dict[str, dict[str, str]]:
-    """Return matching CPU, memory, and scratch-storage requests and limits."""
-
-    requests = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_request}
-    limits = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_limit}
-    if gpu is not None:
-        requests["nvidia.com/gpu"] = gpu
-        limits["nvidia.com/gpu"] = gpu
-    return {"requests": requests, "limits": limits}
-
-
 def _scratch_workspace_volume(scratch_claim: str) -> dict[str, Any]:
     """Return one validated shared-workspace PVC volume definition."""
 
@@ -398,12 +341,6 @@ def _transfer_node_selector(transfer_node: str | None) -> dict[str, str] | None:
     return {"kubernetes.io/hostname": transfer_node, "kubernetes.io/os": "linux"}
 
 
-def _mounts(name: str, path: str) -> list[dict[str, str]]:
-    """Return one named volume mount."""
-
-    return [{"name": name, "mountPath": path}]
-
-
 def _profile_labels(
     batch_id: str,
     dataset_id: str,
@@ -418,36 +355,28 @@ def _profile_labels(
 
 
 def _labels(batch_id: str, dataset_id: str, stage: str) -> dict[str, str]:
-    """Return stable labels used to identify one I360 stitching stage."""
+    """Return I360-specific identity labels for one stitching stage."""
 
-    return {
-        "app.kubernetes.io/name": "map-i360-stitch-batch",
-        "ihv.cenic/batch": _slug(batch_id)[:63],
-        "ihv.cenic/dataset": _slug(dataset_id)[:63],
-        "ihv.cenic/stage": stage,
-    }
+    return kubernetes_stage_labels(
+        "map-i360-stitch-batch",
+        batch_id,
+        dataset_id,
+        stage,
+    )
 
 
 def _job_name(prefix: str, dataset_id: str, *, batch_id: str | None = None) -> str:
     """Build a bounded Kubernetes name that remains distinct after slug truncation."""
 
-    slug = _slug(dataset_id)
     run_id = f"{batch_id}:{dataset_id}" if batch_id else dataset_id
-    digest = hashlib.sha1(run_id.encode("utf-8")).hexdigest()[:8]
-    return f"{prefix}-{slug[: 53 - len(prefix)]}-{digest}".rstrip("-")
+    return bounded_kubernetes_job_name(prefix, dataset_id, hash_value=run_id)
 
 
 def _workspace_id(dataset_id: str, batch_id: str) -> str:
     """Return a batch-isolated shared workspace name for one derivative."""
 
     digest = hashlib.sha1(f"{batch_id}:{dataset_id}".encode("utf-8")).hexdigest()[:8]
-    return f"i360-{_slug(dataset_id)[:48]}-{digest}".rstrip("-")
-
-
-def _slug(value: str) -> str:
-    """Normalize a value for use in a Kubernetes label or Job name."""
-
-    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    return f"i360-{kubernetes_slug(dataset_id)[:48]}-{digest}".rstrip("-")
 
 
 __all__ = [

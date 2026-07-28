@@ -1,0 +1,149 @@
+"""Shared CVAT/Nuclio protocol primitives for direct model-service shims.
+
+SAM3 and YOLO26 own their model-specific labels, annotations, and environment settings. This
+module owns the invariant dashboard document and full-image mask-RLE shapes that both deployed
+shims must expose to CVAT.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass(frozen=True)
+class CvatFunctionDocumentSettings:
+    """Describe one model-specific CVAT function within the shared dashboard shape.
+
+    Attributes:
+        name: Function name resolved by the CVAT dashboard gateway.
+        namespace: Nuclio namespace advertised to CVAT.
+        display_name: Human-readable dashboard label.
+        function_type: CVAT function category, such as ``interactor`` or ``detector``.
+        annotation_spec: JSON-encoded CVAT label specification.
+        description: Operator-facing behavior and safety description.
+        help_message: Dashboard annotation guidance, which may be more specific than the
+            description.
+        handler: Python ASGI entrypoint supplied by the image.
+        public_port: Ready-service HTTP port advertised to the dashboard.
+        annotation_extras: Model-specific annotation fields retained beside the common CVAT
+            contract.
+    """
+
+    name: str
+    namespace: str
+    display_name: str
+    function_type: str
+    annotation_spec: str
+    description: str
+    help_message: str
+    handler: str
+    public_port: int
+    annotation_extras: Mapping[str, str] = field(default_factory=dict)
+
+
+def build_cvat_function_document(settings: CvatFunctionDocumentSettings) -> dict[str, Any]:
+    """Build the ready Nuclio function document parsed by CVAT discovery.
+
+    Args:
+        settings: Model-specific values inserted into the shared CVAT protocol envelope.
+
+    Returns:
+        A ready function document keyed by ``metadata``, ``spec``, and ``status``.
+    """
+
+    annotations = {
+        "name": settings.display_name,
+        "version": "2",
+        "type": settings.function_type,
+        "spec": settings.annotation_spec,
+        **settings.annotation_extras,
+        "help_message": settings.help_message,
+    }
+    return {
+        "metadata": {
+            "name": settings.name,
+            "namespace": settings.namespace,
+            "annotations": annotations,
+        },
+        "spec": {
+            "description": settings.description,
+            "runtime": "python:3.12",
+            "handler": settings.handler,
+        },
+        "status": {"state": "ready", "httpPort": settings.public_port},
+    }
+
+
+def cvat_dashboard_versions(
+    architecture: str,
+    git_commit: str,
+    label: str,
+) -> dict[str, Any]:
+    """Build the minimal Nuclio dashboard-version document required before discovery.
+
+    Args:
+        architecture: Image architecture reported to CVAT.
+        git_commit: Build provenance identifier reported to CVAT.
+        label: Human-readable shim build label.
+
+    Returns:
+        The dashboard metadata payload with the required Linux platform field.
+    """
+
+    return {
+        "dashboard": {
+            "arch": architecture,
+            "gitCommit": git_commit,
+            "label": label,
+            "os": "linux",
+        }
+    }
+
+
+def mask_to_cvat_rle(
+    mask: Sequence[int] | Iterable[int],
+    width: int,
+    height: int,
+) -> list[int]:
+    """Encode a flattened binary mask as CVAT RLE with full-image bounds.
+
+    Args:
+        mask: Row-major binary-like values for one image-sized mask.
+        width: Source image width in pixels.
+        height: Source image height in pixels.
+
+    Returns:
+        CVAT's run-length encoding followed by ``[left, top, right, bottom]`` bounds. An empty
+        or all-background mask uses CVAT's five-zero sentinel.
+    """
+
+    values = [1 if int(value) else 0 for value in mask]
+    if not values:
+        return [0, 0, 0, 0, 0]
+
+    rle: list[int] = [0]
+    if values[0]:
+        rle.append(1)
+    else:
+        rle[0] = 1
+    previous = values[0]
+    for value in values[1:]:
+        if value == previous:
+            rle[-1] += 1
+        else:
+            rle.append(1)
+            previous = value
+    if len(rle) < 2:
+        return [0, 0, 0, 0, 0]
+    rle.extend([0, 0, width - 1, height - 1])
+    return rle
+
+
+__all__ = [
+    "CvatFunctionDocumentSettings",
+    "build_cvat_function_document",
+    "cvat_dashboard_versions",
+    "mask_to_cvat_rle",
+]

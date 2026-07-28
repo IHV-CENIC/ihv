@@ -14,13 +14,13 @@ import yaml
 import map.field_capture.service as field_capture_service
 from map.field_capture.auth import BetterAuthTokenVerifier
 from map.field_capture.contracts import PresignUploadRequest, ScoutEventVisibilityUpdateRequest
-from map.field_capture.repository import (
-    FieldCaptureNotFoundError,
-    FieldCaptureRepository,
-    MediaProcessingJob,
+from map.field_capture.media_jobs import MediaJobRepository, MediaProcessingJob
+from map.field_capture.persistence import FieldCaptureNotFoundError, json_adapter
+from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.scout_records import (
     ScoutEvent,
+    ScoutRecordRepository,
     _scout_event_filter_terms,
-    json_adapter,
 )
 from map.field_capture.service import FieldCaptureService
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
@@ -239,7 +239,7 @@ def test_public_scout_queries_complete_their_database_transaction() -> None:
     connection = Connection()
     repository = FieldCaptureRepository(connection)
 
-    assert repository.list_public_scout_events() == []
+    assert repository.scout_records.list_public_scout_events() == []
     assert connection.transaction_exits == 1
 
 
@@ -306,14 +306,15 @@ def test_scout_event_queries_prepend_their_own_access_scope() -> None:
 
     repository = FieldCaptureRepository(Connection())
 
+    assert isinstance(repository.scout_records, ScoutRecordRepository)
     assert (
-        repository.list_scout_events(
+        repository.scout_records.list_scout_events(
             "owner_123", date_from=date_from, event_type="scout_observation"
         )
         == []
     )
     assert (
-        repository.list_public_scout_events(
+        repository.scout_records.list_public_scout_events(
             date_from=date_from, event_type="scout_observation", user="public_scout"
         )
         == []
@@ -327,12 +328,12 @@ def test_scout_event_queries_prepend_their_own_access_scope() -> None:
     assert public_parameters == [date_from, "scout_observation", "public_scout"]
 
 
-def test_repository_json_adapter_requires_the_packaged_psycopg_driver(
+def test_field_capture_json_adapter_requires_the_packaged_psycopg_driver(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep field-capture JSON writes on the image's explicit psycopg2 contract."""
 
-    source = Path("map/field_capture/repository.py").read_text(encoding="utf-8")
+    source = Path("map/field_capture/persistence.py").read_text(encoding="utf-8")
 
     class Json:
         def __init__(self, value: object) -> None:
@@ -347,6 +348,72 @@ def test_repository_json_adapter_requires_the_packaged_psycopg_driver(
     assert isinstance(adapted, Json)
     assert adapted.value == {"capture": "record"}
     assert "except ImportError" not in source
+
+
+def test_media_job_owner_retains_atomic_claim_sql_and_repository_composes_it() -> None:
+    """Keep queue persistence separate while preserving the aggregate worker contract."""
+
+    job_id = uuid4()
+    media_id = uuid4()
+    executed: list[str] = []
+
+    class Cursor:
+        def __enter__(self) -> "Cursor":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def execute(self, query: str, _: object = None) -> None:
+            executed.append(query)
+
+        def fetchone(self) -> tuple[object, ...]:
+            return (
+                job_id,
+                media_id,
+                "ihv-cenic",
+                "IHV/SCOUT/user/session/media/audio.webm",
+                "audio",
+                "audio/webm",
+                42,
+            )
+
+    class Connection:
+        def __enter__(self) -> "Connection":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def cursor(self) -> Cursor:
+            return Cursor()
+
+    connection = Connection()
+    aggregate = FieldCaptureRepository(connection)
+
+    assert isinstance(aggregate.media_jobs, MediaJobRepository)
+    assert aggregate.media_jobs.connection is connection
+    assert aggregate.media_jobs.schema == "gis"
+    assert aggregate.claim_next_media_job() == MediaProcessingJob(
+        job_id=job_id,
+        media_id=media_id,
+        bucket="ihv-cenic",
+        object_key="IHV/SCOUT/user/session/media/audio.webm",
+        media_kind="audio",
+        content_type="audio/webm",
+        content_length=42,
+    )
+    assert "for update skip locked" in executed[0]
+
+    repository_source = Path("map/field_capture/repository.py").read_text(encoding="utf-8")
+    media_job_source = Path("map/field_capture/media_jobs.py").read_text(encoding="utf-8")
+    worker_source = Path("map/field_capture/worker.py").read_text(encoding="utf-8")
+
+    assert "for update skip locked" not in repository_source
+    assert "class MediaProcessingJob" not in repository_source
+    assert "def json_adapter" not in repository_source
+    assert "class MediaProcessingJob" in media_job_source
+    assert "from map.field_capture.media_jobs import MediaProcessingJob" in worker_source
 
 
 def test_better_auth_verifier_requires_a_valid_bearer_claim_set(
@@ -511,6 +578,12 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
 
     class RecordingRepository:
         list_calls: list[tuple[object, dict[str, object]]] = []
+
+        @property
+        def scout_records(self) -> "RecordingRepository":
+            """Expose this focused test double through the aggregate composition boundary."""
+
+            return self
 
         def list_scout_events(self, owner_id: str, **kwargs: object) -> list[ScoutEvent]:
             self.list_calls.append((owner_id, kwargs))
@@ -698,6 +771,8 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     assert service.presign_public_media_download(media_id).endswith("playback-url")
 
     repository_source = Path("map/field_capture/repository.py").read_text()
+    scout_records_source = Path("map/field_capture/scout_records.py").read_text()
+    service_source = Path("map/field_capture/service.py").read_text()
     api_source = Path("map/field_capture/api.py").read_text()
     schema_source = Path("map/field_capture/schema.py").read_text()
     frontend_api = Path("map/frontend/src/fieldCaptureApi.ts").read_text()
@@ -705,8 +780,11 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
         "map/frontend/src/components/ScoutPublicMapControls.tsx"
     ).read_text()
     public_layer = Path("map/frontend/src/hooks/useScoutPublicMapLayer.ts").read_text()
-    assert "event.owner_id = %s" in repository_source
-    assert "event.visibility = 'public'" in repository_source
+    assert "event.owner_id = %s" in scout_records_source
+    assert "event.visibility = 'public'" in scout_records_source
+    assert "def list_scout_events" not in repository_source
+    assert "def public_media_storage" not in repository_source
+    assert ".scout_records.list_scout_events" in service_source
     assert "add column if not exists visibility" in schema_source
     assert '@app.get("/v1/scout/events")' in api_source
     assert '@app.get("/v1/public/scout/events")' in api_source

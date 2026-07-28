@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from dashboard.thingsboard import atmos41_calculated_fields
 from dashboard.thingsboard.thingsboard_api import (
     ThingsBoardSession,
     load_authenticated_session,
@@ -36,77 +37,6 @@ RETIRED_ROLLING_NODES = {
     "ATMOS 41 24-hour rainfall total": (
         "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
     ),
-}
-
-LEGACY_CALCULATED_FIELD_CONFIGURATIONS = {
-    "solar": {
-        "type": "SCRIPT",
-        "arguments": {
-            "solar": {
-                "refEntityKey": {"key": "data_data_sum", "type": "TS_LATEST"},
-                "defaultValue": "",
-            }
-        },
-        "expression": (
-            "var inputString = solar;\n"
-            "var parts = inputString.split('\\\\+');\n"
-            "return {\n"
-            '    "Solar": parts[1]\n'
-            "};"
-        ),
-        "output": {"name": "", "type": "TIME_SERIES"},
-    },
-    "windSpeed": {
-        "type": "SCRIPT",
-        "arguments": {
-            "windSpeed": {
-                "refEntityKey": {"key": "data_data_sum", "type": "TS_LATEST"},
-                "defaultValue": "",
-            }
-        },
-        "expression": (
-            "var inputString = windSpeed;\n"
-            "var parts = inputString.split('\\\\+');\n"
-            "return {\n"
-            "    windSpeed: parts[5]\n"
-            "};"
-        ),
-        "output": {"name": "", "type": "TIME_SERIES"},
-    },
-    "windDirection": {
-        "type": "SCRIPT",
-        "arguments": {
-            "windDirection": {
-                "refEntityKey": {"key": "data_data_sum", "type": "TS_LATEST"},
-                "defaultValue": "",
-            }
-        },
-        "expression": (
-            "var inputString = windDirection;\n"
-            "var parts = inputString.split('\\\\+');\n"
-            "return {\n"
-            "    windDirection: parts[6]\n"
-            "};"
-        ),
-        "output": {"name": "", "type": "TIME_SERIES"},
-    },
-    "airTemperature": {
-        "type": "SCRIPT",
-        "arguments": {
-            "airTemperature": {
-                "refEntityKey": {"key": "data_data_sum", "type": "TS_LATEST"},
-                "defaultValue": "",
-            }
-        },
-        "expression": (
-            "var inputString = airTemperature;\n"
-            "var parts = inputString.split('\\\\+');\n"
-            "return {\n"
-            "    airTemperature: parts[8]\n"
-            "};"
-        ),
-        "output": {"name": "", "type": "TIME_SERIES"},
-    },
 }
 
 
@@ -225,69 +155,6 @@ def _retire_rolling_rainfall_nodes(
             raise ValueError("The retired rainfall branch cannot be the root rule-chain entry")
         metadata["firstNodeIndex"] = index_map[first_node_index]
     return retained_nodes, retained_connections, True
-
-
-def fetch_atmos41_calculated_fields(session: ThingsBoardSession) -> list[dict[str, Any]]:
-    """Fetch every calculated field scoped to the ATMOS 41 device."""
-
-    page = session_request(
-        session,
-        path=(
-            "/api/DEVICE/a4302a80-afca-11f0-b774-495d95d2e440/calculatedFields"
-            "?pageSize=100&page=0&sortProperty=name&sortOrder=ASC"
-        ),
-        method="GET",
-    )
-    if not isinstance(page, dict) or not isinstance(page.get("data"), list):
-        raise ValueError("ThingsBoard did not return the ATMOS calculated-field list")
-    if page.get("hasNext") is True:
-        raise ValueError("ATMOS calculated-field page is unexpectedly incomplete")
-    return [field for field in page["data"] if isinstance(field, dict)]
-
-
-def legacy_atmos41_calculated_fields(
-    fields: list[dict[str, Any]],
-) -> tuple[list[dict[str, Any]], list[str]]:
-    """Return exact duplicate decoders and same-named fields safe retirement must retain."""
-
-    duplicate_decoders: list[dict[str, Any]] = []
-    unrecognized_names: list[str] = []
-    for field in fields:
-        name = field.get("name")
-        if name not in LEGACY_CALCULATED_FIELD_CONFIGURATIONS:
-            continue
-        if field.get("configuration") == LEGACY_CALCULATED_FIELD_CONFIGURATIONS[name]:
-            duplicate_decoders.append(field)
-        else:
-            unrecognized_names.append(str(name))
-    return duplicate_decoders, sorted(unrecognized_names)
-
-
-def retire_legacy_atmos41_calculated_fields(
-    session: ThingsBoardSession,
-    *,
-    fields: list[dict[str, Any]],
-) -> list[str]:
-    """Delete only exact legacy decoder definitions, retaining all telemetry history."""
-
-    duplicate_decoders, unrecognized_names = legacy_atmos41_calculated_fields(fields)
-    if unrecognized_names:
-        raise ValueError(
-            "Refusing to delete same-named ATMOS calculated fields with unexpected "
-            f"definitions: {', '.join(unrecognized_names)}"
-        )
-    retired_ids: list[str] = []
-    for field in duplicate_decoders:
-        field_id = field.get("id", {}).get("id")
-        if not isinstance(field_id, str) or not field_id:
-            raise ValueError(f"Legacy ATMOS calculated field {field.get('name')!r} has no ID")
-        session_request(
-            session,
-            path=f"/api/calculatedField/{field_id}",
-            method="DELETE",
-        )
-        retired_ids.append(field_id)
-    return retired_ids
 
 
 def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -492,8 +359,10 @@ def main() -> None:
         print(json.dumps(result, indent=2))
         return
     if args.retire_legacy_calculated_fields:
-        fields = fetch_atmos41_calculated_fields(session)
-        duplicate_decoders, unrecognized_names = legacy_atmos41_calculated_fields(fields)
+        fields = atmos41_calculated_fields.fetch_atmos41_calculated_fields(session)
+        duplicate_decoders, unrecognized_names = (
+            atmos41_calculated_fields.legacy_atmos41_calculated_fields(fields)
+        )
         names = [field["name"] for field in duplicate_decoders]
         if unrecognized_names:
             raise ValueError(
@@ -516,7 +385,9 @@ def main() -> None:
             )
         args.snapshot.parent.mkdir(parents=True, exist_ok=True)
         args.snapshot.write_text(json.dumps(fields, indent=2) + "\n", encoding="utf-8")
-        retire_legacy_atmos41_calculated_fields(session, fields=fields)
+        atmos41_calculated_fields.retire_legacy_atmos41_calculated_fields(
+            session, fields=fields
+        )
         print(
             "Retired duplicate ATMOS calculated-field decoders; "
             f"prior definitions saved to {args.snapshot}"

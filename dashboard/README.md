@@ -42,7 +42,10 @@ credentials.
   decoder used by the scoped ThingsBoard rule-chain branch
 - `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests
   the decoder in the tenant JavaScript engine, snapshots the root chain, and installs only the
-  `SDI-12-LS-US915-3` normalization branch
+  `SDI-12-LS-US915-3` normalization branch; its legacy-retirement flag delegates to the focused
+  calculated-field owner
+- `dashboard/thingsboard/atmos41_calculated_fields.py`: exact predecessor decoder definitions
+  plus the guarded calculated-field audit and deletion owner used by the normalizer CLI
 - `dashboard/thingsboard/weather_station_dashboard_generation.py`: generator that expands the
   live weather export into the full ATMOS conditions, wind, pressure/humidity, rain/lightning,
   and orientation dashboard layout
@@ -536,8 +539,9 @@ The predecessor calculated-field decoders for `solar`, `windSpeed`, `windDirecti
 `airTemperature` were exact, partial `data_data_sum` splits. They have been retired because the
 live normalizer emits the same keys along with the full documented contract and error-code
 handling. `sync_atmos41_telemetry_normalizer.py --retire-legacy-calculated-fields` recognizes
-only those exact definitions, requires a snapshot for an applied deletion, and never deletes
-telemetry history or a same-named customized field.
+only those exact definitions through `atmos41_calculated_fields.py`, requires a snapshot for an
+applied deletion, and never deletes telemetry history or a same-named customized field. The
+focused owner issues at most one deletion request for each exact selected field.
 
 The tracked dashboard surfaces every non-compatibility measurement in separate conditions,
 wind, pressure/humidity, rain/lightning, and orientation widgets. It labels precipitation as

@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
-from map.field_capture.repository import FieldCaptureRepository, MediaProcessingJob
+from map.field_capture.media_jobs import MediaProcessingJob
+from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
 

@@ -22,7 +22,8 @@ from map.field_capture.contracts import (
     SessionCreateRequest,
     TrackPointCreateRequest,
 )
-from map.field_capture.repository import FieldCaptureNotFoundError, FieldCaptureRepository
+from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.service import FieldCaptureService
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner, UploadValidationError

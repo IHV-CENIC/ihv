@@ -67,6 +67,13 @@ S3: IHV/SCOUT/... <-------------------------------------+
 Only intentionally public Scout records are projected back into the public map. Field-capture
 records do not become STAC items.
 
+Within `map/field_capture/`, the aggregate repository remains the connection and authorization
+composition root. Its `scout_records` owner keeps private/public predicates, explicit visibility
+changes, public playback authorization, and route reads together; `media_jobs` performs the
+private queue's atomic claim, completion, failure, and stale-lease transitions; and
+`persistence` owns shared Field Capture values and psycopg JSON adaptation. This keeps the
+service API stable without letting session or media-parent writes own Scout query state.
+
 ## Data domains and durable locations
 
 | Domain | Owner | Durable location after the staged rollout | Operational meaning |

@@ -10,6 +10,7 @@ RUN apt-get update \
 COPY yolo/sam3_shim/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
+COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py
 COPY yolo/sam3_shim /app/yolo/sam3_shim
 RUN touch /app/yolo/__init__.py
 

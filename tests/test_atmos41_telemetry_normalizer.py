@@ -6,11 +6,17 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
+import dashboard.thingsboard.atmos41_calculated_fields as atmos41_calculated_fields
+from dashboard.thingsboard.atmos41_calculated_fields import (
+    LEGACY_CALCULATED_FIELD_CONFIGURATIONS,
+    legacy_atmos41_calculated_fields,
+    retire_legacy_atmos41_calculated_fields,
+)
 from dashboard.thingsboard.sync_atmos41_telemetry_normalizer import (
     FILTER_NODE_NAME,
-    LEGACY_CALCULATED_FIELD_CONFIGURATIONS,
     TRANSFORM_NODE_NAME,
-    legacy_atmos41_calculated_fields,
     normalizer_metadata_update,
 )
 
@@ -139,6 +145,49 @@ def test_legacy_calculated_field_audit_selects_only_exact_duplicate_decoders() -
         "airTemperature",
     ]
     assert unrecognized_names == ["airTemperature"]
+
+
+def test_legacy_calculated_field_retirement_deletes_each_exact_decoder_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep the guarded retirement owner from issuing duplicate destructive requests."""
+
+    fields = [
+        {"id": {"id": name}, "name": name, "configuration": configuration}
+        for name, configuration in LEGACY_CALCULATED_FIELD_CONFIGURATIONS.items()
+    ]
+    requests: list[dict[str, object]] = []
+
+    def fake_request(_: object, **kwargs: object) -> object:
+        requests.append(kwargs)
+        return {}
+
+    monkeypatch.setattr(atmos41_calculated_fields, "session_request", fake_request)
+
+    assert retire_legacy_atmos41_calculated_fields(object(), fields=fields) == [
+        "solar",
+        "windSpeed",
+        "windDirection",
+        "airTemperature",
+    ]
+    assert requests == [
+        {"path": f"/api/calculatedField/{name}", "method": "DELETE"}
+        for name in ("solar", "windSpeed", "windDirection", "airTemperature")
+    ]
+
+    normalizer_source = Path(
+        "dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py"
+    ).read_text(encoding="utf-8")
+    owner_source = Path("dashboard/thingsboard/atmos41_calculated_fields.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def retire_legacy_atmos41_calculated_fields" not in normalizer_source
+    assert "LEGACY_CALCULATED_FIELD_CONFIGURATIONS" not in normalizer_source
+    assert (
+        "atmos41_calculated_fields.retire_legacy_atmos41_calculated_fields"
+        in normalizer_source
+    )
+    assert "def retire_legacy_atmos41_calculated_fields" in owner_source
 
 
 def test_rule_chain_update_is_idempotent_and_preserves_existing_flow() -> None:

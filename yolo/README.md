@@ -182,6 +182,11 @@ parked until the separately reviewed `yolo26m-seg` checkpoint and provenance are
 `_cvat/models/yolo26m-seg-vineyard/`. Its fixed labels are vine, trunk, grape cluster, trellis
 post, and disease region, so only that model is eligible for unattended annotation.
 
+SAM3 and YOLO26 remain independently deployed model services, but their image contexts both carry
+`yolo.cvat_shim_support`. That module owns the shared Nuclio dashboard document, version payload,
+and full-image mask RLE mechanics; each model-specific shim continues to own its labels,
+annotations, handler, and environment settings.
+
 Build the gateway and detector images before deploying the integration:
 
 ```bash

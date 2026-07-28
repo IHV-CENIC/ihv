@@ -92,3 +92,48 @@
       global MQTT broker details are server-side and are not exposed by the tenant API.
 
 ## Maintenance
+
+- [x] Split sorted I360 validation grouping from generic metadata report payload assembly while
+      preserving report contracts.
+  - [x] Move adjacent-segment clustering, merged validation records, and file-parent rewrites to
+        a documented sorted-I360 owner.
+  - [x] Keep report envelopes and split-finding suppression in their direct owner, prove grouped
+        path/action evidence is unchanged, and document the resulting boundary.
+
+- [ ] Assess a shared I360 timestamp-adjacency primitive for sorted and unsorted records while
+      keeping their distinct report contracts and action identities in their current owners.
+
+- [x] Split ATMOS 41 calculated-field retirement from root rule-chain normalization while
+      preserving the checked-in CLI contract.
+  - [x] Move exact legacy decoder definitions, auditing, and safe deletion into a focused owner
+        that cannot duplicate a field selected for retirement.
+  - [x] Keep normalizer CLI behavior and snapshot safeguards intact, update direct imports and
+        docs, and prove the owner boundary with focused regression coverage.
+
+- [x] Consolidate repeated direct-ODM and I360 Kubernetes Job rendering primitives into one
+      documented ingestion owner without altering rendered manifests.
+  - [x] Move the shared Job envelope, resource map, rclone bootstrap, volume mount, stage-label,
+        and bounded-name mechanics out of both stage-specific renderers.
+  - [x] Preserve direct-ODM and I360 manifest contracts with focused renderer tests, then update
+        the ingestion architecture reference and changelog.
+
+- [x] Consolidate duplicate CVAT shim protocol primitives while preserving SAM3 and YOLO26
+      function contracts.
+  - [x] Move the shared CVAT function-document, dashboard-version, and mask-RLE mechanics to one
+        documented owner without changing model-specific annotations or labels.
+  - [x] Include that owner in both standalone shim image contexts, prove the public contracts, and
+        update the CVAT architecture note and changelog.
+
+- [x] Split the Field Capture media-job persistence lifecycle out of the aggregate repository
+      while preserving the public API and worker contract.
+  - [x] Move job queue, claim, completion, failure, stale-lease, value-type, and psycopg JSON
+        behavior to a focused database owner.
+  - [x] Keep the aggregate repository as the connection/API composition root, prove the worker
+        contract, and document the resulting ownership boundary.
+
+- [x] Split Scout visibility and query persistence from the aggregate Field Capture repository
+      while retaining the service API contract.
+  - [x] Move private/public event filtering, visibility updates, playback authorization, and route
+        reads into a focused owner with one direct connection boundary.
+  - [x] Update the service and focused tests to consume the Scout owner, document the boundary,
+        and prove private/public predicates stay separated.

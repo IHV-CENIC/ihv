@@ -8,15 +8,22 @@ module owns the Kubernetes metadata, pod wiring, container definitions, and stab
 
 from __future__ import annotations
 
-import hashlib
-import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 
 from map.ingestion.direct_odm_batch_process_scripts import build_process_script
 from map.ingestion.direct_odm_batch_profiles import (
     DirectOdmResourceProfile,
     direct_odm_resource_profile,
+)
+from map.ingestion.kubernetes_job_support import (
+    bounded_kubernetes_job_name,
+    build_kubernetes_job_manifest,
+    kubernetes_job_resources,
+    kubernetes_slug,
+    kubernetes_stage_labels,
+    rclone_config_script,
+    volume_mounts,
 )
 
 DIRECT_ODM_JOB_NAMESPACE = "ihv-cenic"
@@ -27,31 +34,31 @@ DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.5.6"
 def direct_odm_job_name(dataset_id: str) -> str:
     """Return the bounded, deterministic processor Job name for a dataset."""
 
-    return _job_name("map-odm", dataset_id)
+    return bounded_kubernetes_job_name("map-odm", dataset_id)
 
 
 def direct_odm_retry_job_name(dataset_id: str, retry_token: str) -> str:
     """Return a distinct, auditable processor Job name for one targeted retry."""
 
-    return _job_name("map-odm-retry", f"{dataset_id}-{retry_token}")
+    return bounded_kubernetes_job_name("map-odm-retry", f"{dataset_id}-{retry_token}")
 
 
 def direct_odm_download_job_name(dataset_id: str) -> str:
     """Return the bounded source-copy Job name for a dataset."""
 
-    return _job_name("map-download", dataset_id)
+    return bounded_kubernetes_job_name("map-download", dataset_id)
 
 
 def fullres_cog_job_name(dataset_id: str) -> str:
     """Return the bounded COG-publication Job name for a dataset."""
 
-    return _job_name("map-cog", dataset_id)
+    return bounded_kubernetes_job_name("map-cog", dataset_id)
 
 
 def direct_odm_workspace_upload_job_name(dataset_id: str) -> str:
     """Return the bounded workspace-upload Job name for a dataset."""
 
-    return _job_name("map-upload", dataset_id)
+    return bounded_kubernetes_job_name("map-upload", dataset_id)
 
 
 def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
@@ -66,11 +73,12 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
     """
 
     dataset_id = str(entry["dataset_id"])
-    job_id = f"odm-{_slug(dataset_id)}"
+    job_id = f"odm-{kubernetes_slug(dataset_id)}"
     profile = direct_odm_resource_profile(entry)
     labels = _profile_labels(batch_id, dataset_id, "direct-odm", profile)
-    return _job_manifest(
+    return build_kubernetes_job_manifest(
         name=direct_odm_job_name(dataset_id),
+        namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=labels,
         active_deadline_seconds=43200,
         containers=[
@@ -100,10 +108,11 @@ def build_direct_odm_download_job(
     """
 
     dataset_id = str(entry["dataset_id"])
-    job_id = f"odm-{_slug(dataset_id)}"
+    job_id = f"odm-{kubernetes_slug(dataset_id)}"
     profile = direct_odm_resource_profile(entry)
-    return _job_manifest(
+    return build_kubernetes_job_manifest(
         name=direct_odm_download_job_name(dataset_id),
+        namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=_profile_labels(batch_id, dataset_id, "source-download", profile),
         active_deadline_seconds=43200,
         containers=[
@@ -131,9 +140,10 @@ def build_direct_odm_workspace_upload_job(
     """
 
     dataset_id = str(entry["dataset_id"])
-    job_id = f"odm-{_slug(dataset_id)}"
-    return _job_manifest(
+    job_id = f"odm-{kubernetes_slug(dataset_id)}"
+    return build_kubernetes_job_manifest(
         name=direct_odm_workspace_upload_job_name(dataset_id),
+        namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=_labels(batch_id, dataset_id, "workspace-upload"),
         active_deadline_seconds=43200,
         containers=[
@@ -161,8 +171,9 @@ def build_fullres_cog_job(
     """
 
     dataset_id = str(entry["dataset_id"])
-    return _job_manifest(
+    return build_kubernetes_job_manifest(
         name=fullres_cog_job_name(dataset_id),
+        namespace=DIRECT_ODM_JOB_NAMESPACE,
         labels=_labels(batch_id, dataset_id, "fullres-cog"),
         active_deadline_seconds=7200,
         init_containers=[
@@ -174,44 +185,8 @@ def build_fullres_cog_job(
             {"name": "work", "emptyDir": {}},
             {"name": "rclone-config", "emptyDir": {}},
         ],
-        linux_node_selector=False,
+        include_linux_node_selector=False,
     )
-
-
-def _job_manifest(
-    *,
-    name: str,
-    labels: Mapping[str, str],
-    active_deadline_seconds: int,
-    containers: Sequence[Mapping[str, Any]],
-    volumes: Sequence[Mapping[str, Any]],
-    init_containers: Sequence[Mapping[str, Any]] = (),
-    linux_node_selector: bool = True,
-) -> dict[str, Any]:
-    """Build the shared Kubernetes Job envelope while retaining stage-specific pod content."""
-
-    pod_spec: dict[str, Any] = {"restartPolicy": "Never"}
-    if linux_node_selector:
-        pod_spec["nodeSelector"] = {"kubernetes.io/os": "linux"}
-    if init_containers:
-        pod_spec["initContainers"] = list(init_containers)
-    pod_spec["containers"] = list(containers)
-    pod_spec["volumes"] = list(volumes)
-    return {
-        "apiVersion": "batch/v1",
-        "kind": "Job",
-        "metadata": {
-            "name": name,
-            "namespace": DIRECT_ODM_JOB_NAMESPACE,
-            "labels": dict(labels),
-        },
-        "spec": {
-            "backoffLimit": 0,
-            "activeDeadlineSeconds": active_deadline_seconds,
-            "ttlSecondsAfterFinished": 604800,
-            "template": {"metadata": {"labels": dict(labels)}, "spec": pod_spec},
-        },
-    }
 
 
 def _download_container(
@@ -226,21 +201,21 @@ def _download_container(
         "image": "docker.io/rclone/rclone:1",
         "command": ["/bin/sh", "-c"],
         "args": [
-            _rclone_config_script()
+            rclone_config_script()
             + f"rm -rf '{workdir}'\n"
             + f"mkdir -p '{workdir}/images'\n"
             + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/images' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.jpg' \\\n  --filter '+ *.jpeg' \\\n  --filter '+ *.JPG' \\\n  --filter '+ *.JPEG' \\\n  --filter '+ *.tiff' \\\n  --filter '+ *.tif' \\\n  --filter '+ *.TIFF' \\\n  --filter '+ *.TIF' \\\n  --filter '- *'\n"
             + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(
+        "resources": kubernetes_job_resources(
             cpu=profile.download_cpu,
             memory=profile.download_memory,
             ephemeral_request=profile.download_ephemeral_request,
             ephemeral_limit=profile.download_ephemeral_limit,
         ),
-        "volumeMounts": _mounts("workspace", "/workspace")
-        + _mounts("rclone-config", "/config/rclone"),
+        "volumeMounts": volume_mounts("workspace", "/workspace")
+        + volume_mounts("rclone-config", "/config/rclone"),
     }
 
 
@@ -271,13 +246,13 @@ def _process_container(
             {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": profile.gdal_cache_max_mib},
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(
+        "resources": kubernetes_job_resources(
             cpu=profile.cpu,
             memory=profile.memory,
             ephemeral_request=profile.ephemeral_request,
             ephemeral_limit=profile.ephemeral_limit,
         ),
-        "volumeMounts": _mounts("workspace", "/workspace"),
+        "volumeMounts": volume_mounts("workspace", "/workspace"),
     }
 
 
@@ -289,18 +264,18 @@ def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, A
         "image": "docker.io/rclone/rclone:1",
         "command": ["/bin/sh", "-c"],
         "args": [
-            _rclone_config_script()
+            rclone_config_script()
             + f"test -d '{workdir}'\n"
             + f"rm -rf '{workdir}/images'\n"
             + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude 'images/**'\n"
             + f"rm -rf '{workdir}'\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(
+        "resources": kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
         ),
-        "volumeMounts": _mounts("workspace", "/workspace")
-        + _mounts("rclone-config", "/config/rclone"),
+        "volumeMounts": volume_mounts("workspace", "/workspace")
+        + volume_mounts("rclone-config", "/config/rclone"),
     }
 
 
@@ -312,15 +287,16 @@ def _cog_download_container(source_uri: str) -> dict[str, Any]:
         "image": "docker.io/rclone/rclone:1",
         "command": ["/bin/sh", "-c"],
         "args": [
-            _rclone_config_script()
+            rclone_config_script()
             + f"rclone copyto '{_rclone_uri(source_uri)}' /work/input/odm_orthophoto.tif \\\n  --config /config/rclone/rclone.conf\n"
             + "test -s /work/input/odm_orthophoto.tif\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(
+        "resources": kubernetes_job_resources(
             cpu="2", memory="8Gi", ephemeral_request="100Gi", ephemeral_limit="300Gi"
         ),
-        "volumeMounts": _mounts("work", "/work") + _mounts("rclone-config", "/config/rclone"),
+        "volumeMounts": volume_mounts("work", "/work")
+        + volume_mounts("rclone-config", "/config/rclone"),
     }
 
 
@@ -344,10 +320,10 @@ def _cog_container() -> dict[str, Any]:
             "PY\n"
         ],
         "env": [{"name": "GDAL_CACHEMAX", "value": "8192"}],
-        "resources": _resources(
+        "resources": kubernetes_job_resources(
             cpu="16", memory="64Gi", ephemeral_request="300Gi", ephemeral_limit="400Gi"
         ),
-        "volumeMounts": _mounts("work", "/work"),
+        "volumeMounts": volume_mounts("work", "/work"),
     }
 
 
@@ -364,32 +340,12 @@ def _cog_upload_container(destination_uri: str) -> dict[str, Any]:
             f"rclone lsl '{_rclone_uri(destination_uri)}' --config /config/rclone/rclone.conf\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(
+        "resources": kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
         ),
-        "volumeMounts": _mounts("work", "/work") + _mounts("rclone-config", "/config/rclone"),
+        "volumeMounts": volume_mounts("work", "/work")
+        + volume_mounts("rclone-config", "/config/rclone"),
     }
-
-
-def _rclone_config_script() -> str:
-    """Return the shared rclone configuration bootstrap for S3-backed containers."""
-
-    return (
-        "set -eu\nmkdir -p /config/rclone\ncat > /config/rclone/rclone.conf <<EOF\n"
-        "[s3]\ntype = s3\nprovider = Other\nenv_auth = true\n"
-        "region = ${AWS_DEFAULT_REGION:-us-east-1}\nendpoint = ${AWS_S3_ENDPOINT}\n"
-        "force_path_style = true\nEOF\n"
-    )
-
-
-def _resources(
-    *, cpu: str, memory: str, ephemeral_request: str, ephemeral_limit: str
-) -> dict[str, dict[str, str]]:
-    """Return matching CPU, memory, and scratch-storage requests and limits."""
-
-    requests = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_request}
-    limits = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_limit}
-    return {"requests": requests, "limits": limits}
 
 
 def _scratch_workspace_volume() -> dict[str, Any]:
@@ -399,12 +355,6 @@ def _scratch_workspace_volume() -> dict[str, Any]:
         "name": "workspace",
         "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
     }
-
-
-def _mounts(name: str, path: str) -> list[dict[str, str]]:
-    """Return one named volume mount."""
-
-    return [{"name": name, "mountPath": path}]
 
 
 def _profile_labels(
@@ -421,28 +371,14 @@ def _profile_labels(
 
 
 def _labels(batch_id: str, dataset_id: str, stage: str) -> dict[str, str]:
-    """Return the stable labels used to identify one Job stage."""
+    """Return direct-ODM-specific identity labels for one Job stage."""
 
-    return {
-        "app.kubernetes.io/name": "map-direct-odm-batch",
-        "ihv.cenic/batch": _slug(batch_id)[:63],
-        "ihv.cenic/dataset": _slug(dataset_id)[:63],
-        "ihv.cenic/stage": stage,
-    }
-
-
-def _job_name(prefix: str, dataset_id: str) -> str:
-    """Build a bounded Kubernetes name that remains distinct after slug truncation."""
-
-    slug = _slug(dataset_id)
-    digest = hashlib.sha1(dataset_id.encode("utf-8")).hexdigest()[:8]
-    return f"{prefix}-{slug[: 53 - len(prefix)]}-{digest}".rstrip("-")
-
-
-def _slug(value: str) -> str:
-    """Normalize a value for use in a Kubernetes label or Job name."""
-
-    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    return kubernetes_stage_labels(
+        "map-direct-odm-batch",
+        batch_id,
+        dataset_id,
+        stage,
+    )
 
 
 def _odm_options(asset_class: str) -> str:

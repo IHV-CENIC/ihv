@@ -113,7 +113,7 @@ class FieldCaptureService:
 
         return [
             event.to_api_record()
-            for event in self.repository.list_scout_events(
+            for event in self.repository.scout_records.list_scout_events(
                 owner_id,
                 date_from=date_from,
                 date_to=date_to,
@@ -131,7 +131,9 @@ class FieldCaptureService:
     ) -> list[dict[str, object]]:
         """Return the route context for one owner-scoped observation session."""
 
-        return self.repository.list_track_points(session_id, owner_id, observed_at)
+        return self.repository.scout_records.list_track_points(
+            session_id, owner_id, observed_at
+        )
 
     def list_public_scout_events(
         self,
@@ -147,7 +149,7 @@ class FieldCaptureService:
 
         return [
             event.to_api_record()
-            for event in self.repository.list_public_scout_events(
+            for event in self.repository.scout_records.list_public_scout_events(
                 date_from=date_from,
                 date_to=date_to,
                 event_type=event_type,
@@ -162,12 +164,14 @@ class FieldCaptureService:
     ) -> str:
         """Update an owned event's explicit public/private setting."""
 
-        return self.repository.set_event_visibility(event_id, owner_id, request.visibility)
+        return self.repository.scout_records.set_event_visibility(
+            event_id, owner_id, request.visibility
+        )
 
     def list_public_track_points(self, event_id: UUID) -> list[dict[str, object]]:
         """Return route context only when the selected event is publicly visible."""
 
-        return self.repository.list_public_track_points(event_id)
+        return self.repository.scout_records.list_public_track_points(event_id)
 
     def presign_media_download(self, media_id: UUID, owner_id: str) -> str:
         """Return an expiring playback URL only for the authenticated media owner."""
@@ -180,7 +184,7 @@ class FieldCaptureService:
     def presign_public_media_download(self, media_id: UUID) -> str:
         """Issue an expiring URL only for media attached to a public scout event."""
 
-        media = self.repository.public_media_storage(media_id)
+        media = self.repository.scout_records.public_media_storage(media_id)
         if media["processing_status"] == "awaiting_upload":
             raise _UploadValidationError("media upload is not complete")
         return self.presigner.create_download(str(media["bucket"]), str(media["object_key"]))

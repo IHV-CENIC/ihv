@@ -120,9 +120,14 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     ]
     assert env["CVAT_UPSTREAM_TIMEOUT_SECONDS"] == "2"
     assert "build-cvat-yolo26-images" in build_script
+    assert "cvat_shim_support.py=${YOLO_DIR}/cvat_shim_support.py" in build_script
     assert "stage-yolo26-base" in build_job
+    assert "cp /source/cvat_shim_support.py /workspace/yolo/cvat_shim_support.py" in build_job
     assert "blobs/uploads/?mount=${digest}" in build_job
-    assert "yolo-jupyterhub@sha256:e3ce29fa867049ac635c213e11fa7c9f369fe45585e96132976360169cc43e24" in build_job
+    assert (
+        "yolo-jupyterhub@sha256:e3ce29fa867049ac635c213e11fa7c9f369fe45585e96132976360169cc43e24"
+        in build_job
+    )
     assert "cvat-yolo26-shim:20260725-yolo26" in build_job
     assert "cvat-serverless-gateway:20260725-yolo26" in build_job
 
@@ -131,9 +136,9 @@ def test_detector_activation_requires_a_ready_service_and_gateway_discovery() ->
     """Keep the live detector transition explicit instead of auto-scaling unchecked weights."""
     script = Path("yolo/scripts/activate_cvat_yolo26_model.sh").read_text(encoding="utf-8")
 
-    assert 'usage: $0 {semantic|instance}' in script
+    assert "usage: $0 {semantic|instance}" in script
     assert 'scale deployment/"${DEPLOYMENT}" --replicas=1' in script
-    assert "rollout status deployment/\"${DEPLOYMENT}\" --timeout=15m" in script
+    assert 'rollout status deployment/"${DEPLOYMENT}" --timeout=15m' in script
     assert "http://cvat-serverless-gateway:8070/api/functions" in script
 
 

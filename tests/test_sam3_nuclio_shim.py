@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from yolo.sam3_shim import cvat
+from yolo.yolo26_shim import cvat as yolo26_cvat
 
 
 def test_function_document_matches_cvat_lambda_metadata_contract() -> None:
@@ -16,6 +18,10 @@ def test_function_document_matches_cvat_lambda_metadata_contract() -> None:
     assert annotations["type"] == "interactor"
     assert annotations["version"] == "2"
     assert json.loads(annotations["spec"]) == []
+    assert annotations["help_message"] == (
+        "Click positive and negative points, or draw an optional box, "
+        "to segment one object with SAM3."
+    )
     assert document["status"]["state"] == "ready"
 
 
@@ -53,3 +59,26 @@ def test_normalize_first_box_converts_cvat_rectangle_points_to_xyxy() -> None:
     """Accept CVAT's two-corner rectangle payload."""
     assert cvat.normalize_first_box([[10, 20], [4, 8]]) == [4.0, 8.0, 10.0, 20.0]
     assert cvat.normalize_first_box([[10, 20]]) is None
+
+
+def test_direct_shims_share_protocol_primitives_and_image_contexts() -> None:
+    """Keep common CVAT documents and RLE encoding on the owner staged into both images."""
+
+    sam3_source = Path(cvat.__file__).read_text(encoding="utf-8")
+    yolo26_source = Path(yolo26_cvat.__file__).read_text(encoding="utf-8")
+    support = Path("yolo/cvat_shim_support.py").read_text(encoding="utf-8")
+    sam3_dockerfile = Path("yolo/k8s/Dockerfile.sam3-shim").read_text(encoding="utf-8")
+    yolo26_dockerfile = Path("yolo/k8s/Dockerfile.cvat-yolo26-shim").read_text(
+        encoding="utf-8"
+    )
+
+    assert "def mask_to_cvat_rle" not in sam3_source
+    assert "def mask_to_cvat_rle" not in yolo26_source
+    assert "def build_cvat_function_document" in support
+    assert "def cvat_dashboard_versions" in support
+    assert "def mask_to_cvat_rle" in support
+    assert cvat.mask_to_cvat_rle([0, 1, 1, 0], 2, 2) == yolo26_cvat.mask_to_cvat_rle(
+        [0, 1, 1, 0], 2, 2
+    )
+    assert "COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py" in sam3_dockerfile
+    assert "COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py" in yolo26_dockerfile

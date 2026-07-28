@@ -6,6 +6,7 @@ WORKDIR /app
 COPY yolo/yolo26_shim/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
+COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py
 COPY yolo/yolo26_shim /app/yolo/yolo26_shim
 RUN touch /app/yolo/__init__.py
 

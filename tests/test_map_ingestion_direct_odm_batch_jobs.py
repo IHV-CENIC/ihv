@@ -20,6 +20,8 @@ from map.ingestion.direct_odm_batch_jobs import (
     fullres_cog_job_name,
 )
 import map.ingestion.direct_odm_batch_jobs as direct_odm_batch_jobs
+import map.ingestion.i360_stitch_jobs as i360_stitch_jobs
+import map.ingestion.kubernetes_job_support as kubernetes_job_support
 from map.ingestion.direct_odm_batch_process_scripts import _MESH_TILE_SCRIPT
 
 
@@ -317,6 +319,24 @@ def test_direct_odm_job_module_keeps_profiles_and_processor_scripts_on_their_own
     assert not hasattr(direct_odm_batch_jobs, "_MESH_TILE_SCRIPT")
     assert "def _direct_odm_resource_profile" not in source
     assert "def _standard_process_script" not in source
+
+
+def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() -> None:
+    """Keep common Kubernetes fragments centralized while renderers retain their stages."""
+
+    direct_odm_source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
+    i360_source = Path(i360_stitch_jobs.__file__).read_text(encoding="utf-8")
+    support_source = Path(kubernetes_job_support.__file__).read_text(encoding="utf-8")
+
+    for source in (direct_odm_source, i360_source):
+        assert "def _job_manifest" not in source
+        assert "def _rclone_config_script" not in source
+        assert "def _resources" not in source
+        assert "def _mounts" not in source
+    assert "def build_kubernetes_job_manifest" in support_source
+    assert "def rclone_config_script" in support_source
+    assert "def kubernetes_job_resources" in support_source
+    assert "def volume_mounts" in support_source
 
 
 def _entry() -> dict[str, str]:
