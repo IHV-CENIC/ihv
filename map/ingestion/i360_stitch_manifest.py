@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.i360_stitch_jobs import build_i360_stitch_job_set
+from map.ingestion.i360_stitch_jobs import I360_STITCH_SCRATCH_CLAIM
 from map.ingestion.summary_helpers import sorted_string_counts
 from scripts.json_helpers import write_json
 
@@ -32,6 +33,7 @@ def build_i360_stitch_kubernetes_list(
     batch_id: str,
     process_image: str,
     transfer_node: str | None = None,
+    scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> dict[str, Any]:
     """Build a Kubernetes ``List`` containing all I360 stitch stage Jobs."""
 
@@ -45,6 +47,7 @@ def build_i360_stitch_kubernetes_list(
                 batch_id=batch_id,
                 process_image=process_image,
                 transfer_node=transfer_node,
+                scratch_claim=scratch_claim,
             )
         )
     return {"apiVersion": "v1", "kind": "List", "items": items}
@@ -78,6 +81,7 @@ def write_i360_stitch_kubernetes_list(
     batch_id: str,
     process_image: str,
     transfer_node: str | None = None,
+    scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> dict[str, Any]:
     """Read a derivative report and write a Kubernetes List for I360 stitching."""
 
@@ -89,6 +93,7 @@ def write_i360_stitch_kubernetes_list(
         batch_id=batch_id,
         process_image=process_image,
         transfer_node=transfer_node,
+        scratch_claim=scratch_claim,
     )
     write_json(output_file, manifest, create_parents=True, sort_keys=True)
     return {

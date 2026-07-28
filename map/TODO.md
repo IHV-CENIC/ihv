@@ -68,6 +68,26 @@
   - At the user's explicit direction on 2026-07-27, both CronJobs were resumed and
     `20260727-i360-liveproof9` was launched; its Kubernetes source-download Job was left running
     for live observation.
+  - Later that day, the `20260727-i360-liveproof9` source-download Job failed before its
+    container began (the Job reached `BackoffLimitExceeded` after 81 minutes, and its ephemeral
+    Pod was already garbage-collected). Fresh 2026-07-28 UTC events then showed `MountDevice`
+    `DeadlineExceeded` and existing-volume-operation failures on both Pacific and Central CephFS
+    volumes. This is a cluster-wide CSI incident, not a transfer-node or MediaSDK defect; this
+    identity cannot inspect `VolumeAttachment`/`CSIDriver` resources or Rook Pods. Do not submit
+    another batch until the cluster operator repairs CSI and a fresh scratch-claim mount succeeds.
+  - At the user's direction, `20260727-i360-liveproof10` submitted the same one-file proof with
+    a fresh batch ID. Its source-download Pod is active on
+    `sdsmt.gp-argo.greatplains.net` with the scratch volume attached, but remains
+    `ContainerCreating`; no GPU or publish Job has been created. Leave this bounded source stage
+    running for the CSI mount outcome before considering another retry.
+  - The `liveproof10` source stage eventually completed, proving the selected source can be
+    downloaded through the Pacific claim; its GPU stage then reproduced the mount failure on a
+    different node. New Pacific and Central recovery claims both failed provisioning with fresh
+    volume IDs, so this is currently a CSI-controller/node-stage failure rather than a corrupt
+    original claim. The I360 CLI now supports one explicit alternate `--scratch-claim` for all
+    stages. `20260727-i360-centralproof1` is running the same one-file proof against existing
+    Central `map-dagster-data-v6` (16 GiB free) and remains in `ContainerCreating` while the
+    current Central CSI operation retries.
     Restore the claim's CSI mount health, then rerun the recorded one-file proof with a new batch
     ID and `--apply`.
 

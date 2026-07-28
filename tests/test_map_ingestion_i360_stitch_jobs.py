@@ -194,6 +194,24 @@ def test_i360_stitch_jobs_can_pin_transfer_stages_without_constraining_gpu() -> 
     }
 
 
+def test_i360_stitch_jobs_can_use_an_isolated_scratch_claim() -> None:
+    """A single proof can bypass a separately unhealthy workspace volume."""
+
+    jobs = build_i360_stitch_job_set(
+        _i360_job(),
+        batch_id="isolated-scratch",
+        process_image=PROCESS_IMAGE,
+        scratch_claim="map-i360-recovery-scratch",
+    )
+
+    assert [job["spec"]["template"]["spec"]["volumes"][0] for job in jobs] == [
+        {
+            "name": "workspace",
+            "persistentVolumeClaim": {"claimName": "map-i360-recovery-scratch"},
+        }
+    ] * 3
+
+
 def test_cli_i360_stitch_jobs_writes_kubernetes_list(
     tmp_path: Path,
     capsys: pytest.CaptureFixture,
@@ -216,6 +234,8 @@ def test_cli_i360_stitch_jobs_writes_kubernetes_list(
                 "20260726-i360",
                 "--process-image",
                 PROCESS_IMAGE,
+                "--scratch-claim",
+                "map-i360-recovery-scratch",
             ]
         )
         == 0
@@ -230,6 +250,10 @@ def test_cli_i360_stitch_jobs_writes_kubernetes_list(
     }
     assert manifest["kind"] == "List"
     assert [item["kind"] for item in manifest["items"]] == ["Job", "Job", "Job"]
+    assert {
+        item["spec"]["template"]["spec"]["volumes"][0]["persistentVolumeClaim"]["claimName"]
+        for item in manifest["items"]
+    } == {"map-i360-recovery-scratch"}
 
 
 def test_i360_stitch_manifest_ignores_non_i360_derivatives() -> None:

@@ -337,7 +337,9 @@ The `i360-stitch-jobs --apply` operator path creates source download, MediaSDK p
 publication Jobs serially. Each stage shares a batch-isolated CephFS workspace, but only the
 middle stage reserves a GPU; `kubectl create` rejects an already-used batch instead of reusing a
 completed Job. An optional `--transfer-node` host pin applies only to the two CephFS transfer
-stages when a worker has a transient volume-mount failure.
+stages when a worker has a transient volume-mount failure. `--scratch-claim` may select one
+existing alternate RWX claim for all three stages during a storage-volume recovery; it never
+mixes transfer and GPU workspaces.
 
 ## Operator procedures
 

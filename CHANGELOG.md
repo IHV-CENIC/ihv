@@ -2,6 +2,16 @@
 
 ## 2026-07-27
 
+- Added an explicit I360 `--scratch-claim` / `MAP_I360_STITCH_SCRATCH_CLAIM` recovery override.
+  It directs the source, GPU, and publication stages to the same validated alternate RWX
+  workspace, so a bounded proof can bypass a separately unhealthy default claim without mixing
+  stage state.
+
+- Documented the I360 live-proof safety gate: a Bound CephFS claim is not mount proof, and a
+  new stitch batch must wait for cluster CSI recovery when fresh events show multi-volume
+  `MountDevice` failures. The current I360 source Job did not start its container, so no
+  MediaSDK or artifact result was inferred from its failed Kubernetes Job.
+
 - Retired the four legacy ATMOS calculated-field decoders (`solar`, `windSpeed`,
   `windDirection`, and `airTemperature`) after confirming they were exact partial duplicates of
   the live Gen2 normalizer. The snapshot-backed retirement path refuses to delete customized

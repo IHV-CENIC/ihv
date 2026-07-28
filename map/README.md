@@ -853,6 +853,17 @@ When a CephFS mount issue is isolated to one worker, `--transfer-node <hostname>
 source-download and publish Jobs to a known-good Linux node. It does not constrain GPU scheduling
 for the MediaSDK stage.
 
+The three stages use `map-direct-odm-scratch` by default. For a bounded recovery proof, pass
+`--scratch-claim <existing-rwx-pvc>` (or set `MAP_I360_STITCH_SCRATCH_CLAIM`) to place every
+stage in one alternate batch-isolated workspace. The alternate claim must have enough free space
+for the raw source, stitched output, and validation sidecars; do not mix claims between stages.
+
+A `Bound` scratch claim is not proof that the next I360 Job can mount it. Before submitting a
+new batch, inspect fresh workload events. If `MountDevice` failures occur for more than one
+CephFS storage class or volume, do not create another I360 batch and do not treat a
+`--transfer-node` pin as a repair; wait for the cluster operator to restore CSI mount health,
+then confirm a fresh mount before retrying with a new batch ID.
+
 Before registration or processor execution, locate the raw source files, sorted-copy
 destinations, and processed-output targets in one storage report:
 

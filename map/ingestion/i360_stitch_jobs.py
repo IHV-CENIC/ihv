@@ -39,6 +39,7 @@ def build_i360_stitch_download_job(
     *,
     batch_id: str,
     transfer_node: str | None = None,
+    scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> dict[str, Any]:
     """Build the low-resource source-copy Job for one planned I360 stitch."""
 
@@ -56,7 +57,10 @@ def build_i360_stitch_download_job(
                 source_files=_source_files(entry),
             )
         ],
-        volumes=[_scratch_workspace_volume(), {"name": "rclone-config", "emptyDir": {}}],
+        volumes=[
+            _scratch_workspace_volume(scratch_claim),
+            {"name": "rclone-config", "emptyDir": {}},
+        ],
         node_selector=_transfer_node_selector(transfer_node),
     )
 
@@ -66,6 +70,7 @@ def build_i360_stitch_process_job(
     *,
     batch_id: str,
     process_image: str,
+    scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> dict[str, Any]:
     """Build the high-resource Media SDK processor Job for one planned I360 stitch."""
 
@@ -104,7 +109,7 @@ def build_i360_stitch_process_job(
                 "volumeMounts": _mounts("workspace", "/workspace"),
             }
         ],
-        volumes=[_scratch_workspace_volume()],
+        volumes=[_scratch_workspace_volume(scratch_claim)],
         node_selector={
             "feature.node.kubernetes.io/pci-10de.present": "true",
             "kubernetes.io/os": "linux",
@@ -124,6 +129,7 @@ def build_i360_stitch_publish_job(
     *,
     batch_id: str,
     transfer_node: str | None = None,
+    scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> dict[str, Any]:
     """Build the low-resource publication and cleanup Job for one I360 stitch."""
 
@@ -140,7 +146,10 @@ def build_i360_stitch_publish_job(
                 f"/workspace/{job_id}",
             )
         ],
-        volumes=[_scratch_workspace_volume(), {"name": "rclone-config", "emptyDir": {}}],
+        volumes=[
+            _scratch_workspace_volume(scratch_claim),
+            {"name": "rclone-config", "emptyDir": {}},
+        ],
         node_selector=_transfer_node_selector(transfer_node),
     )
 
@@ -151,6 +160,7 @@ def build_i360_stitch_job_set(
     batch_id: str,
     process_image: str,
     transfer_node: str | None = None,
+    scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> list[dict[str, Any]]:
     """Return source-copy, processor, and publication Jobs for one derivative row."""
 
@@ -159,16 +169,19 @@ def build_i360_stitch_job_set(
             entry,
             batch_id=batch_id,
             transfer_node=transfer_node,
+            scratch_claim=scratch_claim,
         ),
         build_i360_stitch_process_job(
             entry,
             batch_id=batch_id,
             process_image=process_image,
+            scratch_claim=scratch_claim,
         ),
         build_i360_stitch_publish_job(
             entry,
             batch_id=batch_id,
             transfer_node=transfer_node,
+            scratch_claim=scratch_claim,
         ),
     ]
 
@@ -364,12 +377,16 @@ def _resources(
     return {"requests": requests, "limits": limits}
 
 
-def _scratch_workspace_volume() -> dict[str, Any]:
-    """Return the shared CephFS workspace volume definition."""
+def _scratch_workspace_volume(scratch_claim: str) -> dict[str, Any]:
+    """Return one validated shared-workspace PVC volume definition."""
+
+    claim_name = str(scratch_claim).strip()
+    if not re.fullmatch(r"[a-z0-9]([-a-z0-9]*[a-z0-9])?", claim_name):
+        raise ValueError("I360 scratch_claim must be a valid Kubernetes PVC name")
 
     return {
         "name": "workspace",
-        "persistentVolumeClaim": {"claimName": I360_STITCH_SCRATCH_CLAIM},
+        "persistentVolumeClaim": {"claimName": claim_name},
     }
 
 

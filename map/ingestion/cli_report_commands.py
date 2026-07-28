@@ -106,6 +106,7 @@ def run_i360_stitch_jobs_command(args: argparse.Namespace) -> dict[str, Any]:
         batch_id=args.batch_id,
         process_image=args.process_image,
         transfer_node=args.transfer_node,
+        scratch_claim=args.scratch_claim,
     )
     if args.apply:
         manifest = json.loads(Path(args.output).read_text(encoding="utf-8"))

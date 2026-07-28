@@ -6,6 +6,7 @@ import argparse
 import os
 
 from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE, DEFAULT_BOUNDARY_TYPE
+from map.ingestion.i360_stitch_jobs import I360_STITCH_SCRATCH_CLAIM
 from map.ingestion.prefixes import DEFAULT_ROOT
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI
 from map.ingestion.sensors import DEFAULT_SENSOR_SOURCE
@@ -206,6 +207,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--transfer-node",
         default=os.environ.get("MAP_I360_TRANSFER_NODE"),
         help="Optional Kubernetes hostname pin for the source-download and publish Jobs.",
+    )
+    i360_stitch_jobs.add_argument(
+        "--scratch-claim",
+        default=os.environ.get("MAP_I360_STITCH_SCRATCH_CLAIM", I360_STITCH_SCRATCH_CLAIM),
+        help="PVC shared by all three stages; defaults to map-direct-odm-scratch.",
     )
 
     storage_locations = subcommands.add_parser(
