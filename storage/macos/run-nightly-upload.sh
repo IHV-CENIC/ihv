@@ -28,6 +28,7 @@
 #   PREUPLOAD_RECONCILE      — set to 0 to skip the local quarantine/alignment pass
 #   PREUPLOAD_RECONCILE_REQUIRED — set to 0 only to allow upload when the sorting-copy report
 #                                  is unavailable (default: 1 for this nightly wrapper)
+#   IHV_PYTHON               — Python interpreter for the reconcile module (must be Python 3.11+)
 #   DELETE_REMOVED           — cleared by this wrapper; nightly uploads do not delete S3 objects
 
 set -euo pipefail
@@ -51,6 +52,21 @@ upload_script="${here}/upload_ihv_data.sh"
 payload_root="${here}"
 reconcile_module_path="${payload_root}/storage/scripts/reconcile_backup_before_upload.py"
 
+python_cmd=""
+for candidate in "${IHV_PYTHON:-}" /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
+    [[ -n "${candidate}" ]] || continue
+    if command -v "${candidate}" >/dev/null 2>&1 && \
+        "${candidate}" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+        python_cmd="$(command -v "${candidate}")"
+        break
+    fi
+done
+
+if [[ -z "${python_cmd}" ]]; then
+    echo "Python 3.11+ is required for the pre-upload reconcile; set IHV_PYTHON to a compatible interpreter." >&2
+    exit 1
+fi
+
 if [[ ! -x "${upload_script}" ]]; then
     echo "upload_ihv_data.sh not found or not executable: ${upload_script}" >&2
     exit 1
@@ -64,7 +80,7 @@ if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
     fi
     PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}" \
         PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}" \
-        python3 -m storage.scripts.reconcile_backup_before_upload
+        "${python_cmd}" -m storage.scripts.reconcile_backup_before_upload
 fi
 if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
     echo "DELETE_REMOVED=1 ignored for nightly upload after pre-upload reconcile." >&2
