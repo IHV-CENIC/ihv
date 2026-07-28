@@ -13,11 +13,13 @@
 #
 # The source is authoritative. An apply first uses rsync's fast size-and-mtime check to populate
 # every source item without deleting anything. Only after that phase succeeds does it run the
-# exact-mirror prune. This prevents a transient source-side failure from turning a partial copy
-# into an incomplete external backup. Set FULL_CHECKSUM=1 only when there is time for a full
-# content rehash; the normal recovery path avoids rereading a multi-terabyte transfer that rsync
-# has already copied. No deleted-file backup is written to the internal disk: that would defeat
-# an exact mirror and could exhaust the boot volume.
+# exact-mirror prune for every path in scope. Excluded per-volume macOS metadata remains on each
+# volume; deleting it can fail even when all backup data matches. This prevents a transient
+# source-side failure from turning a partial copy into an incomplete external backup. Set
+# FULL_CHECKSUM=1 only when there is time for a full content rehash; the normal recovery path
+# avoids rereading a multi-terabyte transfer that rsync has already copied. No deleted-file
+# backup is written to the internal disk: that would defeat an exact mirror and could exhaust
+# the boot volume.
 
 set -euo pipefail
 
@@ -80,7 +82,7 @@ else
 fi
 
 if [[ "${APPLY:-0}" != "1" ]]; then
-    rsync_args+=(--delete --delete-delay --delete-excluded --dry-run)
+    rsync_args+=(--delete --delete-delay --dry-run)
     echo "[DRY RUN] Set APPLY=1 to populate and then exactly mirror ${DESTINATION_VOLUME}." >&2
     echo "Source:      ${SOURCE_VOLUME}/" >&2
     echo "Destination: ${DESTINATION_VOLUME}/" >&2
@@ -93,6 +95,6 @@ echo "Source:      ${SOURCE_VOLUME}/" >&2
 echo "Destination: ${DESTINATION_VOLUME}/" >&2
 rsync --partial "${rsync_args[@]}" "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"
 
-echo "[APPLY] Phase 2/2: fast-check and prune items absent from ${SOURCE_VOLUME}." >&2
-exec rsync "${rsync_args[@]}" --delete --delete-delay --delete-excluded \
+echo "[APPLY] Phase 2/2: fast-check and prune in-scope items absent from ${SOURCE_VOLUME}." >&2
+exec rsync "${rsync_args[@]}" --delete --delete-delay \
     "${SOURCE_VOLUME}/" "${DESTINATION_VOLUME}/"

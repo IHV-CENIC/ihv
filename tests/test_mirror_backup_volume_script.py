@@ -27,7 +27,7 @@ def test_mirror_script_is_syntax_valid_and_source_authoritative() -> None:
     assert '"${FULL_CHECKSUM:-0}" == "1"' in script
     assert "rsync_args+=(--checksum)" in script
     assert "--delete-delay" in script
-    assert "--delete-excluded" in script
+    assert "--delete-excluded" not in script
     assert "--partial" in script
     assert "--dry-run" in script
     assert '"${APPLY:-0}" != "1"' in script
