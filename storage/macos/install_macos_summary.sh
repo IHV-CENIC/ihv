@@ -88,6 +88,24 @@ Next steps:
        launchctl print gui/${uid}/com.ihv.nightly-upload
 EOF
             ;;
+        upload-bisync)
+            cat <<EOF
+
+Installation complete.
+
+Agent installed:
+    com.ihv.ihv-upload-bisync — synchronizes IHV-UPLOAD between the external and NVMe volumes
+
+The agent waits for its one-time baseline before making changes. On the backup Mac, run:
+    INITIALIZE=1 ${MACOS_INSTALL_SCRIPTS_DIR}/run-ihv-upload-bisync.sh
+
+Conflicting versions are retained under:
+    /Volumes/ihv-studio-ext/IHV-UPLOAD-BISYNC-QUARANTINE/
+
+Watch logs:
+    tail -f ${MACOS_INSTALL_LOGS_DIR}/ihv-upload-bisync.log
+EOF
+            ;;
         all)
             cat <<EOF
 

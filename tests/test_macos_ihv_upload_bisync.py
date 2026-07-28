@@ -1,0 +1,38 @@
+"""Regression coverage for the backup-Mac IHV-UPLOAD bidirectional sync agent."""
+
+from pathlib import Path
+import subprocess
+
+
+SCRIPT = Path(__file__).parents[1] / "storage/macos/run-ihv-upload-bisync.sh"
+PLIST = Path(__file__).parents[1] / "storage/macos/com.ihv.ihv-upload-bisync.plist.tpl"
+
+
+def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None:
+    """The scheduled two-way sync protects both mounted volumes and conflict losers."""
+
+    result = subprocess.run(["bash", "-n", str(SCRIPT)], check=False, capture_output=True, text=True)
+
+    assert result.returncode == 0, result.stderr
+    script = SCRIPT.read_text(encoding="utf-8")
+    assert 'readonly EXTERNAL_UPLOAD="${EXTERNAL_VOLUME}/IHV-UPLOAD"' in script
+    assert 'readonly NVME_UPLOAD="${NVME_VOLUME}/IHV-UPLOAD"' in script
+    assert 'readonly QUARANTINE_ROOT="${EXTERNAL_VOLUME}/IHV-UPLOAD-BISYNC-QUARANTINE"' in script
+    assert "--conflict-resolve path1" in script
+    assert "--conflict-loser num" in script
+    assert "--resilient" in script
+    assert "--recover" in script
+    assert "--max-delete" in script
+    assert '"${INITIALIZE:-0}" == "1"' in script
+    assert "--resync --resync-mode path1" in script
+    assert "nvme-before-initialize" in script
+    assert "quarantine_conflicts" in script
+
+
+def test_bisync_launchagent_runs_on_a_bounded_interval() -> None:
+    """launchd owns the recurring local-folder sync rather than an interactive shell."""
+
+    plist = PLIST.read_text(encoding="utf-8")
+    assert "com.ihv.ihv-upload-bisync" in plist
+    assert "run-ihv-upload-bisync.sh" in plist
+    assert "<integer>900</integer>" in plist

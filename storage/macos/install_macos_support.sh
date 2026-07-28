@@ -55,10 +55,12 @@ macos_install_warn_missing_prerequisites() {
     local install_s3_agent="$1"
     local install_cephfs_agent="$2"
     local install_nightly_agent="$3"
+    local install_upload_bisync_agent="$4"
     local missing=()
 
     if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 || \
-        "${install_nightly_agent}" -eq 1 ]] && ! command -v rclone >/dev/null 2>&1; then
+        "${install_nightly_agent}" -eq 1 || "${install_upload_bisync_agent}" -eq 1 ]] && \
+        ! command -v rclone >/dev/null 2>&1; then
         missing+=("rclone  (rerun with --install-rclone or install from rclone.org)")
     fi
     if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 ]] && \
@@ -191,6 +193,11 @@ macos_install_nightly_payload() {
         return 1
     fi
     macos_install_plist "com.ihv.nightly-upload.plist.tpl"
+}
+
+macos_install_upload_bisync_payload() {
+    macos_install_copy_wrapper_script "run-ihv-upload-bisync.sh"
+    macos_install_plist "com.ihv.ihv-upload-bisync.plist.tpl"
 }
 
 macos_install_load_agent() {

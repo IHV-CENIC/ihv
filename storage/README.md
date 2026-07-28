@@ -327,10 +327,30 @@ local-volume S3 backup agent.
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                    |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                                |
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; runs pre-upload reconcile, then `upload_ihv_data.sh`        |
+| `run-ihv-upload-bisync.sh`         | Backup-Mac-only two-way `IHV-UPLOAD` sync between the external staging volume and NVMe                  |
 
-The three `run-*.sh` wrappers now document their `launchctl` entrypoints, env-file contract,
+The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contract,
 and failure modes inline so operators can debug LaunchAgent issues from the script headers
 without chasing the installed plist templates first.
+
+### Keep the external and NVMe `IHV-UPLOAD` folders synchronized
+
+On the backup Mac only, install the dedicated bidirectional agent after the external staging
+tree is known-good:
+
+```bash
+storage/macos/install.sh --only-upload-bisync
+INITIALIZE=1 ~/Library/Scripts/ihv/run-ihv-upload-bisync.sh
+```
+
+Initialization makes the NVMe `IHV-UPLOAD` tree match the external staging tree and retains any
+displaced NVMe-only or changed files under
+`/Volumes/ihv-studio-ext/IHV-UPLOAD-BISYNC-QUARANTINE/`. After that one-time baseline, the
+LaunchAgent runs every 15 minutes. One-sided creates, edits, and deletions propagate in either
+direction. If the same non-identical file changes on both volumes between runs, the external
+version wins and the NVMe version is retained in that external quarantine. The agent protects
+against mass deletion (`IHV_UPLOAD_BISYNC_MAX_DELETE=10` by default) and uses rclone recovery
+state under `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`.
 
 The wrappers are installed-only runtime payloads: rerun the canonical installer after changing
 them so it refreshes their adjacent helpers and package files under `~/Library/Scripts/ihv`.

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Purpose: Create the per-user environment scaffold used by IHV macOS agents.
 # Usage: Source this file from install.sh after defining MACOS_INSTALL_ENV_FILE and mode flags.
-# Inputs: MACOS_INSTALL_ENV_FILE, only_s3_mount, only_cephfs_mount, and only_nightly shell variables.
+# Inputs: MACOS_INSTALL_ENV_FILE plus the only_s3_mount, only_cephfs_mount, only_nightly, and
+# only_upload_bisync shell variables.
 # Outputs: A chmod-600 credential/configuration scaffold when one does not already exist, plus
 #          MACOS_INSTALL_ENV_SCAFFOLD_CREATED=1 when this invocation created it (otherwise 0).
 # Notes: Existing env files are never overwritten.

@@ -9,7 +9,7 @@
 #
 # Purpose: Select the requested agent mode, load environment settings, and coordinate direct
 #          macOS installation and summary owners.
-# Usage: storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount|--only-nightly] [--install-rclone]
+# Usage: storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount|--only-nightly|--only-upload-bisync] [--install-rclone]
 # Notes: Re-running is safe; selected LaunchAgents reload with the current checkout and log paths.
 
 set -euo pipefail
@@ -38,6 +38,7 @@ MACOS_INSTALL_GROUP_NAME="$(id -gn)"
 only_s3_mount=0
 only_cephfs_mount=0
 only_nightly=0
+only_upload_bisync=0
 install_rclone=0
 
 # shellcheck source=storage/macos/install_env_scaffolds.sh
@@ -52,13 +53,15 @@ usage() {
 Install IHV macOS LaunchAgents.
 
 Usage:
-  storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount|--only-nightly] [--install-rclone]
+  storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount|--only-nightly|--only-upload-bisync] [--install-rclone]
 
 Options:
   --only-s3-mount  Install only com.ihv.s3-mount and its S3 env scaffold.
   --only-cephfs-mount
                    Install only com.ihv.cephfs-mount and its CephFS env scaffold.
   --only-nightly   Install only com.ihv.nightly-upload and its upload env scaffold.
+  --only-upload-bisync
+                   Install only the backup-Mac IHV-UPLOAD external/NVMe sync agent.
   --install-rclone Install rclone with the official installer when it is missing.
   -h, --help       Show this help text and exit.
 EOF
@@ -76,6 +79,9 @@ parse_args() {
             --only-nightly)
                 only_nightly=1
                 ;;
+            --only-upload-bisync)
+                only_upload_bisync=1
+                ;;
             --install-rclone)
                 install_rclone=1
                 ;;
@@ -92,9 +98,9 @@ parse_args() {
         shift
     done
 
-    local selected_modes=$((only_s3_mount + only_cephfs_mount + only_nightly))
+    local selected_modes=$((only_s3_mount + only_cephfs_mount + only_nightly + only_upload_bisync))
     if [[ "${selected_modes}" -gt 1 ]]; then
-        echo "Choose only one of --only-s3-mount, --only-cephfs-mount, or --only-nightly." >&2
+        echo "Choose only one --only-* mode." >&2
         usage >&2
         exit 1
     fi
@@ -105,6 +111,7 @@ parse_args "$@"
 install_s3_agent=1
 install_cephfs_agent=1
 install_nightly_agent=1
+install_upload_bisync_agent=0
 install_mode='all'
 if [[ "${only_s3_mount}" -eq 1 ]]; then
     install_cephfs_agent=0
@@ -118,13 +125,20 @@ elif [[ "${only_nightly}" -eq 1 ]]; then
     install_s3_agent=0
     install_cephfs_agent=0
     install_mode='nightly'
+elif [[ "${only_upload_bisync}" -eq 1 ]]; then
+    install_s3_agent=0
+    install_cephfs_agent=0
+    install_nightly_agent=0
+    install_upload_bisync_agent=1
+    install_mode='upload-bisync'
 fi
 
 macos_install_ensure_rclone_installed "${install_rclone}"
 macos_install_warn_missing_prerequisites \
     "${install_s3_agent}" \
     "${install_cephfs_agent}" \
-    "${install_nightly_agent}"
+    "${install_nightly_agent}" \
+    "${install_upload_bisync_agent}"
 
 mkdir -p \
     "${MACOS_INSTALL_AGENT_DIR}" \
@@ -160,6 +174,9 @@ fi
 if [[ "${install_nightly_agent}" -eq 1 ]]; then
     macos_install_nightly_payload
 fi
+if [[ "${install_upload_bisync_agent}" -eq 1 ]]; then
+    macos_install_upload_bisync_payload
+fi
 
 uid="$(id -u)"
 if [[ "${install_s3_agent}" -eq 1 ]]; then
@@ -170,6 +187,9 @@ if [[ "${install_cephfs_agent}" -eq 1 ]]; then
 fi
 if [[ "${install_nightly_agent}" -eq 1 ]]; then
     macos_install_load_agent "com.ihv.nightly-upload" "${uid}"
+fi
+if [[ "${install_upload_bisync_agent}" -eq 1 ]]; then
+    macos_install_load_agent "com.ihv.ihv-upload-bisync" "${uid}"
 fi
 
 macos_install_print_summary \
