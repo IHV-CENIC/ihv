@@ -20,7 +20,7 @@ from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
-    fetch_dashboards as _fetch_dashboards,
+    fetch_all_dashboards as _fetch_all_dashboards,
 )
 from dashboard.thingsboard.thingsboard_variable_markdown import render_markdown
 from dashboard.thingsboard.thingsboard_variable_summary import (
@@ -34,19 +34,16 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
 
     Args:
         config_path: Credentials configuration used to authenticate once.
-        page_size: Number of dashboard summaries to request.
+        page_size: Number of dashboard summaries to request per tenant page.
 
     Returns:
         Redacted dashboard-variable summaries and their global values.
 
     Raises:
-        ValueError: If the dashboard page does not provide a list-shaped ``data`` field.
+        ValueError: If a dashboard page does not provide a list-shaped ``data`` field.
     """
     session = _load_authenticated_session(config_path)
-    dashboard_page = _fetch_dashboards(session, page_size=page_size)
-    dashboards = dashboard_page.get("data")
-    if not isinstance(dashboards, list):
-        raise ValueError("ThingsBoard dashboard list payload is missing data")
+    dashboards = _fetch_all_dashboards(session, page_size=page_size)
 
     summaries: list[dict[str, Any]] = []
     for dashboard in dashboards:

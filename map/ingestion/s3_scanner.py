@@ -16,7 +16,7 @@ from map.ingestion.s3_inventory import (
     _relative_key,
     list_s3_objects,
 )
-from map.ingestion.s3_paths import parse_s3_uri as _parse_s3_uri
+from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 from map.ingestion.value_helpers import optional_str as _optional_str
 
 DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"

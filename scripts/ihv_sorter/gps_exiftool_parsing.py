@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .gps_parsing import coerce_nonzero_gps_point
+from .gps_parsing import coerce_nonzero_gps_point, is_zero_gps_point
 from .gps_sampling import sample_gps_points
 
 EXIFTOOL_DMS_COORD_RE = re.compile(
@@ -88,7 +88,7 @@ def parse_insta360_embedded_gps_text(
         if pending_lat is None or pending_lon is None:
             continue
         point = (pending_lon, pending_lat)
-        if not _is_zero_zero_point(point):
+        if not is_zero_gps_point(point):
             if sample_every <= 1 or record_index % sample_every == 0:
                 points.append(point)
             record_index += 1
@@ -118,12 +118,6 @@ def _parse_exiftool_coordinate(value: str) -> float | None:
     if len(parts) > 1 and parts[1].upper() in {"S", "W"}:
         coordinate *= -1
     return coordinate
-
-
-def _is_zero_zero_point(point: tuple[float, float]) -> bool:
-    """Return whether ``point`` is the ExifTool missing-coordinate placeholder."""
-    lon, lat = point
-    return abs(lon) < 1e-9 and abs(lat) < 1e-9
 
 
 __all__ = [

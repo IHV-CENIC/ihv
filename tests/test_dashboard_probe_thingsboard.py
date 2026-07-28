@@ -126,6 +126,7 @@ def test_thingsboard_clients_keep_inventory_coordination_only() -> None:
         "dashboard_id_from_item",
         "fetch_dashboard",
         "fetch_dashboards",
+        "fetch_all_dashboards",
         "load_authenticated_session",
         "session_request",
     ):
@@ -148,6 +149,7 @@ def test_thingsboard_clients_keep_inventory_coordination_only() -> None:
         "dashboard_id_from_item",
         "fetch_dashboard",
         "fetch_dashboards",
+        "fetch_all_dashboards",
     }
 
 
@@ -278,14 +280,65 @@ def test_thingsboard_dashboard_client_uses_the_typed_session_transport(
     ]
 
 
-def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
+def test_thingsboard_dashboard_client_collects_all_tenant_pages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Keep the variables probe on the canonical dashboard-page fetch contract."""
-    original_fetch_dashboards = thingsboard_variables.collect_inventory.__globals__[
-        "_fetch_dashboards"
+    """Keep full dashboard traversal in the direct dashboard-read client."""
+    calls: list[tuple[ThingsBoardSession, int, int]] = []
+
+    def fake_fetch_dashboards(
+        session: ThingsBoardSession,
+        *,
+        page_size: int,
+        page: int,
+    ) -> dict[str, object]:
+        """Return two staged dashboard pages while recording their request coordinates."""
+        calls.append((session, page_size, page))
+        if page == 0:
+            return {
+                "data": [
+                    {"title": "Sensors Map", "id": {"id": "dash-1"}},
+                ],
+                "hasNext": True,
+            }
+        return {
+            "data": [
+                {"title": "Water Sensors", "id": {"id": "dash-2"}},
+            ],
+            "hasNext": False,
+        }
+
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_dashboards.fetch_all_dashboards,
+        {"fetch_dashboards": fake_fetch_dashboards},
+    )
+
+    dashboards = thingsboard_dashboards.fetch_all_dashboards(session, page_size=1)
+
+    assert dashboards == [
+        {"title": "Sensors Map", "id": {"id": "dash-1"}},
+        {"title": "Water Sensors", "id": {"id": "dash-2"}},
+    ]
+    assert calls == [(session, 1, 0), (session, 1, 1)]
+
+
+def test_thingsboard_variables_collect_inventory_uses_full_dashboard_helper(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep the variables probe on the canonical full-dashboard fetch contract."""
+    original_fetch_all_dashboards = thingsboard_variables.collect_inventory.__globals__[
+        "_fetch_all_dashboards"
     ]
     calls: list[tuple[SimpleNamespace, int]] = []
+    definition_calls: list[str] = []
     session = SimpleNamespace(
         base_url="https://thingsboard.example.invalid",
         headers={"X-Authorization": "Bearer test"},
@@ -294,21 +347,17 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
         has_refresh_token=False,
     )
 
-    def fake_fetch_dashboards(
+    def fake_fetch_all_dashboards(
         current_session: SimpleNamespace,
         *,
         page_size: int,
-    ) -> dict[str, object]:
-        """Stub ThingsBoard dashboard list fetch that records calls."""
+    ) -> list[dict[str, object]]:
+        """Stub full dashboard fetch that records calls and returns two summaries."""
         calls.append((current_session, page_size))
-        return {
-            "data": [
-                {
-                    "id": {"id": "dash-1"},
-                    "title": "Sensors Map",
-                }
-            ]
-        }
+        return [
+            {"id": {"id": "dash-1"}, "title": "Sensors Map"},
+            {"id": {"id": "dash-2"}, "title": "Water Sensors"},
+        ]
 
     def fake_load_authenticated_session(_path: Path) -> SimpleNamespace:
         """Stub authenticated session loader returning a test session."""
@@ -329,6 +378,7 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
     ) -> dict[str, object]:
         """Stub single-dashboard fetch returning a minimal dashboard payload."""
         assert current_session is session
+        definition_calls.append(dashboard_id)
         return {
             "id": {"id": dashboard_id},
             "title": "Sensors Map",
@@ -343,7 +393,7 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
         monkeypatch,
         thingsboard_variables.collect_inventory,
         {
-            "_fetch_dashboards": fake_fetch_dashboards,
+            "_fetch_all_dashboards": fake_fetch_all_dashboards,
             "_dashboard_id_from_item": fake_dashboard_id_from_item,
             "_load_authenticated_session": fake_load_authenticated_session,
             "_fetch_dashboard": fake_fetch_dashboard,
@@ -355,9 +405,10 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
         25,
     )
 
-    assert thingsboard_dashboards.fetch_dashboards is original_fetch_dashboards
+    assert thingsboard_dashboards.fetch_all_dashboards is original_fetch_all_dashboards
     assert calls == [(session, 25)]
-    assert inventory["dashboard_count"] == 1
+    assert definition_calls == ["dash-1", "dash-2"]
+    assert inventory["dashboard_count"] == 2
     assert inventory["auth_mode"] == "token"
 
 
@@ -385,19 +436,17 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids(
             "customerId": "customer-1",
         }
 
-    def fake_fetch_dashboards(
+    def fake_fetch_all_dashboards(
         _session: SimpleNamespace,
         *,
         page_size: int,
-    ) -> dict[str, object]:
-        """Stub dashboard list fetch returning two sample dashboards."""
+    ) -> list[dict[str, object]]:
+        """Stub full dashboard fetch returning two sample dashboards."""
         assert page_size == 25
-        return {
-            "data": [
-                {"title": "Sensors Map", "id": {"id": "dash-1"}},
-                {"title": "Water Sensors", "id": "dash-2"},
-            ]
-        }
+        return [
+            {"title": "Sensors Map", "id": {"id": "dash-1"}},
+            {"title": "Water Sensors", "id": "dash-2"},
+        ]
 
     patch_function_globals(
         monkeypatch,
@@ -405,7 +454,7 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids(
         {
             "_load_authenticated_session": fake_load_authenticated_session,
             "_fetch_current_user": fake_fetch_current_user,
-            "_fetch_dashboards": fake_fetch_dashboards,
+            "_fetch_all_dashboards": fake_fetch_all_dashboards,
         },
     )
 

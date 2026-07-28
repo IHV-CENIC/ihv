@@ -12,7 +12,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import direct_odm_batch_documents as _documents
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
 from map.ingestion.direct_odm_batch_jobs import (
     DIRECT_ODM_JOB_NAMESPACE as _DIRECT_ODM_JOB_NAMESPACE,
@@ -21,6 +20,8 @@ from map.ingestion.direct_odm_batch_jobs import build_direct_odm_job as _build_d
 from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_retry_job_name as _direct_retry_job_name,
 )
+from scripts.json_helpers import load_json_object as _load_json_object
+from scripts.json_helpers import write_json_object_atomically as _write_json_object_atomically
 
 
 def retry_failed_direct_odm_entry(
@@ -57,7 +58,7 @@ def retry_failed_direct_odm_entry(
     """
 
     manifest_path = Path(approval_manifest_path)
-    manifest = _documents.read_object(manifest_path)
+    manifest = _load_json_object(manifest_path)
     entry = _manifest_entry(manifest, dataset_id)
     execution = entry.setdefault("execution", {})
     if str(execution.get("state") or "") != "failed":
@@ -112,11 +113,11 @@ def retry_failed_direct_odm_entry(
             "reused_cephfs_workspace": True,
         }
     )
-    _documents.write_object(manifest_path, manifest)
+    _write_json_object_atomically(manifest_path, manifest)
     audit_timestamp = retry_at.replace(":", "").replace("+00:00", "Z")
     audit_filename = f"{audit_timestamp}-{_slug_label(retry_token)}.json"
     audit_path = Path(report_root) / "direct-odm-batch" / "retry-audits" / audit_filename
-    _documents.write_object(
+    _write_json_object_atomically(
         audit_path,
         {
             "at": retry_at,

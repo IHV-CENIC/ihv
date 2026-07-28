@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from dashboard.thingsboard import sync_thingsboard_device_blocks
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     build_attribute_payload,
     build_attribute_delete_keys,
@@ -13,6 +15,7 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS,
 )
 from dashboard.thingsboard.sync_thingsboard_device_blocks import select_devices_by_name
+from tests.thingsboard_test_support import patch_function_globals
 
 
 def test_build_attribute_payload_uses_expected_keys() -> None:
@@ -139,3 +142,90 @@ def test_select_devices_by_name_rejects_unknown_live_devices() -> None:
     """Fail closed when a targeted update does not name a current tenant device."""
     with pytest.raises(ValueError, match="not found: missing-device"):
         select_devices_by_name([], ["missing-device"])
+
+
+def test_device_block_sync_uses_the_authenticated_session_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep block-sync reads and writes on the typed session request boundary."""
+    calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
+
+    def fake_session_request(
+        session: ThingsBoardSession,
+        **kwargs: object,
+    ) -> dict[str, object] | None:
+        """Record the request and provide the device entity needed for its label update."""
+        calls.append((session, dict(kwargs)))
+        if kwargs["path"] == "/api/device/device-1" and kwargs["method"] == "GET":
+            return {
+                "id": {"entityType": "DEVICE", "id": "device-1"},
+                "name": "SE01-LS-1",
+                "type": "default",
+                "label": "",
+                "version": 3,
+            }
+        return None
+
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    patch_function_globals(
+        monkeypatch,
+        sync_thingsboard_device_blocks.write_attributes,
+        {"session_request": fake_session_request},
+    )
+
+    sync_thingsboard_device_blocks.write_attributes(
+        session=session,
+        current_device_id="device-1",
+        payload={"block": "Cc"},
+    )
+    sync_thingsboard_device_blocks.delete_attributes(
+        session=session,
+        current_device_id="device-1",
+        attribute_keys=("block", "latitude"),
+    )
+    sync_thingsboard_device_blocks.write_device_entity_label(
+        session=session,
+        current_device_id="device-1",
+        label="Soil Sensor - Cc",
+    )
+
+    assert calls == [
+        (
+            session,
+            {
+                "path": "/api/plugins/telemetry/DEVICE/device-1/attributes/SERVER_SCOPE",
+                "method": "POST",
+                "payload": {"block": "Cc"},
+            },
+        ),
+        (
+            session,
+            {
+                "path": (
+                    "/api/plugins/telemetry/DEVICE/device-1/SERVER_SCOPE?keys=block,latitude"
+                ),
+                "method": "DELETE",
+            },
+        ),
+        (session, {"path": "/api/device/device-1", "method": "GET"}),
+        (
+            session,
+            {
+                "path": "/api/device",
+                "method": "POST",
+                "payload": {
+                    "id": {"entityType": "DEVICE", "id": "device-1"},
+                    "name": "SE01-LS-1",
+                    "type": "default",
+                    "label": "Soil Sensor - Cc",
+                    "version": 3,
+                },
+            },
+        ),
+    ]

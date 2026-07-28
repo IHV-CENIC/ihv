@@ -2,41 +2,102 @@
 
 ## 2026-07-28
 
-- Split review-action storage-alignment shell rendering from approval-plan artifact assembly. The
-  generated executable retains its dry-run, conflict, path, and exit contracts and now documents
-  its purpose, usage, environment variables, and exit outcomes in its header.
+- Consolidated standard MCP indexer completion summaries in the shared CLI run specification.
+  Code, image, and video commands retain the multiline `Indexing complete` output while PDF
+  indexing keeps its compact `Indexed PDFs` summary explicitly.
+
+- Consolidated CVAT base64 request-image decoding in the shared model-shim protocol owner. SAM3
+  and YOLO26 retain independent inference backends and their established invalid-image message
+  while no longer carrying duplicate Pillow conversion helpers.
+
+- Consolidated scalar enum and ISO-8601 timestamp validation in the direct map-ingestion
+  contract-validation owner. Dataset and operator-note contracts retain their independent
+  schemas, public exports, and established error messages without local duplicate helpers.
+
+- Consolidated ExifTool's missing-GPS sentinel handling in the sorter coordinate owner. Compact
+  and expanded telemetry parsing retain their parsing and sampling behavior while sharing one
+  documented `0,0` predicate; the former expanded-parser duplicate is covered as absent.
+
+- Consolidated shared CVAT/Nuclio shim HTTP route registration. SAM3 and YOLO26 retain their
+  independent app entrypoints, backends, metadata, and opt-in preload settings, while one
+  documented FastAPI lifespan owner now provides discovery, invocation, error, and health
+  behavior. Both image build paths stage that owner, and focused HTTP contracts run from the
+  explicit FastAPI development test dependency.
+
+- Consolidated common S3 URI parsing in `scripts.s3_uri`. Map ingestion, the sorter, UgCS
+  source loading, and storage alignment retain their caller-specific listing and operation
+  policies without local parser facades; the macOS nightly installer now stages the shared
+  package dependency.
+
+- Retired the Dagster review-table payload facade. Parallel-intake and operator-review assets
+  now call the documented review-table artifact writer directly without changing generated
+  files or materialization metadata.
+
+- Retired the direct-ODM publication JSON-writer callback. Its publication owner now persists
+  COG verification and registration evidence through the shared atomic JSON-object writer, so
+  entry state transitions no longer carry an invariant writer dependency.
+
+- Retired the direct-ODM JSON document facade. Batch lifecycle code now uses the repository
+  JSON owner directly, whose documented atomic object writer preserves concurrent manifest,
+  plan, and report persistence without a shared temporary filename.
+
+- Consolidated ThingsBoard root-rule-chain metadata reads and graph primitives. The ATMOS
+  normalizer and telemetry sanitizer retain their branch-specific updates while sharing root
+  discovery, node construction, and connection checks without importing one synchronizer from
+  the other.
+
+- Consolidated ThingsBoard dashboard pagination in the direct dashboard client. Import matching
+  and inventory/variable probes now traverse the complete tenant collection through one
+  documented read owner, while the importer-local page scanner is retired.
+
+- Consolidated Field Capture session and event ownership predicates in the persistence
+  boundary. Aggregate, Scout, and media-parent authorization retain their private not-found
+  behavior while no longer maintaining duplicate session SQL checks.
+
+- Consolidated ThingsBoard device-inventory reads through the authenticated session request
+  boundary. Inventory, GIS, and device-block consumers retain their public results, while
+  paginated device, telemetry-key, and attribute requests no longer unpack connection fields.
+
+- Consolidated the ThingsBoard device-block sync through the authenticated session request
+  boundary. The preview and apply CLI contracts are unchanged, while the flattened transport
+  wrapper and repeated base-URL, header, and TLS arguments are gone.
+
+- Split review-action storage-alignment shell rendering from approval-plan artifact assembly.
+  The generated executable retains its dry-run, conflict, path, and exit contracts and now
+  documents its purpose, usage, environment variables, and exit outcomes in its header.
 
 - Consolidated Dagster's repeated unsorted and sorted embedded-GPS environment defaults through
   one private scoped builder. Their public default dictionaries, environment-variable prefixes,
   cache roots, and distinct media-byte limits are unchanged.
 
-- Consolidated artifact S3 URI classification and parsing in `s3_paths`. Dagster report transport
-  and its direct report-writer and embedded-GPS cache consumers retain their local/S3 behavior,
-  while artifact batching preserves its object-key validation without a private parser.
+- Consolidated artifact S3 URI classification and parsing in `s3_paths`. Dagster report
+  transport and its direct report-writer and embedded-GPS cache consumers retain their local/S3
+  behavior, while artifact batching preserves its object-key validation without a private
+  parser.
 
-- Removed the implicit direct-ODM publication-retry fallback. Only workspace-upload and COG retry
-  states can render replacements; malformed manifest state now fails before any Kubernetes side
-  effect.
+- Removed the implicit direct-ODM publication-retry fallback. Only workspace-upload and COG
+  retry states can render replacements; malformed manifest state now fails before any
+  Kubernetes side effect.
 
-- Consolidated per-set derivative source facts before product-rule expansion. Planned product rows
-  retain their existing source, asset-class, set-ID, and destination contracts without repeatedly
-  rebuilding them for every rule.
+- Consolidated per-set derivative source facts before product-rule expansion. Planned product
+  rows retain their existing source, asset-class, set-ID, and destination contracts without
+  repeatedly rebuilding them for every rule.
 
 - Unified I360 exact-file and prefix-wide source downloads behind one rclone container renderer
-  and a documented filter-script owner. The selected-input and broad-source filter contracts are
-  unchanged, and the redundant selected-source container wrapper is gone.
+  and a documented filter-script owner. The selected-input and broad-source filter contracts
+  are unchanged, and the redundant selected-source container wrapper is gone.
 
-- Consolidated the invariant rclone image, credential, shell, configuration-bootstrap, and mount
-  envelope in `kubernetes_job_support`. Direct-ODM and I360 renderers retain their own commands,
-  resource profiles, PVC choices, and COG init-stage configuration.
+- Consolidated the invariant rclone image, credential, shell, configuration-bootstrap, and
+  mount envelope in `kubernetes_job_support`. Direct-ODM and I360 renderers retain their own
+  commands, resource profiles, PVC choices, and COG init-stage configuration.
 
 - Split direct-ODM per-entry source download, processing, workspace upload, COG/retry, and
   registration advancement from durable batch-manifest persistence. The runner now supplies a
   typed tick context while retaining the manifest and aggregate-report contract.
 
-- Split bounded S3 ready-marker snapshot transport from the upload watcher's settings and durable
-  cursor state. The Dagster adapter now imports each direct owner, and marker-trigger and queue
-  scaling behavior is unchanged.
+- Split bounded S3 ready-marker snapshot transport from the upload watcher's settings and
+  durable cursor state. The Dagster adapter now imports each direct owner, and marker-trigger
+  and queue scaling behavior is unchanged.
 
 - Consolidated map-ingestion S3 URI parsing in `s3_paths`. Scanner, ready-marker watcher, and
   sorted-mismatch callers now use the direct owner while preserving their prefix and error
@@ -47,27 +108,27 @@
   unchanged, while unavailable cache entries still fall back to fresh report generation.
 
 - Consolidated selected ODM, selected extractor, and direct-ODM batch run-config envelopes
-  through the shared Dagster `ops_run_config` owner. Their safe defaults and direct-ODM override
-  contract are unchanged, and the builders no longer leak imported typing names.
+  through the shared Dagster `ops_run_config` owner. Their safe defaults and direct-ODM
+  override contract are unchanged, and the builders no longer leak imported typing names.
 
-- Retired the single-purpose `map_ingestion_00_start_here` Dagster guide asset and its synthetic
-  dependency before intake. The production job now exposes only its eight numbered report stages;
-  their stage previews still list the separate standalone operator jobs.
+- Retired the single-purpose `map_ingestion_00_start_here` Dagster guide asset and its
+  synthetic dependency before intake. The production job now exposes only its eight numbered
+  report stages; their stage previews still list the separate standalone operator jobs.
 
 - Consolidated repeated default-to-Dagster-Field adapters for direct ODM, selected sorted ODM,
   and selected full-media extraction assets. Their local field sets and defaults are unchanged;
   the shared lazy schema owner now constructs the common Dagster configuration contract.
 
 - Consolidated the I360 15-minute timestamp-adjacency rule in one typed ingestion owner. Sorted
-  validation and unsorted action reports now adapt their distinct record evidence to that owner,
-  while retaining their separate action identities, payloads, and file-parent behavior.
+  validation and unsorted action reports now adapt their distinct record evidence to that
+  owner, while retaining their separate action identities, payloads, and file-parent behavior.
 
 ## 2026-07-27
 
 - Split sorted-report I360 validation grouping from generic metadata payload assembly. The new
   owner now contains only timestamp clustering, grouped validation/action evidence, and grouped
-  file-parent rewrites; report envelope construction and sibling split-finding suppression remain
-  direct payload responsibilities.
+  file-parent rewrites; report envelope construction and sibling split-finding suppression
+  remain direct payload responsibilities.
 
 - Split the ATMOS 41 legacy calculated-field audit and guarded deletion path into
   `atmos41_calculated_fields`. The normalizer CLI retains its existing flag and snapshot gate,
@@ -78,16 +139,17 @@
   while the service now consumes the focused owner directly for private/public event filters,
   visibility changes, public playback authorization, and bounded route context.
 
-- Split Field Capture media-job persistence into dedicated `media_jobs` and shared `persistence`
-  owners. The aggregate repository continues to compose the reconnect-aware connection and stable
-  worker-facing API, while the queue owner now exclusively performs job enqueue, atomic leasing,
-  completion, failure, and stale-lease recovery. API exception handling and the worker value type
-  import their direct owners, and focused coverage protects the atomic `SKIP LOCKED` claim seam.
+- Split Field Capture media-job persistence into dedicated `media_jobs` and shared
+  `persistence` owners. The aggregate repository continues to compose the reconnect-aware
+  connection and stable worker-facing API, while the queue owner now exclusively performs job
+  enqueue, atomic leasing, completion, failure, and stale-lease recovery. API exception
+  handling and the worker value type import their direct owners, and focused coverage protects
+  the atomic `SKIP LOCKED` claim seam.
 
-- Consolidated the shared CVAT/Nuclio function document, dashboard-version payload, and full-image
-  mask RLE encoding used by the independently deployed SAM3 and YOLO26 shims. Both image contexts
-  now stage the same documented protocol owner while their model-specific annotations, labels, and
-  handlers remain separate.
+- Consolidated the shared CVAT/Nuclio function document, dashboard-version payload, and
+  full-image mask RLE encoding used by the independently deployed SAM3 and YOLO26 shims. Both
+  image contexts now stage the same documented protocol owner while their model-specific
+  annotations, labels, and handlers remain separate.
 
 - Consolidated the repeated Kubernetes Job envelope, resource requirements, rclone bootstrap,
   volume-mount, label, and bounded-name mechanics for direct-ODM and I360 MediaSDK manifests.
@@ -124,23 +186,23 @@
   and error before exiting, making every incomplete run safely diagnosable and resumable.
 
 - Restored the Cc soil-matric probe to the live `Matric Sensors by Block` dashboard. The
-  regenerated `Ca-Cc` card now binds its `matric_potential` series to
-  `SDI-12-LS-US915-2`, matching the corrected device/block identity map and preventing the
-  Cc assignment from being interpreted as the weather station.
+  regenerated `Ca-Cc` card now binds its `matric_potential` series to `SDI-12-LS-US915-2`,
+  matching the corrected device/block identity map and preventing the Cc assignment from being
+  interpreted as the weather station.
 
 - Added the Weather Station Rainfall card's programmatic selected-window cumulative total. The
   card uses the clean ATMOS interval source twice and applies a data-key post-processing sum in
   the browser, so it follows the global time range without writing derived telemetry or running
-  a rainfall backfill. The interval and cumulative lines retain separate millimetre axes and the
-  user-arranged layout.
+  a rainfall backfill. The interval and cumulative lines retain separate millimetre axes and
+  the user-arranged layout.
 
-- Guarded all ThingsBoard telemetry writes against documented unavailable/error sentinels. Dragino
-  SE01/SE0X `0x0CCC / 10` now records an explicit unavailable status instead of a false 327.6 C
-  temperature; missing soil probes are likewise withheld. The same root-chain transform blocks
-  TEROS 22, EM500-CO2, and EM500-PP error encodings. The ATMOS normalizer now omits all four
-  Gen2 error codes while retaining the raw SDI-12 response for diagnosis. Live natural uplinks
-  proved the new Dragino behavior, and the root-chain update is idempotent with snapshots kept
-  in `tmp/`.
+- Guarded all ThingsBoard telemetry writes against documented unavailable/error sentinels.
+  Dragino SE01/SE0X `0x0CCC / 10` now records an explicit unavailable status instead of a false
+  327.6 C temperature; missing soil probes are likewise withheld. The same root-chain transform
+  blocks TEROS 22, EM500-CO2, and EM500-PP error encodings. The ATMOS normalizer now omits all
+  four Gen2 error codes while retaining the raw SDI-12 response for diagnosis. Live natural
+  uplinks proved the new Dragino behavior, and the root-chain update is idempotent with
+  snapshots kept in `tmp/`.
 
 - Restored the complete ATMOS 41 Gen2 `R0!` telemetry contract in ThingsBoard. The scoped,
   versioned normalizer decodes the raw Dragino response into gust, vapor and atmospheric

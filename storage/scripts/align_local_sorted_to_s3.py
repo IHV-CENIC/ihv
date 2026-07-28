@@ -22,7 +22,6 @@ from .align_local_sorted_to_s3_inventory import (
     DEFAULT_S3_ROOT,
     list_s3_entries,
     list_local_entries,
-    parse_s3_uri,
     resolve_sorted_root,
 )
 from .align_local_sorted_to_s3_planning import (
@@ -33,6 +32,7 @@ from .align_local_sorted_to_s3_planning import (
 )
 from .align_local_sorted_to_s3_report import load_prefix_moves_from_report
 from .align_local_sorted_to_s3_shell import write_shell_script
+from scripts.s3_uri import parse_s3_uri
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
@@ -124,6 +124,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     bucket, prefix = parse_s3_uri(args.s3_root)
+    if prefix:
+        prefix += "/"
     if args.folder_structure:
         local_entries = list_folder_structure_entries(Path(args.folder_structure))
     else:

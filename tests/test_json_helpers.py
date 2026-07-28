@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from threading import Barrier, Thread
+from typing import Any
 
 import pytest
 
+from scripts import json_helpers
 from scripts.json_helpers import (
     load_json_object,
     load_json_object_if_exists,
     load_json_records,
     write_json,
+    write_json_object_atomically,
 )
 
 
@@ -62,3 +67,42 @@ def test_write_json_can_create_parents_and_sort_keys(tmp_path: Path) -> None:
     write_json(path, {"z": 1, "a": 2}, create_parents=True, sort_keys=True)
 
     assert path.read_text(encoding="utf-8") == '{\n  "a": 2,\n  "z": 1\n}\n'
+
+
+def test_write_json_object_atomically_uses_unique_temporary_files(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Allow concurrent writers to replace an object document without a temporary-file race."""
+    path = tmp_path / "direct-odm-batch" / "shared-plan.json"
+    write_barrier = Barrier(2)
+    original_write_json = json_helpers.write_json
+
+    def synchronized_write_json(*args: Any, **kwargs: Any) -> None:
+        """Block both writers after their distinct temporary JSON documents are complete."""
+        original_write_json(*args, **kwargs)
+        write_barrier.wait(timeout=5)
+
+    monkeypatch.setattr(json_helpers, "write_json", synchronized_write_json)
+    errors: list[Exception] = []
+
+    def write_report(payload: dict[str, str]) -> None:
+        """Persist one competing object payload while retaining both unexpected failures."""
+        try:
+            write_json_object_atomically(path, payload)
+        except Exception as exc:  # Keep both thread failures visible to the assertion.
+            errors.append(exc)
+
+    writers = [
+        Thread(target=write_report, args=({"writer": writer},))
+        for writer in ("first", "second")
+    ]
+    for writer in writers:
+        writer.start()
+    for writer in writers:
+        writer.join(timeout=10)
+
+    assert all(not writer.is_alive() for writer in writers)
+    assert errors == []
+    assert json.loads(path.read_text(encoding="utf-8"))["writer"] in {"first", "second"}
+    assert list(path.parent.glob(f".{path.name}.*.tmp")) == []

@@ -22,6 +22,7 @@ spec:
               cp /source/Dockerfile.cvat-yolo26-shim /workspace/Dockerfile.yolo26
               cp /source/Dockerfile.cvat-serverless-gateway /workspace/Dockerfile.gateway
               cp /source/cvat_shim_support.py /workspace/yolo/cvat_shim_support.py
+              cp /source/cvat_shim_http.py /workspace/yolo/cvat_shim_http.py
               cp /source/yolo26_init.py /workspace/yolo/yolo26_shim/__init__.py
               cp /source/yolo26_app.py /workspace/yolo/yolo26_shim/app.py
               cp /source/yolo26_backends.py /workspace/yolo/yolo26_shim/backends.py

@@ -23,7 +23,7 @@ from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
-    fetch_dashboards as _fetch_dashboards,
+    fetch_all_dashboards as _fetch_all_dashboards,
 )
 
 
@@ -56,25 +56,16 @@ def dashboard_title(payload: dict[str, Any]) -> str:
     return title.strip()
 
 
-def find_dashboard_id_in_page(items: list[dict[str, Any]], title: str) -> str | None:
-    """Find a dashboard ID in one page of dashboard summaries by exact title."""
-    for item in items:
-        item_title = item.get("title")
-        if isinstance(item_title, str) and item_title == title:
-            return _dashboard_id_from_item(item)
-    return None
-
-
 def find_dashboard_id_by_title(
     session: _ThingsBoardSession,
     *,
     title: str,
     page_size: int,
 ) -> str | None:
-    """Find an existing dashboard UUID by exact title across dashboard pages.
+    """Find an existing dashboard UUID by exact title across the tenant.
 
     Args:
-        session: Authenticated ThingsBoard connection for every page request.
+        session: Authenticated ThingsBoard connection for every dashboard read.
         title: Exact dashboard title to find.
         page_size: Number of dashboard summaries to request per page.
 
@@ -84,26 +75,11 @@ def find_dashboard_id_by_title(
     Raises:
         ValueError: If a dashboard page does not provide a list-shaped ``data`` field.
     """
-    page = 0
-    while True:
-        payload = _fetch_dashboards(
-            session,
-            page_size=page_size,
-            page=page,
-        )
-        data = payload.get("data")
-        if not isinstance(data, list):
-            raise ValueError("ThingsBoard dashboard page is missing data")
-        dashboard_id = find_dashboard_id_in_page(
-            [item for item in data if isinstance(item, dict)],
-            title,
-        )
-        if dashboard_id is not None:
-            return dashboard_id
-        has_next = payload.get("hasNext")
-        if has_next is False or len(data) < page_size:
-            return None
-        page += 1
+    for item in _fetch_all_dashboards(session, page_size=page_size):
+        item_title = item.get("title")
+        if isinstance(item_title, str) and item_title == title:
+            return _dashboard_id_from_item(item)
+    return None
 
 
 def preserve_weather_station_layout(

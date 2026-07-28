@@ -13,7 +13,7 @@ import json
 from typing import Any
 from uuid import UUID
 
-from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.persistence import FieldCaptureNotFoundError, require_owned_session
 
 
 @dataclass(frozen=True)
@@ -286,7 +286,7 @@ class ScoutRecordRepository:
             FieldCaptureNotFoundError: If the session is absent or belongs to another owner.
         """
 
-        self._require_owned_session(session_id, owner_id)
+        require_owned_session(self.connection, self.schema, session_id, owner_id)
         return self._list_track_points(session_id, owner_id, observed_at, window_minutes)
 
     def _list_scout_events(
@@ -392,26 +392,6 @@ class ScoutRecordRepository:
             }
             for row in rows
         ]
-
-    def _require_owned_session(self, session_id: UUID, owner_id: str) -> None:
-        """Confirm that the requested route session belongs to the authenticated owner.
-
-        Args:
-            session_id: Session to authorize.
-            owner_id: Verified Better Auth subject expected to own the session.
-
-        Raises:
-            FieldCaptureNotFoundError: If the session is absent or belongs to another owner.
-        """
-
-        with self.connection, self.connection.cursor() as cursor:
-            cursor.execute(
-                f"select 1 from {self.schema}.field_capture_sessions "
-                "where session_id = %s and owner_id = %s",
-                (session_id, owner_id),
-            )
-            if cursor.fetchone() is None:
-                raise FieldCaptureNotFoundError(str(session_id))
 
 
 def _media_records(value: object) -> list[dict[str, object]]:

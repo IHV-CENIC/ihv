@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 import subprocess
 
-
 DEFAULT_S3_ROOT = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
 IGNORED_NAMES = {".DS_Store", ".gitkeep"}
 
@@ -44,21 +43,6 @@ def resolve_sorted_root(path: Path) -> Path:
     return path
 
 
-def parse_s3_uri(uri: str) -> tuple[str, str]:
-    """Split an S3 URI into bucket and normalized prefix."""
-
-    if not uri.startswith("s3://"):
-        raise ValueError(f"expected s3:// URI: {uri}")
-    body = uri.removeprefix("s3://")
-    bucket, _, prefix = body.partition("/")
-    if not bucket:
-        raise ValueError(f"missing bucket in S3 URI: {uri}")
-    prefix = prefix.strip("/")
-    if prefix:
-        prefix += "/"
-    return bucket, prefix
-
-
 def list_s3_entries(
     aws_bin: str,
     bucket: str,
@@ -81,9 +65,7 @@ def list_s3_entries(
             continuation_token=token,
         )
         payload = json.loads(subprocess.check_output(command, text=True))
-        entries.extend(
-            object_entries_from_s3_page(payload, prefix)
-        )
+        entries.extend(object_entries_from_s3_page(payload, prefix))
         if not payload.get("IsTruncated"):
             break
         token = payload.get("NextContinuationToken")

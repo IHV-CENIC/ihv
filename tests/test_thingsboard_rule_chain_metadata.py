@@ -1,0 +1,132 @@
+"""Regression coverage for shared ThingsBoard root-rule-chain metadata primitives."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    fetch_root_rule_chain_metadata,
+    rule_chain_connection_exists,
+    rule_chain_node,
+    rule_node_index,
+)
+from tests.thingsboard_test_support import patch_function_globals
+
+
+def test_rule_chain_metadata_primitives_preserve_node_and_connection_contracts() -> None:
+    """Build canonical node metadata and inspect exact directed graph connections."""
+    nodes = [{"name": "Save Timeseries"}, {"name": "Message Type Switch"}]
+    connections = [{"fromIndex": 1, "toIndex": 0, "type": "Post telemetry"}]
+
+    assert rule_node_index(nodes, name="Save Timeseries") == 0
+    assert rule_chain_connection_exists(
+        connections,
+        from_index=1,
+        to_index=0,
+        relation_type="Post telemetry",
+    )
+    assert not rule_chain_connection_exists(
+        connections,
+        from_index=1,
+        to_index=0,
+        relation_type="Success",
+    )
+    assert rule_chain_node(
+        rule_chain_id={"id": "root"},
+        name="Shared transform",
+        node_type="org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        configuration={"jsScript": "return msg;"},
+        layout_x=520,
+        layout_y=300,
+    ) == {
+        "ruleChainId": {"id": "root"},
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Shared transform",
+        "debugSettings": {"failuresEnabled": False, "allEnabled": False},
+        "singletonMode": False,
+        "queueName": None,
+        "configurationVersion": 1,
+        "configuration": {"jsScript": "return msg;"},
+        "externalId": None,
+        "additionalInfo": {"description": None, "layoutX": 520, "layoutY": 300},
+    }
+    with pytest.raises(ValueError, match="Expected exactly one rule node"):
+        rule_node_index(nodes, name="Missing")
+
+
+def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Read the uniquely named root and its metadata through one session owner."""
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    calls: list[tuple[ThingsBoardSession, str, str]] = []
+    expected_metadata = {"ruleChainId": {"id": "root-id"}, "nodes": []}
+
+    def fake_session_request(
+        current_session: ThingsBoardSession,
+        *,
+        path: str,
+        method: str,
+    ) -> dict[str, object]:
+        """Return the staged root page and metadata while recording request coordinates."""
+        calls.append((current_session, path, method))
+        if path.startswith("/api/ruleChains?"):
+            return {
+                "data": [{"name": "Root Rule Chain", "root": True, "id": {"id": "root-id"}}]
+            }
+        return expected_metadata
+
+    patch_function_globals(
+        monkeypatch,
+        fetch_root_rule_chain_metadata,
+        {"_session_request": fake_session_request},
+    )
+
+    assert fetch_root_rule_chain_metadata(session) == expected_metadata
+    assert calls == [
+        (
+            session,
+            "/api/ruleChains?pageSize=100&page=0&sortProperty=name&sortOrder=ASC",
+            "GET",
+        ),
+        (session, "/api/ruleChain/root-id/metadata", "GET"),
+    ]
+
+
+def test_synchronizers_use_the_shared_rule_chain_metadata_owner() -> None:
+    """Prevent local graph helper and cross-synchronizer imports from returning."""
+    owner_source = Path("dashboard/thingsboard/thingsboard_rule_chain_metadata.py").read_text(
+        encoding="utf-8"
+    )
+    normalizer_source = Path(
+        "dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py"
+    ).read_text(encoding="utf-8")
+    sanitizer_source = Path(
+        "dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py"
+    ).read_text(encoding="utf-8")
+
+    for source in (normalizer_source, sanitizer_source):
+        assert "def _node_index" not in source
+        assert "def _new_node" not in source
+        assert "fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata" in source
+        assert "rule_chain_connection_exists as _rule_chain_connection_exists" in source
+        assert "rule_chain_node as _rule_chain_node" in source
+        assert "rule_node_index as _rule_node_index" in source
+    assert "sync_atmos41_telemetry_normalizer import" not in sanitizer_source
+    assert "def fetch_root_rule_chain_metadata" not in normalizer_source
+    for symbol in (
+        "fetch_root_rule_chain_metadata",
+        "rule_chain_connection_exists",
+        "rule_chain_node",
+        "rule_node_index",
+    ):
+        assert f'"{symbol}"' in owner_source

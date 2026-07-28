@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Sync normalized vineyard block metadata into ThingsBoard device attributes."""
+"""Sync normalized vineyard block metadata through one authenticated ThingsBoard session.
+
+This command owns GIS-backed device selection plus the ordered deletion, attribute, and
+entity-label writes required to align a tenant with ``device_block_map.json``. Inventory
+discovery and HTTP transport stay in their focused owners, so this module never flattens
+authenticated connection details into separate request arguments.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +21,7 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     build_device_entity_payload,
     collect_updates,
 )
-from dashboard.thingsboard.thingsboard_api import api_request as _api_request
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession, session_request
 from dashboard.thingsboard.thingsboard_device_inventory import (
     device_id,
     device_name,
@@ -27,33 +33,23 @@ DEFAULT_MAPPING_PATH = REPO_ROOT / "dashboard" / "device_block_map.json"
 DEFAULT_CONFIG_PATH = REPO_ROOT / "dashboard" / "thingsboard-credentials.secret.yaml"
 
 
-def load_live_devices(
-    config_path: Path,
-    page_size: int,
-) -> tuple[str, Any, dict[str, str], list[dict[str, str]]]:
-    """Authenticate to ThingsBoard and return the live devices keyed for syncing."""
-    inventory_session = load_device_inventory_session(config_path, page_size)
-    session = inventory_session.session
-    infos = inventory_session.device_infos
-    devices: list[dict[str, str]] = []
-    for info in infos:
-        current_device_id = device_id(info)
-        current_device_name = device_name(info)
-        if current_device_id and current_device_name:
-            devices.append(
-                {
-                    "id": current_device_id,
-                    "name": current_device_name,
-                }
-            )
-    return session.base_url, session.ssl_context, session.headers, devices
-
-
 def select_devices_by_name(
     live_devices: list[dict[str, str]],
     requested_names: list[str],
 ) -> list[dict[str, str]]:
-    """Return requested live devices, rejecting names absent from the tenant."""
+    """Return requested live devices, rejecting names absent from the tenant.
+
+    Args:
+        live_devices: Current tenant devices with canonical IDs and display names.
+        requested_names: Optional exact names supplied through repeated CLI flags.
+
+    Returns:
+        Every live device when no names are requested, otherwise only the requested devices in
+        tenant order.
+
+    Raises:
+        ValueError: If any requested device name is not present in the live tenant snapshot.
+    """
     if not requested_names:
         return live_devices
 
@@ -69,39 +65,49 @@ def select_devices_by_name(
 
 def write_attributes(
     *,
-    base_url: str,
-    ssl_context: Any,
-    headers: dict[str, str],
+    session: ThingsBoardSession,
     current_device_id: str,
     payload: dict[str, Any],
 ) -> None:
-    """Write one device's managed SERVER_SCOPE attributes when there is data to send."""
+    """Write one device's managed ``SERVER_SCOPE`` attributes when there is data to send.
+
+    Args:
+        session: Authenticated tenant session used for the write.
+        current_device_id: ThingsBoard device identifier receiving the attributes.
+        payload: Managed GIS-backed attributes to persist. An empty payload performs no
+            request.
+    """
     if not payload:
         return
-    _api_request(
-        base_url=base_url,
+    session_request(
+        session,
         path=f"/api/plugins/telemetry/DEVICE/{current_device_id}/attributes/SERVER_SCOPE",
         method="POST",
-        headers=headers,
-        ssl_context=ssl_context,
         payload=payload,
     )
 
 
 def fetch_device_entity(
     *,
-    base_url: str,
-    ssl_context: Any,
-    headers: dict[str, str],
+    session: ThingsBoardSession,
     current_device_id: str,
 ) -> dict[str, Any]:
-    """Fetch the full ThingsBoard device entity record for label updates."""
-    payload = _api_request(
-        base_url=base_url,
+    """Fetch the full ThingsBoard device entity record for a label update.
+
+    Args:
+        session: Authenticated tenant session used for the read.
+        current_device_id: ThingsBoard device identifier to retrieve.
+
+    Returns:
+        Object-shaped device entity accepted by the subsequent entity update.
+
+    Raises:
+        ValueError: If ThingsBoard returns a non-object device payload.
+    """
+    payload = session_request(
+        session,
         path=f"/api/device/{current_device_id}",
         method="GET",
-        headers=headers,
-        ssl_context=ssl_context,
     )
     if not isinstance(payload, dict):
         raise ValueError(
@@ -112,28 +118,28 @@ def fetch_device_entity(
 
 def write_device_entity_label(
     *,
-    base_url: str,
-    ssl_context: Any,
-    headers: dict[str, str],
+    session: ThingsBoardSession,
     current_device_id: str,
     label: str | None,
 ) -> None:
-    """Update a device's entity label only when the desired label differs."""
+    """Update a device's entity label only when the desired label differs.
+
+    Args:
+        session: Authenticated tenant session used for the read and conditional write.
+        current_device_id: ThingsBoard device identifier to update.
+        label: Desired GIS label, or ``None`` to clear the label.
+    """
     device_entity = fetch_device_entity(
-        base_url=base_url,
-        ssl_context=ssl_context,
-        headers=headers,
+        session=session,
         current_device_id=current_device_id,
     )
     desired_label = label or ""
     if device_entity.get("label") == desired_label:
         return
-    _api_request(
-        base_url=base_url,
+    session_request(
+        session,
         path="/api/device",
         method="POST",
-        headers=headers,
-        ssl_context=ssl_context,
         payload=build_device_entity_payload(
             device_entity,
             desired_label,
@@ -143,30 +149,38 @@ def write_device_entity_label(
 
 def delete_attributes(
     *,
-    base_url: str,
-    ssl_context: Any,
-    headers: dict[str, str],
+    session: ThingsBoardSession,
     current_device_id: str,
     attribute_keys: tuple[str, ...],
 ) -> None:
-    """Delete the requested SERVER_SCOPE attribute keys from one device."""
+    """Delete the requested ``SERVER_SCOPE`` attribute keys from one device.
+
+    Args:
+        session: Authenticated tenant session used for the delete request.
+        current_device_id: ThingsBoard device identifier containing the old attributes.
+        attribute_keys: Exact managed attribute keys to remove. Empty input performs no
+            request.
+    """
     if not attribute_keys:
         return
     encoded_keys = quote(",".join(attribute_keys), safe=",")
-    _api_request(
-        base_url=base_url,
+    session_request(
+        session,
         path=(
             f"/api/plugins/telemetry/DEVICE/{current_device_id}"
             f"/SERVER_SCOPE?keys={encoded_keys}"
         ),
         method="DELETE",
-        headers=headers,
-        ssl_context=ssl_context,
     )
 
 
 def print_plan(updates: list[dict[str, Any]], unmatched_devices: list[str]) -> None:
-    """Print a dry-run summary of the pending attribute and label updates."""
+    """Print a dry-run summary of the pending attribute and label updates.
+
+    Args:
+        updates: Matched device updates produced by the GIS-to-ThingsBoard sync plan.
+        unmatched_devices: Live device names that have no entry in the checked-in mapping.
+    """
     print(f"Matched devices: {len(updates)}")
     print(f"Unmatched live devices: {len(unmatched_devices)}")
     if updates:
@@ -193,7 +207,12 @@ def print_plan(updates: list[dict[str, Any]], unmatched_devices: list[str]) -> N
 
 
 def main() -> int:
-    """Parse arguments, build the sync plan, and optionally apply it to ThingsBoard."""
+    """Parse arguments, preview the sync plan, and optionally apply it to ThingsBoard.
+
+    Returns:
+        Zero after a preview or successful apply, or one when inventory discovery, planning, or
+        an API request fails.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--mapping", type=Path, default=DEFAULT_MAPPING_PATH)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
@@ -213,10 +232,14 @@ def main() -> int:
 
     try:
         mapping = load_json_object(args.mapping)
-        base_url, ssl_context, headers, live_devices = load_live_devices(
-            args.config,
-            args.page_size,
-        )
+        inventory_session = load_device_inventory_session(args.config, args.page_size)
+        session = inventory_session.session
+        live_devices = []
+        for info in inventory_session.device_infos:
+            current_device_id = device_id(info)
+            current_device_name = device_name(info)
+            if current_device_id and current_device_name:
+                live_devices.append({"id": current_device_id, "name": current_device_name})
         live_devices = select_devices_by_name(live_devices, args.device_name)
         updates, unmatched_devices = collect_updates(
             mapping,
@@ -234,23 +257,17 @@ def main() -> int:
     try:
         for update in updates:
             delete_attributes(
-                base_url=base_url,
-                ssl_context=ssl_context,
-                headers=headers,
+                session=session,
                 current_device_id=update["device_id"],
                 attribute_keys=tuple(update["attribute_delete_keys"]),
             )
             write_attributes(
-                base_url=base_url,
-                ssl_context=ssl_context,
-                headers=headers,
+                session=session,
                 current_device_id=update["device_id"],
                 payload=update["attributes"],
             )
             write_device_entity_label(
-                base_url=base_url,
-                ssl_context=ssl_context,
-                headers=headers,
+                session=session,
                 current_device_id=update["device_id"],
                 label=update.get("entity_label"),
             )

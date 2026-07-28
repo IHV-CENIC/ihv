@@ -50,6 +50,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   a fresh Job name, preserved failed-job evidence, its retained CephFS workspace, and a durable
   batch-manifest audit. Run it with
   `PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch`.
+- `scripts.json_helpers`: canonical object-shaped JSON readers and writers for reusable Python
+  workflows. Its atomic object writer uses a unique same-directory temporary file, so concurrent
+  direct-ODM lifecycle writes cannot share a replace target.
 
 Developer-only diagnostics live under `scripts/dev/`.
 

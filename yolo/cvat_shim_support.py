@@ -1,12 +1,14 @@
 """Shared CVAT/Nuclio protocol primitives for direct model-service shims.
 
 SAM3 and YOLO26 own their model-specific labels, annotations, and environment settings. This
-module owns the invariant dashboard document and full-image mask-RLE shapes that both deployed
-shims must expose to CVAT.
+module owns the invariant dashboard document, request-image decoding, and full-image mask-RLE
+shapes that both deployed shims must expose to CVAT.
 """
 
 from __future__ import annotations
 
+import base64
+import io
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -102,6 +104,27 @@ def cvat_dashboard_versions(
     }
 
 
+def decode_cvat_image(payload: Mapping[str, Any]) -> Any:
+    """Decode a CVAT request's required base64 image as an RGB Pillow image.
+
+    Args:
+        payload: CVAT invocation payload containing a non-empty ``image`` base64 string.
+
+    Returns:
+        The decoded RGB Pillow image used by a model-specific inference backend.
+
+    Raises:
+        ValueError: If ``payload.image`` is missing, empty, or not a string.
+    """
+
+    from PIL import Image
+
+    encoded = payload.get("image")
+    if not isinstance(encoded, str) or not encoded:
+        raise ValueError("payload.image must be a non-empty base64 string")
+    return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
+
+
 def mask_to_cvat_rle(
     mask: Sequence[int] | Iterable[int],
     width: int,
@@ -145,5 +168,6 @@ __all__ = [
     "CvatFunctionDocumentSettings",
     "build_cvat_function_document",
     "cvat_dashboard_versions",
+    "decode_cvat_image",
     "mask_to_cvat_rle",
 ]

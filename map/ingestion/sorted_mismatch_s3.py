@@ -10,12 +10,12 @@ from typing import Any
 from urllib.parse import quote
 
 from map.ingestion.s3_cli import aws_cli_base as _aws_cli_base
-from map.ingestion.s3_paths import parse_s3_uri as _parse_s3_uri
 from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root as _SortedMismatchS3Root,
     same_object as _same_object,
     same_size as _same_size,
 )
+from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 
 @dataclass(frozen=True)

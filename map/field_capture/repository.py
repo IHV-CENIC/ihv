@@ -18,6 +18,8 @@ from map.field_capture.persistence import (
     FieldCaptureNotFoundError as _FieldCaptureNotFoundError,
 )
 from map.field_capture.persistence import json_adapter as _json_adapter
+from map.field_capture.persistence import require_owned_event as _require_owned_event
+from map.field_capture.persistence import require_owned_session as _require_owned_session
 from map.field_capture.schema import initialize_field_capture_schema
 from map.field_capture.scout_records import ScoutRecordRepository
 from map.field_capture.settings import PostgresSettings, SttSettings
@@ -137,9 +139,22 @@ class FieldCaptureRepository:
     def add_track_point(
         self, session_id: UUID, owner_id: str, point: Mapping[str, object]
     ) -> UUID:
-        """Append a GPS point only when the session belongs to the requester."""
+        """Append a GPS point only when the session belongs to the requester.
 
-        self._require_owned_session(session_id, owner_id)
+        Args:
+            session_id: Capture session that owns the point.
+            owner_id: Authenticated Better Auth subject allowed to append to the session.
+            point: Validated observation, accuracy, optional motion data, and WGS84
+                coordinates.
+
+        Returns:
+            Newly generated track-point identifier.
+
+        Raises:
+            FieldCaptureNotFoundError: If the session is absent or belongs to another owner.
+        """
+
+        _require_owned_session(self.connection, self.schema, session_id, owner_id)
         point_id = uuid4()
         with self.connection, self.connection.cursor() as cursor:
             cursor.execute(
@@ -169,12 +184,23 @@ class FieldCaptureRepository:
         return point_id
 
     def create_event(self, owner_id: str, event: Mapping[str, object]) -> UUID:
-        """Persist a private-by-default note or scout observation point."""
+        """Persist a private-by-default note or Scout observation point.
+
+        Args:
+            owner_id: Authenticated Better Auth subject that owns the event.
+            event: Validated event values, including optional capture session and WGS84 point.
+
+        Returns:
+            Newly generated event identifier.
+
+        Raises:
+            FieldCaptureNotFoundError: If the optional parent session belongs to another owner.
+        """
 
         session_value = event.get("session_id")
         session_id = UUID(str(session_value)) if session_value is not None else None
         if session_id is not None:
-            self._require_owned_session(session_id, owner_id)
+            _require_owned_session(self.connection, self.schema, session_id, owner_id)
         event_id = uuid4()
         record = dict(event) | {"event_id": str(event_id), "owner_id": owner_id}
         with self.connection, self.connection.cursor() as cursor:
@@ -334,31 +360,19 @@ class FieldCaptureRepository:
     def require_owned_media_parent(
         self, owner_id: str, session_id: UUID | None, event_id: UUID | None
     ) -> None:
-        """Confirm that every upload parent belongs to the authenticated user."""
+        """Confirm that every optional upload parent belongs to the authenticated user.
 
-        self._require_owned_parent(owner_id, session_id, event_id)
+        Args:
+            owner_id: Authenticated Better Auth subject expected to own each supplied parent.
+            session_id: Optional capture-session parent for the media upload.
+            event_id: Optional Scout-event parent for the media upload.
 
-    def _require_owned_session(self, session_id: UUID, owner_id: str) -> None:
-        with self.connection, self.connection.cursor() as cursor:
-            cursor.execute(
-                f"select 1 from {self.schema}.field_capture_sessions "
-                "where session_id = %s and owner_id = %s",
-                (session_id, owner_id),
-            )
-            if cursor.fetchone() is None:
-                raise _FieldCaptureNotFoundError(str(session_id))
+        Raises:
+            FieldCaptureNotFoundError: If any supplied parent is absent or belongs to another
+                owner.
+        """
 
-    def _require_owned_parent(
-        self, owner_id: str, session_id: UUID | None, event_id: UUID | None
-    ) -> None:
         if session_id is not None:
-            self._require_owned_session(session_id, owner_id)
+            _require_owned_session(self.connection, self.schema, session_id, owner_id)
         if event_id is not None:
-            with self.connection, self.connection.cursor() as cursor:
-                cursor.execute(
-                    f"select 1 from {self.schema}.field_capture_events "
-                    "where event_id = %s and owner_id = %s",
-                    (event_id, owner_id),
-                )
-                if cursor.fetchone() is None:
-                    raise _FieldCaptureNotFoundError(str(event_id))
+            _require_owned_event(self.connection, self.schema, event_id, owner_id)

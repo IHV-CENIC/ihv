@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import base64
-import io
 import os
 import threading
 from collections.abc import Mapping
 from typing import Any, Protocol
 
+from yolo.cvat_shim_support import decode_cvat_image as _decode_image
 from yolo.sam3_shim.cvat import normalize_first_box, normalize_points, shape_from_mask
 
 
@@ -119,15 +118,6 @@ def backend_from_env() -> SegmentationBackend:
     if name == "disabled":
         return DisabledBackend()
     raise RuntimeError(f"Unknown SAM3_BACKEND value: {name}")
-
-
-def _decode_image(payload: Mapping[str, Any]):
-    from PIL import Image
-
-    encoded = payload.get("image")
-    if not isinstance(encoded, str) or not encoded:
-        raise ValueError("payload.image must be a non-empty base64 string")
-    return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
 
 
 def _extract_scores(outputs: object) -> list[float]:

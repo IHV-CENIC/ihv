@@ -18,7 +18,7 @@ from map.ingestion.s3_scanner import (
     ObjectLister as _ObjectLister,
 )
 from map.ingestion.s3_inventory import list_s3_objects as _list_s3_objects
-from map.ingestion.s3_paths import parse_s3_uri as _parse_s3_uri
+from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from map.ingestion.unsorted_intake_sets import build_set_records as _build_set_records
 from map.ingestion.unsorted_intake_inventory import (

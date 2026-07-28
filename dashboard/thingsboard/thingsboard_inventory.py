@@ -23,7 +23,7 @@ from dashboard.thingsboard.thingsboard_dashboards import (
     dashboard_id_from_item as _dashboard_id_from_item,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
-    fetch_dashboards as _fetch_dashboards,
+    fetch_all_dashboards as _fetch_all_dashboards,
 )
 
 
@@ -32,7 +32,7 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
 
     Args:
         config_path: Credentials configuration used to authenticate once.
-        page_size: Number of dashboard summaries to request.
+        page_size: Number of dashboard summaries to request per tenant page.
 
     Returns:
         Redacted connection, current-user, and dashboard-summary inventory.
@@ -54,22 +54,21 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
     }
 
     try:
-        dashboards = _fetch_dashboards(session, page_size=page_size)
+        dashboards = _fetch_all_dashboards(session, page_size=page_size)
     except HTTPError as exc:
         inventory["dashboards"] = {
             "fetch_error": f"HTTP {exc.code}: {exc.reason}",
         }
         return inventory
 
-    dashboard_data = dashboards.get("data") or []
     inventory["dashboards"] = {
-        "count": len(dashboard_data),
+        "count": len(dashboards),
         "items": [
             {
                 "title": dashboard.get("title"),
                 "id": _dashboard_id_from_item(dashboard),
             }
-            for dashboard in dashboard_data
+            for dashboard in dashboards
         ],
     }
     return inventory

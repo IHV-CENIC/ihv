@@ -1,4 +1,4 @@
-"""Read ThingsBoard dashboard summaries and definitions through authenticated sessions."""
+"""Read paginated ThingsBoard dashboard summaries and definitions through sessions."""
 
 from __future__ import annotations
 
@@ -75,4 +75,39 @@ def fetch_dashboards(
     return payload
 
 
-__all__ = ["dashboard_id_from_item", "fetch_dashboard", "fetch_dashboards"]
+def fetch_all_dashboards(
+    session: _ThingsBoardSession,
+    *,
+    page_size: int,
+) -> list[dict[str, _Any]]:
+    """Fetch every object-shaped dashboard summary from the authenticated tenant.
+
+    Args:
+        session: Authenticated ThingsBoard connection for every page request.
+        page_size: Number of dashboard summaries to request per page.
+
+    Returns:
+        Dashboard summary objects from every returned tenant page, in API order.
+
+    Raises:
+        ValueError: If a dashboard page does not provide a list-shaped ``data`` field.
+    """
+    dashboards: list[dict[str, _Any]] = []
+    page = 0
+    while True:
+        payload = fetch_dashboards(session, page_size=page_size, page=page)
+        data = payload.get("data")
+        if not isinstance(data, list):
+            raise ValueError("ThingsBoard dashboard page is missing data")
+        dashboards.extend(item for item in data if isinstance(item, dict))
+        if payload.get("hasNext") is False or len(data) < page_size:
+            return dashboards
+        page += 1
+
+
+__all__ = [
+    "dashboard_id_from_item",
+    "fetch_dashboard",
+    "fetch_dashboards",
+    "fetch_all_dashboards",
+]

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from GIS.scripts.text_normalization import normalize_text
+from scripts.s3_uri import parse_s3_uri
 
 
 DEFAULT_SOURCE_S3_URI = "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/"
@@ -26,18 +27,6 @@ class SourcePayload:
     name: str
     uri: str
     payload: Mapping[str, Any]
-
-
-def parse_s3_uri(uri: str) -> tuple[str, str]:
-    """Parse an ``s3://`` URI into bucket and prefix components."""
-    value = uri.strip()
-    if not value.lower().startswith("s3://"):
-        raise ValueError(f"Not an s3:// URI: {uri}")
-    body = value[5:]
-    bucket, _, prefix = body.partition("/")
-    if not bucket:
-        raise ValueError(f"Missing bucket in S3 URI: {uri}")
-    return bucket, prefix.strip("/")
 
 
 def safe_path_component(value: str, *, fallback: str = "unnamed") -> str:

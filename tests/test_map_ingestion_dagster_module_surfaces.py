@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
+from pathlib import Path
+
 import pytest
 
 from map.ingestion import (
@@ -363,16 +366,25 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
         assert retired_accessor not in dagster_step_config.__dict__
 
 
-def test_standalone_output_adapters_expose_only_their_declared_operations() -> None:
-    """Standalone output adapters should not re-export their canonical helper functions."""
+def test_standalone_output_adapter_exposes_only_its_declared_operation() -> None:
+    """The standalone output adapter should not re-export its canonical helper."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_review_table_payloads, dagster_standalone_outputs
+    from map.ingestion import dagster_standalone_outputs
 
     assert "report_stage_output" not in dagster_standalone_outputs.__dict__
     assert dagster_standalone_outputs.__all__ == ["standalone_report_output"]
 
-    assert (
-        "write_unsorted_review_table_artifacts" not in dagster_review_table_payloads.__dict__
-    )
-    assert dagster_review_table_payloads.__all__ == ["unsorted_review_table_artifacts"]
+
+def test_dagster_review_table_assets_use_the_canonical_writer_without_a_facade() -> None:
+    """Keep both Dagster review-table surfaces on the documented artifact owner."""
+
+    assert find_spec("map.ingestion.dagster_review_table_payloads") is None
+    for module_path in (
+        "map/ingestion/dagster_operator_review_assets.py",
+        "map/ingestion/dagster_unsorted_intake_parallel.py",
+    ):
+        source = Path(module_path).read_text(encoding="utf-8")
+        assert "dagster_review_table_payloads" not in source
+        assert "from map.ingestion.review_table import" in source
+        assert "write_unsorted_review_table_artifacts" in source

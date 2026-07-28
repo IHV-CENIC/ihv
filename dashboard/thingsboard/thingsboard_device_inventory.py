@@ -17,13 +17,11 @@ from typing import Any, TypedDict
 from urllib.parse import urlencode
 
 from GIS.scripts.text_normalization import normalize_text
-from dashboard.thingsboard.thingsboard_api import api_request as _api_request
 from dashboard.thingsboard.thingsboard_api import (
     ThingsBoardSession,
     entity_id_from_value as _entity_id_from_value,
-)
-from dashboard.thingsboard.thingsboard_api import (
     load_authenticated_session as _load_authenticated_session,
+    session_request as _session_request,
 )
 
 
@@ -76,12 +74,10 @@ def fetch_device_infos(
     devices: list[dict[str, Any]] = []
     while True:
         query = urlencode({"pageSize": page_size, "page": page})
-        payload = _api_request(
-            base_url=session.base_url,
+        payload = _session_request(
+            session,
             path=f"/api/tenant/deviceInfos?{query}",
             method="GET",
-            headers=session.headers,
-            ssl_context=session.ssl_context,
         )
         if not isinstance(payload, dict):
             raise ValueError("ThingsBoard device info list did not return a page payload")
@@ -112,12 +108,10 @@ def fetch_timeseries_keys(
         ValueError: If ThingsBoard does not return a list of telemetry keys.
     """
 
-    payload = _api_request(
-        base_url=session.base_url,
+    payload = _session_request(
+        session,
         path=f"/api/plugins/telemetry/DEVICE/{device_id}/keys/timeseries",
         method="GET",
-        headers=session.headers,
-        ssl_context=session.ssl_context,
     )
     if not isinstance(payload, list):
         raise ValueError(
@@ -146,15 +140,13 @@ def fetch_device_attributes(
         ValueError: If ThingsBoard does not return an attribute list.
     """
 
-    payload = _api_request(
-        base_url=session.base_url,
+    payload = _session_request(
+        session,
         path=(
             f"/api/plugins/telemetry/DEVICE/{current_device_id}"
             f"/values/attributes?keys={','.join(keys)}"
         ),
         method="GET",
-        headers=session.headers,
-        ssl_context=session.ssl_context,
     )
     if not isinstance(payload, list):
         raise ValueError(

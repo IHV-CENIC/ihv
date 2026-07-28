@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import direct_odm_batch_documents as _documents
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
 from map.ingestion import direct_odm_batch_publication as _publication
 from map.ingestion.direct_odm_batch_jobs import (
@@ -38,6 +37,7 @@ from map.ingestion.sorted_odm_planning import (
 from map.ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
+from scripts.json_helpers import write_json_object_atomically as _write_json_object_atomically
 
 
 @dataclass(frozen=True)
@@ -91,7 +91,7 @@ def advance_direct_odm_batch_entry(
         execution["reason"] = "batch_entry_not_plannable"
         return {"dataset_id": dataset_id, "state": "failed"}
     plan_path = context.report_directory / "direct-odm-batch" / f"{dataset_id}-plan.json"
-    _documents.write_object(plan_path, plan)
+    _write_json_object_atomically(plan_path, plan)
     execution.setdefault("report_paths", {})["plan"] = str(plan_path)
     product = dict(plan["orthomosaic_products"][0])
     if state in {"workspace_upload_retry_queued", "cog_retry_queued"}:
@@ -114,7 +114,6 @@ def advance_direct_odm_batch_entry(
                 store_root=context.store_root,
                 titiler_url=context.titiler_url,
                 report_directory=context.report_directory,
-                write_object=_documents.write_object,
             )
         if context.submit:
             download_job = _build_download_job(entry, batch_id=context.batch_id)
@@ -236,7 +235,6 @@ def advance_direct_odm_batch_entry(
             store_root=context.store_root,
             titiler_url=context.titiler_url,
             report_directory=context.report_directory,
-            write_object=_documents.write_object,
         )
     execution["state"] = "failed"
     execution["reason"] = f"unknown_execution_state:{state}"

@@ -21,7 +21,7 @@ from map.ingestion.dagster_upload_watcher_scaling import (
 from map.ingestion.dagster_upload_watcher_snapshot import (
     UploadSnapshot as _UploadSnapshot,
 )
-from map.ingestion.s3_paths import parse_s3_uri as _shared_parse_s3_uri
+from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 _DEFAULT_MAX_OBJECTS = 5_000
 _DEFAULT_SETTLE_SECONDS = 90
@@ -73,7 +73,7 @@ class UploadWatcherSettings:
         values = os.environ if environ is None else environ
         marker_uri = values.get("MAP_UPLOAD_WATCHER_URI", _DEFAULT_READY_MARKER_URI)
         try:
-            bucket, prefix = _shared_parse_s3_uri(
+            bucket, prefix = _parse_s3_uri(
                 marker_uri,
                 preserve_trailing_slash=True,
             )

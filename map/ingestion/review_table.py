@@ -3,8 +3,8 @@
 The helpers in this module convert the full unsorted intake report into
 compact Markdown, CSV, editable decision CSV, and JSON artifacts. Decision-column definitions
 live in :mod:`map.ingestion.review_table_decision_sheet`. Dagster surfaces the Markdown preview
-in materialization metadata while operators use the CSV files to review unresolved block
-assignments and preserve decisions across regenerated reports.
+in materialization metadata by calling this writer directly, while operators use the CSV files
+to review unresolved block assignments and preserve decisions across regenerated reports.
 """
 
 from __future__ import annotations

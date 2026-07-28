@@ -13,8 +13,17 @@ from dashboard.thingsboard.thingsboard_api import (
     load_authenticated_session,
     session_request,
 )
-from dashboard.thingsboard.sync_atmos41_telemetry_normalizer import (
-    fetch_root_rule_chain_metadata,
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    rule_chain_connection_exists as _rule_chain_connection_exists,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    rule_chain_node as _rule_chain_node,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    rule_node_index as _rule_node_index,
 )
 
 
@@ -30,47 +39,6 @@ def load_sanitizer_script() -> str:
     return SCRIPT_PATH.read_text(encoding="utf-8")
 
 
-def _node_index(nodes: list[dict[str, Any]], *, name: str) -> int:
-    matches = [index for index, node in enumerate(nodes) if node.get("name") == name]
-    if len(matches) != 1:
-        raise ValueError(
-            f"Expected exactly one rule node named {name!r}; found {len(matches)}"
-        )
-    return matches[0]
-
-
-def _new_node(
-    *, rule_chain_id: dict[str, Any], layout_x: int, layout_y: int
-) -> dict[str, Any]:
-    return {
-        "ruleChainId": rule_chain_id,
-        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
-        "name": SANITIZER_NODE_NAME,
-        "debugSettings": {"failuresEnabled": False, "allEnabled": False},
-        "singletonMode": False,
-        "queueName": None,
-        "configurationVersion": 1,
-        "configuration": {
-            "jsScript": load_sanitizer_script(),
-            "scriptLang": "JS",
-            "tbelScript": "",
-        },
-        "externalId": None,
-        "additionalInfo": {"description": None, "layoutX": layout_x, "layoutY": layout_y},
-    }
-
-
-def _has_connection(
-    connections: list[dict[str, Any]], *, from_index: int, to_index: int, relation_type: str
-) -> bool:
-    return any(
-        connection.get("fromIndex") == from_index
-        and connection.get("toIndex") == to_index
-        and connection.get("type") == relation_type
-        for connection in connections
-    )
-
-
 def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     """Insert the sanitizer in the only root telemetry-save path idempotently."""
 
@@ -83,8 +51,8 @@ def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any],
     if not isinstance(nodes, list) or not isinstance(connections, list):
         raise ValueError("Rule-chain metadata has no nodes/connections lists")
 
-    switch_index = _node_index(nodes, name=MESSAGE_TYPE_SWITCH_NODE_NAME)
-    save_index = _node_index(nodes, name=SAVE_TIMESERIES_NODE_NAME)
+    switch_index = _rule_node_index(nodes, name=MESSAGE_TYPE_SWITCH_NODE_NAME)
+    save_index = _rule_node_index(nodes, name=SAVE_TIMESERIES_NODE_NAME)
     matches = [
         index for index, node in enumerate(nodes) if node.get("name") == SANITIZER_NODE_NAME
     ]
@@ -107,7 +75,20 @@ def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any],
             changed = True
     else:
         sanitizer_index = len(nodes)
-        nodes.append(_new_node(rule_chain_id=rule_chain_id, layout_x=520, layout_y=300))
+        nodes.append(
+            _rule_chain_node(
+                rule_chain_id=rule_chain_id,
+                name=SANITIZER_NODE_NAME,
+                node_type="org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+                configuration={
+                    "jsScript": load_sanitizer_script(),
+                    "scriptLang": "JS",
+                    "tbelScript": "",
+                },
+                layout_x=520,
+                layout_y=300,
+            )
+        )
         changed = True
 
     direct_connection = {
@@ -118,7 +99,7 @@ def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any],
     if direct_connection in connections:
         connections.remove(direct_connection)
         changed = True
-    elif not _has_connection(
+    elif not _rule_chain_connection_exists(
         connections,
         from_index=switch_index,
         to_index=sanitizer_index,
@@ -131,7 +112,7 @@ def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any],
         (sanitizer_index, save_index, "Success"),
     )
     for from_index, to_index, relation_type in required_connections:
-        if not _has_connection(
+        if not _rule_chain_connection_exists(
             connections,
             from_index=from_index,
             to_index=to_index,
@@ -197,13 +178,11 @@ def main() -> None:
         message = json.loads(args.test_message)
         if not isinstance(message, dict):
             raise ValueError("--test-message must decode to a JSON object")
-        result = test_sanitizer_script(
-            session, message=message, device_name=args.device_name
-        )
+        result = test_sanitizer_script(session, message=message, device_name=args.device_name)
         print(json.dumps(result, indent=2))
         return
 
-    metadata = fetch_root_rule_chain_metadata(session)
+    metadata = _fetch_root_rule_chain_metadata(session)
     updated, changed = sanitizer_metadata_update(metadata)
     if not changed:
         print("Sensor telemetry sanitizer is already current")

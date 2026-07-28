@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from dashboard.thingsboard import thingsboard_import_dashboard
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_import_dashboard import (
     find_dashboard_id_by_title,
-    find_dashboard_id_in_page,
     import_dashboard,
     main,
     prepare_dashboard_payload,
@@ -18,52 +18,28 @@ from dashboard.thingsboard.thingsboard_import_dashboard import (
 from tests.thingsboard_test_support import patch_function_globals
 
 
-def test_find_dashboard_id_in_page_matches_exact_title() -> None:
-    """Return only the dashboard ID whose title matches exactly."""
-    items = [
-        {"title": "Device Health", "id": {"entityType": "DASHBOARD", "id": "dash-1"}},
-        {
-            "title": "Soil Sensors by Block",
-            "id": {"entityType": "DASHBOARD", "id": "dash-2"},
-        },
-    ]
-
-    assert find_dashboard_id_in_page(items, "Soil Sensors by Block") == "dash-2"
-    assert find_dashboard_id_in_page(items, "Missing") is None
-
-
-def test_find_dashboard_id_by_title_uses_paged_loader(
+def test_find_dashboard_id_by_title_uses_full_dashboard_loader(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Page through dashboard summaries via the canonical ThingsBoard dashboard loader."""
-    calls: list[tuple[ThingsBoardSession, int, int]] = []
+    """Find exact titles through the canonical full ThingsBoard dashboard loader."""
+    calls: list[tuple[ThingsBoardSession, int]] = []
 
-    def fake_fetch_dashboards(
+    def fake_fetch_all_dashboards(
         session: ThingsBoardSession,
         *,
         page_size: int,
-        page: int,
-    ) -> dict[str, object]:
-        """Stub paginated dashboard list fetch that records calls and returns staged pages."""
-        calls.append((session, page_size, page))
-        if page == 0:
-            return {
-                "data": [
-                    {"title": "Device Health", "id": {"id": "dash-1"}},
-                ],
-                "hasNext": True,
-            }
-        return {
-            "data": [
-                {"title": "Soil Sensors by Block", "id": {"id": "dash-2"}},
-            ],
-            "hasNext": False,
-        }
+    ) -> list[dict[str, object]]:
+        """Stub full dashboard fetch that records its call and returns every summary."""
+        calls.append((session, page_size))
+        return [
+            {"title": "Device Health", "id": {"id": "dash-1"}},
+            {"title": "Soil Sensors by Block", "id": {"id": "dash-2"}},
+        ]
 
     patch_function_globals(
         monkeypatch,
         find_dashboard_id_by_title,
-        {"_fetch_dashboards": fake_fetch_dashboards},
+        {"_fetch_all_dashboards": fake_fetch_all_dashboards},
     )
     session = ThingsBoardSession(
         base_url="https://thingsboard.example.invalid",
@@ -79,7 +55,8 @@ def test_find_dashboard_id_by_title_uses_paged_loader(
     )
 
     assert dashboard_id == "dash-2"
-    assert calls == [(session, 1, 0), (session, 1, 1)]
+    assert calls == [(session, 1)]
+    assert "find_dashboard_id_in_page" not in thingsboard_import_dashboard.__dict__
 
 
 def test_prepare_dashboard_payload_strips_server_fields_for_create() -> None:

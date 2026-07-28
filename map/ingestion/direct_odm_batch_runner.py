@@ -13,7 +13,6 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import direct_odm_batch_documents as _documents
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
 from map.ingestion.direct_odm_batch_approval import (
     build_direct_odm_batch_approval_manifest as _build_approval,
@@ -24,6 +23,8 @@ from map.ingestion.direct_odm_batch_entry import (
 from map.ingestion.direct_odm_batch_entry import (
     advance_direct_odm_batch_entry as _advance_direct_odm_batch_entry,
 )
+from scripts.json_helpers import load_json_object as _load_json_object
+from scripts.json_helpers import write_json_object_atomically as _write_json_object_atomically
 
 DEFAULT_TITILER_URL = "http://map-titiler.ihv-cenic.svc:8000"
 
@@ -66,7 +67,7 @@ def advance_direct_odm_batch(
     metadata_path = Path(metadata_report_path)
     manifest_path = Path(approval_manifest_path)
     report_directory = Path(report_root)
-    metadata = _documents.read_object(metadata_path)
+    metadata = _load_json_object(metadata_path)
     manifest = _load_or_create_manifest(
         manifest_path,
         metadata,
@@ -93,14 +94,17 @@ def advance_direct_odm_batch(
             continue
         results.append(_advance_direct_odm_batch_entry(entry, context=context))
     manifest["last_tick"] = {"entry_results": results}
-    _documents.write_object(manifest_path, manifest)
+    _write_json_object_atomically(manifest_path, manifest)
     summary = _summary(manifest)
     batch_report = {
         "approval_manifest": str(manifest_path),
         "entries": results,
         "summary": summary,
     }
-    _documents.write_object(report_directory / "direct-odm-batch-latest.json", batch_report)
+    _write_json_object_atomically(
+        report_directory / "direct-odm-batch-latest.json",
+        batch_report,
+    )
     return batch_report
 
 
@@ -126,7 +130,7 @@ def _load_or_create_manifest(
     """
 
     if path.exists():
-        return _documents.read_object(path)
+        return _load_json_object(path)
     if not create_approval:
         return None
     manifest = _build_approval(
@@ -134,7 +138,7 @@ def _load_or_create_manifest(
         report_uri=str(metadata_report_path),
         approved_by=approved_by,
     )
-    _documents.write_object(path, manifest)
+    _write_json_object_atomically(path, manifest)
     return manifest
 
 

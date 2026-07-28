@@ -6,10 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard.sync_thingsboard_device_blocks import (
-    load_live_devices as sync_load_live_devices,
-)
-from dashboard.thingsboard import thingsboard_telemetry_keys
+from dashboard.thingsboard import sync_thingsboard_device_blocks, thingsboard_telemetry_keys
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_inventory import (
     DeviceInventorySession,
@@ -150,27 +147,6 @@ def test_device_loader_callers_use_canonical_shared_helpers(
 ) -> None:
     """Keep current ThingsBoard device loaders on the canonical live-device helpers."""
     attribute_calls: list[tuple[Path, int, tuple[str, ...]]] = []
-    session_calls: list[tuple[Path, int]] = []
-
-    def fake_load_device_inventory_session(
-        config_path: Path,
-        page_size: int,
-    ) -> DeviceInventorySession:
-        """Stub inventory loader that records calls and returns sample devices."""
-        session_calls.append((config_path, page_size))
-        return DeviceInventorySession(
-            session=ThingsBoardSession(
-                base_url="https://example.test",
-                ssl_context=None,
-                headers={"X-Authorization": "Bearer test"},
-                auth_mode="access-token",
-                has_refresh_token=False,
-            ),
-            device_infos=[
-                {"id": {"id": "device-1"}, "name": "SE01-LS-1"},
-                {"id": {"id": "device-2"}, "name": "EM300-DI"},
-            ],
-        )
 
     def fake_load_device_attribute_records(
         config_path: Path,
@@ -216,27 +192,16 @@ def test_device_loader_callers_use_canonical_shared_helpers(
         enrich_load_thingsboard_devices,
         {"load_device_attribute_records": fake_load_device_attribute_records},
     )
-    patch_function_globals(
-        monkeypatch,
-        sync_load_live_devices,
-        {"load_device_inventory_session": fake_load_device_inventory_session},
-    )
-
     config_path = Path("dashboard/thingsboard-credentials.secret.yaml")
     device_map_devices = load_live_devices(config_path, 50)
     enrich_by_name, enrich_by_dev_eui = enrich_load_thingsboard_devices(
         config_path,
         50,
     )
-    sync_base_url, sync_ssl_context, sync_headers, sync_devices = sync_load_live_devices(
-        config_path, 50
-    )
-
     assert attribute_calls == [
         (config_path, 50, device_map_attribute_keys),
         (config_path, 50, enrich_attribute_keys),
     ]
-    assert session_calls == [(config_path, 50)]
     assert device_map_devices == [
         {
             "device_name": "EM300-DI",
@@ -251,13 +216,8 @@ def test_device_loader_callers_use_canonical_shared_helpers(
     ]
     assert enrich_by_name["SE01-LS-1"]["thingsboard_coords"] == ("lat=38.4601, lon=-122.8905")
     assert enrich_by_dev_eui["24e1240000000001"]["device_name"] == "EM300-DI"
-    assert sync_base_url == "https://example.test"
-    assert sync_ssl_context is None
-    assert sync_headers == {"X-Authorization": "Bearer test"}
-    assert sync_devices == [
-        {"id": "device-1", "name": "SE01-LS-1"},
-        {"id": "device-2", "name": "EM300-DI"},
-    ]
+    assert "load_live_devices" not in sync_thingsboard_device_blocks.__dict__
+    assert "api_request" not in sync_thingsboard_device_blocks.__dict__
 
 
 def test_parse_first_canonical_coordinate_pair_reads_first_pair() -> None:

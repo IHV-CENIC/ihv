@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
+from importlib.util import find_spec
 from pathlib import Path
-from threading import Barrier, Thread
 from typing import Any
 
 import pytest
 
-import map.ingestion.direct_odm_batch_documents as direct_odm_batch_documents
 import map.ingestion.direct_odm_batch_entry as direct_odm_batch_entry
 import map.ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
 import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
@@ -119,45 +118,26 @@ def test_first_tick_persists_approval_and_submits_every_still_image(
     assert (tmp_path / "direct-odm-batch-latest.json").exists()
 
 
-def test_atomic_report_writes_do_not_share_a_temporary_file(
-    tmp_path: Path,
-    monkeypatch,
-) -> None:
-    """Overlapping Dagster ticks can publish the same report without a replace race."""
+def test_direct_odm_batch_uses_the_shared_json_owner_without_writer_facades() -> None:
+    """Keep batch lifecycle JSON I/O on the documented shared owner directly."""
+    assert find_spec("map.ingestion.direct_odm_batch_documents") is None
 
-    report_path = tmp_path / "direct-odm-batch" / "shared-plan.json"
-    write_barrier = Barrier(2)
-    original_write_json = direct_odm_batch_documents.write_json
+    for module_path in (
+        "map/ingestion/direct_odm_batch_entry.py",
+        "map/ingestion/direct_odm_batch_retries.py",
+        "map/ingestion/direct_odm_batch_runner.py",
+        "map/ingestion/direct_odm_batch_publication.py",
+    ):
+        source = Path(module_path).read_text(encoding="utf-8")
+        assert "direct_odm_batch_documents" not in source
+        assert "from scripts.json_helpers import" in source
 
-    def synchronized_write_json(*args: Any, **kwargs: Any) -> None:
-        original_write_json(*args, **kwargs)
-        write_barrier.wait(timeout=5)
-
-    monkeypatch.setattr(direct_odm_batch_documents, "write_json", synchronized_write_json)
-    errors: list[Exception] = []
-
-    def write_report(payload: dict[str, str]) -> None:
-        try:
-            direct_odm_batch_documents.write_object(report_path, payload)
-        except Exception as exc:  # Keep both thread failures visible to the assertion.
-            errors.append(exc)
-
-    writers = [
-        Thread(target=write_report, args=({"writer": writer},))
-        for writer in ("first", "second")
-    ]
-    for writer in writers:
-        writer.start()
-    for writer in writers:
-        writer.join(timeout=10)
-
-    assert all(not writer.is_alive() for writer in writers)
-    assert errors == []
-    assert json.loads(report_path.read_text(encoding="utf-8"))["writer"] in {
-        "first",
-        "second",
-    }
-    assert list(report_path.parent.glob(f".{report_path.name}.*.tmp")) == []
+    entry_source = Path("map/ingestion/direct_odm_batch_entry.py").read_text(encoding="utf-8")
+    publication_source = Path("map/ingestion/direct_odm_batch_publication.py").read_text(
+        encoding="utf-8"
+    )
+    assert "write_object=_write_json_object_atomically" not in entry_source
+    assert "write_object:" not in publication_source
 
 
 def test_workspace_upload_releases_odm_resources_before_cog_publication(

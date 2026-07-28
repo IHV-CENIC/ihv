@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 
 from map.ingestion import s3_paths
-from map.ingestion.s3_paths import is_s3_uri, parse_s3_uri, s3_uri
+from map.ingestion.s3_paths import is_s3_uri, s3_uri
+from scripts.s3_uri import parse_s3_uri
 
 
 @pytest.mark.parametrize(
@@ -25,7 +26,7 @@ def test_is_s3_uri_preserves_artifact_transport_classification(
     assert is_s3_uri(uri) is expected
 
 
-def test_parse_s3_uri_normalizes_prefixes_and_can_retain_a_listing_delimiter() -> None:
+def test_shared_s3_parser_normalizes_prefixes_and_can_retain_a_listing_delimiter() -> None:
     """Generic S3 parsing should serve report and directory-listing callers directly."""
 
     assert parse_s3_uri(" s3://ihv-cenic/IHV/SORTED/BLOCKS/ ") == (
@@ -39,17 +40,17 @@ def test_parse_s3_uri_normalizes_prefixes_and_can_retain_a_listing_delimiter() -
 
 
 @pytest.mark.parametrize("uri", ("bucket/prefix", "s3:///prefix"))
-def test_parse_s3_uri_rejects_invalid_bucket_roots(uri: str) -> None:
+def test_shared_s3_parser_rejects_invalid_bucket_roots(uri: str) -> None:
     """A parser error should distinguish missing schemes from missing bucket names."""
 
     with pytest.raises(ValueError):
         parse_s3_uri(uri)
 
 
-def test_s3_path_owner_exposes_only_uri_helpers() -> None:
-    """URI construction and parsing should share one small public owner."""
+def test_map_s3_path_owner_keeps_only_classification_and_construction() -> None:
+    """Classification and construction remain the only map-local URI helpers."""
 
     assert s3_uri("ihv-cenic", "IHV_UPLOAD/example.json") == (
         "s3://ihv-cenic/IHV_UPLOAD/example.json"
     )
-    assert s3_paths.__all__ == ["is_s3_uri", "parse_s3_uri", "s3_uri"]
+    assert s3_paths.__all__ == ["is_s3_uri", "s3_uri"]

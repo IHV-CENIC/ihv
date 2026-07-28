@@ -10,7 +10,7 @@ import pytest
 
 from map.ingestion import catalog_backends
 from map.ingestion import cli as ingestion_cli
-from map.ingestion import dataset_contracts, note_contracts, validation
+from map.ingestion import contract_validation, dataset_contracts, note_contracts, validation
 from map.ingestion import store as catalog_store_module
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dataset_contracts import validate_dataset_record
@@ -179,7 +179,28 @@ def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
     assert "DatasetRecord" not in note_contracts.__dict__
     assert "validate_dataset_record" not in note_contracts.__dict__
     assert validation.__all__ == ["ValidationError", "utc_timestamp"]
+    assert contract_validation.__all__ == ["validate_enum", "validate_timestamp"]
     assert not (Path("map/ingestion/contracts.py")).exists()
+
+
+def test_contract_scalar_validation_has_one_direct_owner() -> None:
+    """Keep shared enum and timestamp checks out of the independent record contracts."""
+
+    contract_validation.validate_enum("scope", "point", {"point"})
+    contract_validation.validate_timestamp("observed_at", "2026-07-28T12:34:56Z")
+
+    with pytest.raises(ValidationError, match="scope must be one of: point"):
+        contract_validation.validate_enum("scope", "area", {"point"})
+    with pytest.raises(ValidationError, match="observed_at must be an ISO-8601 timestamp"):
+        contract_validation.validate_timestamp("observed_at", "not-a-timestamp")
+
+    for source_path in (
+        "map/ingestion/dataset_contracts.py",
+        "map/ingestion/note_contracts.py",
+    ):
+        source = Path(source_path).read_text(encoding="utf-8")
+        assert "def _validate_enum" not in source
+        assert "def _validate_timestamp" not in source
 
 
 def test_i360_source_alias_stays_absent_from_map_policy_owners() -> None:

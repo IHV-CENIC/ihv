@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from map.ingestion import s3_scanner
-from map.ingestion.s3_paths import parse_s3_uri
 from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI,
@@ -15,6 +14,7 @@ from map.ingestion.s3_scanner import (
     scan_sorted_media,
 )
 from map.ingestion.sorted_paths import parse_sorted_set_path
+from scripts.s3_uri import parse_s3_uri
 
 
 def test_shared_s3_parser_handles_the_sorted_media_prefix() -> None:

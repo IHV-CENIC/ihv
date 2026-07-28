@@ -1,14 +1,14 @@
 """Advance direct-ODM publication retries, COG verification, and registration.
 
 The per-entry batch state machine calls this module after high-resource ODM processing. It owns
-only low-resource workspace/COG publication transitions and public COG evidence; manifest and
-batch-tick persistence remain with ``direct_odm_batch_runner``.
+low-resource workspace/COG publication transitions and public COG evidence artifacts; manifest
+and batch-tick persistence remain with ``direct_odm_batch_runner``.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -31,6 +31,7 @@ from map.ingestion.sorted_odm_publication import (
 from map.ingestion.sorted_odm_registration import (
     register_published_sorted_odm_products as _register_products,
 )
+from scripts.json_helpers import write_json_object_atomically as _write_json_object_atomically
 
 
 PUBLICATION_AUTO_RETRY_LIMIT = 2
@@ -154,7 +155,6 @@ def register_entry(
     store_root: str | Path,
     titiler_url: str,
     report_directory: Path,
-    write_object: Callable[[Path, Mapping[str, Any]], None],
 ) -> dict[str, str]:
     """Verify one public COG and register its planned product when evidence is complete.
 
@@ -166,7 +166,6 @@ def register_entry(
         store_root: Catalog backend root or connection location.
         titiler_url: TiTiler origin used for COG inspection.
         report_directory: Durable report root for verification and registration evidence.
-        write_object: Runner-owned atomic JSON writer for report artifacts.
 
     Returns:
         Dataset ID and resulting publication state.
@@ -181,7 +180,7 @@ def register_entry(
     verification_path = (
         report_directory / "direct-odm-batch" / f"{dataset_id}-cog-verification.json"
     )
-    write_object(verification_path, verification)
+    _write_json_object_atomically(verification_path, verification)
     execution["report_paths"]["cog_verification"] = str(verification_path)
     if verification["status"] != "verified":
         execution["state"] = "awaiting_public_cog"
@@ -198,7 +197,7 @@ def register_entry(
     registration_path = (
         report_directory / "direct-odm-batch" / f"{dataset_id}-registration.json"
     )
-    write_object(registration_path, registration)
+    _write_json_object_atomically(registration_path, registration)
     execution["report_paths"]["registration"] = str(registration_path)
     if registration["summary"]["registered_orthomosaic_count"] != 1:
         execution["state"] = "failed"

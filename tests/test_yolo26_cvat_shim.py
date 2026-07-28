@@ -121,8 +121,10 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert env["CVAT_UPSTREAM_TIMEOUT_SECONDS"] == "2"
     assert "build-cvat-yolo26-images" in build_script
     assert "cvat_shim_support.py=${YOLO_DIR}/cvat_shim_support.py" in build_script
+    assert "cvat_shim_http.py=${YOLO_DIR}/cvat_shim_http.py" in build_script
     assert "stage-yolo26-base" in build_job
     assert "cp /source/cvat_shim_support.py /workspace/yolo/cvat_shim_support.py" in build_job
+    assert "cp /source/cvat_shim_http.py /workspace/yolo/cvat_shim_http.py" in build_job
     assert "blobs/uploads/?mount=${digest}" in build_job
     assert (
         "yolo-jupyterhub@sha256:e3ce29fa867049ac635c213e11fa7c9f369fe45585e96132976360169cc43e24"

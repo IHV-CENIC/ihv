@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import base64
 import hashlib
-import io
 import json
 import os
 import threading
@@ -12,6 +10,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
+from yolo.cvat_shim_support import decode_cvat_image as _decode_image
 from yolo.yolo26_shim.cvat import annotation_from_mask, labels_for_kind, model_kind
 
 
@@ -194,15 +193,6 @@ def backend_from_env() -> DetectorBackend:
     if backend == "disabled":
         return DisabledBackend()
     raise ValueError(f"unknown YOLO26_BACKEND value: {backend}")
-
-
-def _decode_image(payload: Mapping[str, Any]):
-    from PIL import Image
-
-    encoded = payload.get("image")
-    if not isinstance(encoded, str) or not encoded:
-        raise ValueError("payload.image must be a non-empty base64 string")
-    return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
 
 
 def _sha256(path: Path) -> str:

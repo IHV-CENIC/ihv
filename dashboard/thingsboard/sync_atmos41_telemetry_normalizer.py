@@ -21,9 +21,20 @@ from dashboard.thingsboard.thingsboard_api import (
     load_authenticated_session,
     session_request,
 )
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    rule_chain_connection_exists as _rule_chain_connection_exists,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    rule_chain_node as _rule_chain_node,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    rule_node_index as _rule_node_index,
+)
 
 
-ROOT_RULE_CHAIN_NAME = "Root Rule Chain"
 DEVICE_NAME = "SDI-12-LS-US915-3"
 FILTER_NODE_NAME = "ATMOS 41 raw payload filter"
 TRANSFORM_NODE_NAME = "ATMOS 41 Gen2 R0! normalizer"
@@ -52,59 +63,6 @@ def normalize_filter_script() -> str:
     return (
         f'return metadata.deviceName === "{DEVICE_NAME}" && '
         'typeof msg.data_data_sum === "string" && msg.data_data_sum.length > 0;'
-    )
-
-
-def _node_index(nodes: list[dict[str, Any]], *, name: str) -> int:
-    """Return the unique node index for ``name`` or fail without changing a chain."""
-
-    matches = [index for index, node in enumerate(nodes) if node.get("name") == name]
-    if len(matches) != 1:
-        raise ValueError(
-            f"Expected exactly one rule node named {name!r}; found {len(matches)}"
-        )
-    return matches[0]
-
-
-def _new_node(
-    *,
-    rule_chain_id: dict[str, Any],
-    name: str,
-    node_type: str,
-    configuration: dict[str, Any],
-    layout_x: int,
-    layout_y: int,
-) -> dict[str, Any]:
-    """Build one metadata node accepted by ThingsBoard's rule-chain API."""
-
-    return {
-        "ruleChainId": rule_chain_id,
-        "type": node_type,
-        "name": name,
-        "debugSettings": {"failuresEnabled": False, "allEnabled": False},
-        "singletonMode": False,
-        "queueName": None,
-        "configurationVersion": 1,
-        "configuration": configuration,
-        "externalId": None,
-        "additionalInfo": {"description": None, "layoutX": layout_x, "layoutY": layout_y},
-    }
-
-
-def _connection_exists(
-    connections: list[dict[str, Any]],
-    *,
-    from_index: int,
-    to_index: int,
-    relation_type: str,
-) -> bool:
-    """Return whether an equivalent directed rule-chain relation already exists."""
-
-    return any(
-        connection.get("fromIndex") == from_index
-        and connection.get("toIndex") == to_index
-        and connection.get("type") == relation_type
-        for connection in connections
     )
 
 
@@ -173,8 +131,8 @@ def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any]
     nodes, connections, changed = _retire_rolling_rainfall_nodes(updated)
     updated["nodes"] = nodes
     updated["connections"] = connections
-    type_switch_index = _node_index(nodes, name="Message Type Switch")
-    save_timeseries_index = _node_index(nodes, name=SAVE_TIMESERIES_NODE_NAME)
+    type_switch_index = _rule_node_index(nodes, name="Message Type Switch")
+    save_timeseries_index = _rule_node_index(nodes, name=SAVE_TIMESERIES_NODE_NAME)
 
     filter_matches = [
         index for index, node in enumerate(nodes) if node.get("name") == FILTER_NODE_NAME
@@ -193,7 +151,7 @@ def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any]
     else:
         filter_index = len(nodes)
         nodes.append(
-            _new_node(
+            _rule_chain_node(
                 rule_chain_id=rule_chain_id,
                 name=FILTER_NODE_NAME,
                 node_type="org.thingsboard.rule.engine.filter.TbJsFilterNode",
@@ -228,7 +186,7 @@ def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any]
     else:
         transform_index = len(nodes)
         nodes.append(
-            _new_node(
+            _rule_chain_node(
                 rule_chain_id=rule_chain_id,
                 name=TRANSFORM_NODE_NAME,
                 node_type="org.thingsboard.rule.engine.transform.TbTransformMsgNode",
@@ -249,7 +207,7 @@ def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any]
         (transform_index, save_timeseries_index, "Success"),
     )
     for from_index, to_index, relation_type in expected_connections:
-        if not _connection_exists(
+        if not _rule_chain_connection_exists(
             connections,
             from_index=from_index,
             to_index=to_index,
@@ -261,32 +219,6 @@ def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any]
             changed = True
 
     return updated, changed
-
-
-def fetch_root_rule_chain_metadata(session: ThingsBoardSession) -> dict[str, Any]:
-    """Fetch root-chain metadata, failing if the tenant does not have one root chain."""
-
-    page = session_request(
-        session,
-        path="/api/ruleChains?pageSize=100&page=0&sortProperty=name&sortOrder=ASC",
-        method="GET",
-    )
-    if not isinstance(page, dict) or not isinstance(page.get("data"), list):
-        raise ValueError("ThingsBoard did not return a rule-chain page")
-    roots = [item for item in page["data"] if item.get("root") is True]
-    if len(roots) != 1 or roots[0].get("name") != ROOT_RULE_CHAIN_NAME:
-        raise ValueError("Expected exactly one root rule chain named 'Root Rule Chain'")
-    root_id = roots[0].get("id", {}).get("id")
-    if not isinstance(root_id, str) or not root_id:
-        raise ValueError("Root rule chain has no ID")
-    metadata = session_request(
-        session,
-        path=f"/api/ruleChain/{root_id}/metadata",
-        method="GET",
-    )
-    if not isinstance(metadata, dict):
-        raise ValueError("ThingsBoard root rule-chain metadata is not an object")
-    return metadata
 
 
 def test_normalizer_script(
@@ -393,7 +325,7 @@ def main() -> None:
             f"prior definitions saved to {args.snapshot}"
         )
         return
-    metadata = fetch_root_rule_chain_metadata(session)
+    metadata = _fetch_root_rule_chain_metadata(session)
     updated, changed = normalizer_metadata_update(metadata)
     if not changed:
         print("ATMOS 41 normalizer is already current")

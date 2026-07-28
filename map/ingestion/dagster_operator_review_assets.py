@@ -21,11 +21,11 @@ from map.ingestion.dagster_operator_schemas import (
 from map.ingestion.dagster_previews import (
     unsorted_media_intake_preview as _unsorted_media_intake_preview,
 )
-from map.ingestion.dagster_review_table_payloads import (
-    unsorted_review_table_artifacts as _unsorted_review_table_artifacts,
-)
 from map.ingestion.dagster_standalone_outputs import (
     standalone_report_output as _standalone_report_output,
+)
+from map.ingestion.review_table import (
+    write_unsorted_review_table_artifacts as _write_unsorted_review_table_artifacts,
 )
 
 
@@ -58,7 +58,7 @@ def operator_review_table(
     """Write compact operator-review artifacts for the unsorted intake report."""
 
     output_base_path = str(context.op_config["output_base_path"])
-    artifacts = _unsorted_review_table_artifacts(
+    artifacts = _write_unsorted_review_table_artifacts(
         operator_review_unsorted_intake["output_path"],
         output_base_path,
     )

@@ -40,11 +40,11 @@ from map.ingestion.dagster_report_writers import (
     set_mapping_key as _set_mapping_key,
     write_configured_report as _write_configured_report,
 )
-from map.ingestion.dagster_review_table_payloads import (
-    unsorted_review_table_artifacts as _unsorted_review_table_artifacts,
-)
 from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config as _unsorted_media_review_table_run_config,
+)
+from map.ingestion.review_table import (
+    write_unsorted_review_table_artifacts as _write_unsorted_review_table_artifacts,
 )
 from map.ingestion.unsorted_intake import (
     build_unsorted_media_intake_report_for_set as _build_unsorted_report_for_set,
@@ -115,7 +115,7 @@ def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
         _unsorted_intake_options(config),
     )
     output_path, report = _write_configured_report(config, "output_path", report)
-    artifacts = _unsorted_review_table_artifacts(
+    artifacts = _write_unsorted_review_table_artifacts(
         str(output_path),
         str(config["output_base_path"]),
     )

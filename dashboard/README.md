@@ -59,6 +59,9 @@ credentials.
   checked-in ThingsBoard dashboard exports, with create-or-replace-by-title behavior
 - `dashboard/thingsboard/thingsboard_api.py`: the shared authenticated-session, REST transport,
   and entity-ID owner for ThingsBoard scripts
+- `dashboard/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
+  canonical node and connection metadata primitives used by the ATMOS normalizer and telemetry
+  sanitizer while each keeps its branch-specific update policy
 - `dashboard/thingsboard/thingsboard_dashboards.py`: focused dashboard summary/definition read
   operations used by the inventory, import, export, and variable workflows
 - `dashboard/thingsboard/thingsboard_inventory.py`: the redacted access/dashboard inventory CLI

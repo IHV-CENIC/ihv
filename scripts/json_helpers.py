@@ -1,9 +1,11 @@
-"""Shared JSON-loading helpers for repo-level scripts."""
+"""Shared JSON document readers and writers for repo-level scripts."""
 
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 
@@ -53,3 +55,29 @@ def write_json(
         json.dumps(payload, indent=2, sort_keys=sort_keys) + "\n",
         encoding="utf-8",
     )
+
+
+def write_json_object_atomically(path: Path, payload: Mapping[str, Any]) -> None:
+    """Atomically replace an object-shaped JSON document with stable key ordering.
+
+    Args:
+        path: Destination JSON document location.
+        payload: Object-shaped content to persist.
+
+    Side Effects:
+        Creates missing parent directories and replaces ``path`` through a unique temporary
+        file in the same directory.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(
+        dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        delete=False,
+    ) as temporary_file:
+        temporary = Path(temporary_file.name)
+    try:
+        write_json(temporary, payload, sort_keys=True)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)

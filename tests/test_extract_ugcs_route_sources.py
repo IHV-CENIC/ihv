@@ -7,9 +7,9 @@ from pathlib import Path
 
 from GIS.scripts.ugcs_route_sources import (
     load_local_sources,
-    parse_s3_uri,
     safe_path_component,
 )
+from scripts.s3_uri import parse_s3_uri
 
 
 def test_path_and_s3_helpers_normalize_operator_inputs() -> None:

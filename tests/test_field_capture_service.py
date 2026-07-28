@@ -11,6 +11,7 @@ from uuid import uuid4
 import pytest
 import yaml
 
+import map.field_capture.persistence as field_capture_persistence
 import map.field_capture.service as field_capture_service
 from map.field_capture.auth import BetterAuthTokenVerifier
 from map.field_capture.contracts import PresignUploadRequest, ScoutEventVisibilityUpdateRequest
@@ -39,6 +40,74 @@ def test_service_exposes_only_orchestration_contract() -> None:
     assert field_capture_service.__all__ == ["FieldCaptureService"]
     assert "FieldCaptureNotFoundError" not in field_capture_service.__dict__
     assert "UploadValidationError" not in field_capture_service.__dict__
+
+
+def test_shared_ownership_predicates_preserve_private_authorization_contracts() -> None:
+    """Authorize aggregate and Scout persistence through one direct database boundary."""
+
+    class Cursor:
+        def __init__(self, connection: "Connection") -> None:
+            self.connection = connection
+
+        def __enter__(self) -> "Cursor":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def execute(self, query: str, parameters: tuple[object, object]) -> None:
+            self.connection.queries.append((query, parameters))
+
+        def fetchone(self) -> object:
+            return self.connection.rows.pop(0)
+
+    class Connection:
+        def __init__(self, rows: list[object]) -> None:
+            self.rows = rows
+            self.queries: list[tuple[str, tuple[object, object]]] = []
+
+        def __enter__(self) -> "Connection":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def cursor(self) -> Cursor:
+            return Cursor(self)
+
+    session_id = uuid4()
+    event_id = uuid4()
+    owner_id = "user_123"
+    connection = Connection([(1,), (1,)])
+
+    field_capture_persistence.require_owned_session(connection, "gis", session_id, owner_id)
+    field_capture_persistence.require_owned_event(connection, "gis", event_id, owner_id)
+
+    assert connection.queries == [
+        (
+            "select 1 from gis.field_capture_sessions where session_id = %s and owner_id = %s",
+            (session_id, owner_id),
+        ),
+        (
+            "select 1 from gis.field_capture_events where event_id = %s and owner_id = %s",
+            (event_id, owner_id),
+        ),
+    ]
+
+    with pytest.raises(FieldCaptureNotFoundError, match=str(session_id)):
+        field_capture_persistence.require_owned_session(
+            Connection([None]), "gis", session_id, owner_id
+        )
+
+    assert set(field_capture_persistence.__all__) == {
+        "FieldCaptureNotFoundError",
+        "json_adapter",
+        "require_owned_event",
+        "require_owned_session",
+    }
+    assert "_require_owned_session" not in FieldCaptureRepository.__dict__
+    assert "_require_owned_parent" not in FieldCaptureRepository.__dict__
+    assert "_require_owned_session" not in ScoutRecordRepository.__dict__
 
 
 def _settings_values() -> dict[str, str]:

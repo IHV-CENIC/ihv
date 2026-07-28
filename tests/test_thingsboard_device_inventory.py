@@ -107,3 +107,97 @@ def test_device_inventory_runtime_exposes_the_documented_public_surface() -> Non
     assert not {"DeviceInfoSession", "load_device_info_session"}.intersection(
         thingsboard_device_inventory.__dict__
     )
+    assert "_api_request" not in thingsboard_device_inventory.__dict__
+
+
+def test_device_inventory_requests_use_the_authenticated_session_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep every inventory read on the typed session boundary and preserve API paths."""
+    calls: list[tuple[ThingsBoardSession, dict[str, object]]] = []
+
+    def fake_session_request(
+        session: ThingsBoardSession,
+        **kwargs: object,
+    ) -> object:
+        """Capture each request and return representative endpoint payloads."""
+        calls.append((session, dict(kwargs)))
+        path = kwargs["path"]
+        if path == "/api/tenant/deviceInfos?pageSize=25&page=0":
+            return {"data": [{"id": {"id": "device-1"}}], "hasNext": True}
+        if path == "/api/tenant/deviceInfos?pageSize=25&page=1":
+            return {"data": [{"id": {"id": "device-2"}}], "hasNext": False}
+        if path == "/api/plugins/telemetry/DEVICE/device-1/keys/timeseries":
+            return ["temperature", 7, "humidity"]
+        if path == (
+            "/api/plugins/telemetry/DEVICE/device-1/values/attributes?"
+            "keys=device_name,latitude"
+        ):
+            return [
+                {"key": "device_name", "value": "SE01-LS-1"},
+                {"key": "latitude", "value": 38.46},
+                {"key": None, "value": "ignored"},
+            ]
+        raise AssertionError(f"unexpected ThingsBoard path: {path}")
+
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_device_inventory.fetch_device_infos,
+        {"_session_request": fake_session_request},
+    )
+
+    assert thingsboard_device_inventory.fetch_device_infos(session, page_size=25) == [
+        {"id": {"id": "device-1"}},
+        {"id": {"id": "device-2"}},
+    ]
+    assert thingsboard_device_inventory.fetch_timeseries_keys(
+        session, device_id="device-1"
+    ) == [
+        "humidity",
+        "temperature",
+    ]
+    assert thingsboard_device_inventory.fetch_device_attributes(
+        session,
+        current_device_id="device-1",
+        keys=("device_name", "latitude"),
+    ) == {"device_name": "SE01-LS-1", "latitude": 38.46}
+    assert calls == [
+        (
+            session,
+            {
+                "path": "/api/tenant/deviceInfos?pageSize=25&page=0",
+                "method": "GET",
+            },
+        ),
+        (
+            session,
+            {
+                "path": "/api/tenant/deviceInfos?pageSize=25&page=1",
+                "method": "GET",
+            },
+        ),
+        (
+            session,
+            {
+                "path": "/api/plugins/telemetry/DEVICE/device-1/keys/timeseries",
+                "method": "GET",
+            },
+        ),
+        (
+            session,
+            {
+                "path": (
+                    "/api/plugins/telemetry/DEVICE/device-1/values/attributes?"
+                    "keys=device_name,latitude"
+                ),
+                "method": "GET",
+            },
+        ),
+    ]

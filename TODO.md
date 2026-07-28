@@ -48,8 +48,9 @@
   - [x] Verify ATMOS precipitation against the Gen2 guide and retained raw packets. It is
         millimetres since the prior measurement at 0.017 mm resolution; the raw and stored
         histories agree, including a 1.224 mm interval. The Weather Station now defaults to
-        unaggregated global telemetry, exposes the selected-window precipitation total, and uses
-        a dedicated three-decimal rain axis rather than sharing a zero-decimal lightning scale.
+        unaggregated global telemetry, exposes the selected-window precipitation total, and
+        uses a dedicated three-decimal rain axis rather than sharing a zero-decimal lightning
+        scale.
   - [x] Capture the user-arranged Weather Station layout and protect it in both generation and
         routine ThingsBoard imports. A layout replacement now requires the explicit
         `--replace-layout` override.
@@ -62,10 +63,10 @@
         with no unique behavior worth merging; their definitions were snapshotted and retired.
         The live normalizer still returns all four values from the source packet.
   - [/] Resume the idempotent ThingsBoard historical replay from its 2026-01-25 checkpoint with
-        durable failure logging and bounded write retries, then
-        verify a `complete: true` report plus derived-field coverage through the latest retained
-        ATMOS raw packet. The previous run wrote 31,626 records / 379,512 values, but no
-        `backfill_atmos41` process is currently running.
+    durable failure logging and bounded write retries, then verify a `complete: true` report
+    plus derived-field coverage through the latest retained ATMOS raw packet. The previous run
+    wrote 31,626 records / 379,512 values, but no `backfill_atmos41` process is currently
+    running.
   - [ ] Recheck the live InfluxDB ATMOS 41 series after
         `https://nrp-thingsboard-influxdb.nrp-nautilus.io/api/v2/signin` stops returning HTTP
         503; the 2026-07-27 audit could verify ThingsBoard and the local ATMOS reference
@@ -74,8 +75,8 @@
       during session bootstrap, so it cannot safely inspect or backfill the series.
 
 - [/] there are gaps in thingsboard sensor values due to chirpstack outages; did the sensors
-      eventually transmit those missing packets when chirpstack went back online? if so, can we
-      backfill influxdb/thingsboard with the missing values?
+  eventually transmit those missing packets when chirpstack went back online? if so, can we
+  backfill influxdb/thingsboard with the missing values?
   - [x] Audit retained ThingsBoard `f_cnt` history. The 2026-05-07 through 2026-05-19 window
         has 2,086 skipped counters and 35 backwards transitions; 2026-06-24 through 2026-07-08
         has 1,716 skips and 33 backwards transitions. Backwards counters alone do not prove
@@ -93,34 +94,123 @@
 
 ## Maintenance
 
+- [x] Consolidate standard MCP indexer CLI summary defaults.
+  - [x] Move the repeated code, image, and video completion-summary settings to the documented
+        shared run-spec owner.
+  - [x] Preserve the intentionally distinct PDF summary, cover standard and override behavior,
+        and record the direct CLI ownership boundary.
+
+- [x] Consolidate CVAT image-payload decoding across SAM3 and YOLO26 backends.
+  - [x] Move the common base64-to-RGB request conversion to the documented direct protocol
+        owner without changing model inference or error behavior.
+  - [x] Cover the canonical decoder and retired backend helpers, then align the CVAT
+        architecture documentation.
+
+- [x] Consolidate enum and timestamp primitives shared by map dataset and note contracts.
+  - [x] Move identical validation rules to one documented direct owner without expanding either
+        public contract surface.
+  - [x] Preserve validation messages and cover the canonical owner plus retired local helpers.
+
+- [x] Consolidate missing GPS sentinel detection across compact and expanded ExifTool parsers.
+  - [x] Move the shared zero-coordinate predicate to the documented coordinate owner.
+  - [x] Retire the expanded-parser duplicate and cover both parser paths plus the absence
+        boundary.
+
+- [x] Consolidate shared CVAT/Nuclio shim route registration while preserving SAM3 and YOLO26
+      inference contracts.
+  - [x] Move common version, discovery, invocation, and health routes to one documented owner.
+  - [x] Keep model-specific app composition and build-image staging explicit with regression
+        coverage.
+
+- [x] Consolidate shared S3 URI parsing across sorter, GIS, and storage modules.
+  - [x] Move common scheme, bucket, and prefix normalization to one documented owner.
+  - [x] Preserve the storage alignment listing-prefix policy and cover the retired local
+        parsers.
+
+- [x] Retire the Dagster review-table payload facade in favor of direct artifact writing from
+      each asset owner.
+  - [x] Route parallel-intake and operator-review assets to the canonical review-table writer.
+  - [x] Delete the forwarding module, document direct artifact ownership, and cover its retired
+        import boundary without changing artifact or materialization contracts.
+
+- [x] Retire the direct-ODM publication JSON-writer callback and let the publication owner
+      persist its own evidence.
+  - [x] Route COG verification and registration artifacts through the direct shared JSON owner.
+  - [x] Remove entry-to-publication writer injection and cover the retired callback boundary
+        without changing state transitions or artifact paths.
+
+- [x] Retire the direct-ODM JSON document facade in favor of the shared JSON owner while
+      preserving atomic manifest and report writes.
+  - [x] Move atomic JSON-object persistence to the repository JSON helper and route direct-ODM
+        batch lifecycle readers and writers through it.
+  - [x] Remove the direct-ODM document facade, document the atomic shared contract, and cover
+        concurrent writes plus direct-consumer absence boundaries.
+
+- [x] Consolidate ThingsBoard root-rule-chain metadata primitives without changing normalizer
+      or sanitizer update contracts.
+  - [x] Move shared root-chain discovery, node construction, and connection checks to a
+        documented direct owner, retiring the cross-synchronizer import and local structural
+        helpers.
+  - [x] Preserve graph-update and apply CLI contracts with focused owner, caller, and source-
+        absence coverage.
+
+- [x] Consolidate ThingsBoard dashboard pagination in the direct dashboard client while
+      preserving import and inventory contracts.
+  - [x] Move complete dashboard traversal to the shared read owner and retire importer-local
+        page scanning.
+  - [x] Update inventory and variable consumers, document full-tenant semantics, and add
+        focused pagination and absence coverage.
+
+- [x] Consolidate Field Capture session and event ownership predicates in the persistence
+      boundary without changing private API authorization behavior.
+  - [x] Route aggregate repository and Scout-record authorization through explicit shared
+        session/event predicate owners.
+  - [x] Document the protected ownership contract and cover success, not-found, and retired
+        duplicate-method boundaries with focused tests.
+
+- [x] Consolidate the ThingsBoard device-inventory runtime through the typed session request
+      boundary without changing its inventory, GIS, or device-block caller contracts.
+  - [x] Route paginated device, telemetry-key, and attribute reads through the authenticated
+        session owner instead of unpacking connection details.
+  - [x] Document the direct transport contract and cover endpoint, pagination, and absence
+        boundaries with focused regression tests.
+
+- [x] Consolidate the ThingsBoard device-block sync command through the typed session request
+      boundary without changing its preview or apply contracts.
+  - [x] Remove the flattened session transport wrapper and route every device read/write
+        through the authenticated session owner.
+  - [x] Document the direct session boundary and protect the retired wrapper plus endpoint
+        payload contracts with focused regression coverage.
+
 - [x] Split review-action alignment shell rendering from approval-plan orchestration while
       preserving the generated storage-machine safety contract.
   - [x] Move the dry-run script, conflict handling, path quoting, and executable mode into a
         documented direct renderer owner.
-  - [x] Retain approval-plan artifact names and content, then cover module boundaries and generated
-        shell syntax with focused tests.
+  - [x] Retain approval-plan artifact names and content, then cover module boundaries and
+        generated shell syntax with focused tests.
 
 - [x] Consolidate repeated Dagster embedded-GPS default builders in `dagster_config` while
       retaining independently scoped environment variables.
-  - [x] Move the common extraction, bounds, sidecar preference, and cache-root defaults into one
-        documented private builder.
+  - [x] Move the common extraction, bounds, sidecar preference, and cache-root defaults into
+        one documented private builder.
   - [x] Preserve the unsorted and sorted environment prefixes and distinct media-byte baselines
         with focused configuration-boundary coverage.
 
-- [x] Reject unsupported direct-ODM publication retry states explicitly instead of treating them
-      as COG retries.
+- [x] Reject unsupported direct-ODM publication retry states explicitly instead of treating
+      them as COG retries.
   - [x] Preserve only workspace-upload and COG retry state-to-Job mappings.
-  - [x] Fail invalid manifest state before rendering or submitting a replacement Job, with focused
-        side-effect-free regression coverage.
+  - [x] Fail invalid manifest state before rendering or submitting a replacement Job, with
+        focused side-effect-free regression coverage.
 
 - [x] Construct direct derivative source context once per organized media set while preserving
       every planned product row.
-  - [x] Resolve candidate, source prefix/URI, asset class, and set ID once before rule expansion.
+  - [x] Resolve candidate, source prefix/URI, asset class, and set ID once before rule
+        expansion.
   - [x] Pass the immutable source context to each product builder and protect the retired
         per-product lookup helpers with focused planning coverage.
 
-- [x] Unify I360 selected and prefix-wide source-download rendering while retaining their distinct
-      rclone filter contracts.
+- [x] Unify I360 selected and prefix-wide source-download rendering while retaining their
+      distinct rclone filter contracts.
   - [x] Retire the selected-source container wrapper in favor of one shared transfer envelope.
   - [x] Keep exact-file and prefix-wide rclone filters in a documented source-script owner with
         focused rendered-manifest and absence coverage.
@@ -136,15 +226,16 @@
       scheduler behavior.
   - [x] Move source-download, ODM, workspace-upload, COG/retry, and registration transitions
         behind one typed per-entry context.
-  - [x] Retain manifest creation, persistence, and aggregate reporting in the batch coordinator,
-        with boundary and scheduler regression coverage.
+  - [x] Retain manifest creation, persistence, and aggregate reporting in the batch
+        coordinator, with boundary and scheduler regression coverage.
 
 - [x] Split bounded upload snapshot scanning from Dagster watcher cursor state while retaining
       daemon behavior.
   - [x] Move the paginated S3 listing, settle filtering, and deterministic marker fingerprint
         into its own framework-free snapshot owner.
-  - [x] Retain the settings/cursor and queue transition owner, update the sensor and architecture
-        boundary, and protect the direct module/export contracts with focused tests.
+  - [x] Retain the settings/cursor and queue transition owner, update the sensor and
+        architecture boundary, and protect the direct module/export contracts with focused
+        tests.
 
 - [x] Consolidate map-ingestion S3 URI parsing in `s3_paths` while preserving scanner, watcher,
       and mismatch-root contracts.
@@ -160,8 +251,8 @@
   - [x] Retire the artifact-local bucket/key parser, document the direct owner, and cover the
         module boundaries with focused tests.
 
-- [x] Consolidate optional per-set cache JSON transport in `dagster_artifact_io` while preserving
-      sorted and unsorted cache-key and payload contracts.
+- [x] Consolidate optional per-set cache JSON transport in `dagster_artifact_io` while
+      preserving sorted and unsorted cache-key and payload contracts.
   - [x] Move missing, malformed, and unavailable local or S3 cache handling plus best-effort
         writes into artifact transport, leaving both per-set key/signature builders local.
   - [x] Keep unsorted raw reports and sorted signature-wrapped reports intact, document the
@@ -169,24 +260,26 @@
 
 - [x] Consolidate selected Dagster job run-config envelopes through the existing shared
       `ops_run_config` owner without changing defaults or operator overrides.
-  - [x] Route selected ODM, selected extractor, and direct-ODM batch builders through the common
-        copying envelope while retaining their stage-specific default selection and overrides.
+  - [x] Route selected ODM, selected extractor, and direct-ODM batch builders through the
+        common copying envelope while retaining their stage-specific default selection and
+        overrides.
   - [x] Normalize their public builder contracts and make imported typing names private, with
         focused defaults, override, and export-boundary coverage.
 
 - [x] Retire the single-purpose `map_ingestion_00_start_here` Dagster guide asset while
       preserving the eight-stage production pipeline.
   - [x] Remove the stage-zero guide materialization, its synthetic stage-one dependency, and
-        now-dead guide renderers while retaining standalone-job metadata in real stage previews.
+        now-dead guide renderers while retaining standalone-job metadata in real stage
+        previews.
   - [x] Update the production sequence, public Dagster runbook, and focused regression coverage
         to describe the eight numbered report stages and the remaining asset groups.
 
 - [x] Split sorted I360 validation grouping from generic metadata report payload assembly while
       preserving report contracts.
-  - [x] Move adjacent-segment clustering, merged validation records, and file-parent rewrites to
-        a documented sorted-I360 owner.
-  - [x] Keep report envelopes and split-finding suppression in their direct owner, prove grouped
-        path/action evidence is unchanged, and document the resulting boundary.
+  - [x] Move adjacent-segment clustering, merged validation records, and file-parent rewrites
+        to a documented sorted-I360 owner.
+  - [x] Keep report envelopes and split-finding suppression in their direct owner, prove
+        grouped path/action evidence is unchanged, and document the resulting boundary.
 
 - [x] Assess a shared I360 timestamp-adjacency primitive for sorted and unsorted records while
       keeping their distinct report contracts and action identities in their current owners.
@@ -197,8 +290,8 @@
 
 - [x] Consolidate repeated Dagster default-to-Field schemas for direct ODM, sorted ODM, and
       selected extractor assets while preserving their per-asset configuration contracts.
-  - [x] Replace the three private default-to-Field helpers with the existing lazy Dagster schema
-        owner, retaining every field name, type, and environment-backed default.
+  - [x] Replace the three private default-to-Field helpers with the existing lazy Dagster
+        schema owner, retaining every field name, type, and environment-backed default.
   - [x] Add dependency-free schema/absence coverage and document the ownership boundary.
 
 - [x] Split ATMOS 41 calculated-field retirement from root rule-chain normalization while
@@ -210,17 +303,17 @@
 
 - [x] Consolidate repeated direct-ODM and I360 Kubernetes Job rendering primitives into one
       documented ingestion owner without altering rendered manifests.
-  - [x] Move the shared Job envelope, resource map, rclone bootstrap, volume mount, stage-label,
-        and bounded-name mechanics out of both stage-specific renderers.
-  - [x] Preserve direct-ODM and I360 manifest contracts with focused renderer tests, then update
-        the ingestion architecture reference and changelog.
+  - [x] Move the shared Job envelope, resource map, rclone bootstrap, volume mount,
+        stage-label, and bounded-name mechanics out of both stage-specific renderers.
+  - [x] Preserve direct-ODM and I360 manifest contracts with focused renderer tests, then
+        update the ingestion architecture reference and changelog.
 
 - [x] Consolidate duplicate CVAT shim protocol primitives while preserving SAM3 and YOLO26
       function contracts.
-  - [x] Move the shared CVAT function-document, dashboard-version, and mask-RLE mechanics to one
-        documented owner without changing model-specific annotations or labels.
-  - [x] Include that owner in both standalone shim image contexts, prove the public contracts, and
-        update the CVAT architecture note and changelog.
+  - [x] Move the shared CVAT function-document, dashboard-version, and mask-RLE mechanics to
+        one documented owner without changing model-specific annotations or labels.
+  - [x] Include that owner in both standalone shim image contexts, prove the public contracts,
+        and update the CVAT architecture note and changelog.
 
 - [x] Split the Field Capture media-job persistence lifecycle out of the aggregate repository
       while preserving the public API and worker contract.
@@ -231,7 +324,7 @@
 
 - [x] Split Scout visibility and query persistence from the aggregate Field Capture repository
       while retaining the service API contract.
-  - [x] Move private/public event filtering, visibility updates, playback authorization, and route
-        reads into a focused owner with one direct connection boundary.
+  - [x] Move private/public event filtering, visibility updates, playback authorization, and
+        route reads into a focused owner with one direct connection boundary.
   - [x] Update the service and focused tests to consume the Scout owner, document the boundary,
         and prove private/public predicates stay separated.

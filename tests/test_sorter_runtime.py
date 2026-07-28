@@ -11,13 +11,13 @@ from scripts.ihv_sorter.runtime import (
 )
 from scripts.ihv_sorter.runtime_s3 import (
     list_s3_objects,
-    parse_s3_uri,
     resolve_sorter_input_context,
 )
+from scripts.s3_uri import parse_s3_uri
 
 
-def test_runtime_s3_parse_s3_uri() -> None:
-    """Parse sorter S3 URIs through the dedicated S3 runtime module."""
+def test_sorter_uses_the_shared_s3_uri_parser() -> None:
+    """Parse sorter S3 URIs through the repository-wide direct owner."""
 
     assert parse_s3_uri("s3://ihv-cenic/IHV_UPLOAD/_unsorted/") == (
         "ihv-cenic",

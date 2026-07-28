@@ -8,10 +8,13 @@ it has a separate schema and lifecycle.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 import re
 from typing import Any, Mapping
 
+from map.ingestion.contract_validation import (
+    validate_enum as _validate_enum,
+    validate_timestamp as _validate_timestamp,
+)
 from map.ingestion.validation import (
     ValidationError as _ValidationError,
     utc_timestamp as _utc_timestamp,
@@ -171,23 +174,6 @@ def _validate_required_fields(data: Mapping[str, Any]) -> None:
     missing = [field for field in _REQUIRED_FIELDS if not data.get(field)]
     if missing:
         raise _ValidationError(f"missing required dataset fields: {', '.join(missing)}")
-
-
-def _validate_enum(field: str, value: str, allowed: set[str]) -> None:
-    """Validate that a dataset field value belongs to its allowed enum set."""
-
-    if value not in allowed:
-        allowed_values = ", ".join(sorted(allowed))
-        raise _ValidationError(f"{field} must be one of: {allowed_values}")
-
-
-def _validate_timestamp(field: str, value: str) -> None:
-    """Validate that a dataset field contains an ISO-8601 timestamp."""
-
-    try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise _ValidationError(f"{field} must be an ISO-8601 timestamp") from exc
 
 
 def _validate_optional_bbox(value: Any) -> None:

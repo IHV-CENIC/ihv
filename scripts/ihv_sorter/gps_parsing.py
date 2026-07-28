@@ -108,8 +108,19 @@ def parse_labeled_or_pair_points(
     return points
 
 
-def _is_zero_zero_point(point: tuple[float, float]) -> bool:
-    """Return whether ``point`` is the ExifTool placeholder coordinate."""
+def is_zero_gps_point(point: tuple[float, float]) -> bool:
+    """Return whether a coordinate is the ``0,0`` missing-GPS sentinel.
+
+    ExifTool emits a zero coordinate pair when embedded GPS metadata is absent. Compact and
+    expanded ExifTool parsing both use this predicate so only the coordinate owner defines the
+    sentinel tolerance.
+
+    Args:
+        point: Longitude/latitude coordinate pair to classify.
+
+    Returns:
+        ``True`` when both coordinate values are within the zero-coordinate tolerance.
+    """
     lon, lat = point
     return abs(lon) < 1e-9 and abs(lat) < 1e-9
 
@@ -155,10 +166,17 @@ def coerce_nonzero_gps_point(lon: Any, lat: Any) -> tuple[float, float] | None:
 
     ExifTool often emits ``0,0`` for missing embedded GPS metadata. This helper keeps the
     ordinary coordinate range checks from :func:`coerce_gps_point` and rejects that placeholder
-    so compact and CSV-style ExifTool parsers share the same validity rules.
+    so compact and expanded ExifTool parsers share the same validity rules.
+
+    Args:
+        lon: Raw longitude value to coerce and validate.
+        lat: Raw latitude value to coerce and validate.
+
+    Returns:
+        A valid nonzero ``(lon, lat)`` tuple, or ``None`` for invalid or missing GPS metadata.
     """
     point = coerce_gps_point(lon, lat)
-    if point is None or _is_zero_zero_point(point):
+    if point is None or is_zero_gps_point(point):
         return None
     return point
 
@@ -260,6 +278,7 @@ def parse_points_file(path: Path) -> list[tuple[float, float]]:
 __all__ = [
     "coerce_gps_point",
     "coerce_nonzero_gps_point",
+    "is_zero_gps_point",
     "parse_csv_points",
     "parse_csv_points_text",
     "parse_gpx_points",
