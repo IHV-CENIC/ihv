@@ -2,6 +2,18 @@
 
 ## 2026-07-28
 
+- Consolidated split-candidate and spatial-analysis positive-count parsing in the map-ingestion
+  value owner. Malformed, zero, and negative payload values still resolve to zero before report
+  filtering, while the six local helper copies are retired.
+
+- Retired Field Capture's aggregate media-job forwarding facade. The service and worker now use
+  the connection-bound queue owner directly, while the aggregate repository retains only
+  connection, authorization, session, event, and upload-parent responsibilities.
+
+- Consolidated Kubernetes Job stage labels, including optional scheduler resource-profile
+  labels, in the shared map-ingestion support owner. Direct-ODM and I360 renderers retain their
+  pipeline-specific names, stages, and resource choices without local label wrappers.
+
 - Consolidated standard MCP indexer completion summaries in the shared CLI run specification.
   Code, image, and video commands retain the multiline `Indexing complete` output while PDF
   indexing keeps its compact `Indexed PDFs` summary explicitly.

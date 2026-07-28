@@ -419,8 +419,8 @@ def test_field_capture_json_adapter_requires_the_packaged_psycopg_driver(
     assert "except ImportError" not in source
 
 
-def test_media_job_owner_retains_atomic_claim_sql_and_repository_composes_it() -> None:
-    """Keep queue persistence separate while preserving the aggregate worker contract."""
+def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> None:
+    """Keep queue persistence direct while the aggregate supplies its live connection."""
 
     job_id = uuid4()
     media_id = uuid4()
@@ -463,7 +463,7 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_composes_it() -
     assert isinstance(aggregate.media_jobs, MediaJobRepository)
     assert aggregate.media_jobs.connection is connection
     assert aggregate.media_jobs.schema == "gis"
-    assert aggregate.claim_next_media_job() == MediaProcessingJob(
+    assert aggregate.media_jobs.claim_next_media_job() == MediaProcessingJob(
         job_id=job_id,
         media_id=media_id,
         bucket="ihv-cenic",
@@ -481,8 +481,20 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_composes_it() -
     assert "for update skip locked" not in repository_source
     assert "class MediaProcessingJob" not in repository_source
     assert "def json_adapter" not in repository_source
+    for method_name in (
+        "queue_media_processing",
+        "claim_next_media_job",
+        "complete_media_job",
+        "fail_media_job",
+        "requeue_stale_media_jobs",
+    ):
+        assert method_name not in FieldCaptureRepository.__dict__
     assert "class MediaProcessingJob" in media_job_source
     assert "from map.field_capture.media_jobs import MediaProcessingJob" in worker_source
+    assert ".media_jobs.claim_next_media_job" in worker_source
+    assert ".media_jobs.queue_media_processing" in Path(
+        "map/field_capture/service.py"
+    ).read_text(encoding="utf-8")
 
 
 def test_better_auth_verifier_requires_a_valid_bearer_claim_set(
@@ -548,7 +560,7 @@ def test_internal_canary_runtime_accepts_only_the_selected_model(
 def test_media_worker_finalizes_photo_without_starting_stt() -> None:
     """Photo jobs drain from the durable queue without a needless GPU cold start."""
 
-    class RecordingRepository:
+    class RecordingMediaJobs:
         completed: list[tuple[object, object]] = []
 
         def complete_media_job(self, job_id: object, transcript: object = None) -> None:
@@ -557,7 +569,7 @@ def test_media_worker_finalizes_photo_without_starting_stt() -> None:
         def fail_media_job(self, *_: object) -> None:
             raise AssertionError("a photo job must not fail")
 
-    repository = RecordingRepository()
+    repository = SimpleNamespace(media_jobs=RecordingMediaJobs())
     worker = MediaWorker(
         settings=FieldCaptureSettings.from_env(_settings_values()),
         worker_settings=MediaWorkerSettings.from_env({}),
@@ -576,7 +588,7 @@ def test_media_worker_finalizes_photo_without_starting_stt() -> None:
 
     worker._process(job)
 
-    assert repository.completed == [(job.job_id, None)]
+    assert repository.media_jobs.completed == [(job.job_id, None)]
 
 
 def test_s3_presign_uses_server_owned_key_and_signed_content_type() -> None:

@@ -15,6 +15,7 @@ from typing import Any
 
 from map.ingestion.split_candidate_evidence import CaptureGroup
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
 
 
 @dataclass(frozen=True)
@@ -172,16 +173,6 @@ def _media_summary(
         "start_file": groups[0].primary_relative_path,
         "start_timestamp": groups[0].primary_timestamp,
     }
-
-
-def _positive_int(value: Any) -> int:
-    """Return a positive integer from a payload value, or zero."""
-
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return 0
-    return parsed if parsed > 0 else 0
 
 
 def _percent(count: int, total: int) -> float:

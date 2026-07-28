@@ -322,7 +322,7 @@ def test_direct_odm_job_module_keeps_profiles_and_processor_scripts_on_their_own
 
 
 def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() -> None:
-    """Keep common Kubernetes fragments centralized while renderers retain their stages."""
+    """Keep common Kubernetes fragments and optional profile labels on their owner."""
 
     direct_odm_source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
     i360_source = Path(i360_stitch_jobs.__file__).read_text(encoding="utf-8")
@@ -334,12 +334,42 @@ def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() 
         assert '"image": "docker.io/rclone/rclone:1"' not in source
         assert "def _resources" not in source
         assert "def _mounts" not in source
+        assert "def _profile_labels" not in source
+        assert "def _labels" not in source
     assert "def build_kubernetes_job_manifest" in support_source
     assert "def build_rclone_container" in support_source
     assert "def rclone_config_script" in support_source
     assert "def kubernetes_job_resources" in support_source
+    assert "def kubernetes_stage_labels" in support_source
     assert "def volume_mounts" in support_source
     assert "build_rclone_container" in kubernetes_job_support.__all__
+
+
+def test_kubernetes_stage_labels_owns_optional_resource_profile() -> None:
+    """Render stable labels with a profile only when a stage explicitly selects one."""
+
+    unprofiled = kubernetes_job_support.kubernetes_stage_labels(
+        "map-direct-odm-batch", "batch 1", "dataset 1", "workspace-upload"
+    )
+    profiled = kubernetes_job_support.kubernetes_stage_labels(
+        "map-i360-stitch-batch",
+        "batch 1",
+        "dataset 1",
+        "media-sdk-stitch",
+        resource_profile="media-sdk",
+    )
+
+    assert unprofiled == {
+        "app.kubernetes.io/name": "map-direct-odm-batch",
+        "ihv.cenic/batch": "batch-1",
+        "ihv.cenic/dataset": "dataset-1",
+        "ihv.cenic/stage": "workspace-upload",
+    }
+    assert profiled == unprofiled | {
+        "app.kubernetes.io/name": "map-i360-stitch-batch",
+        "ihv.cenic/stage": "media-sdk-stitch",
+        "ihv.cenic/resource-profile": "media-sdk",
+    }
 
 
 def _entry() -> dict[str, str]:

@@ -86,7 +86,11 @@ class FieldCaptureService:
     def complete_upload(
         self, media_id: UUID, owner_id: str, request: CompleteUploadRequest
     ) -> UUID:
-        """Verify the uploaded object and queue post-upload media/STT processing."""
+        """Verify the uploaded object and queue post-upload media/STT processing.
+
+        The queue transition is performed by the connection-bound media-job owner; the
+        aggregate repository remains responsible only for media ownership and storage lookup.
+        """
 
         media = self.repository.media_storage(media_id, owner_id)
         if not self.presigner.object_matches_expected_size(
@@ -95,7 +99,7 @@ class FieldCaptureService:
             raise _UploadValidationError(
                 "uploaded object is missing or has an unexpected size"
             )
-        return self.repository.queue_media_processing(
+        return self.repository.media_jobs.queue_media_processing(
             media_id, owner_id, request.sha256, self.settings.stt
         )
 

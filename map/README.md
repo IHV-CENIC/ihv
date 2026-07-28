@@ -166,11 +166,12 @@ The additive PostGIS schema is isolated from the public catalog in these tables:
 key: it records only the configured endpoint and model in the durable job record. The
 Dagster-started media worker claims those `queued` jobs, reads the private object from S3, calls
 the internal STT endpoint, and updates the media status/transcript. The aggregate persistence
-repository remains the connection and authorization composition root. Its focused
+repository remains the connection and authorization composition root. The service and worker
+obtain its connection-bound `media_jobs` owner directly for queue transitions, so queue, lease,
+completion, failure, and stale-job state never return to the aggregate facade. Its focused
 `scout_records` owner exclusively applies private/public event predicates, visibility changes,
-public-attachment authorization, and bounded route reads; `media_jobs` owns queue, lease,
-completion, failure, and stale-job transitions; and `persistence` owns shared Field Capture
-database values and psycopg JSON adaptation.
+public-attachment authorization, and bounded route reads; `persistence` owns shared Field
+Capture database values and psycopg JSON adaptation.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser

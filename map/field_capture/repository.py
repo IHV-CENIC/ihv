@@ -1,8 +1,8 @@
 """Compose Field Capture's connection-aware persistence owners.
 
-This aggregate owns session, event, upload-parent, and asynchronous-media workflows. It
-supplies the live reconnect-aware connection to focused Scout-record and media-job owners
-without turning them into compatibility exports.
+This aggregate owns reconnection, session, event, and upload-parent workflows. It supplies the
+live connection to focused Scout-record and media-job owners without re-exporting their state
+transitions as aggregate methods.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from threading import Lock
-from typing import TYPE_CHECKING, Any, Callable, Mapping
+from typing import Any, Callable, Mapping
 from uuid import UUID, uuid4
 
 from map.field_capture.media_jobs import MediaJobRepository
@@ -22,15 +22,21 @@ from map.field_capture.persistence import require_owned_event as _require_owned_
 from map.field_capture.persistence import require_owned_session as _require_owned_session
 from map.field_capture.schema import initialize_field_capture_schema
 from map.field_capture.scout_records import ScoutRecordRepository
-from map.field_capture.settings import PostgresSettings, SttSettings
-
-if TYPE_CHECKING:
-    from map.field_capture.media_jobs import MediaProcessingJob
+from map.field_capture.settings import PostgresSettings
 
 
 @dataclass
 class FieldCaptureRepository:
-    """Use dedicated PostGIS tables without widening public catalog table contracts."""
+    """Compose connection-bound Field Capture persistence owners.
+
+    This aggregate owns reconnection, schema setup, sessions, events, and upload parents.
+    Queue-state callers obtain :attr:`media_jobs` directly so queue transitions remain owned by
+    :class:`map.field_capture.media_jobs.MediaJobRepository`.
+
+    Attributes:
+        _connection: Process-owned psycopg2 connection, possibly recreated after a disconnect.
+        schema: Trusted PostGIS schema containing the Field Capture tables.
+    """
 
     _connection: Any
     schema: str = "gis"
@@ -96,10 +102,11 @@ class FieldCaptureRepository:
 
     @property
     def media_jobs(self) -> MediaJobRepository:
-        """Return the focused media-job owner bound to this repository's live connection.
+        """Bind the direct media-job owner to this repository's current live connection.
 
         Returns:
-            A media-job persistence owner that observes reconnects before every operation.
+            Queue-state owner for the caller's immediate operation. Re-access this property for
+            a later operation so a reconnect is observed before constructing its owner.
         """
 
         return MediaJobRepository(connection=self.connection, schema=self.schema)
@@ -292,70 +299,6 @@ class FieldCaptureRepository:
             "processing_status": str(row[3]),
             "content_type": str(row[4]),
         }
-
-    def queue_media_processing(
-        self, media_id: UUID, owner_id: str, sha256: str | None, stt: SttSettings
-    ) -> UUID:
-        """Queue uploaded media through the focused media-job persistence owner.
-
-        Args:
-            media_id: Uploaded media record to transition into durable processing.
-            owner_id: Authenticated owner that scopes the transition.
-            sha256: Optional client-provided integrity hash for the media record.
-            stt: Runtime STT endpoint and model settings; its API key is never persisted.
-
-        Returns:
-            Newly created durable media-job identifier.
-
-        Raises:
-            FieldCaptureNotFoundError: If the owned media is missing or not awaiting upload.
-        """
-
-        return self.media_jobs.queue_media_processing(media_id, owner_id, sha256, stt)
-
-    def claim_next_media_job(self) -> MediaProcessingJob | None:
-        """Claim one queued job through the focused media-job persistence owner.
-
-        Returns:
-            The claimed job, or ``None`` when no queued job is available.
-        """
-
-        return self.media_jobs.claim_next_media_job()
-
-    def complete_media_job(self, job_id: UUID, transcript: str | None = None) -> None:
-        """Complete a running job through the focused media-job persistence owner.
-
-        Args:
-            job_id: Currently running job to mark successful.
-            transcript: Optional transcribed text retained with the associated media record.
-
-        Raises:
-            FieldCaptureNotFoundError: If the job is absent or no longer running.
-        """
-
-        self.media_jobs.complete_media_job(job_id, transcript)
-
-    def fail_media_job(self, job_id: UUID, reason: str) -> None:
-        """Record a failed job through the focused media-job persistence owner.
-
-        Args:
-            job_id: Currently running job to mark failed.
-            reason: Diagnostic failure detail, truncated by the persistence owner.
-        """
-
-        self.media_jobs.fail_media_job(job_id, reason)
-
-    def requeue_stale_media_jobs(self, lease_seconds: int) -> int:
-        """Requeue expired worker leases through the focused media-job persistence owner.
-
-        Args:
-            lease_seconds: Maximum allowed running-job age before requeueing it.
-
-        Returns:
-            Number of abandoned jobs returned to the queue.
-        """
-
-        return self.media_jobs.requeue_stale_media_jobs(lease_seconds)
 
     def require_owned_media_parent(
         self, owner_id: str, session_id: UUID | None, event_id: UUID | None

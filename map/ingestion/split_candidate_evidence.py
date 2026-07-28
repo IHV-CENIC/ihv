@@ -10,6 +10,7 @@ from typing import Any
 
 from map.ingestion.spatial_kml import Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_point
+from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
 
 MEDIA_KINDS_WITH_SPLIT_FILES = frozenset({"image", "raster", "video"})
 SEQUENCE_RE = re.compile(r"_(?P<sequence>\d{4})(?:_|$)")
@@ -167,16 +168,6 @@ def _filename_timestamp(metadata: Any) -> str:
     if len(time_token) != 6 or not time_token.isdigit():
         return date_text
     return f"{date_text}T{time_token[:2]}:{time_token[2:4]}:{time_token[4:6]}"
-
-
-def _positive_int(value: Any) -> int:
-    """Return a positive integer from a metadata value, or zero."""
-
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return 0
-    return parsed if parsed > 0 else 0
 
 
 __all__ = [

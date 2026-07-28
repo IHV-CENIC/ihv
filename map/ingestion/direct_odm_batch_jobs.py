@@ -75,7 +75,13 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
     dataset_id = str(entry["dataset_id"])
     job_id = f"odm-{kubernetes_slug(dataset_id)}"
     profile = direct_odm_resource_profile(entry)
-    labels = _profile_labels(batch_id, dataset_id, "direct-odm", profile)
+    labels = kubernetes_stage_labels(
+        "map-direct-odm-batch",
+        batch_id,
+        dataset_id,
+        "direct-odm",
+        resource_profile=profile.name,
+    )
     return build_kubernetes_job_manifest(
         name=direct_odm_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
@@ -113,7 +119,13 @@ def build_direct_odm_download_job(
     return build_kubernetes_job_manifest(
         name=direct_odm_download_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
-        labels=_profile_labels(batch_id, dataset_id, "source-download", profile),
+        labels=kubernetes_stage_labels(
+            "map-direct-odm-batch",
+            batch_id,
+            dataset_id,
+            "source-download",
+            resource_profile=profile.name,
+        ),
         active_deadline_seconds=43200,
         containers=[
             _download_container(
@@ -144,7 +156,9 @@ def build_direct_odm_workspace_upload_job(
     return build_kubernetes_job_manifest(
         name=direct_odm_workspace_upload_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
-        labels=_labels(batch_id, dataset_id, "workspace-upload"),
+        labels=kubernetes_stage_labels(
+            "map-direct-odm-batch", batch_id, dataset_id, "workspace-upload"
+        ),
         active_deadline_seconds=43200,
         containers=[
             _workspace_upload_container(
@@ -174,7 +188,9 @@ def build_fullres_cog_job(
     return build_kubernetes_job_manifest(
         name=fullres_cog_job_name(dataset_id),
         namespace=DIRECT_ODM_JOB_NAMESPACE,
-        labels=_labels(batch_id, dataset_id, "fullres-cog"),
+        labels=kubernetes_stage_labels(
+            "map-direct-odm-batch", batch_id, dataset_id, "fullres-cog"
+        ),
         active_deadline_seconds=7200,
         init_containers=[
             _cog_download_container(str(product["odm_orthophoto_uri"])),
@@ -341,30 +357,6 @@ def _scratch_workspace_volume() -> dict[str, Any]:
         "name": "workspace",
         "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
     }
-
-
-def _profile_labels(
-    batch_id: str,
-    dataset_id: str,
-    stage: str,
-    profile: DirectOdmResourceProfile,
-) -> dict[str, str]:
-    """Add the selected resource-profile label to the standard Job labels."""
-
-    labels = _labels(batch_id, dataset_id, stage)
-    labels["ihv.cenic/resource-profile"] = profile.name
-    return labels
-
-
-def _labels(batch_id: str, dataset_id: str, stage: str) -> dict[str, str]:
-    """Return direct-ODM-specific identity labels for one Job stage."""
-
-    return kubernetes_stage_labels(
-        "map-direct-odm-batch",
-        batch_id,
-        dataset_id,
-        stage,
-    )
 
 
 def _odm_options(asset_class: str) -> str:

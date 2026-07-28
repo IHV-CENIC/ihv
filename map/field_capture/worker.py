@@ -67,11 +67,17 @@ class MediaWorker:
     storage: S3Presigner
 
     def run_forever(self) -> None:
-        """Drain queued jobs until KEDA observes no work and scales this Deployment to zero."""
+        """Drain direct queue-owner jobs until KEDA scales this Deployment to zero.
+
+        Each queue operation resolves the connection-bound owner anew so the aggregate
+        repository can reconnect before a later lease, claim, completion, or failure update.
+        """
 
         while True:
-            self.repository.requeue_stale_media_jobs(self.worker_settings.lease_seconds)
-            job = self.repository.claim_next_media_job()
+            self.repository.media_jobs.requeue_stale_media_jobs(
+                self.worker_settings.lease_seconds
+            )
+            job = self.repository.media_jobs.claim_next_media_job()
             if job is None:
                 time.sleep(self.worker_settings.poll_seconds)
                 continue
@@ -80,12 +86,12 @@ class MediaWorker:
     def _process(self, job: MediaProcessingJob) -> None:
         try:
             if job.media_kind == "photo":
-                self.repository.complete_media_job(job.job_id)
+                self.repository.media_jobs.complete_media_job(job.job_id)
                 return
             transcript = self._transcribe(job)
-            self.repository.complete_media_job(job.job_id, transcript)
+            self.repository.media_jobs.complete_media_job(job.job_id, transcript)
         except Exception as exc:
-            self.repository.fail_media_job(job.job_id, _safe_error(exc))
+            self.repository.media_jobs.fail_media_job(job.job_id, _safe_error(exc))
 
     def _transcribe(self, job: MediaProcessingJob) -> str:
         with tempfile.TemporaryDirectory() as temporary_dir:

@@ -466,3 +466,9 @@ the report/manifest for a data-processing claim.
 Keep this guide synchronized whenever a public route, storage authority, Dagster trigger,
 component owner, secret boundary, or operator command changes. Keep implementation detail in its
 specific owner documentation when it does not change the cross-stack contract.
+
+`kubernetes_job_support.py` owns shared Job manifests, rclone envelopes, and stage labels.
+Direct-ODM and I360 renderers retain only their pipeline-specific stages and resource choices.
+`value_helpers.py` owns neutral scalar normalization shared by split-candidate and spatial
+analysis reports. Its zero-clamping positive-count parser rejects malformed and nonpositive
+payload values without changing those owners' report or review contracts.

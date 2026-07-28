@@ -170,25 +170,32 @@ def kubernetes_stage_labels(
     batch_id: str,
     dataset_id: str,
     stage: str,
+    *,
+    resource_profile: str | None = None,
 ) -> dict[str, str]:
-    """Return the common identity labels for a batch Job stage.
+    """Return common identity and optional resource-profile labels for a batch Job stage.
 
     Args:
         application_name: Stable ``app.kubernetes.io/name`` value for one pipeline.
         batch_id: Manifest batch identifier.
         dataset_id: Source dataset identifier.
         stage: Pipeline-stage identifier.
+        resource_profile: Optional scheduler-facing profile selected by the calling pipeline.
 
     Returns:
-        Labels shared by the Job and its Pod template.
+        Labels shared by the Job and its Pod template. The resource-profile label is omitted
+        when the stage has no profile selection.
     """
 
-    return {
+    labels = {
         "app.kubernetes.io/name": application_name,
         "ihv.cenic/batch": kubernetes_slug(batch_id)[:63],
         "ihv.cenic/dataset": kubernetes_slug(dataset_id)[:63],
         "ihv.cenic/stage": stage,
     }
+    if resource_profile is not None:
+        labels["ihv.cenic/resource-profile"] = resource_profile
+    return labels
 
 
 def bounded_kubernetes_job_name(

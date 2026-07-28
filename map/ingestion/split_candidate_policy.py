@@ -11,6 +11,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
+
 DEFAULT_MAX_SPLIT_OVERLAP_RATIO = 0.25
 DEFAULT_MIN_BLOCK_POINT_COUNT = 2
 DEFAULT_CONTEXT_OUTLIER_RATIO = 0.02
@@ -125,16 +127,6 @@ class SplitCandidatePolicy:
         ):
             return dominant_block
         return None
-
-
-def _positive_int(value: object) -> int:
-    """Return a positive integer from a payload value, or zero."""
-
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return 0
-    return parsed if parsed > 0 else 0
 
 
 __all__ = [

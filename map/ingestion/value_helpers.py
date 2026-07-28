@@ -37,4 +37,30 @@ def optional_stripped_text(value: Any) -> str | None:
     return text or None
 
 
-__all__ = ["optional_str", "optional_stripped_text", "stripped_text"]
+def positive_int_or_zero(value: Any) -> int:
+    """Coerce a payload value to a positive integer, with zero as the safe fallback.
+
+    Split-candidate and spatial-analysis reports use zero for malformed, absent, zero, and
+    negative count values. This keeps their count filtering deterministic without treating
+    untrusted payload data as a valid observation.
+
+    Args:
+        value: Report or metadata value expected to represent a positive count.
+
+    Returns:
+        The parsed integer when it is greater than zero; otherwise ``0``.
+    """
+
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return parsed if parsed > 0 else 0
+
+
+__all__ = [
+    "optional_str",
+    "optional_stripped_text",
+    "positive_int_or_zero",
+    "stripped_text",
+]

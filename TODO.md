@@ -1,5 +1,4 @@
 <!-- working-on: audit the ATMOS 41 weather station configuration in ChirpStack, InfluxDB, and ThingsBoard -->
-
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -328,3 +327,21 @@
         route reads into a focused owner with one direct connection boundary.
   - [x] Update the service and focused tests to consume the Scout owner, document the boundary,
         and prove private/public predicates stay separated.
+
+- [x] Consolidate optional Kubernetes resource-profile labels in the shared map-ingestion Job
+      support owner while preserving direct-ODM and I360 manifest contracts.
+  - [x] Route both renderers through one documented stage-label builder and retire their local
+        label wrappers.
+  - [x] Cover labels with and without a resource profile, then document the ownership boundary.
+
+- [x] Retire FieldCaptureRepository media-job forwarding facade in favor of the direct queue
+      owner while preserving Field Capture service and worker contracts.
+  - [x] Update the service, worker, and focused tests to use the connection-bound media-job
+        owner directly, then remove the aggregate forwarding methods.
+  - [x] Document the direct ownership boundary and prove the former forwarding API stays absent.
+
+- [x] Consolidate zero-clamping positive-integer parsing across split-candidate and
+      spatial-analysis owners.
+  - [x] Move the exact duplicate payload parser to the direct map-ingestion value owner, and
+        retire the local helpers without changing malformed, zero, or negative-value handling.
+  - [x] Add focused parser and source-boundary coverage, then document the ownership boundary.

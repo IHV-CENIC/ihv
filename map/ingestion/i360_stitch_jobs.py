@@ -58,7 +58,13 @@ def build_i360_stitch_download_job(
     return build_kubernetes_job_manifest(
         name=i360_stitch_download_job_name(dataset_id, batch_id=batch_id),
         namespace=I360_STITCH_JOB_NAMESPACE,
-        labels=_profile_labels(batch_id, dataset_id, "source-download", "transfer"),
+        labels=kubernetes_stage_labels(
+            "map-i360-stitch-batch",
+            batch_id,
+            dataset_id,
+            "source-download",
+            resource_profile="transfer",
+        ),
         active_deadline_seconds=43200,
         containers=[
             _download_container(
@@ -90,7 +96,13 @@ def build_i360_stitch_process_job(
     return build_kubernetes_job_manifest(
         name=i360_stitch_process_job_name(dataset_id, batch_id=batch_id),
         namespace=I360_STITCH_JOB_NAMESPACE,
-        labels=_profile_labels(batch_id, dataset_id, "media-sdk-stitch", "media-sdk"),
+        labels=kubernetes_stage_labels(
+            "map-i360-stitch-batch",
+            batch_id,
+            dataset_id,
+            "media-sdk-stitch",
+            resource_profile="media-sdk",
+        ),
         active_deadline_seconds=86400,
         containers=[
             {
@@ -150,7 +162,13 @@ def build_i360_stitch_publish_job(
     return build_kubernetes_job_manifest(
         name=i360_stitch_publish_job_name(dataset_id, batch_id=batch_id),
         namespace=I360_STITCH_JOB_NAMESPACE,
-        labels=_profile_labels(batch_id, dataset_id, "publish", "transfer"),
+        labels=kubernetes_stage_labels(
+            "map-i360-stitch-batch",
+            batch_id,
+            dataset_id,
+            "publish",
+            resource_profile="transfer",
+        ),
         active_deadline_seconds=43200,
         containers=[
             _publish_container(
@@ -345,30 +363,6 @@ def _transfer_node_selector(transfer_node: str | None) -> dict[str, str] | None:
     if not transfer_node:
         return None
     return {"kubernetes.io/hostname": transfer_node, "kubernetes.io/os": "linux"}
-
-
-def _profile_labels(
-    batch_id: str,
-    dataset_id: str,
-    stage: str,
-    profile: str,
-) -> dict[str, str]:
-    """Add a resource-profile label to the standard Job labels."""
-
-    labels = _labels(batch_id, dataset_id, stage)
-    labels["ihv.cenic/resource-profile"] = profile
-    return labels
-
-
-def _labels(batch_id: str, dataset_id: str, stage: str) -> dict[str, str]:
-    """Return I360-specific identity labels for one stitching stage."""
-
-    return kubernetes_stage_labels(
-        "map-i360-stitch-batch",
-        batch_id,
-        dataset_id,
-        stage,
-    )
 
 
 def _job_name(prefix: str, dataset_id: str, *, batch_id: str | None = None) -> str:

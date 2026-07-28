@@ -9,6 +9,7 @@ from map.ingestion.review_table_cells import compact_json_cell
 from map.ingestion.spatial_route_boundaries import ROUTE_BOUNDARY_KIND, is_route_boundary
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.review_table_split_cells import split_section_cells as _split_section_cells
+from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
 
 
 def split_review_rows(
@@ -202,16 +203,6 @@ def _split_destination_uri(
     if "/BLOCKS/_review/" in destination:
         return destination.replace("/BLOCKS/_review/", f"/BLOCKS/{block_id}/", 1)
     return destination
-
-
-def _positive_int(value: Any) -> int:
-    """Return a positive integer from a payload value, or zero."""
-
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return 0
-    return parsed if parsed > 0 else 0
 
 
 __all__ = [
