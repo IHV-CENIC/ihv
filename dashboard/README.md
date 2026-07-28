@@ -36,6 +36,16 @@ credentials.
   datasource, and data-key extraction used by generated dashboard builders
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
+- `dashboard/thingsboard/weather_station.json`: the checked-in `Weather Station` dashboard
+  export, bound to the ATMOS 41 telemetry device and explicit about interval rainfall units
+- `dashboard/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`
+  decoder used by the scoped ThingsBoard rule-chain branch
+- `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests
+  the decoder in the tenant JavaScript engine, snapshots the root chain, and installs only the
+  `SDI-12-LS-US915-3` normalization branch
+- `dashboard/thingsboard/weather_station_dashboard_generation.py`: generator that expands the
+  live weather export into the full ATMOS conditions, wind, pressure/humidity, rain/lightning,
+  and orientation dashboard layout
 - `dashboard/thingsboard/thingsboard_inventory.json`: the last redacted live auth/dashboard
   inventory snapshot from the current ThingsBoard tenant
 - `dashboard/thingsboard/thingsboard_variables.json`: the last redacted live widget-key and
@@ -120,8 +130,8 @@ If you want a local handoff file, copy `dashboard/influxdb-credentials.secret.ya
 
 If you only have a username and password, use them to create a session via
 `POST /api/v2/signin` with HTTP Basic auth. This live instance accepted that flow for read-only
-inspection; both InfluxDB probes use the shared request-context helper to bootstrap that session
-once when `token_read` is not present.
+inspection; both InfluxDB probes use the shared request-context helper to bootstrap that
+session once when `token_read` is not present.
 
 Keep tokens out of git. Use environment variables, a password manager, or the team's secret
 store.
@@ -251,7 +261,7 @@ datasources across eight widgets: `B North / upslope`, `B North / downslope`, `F
 
 `dashboard/thingsboard/matric_sensors_by_block.json` reuses the block-grouped layout pattern
 from `Soil Sensors by Block`, but emits only matric sensor datasources for the currently
-instrumented block set `B North`, `F`, and `P`.
+instrumented block set `B North`, `F`, `Ca-Cc`, and `P`.
 
 `dashboard/thingsboard/co2_by_block.json` reuses that same block-grouped layout and emits only
 CO2 sensor datasources for the current block set `B North`, `F`, `Ca-Cc`, and `P`.
@@ -259,8 +269,8 @@ CO2 sensor datasources for the current block set `B North`, `F`, `Ca-Cc`, and `P
 The metric generator keeps reusable-layout responsibilities separate:
 `thingsboard_grouped_layout_source.py` reads optional export titles, coordinates, and widget
 dimensions; `thingsboard_grouped_layout_order.py` derives render order; and
-`thingsboard_grouped_layout_placement.py` preserves exact positions or assigns the default grid.
-This separation does not change the generated dashboard layout contract.
+`thingsboard_grouped_layout_placement.py` preserves exact positions or assigns the default
+grid. This separation does not change the generated dashboard layout contract.
 
 Those dashboards are now live in the current ThingsBoard tenant as:
 
@@ -329,7 +339,8 @@ The sync also deletes stale pre-canonical `lat` / `lon` keys before writing the 
 The sync now updates the actual ThingsBoard device entity `label`, so the Devices table Label
 column and `${entityLabel}` widget templates can use the GIS label directly.
 
-Reconcile the checked-in dashboard map with the GIS sensor sheet before making location updates:
+Reconcile the checked-in dashboard map with the GIS sensor sheet before making location
+updates:
 
 ```bash
 python3 -m dashboard.compare_sensor_locations
@@ -349,8 +360,8 @@ Recommended workflow:
 
 Run dashboard command modules from the repository root with canonical package entrypoints:
 `python3 -m dashboard.<module>` for coordinate tools and
-`python3 -m dashboard.thingsboard.<module>` for ThingsBoard tools. Direct file execution is
-not supported.
+`python3 -m dashboard.thingsboard.<module>` for ThingsBoard tools. Direct file execution is not
+supported.
 
 1. Preview the write plan first:
 
@@ -364,6 +375,15 @@ python3 -m dashboard.thingsboard.sync_thingsboard_device_blocks
 
 ```bash
 python3 -m dashboard.thingsboard.sync_thingsboard_device_blocks --apply
+```
+
+For a reviewed repair affecting only named devices, repeat `--device-name` to keep the live
+write narrow:
+
+```bash
+python3 -m dashboard.thingsboard.sync_thingsboard_device_blocks \
+  --device-name SDI-12-LS-US915-2 \
+  --device-name SDI-12-LS-US915-3 --apply
 ```
 
 Under the hood, the script uses the ThingsBoard Attributes API endpoint:
@@ -500,6 +520,55 @@ The live Thingsboard dashboard definitions currently expose:
 
 The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, refreshed by
 `dashboard/thingsboard/thingsboard_variables.py`.
+
+### ATMOS 41 Weather Station Contract
+
+The `Weather Station` dashboard is bound to `SDI-12-LS-US915-3` (`a8404166ab5c5efb`), the ATMOS
+41 device at block `I`. Its rule-chain normalizer parses the Dragino `data_data_sum` raw `R0!`
+response into `Solar`, `Precipitation`, `atmos41Precipitation`, `Strikes`, `StrikeDistance`, `windSpeed`,
+`windDirection`, `gustWindSpeed`, `airTemperature`, `vaporPressure`, `atmosphericPressure`,
+`relativeHumidity`, `relativeHumidityFraction`, `humiditySensorTemperature`, `xOrientation`,
+`yOrientation`, `northWindSpeed`, and `eastWindSpeed`. The Gen2 guide reports humidity as a 0–1
+fraction; `relativeHumidity` is the dashboard-friendly percent and the raw fraction remains in
+`relativeHumidityFraction`.
+
+The predecessor calculated-field decoders for `solar`, `windSpeed`, `windDirection`, and
+`airTemperature` were exact, partial `data_data_sum` splits. They have been retired because the
+live normalizer emits the same keys along with the full documented contract and error-code
+handling. `sync_atmos41_telemetry_normalizer.py --retire-legacy-calculated-fields` recognizes
+only those exact definitions, requires a snapshot for an applied deletion, and never deletes
+telemetry history or a same-named customized field.
+
+The tracked dashboard surfaces every non-compatibility measurement in separate conditions,
+wind, pressure/humidity, rain/lightning, and orientation widgets. It labels precipitation as
+`mm / interval` with two decimal places because the guide defines it as rainfall accumulated
+since the prior measurement, not a millimetres-per-hour rate. Do not change that label to
+`mm/hr` unless an explicit rate transform is added upstream.
+
+The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
+silently averaged into a fractional interval. The dedicated `Rainfall` widget fetches the clean
+normalizer-owned interval value twice: the left-axis line is the raw interval and the right-axis
+line uses a ThingsBoard data-key post-processing function to cumulatively add those intervals.
+It runs again for every active global time-window subscription, so its first point starts at the
+selected window and its `Latest` is that window's rainfall total. It is not persisted telemetry
+and needs no backfill. The cross-series legend deliberately suppresses `Total` because summing
+the already cumulative line is not meaningful. Lightning has separate count and distance axes
+rather than sharing the rainfall scale.
+
+Widget layout is user-owned. Before revising this dashboard, export the live `Weather Station`
+definition into `weather_station.json`; the generator preserves its saved main-layout coordinates,
+and normal imports/replacements preserve the live layout even if an export is stale. Use
+`--replace-layout` only with an explicit request to move, resize, add, or remove widgets.
+
+The nearby `SDI-12-LS-US915-2` is a Cc matric-sensor device; it must not receive the weather
+station label or dashboard datasource. Regenerate `dashboard/device_block_map.json` after any
+GIS inventory correction, review a targeted sync, and apply it only to the affected device
+names when repairing this pair.
+
+`dashboard/thingsboard/backfill_atmos41_telemetry.py` replays only absent derived values at
+their original raw-packet timestamps. Applied runs require a report path; every completed chunk,
+bounded write retry, and terminal failure is persisted there. Resume from one millisecond after
+`last_processed_ts` only when `complete` is `false` and `failure` has been reviewed.
 
 ### Probe Artifact
 

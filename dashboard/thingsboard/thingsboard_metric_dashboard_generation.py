@@ -125,7 +125,7 @@ def soil_data_keys(
     template_datakey: dict[str, Any],
     entry: DeviceEntry,
 ) -> list[dict[str, Any]]:
-    """Build soil-moisture datakeys for either single-depth or quad-depth devices."""
+    """Build soil-moisture datakeys for single-probe or lateral quad devices."""
     if "data_water_SOIL1" in entry.key_names:
         keys = []
         for index, color in enumerate(COLOR_PALETTE, start=1):
@@ -136,7 +136,7 @@ def soil_data_keys(
                 build_data_key(
                     template_datakey,
                     key_name=key_name,
-                    label=f"Depth {index}",
+                    label=f"Lateral position {index}",
                     color=color,
                     units="%",
                     decimals=2,

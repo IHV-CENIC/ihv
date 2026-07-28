@@ -247,14 +247,14 @@ def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:
                 "timeseries_keys": ["data_co2"],
             },
             {
-                "id": "weather",
+                "id": "matric-cc",
                 "name": "SDI-12-LS-US915-2",
                 "timeseries_keys": ["matric_potential"],
             },
         ]
     }
     mapping = {
-        "by_block": {"P": {}, "I": {}},
+        "by_block": {"P": {}, "Cc": {}, "I": {}},
         "by_device_name": {
             "SE01-LS-2": {"block": "P", "slope": "upslope", "label": "Soil Sensor - P"},
             "SDI-12-LS-US915-1": {
@@ -297,7 +297,11 @@ def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:
                 "slope": "downslope",
                 "label": "CO2 Sensor - Cc",
             },
-            "SDI-12-LS-US915-2": {"block": "I", "slope": None, "label": "Weather Station - I"},
+            "SDI-12-LS-US915-2": {
+                "block": "Cc",
+                "slope": "downslope",
+                "label": "Soil Matric Sensor - Cc",
+            },
         },
     }
     soil_layout_dashboard = {
@@ -416,8 +420,8 @@ def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:
             block_layout_dashboard,
             "Matric Sensors by Block",
             "One matric sensor widget per vineyard block group.",
-            {"P"},
-            {"P": (10, 14)},
+            {"Ca-Cc", "P"},
+            {"Ca-Cc": (0, 14), "P": (10, 14)},
             ["Soil Matric Sensor"],
             ["matric_potential"],
         ),
@@ -457,6 +461,12 @@ def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:
             for ds in widget["config"]["datasources"]:
                 for key in ds["dataKeys"]:
                     assert key["name"] in expected_keys
+                    if (
+                        key["name"].startswith("data_water_SOIL")
+                        and key["name"] != "data_water_SOIL"
+                    ):
+                        assert "Depth" not in key["label"]
+                        assert "Lateral position" in key["label"]
 
         layout = generated["configuration"]["states"]["default"]["layouts"]["main"]["widgets"]
         for widget in widgets:
@@ -471,3 +481,11 @@ def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:
             assert cell["sizeX"] == 14
             assert cell["sizeY"] == 10
             assert (cell["row"], cell["col"]) == expected_positions[title]
+
+        if metric == "matric":
+            cc_widget = next(
+                widget for widget in widgets if widget["config"]["title"] == "Ca-Cc"
+            )
+            assert [
+                datasource["deviceId"] for datasource in cc_widget["config"]["datasources"]
+            ] == ["matric-cc"]

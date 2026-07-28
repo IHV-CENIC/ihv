@@ -49,6 +49,24 @@ def load_live_devices(
     return session.base_url, session.ssl_context, session.headers, devices
 
 
+def select_devices_by_name(
+    live_devices: list[dict[str, str]],
+    requested_names: list[str],
+) -> list[dict[str, str]]:
+    """Return requested live devices, rejecting names absent from the tenant."""
+    if not requested_names:
+        return live_devices
+
+    requested = set(requested_names)
+    available = {device["name"] for device in live_devices}
+    unknown = sorted(requested - available)
+    if unknown:
+        raise ValueError(
+            "Requested ThingsBoard device names were not found: " + ", ".join(unknown)
+        )
+    return [device for device in live_devices if device["name"] in requested]
+
+
 def write_attributes(
     *,
     base_url: str,
@@ -181,6 +199,12 @@ def main() -> int:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
     parser.add_argument("--page-size", type=int, default=100)
     parser.add_argument(
+        "--device-name",
+        action="append",
+        default=[],
+        help="Limit the preview or write to one live device name; repeat as needed.",
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
         help="Write attributes into ThingsBoard. Without this flag, only print the plan.",
@@ -193,6 +217,7 @@ def main() -> int:
             args.config,
             args.page_size,
         )
+        live_devices = select_devices_by_name(live_devices, args.device_name)
         updates, unmatched_devices = collect_updates(
             mapping,
             live_devices,

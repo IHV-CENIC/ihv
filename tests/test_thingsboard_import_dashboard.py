@@ -135,6 +135,76 @@ def test_prepare_dashboard_payload_merges_repo_fields_onto_existing_dashboard() 
     assert prepared["configuration"] == {"widgets": {"new": {}}}
 
 
+def test_prepare_weather_station_payload_preserves_live_widget_layout() -> None:
+    """Routine Weather Station imports retain user-arranged widget coordinates."""
+    dashboard = {
+        "title": "Weather Station",
+        "configuration": {
+            "widgets": {"rain": {"row": 0, "col": 0, "sizeX": 6, "sizeY": 6}},
+            "states": {
+                "default": {
+                    "layouts": {
+                        "main": {
+                            "widgets": {
+                                "rain": {
+                                    "row": 0,
+                                    "col": 0,
+                                    "sizeX": 6,
+                                    "sizeY": 6,
+                                    "mobileHeight": None,
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        },
+    }
+    existing = {
+        "configuration": {
+            "states": {
+                "default": {
+                    "layouts": {
+                        "main": {
+                            "widgets": {
+                                "rain": {
+                                    "row": 24,
+                                    "col": 12,
+                                    "sizeX": 12,
+                                    "sizeY": 8,
+                                    "mobileHeight": 7,
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    }
+
+    prepared = prepare_dashboard_payload(dashboard, existing_dashboard=existing)
+
+    expected = {"row": 24, "col": 12, "sizeX": 12, "sizeY": 8, "mobileHeight": 7}
+    assert (
+        prepared["configuration"]["states"]["default"]["layouts"]["main"]["widgets"]["rain"]
+        == expected
+    )
+    assert {
+        key: prepared["configuration"]["widgets"]["rain"][key] for key in expected
+    } == expected
+    replaced = prepare_dashboard_payload(
+        dashboard,
+        existing_dashboard=existing,
+        preserve_live_weather_station_layout=False,
+    )
+    assert (
+        replaced["configuration"]["states"]["default"]["layouts"]["main"]["widgets"]["rain"][
+            "row"
+        ]
+        == 0
+    )
+
+
 def test_import_one_dashboard_uses_shared_authenticated_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -180,9 +250,11 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
         payload: dict[str, object],
         *,
         existing_dashboard: dict[str, object] | None,
+        preserve_live_weather_station_layout: bool,
     ) -> dict[str, object]:
         """Stub payload preparer that asserts no existing dashboard and returns the payload."""
         assert existing_dashboard is None
+        assert preserve_live_weather_station_layout is True
         return dict(payload)
 
     patch_function_globals(
@@ -202,6 +274,7 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
         dashboard_path=Path("dashboards/sensors-map.json"),
         replace_existing=False,
         page_size=50,
+        replace_layout=False,
     )
 
     assert title_lookups == [(session, "Sensors Map", 50)]
@@ -237,6 +310,7 @@ def test_main_writes_output_via_shared_json_helper(
             config=Path("dashboard/credentials.yaml"),
             dashboard=[Path("dashboards/sensors-map.json")],
             replace_existing=False,
+            replace_layout=False,
             page_size=50,
             output=output_path,
         )

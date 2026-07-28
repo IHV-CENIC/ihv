@@ -44,6 +44,8 @@ REPO_CONTROLLED_FIELDS = {
     "resources",
     "title",
 }
+WEATHER_STATION_TITLE = "Weather Station"
+LAYOUT_FIELDS = ("sizeX", "sizeY", "mobileHeight", "row", "col")
 
 
 def dashboard_title(payload: dict[str, Any]) -> str:
@@ -104,10 +106,38 @@ def find_dashboard_id_by_title(
         page += 1
 
 
+def preserve_weather_station_layout(
+    payload: dict[str, Any], existing_dashboard: dict[str, Any]
+) -> None:
+    """Carry live Weather Station coordinates through routine content revisions."""
+
+    configuration = payload.get("configuration")
+    live_configuration = existing_dashboard.get("configuration")
+    if not isinstance(configuration, dict) or not isinstance(live_configuration, dict):
+        return
+    try:
+        layouts = configuration["states"]["default"]["layouts"]["main"]["widgets"]
+        live_layouts = live_configuration["states"]["default"]["layouts"]["main"]["widgets"]
+    except KeyError:
+        return
+    widgets = configuration.get("widgets")
+    if not all(isinstance(value, dict) for value in (layouts, live_layouts, widgets)):
+        return
+    for widget_id, widget in widgets.items():
+        live_layout = live_layouts.get(widget_id)
+        if not isinstance(live_layout, dict):
+            continue
+        layouts[widget_id] = copy.deepcopy(live_layout)
+        for field in LAYOUT_FIELDS:
+            if field in live_layout:
+                widget[field] = copy.deepcopy(live_layout[field])
+
+
 def prepare_dashboard_payload(
     dashboard: dict[str, Any],
     *,
     existing_dashboard: dict[str, Any] | None,
+    preserve_live_weather_station_layout: bool = True,
 ) -> dict[str, Any]:
     """Create or update payload while preserving live-only fields on updates."""
     if existing_dashboard is not None:
@@ -115,6 +145,11 @@ def prepare_dashboard_payload(
         for field in REPO_CONTROLLED_FIELDS:
             if field in dashboard:
                 payload[field] = copy.deepcopy(dashboard[field])
+        if (
+            preserve_live_weather_station_layout
+            and dashboard_title(dashboard) == WEATHER_STATION_TITLE
+        ):
+            preserve_weather_station_layout(payload, existing_dashboard)
         if "name" not in payload:
             payload["name"] = dashboard_title(dashboard)
         return payload
@@ -162,6 +197,7 @@ def import_dashboard(
     dashboard_path: Path,
     replace_existing: bool,
     page_size: int,
+    replace_layout: bool = False,
 ) -> dict[str, Any]:
     """Import one dashboard export into the live tenant.
 
@@ -169,6 +205,7 @@ def import_dashboard(
         config_path: Credentials configuration used to authenticate once.
         dashboard_path: Checked-in dashboard export to create or update.
         replace_existing: Whether an exact title match may be updated in place.
+        replace_layout: Allow a Weather Station import to replace its saved widget layout.
         page_size: Number of dashboard summaries to request per lookup page.
 
     Returns:
@@ -201,6 +238,7 @@ def import_dashboard(
         payload=prepare_dashboard_payload(
             dashboard,
             existing_dashboard=existing_dashboard,
+            preserve_live_weather_station_layout=not replace_layout,
         ),
     )
     saved_id = _dashboard_id_from_item(saved)
@@ -230,6 +268,11 @@ def main() -> int:
         help="Path to a dashboard export JSON file. Repeat to import multiple dashboards.",
     )
     parser.add_argument("--replace-existing", action="store_true")
+    parser.add_argument(
+        "--replace-layout",
+        action="store_true",
+        help="Replace the saved Weather Station widget layout (normally preserved).",
+    )
     parser.add_argument("--page-size", default=100, type=int)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -242,6 +285,7 @@ def main() -> int:
                 dashboard_path=dashboard_path,
                 replace_existing=args.replace_existing,
                 page_size=args.page_size,
+                replace_layout=args.replace_layout,
             )
             results.append(result)
     except HTTPError as exc:

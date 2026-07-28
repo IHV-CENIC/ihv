@@ -32,6 +32,7 @@ def replace_dashboard(
     current_title: str,
     dashboard_path: Path,
     page_size: int,
+    replace_layout: bool = False,
 ) -> dict[str, Any]:
     """Update one live dashboard in place, even when its new export renames it.
 
@@ -40,6 +41,7 @@ def replace_dashboard(
         current_title: Exact live dashboard title to replace.
         dashboard_path: Checked-in replacement dashboard export.
         page_size: Number of dashboard summaries to request per lookup page.
+        replace_layout: Allow a Weather Station replacement to change its saved widget layout.
 
     Returns:
         Redacted replacement result with old/new titles and dashboard ID.
@@ -67,6 +69,7 @@ def replace_dashboard(
         payload=prepare_dashboard_payload(
             dashboard,
             existing_dashboard=existing_dashboard,
+            preserve_live_weather_station_layout=not replace_layout,
         ),
     )
     saved_id = _dashboard_id_from_item(saved)
@@ -99,6 +102,7 @@ def main() -> int:
     parser.add_argument("--current-title", required=True)
     parser.add_argument("--dashboard", required=True, type=Path)
     parser.add_argument("--page-size", default=100, type=int)
+    parser.add_argument("--replace-layout", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -108,6 +112,7 @@ def main() -> int:
             current_title=args.current_title,
             dashboard_path=args.dashboard,
             page_size=args.page_size,
+            replace_layout=args.replace_layout,
         )
     except HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace").strip()

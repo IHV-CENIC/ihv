@@ -1,5 +1,57 @@
 # Changelog
 
+## 2026-07-27
+
+- Retired the four legacy ATMOS calculated-field decoders (`solar`, `windSpeed`,
+  `windDirection`, and `airTemperature`) after confirming they were exact partial duplicates of
+  the live Gen2 normalizer. The snapshot-backed retirement path refuses to delete customized
+  same-named fields, and the live normalizer remains the single decoder for all four outputs.
+
+- Corrected Weather Station rainfall presentation without altering the ATMOS source scale. The
+  global window now uses unaggregated telemetry, and the dedicated three-decimal millimetre
+  rainfall axis exposes the selected-window total alongside the maximum individual interval.
+  Lightning counts and distance now use separate axes. A raw-packet audit confirmed the
+  documented 0.017 mm resolution and matching stored values, including a 1.224 mm interval.
+
+- Preserved the user-arranged Weather Station dashboard layout in the checked-in live export.
+  The generator and routine dashboard imports now retain live widget coordinates by default;
+  `--replace-layout` is the explicit override for an authorized layout revision.
+
+- Hardened the ATMOS historical ThingsBoard replay with bounded exponential retries for
+  transient write failures. Its durable report now records retry counts plus the failed chunk
+  and error before exiting, making every incomplete run safely diagnosable and resumable.
+
+- Restored the Cc soil-matric probe to the live `Matric Sensors by Block` dashboard. The
+  regenerated `Ca-Cc` card now binds its `matric_potential` series to
+  `SDI-12-LS-US915-2`, matching the corrected device/block identity map and preventing the
+  Cc assignment from being interpreted as the weather station.
+
+- Added the Weather Station Rainfall card's programmatic selected-window cumulative total. The
+  card uses the clean ATMOS interval source twice and applies a data-key post-processing sum in
+  the browser, so it follows the global time range without writing derived telemetry or running
+  a rainfall backfill. The interval and cumulative lines retain separate millimetre axes and the
+  user-arranged layout.
+
+- Guarded all ThingsBoard telemetry writes against documented unavailable/error sentinels. Dragino
+  SE01/SE0X `0x0CCC / 10` now records an explicit unavailable status instead of a false 327.6 C
+  temperature; missing soil probes are likewise withheld. The same root-chain transform blocks
+  TEROS 22, EM500-CO2, and EM500-PP error encodings. The ATMOS normalizer now omits all four
+  Gen2 error codes while retaining the raw SDI-12 response for diagnosis. Live natural uplinks
+  proved the new Dragino behavior, and the root-chain update is idempotent with snapshots kept
+  in `tmp/`.
+
+- Restored the complete ATMOS 41 Gen2 `R0!` telemetry contract in ThingsBoard. The scoped,
+  versioned normalizer decodes the raw Dragino response into gust, vapor and atmospheric
+  pressure, humidity, humidity-sensor temperature, both orientation axes, and north/east wind
+  components while preserving valid zeroes. It passed the tenant's JavaScript engine and a
+  natural uplink; the live Weather Station dashboard now exposes those values in dedicated
+  widgets.
+
+- Corrected the ATMOS 41 identity pair in the GIS/ThingsBoard device map, added a checked-in
+  Weather Station dashboard export, and fixed rainfall presentation from an incorrect rounded
+  `mm/hr` rate to two-decimal `mm / interval` accumulation. The metadata sync now supports
+  targeted device-name writes, so this pair can be repaired without mutating the whole fleet.
+
 ## 2026-07-26
 
 - Added the I360 Media SDK stitching execution path for planned panorama derivatives. The
@@ -8,12 +60,12 @@
   A new `i360-stitch-jobs` CLI writes directly applicable Kubernetes Jobs that keep heavy,
   GPU-scheduled SDK processing separate from S3 transfers, group common `_00_`/`_10_` raw INSV
   tracks as one SDK segment, and validate GPS/gyro metadata before publication. Its optional
-  `--apply` execution path uses batch-isolated Job names and waits for each stage in order, so a
-  GPU is never retained during transfer-only work and an old completed batch cannot be mistaken
-  for a retry. An optional transfer-node pin can keep the two CephFS transfer stages off a
-  transiently unhealthy worker without constraining GPU placement. The new I360
-  MediaSDK image build helper stages the Linux SDK zip from the local S3 mount, installs the
-  packaged MediaSDK deb, compiles the packaged sample stitcher, and emits an immutable
+  `--apply` execution path uses batch-isolated Job names and waits for each stage in order, so
+  a GPU is never retained during transfer-only work and an old completed batch cannot be
+  mistaken for a retry. An optional transfer-node pin can keep the two CephFS transfer stages
+  off a transiently unhealthy worker without constraining GPU placement. The new I360 MediaSDK
+  image build helper stages the Linux SDK zip from the local S3 mount, installs the packaged
+  MediaSDK deb, compiles the packaged sample stitcher, and emits an immutable
   `MAP_I360_STITCH_IMAGE` digest.
 
 - Hardened the local macOS S3 mount for bidirectional Finder and terminal transfers. The
@@ -29,47 +81,48 @@
   catalog imagery while showing the vineyard-block and sensor reference layers; active Scout
   records still follow their live tracked point.
 
-- Added and documented a pinned, authenticated `cvat-cli==2.69.0` operator path for the deployed
-  CVAT 2.69.0 service. The reusable wrapper reads its dedicated API access token only from the
-  namespace Secret, while the guarded configurator revokes and replaces only its dedicated owner
-  token.
-  Created the first semantic seed-label task, CVAT `6`, with 180 selected rectilinear M3M RGB
-  images across March, May, and July flights and editable canopy, ground/soil, sky/road, and
-  trellis-row labels. The initial import remains an asynchronous CVAT worker operation.
-  Paused the direct raw-I360 task imports after empty tasks `7` and `8` showed that CVAT's
-  high-resolution video decoder is not a reliable sampler. The dedicated import worker now reserves
-  4 CPU/8 GiB and receives a post-Helm 60-second, five-failure liveness patch. Added a standalone
-  raw-fisheye sampler that selects every 300th source frame outside CVAT, verifies and publishes
-  178 lossless PNGs plus a manifest under the existing `_cvat` S3 storage, then creates the CVAT
-  seed task from those explicit cloud-storage images.
+- Added and documented a pinned, authenticated `cvat-cli==2.69.0` operator path for the
+  deployed CVAT 2.69.0 service. The reusable wrapper reads its dedicated API access token only
+  from the namespace Secret, while the guarded configurator revokes and replaces only its
+  dedicated owner token. Created the first semantic seed-label task, CVAT `6`, with 180
+  selected rectilinear M3M RGB images across March, May, and July flights and editable canopy,
+  ground/soil, sky/road, and trellis-row labels. The initial import remains an asynchronous
+  CVAT worker operation. Paused the direct raw-I360 task imports after empty tasks `7` and `8`
+  showed that CVAT's high-resolution video decoder is not a reliable sampler. The dedicated
+  import worker now reserves 4 CPU/8 GiB and receives a post-Helm 60-second, five-failure
+  liveness patch. Added a standalone raw-fisheye sampler that selects every 300th source frame
+  outside CVAT, verifies and publishes 178 lossless PNGs plus a manifest under the existing
+  `_cvat` S3 storage, then creates the CVAT seed task from those explicit cloud-storage images.
 
 - Verified the live prerequisite for the first YOLO26m-sem training run. CVAT task `test` has
   zero annotations and no reviewed semantic dataset exists on the shared CVAT PVC or under the
-  `_cvat/` S3 prefix, so the GPU training gate remains closed until a block/date-diverse PNG-mask
-  seed set is reviewed and exported.
+  `_cvat/` S3 prefix, so the GPU training gate remains closed until a block/date-diverse
+  PNG-mask seed set is reviewed and exported.
 
 - Started the vineyard semantic-to-instance YOLO26 pipeline. The GPU JupyterHub image now pins
-  Ultralytics 8.4.104 and packages a dry-run-safe `yolo26m-sem` workflow plus a reusable dataset
-  validator. The first semantic contract uses lossless pixel masks for background, canopy,
-  ground/soil, sky/road, and trellis-row, and rejects block/date leakage before training.
-  A direct CVAT serverless gateway now aggregates the existing SAM3 interactor with independently
-  staged YOLO26 detector services. Semantic predictions are explicitly recorded as review
-  candidates, not synthesized instance labels for the later YOLO26m-seg unattended detector.
+  Ultralytics 8.4.104 and packages a dry-run-safe `yolo26m-sem` workflow plus a reusable
+  dataset validator. The first semantic contract uses lossless pixel masks for background,
+  canopy, ground/soil, sky/road, and trellis-row, and rejects block/date leakage before
+  training. A direct CVAT serverless gateway now aggregates the existing SAM3 interactor with
+  independently staged YOLO26 detector services. Semantic predictions are explicitly recorded
+  as review candidates, not synthesized instance labels for the later YOLO26m-seg unattended
+  detector.
 
 ## 2026-07-24
 
 - Fixed CVAT task creation at Helm revision 19 for large I360 source video. The 40 GiB,
-  3840x3840 HEVC `.insv` import exhausted the former 2 GiB import-worker limit while CVAT
-  built its default concurrent 36-frame chunks, which abandoned the RQ job. The single import
-  worker now requests and limits
-  8 GiB while the server and other long-lived workers remain at the 1-CPU/2-GiB baseline. The
-  `.insv` startup hook now uses Python's standard MIME registry instead of importing CVAT before
-  Django is initialized, eliminating the worker-startup error that could reject source media.
+  3840x3840 HEVC `.insv` import exhausted the former 2 GiB import-worker limit while CVAT built
+  its default concurrent 36-frame chunks, which abandoned the RQ job. The single import worker
+  now requests and limits 8 GiB while the server and other long-lived workers remain at the
+  1-CPU/2-GiB baseline. The `.insv` startup hook now uses Python's standard MIME registry
+  instead of importing CVAT before Django is initialized, eliminating the worker-startup error
+  that could reject source media.
 
 - Fixed the CVAT 2.69 task-page `data/meta` endpoint during an in-progress video import. Its
   handler left `media` undefined until a media type was assigned, causing HTTP 500 despite a
-  healthy RQ decoder. The server startup hook now supplies empty metadata only for that transient
-  state; server-only Helm revision 21 rolls the API independently of the active import worker.
+  healthy RQ decoder. The server startup hook now supplies empty metadata only for that
+  transient state; server-only Helm revision 21 rolls the API independently of the active
+  import worker.
 
 - Tuned the live CVAT server Pod at Helm revision 17 to request exactly 1 CPU/2 GiB and limit
   CPU/memory to 1.2 CPU/2.4 GiB. The colocated nginx sidecar retains only the namespace-minimum
@@ -82,14 +135,15 @@
   uploader is loaded and its full dry-run now reconciles safely before uploading `IHV_UPLOAD/`
   and `IHV/SORTED/` separately. It skips historical correction rows wholly inside the retired
   prefix while keeping mixed or noncanonical rows as hard errors. Direct two-way S3 jobs remain
-  off because their no-write previews require more backup-disk headroom than is safely available.
+  off because their no-write previews require more backup-disk headroom than is safely
+  available.
 
 - Rolled the Dagster webserver, daemon, and future run pods to immutable image
   `sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df`. The live source is
   `s3://ihv-cenic/IHV/SORTED/BLOCKS/`; final in-cluster S3 verification found 214,141 objects
-  (3,210,013,984,088 bytes) under `IHV/SORTED/`, including 211,777 objects
-  (3,174,451,045,588 bytes) in the runtime `BLOCKS/` subtree, zero retired-prefix objects, and
-  healthy frontend/TiTiler endpoints. The latest `ihv-s3-to-cephfs-nightly` mirror also completed
+  (3,210,013,984,088 bytes) under `IHV/SORTED/`, including 211,777 objects (3,174,451,045,588
+  bytes) in the runtime `BLOCKS/` subtree, zero retired-prefix objects, and healthy
+  frontend/TiTiler endpoints. The latest `ihv-s3-to-cephfs-nightly` mirror also completed
   successfully. The capacity-gated direct-S3 bisync jobs remain intentionally unloaded and are
   now tracked as a follow-up rather than a cutover blocker.
 
@@ -107,8 +161,8 @@
 
 - Published and runtime-validated the YOLO JupyterHub image. Its baseline-resource smoke Pod
   verified the three packaged workflows in `/usr/local/share/ihv-notebooks`, all required
-  packages, `jupyterhub-singleuser`, and both mounted data roots; single-user startup links that
-  directory to `/home/jovyan/ihv-notebooks` for the JupyterLab file browser.
+  packages, `jupyterhub-singleuser`, and both mounted data roots; single-user startup links
+  that directory to `/home/jovyan/ihv-notebooks` for the JupyterLab file browser.
 
 - Reduced CVAT's idle capacity at Helm revision 16: the server, all persistent queue workers,
   and the initializer use the 1-CPU/2-GiB baseline, while SAM3 is parked at zero until an
@@ -118,48 +172,48 @@
 ## 2026-07-23
 
 - Made original Insta360 dual-fisheye `.insv` files usable as CVAT video tasks without
-  transcoding: CVAT now registers the extension as `video/mp4`, and every backend pod mounts the
-  authoritative IHV CephFS hierarchy read-only at its standard server-file path.
+  transcoding: CVAT now registers the extension as `video/mp4`, and every backend pod mounts
+  the authoritative IHV CephFS hierarchy read-only at its standard server-file path.
 
-- Restored the CVAT SAM3 serverless path as a tracked, live deployment. Model artifacts now live
-  at `_cvat/models/sam3/`, synchronize directly to node-local storage from S3, and the runtime
-  has read-only IHV and CVAT CephFS mounts. CVAT reaches the shim through its configured
-  serverless endpoint; capability-aware scheduling prevents unsupported legacy GPUs, and live
-  function discovery plus a real box-prompt mask invocation succeeded.
+- Restored the CVAT SAM3 serverless path as a tracked, live deployment. Model artifacts now
+  live at `_cvat/models/sam3/`, synchronize directly to node-local storage from S3, and the
+  runtime has read-only IHV and CVAT CephFS mounts. CVAT reaches the shim through its
+  configured serverless endpoint; capability-aware scheduling prevents unsupported legacy GPUs,
+  and live function discovery plus a real box-prompt mask invocation succeeded.
 
-- Hardened the Dagster run-pod health probe against transient cluster conditions. In-cluster runs
-  now always use their projected ServiceAccount credential instead of any baked `kubectl`
+- Hardened the Dagster run-pod health probe against transient cluster conditions. In-cluster
+  runs now always use their projected ServiceAccount credential instead of any baked `kubectl`
   context, API listing has a bounded retry policy, and recoverable image-pull backoff waits for
-  the existing pending threshold before alerting. This preserves alerts for genuinely stuck pods
-  while avoiding false failures from short registry TLS retries.
+  the existing pending threshold before alerting. This preserves alerts for genuinely stuck
+  pods while avoiding false failures from short registry TLS retries.
 
 - Began the guarded canonical sorted-media cutover: identity-verified local moves and a
   capacity-bounded S3 backfill populate `IHV/SORTED`, SHA-256-confirmed quarantine duplicates
   are reclaimed only after audit, and a continuation gates the retained-prefix S3 copy on local
   parity. Direct-S3 bisync jobs are staged but remain disabled pending both parity checks.
 
-- Made Finder metadata non-media across the storage workflow: `.DS_Store` and AppleDouble
-  `._*` files are excluded from alignment inventories, uploads, S3/CephFS copies, live cutover,
-  and direct-S3 bisync, with no option to reintroduce them into a move plan.
+- Made Finder metadata non-media across the storage workflow: `.DS_Store` and AppleDouble `._*`
+  files are excluded from alignment inventories, uploads, S3/CephFS copies, live cutover, and
+  direct-S3 bisync, with no option to reintroduce them into a move plan.
 
 ## 2026-07-22
 
 - Split local Splat video-frame processing from its CLI entrypoint. The documented direct owner
-  now validates frame-selection settings, builds ffmpeg/ffprobe commands, parses probe metadata,
-  and creates collision-free multi-video prefixes; the unchanged command retains argument
-  handling, progress, and process reporting.
+  now validates frame-selection settings, builds ffmpeg/ffprobe commands, parses probe
+  metadata, and creates collision-free multi-video prefixes; the unchanged command retains
+  argument handling, progress, and process reporting.
 
-- Consolidated optional Pillow handling for MCP image extraction. Metadata, OCR, local captions,
-  and base64 conversion use one documented dependency guard while preserving direct errors and
-  the combined extractor's optional-OCR fallback.
+- Consolidated optional Pillow handling for MCP image extraction. Metadata, OCR, local
+  captions, and base64 conversion use one documented dependency guard while preserving direct
+  errors and the combined extractor's optional-OCR fallback.
 
 - Moved map KML coordinate-ring extraction to the shared polygon geometry owner. The generic
   ElementTree helper and map forwarding wrapper are gone; KML, KMZ, sorter, and map consumers
   now use one documented ring-parsing contract.
 
-- Split normalized KMZ point loading from sensor-sheet matching. XML/KMZ reads and point records
-  now have a documented direct owner, while matching, formatting, fix-quality selection, and
-  SE0X row expansion retain their sensor-sheet contract.
+- Split normalized KMZ point loading from sensor-sheet matching. XML/KMZ reads and point
+  records now have a documented direct owner, while matching, formatting, fix-quality
+  selection, and SE0X row expansion retain their sensor-sheet contract.
 
 - Split i360 checked-in report and ffprobe-dump parsing from field-capture calibration policy.
   The schedule planner retains manual observations, rate selection, and summary assembly while
@@ -169,29 +223,29 @@
   retains shared cache, macOS metadata, daemon, and error-reporting flags, while each mode
   retains only its path, cache, read-only, and volume-label policy.
 
-- Split generic KML polygon parsing and planar geometry from KMZ label placement. The sorter now
-  consumes the direct containment/bounds owner, while label anchors and guide lines retain their
-  existing output without leaking polygon primitives through a label facade.
+- Split generic KML polygon parsing and planar geometry from KMZ label placement. The sorter
+  now consumes the direct containment/bounds owner, while label anchors and guide lines retain
+  their existing output without leaking polygon primitives through a label facade.
 
-- Split MCP HTTP request processing from FastMCP route registration. The route owner keeps health,
-  redirect, search, and fetch bindings, while a documented direct module owns authenticated field
-  parsing and JSON response shaping without changing public HTTP responses.
+- Split MCP HTTP request processing from FastMCP route registration. The route owner keeps
+  health, redirect, search, and fetch bindings, while a documented direct module owns
+  authenticated field parsing and JSON response shaping without changing public HTTP responses.
 
 - Split parent-aware MCP Qdrant fetch resolution from the cached hybrid retrieval runtime. The
-  public runtime method retains its fetch contract while a documented direct owner handles parent
-  promotion, path scope, payload shaping, and retrieval failures.
+  public runtime method retains its fetch contract while a documented direct owner handles
+  parent promotion, path scope, payload shaping, and retrieval failures.
 
-- Retired local image-build validation and name/tag cleanup from the splat image builder. It now
-  sources the shared image-build helper used by other in-cluster builders, preserving required
-  input validation and generated image/job naming behavior.
+- Retired local image-build validation and name/tag cleanup from the splat image builder. It
+  now sources the shared image-build helper used by other in-cluster builders, preserving
+  required input validation and generated image/job naming behavior.
 
 - Consolidated COLMAP and Nerfstudio periodic checkpoint scheduling under the shared image
   runtime helper. Both stages retain their existing interval environment variables, safety
   minimums, and stage-specific S3 upload behavior.
 
-- Retired the aggregate splat shell facade. Entrypoints and indirect storage/sorter consumers now
-  source direct scene identity/config, Kubernetes environment, and manifest Job owners; focused
-  regressions keep the deleted facade absent.
+- Retired the aggregate splat shell facade. Entrypoints and indirect storage/sorter consumers
+  now source direct scene identity/config, Kubernetes environment, and manifest Job owners;
+  focused regressions keep the deleted facade absent.
 
 - Split Direct ODM batch Kubernetes transport and COG publication from batch-tick coordination.
   The runner now retains durable manifest/tick and download-to-ODM decisions, while direct
@@ -204,17 +258,18 @@
   direct module that is included in minimal-image ConfigMaps; the wrapper retains stream and
   temporary-bundle lifecycle only.
 
-- Split generic ThingsBoard variable JSON traversal and data-key normalization into a documented
-  direct owner. Dashboard summaries now retain only alias and reporting contracts, without
-  re-exporting the traversal surface.
+- Split generic ThingsBoard variable JSON traversal and data-key normalization into a
+  documented direct owner. Dashboard summaries now retain only alias and reporting contracts,
+  without re-exporting the traversal surface.
 
-- Consolidated authenticated ThingsBoard dashboard reads and writes on the typed session request
-  boundary. Inventory, variable, export, import, and replacement commands no longer rebuild URL,
-  header, and TLS arguments after login.
+- Consolidated authenticated ThingsBoard dashboard reads and writes on the typed session
+  request boundary. Inventory, variable, export, import, and replacement commands no longer
+  rebuild URL, header, and TLS arguments after login.
 
-- Replaced the duplicate ThingsBoard device-info session mapping with a typed inventory snapshot
-  that retains the canonical authenticated session. Inventory requests and block sync now pass
-  that session directly instead of rebuilding base URL, header, and TLS argument bundles.
+- Replaced the duplicate ThingsBoard device-info session mapping with a typed inventory
+  snapshot that retains the canonical authenticated session. Inventory requests and block sync
+  now pass that session directly instead of rebuilding base URL, header, and TLS argument
+  bundles.
 
 - Consolidated InfluxDB inventory and variable probes onto one typed request context. Shared
   authentication/session bootstrap, organization selection, and JSON/Flux transport replace
@@ -224,23 +279,24 @@
   calls its timestamp owner directly, while M3M stills and videos in one immediate child folder
   remain in the documented `folder-set`.
 
-- Reconciled the public-map vegetation-guide regression with its legend-scale owner. The focused
-  guard now verifies the control's ARIA association, click handler, and current CSS hook rather
-  than the retired `MapApp` surface.
+- Reconciled the public-map vegetation-guide regression with its legend-scale owner. The
+  focused guard now verifies the control's ARIA association, click handler, and current CSS
+  hook rather than the retired `MapApp` surface.
 
 ## 2026-07-21
 
 - Retired the forwarding ThingsBoard dashboard JSON I/O facade. The device-health, block, and
-  block/slope generators now use the repository's canonical JSON validation and writer directly.
+  block/slope generators now use the repository's canonical JSON validation and writer
+  directly.
 
 - Split the mixed UgCS route geometry module into direct point-normalization, polygon-boundary,
-  and block-coverage owners. Boundary KML export and route-summary CSV consumers now import only
-  their required contracts, with regression coverage preventing the catch-all module from
+  and block-coverage owners. Boundary KML export and route-summary CSV consumers now import
+  only their required contracts, with regression coverage preventing the catch-all module from
   returning.
 
 - Split the unified upload watcher into framework-free snapshot/cursor and queue-scaling owners
-  plus its Dagster adapter. The adapter remains the only daemon/runtime owner, while direct tests
-  protect the durable contracts and absence of the legacy mixed module.
+  plus its Dagster adapter. The adapter remains the only daemon/runtime owner, while direct
+  tests protect the durable contracts and absence of the legacy mixed module.
 
 - Consolidated the optional Scout-event date, type, severity, and source filters in the
   field-capture repository. Owner and explicit-public predicates remain at their separate query
@@ -250,11 +306,12 @@
   modules. The shared manifest envelope retains each stage's scheduling contract, while focused
   regression coverage protects manifest outputs, profile selection, and recovery scripts.
 
-- Prepared the canonical sorted-media migration to `IHV/SORTED/BLOCKS/` without deploying it. Map
-  ingestion, static ODM manifests, local reconciliation, backup-machine scaffolding, fixtures,
-  operator documentation, and notebooks now agree on the target prefix. The staged uploader
-  syncs the sibling `IHV/SORTED` tree separately, fails before either sync if the backup directory has
-  not been migrated, and remains intentionally undeployed until the synchronized rollout.
+- Prepared the canonical sorted-media migration to `IHV/SORTED/BLOCKS/` without deploying it.
+  Map ingestion, static ODM manifests, local reconciliation, backup-machine scaffolding,
+  fixtures, operator documentation, and notebooks now agree on the target prefix. The staged
+  uploader syncs the sibling `IHV/SORTED` tree separately, fails before either sync if the
+  backup directory has not been migrated, and remains intentionally undeployed until the
+  synchronized rollout.
 
 - Deployed immutable field-capture API
   `sha256:c9d9ca1237eb246986c860a55877083034e4e386faefa3c42f8bb367a18675d1`, so the service now

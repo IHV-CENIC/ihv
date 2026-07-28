@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     build_attribute_payload,
     build_attribute_delete_keys,
@@ -10,6 +12,7 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     STALE_SERVER_SCOPE_ATTRIBUTE_KEYS,
     MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS,
 )
+from dashboard.thingsboard.sync_thingsboard_device_blocks import select_devices_by_name
 
 
 def test_build_attribute_payload_uses_expected_keys() -> None:
@@ -117,3 +120,22 @@ def test_collect_updates_matches_mapped_devices_and_reports_unmatched() -> None:
             "attribute_delete_keys": list(STALE_SERVER_SCOPE_ATTRIBUTE_KEYS),
         }
     ]
+
+
+def test_select_devices_by_name_limits_a_live_write_to_requested_devices() -> None:
+    """Allow a targeted metadata correction without writing every mapped device."""
+    devices = [
+        {"id": "device-1", "name": "SDI-12-LS-US915-2"},
+        {"id": "device-2", "name": "SDI-12-LS-US915-3"},
+        {"id": "device-3", "name": "SE01-LS-1"},
+    ]
+
+    assert select_devices_by_name(devices, ["SDI-12-LS-US915-3"]) == [
+        {"id": "device-2", "name": "SDI-12-LS-US915-3"}
+    ]
+
+
+def test_select_devices_by_name_rejects_unknown_live_devices() -> None:
+    """Fail closed when a targeted update does not name a current tenant device."""
+    with pytest.raises(ValueError, match="not found: missing-device"):
+        select_devices_by_name([], ["missing-device"])

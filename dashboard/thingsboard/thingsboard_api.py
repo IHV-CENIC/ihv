@@ -46,7 +46,7 @@ def api_request(
     method: str,
     headers: dict[str, str],
     ssl_context: _ssl.SSLContext | None,
-    payload: dict[str, _Any] | None = None,
+    payload: _Any | None = None,
 ) -> _Any:
     """Issue a ThingsBoard REST request and decode its JSON body when present.
 
@@ -86,7 +86,7 @@ def session_request(
     *,
     path: str,
     method: str,
-    payload: dict[str, _Any] | None = None,
+    payload: _Any | None = None,
 ) -> _Any:
     """Issue one authenticated ThingsBoard REST request through a session.
 

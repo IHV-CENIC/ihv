@@ -1,0 +1,143 @@
+"""Regression coverage for documented sensor-error sanitization."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+from dashboard.thingsboard.sync_sensor_telemetry_sanitizer import (
+    SANITIZER_NODE_NAME,
+    sanitizer_metadata_update,
+)
+
+
+SCRIPT_PATH = Path("dashboard/thingsboard/sensor_telemetry_sanitizer.js")
+
+
+def run_sanitizer(*, message: dict[str, object], device_name: str) -> dict[str, object]:
+    """Execute the checked-in ThingsBoard JavaScript through Node."""
+
+    runner = "\n".join(
+        (
+            SCRIPT_PATH.read_text(encoding="utf-8").replace(
+                "return sanitizeSensorTelemetry(msg, metadata, msgType);", ""
+            ),
+            "const input = JSON.parse(process.argv[1]);",
+            "console.log(JSON.stringify(sanitizeSensorTelemetry("
+            "input.msg, input.metadata, input.msgType)));",
+        )
+    )
+    result = subprocess.run(
+        [
+            "node",
+            "--input-type=commonjs",
+            "--eval",
+            runner,
+            json.dumps(
+                {
+                    "msg": message,
+                    "metadata": {"deviceName": device_name},
+                    "msgType": "POST_TELEMETRY_REQUEST",
+                }
+            ),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    payload = json.loads(result.stdout)
+    assert isinstance(payload, dict)
+    return payload
+
+
+def test_dragino_ds18b20_unavailable_sentinel_is_not_saved_as_temperature() -> None:
+    result = run_sanitizer(
+        message={"data_temp_DS18B20": 327.6, "data_temp_SOIL": 24.7},
+        device_name="SE01-LS-1",
+    )
+    assert result["msg"] == {
+        "data_temp_SOIL": 24.7,
+        "externalTemperatureSensorAvailable": False,
+        "soilProbeAvailable": True,
+    }
+
+
+def test_dragino_keeps_valid_temperature_and_filters_missing_soil_probe() -> None:
+    result = run_sanitizer(
+        message={
+            "data_temp_DS18B20": 20.2,
+            "data_s_flag": 0,
+            "data_water_SOIL1": 15.4,
+            "data_temp_SOIL1": 23.1,
+            "data_conduct_SOIL1": 54,
+        },
+        device_name="SE0X-LS-1",
+    )
+    assert result["msg"] == {
+        "data_temp_DS18B20": 20.2,
+        "data_s_flag": 0,
+        "externalTemperatureSensorAvailable": True,
+        "soilProbeAvailable": False,
+    }
+
+
+def test_documented_teros_and_milesight_sentinels_are_not_saved() -> None:
+    teros = run_sanitizer(
+        message={"matric_potential": -9999, "temp": -9992},
+        device_name="SDI-12-LS-US915-2",
+    )
+    assert teros["msg"] == {"teros22MeasurementAvailable": False}
+
+    co2 = run_sanitizer(
+        message={
+            "data_co2": 65535,
+            "data_pressure": 6553.5,
+            "data_temperature": -0.1,
+            "data_humidity": 127.5,
+        },
+        device_name="EM500-CO2-915M-1",
+    )
+    assert co2["msg"] == {"em500Co2MeasurementAvailable": False}
+
+    pressure = run_sanitizer(
+        message={"data_pressure": 65533},
+        device_name="EM500-PP-4842",
+    )
+    assert pressure["msg"] == {"em500PressureMeasurementAvailable": False}
+
+
+def test_unrelated_telemetry_is_untouched() -> None:
+    result = run_sanitizer(
+        message={"data_temp_DS18B20": 327.6},
+        device_name="Apogee UV",
+    )
+    assert result["msg"] == {"data_temp_DS18B20": 327.6}
+
+
+def test_rule_chain_update_replaces_only_the_direct_telemetry_save_path() -> None:
+    metadata = {
+        "ruleChainId": {"entityType": "RULE_CHAIN", "id": "root"},
+        "nodes": [
+            {"name": "Save Timeseries", "type": "save", "configuration": {}},
+            {"name": "Message Type Switch", "type": "switch", "configuration": {}},
+            {"name": "Other telemetry branch", "type": "filter", "configuration": {}},
+        ],
+        "connections": [
+            {"fromIndex": 1, "toIndex": 0, "type": "Post telemetry"},
+            {"fromIndex": 1, "toIndex": 2, "type": "Post telemetry"},
+        ],
+    }
+
+    updated, changed = sanitizer_metadata_update(metadata)
+    assert changed is True
+    sanitizer_index = [node["name"] for node in updated["nodes"]].index(SANITIZER_NODE_NAME)
+    assert {tuple(connection.items()) for connection in updated["connections"]} == {
+        (("fromIndex", 1), ("toIndex", 2), ("type", "Post telemetry")),
+        (("fromIndex", 1), ("toIndex", sanitizer_index), ("type", "Post telemetry")),
+        (("fromIndex", sanitizer_index), ("toIndex", 0), ("type", "Success")),
+    }
+
+    repeated, repeated_changed = sanitizer_metadata_update(updated)
+    assert repeated == updated
+    assert repeated_changed is False

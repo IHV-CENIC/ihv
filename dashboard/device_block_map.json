@@ -5,9 +5,9 @@
     "canonical_kmz": "GIS/IHV-2026-06-24.kmz"
   },
   "summary": {
-    "live_device_count": 25,
-    "resolved_count": 41,
-    "unresolved_count": 4,
+    "live_device_count": 26,
+    "resolved_count": 42,
+    "unresolved_count": 3,
     "block_count": 8
   },
   "by_device_name": {
@@ -112,21 +112,21 @@
     },
     "SDI-12-LS-US915-2": {
       "dev_eui": "a8404185fc5c53fe",
-      "block": "I",
-      "label": "Weather Station - I",
-      "slope": null,
-      "application_name": "SDI-12-LS",
-      "latitude": 38.455323544,
-      "longitude": -122.899242712
-    },
-    "SDI-12-LS-US915-3": {
-      "dev_eui": "a8404166ab5c5efb",
       "block": "Cc",
       "label": "Soil Matric Sensor - Cc",
       "slope": "downslope",
       "application_name": "SDI-12-LS",
       "latitude": 38.459052778,
       "longitude": -122.892380556
+    },
+    "SDI-12-LS-US915-3": {
+      "dev_eui": "a8404166ab5c5efb",
+      "block": "I",
+      "label": "Weather Station - I",
+      "slope": null,
+      "application_name": "SDI-12-LS",
+      "latitude": 38.455323544,
+      "longitude": -122.899242712
     },
     "SDI-12-LS-US915-4": {
       "dev_eui": "a840415a365f1055",
@@ -145,6 +145,15 @@
       "application_name": "SDI-12-LS",
       "latitude": 38.459500079,
       "longitude": -122.898582038
+    },
+    "SDI-12-LS-US915-6": {
+      "dev_eui": "a8404117585fd05d",
+      "block": null,
+      "label": null,
+      "slope": null,
+      "application_name": "SDI-12-LS",
+      "latitude": null,
+      "longitude": null
     },
     "SE01-LS-1": {
       "dev_eui": "a8404169155dcab2",
@@ -339,21 +348,21 @@
     },
     "a8404185fc5c53fe": {
       "device_name": "SDI-12-LS-US915-2",
-      "block": "I",
-      "label": "Weather Station - I",
-      "slope": null,
-      "application_name": "SDI-12-LS",
-      "latitude": 38.455323544,
-      "longitude": -122.899242712
-    },
-    "a8404166ab5c5efb": {
-      "device_name": "SDI-12-LS-US915-3",
       "block": "Cc",
       "label": "Soil Matric Sensor - Cc",
       "slope": "downslope",
       "application_name": "SDI-12-LS",
       "latitude": 38.459052778,
       "longitude": -122.892380556
+    },
+    "a8404166ab5c5efb": {
+      "device_name": "SDI-12-LS-US915-3",
+      "block": "I",
+      "label": "Weather Station - I",
+      "slope": null,
+      "application_name": "SDI-12-LS",
+      "latitude": 38.455323544,
+      "longitude": -122.899242712
     },
     "a840415a365f1055": {
       "device_name": "SDI-12-LS-US915-4",
@@ -372,6 +381,15 @@
       "application_name": "SDI-12-LS",
       "latitude": 38.459500079,
       "longitude": -122.898582038
+    },
+    "a8404117585fd05d": {
+      "device_name": "SDI-12-LS-US915-6",
+      "block": null,
+      "label": null,
+      "slope": null,
+      "application_name": "SDI-12-LS",
+      "latitude": null,
+      "longitude": null
     },
     "a8404169155dcab2": {
       "device_name": "SE01-LS-1",
@@ -473,6 +491,14 @@
         "slope": null,
         "latitude": null,
         "longitude": null
+      },
+      {
+        "device_name": "SDI-12-LS-US915-6",
+        "dev_eui": "a8404117585fd05d",
+        "label": null,
+        "slope": null,
+        "latitude": null,
+        "longitude": null
       }
     ],
     "P": [
@@ -559,8 +585,8 @@
         "longitude": -122.892380452
       },
       {
-        "device_name": "SDI-12-LS-US915-3",
-        "dev_eui": "a8404166ab5c5efb",
+        "device_name": "SDI-12-LS-US915-2",
+        "dev_eui": "a8404185fc5c53fe",
         "label": "Soil Matric Sensor - Cc",
         "slope": "downslope",
         "latitude": 38.459052778,
@@ -801,8 +827,8 @@
     ],
     "I": [
       {
-        "device_name": "SDI-12-LS-US915-2",
-        "dev_eui": "a8404185fc5c53fe",
+        "device_name": "SDI-12-LS-US915-3",
+        "dev_eui": "a8404166ab5c5efb",
         "label": "Weather Station - I",
         "slope": null,
         "latitude": 38.455323544,
@@ -944,18 +970,6 @@
       "application_name": "SDI-12-LS"
     },
     {
-      "block": "I",
-      "label": "Weather Station - I",
-      "slope": null,
-      "description": "LoRaWAN SDI-12 interface node for ATMOS 41 weather station (915 MHz)",
-      "eui_hint": "a8404166ab5c5efb",
-      "latitude": 38.455323544,
-      "longitude": -122.899242712,
-      "device_name": "SDI-12-LS-US915-2",
-      "dev_eui": "a8404185fc5c53fe",
-      "application_name": "SDI-12-LS"
-    },
-    {
       "block": "Cc",
       "label": "Soil Matric Sensor - Cc",
       "slope": "downslope",
@@ -963,6 +977,18 @@
       "eui_hint": "a8404185fc5c53fe",
       "latitude": 38.459052778,
       "longitude": -122.892380556,
+      "device_name": "SDI-12-LS-US915-2",
+      "dev_eui": "a8404185fc5c53fe",
+      "application_name": "SDI-12-LS"
+    },
+    {
+      "block": "I",
+      "label": "Weather Station - I",
+      "slope": null,
+      "description": "LoRaWAN SDI-12 interface node for ATMOS 41 weather station (915 MHz)",
+      "eui_hint": "a8404166ab5c5efb",
+      "latitude": 38.455323544,
+      "longitude": -122.899242712,
       "device_name": "SDI-12-LS-US915-3",
       "dev_eui": "a8404166ab5c5efb",
       "application_name": "SDI-12-LS"
@@ -989,6 +1015,18 @@
       "longitude": -122.898582038,
       "device_name": "SDI-12-LS-US915-5",
       "dev_eui": "a840412d525f1056",
+      "application_name": "SDI-12-LS"
+    },
+    {
+      "block": null,
+      "label": null,
+      "slope": null,
+      "description": "",
+      "eui_hint": "a8404117585fd05d",
+      "latitude": null,
+      "longitude": null,
+      "device_name": "SDI-12-LS-US915-6",
+      "dev_eui": "a8404117585fd05d",
       "application_name": "SDI-12-LS"
     },
     {
@@ -1305,16 +1343,6 @@
     }
   ],
   "unresolved": [
-    {
-      "device_name": "Apogee",
-      "block": null,
-      "label": null,
-      "slope": null,
-      "description": "",
-      "eui_hint": "a8404117585fd05d",
-      "latitude": null,
-      "longitude": null
-    },
     {
       "device_name": "RAK12027 Earthquake Sensor",
       "block": null,
