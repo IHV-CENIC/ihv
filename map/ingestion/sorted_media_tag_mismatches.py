@@ -11,12 +11,14 @@ from typing import Any, Mapping
 
 from map.ingestion.sorted_media_tag_mismatch_values import (
     format_percent as _format_percent,
-    mapping_value as _mapping_value,
-    text_value as _text_value,
 )
 from map.ingestion.sorted_media_tag_mismatch_rows import (
     TAG_MISMATCH_COLUMNS as _TAG_MISMATCH_COLUMNS,
     sorted_tag_mismatch_rows,
+)
+from map.ingestion.value_helpers import (
+    mapping_or_empty as _mapping_value,
+    report_text as _text_value,
 )
 from scripts.json_helpers import write_json
 
@@ -59,6 +61,13 @@ def write_sorted_media_tag_mismatch_reports(
 
 
 def _write_tag_mismatch_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Write mismatch rows using the stable report column order.
+
+    Args:
+        path: Destination CSV path.
+        rows: Flattened mismatch records to serialize.
+    """
+
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=_TAG_MISMATCH_COLUMNS)
@@ -71,6 +80,14 @@ def _write_tag_mismatch_markdown(
     metadata_report: Mapping[str, Any],
     mismatch_report: Mapping[str, Any],
 ) -> None:
+    """Write the operator-facing Markdown summary for mismatch rows.
+
+    Args:
+        path: Destination Markdown path.
+        metadata_report: Source sorted metadata report used for provenance.
+        mismatch_report: Flattened mismatch report containing summary counts and rows.
+    """
+
     source = _mapping_value(metadata_report.get("source"))
     source_uri = _text_value(source.get("uri"))
     rows = mismatch_report.get("rows")
@@ -127,10 +144,29 @@ def _write_tag_mismatch_markdown(
 
 
 def _markdown_cell(value: Any) -> str:
+    """Escape one value for a single-line Markdown table cell.
+
+    Args:
+        value: Report value to normalize and escape.
+
+    Returns:
+        A single-line cell with Markdown pipe and backslash escaping.
+    """
+
     return _text_value(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
 
 
 def _markdown_row_cell(row: Mapping[str, Any], column: str) -> str:
+    """Render one mismatch row field using column-specific formatting.
+
+    Args:
+        row: Flattened mismatch record.
+        column: Column name selected for the Markdown table.
+
+    Returns:
+        Escaped cell text, with percentages formatted to one decimal place.
+    """
+
     value = row.get(column)
     if column.endswith("_percent"):
         value = _format_percent(value)

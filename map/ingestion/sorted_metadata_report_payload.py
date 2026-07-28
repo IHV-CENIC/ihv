@@ -13,6 +13,10 @@ from map.ingestion.sorted_i360_validation_grouping import (
     replace_grouped_i360_file_parents as _replace_grouped_i360_file_parents,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.value_helpers import (
+    mapping_or_empty as _mapping,
+    report_text as _text,
+)
 
 
 def merge_sorted_metadata_report_payloads(
@@ -197,6 +201,15 @@ def _suppress_split_findings_for_sorted_siblings(
 
 
 def _sibling_key(path_metadata: Mapping[str, Any]) -> tuple[str, str, str] | None:
+    """Return the capture identity used to compare already-sorted sibling sets.
+
+    Args:
+        path_metadata: Sorted-path metadata containing capture date, source, and set name.
+
+    Returns:
+        A complete sibling identity, or ``None`` when any identity field is blank.
+    """
+
     capture_date = _text(path_metadata.get("capture_date"))
     source = _text(path_metadata.get("source"))
     set_name = _text(path_metadata.get("set_name"))
@@ -206,6 +219,15 @@ def _sibling_key(path_metadata: Mapping[str, Any]) -> tuple[str, str, str] | Non
 
 
 def _split_candidate_blocks(set_record: Mapping[str, Any]) -> set[str]:
+    """Return normalized destination blocks from one active split candidate.
+
+    Args:
+        set_record: Sorted validation record with optional extracted split evidence.
+
+    Returns:
+        The nonblank candidate block IDs, or an empty set for inactive or malformed evidence.
+    """
+
     extracted = _mapping(set_record.get("extracted_metadata"))
     split_candidate = _mapping(extracted.get("split_candidate"))
     if not split_candidate.get("candidate"):
@@ -214,14 +236,6 @@ def _split_candidate_blocks(set_record: Mapping[str, Any]) -> set[str]:
     if not isinstance(blocks, Sequence) or isinstance(blocks, str):
         return set()
     return {_text(block) for block in blocks if _text(block)}
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
-def _text(value: Any) -> str:
-    return str(value or "").strip()
 
 
 __all__ = [

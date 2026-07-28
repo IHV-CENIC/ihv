@@ -14,16 +14,18 @@ from map.ingestion.sorted_media_tag_mismatch_values import (
     block_counts as _normalize_block_counts,
     block_percentages as _render_block_percentages,
     count_for_block as _count_block_points,
-    mapping_value as _mapping_value,
     percent as _calculate_percent,
     percent_for_block as _calculate_block_percent,
-    positive_int as _parse_positive_int,
     ratio_percent as _calculate_ratio_percent,
     split_candidate_blocks as _split_candidate_blocks,
     split_candidate_sections as _split_candidate_sections,
-    text_value as _text_value,
 )
 from map.ingestion.sorted_split_candidate_plan import build_split_candidate_plan
+from map.ingestion.value_helpers import (
+    mapping_or_empty as _mapping_value,
+    nonnegative_int_or_none as _parse_positive_int,
+    report_text as _text_value,
+)
 
 TAG_MISMATCH_COLUMNS = [
     "relative_set_path",

@@ -338,8 +338,11 @@ The behavior in this document is distributed across these focused owners:
   payload.
 - `split_candidates.py` and `split_candidate_policy.py` — ordered split evidence and
   thresholds.
+- `value_helpers.py` — direct mapping, false-like text, and non-negative integer normalization
+  shared by sorted metadata merging, I360 grouping, split planning, and mismatch artifacts.
 - `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
-  sorted-path mismatch rows and their report-cell normalization.
+  sorted-path mismatch rows plus domain-specific percentage, block-count, and split-section
+  formatting.
 - `sorted_mismatch_contracts.py`, `sorted_mismatch_plan_builder.py`, and
   `sorted_mismatch_plan_split.py` — shared S3 identity contracts, ordinary move planning, and
   approved split-candidate object routing.

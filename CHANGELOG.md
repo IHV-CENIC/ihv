@@ -2,6 +2,10 @@
 
 ## 2026-07-28
 
+- Consolidated sorted-report mapping, false-like text, and non-negative integer coercion in the
+  shared map-ingestion value owner. Metadata merging, I360 grouping, split planning, and
+  mismatch artifacts retain their report contracts without local normalization helpers.
+
 - Consolidated split-candidate and spatial-analysis positive-count parsing in the map-ingestion
   value owner. Malformed, zero, and negative payload values still resolve to zero before report
   filtering, while the six local helper copies are retired.

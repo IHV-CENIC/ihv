@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from map.ingestion.value_helpers import (
+    mapping_or_empty as _mapping,
+    nonnegative_int_or_none as _positive_int,
+    report_text as _text,
+)
+
 
 def build_split_candidate_plan(
     set_record: Mapping[str, Any],
@@ -193,28 +199,6 @@ def _file_order_key(item: Mapping[str, Any]) -> tuple[str, str, int, str]:
         point_index or 0,
         _text(item.get("relative_path") or item.get("key")),
     )
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    """Return mapping values unchanged and non-mappings as empty dictionaries."""
-
-    return value if isinstance(value, Mapping) else {}
-
-
-def _positive_int(value: Any) -> int | None:
-    """Return a non-negative integer parsed from a loose metadata value."""
-
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed >= 0 else None
-
-
-def _text(value: Any) -> str:
-    """Return a stripped text representation for report metadata values."""
-
-    return str(value or "").strip()
 
 
 __all__ = ["build_split_candidate_plan"]

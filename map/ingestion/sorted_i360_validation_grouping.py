@@ -20,6 +20,10 @@ from map.ingestion.i360_timestamp_adjacency import (
     cluster_i360_timestamp_members,
 )
 from map.ingestion.unsorted_intake_paths import set_id_for_path as _set_id_for_path
+from map.ingestion.value_helpers import (
+    mapping_or_empty as _mapping,
+    report_text as _text,
+)
 
 
 _I360_SEGMENT_SET_RE = re.compile(
@@ -259,32 +263,6 @@ def _i360_validation_group_payload(
             for index, member in enumerate(cluster)
         ],
     }
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    """Return a mapping value without requiring callers to branch on malformed report fields.
-
-    Args:
-        value: Report value expected to contain a mapping.
-
-    Returns:
-        The supplied mapping, or an empty mapping when the value has another shape.
-    """
-
-    return value if isinstance(value, Mapping) else {}
-
-
-def _text(value: Any) -> str:
-    """Normalize an optional report value into stripped text.
-
-    Args:
-        value: Arbitrary report value that may be absent or blank.
-
-    Returns:
-        Stripped text, or an empty string for false-like values.
-    """
-
-    return str(value or "").strip()
 
 
 __all__ = [

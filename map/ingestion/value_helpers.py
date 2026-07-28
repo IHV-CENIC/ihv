@@ -2,7 +2,38 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
+
+
+def mapping_or_empty(value: Any) -> Mapping[str, Any]:
+    """Return a mapping value without requiring callers to branch on malformed fields.
+
+    Args:
+        value: Report or metadata value expected to contain a mapping.
+
+    Returns:
+        The supplied mapping, or an empty mapping when the value has another shape.
+    """
+
+    return value if isinstance(value, Mapping) else {}
+
+
+def nonnegative_int_or_none(value: Any) -> int | None:
+    """Coerce a loose metadata value to a non-negative integer when possible.
+
+    Args:
+        value: Report or metadata value expected to represent a zero-based count or index.
+
+    Returns:
+        The parsed integer when it is non-negative, otherwise ``None``.
+    """
+
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed >= 0 else None
 
 
 def optional_str(value: Any) -> str | None:
@@ -37,6 +68,19 @@ def optional_stripped_text(value: Any) -> str | None:
     return text or None
 
 
+def report_text(value: Any) -> str:
+    """Normalize a report value to stripped text while treating false-like values as blank.
+
+    Args:
+        value: Report or metadata value that may be absent or false-like.
+
+    Returns:
+        Stripped text, or an empty string when the value is false-like.
+    """
+
+    return str(value or "").strip()
+
+
 def positive_int_or_zero(value: Any) -> int:
     """Coerce a payload value to a positive integer, with zero as the safe fallback.
 
@@ -59,8 +103,11 @@ def positive_int_or_zero(value: Any) -> int:
 
 
 __all__ = [
+    "mapping_or_empty",
+    "nonnegative_int_or_none",
     "optional_str",
     "optional_stripped_text",
     "positive_int_or_zero",
+    "report_text",
     "stripped_text",
 ]

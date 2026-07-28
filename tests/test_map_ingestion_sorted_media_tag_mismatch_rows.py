@@ -9,8 +9,8 @@ from map.ingestion import sorted_media_tag_mismatch_values
 from map.ingestion.sorted_media_tag_mismatch_rows import sorted_tag_mismatch_rows
 
 
-def test_sorted_mismatch_values_have_a_dedicated_owner() -> None:
-    """Value normalization should not be published as row-builder pass-throughs."""
+def test_sorted_mismatch_values_only_publish_report_cell_formatting() -> None:
+    """Generic value coercion should stay on the shared normalization owner."""
 
     assert "mapping_value" not in sorted_media_tag_mismatch_rows.__dict__
     assert "format_percent" not in sorted_media_tag_mismatch_rows.__dict__
@@ -19,7 +19,17 @@ def test_sorted_mismatch_values_have_a_dedicated_owner() -> None:
         "sorted_tag_mismatch_rows",
     }
     assert "Config" not in sorted_media_tag_mismatch_values.__dict__
-    assert "mapping_value" in sorted_media_tag_mismatch_values.__all__
+    assert set(sorted_media_tag_mismatch_values.__all__) == {
+        "block_counts",
+        "block_percentages",
+        "count_for_block",
+        "format_percent",
+        "percent",
+        "percent_for_block",
+        "ratio_percent",
+        "split_candidate_blocks",
+        "split_candidate_sections",
+    }
 
 
 def test_sorted_tag_mismatch_rows_include_split_candidate_details() -> None:

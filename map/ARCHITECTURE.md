@@ -469,6 +469,8 @@ specific owner documentation when it does not change the cross-stack contract.
 
 `kubernetes_job_support.py` owns shared Job manifests, rclone envelopes, and stage labels.
 Direct-ODM and I360 renderers retain only their pipeline-specific stages and resource choices.
-`value_helpers.py` owns neutral scalar normalization shared by split-candidate and spatial
-analysis reports. Its zero-clamping positive-count parser rejects malformed and nonpositive
-payload values without changing those owners' report or review contracts.
+`value_helpers.py` owns neutral value normalization shared by sorted metadata merging, I360
+grouping, split planning, mismatch artifacts, split-candidate reports, and spatial analysis.
+Its mapping, false-like text, non-negative integer, and zero-clamping positive-count contracts
+keep malformed payload handling consistent without changing those owners' report or review
+behavior.

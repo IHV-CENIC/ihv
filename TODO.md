@@ -93,6 +93,13 @@
 
 ## Maintenance
 
+- [x] Consolidate sorted-report value normalization in `value_helpers` while preserving report
+      contracts.
+  - [x] Move repeated mapping, false-like text, and non-negative integer coercion to the
+        documented direct owner.
+  - [x] Route sorted metadata, I360 grouping, split planning, and mismatch artifacts through
+        the shared owner, then cover the retired local helpers.
+
 - [x] Consolidate standard MCP indexer CLI summary defaults.
   - [x] Move the repeated code, image, and video completion-summary settings to the documented
         shared run-spec owner.

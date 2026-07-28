@@ -9,17 +9,10 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-
-def mapping_value(value: Any) -> Mapping[str, Any]:
-    """Return ``value`` when it is a mapping, otherwise an empty mapping."""
-
-    return value if isinstance(value, Mapping) else {}
-
-
-def text_value(value: Any) -> str:
-    """Return a stripped string representation suitable for report cells."""
-
-    return str(value or "").strip()
+from map.ingestion.value_helpers import (
+    nonnegative_int_or_none as _positive_int,
+    report_text as _text_value,
+)
 
 
 def format_percent(value: Any) -> str:
@@ -37,8 +30,8 @@ def block_counts(value: Any) -> dict[str, int]:
         return {}
     counts: dict[str, int] = {}
     for key, count in value.items():
-        block = text_value(key)
-        parsed = positive_int(count)
+        block = _text_value(key)
+        parsed = _positive_int(count)
         if block and parsed is not None:
             counts[block] = parsed
     return counts
@@ -63,22 +56,12 @@ def split_candidate_sections(split_candidate: Mapping[str, Any]) -> str:
     for section in sections:
         if not isinstance(section, Mapping):
             continue
-        block = text_value(section.get("block_id"))
-        count = positive_int(section.get("point_count"))
+        block = _text_value(section.get("block_id"))
+        count = _positive_int(section.get("point_count"))
         percent = section.get("percent")
         if block and count is not None:
             cells.append(f"{block}: {count} pts ({percent}%)")
     return "; ".join(cells)
-
-
-def positive_int(value: Any) -> int | None:
-    """Return a non-negative integer, or ``None`` when ``value`` is not numeric."""
-
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed >= 0 else None
 
 
 def count_for_block(block_counts_value: Mapping[str, int], block: str) -> int | str:
@@ -147,12 +130,9 @@ __all__ = [
     "block_percentages",
     "count_for_block",
     "format_percent",
-    "mapping_value",
     "percent",
     "percent_for_block",
-    "positive_int",
     "ratio_percent",
     "split_candidate_blocks",
     "split_candidate_sections",
-    "text_value",
 ]
