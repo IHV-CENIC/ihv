@@ -4,7 +4,8 @@
 # This command is intentionally specific to the IHV backup topology.  It mirrors every
 # user-managed item at the source-volume root, including IHV, IHV-UPLOAD, i360studio, and the
 # pre-upload reconcile state. macOS volume-index/trash directories, transient Finder metadata,
-# and local sync databases are excluded because they are per-volume state rather than payload.
+# local sync databases, and explicitly named recovery quarantines are excluded because they are
+# per-volume state rather than payload.
 #
 # Usage:
 #   storage/macos/mirror_backup_volume.sh              # no-write fast-check plan
@@ -67,6 +68,9 @@ rsync_args=(
     --exclude='/.DocumentRevisions-V100/***'
     --exclude='/.Spotlight-V100/***'
     --exclude='/.TemporaryItems/***'
+    # A same-volume recovery quarantine must never be traversed or pruned as source content.
+    --exclude='/.backup-quarantine-*'
+    --exclude='/.backup-quarantine-*/***'
     # Exclude the protected directory itself as well as its children.  openrsync can still try
     # to inspect the root during a delete pass when only the /*** contents pattern is present.
     --exclude='/.Trashes'
