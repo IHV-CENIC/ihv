@@ -353,6 +353,12 @@ version wins and the NVMe version is retained in that external quarantine. The a
 against mass deletion (`IHV_UPLOAD_BISYNC_MAX_DELETE=10` by default) and uses rclone recovery
 state under `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`.
 
+macOS removable-volume approval is executable-scoped for this background job. Ensure the
+installed rclone binary is readable and executable (normally mode `0755`), then enable
+removable-volume access for that exact binary under **Privacy & Security**. The scheduled
+wrapper deliberately performs its conflict inventory and quarantine moves through rclone as
+well; a denied or failed inventory exits nonzero instead of printing a false completion.
+
 The wrappers are installed-only runtime payloads: rerun the canonical installer after changing
 them so it refreshes their adjacent helpers and package files under `~/Library/Scripts/ihv`.
 They do not fall back to a repository checkout. For a manual S3 mount or upload from a

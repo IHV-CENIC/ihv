@@ -46,41 +46,47 @@ verify_volume() {
         die "Unexpected volume at ${volume_path}: expected ${expected_name}, found ${volume_name:-none}"
 }
 
-unique_destination() {
-    local requested="$1"
-    local candidate="${requested}"
-    local index=1
-
-    while [[ -e "${candidate}" ]]; do
-        candidate="${requested}.duplicate-$(printf '%03d' "${index}")"
-        ((index += 1))
-    done
-    printf '%s\n' "${candidate}"
-}
-
 quarantine_conflicts() {
     local source_root="$1"
     local source_name="$2"
     local marker="$3"
-    local conflict_path
     local relative_path
     local target_path
 
-    while IFS= read -r -d '' conflict_path; do
-        relative_path="${conflict_path#"${source_root}/"}"
+    # launchd's removable-volume grant belongs to rclone, not to generic tools such as find,
+    # mkdir, or mv. Keep every scheduled scan and move behind that approved executable. CSV
+    # quoting preserves newlines and other unusual filename characters before Python emits a
+    # NUL-delimited stream for Bash.
+    rclone lsf "${source_root}" \
+        --recursive \
+        --files-only \
+        --include "*${marker}*" \
+        --format p \
+        --csv |
+        python3 -c '
+import csv
+import os
+import sys
+
+for row in csv.reader(sys.stdin):
+    if row:
+        sys.stdout.buffer.write(os.fsencode(row[0]) + b"\0")
+' |
+    while IFS= read -r -d '' relative_path; do
         target_path="${QUARANTINE_ROOT}/${run_stamp}/${source_name}/${relative_path}"
-        target_path="$(unique_destination "${target_path}")"
-        mkdir -p "$(dirname "${target_path}")"
-        mv "${conflict_path}" "${target_path}"
+        rclone moveto "${source_root}/${relative_path}" "${target_path}" --immutable
         echo "Quarantined ${source_name} conflict: ${relative_path}" >&2
-    done < <(find "${source_root}" -type f -name "*${marker}*" -print0)
+    done
 }
 
 verify_volume "${EXTERNAL_VOLUME}" "${EXTERNAL_VOLUME_NAME}"
 verify_volume "${NVME_VOLUME}" "${NVME_VOLUME_NAME}"
 [[ -d "${EXTERNAL_UPLOAD}" ]] || die "External upload root is missing: ${EXTERNAL_UPLOAD}"
 [[ -d "${NVME_UPLOAD}" ]] || die "NVMe upload root is missing: ${NVME_UPLOAD}"
-command -v rclone >/dev/null 2>&1 || die "rclone is required for IHV-UPLOAD bisync"
+rclone_bin="$(command -v rclone)" || die "rclone is required for IHV-UPLOAD bisync"
+[[ -r "${rclone_bin}" ]] || \
+    die "rclone must be readable for macOS privacy attribution: sudo chmod 0755 ${rclone_bin}"
+command -v python3 >/dev/null 2>&1 || die "python3 is required for conflict quarantine parsing"
 
 mkdir -p "${STATE_ROOT}" "${QUARANTINE_ROOT}"
 run_stamp="$(date -u +%Y%m%dT%H%M%SZ)"

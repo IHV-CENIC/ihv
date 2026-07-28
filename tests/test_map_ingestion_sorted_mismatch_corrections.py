@@ -39,6 +39,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
         "record_planned_destination",
         "same_object",
         "same_size",
+        "sorted_destination_prefix",
     ]
     assert sorted_mismatch_plan_builder.__all__ == ["build_sorted_mismatch_correction_plan"]
     assert sorted_mismatch_plan_split.__all__ == ["add_split_candidate_plan"]
@@ -155,6 +156,78 @@ def test_build_sorted_mismatch_correction_plan_maps_spatial_rows() -> None:
         f"{root.prefix}/H5/2026-03-25/m3m/image.JPG",
     ]
     assert plan.copy_operations == []
+
+
+def test_sorted_mismatch_non_block_destinations_are_siblings_of_blocks() -> None:
+    """OFFICE and CREEK corrections must leave the vineyard BLOCKS hierarchy."""
+
+    root = SortedMismatchS3Root(
+        bucket="ihv-cenic",
+        prefix="IHV/SORTED/BLOCKS",
+    )
+
+    assert (
+        sorted_mismatch_contracts.sorted_destination_prefix(
+            root,
+            "OFFICE",
+            "2026-06-08/mini/DJI_001",
+        )
+        == "IHV/SORTED/OFFICE/2026-06-08/mini/DJI_001/"
+    )
+    assert (
+        sorted_mismatch_contracts.sorted_destination_prefix(
+            root,
+            "creek",
+            "2026-06-08/mini/DJI_002",
+        )
+        == "IHV/SORTED/CREEK/2026-06-08/mini/DJI_002/"
+    )
+    assert (
+        sorted_mismatch_contracts.sorted_destination_prefix(
+            root,
+            "H4",
+            "2026-06-08/mini/DJI_003",
+        )
+        == "IHV/SORTED/BLOCKS/H4/2026-06-08/mini/DJI_003/"
+    )
+
+
+@pytest.mark.parametrize("destination", ["CREEK", "OFFICE"])
+def test_build_sorted_mismatch_plan_routes_non_block_destination_outside_blocks(
+    destination: str,
+) -> None:
+    """An approved non-block row should produce an outside-BLOCKS prefix sync."""
+
+    root = SortedMismatchS3Root(
+        bucket="ihv-cenic",
+        prefix="IHV/SORTED/BLOCKS",
+    )
+    source_prefix = f"{root.prefix}/H4/2026-06-08/mini/DJI_001/"
+    source = {
+        "Key": f"{source_prefix}video.MP4",
+        "Size": 30,
+        "ETag": '"etag-video"',
+    }
+
+    plan = build_sorted_mismatch_correction_plan(
+        [
+            {
+                "relative_set_path": "H4/2026-06-08/mini/DJI_001",
+                "path_block": "H4",
+                "gps_suggested_block": destination,
+                "finding_category": "spatial_discrepancy",
+            }
+        ],
+        root,
+        lambda prefix, _root: [source] if prefix == source_prefix else [],
+    )
+
+    assert plan.source_prefixes[0]["destination_prefix"] == (
+        f"IHV/SORTED/{destination}/2026-06-08/mini/DJI_001/"
+    )
+    assert list(plan.planned_by_dest_key) == [
+        f"IHV/SORTED/{destination}/2026-06-08/mini/DJI_001/video.MP4"
+    ]
 
 
 def test_apply_sorted_mismatch_corrections_plans_split_candidate(

@@ -14,6 +14,7 @@ from map.ingestion.sorted_mismatch_contracts import (
     ObjectLister as _ObjectLister,
     SortedMismatchS3Root as _SortedMismatchS3Root,
     record_planned_destination as _record_planned_destination,
+    sorted_destination_prefix as _sorted_destination_prefix,
 )
 
 if TYPE_CHECKING:
@@ -62,8 +63,11 @@ def add_split_candidate_plan(
         block_id = str(block_plan.get("block_id") or "").strip()
         if not block_id:
             raise ValueError(f"split plan block is missing for {relative_path}")
-        destination_path = f"{block_id}/{parts[1]}"
-        destination_prefix = f"{root.prefix}/{destination_path}/"
+        destination_prefix = _sorted_destination_prefix(
+            root,
+            block_id,
+            parts[1],
+        )
         state.destination_prefixes.add(destination_prefix)
         for source_relative_path in _split_source_paths(block_plan):
             source_key = _source_key_for_relative_path(

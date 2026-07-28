@@ -1,5 +1,7 @@
 FROM nvidia/cuda:11.7.1-devel-ubuntu22.04
 
+ARG EXIFTOOL_VERSION=13.59
+
 ENV DEBIAN_FRONTEND=noninteractive \
     I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models \
     I360_MEDIASDK_STITCH_BINARY=ins_mediasdk_stitcher \
@@ -8,18 +10,33 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
-        exiftool \
+        curl \
         ffmpeg \
         g++ \
+        make \
+        perl \
         python3 \
         unzip \
         xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
+RUN curl --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 -fsSL \
+      "https://phoenixnap.dl.sourceforge.net/project/exiftool/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz" \
+      -o /tmp/Image-ExifTool.tar.gz \
+    && mkdir -p /tmp/Image-ExifTool \
+    && tar -xzf /tmp/Image-ExifTool.tar.gz -C /tmp/Image-ExifTool --strip-components=1 \
+    && cd /tmp/Image-ExifTool \
+    && perl Makefile.PL \
+    && make install \
+    && cd / \
+    && rm -rf /tmp/Image-ExifTool /tmp/Image-ExifTool.tar.gz \
+    && test "$(exiftool -ver)" = "${EXIFTOOL_VERSION}"
+
 COPY sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip /tmp/i360-sdk.zip
 COPY map/__init__.py /opt/ihv/map/__init__.py
 COPY map/ingestion/__init__.py /opt/ihv/map/ingestion/__init__.py
 COPY map/ingestion/i360_media_sdk_adapter.py /opt/ihv/map/ingestion/i360_media_sdk_adapter.py
+COPY map/ingestion/i360_metadata_attachment.py /opt/ihv/map/ingestion/i360_metadata_attachment.py
 
 RUN set -eux; \
     mkdir -p /opt/insta360/sdk /opt/insta360/mediasdk; \
@@ -34,6 +51,8 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends "${media_root}"/libMediaSDK-dev-*.deb; \
     rm -rf /var/lib/apt/lists/*; \
     cp -R "${media_root}/models" /opt/insta360/mediasdk/models; \
+    sed -i '/video_stitcher->SetOutputPath(output_path);/a\\                video_stitcher->SetStabDataOutputPath(output_path + ".stab");' "${media_root}/example/main.cc"; \
+    grep -F 'SetStabDataOutputPath(output_path + ".stab")' "${media_root}/example/main.cc"; \
     g++ "${media_root}/example/main.cc" -std=c++11 -lMediaSDK -lpthread -o /usr/local/bin/ins_mediasdk_stitcher; \
     ldconfig; \
     printf '%s\n' \

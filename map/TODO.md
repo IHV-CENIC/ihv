@@ -1,5 +1,3 @@
-<!-- working-on: implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the stitched videos; for sets with multiple videos, merge the stitched mp4s into a single video; split resource-heavy operations from file moves/etc. so we're not tying up resources idling during those phases -->
-
 # Map Application TODO
 
 ## MVP Checklist
@@ -40,11 +38,11 @@
     vineyard-boundary and sensor reference layers. Active Scout records remain locked to their
     latest tracked position.
 
-- [/] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
-  this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to the
-  stitched videos; for sets with multiple videos, merge the stitched mp4s into a single video;
-  split resource-heavy operations from file moves/etc. so we're not tying up resources idling
-  during those phases
+- [x] implement using the i360 sdk to stitch the raw insv videos to stabilized mp4s; make sure
+      this is done with minimal/no loss and that all metadata (i.e. gps, gyro) is attached to
+      the stitched videos; for sets with multiple videos, merge the stitched mp4s into a single
+      video; split resource-heavy operations from file moves/etc. so we're not tying up
+      resources idling during those phases
   - Implemented the derivative contract, adapter CLI, SDK image build helper, and split
     Kubernetes source-download / GPU MediaSDK-stitch / publish Jobs. SDK packages are staged in
     S3. The in-cluster build Job
@@ -90,6 +88,20 @@
     Central `map-dagster-data-v6` (16 GiB free) and remains in `ContainerCreating` while the
     current Central CSI operation retries. Restore the claim's CSI mount health, then rerun the
     recorded one-file proof with a new batch ID and `--apply`.
+  - On 2026-07-28, Central `map-dagster-data-v6` recovered and the replacement raw source
+    `IHV_UPLOAD/_unsorted/I360/VID_20260609_095116_00_001.insv` was confirmed to contain 42 GPS
+    fixes plus 4,384 accelerometer and 4,384 angular-velocity samples. The immutable MediaSDK
+    3.1.1 image
+    `ihv-map-i360-media-sdk@sha256:7a3b7cc52595b751a24115f3abf559e06b12679ccd4ff63def4c4c5c6cc61e9f`
+    completed the split download / GPU stitch / publish batch `20260728-i360-gpsproof1`. Its
+    independently decoded 7,680x3,840 HEVC/AAC output was published as the nonempty
+    35,468,515-byte
+    `IHV_UPLOAD/_misc/i360-stitch-proofs/20260728-gps-metadata-proof/stabilized.mp4`. The MP4's
+    exact XMP readback contains the complete ExifTool-expanded source trailer, including GPS,
+    accelerometer, gyroscope, exposure, and timecode fields; its SHA-256 matches the validated
+    publication manifest. The public SDK stabilization-output method was invoked but emitted no
+    separate native payload for this clip, so the verified raw motion telemetry remains the
+    authoritative attached stabilization metadata.
 
 - [x] change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/\_sorted_data to
       s3:ihv-cenic/IHV/SORTED; prepare updates to all references to the old path but don't roll
@@ -106,14 +118,22 @@
   - On 2026-07-24, the backup machine's final legacy-prefix check passed with 214,040 matching
     files and zero differences, then copied and verified 2.919 TiB into `IHV/SORTED/`. The
     retired S3 prefix is now empty.
-  - [ ] Reassess direct-S3 bisync only after backup capacity is increased or an explicit
-        retention cleanup has created safe headroom; it is not a prerequisite for the completed
-        canonical sorted-media cutover. Access-health markers are present at both ends so the
-        guarded `--check-access` path remains available. Both direct-bisync LaunchAgents stay
-        deliberately unloaded: prior `unsorted` and `sorted-blocks` previews exceeded 615 GiB
-        and 369 GiB respectively, while their actual local root volume `ihv-cenic-nvme` now has
-        only 367 GiB free. A fresh bootstrap dry-run began reporting planned copies and modtime
-        updates, then was stopped without changes because it cannot fit safely.
+  - [x] Reassess and retire the superseded direct-S3 bisync agents after backup capacity
+        increased. On 2026-07-28, `ihv-cenic-nvme` had 3,356 GiB free, but the reassessment
+        showed the design was obsolete rather than ready to activate: `sorted-blocks` failed
+        closed because its former NVMe `IHV/SORTED/BLOCKS` root no longer exists, while the
+        `unsorted` bootstrap preview planned S3-to-NVMe copies that would compete with the
+        external-volume upload owner. The preview was stopped without changes. Both unloaded
+        plists, their installed wrapper, logs, and dry-run state were removed from their active
+        paths and retained in a timestamped backup-Mac archive; endpoint access-health markers
+        were left intact.
+  - [x] Restore the separate external↔NVMe `IHV-UPLOAD` LaunchAgent with executable-scoped
+        removable-volume access. Live TCC attribution identified `/usr/local/bin/rclone`; its
+        executable-only mode was repaired to `0755` and removable-volume access was approved.
+        The wrapper now routes conflict scans and moves through that same approved executable
+        and propagates scan failures instead of printing a false completion after denied `find`
+        calls. Rclone inventories found zero stranded conflict artifacts on both roots, and the
+        hardened launchd run completed at `20260728T203149Z` with exit code 0.
   - [x] Install the canonical no-delete nightly uploader on the backup Mac. It now validates
         the retired local root is absent, reconciles in dry-run mode without moving files, and
         uploads `IHV_UPLOAD/` and sibling `IHV/SORTED/` separately. The 2026-07-24 live dry-run
@@ -131,21 +151,33 @@
     local moves and resolved both `IHV_UPLOAD/` and `IHV/SORTED/` S3 targets. The direct-bisync
     plist files are installed but remain unloaded; their roots are on the separate 7.3-TiB
     `ihv-cenic-nvme` volume, which is the capacity gate above.
+  - [x] Apply the five 2026-07-28 sorted-metadata review decisions. Dagster correction run
+        `c69284f4-c23d-48e9-88fe-40f07d9033c6` accepted `Cd` and `H4` image sets into `Ce`, the
+        `Q/...1615_001` set into `P`, and the two operator-tagged sets into `OFFICE`. The OFFICE
+        sets were then reconciled from the initially ambiguous `BLOCKS/OFFICE` prefix into
+        sibling `IHV/SORTED/OFFICE`; the verified local/S3 relocation report records 989 copied
+        and deleted source objects. The correction planner now treats both `OFFICE` and `CREEK`
+        as sibling non-block roots. Immutable image
+        `sha256:0bc48c34c30a44e42c6cebdd3ea8251fa7e7df00a6d7aea6d7928aebfe9eb10f`
+        is live, and verification run `6bca43b7-d2a3-4649-bc81-a356a32dad06` completed with
+        `flagged_count=0`, 125 ready sets, zero review-needed sets, and byte-matching local/S3
+        JSON, CSV, and Markdown artifacts.
+  - [x] Replace sorted embedded-GPS cache reads and writes that spawn one AWS CLI process per
+        object with a bounded direct-S3 or batched implementation. The uncached merged
+        `Ce/2025-12-15/mini/images` set exposed the cost clearly: its 437-object step spent most
+        of its 71-minute runtime in serial cache GET/range-read/cache-PUT process overhead.
+        The shared cache owner now reuses one boto3 client with bounded connection/read
+        timeouts, adaptive retries, and connection pooling while preserving local and
+        best-effort cache behavior. Live immutable image
+        `sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78`
+        read all 437 existing Ce cache objects in 55.714 seconds with one client, and its
+        direct-S3 PUT/read/delete proof completed in 1.121 seconds with no leaked test object.
+        Dagster run `75eddd13-c3b9-41f6-a167-63687f896c01` disabled the per-set report cache
+        and rebuilt the same 437-file set: the extraction step completed in 65 seconds and the
+        run published byte-matching 1,279,083-byte partial/final reports before finishing
+        successfully.
 
-- [ ] investigate and fix the cause of this alert: Namespace: ihv-cenic Target:
-      pod/map-dagster-run-pod-health-29748650-6g4kt Status: failing Observed at:
-      2026-07-24T18:50:22Z Exit code: 1 Pod: map-dagster-run-pod-health-29748650-6g4kt
-
-wrapped command failed with exit code 1
-
-Dagster run pod health check found 2 issue(s) at 2026-07-24T18:50:11Z:
-
-- pod/dagster-run-4e099043-2891-4b6f-b629-b4077648ee34-ktsn8 phase=Pending age_seconds=2369
-  reason=Pending
-- pod/dagster-run-c1d7b153-f015-4213-899d-abcffb335960-rdgpg phase=Pending age_seconds=2970
-  reason=Pending
-
-- [ ] dagster seems to have duplicate/redundant/deprecated/single-use assets mingled; the
+- [x] dagster seems to have duplicate/redundant/deprecated/single-use assets mingled; the
       'operator guide' asset seems pretty useless; let's audit these deployments/jobs/groups
       and see if we can't structure them in a more intuitive way; split things up into more
       discrete chunks when possible so it's easier to see the pipeline
@@ -170,6 +202,19 @@ Dagster run pod health check found 2 issue(s) at 2026-07-24T18:50:11Z:
         `ops_run_config` envelope while retaining every default and override.
   - [x] Retire the single-purpose `map_ingestion_00_start_here` guide asset without changing
         the eight-stage production report chain or standalone jobs.
+  - The 2026-07-28 live audit found the repository cleanup had not reached the deployed Dagster
+    image: GraphQL still exposed 22 assets, including the retired `operator_guide` group. Image
+    build `build-ihv-map-dagster-20260728-dagster-audit1-103919` published immutable
+    `ihv-map-dagster@sha256:40ef0054a6195af631acbdd93e18f69ac7ecaf45d0cc2d10880882f2de5d6554`.
+    Its first rollout exposed a missing mounted dependency from the shared S3 URI
+    consolidation; `map-dagster-scripts` now stages `scripts/s3_uri.py` and the deployment
+    instructions guard that contract.
+  - The corrected webserver and daemon are ready on the new digest, the run-launcher ConfigMap
+    pins the same image, and live GraphQL now reports 21 assets across eight purpose-specific
+    groups with no `operator_guide` or `map_ingestion_00_start_here`. Scheduled direct-ODM run
+    `08d47536-79f4-4350-b39c-99736b193963` launched on the new digest and completed
+    successfully, proving the packaged definitions and mounted shared scripts load in a real
+    Kubernetes run.
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
@@ -255,10 +300,10 @@ Dagster run pod health check found 2 issue(s) at 2026-07-24T18:50:11Z:
   open.
 - The staged storage contract distinguishes raw intake (`IHV_UPLOAD/_unsorted/`), canonical map
   organization (`IHV/SORTED/BLOCKS/...`), and published raster delivery
-  (`IHV/PUBLISHED/COG/...`). The canonical-prefix rollout is live; direct two-way S3
-  reconciliation remains deliberately disabled until backup capacity grows or an explicit
-  retention cleanup is approved. Dedicated 360 and 3D production objects do not exist yet, so
-  those portions remain a contract rather than a live-data claim.
+  (`IHV/PUBLISHED/COG/...`). The canonical-prefix rollout is live; the obsolete direct two-way
+  S3 agents were retired after the local sorted owner moved to the external volume. Dedicated
+  360 and 3D production objects do not exist yet, so those portions remain a contract rather
+  than a live-data claim.
 - The checked-in Influx identity join is complete for the 40 coordinate-bearing sensor rows and
   the live PostGIS rows now contain 40 `record.influx_device_id` values. Phase 4 owns the
   map-facing readings query, selected time windows, and sensor charts.

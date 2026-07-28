@@ -34,6 +34,35 @@ class SortedMismatchCorrectionPlan:
 
 ObjectLister = _Callable[[str, SortedMismatchS3Root], list[dict[str, _Any]]]
 
+_NON_BLOCK_SORTED_DESTINATIONS = {"CREEK", "OFFICE"}
+
+
+def sorted_destination_prefix(
+    root: SortedMismatchS3Root,
+    destination: str,
+    relative_suffix: str,
+) -> str:
+    """Return the canonical S3 prefix for a reviewed sorted destination.
+
+    Vineyard blocks remain below ``IHV/SORTED/BLOCKS``. The reviewed ``OFFICE`` and ``CREEK``
+    collections are siblings of ``BLOCKS`` below ``IHV/SORTED``.
+    """
+
+    destination = destination.strip()
+    relative_suffix = relative_suffix.strip("/")
+    if not destination or not relative_suffix:
+        raise ValueError("sorted destination and relative suffix must not be empty")
+    destination_upper = destination.upper()
+    if destination_upper in _NON_BLOCK_SORTED_DESTINATIONS:
+        block_suffix = "/BLOCKS"
+        if not root.prefix.endswith(block_suffix):
+            raise ValueError(
+                "non-block sorted destinations require a root prefix ending in /BLOCKS"
+            )
+        sorted_root = root.prefix[: -len(block_suffix)]
+        return f"{sorted_root}/{destination_upper}/{relative_suffix}/"
+    return f"{root.prefix}/{destination}/{relative_suffix}/"
+
 
 def same_object(left: dict[str, _Any], right: dict[str, _Any]) -> bool:
     """Return whether two S3 object payloads have matching size and ETag."""
@@ -98,4 +127,5 @@ __all__ = [
     "record_planned_destination",
     "same_object",
     "same_size",
+    "sorted_destination_prefix",
 ]

@@ -26,8 +26,8 @@ def _timestamp(epoch_seconds: int) -> str:
     )
 
 
-def _write_kubectl_fake(fake_bin: Path, payload_path: Path) -> None:
-    """Write a kubectl fake that returns the supplied pod-list JSON."""
+def _write_kubectl_fake(fake_bin: Path) -> None:
+    """Write a kubectl fake that returns supplied pod or event-list JSON."""
     write_executable(
         fake_bin / "kubectl",
         "#!/usr/bin/env bash\n"
@@ -45,7 +45,11 @@ def _write_kubectl_fake(fake_bin: Path, payload_path: Path) -> None:
         "        'error: server has asked for the client to provide credentials' >&2\n"
         "    exit 1\n"
         "fi\n"
-        'cat "${KUBECTL_PODS_JSON}"\n',
+        'if [[ " $* " == *" get events "* ]]; then\n'
+        '    cat "${KUBECTL_EVENTS_JSON}"\n'
+        "else\n"
+        '    cat "${KUBECTL_PODS_JSON}"\n'
+        "fi\n",
     )
 
 
@@ -53,6 +57,7 @@ def _run_health_script(
     tmp_path: Path,
     pod_payload: dict[str, object],
     *,
+    event_payload: dict[str, object] | None = None,
     extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run the health-check script with a fake kubectl response."""
@@ -60,13 +65,16 @@ def _run_health_script(
     fake_bin.mkdir()
     kubectl_log = tmp_path / "kubectl.log"
     payload_path = tmp_path / "pods.json"
+    events_path = tmp_path / "events.json"
     payload_path.write_text(json.dumps(pod_payload), encoding="utf-8")
-    _write_kubectl_fake(fake_bin, payload_path)
+    events_path.write_text(json.dumps(event_payload or {"items": []}), encoding="utf-8")
+    _write_kubectl_fake(fake_bin)
 
     env = os.environ.copy()
     env.update(
         {
             "KUBECTL_LOG": str(kubectl_log),
+            "KUBECTL_EVENTS_JSON": str(events_path),
             "KUBECTL_PODS_JSON": str(payload_path),
             "KUBECTL_HAS_CONTEXT": "1",
             "MAP_DAGSTER_RUN_POD_HEALTH_NOW_EPOCH": "1700000000",
@@ -118,6 +126,9 @@ def test_dagster_run_pod_health_passes_for_running_and_young_pending_pods(
         tmp_path / "kubectl.log"
     ).read_text(encoding="utf-8")
     assert "--request-timeout=30s" in (tmp_path / "kubectl.log").read_text(encoding="utf-8")
+    assert "get events --field-selector type=Warning -o json" in (
+        tmp_path / "kubectl.log"
+    ).read_text(encoding="utf-8")
 
 
 def test_dagster_run_pod_health_fails_for_image_pull_and_old_pending(
@@ -214,6 +225,50 @@ def test_dagster_run_pod_health_allows_a_young_transient_image_pull(
     assert "no launcher pod health issues found" in proc.stdout
 
 
+def test_dagster_run_pod_health_reports_latest_warning_event_for_old_pending(
+    tmp_path: Path,
+) -> None:
+    """Explain an old scheduled pod with its latest Kubernetes Warning event."""
+
+    proc = _run_health_script(
+        tmp_path,
+        {
+            "items": [
+                {
+                    "metadata": {
+                        "name": "dagster-run-mount",
+                        "uid": "pod-uid",
+                        "creationTimestamp": _timestamp(1699998000),
+                    },
+                    "status": {
+                        "phase": "Pending",
+                        "conditions": [{"type": "PodScheduled", "status": "True"}],
+                    },
+                }
+            ]
+        },
+        event_payload={
+            "items": [
+                {
+                    "metadata": {"creationTimestamp": _timestamp(1699999900)},
+                    "involvedObject": {
+                        "kind": "Pod",
+                        "name": "dagster-run-mount",
+                        "uid": "pod-uid",
+                    },
+                    "type": "Warning",
+                    "reason": "FailedMount",
+                    "message": "MountVolume.SetUp failed for volume dagster-data",
+                }
+            ]
+        },
+    )
+
+    assert proc.returncode == 1
+    assert "reason=FailedMount" in proc.stderr
+    assert "MountVolume.SetUp failed for volume dagster-data" in proc.stderr
+
+
 def test_dagster_run_pod_health_bootstraps_incluster_service_account(
     tmp_path: Path,
 ) -> None:
@@ -300,10 +355,16 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
         and item["metadata"]["name"] == "map-dagster-instance"
     )
     instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
+    run_monitoring_config = instance_config["run_monitoring"]
     job_spec_config = instance_config["run_launcher"]["config"]["run_k8s_config"][
         "job_spec_config"
     ]
 
+    assert run_monitoring_config == {
+        "enabled": True,
+        "poll_interval_seconds": 60,
+        "start_timeout_seconds": 43500,
+    }
     assert job_spec_config["backoff_limit"] == 2
     assert job_spec_config["active_deadline_seconds"] == 43200
     assert job_spec_config["ttl_seconds_after_finished"] == 86400
@@ -321,7 +382,29 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
 
     assert cronjob["spec"]["schedule"] == "*/10 * * * *"
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
-    assert cronjob["spec"]["jobTemplate"]["spec"]["backoffLimit"] == 0
+    job_spec = cronjob["spec"]["jobTemplate"]["spec"]
+    assert job_spec["backoffLimit"] == 0
+    assert job_spec["podFailurePolicy"] == {
+        "rules": [
+            {
+                "action": "Ignore",
+                "onExitCodes": {
+                    "containerName": "run-pod-health",
+                    "operator": "In",
+                    "values": [255],
+                },
+            },
+            {
+                "action": "Ignore",
+                "onPodConditions": [
+                    {
+                        "type": "DisruptionTarget",
+                        "status": "True",
+                    }
+                ],
+            },
+        ]
+    }
     assert pod_spec["serviceAccountName"] == "map-dagster"
     assert pod_spec["automountServiceAccountToken"] is True
     assert container["command"] == [

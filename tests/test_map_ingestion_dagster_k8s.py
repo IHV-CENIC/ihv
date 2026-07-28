@@ -22,6 +22,14 @@ def test_dagster_k8s_manifest_mounts_gis_helpers_for_cluster_imports() -> None:
     assert manifest.count("mountPath: /workspace/GIS/kmz") == 2
 
 
+def test_dagster_deployment_instructions_stage_shared_s3_uri_owner() -> None:
+    """The mounted scripts package must include every shared ingestion dependency."""
+
+    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
+
+    assert "--from-file=scripts/s3_uri.py" in manifest
+
+
 def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
     """Kubernetes step workers need shared Dagster artifacts for dynamic outputs."""
 
@@ -109,16 +117,17 @@ def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
     volumes = {volume["name"]: volume for volume in pod_spec["volumes"]}
 
     assert "nodeName" not in pod_spec
-    assert (
-        pod_spec["affinity"]["nodeAffinity"]
-        ["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"][0]
-        ["matchExpressions"][0]["values"]
-        == ["pas.phil.net.internet2.edu"]
-    )
+    assert pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"][0]["values"] == [
+        "pas.phil.net.internet2.edu"
+    ]
     assert mounts["source"]["readOnly"] is True
     assert mounts["source"]["subPath"] == "map-ingestion"
     assert volumes["source"]["persistentVolumeClaim"]["claimName"] == "map-dagster-data-v5"
-    assert volumes["destination"]["persistentVolumeClaim"]["claimName"] == "map-dagster-data-v6"
+    assert (
+        volumes["destination"]["persistentVolumeClaim"]["claimName"] == "map-dagster-data-v6"
+    )
     command = pod_spec["containers"][0]["args"][0]
     assert "--exclude=./dagster-storage" in command
     assert "--exclude=./reports/unsorted-media-intake-set-parts" in command
@@ -171,13 +180,19 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
         "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,"
         "hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
-        "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org"
+        "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
         in launcher_config["env_vars"]
     )
     assert (
         "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400"
         in launcher_config["env_vars"]
     )
+    run_avoid_nodes = launcher_config["run_k8s_config"]["pod_spec_config"]["affinity"][
+        "node_affinity"
+    ]["required_during_scheduling_ignored_during_execution"]["node_selector_terms"][0][
+        "match_expressions"
+    ][0]["values"]
+    assert "gpu-17.nrp.mghpcc.org" in run_avoid_nodes
 
 
 def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
@@ -203,7 +218,7 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
             "msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,"
             "nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,"
             "ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
-            "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org"
+            "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
         ),
     }
 

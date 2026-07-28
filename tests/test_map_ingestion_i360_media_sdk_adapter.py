@@ -35,6 +35,8 @@ def test_build_mediasdk_command_maps_stable_flags_to_desktop_sample(
         sdk_binary="ins_mediasdk_stitcher",
         model_root_dir="/opt/insta360/models",
         ai_stitching_model="/opt/insta360/models/aistitch.bin",
+        software_encode=True,
+        software_decode=True,
     )
 
     assert command == [
@@ -51,6 +53,8 @@ def test_build_mediasdk_command_maps_stable_flags_to_desktop_sample(
         "-model_root_dir",
         "/opt/insta360/models",
         "-enable_flowstate",
+        "-enable_soft_encode",
+        "-enable_soft_decode",
         "-enable_h265_encoder",
     ]
 
@@ -84,6 +88,8 @@ def test_build_mediasdk_command_preserves_explicit_bitrate_and_size() -> None:
         "-bitrate",
         "50000000",
     ]
+    assert "-enable_soft_encode" not in command
+    assert "-enable_soft_decode" not in command
 
 
 def test_build_mediasdk_command_requires_model_for_ai_stitching(

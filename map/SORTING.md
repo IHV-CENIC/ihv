@@ -325,6 +325,8 @@ The behavior in this document is distributed across these focused owners:
   assembly.
 - `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
+- `unsorted_embedded_gps_cache.py` — shared cache identity, local JSON persistence, and
+  reusable bounded direct-S3 GET/PUT transport for sorted and unsorted extraction.
 - `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for
   sorted reports.
 - `sorted_i360_validation_grouping.py` — sorted validation-row adaptation to the shared
@@ -357,8 +359,8 @@ The behavior in this document is distributed across these focused owners:
 - `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval
   manifests.
 - `review_action_execution_reports.py`, `review_action_copy_move.py`,
-  `review_action_python_s3.py`, and `review_action_s3_config.py` — the sole guarded boto3 S3
-  write path, client configuration, and operation reports.
+  `review_action_python_s3.py`, and `review_action_s3_config.py` — the sole guarded boto3
+  operator-action S3 write path, client configuration, and operation reports.
 
 When behavior changes, update this document together with the owning module's tests and
 `map/TODO.md`.

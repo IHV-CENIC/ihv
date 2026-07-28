@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from tests.map_ingestion_dagster_test_support import load_optional_dagster_definitions
 
 
@@ -53,6 +55,36 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
     assert cron_schedules["operator_review_table_schedule"] == "0 4 * * *"
     assert cron_schedules["standalone_sorted_media_metadata_schedule"] == "0 3 * * *"
     assert cron_schedules["map_direct_odm_batch_schedule"] == "*/10 * * * *"
+
+
+def test_direct_odm_schedule_guard_queries_all_nonterminal_runs() -> None:
+    """Do not launch overlapping direct-ODM batches while a prior run is blocked."""
+
+    dagster = pytest.importorskip("dagster")
+    from map.ingestion import dagster_jobs
+
+    class _Instance:
+        def __init__(self) -> None:
+            self.filters = None
+
+        def get_runs_count(self, filters) -> int:
+            self.filters = filters
+            return 1
+
+    instance = _Instance()
+
+    assert dagster_jobs._direct_odm_batch_has_active_run(instance) is True
+    assert instance.filters.job_name == "map_direct_odm_batch_job"
+    assert set(instance.filters.statuses) == {
+        status
+        for status in dagster.DagsterRunStatus
+        if status
+        not in {
+            dagster.DagsterRunStatus.SUCCESS,
+            dagster.DagsterRunStatus.FAILURE,
+            dagster.DagsterRunStatus.CANCELED,
+        }
+    }
 
 
 def test_dagster_assets_are_split_into_operator_groups() -> None:

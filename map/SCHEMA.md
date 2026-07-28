@@ -408,10 +408,13 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   tracks as one MediaSDK segment before concat-copying multiple stitched segments. Expected
   outputs live under the job destination prefix as `stabilized.mp4` plus
   `metadata/stabilized.ffprobe.json`, `metadata/stabilized.exiftool.json`, and
-  `metadata/stabilized.validation.json`; the validation sidecar confirms equirectangular video
-  shape and GPS/gyro metadata before publication. A bounded operator proof or retry may add
-  `source_files`, containing `.insv` paths relative to `source_prefix`; this limits the
-  download Job to those exact raw objects.
+  `metadata/stabilized.telemetry-attachment.json` and
+  `metadata/stabilized.validation.json`. The complete ExifTool-expanded source metadata is
+  gzip+base64 encoded in the attachment, embedded in the MP4 XMP description, and read back
+  before the validation sidecar confirms equirectangular shape, source identity, attachment
+  integrity, and available GPS/motion metadata categories. A bounded operator proof or retry
+  may add `source_files`, containing `.insv` paths relative to `source_prefix`; this limits
+  the download Job to those exact raw objects.
 - iPhone exports may contain `.MOV` videos, `.HEIC`/`.HEIF`/`.JPG`/`.PNG` stills, and
   time-lapse videos. Time-lapse is a modality only when the source path or filename contains an
   explicit `timelapse`, `time-lapse`, or `time lapse` marker; an otherwise identical `.MOV`

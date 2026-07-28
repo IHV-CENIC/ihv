@@ -26,6 +26,8 @@ def build_mediasdk_command(
     model_root_dir: str | None,
     ai_stitching_model: str | None,
     ffprobe_binary: str = "ffprobe",
+    software_encode: bool = False,
+    software_decode: bool = False,
 ) -> list[str]:
     """Build the official Desktop MediaSDK sample command line."""
 
@@ -58,6 +60,10 @@ def build_mediasdk_command(
         command.extend(["-model_root_dir", resolved_model_root])
     if enable_flowstate:
         command.append("-enable_flowstate")
+    if software_encode:
+        command.append("-enable_soft_encode")
+    if software_decode:
+        command.append("-enable_soft_decode")
     if encoding == "h265":
         command.append("-enable_h265_encoder")
     elif encoding != "h264":
@@ -88,6 +94,8 @@ def run_adapter(argv: list[str] | None = None) -> int:
         sdk_binary=args.sdk_binary,
         model_root_dir=args.model_root_dir,
         ai_stitching_model=args.ai_stitching_model,
+        software_encode=args.software_encode,
+        software_decode=args.software_decode,
     )
     subprocess.run(command, check=True)
     return 0
@@ -112,6 +120,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--enable-flowstate", action="store_true")
     parser.add_argument("--preserve-metadata", action="store_true")
     parser.add_argument("--quality", default="mezzanine")
+    parser.add_argument("--software-encode", action="store_true")
+    parser.add_argument("--software-decode", action="store_true")
     parser.add_argument("--encoding", choices=("h264", "h265"), default="h265")
     parser.add_argument("--output-bitrate", default="source")
     parser.add_argument("--output-size", default="auto")

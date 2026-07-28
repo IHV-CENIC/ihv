@@ -18,8 +18,9 @@ python_bin="${PYTHON:-python3}"
 check_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.json")"
+tmp_events_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-events.XXXXXX.json")"
 kubectl_stderr="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.stderr")"
-trap 'rm -f "${tmp_json}" "${kubectl_stderr}"' EXIT
+trap 'rm -f "${tmp_json}" "${tmp_events_json}" "${kubectl_stderr}"' EXIT
 
 configure_kubectl_incluster() {
     if [[ -z "${KUBERNETES_SERVICE_HOST:-}" ]]; then
@@ -96,7 +97,18 @@ if ((status != 0)); then
     exit "${status}"
 fi
 
-"${python_bin}" - "${tmp_json}" "${max_pending_seconds}" "${now_epoch}" "${check_timestamp}" <<'PY'
+if ! kubectl \
+    --request-timeout="${kubectl_request_timeout}" \
+    -n "${namespace}" \
+    get events \
+    --field-selector type=Warning \
+    -o json >"${tmp_events_json}" 2>"${kubectl_stderr}"; then
+    echo "Dagster run pod health check at ${check_timestamp}: warning events are unavailable; continuing with pod status only" >&2
+    cat "${kubectl_stderr}" >&2
+    printf '{"items":[]}\n' >"${tmp_events_json}"
+fi
+
+"${python_bin}" - "${tmp_json}" "${tmp_events_json}" "${max_pending_seconds}" "${now_epoch}" "${check_timestamp}" <<'PY'
 from __future__ import annotations
 
 import json
@@ -140,6 +152,52 @@ def pod_name(pod: Mapping[str, Any]) -> str:
     """Return the Kubernetes pod name for diagnostic output."""
     metadata = pod.get("metadata") if isinstance(pod.get("metadata"), Mapping) else {}
     return str(metadata.get("name") or "unknown")
+
+
+def event_timestamp(event: Mapping[str, Any]) -> str:
+    """Return one sortable Kubernetes event timestamp."""
+    series = event.get("series") if isinstance(event.get("series"), Mapping) else {}
+    metadata = (
+        event.get("metadata") if isinstance(event.get("metadata"), Mapping) else {}
+    )
+    for value in (
+        series.get("lastObservedTime"),
+        event.get("eventTime"),
+        event.get("lastTimestamp"),
+        metadata.get("creationTimestamp"),
+    ):
+        if value:
+            return str(value)
+    return ""
+
+
+def latest_warning_event(
+    pod: Mapping[str, Any],
+    events: list[Mapping[str, Any]],
+) -> tuple[str, str] | None:
+    """Return the newest Warning event associated with one pod."""
+    metadata = pod.get("metadata") if isinstance(pod.get("metadata"), Mapping) else {}
+    name = str(metadata.get("name") or "")
+    uid = str(metadata.get("uid") or "")
+    matches: list[Mapping[str, Any]] = []
+    for event in events:
+        involved = (
+            event.get("involvedObject")
+            if isinstance(event.get("involvedObject"), Mapping)
+            else {}
+        )
+        if involved.get("kind") != "Pod" or str(involved.get("name") or "") != name:
+            continue
+        event_uid = str(involved.get("uid") or "")
+        if uid and event_uid and uid != event_uid:
+            continue
+        matches.append(event)
+    if not matches:
+        return None
+    latest = max(matches, key=event_timestamp)
+    reason = str(latest.get("reason") or "Warning")
+    message = str(latest.get("message") or "").strip()
+    return reason, message
 
 
 TRANSIENT_IMAGE_PULL_REASONS = {"ErrImagePull", "ImagePullBackOff"}
@@ -203,6 +261,7 @@ def unscheduled_condition(status: Mapping[str, Any]) -> tuple[str, str] | None:
 def pending_status_problem(
     pod: Mapping[str, Any],
     *,
+    events: list[Mapping[str, Any]],
     now: datetime,
     max_pending_seconds: int,
 ) -> str | None:
@@ -218,7 +277,11 @@ def pending_status_problem(
         return None
     condition = unscheduled_condition(status)
     if condition is None:
-        reason, message = "Pending", ""
+        event = latest_warning_event(pod, events)
+        if event is None:
+            reason, message = "Pending", ""
+        else:
+            reason, message = event
     else:
         reason, message = condition
     detail = f"pod/{pod_name(pod)} phase=Pending age_seconds={age_seconds} reason={reason}"
@@ -230,6 +293,7 @@ def pending_status_problem(
 def health_problems(
     pods: list[Mapping[str, Any]],
     *,
+    events: list[Mapping[str, Any]],
     now: datetime,
     max_pending_seconds: int,
 ) -> list[str]:
@@ -248,6 +312,7 @@ def health_problems(
         )
         pending_problem = pending_status_problem(
             pod,
+            events=events,
             now=now,
             max_pending_seconds=max_pending_seconds,
         )
@@ -257,9 +322,10 @@ def health_problems(
 
 
 payload_path = Path(sys.argv[1])
-max_pending_seconds = int(sys.argv[2])
-raw_now_epoch = sys.argv[3]
-check_timestamp = sys.argv[4]
+events_path = Path(sys.argv[2])
+max_pending_seconds = int(sys.argv[3])
+raw_now_epoch = sys.argv[4]
+check_timestamp = sys.argv[5]
 if raw_now_epoch:
     now = datetime.fromtimestamp(int(raw_now_epoch), tz=timezone.utc)
 else:
@@ -270,7 +336,17 @@ if not check_timestamp:
 payload = json.loads(payload_path.read_text(encoding="utf-8"))
 items = payload.get("items") if isinstance(payload, Mapping) else []
 pods = [item for item in items if isinstance(item, Mapping)]
-problems = health_problems(pods, now=now, max_pending_seconds=max_pending_seconds)
+events_payload = json.loads(events_path.read_text(encoding="utf-8"))
+event_items = (
+    events_payload.get("items") if isinstance(events_payload, Mapping) else []
+)
+events = [item for item in event_items if isinstance(item, Mapping)]
+problems = health_problems(
+    pods,
+    events=events,
+    now=now,
+    max_pending_seconds=max_pending_seconds,
+)
 
 if problems:
     print(

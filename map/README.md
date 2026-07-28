@@ -623,9 +623,10 @@ For a cluster reload, provide both files explicitly. The mounted GIS sheet is no
 `/var/lib/map-ingestion/gis/IHV-Sensors.csv`; the Influx inventory export must be mounted or
 copied separately before the identity fields can be populated.
 
-The sorted-media S3 scanner runs after the sorter/organizer has placed files into
-`IHV/SORTED/BLOCKS`. It inventories the canonical sorted output prefix and groups objects by
-their parent media-set prefix:
+The sorted-media S3 scanner runs after the sorter/organizer has placed vineyard media into
+`IHV/SORTED/BLOCKS`. It inventories that block-only output prefix and groups objects by their
+parent media-set prefix. The non-block `IHV/SORTED/OFFICE` and `IHV/SORTED/CREEK` collections
+are sibling roots and are intentionally outside this block metadata scan:
 
 ```bash
 python -m map.ingestion.cli scan-s3 \
@@ -636,7 +637,7 @@ python -m map.ingestion.cli scan-s3 \
 
 This first scanner pass reports object totals, total bytes, and discovered parent prefixes. The
 sorted-path parser then extracts block, capture date, source, and set name fields from prefixes
-such as `IHV/SORTED/BLOCKS/CREEK/2025-10-03/m3m/DJI_.../`. Classification remains a separate
+such as `IHV/SORTED/BLOCKS/H4/2025-10-03/m3m/DJI_.../`. Classification remains a separate
 step: the classifier maps sampled object names and parsed source fields to I360 row video, RGB
 image, RGB video (including iPhone video and `timelapse` modality), drone multispectral,
 derived 3D, or review-needed records. The parser accepts the classifier-selected `asset_class`
@@ -836,15 +837,32 @@ GPU-scheduled Media SDK stitch Job, waits for it, and finally creates the low-re
 publish/cleanup Job. It uses `kubectl create`, so a retry must use a new batch ID instead of
 silently treating an old completed Job as a new run. The processor adapter maps to the Desktop
 MediaSDK C++ APIs for `SetInputPath`, `SetOutputPath`, `SetOutputSize`, `EnableFlowState`,
-`SetStitchType`, and `EnableH265Encoder`; ffmpeg is used only to concat-copy multiple stitched
-segments into one MP4. The process script emits multiple `--input` flags for paired
-`_00_`/`_10_` raw tracks and asks the adapter to resolve a 2:1 output size from the source
-stream. Local SDK staging currently begins at `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk`; the
-expected Linux source package is
+`SetStitchType`, `SetSoftwareCodecUsage`, and `EnableH265Encoder`; ffmpeg is used only to
+concat-copy multiple stitched segments into one MP4. Processor Jobs select MediaSDK's software
+decode and encode path because Nautilus' isolated GPU allocation does not expose NVENC video
+capabilities; the allocated GPU remains dedicated to MediaSDK stitching and rendering. The
+process script emits multiple `--input` flags for paired `_00_`/`_10_` raw tracks and asks the
+adapter to resolve a 2:1 output size from the source stream. Local SDK staging currently begins
+at `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk`; the expected Linux source package is
 `/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip` once the
 mounted copy has nonzero content. The already-mounted iOS v1.9.2 bundle is useful API
 reference, while the production processor image should be built from the Linux Desktop MediaSDK
 package documented by Insta360Develop.
+
+After stitching, ExifTool 13.59 expands the complete Insta360 metadata trailer from every source
+file. The processor stores that JSON as deterministic gzip+base64 in
+`metadata/stabilized.telemetry-attachment.json`, embeds the same attachment in the MP4 XMP
+description, and verifies an exact readback before publication. The validation sidecar reports
+which metadata categories were present; a source without GPS does not fabricate coordinates,
+while any available GPS, accelerometer, gyroscope, timecode, exposure, or magnetometer fields
+remain attached.
+
+The processor additionally calls MediaSDK's public `SetStabDataOutputPath` for every stitched
+segment and includes any resulting native stabilization payload in the attachment. MediaSDK
+3.1.1 emitted no separate stabilization payload during the live GPS proof, so the complete
+attached raw motion trailer remains the authoritative source for that output. MediaSDK exposes
+no public API or packaged CLI flag for attaching its source metadata directly to an exported
+MP4; Insta360 Studio's native metadata-writer path is private to that application.
 
 For a deliberately bounded manual proof or retry, an I360 derivative job may include
 `source_files`, a list of relative `.insv` paths below its `source_prefix`. The download stage
@@ -1169,10 +1187,12 @@ The Dagster UI intentionally exposes a small operator surface:
 - `operator_review_actions_job`: approve, reject, override block assignments, and optionally
   trigger guarded copy/tagging from the review artifacts.
 - `operator_sorted_mismatch_corrections_job`: apply approved sorted-media tag mismatch rows by
-  relocating sorted set prefixes to the accepted GPS-suggested block, with conflict backups
-  written outside `BLOCKS/`. The completed `sorted-media-mismatch-apply-report.json` is also
-  published to the configured Dagster S3 report root for backup-machine reconciliation. It uses
-  the launcher-provided `MAP_AWS_CLI`, or `aws` from `PATH` for a local run; it has no per-job
+  relocating sorted set prefixes to the accepted destination. Vineyard blocks resolve below
+  `IHV/SORTED/BLOCKS/<block>/`; reviewed `OFFICE` and `CREEK` destinations resolve below the
+  sibling roots `IHV/SORTED/OFFICE/` and `IHV/SORTED/CREEK/`. Conflict backups are written
+  outside `BLOCKS/`. The completed `sorted-media-mismatch-apply-report.json` is also published
+  to the configured Dagster S3 report root for backup-machine reconciliation. It uses the
+  launcher-provided `MAP_AWS_CLI`, or `aws` from `PATH` for a local run; it has no per-job
   executable override.
 - `standalone_validation_reports_job`: refresh the full sorted and unsorted validation reports,
   report-local sorted catalog, review-table artifacts, and combined summary.
@@ -1277,15 +1297,28 @@ sections with repeated/revisited block evidence at or below the 25% overlap thre
 counts, overlap percent, per-section point counts, and a `split_candidate_plan_json` payload
 for operator review. Approved split-candidate rows can be applied through
 `operator_sorted_mismatch_corrections_job`: the guarded executor copies media into the reviewed
-block folders, duplicates sidecar files across each split destination, verifies destination
-objects, and deletes only source objects that are not supposed to remain in the original block
-folder.
+destination folders, including the sibling `OFFICE` and `CREEK` roots when selected, duplicates
+sidecar files across each split destination, verifies destination objects, and deletes only
+source objects that are not supposed to remain in the original block folder.
 
 Repeated sorted metadata runs avoid redundant extraction work where the sorted inventory is
 unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/embedded-gps`, and per-set
 partial reports are cached by set inventory signature under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/sorted-set-reports`.
+The shared embedded-GPS cache owner reads and writes S3 cache objects through one reusable
+boto3 client, so a set no longer starts an AWS CLI process for every cache GET and PUT. Its
+requests default to 5-second connect and 30-second read timeouts, five adaptive retry attempts,
+and a 16-connection pool. Override those bounds with
+`MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`,
+`MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`,
+`MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`,
+`MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and
+`MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when an alternate S3 endpoint requires different
+settings. Live verification on `Ce/2025-12-15/mini/images` read all 437 cached objects in
+55.714 seconds through one client. Cache-forced Dagster run
+`75eddd13-c3b9-41f6-a167-63687f896c01` then rebuilt that 437-file set in a 65-second extraction
+step and published byte-matching 1,279,083-byte partial and final reports.
 Sidecar-backed sets skip embedded GPS downloads by default; set
 `MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` or pass
 `--extract-embedded-gps-with-sidecars` for an exhaustive embedded pass. M3M multispectral
@@ -1305,8 +1338,8 @@ run-config YAML block; the job ships with defaults for every config field, and t
 shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
-The live deployments currently use
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v2`
+The live deployments currently use immutable image
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
@@ -1400,6 +1433,7 @@ kubectl -n ihv-cenic create configmap map-dagster-odm-contract-hotfix \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-scripts \
   --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
+  --from-file=scripts/s3_uri.py \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
   --from-file=map/scripts/check_dagster_run_pods.sh \
@@ -1432,10 +1466,22 @@ startup failures and give large S3 review-action runs enough time to finish whil
 eventually failing a pod that never completes. The `map-dagster-run-pod-health` CronJob checks
 those `app=map-dagster-run` pods every 10 minutes for image-pull, invalid-image,
 container-create, crash-loop, unknown, and old pending states. When it finds a stuck pod, it
-exits nonzero through the shared failure-logging wrapper, which persists S3 diagnostics and
-sends the optional SMTP alert from `jhub-hub-restart-email`. The probe excludes terminal
-`Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster history
-does not turn the health check into a large completed-pod scan.
+bulk-reads current Kubernetes Warning events and includes the latest matching reason and
+message, so a scheduled Pod blocked before container startup reports `FailedMount` or another
+concrete kubelet cause instead of generic `Pending`. It exits nonzero through the shared
+failure-logging wrapper, which persists S3 diagnostics and sends the optional SMTP alert from
+`jhub-hub-restart-email`. Its pod-failure policy ignores exit `255` and Kubernetes
+`DisruptionTarget` failures so isolated node or container-runtime loss gets a replacement pod,
+while a real checker exit still fails once without duplicate alerts. The probe excludes terminal
+`Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster history does
+not turn the health check into a large completed-pod scan.
+
+Dagster run monitoring polls every 60 seconds and uses a 43,500-second start timeout, slightly
+longer than the launcher Job's 43,200-second active deadline. This reconciles a terminated or
+expired Kubernetes Job into a terminal Dagster run instead of leaving a stale `STARTING`
+record. The scheduled direct-ODM batch also returns a `SkipReason` while any prior direct-ODM
+run is nonterminal, preventing a storage incident from accumulating overlapping 12-hour
+launcher Jobs.
 
 The sorted metadata report job also uses Dagster's Kubernetes step executor. The discover and
 merge steps run as normal step pods, while each dynamic `sorted_metadata_extract_set[...]` step
@@ -1453,7 +1499,12 @@ unsorted-intake metadata sets. Unsorted review-table extraction independently us
 `MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY`, `MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT`,
 `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES`, and
 `MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS`. The live manifest declares the same
-values for both jobs, but operators can tune either job without an inherited configuration.
+values for both jobs, but operators can tune either job without an inherited configuration. The
+executor's health adapter treats only terminal Kubernetes `Failed` or `FailureTarget` Job
+conditions as step failure. A failed pod count by itself is not terminal because the Job
+controller may still create a replacement within `backoffLimit`; a Job that completes after one
+failed pod remains successful. Keep bad-node exclusions on both the run-worker and step
+affinity lists because Kubernetes evaluates separate `nodeSelectorTerms` as alternatives.
 
 The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, while keeping
 `pods/log` and `events` read-only. Dagster's Kubernetes step executor needs that pod delete

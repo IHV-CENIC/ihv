@@ -15,6 +15,7 @@ from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchCorrectionPlan as _SortedMismatchCorrectionPlan,
     SortedMismatchS3Root as _SortedMismatchS3Root,
     record_planned_destination as _record_planned_destination,
+    sorted_destination_prefix as _sorted_destination_prefix,
 )
 from map.ingestion.sorted_mismatch_plan_split import (
     add_split_candidate_plan as _add_split_candidate_plan,
@@ -108,7 +109,11 @@ def _add_spatial_discrepancy_plan(
         raise ValueError(f"invalid suggested block for {relative_path}: {suggested_block}")
     destination_path = f"{suggested_block}/{parts[1]}"
     source_prefix = f"{root.prefix}/{relative_path}/"
-    destination_prefix = f"{root.prefix}/{destination_path}/"
+    destination_prefix = _sorted_destination_prefix(
+        root,
+        suggested_block,
+        parts[1],
+    )
     source_objects = list_objects(source_prefix, root)
     state.source_prefixes.append(
         {

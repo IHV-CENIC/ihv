@@ -13,8 +13,11 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from dagster import (  # type: ignore[import-not-found]
     AssetSelection,
+    DagsterRunStatus,
     DefaultScheduleStatus,
     RunRequest,
+    RunsFilter,
+    ScheduleEvaluationContext,
     SkipReason,
     define_asset_job,
     schedule,
@@ -75,6 +78,32 @@ class _DagsterAssetJobSpec:
     assets: Sequence[Any]
     config_factory: Callable[[], Any] | None = None
     tags: Mapping[str, str] | None = None
+
+
+_DIRECT_ODM_ACTIVE_RUN_STATUSES = tuple(
+    status
+    for status in DagsterRunStatus
+    if status
+    not in {
+        DagsterRunStatus.SUCCESS,
+        DagsterRunStatus.FAILURE,
+        DagsterRunStatus.CANCELED,
+    }
+)
+
+
+def _direct_odm_batch_has_active_run(instance: Any) -> bool:
+    """Return whether an earlier direct-ODM schedule run is still nonterminal."""
+
+    return (
+        instance.get_runs_count(
+            RunsFilter(
+                job_name="map_direct_odm_batch_job",
+                statuses=_DIRECT_ODM_ACTIVE_RUN_STATUSES,
+            )
+        )
+        > 0
+    )
 
 
 def _define_selected_asset_job(
@@ -217,12 +246,16 @@ def build_dagster_job_definitions(
         execution_timezone="UTC",
         default_status=DefaultScheduleStatus.RUNNING,
     )
-    def map_direct_odm_batch_schedule(_context) -> RunRequest | SkipReason:
+    def map_direct_odm_batch_schedule(
+        context: ScheduleEvaluationContext,
+    ) -> RunRequest | SkipReason:
         """Advance an already approved backlog without creating unapproved work."""
 
         manifest = Path(_DIRECT_ODM_BATCH_DEFAULTS["approval_manifest_path"])
         if not manifest.exists():
             return SkipReason("Awaiting an explicit direct-ODM approval manifest.")
+        if _direct_odm_batch_has_active_run(context.instance):
+            return SkipReason("A previous direct-ODM batch run is still active.")
         return RunRequest(
             run_config=_map_direct_odm_batch_run_config(
                 create_approval=False,

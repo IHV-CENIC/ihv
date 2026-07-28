@@ -27,6 +27,14 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert "--resync --resync-mode path1" in script
     assert "nvme-before-initialize" in script
     assert "quarantine_conflicts" in script
+    assert 'rclone lsf "${source_root}"' in script
+    assert '--include "*${marker}*"' in script
+    assert 'rclone moveto "${source_root}/${relative_path}"' in script
+    assert "--immutable" in script
+    assert 'find "${source_root}"' not in script
+    assert 'mv "${conflict_path}"' not in script
+    assert "rclone must be readable for macOS privacy attribution" in script
+    assert "python3 is required for conflict quarantine parsing" in script
 
 
 def test_bisync_launchagent_runs_on_a_bounded_interval() -> None:

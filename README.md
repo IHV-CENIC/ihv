@@ -1,7 +1,7 @@
-# ihv
+# IHV-CENIC Precision Agriculture Project
 
 This repository contains the operational code and planning documents for the Iron Horse
-Vineyard project.
+Vineyard CENIC project.
 
 The main workstreams are:
 

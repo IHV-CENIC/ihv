@@ -55,7 +55,9 @@ from map.ingestion.sorted_media_tag_mismatches import (
 )
 
 try:
-    from dagster_k8s import k8s_job_executor as _k8s_job_executor  # type: ignore[import-not-found]
+    from map.ingestion.dagster_k8s_executor import (
+        k8s_job_executor as _k8s_job_executor,
+    )
 except ImportError:  # pragma: no cover - local Dagster-only installs are optional.
     _k8s_job_executor = multiprocess_executor
 

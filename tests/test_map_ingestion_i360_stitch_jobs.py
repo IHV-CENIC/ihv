@@ -126,11 +126,17 @@ def test_i360_stitch_process_script_uses_media_sdk_contract_and_validates_metada
     assert "--encoding h265" in script
     assert "--output-bitrate source" in script
     assert "--output-size auto" in script
+    assert "--software-encode" in script
+    assert "--software-decode" in script
     assert "ffmpeg -nostdin -hide_banner -y -f concat" in script
     assert "-map 0 -c copy" in script
     assert "'source_groups': source_groups" in script
-    assert "stitched output is missing GPS metadata" in script
-    assert "stitched output is missing gyro/accelerometer metadata" in script
+    assert "map.ingestion.i360_metadata_attachment build" in script
+    assert "--stabilization" in script
+    assert '"-XMP-dc:Description<=${attachment_path}"' in script
+    assert "map.ingestion.i360_metadata_attachment verify" in script
+    assert "attach_all_available_source_metadata_to_stitched_mp4" in script
+    assert "I360 metadata attachment source count does not match inputs" in script
     assert "stabilized.validation.json" in script
 
 
