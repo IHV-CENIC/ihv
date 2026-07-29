@@ -8,8 +8,8 @@ from typing import Any
 from map.ingestion.dagster_config import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_METADATA_DEFAULTS,
 )
-from map.ingestion.dagster_env import bool_env as _bool_env
-from map.ingestion.dagster_env import int_env as _int_env
+from map.ingestion.environment import bool_env as _bool_env
+from map.ingestion.environment import int_env as _int_env
 from map.ingestion.dagster_sorted_extractor_resources import (
     sorted_extractor_resource_profile as _sorted_extractor_resource_profile,
 )

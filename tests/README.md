@@ -84,11 +84,12 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_direct_odm_batch_lifecycle.py`        | approval, download, and processing advancement       |
 | `test_map_ingestion_direct_odm_batch_retries.py`          | publication and operator-selected retry behavior     |
 | `test_map_ingestion_direct_odm_batch_boundaries.py`       | runner ownership and publication verification        |
+| `test_map_ingestion_environment_contract.py`              | direct environment readers and canonical aliases     |
 | `test_map_ingestion_dagster_module_surfaces.py`           | Dagster module export boundaries                     |
 | `test_map_ingestion_dagster_definitions.py`               | optional definitions, schedules, and assets          |
 | `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and human-readable previews    |
 | `test_map_ingestion_dagster_k8s.py`                       | Kubernetes runtime manifest and RBAC contract        |
-| `test_map_ingestion_dagster_config_defaults.py`           | defaults, environment scopes, and module boundaries  |
+| `test_map_ingestion_dagster_config_defaults.py`           | configuration defaults and module boundaries         |
 | `test_map_ingestion_dagster_step_run_config.py`           | sorted/unsorted fan-out and step-pod settings        |
 | `test_map_ingestion_dagster_job_run_config.py`            | validation and smoke job run-config defaults         |
 | `test_map_ingestion_dagster_production_surfaces.py`       | production module export boundaries                  |

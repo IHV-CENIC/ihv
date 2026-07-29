@@ -13,7 +13,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any as _Any
 
-from map.ingestion.dagster_env import (
+from map.ingestion.environment import (
     bool_env as _bool_env,
     int_env as _int_env,
     store_root_default as _store_root_default,

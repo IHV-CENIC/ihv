@@ -2,6 +2,11 @@
 
 ## 2026-07-29
 
+- Consolidated map-ingestion process-environment normalization in one documented direct owner.
+  Dagster configuration and standalone previews retain their strict boolean, integer, and
+  store-root contracts, while review-action and embedded-GPS S3 clients now share the bounded
+  positive-integer fallback instead of carrying duplicate parsers.
+
 - Split optional STAC dataset enrichment from required metadata assembly. The base owner now
   handles readiness, required fields, identity, and source metadata, while a documented direct
   enrichment owner preserves geometry precedence, spatial evidence, I360 grouping and embedded

@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
+from map.ingestion.environment import positive_int_env as _positive_int_env
+
 if TYPE_CHECKING:
     from botocore.config import Config
 
@@ -46,16 +48,6 @@ def python_s3_config() -> Config:
         ),
         s3={"addressing_style": "path"},
     )
-
-
-def _positive_int_env(name: str, default: int) -> int:
-    """Return a positive integer environment setting, or the supplied default."""
-
-    try:
-        value = int(os.environ.get(name, str(default)))
-    except ValueError:
-        return default
-    return value if value > 0 else default
 
 
 def _retry_config() -> dict[str, object]:

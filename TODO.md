@@ -92,6 +92,13 @@
 
 ## Maintenance
 
+- [x] Consolidate map-ingestion environment parsing in one direct owner.
+  - [x] Rename the Dagster-specific helper owner and route configuration consumers through
+        documented boolean, integer, positive-integer, and store-root readers.
+  - [x] Remove duplicate positive-integer S3 helpers, protect the retired module and local
+        helper boundaries, and document the ownership change with 50 passing focused tests, 10
+        optional-Dagster skips, and a 1,293-passed, 12-skipped full suite.
+
 - [x] Finish decomposing the Field Capture aggregate repository into direct capture-record and
       media-record persistence owners.
   - [x] Move session, track-point, and event writes plus private media metadata and parent

@@ -12,7 +12,7 @@ from typing import Any
 from map.ingestion.dagster_config import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
 )
-from map.ingestion.dagster_env import bool_env as _bool_env, int_env as _int_env
+from map.ingestion.environment import bool_env as _bool_env, int_env as _int_env
 from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX
 
 PRODUCTION_REPORT_DIR = "/var/lib/map-ingestion/reports"
