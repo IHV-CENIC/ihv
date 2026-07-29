@@ -40,10 +40,13 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_frontend_field_capture.py`                      | private workspace and same-origin auth boundary      |
 | `test_map_frontend_interactions.py`                       | public controls, persistence, and imagery state      |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
-| `test_map_ingestion_catalog_boundaries.py`                | catalog and CLI module ownership boundaries          |
+| `test_map_ingestion_catalog_boundaries.py`                | local/live catalog module ownership boundaries       |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |
 | `test_map_ingestion_catalog_store.py`                     | local catalog persistence, STAC, and search          |
-| `test_map_ingestion_catalog_cli.py`                       | local catalog command workflows                      |
+| `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options             |
+| `test_map_ingestion_live_catalog_store.py`                | live PostGIS/pgSTAC store and SQL contracts          |
+| `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters      |
+| `test_map_ingestion_stac_serialization.py`                | browser-loadable STAC asset serialization            |
 | `test_map_ingestion_spatial_assignment.py`                | GPS polygon assignment and review policy             |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows         |
 | `test_map_ingestion_sorted_metadata_report.py`            | sorted-media metadata-report CLI output              |
@@ -137,6 +140,11 @@ Map catalog regressions are separated by module ownership boundaries, dataset/no
 local persistence/STAC/search, and CLI workflows. The boundary suite keeps the retired mixed
 catalog regression absent and every focused replacement below 500 lines without introducing an
 aggregate test-support facade.
+
+Live-catalog regressions keep PostGIS/pgSTAC store and SQL behavior, boundary/sensor
+source-record adaptation, live-loader CLI options, and browser-loadable STAC serialization in
+their direct owner suites. The boundary regression keeps the retired mixed live-catalog suite
+absent and every focused replacement below 500 lines without an aggregate test-support facade.
 
 Unsorted-intake regressions keep public listing, report orchestration, and CLI behavior in the
 top-level workflow suite. Path grouping, source classification, and optional per-set caching

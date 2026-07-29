@@ -92,6 +92,13 @@
 
 ## Maintenance
 
+- [x] Split the oversized live-catalog regression module by direct owner.
+  - [x] Separate PostGIS store, boundary/sensor source-adapter, CLI-option, and STAC
+        serialization coverage into documented focused modules below the repository's
+        500-line hotspot threshold.
+  - [x] Preserve all 21 collected contracts without introducing an aggregate test-support
+        facade, and protect the split with a source-boundary regression.
+
 - [x] Split the oversized Dagster run-config regression module by direct owner.
   - [x] Separate default/environment ownership, per-set step configuration, and top-level
         validation/smoke job coverage into documented focused modules below the repository's

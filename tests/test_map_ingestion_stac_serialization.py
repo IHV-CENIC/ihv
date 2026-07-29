@@ -1,0 +1,92 @@
+"""Tests for browser-loadable STAC item serialization from catalog datasets."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from map.ingestion.dataset_contracts import validate_dataset_record
+from map.ingestion.pipeline import load_metadata
+from map.ingestion.stac_serialization import dataset_to_stac_item
+
+
+FIXTURES = Path("map/fixtures/datasets")
+
+
+def test_stac_item_prefers_explicit_published_http_asset_urls() -> None:
+    """Published HTTP(S) links replace internal storage URIs in STAC assets."""
+
+    payload = load_metadata(FIXTURES / "i360_h4_20260107.json")
+    payload["public_asset_uri"] = "https://assets.example.test/i360.cog.tif"
+    payload["media_type"] = "image/tiff; application=geotiff; profile=cloud-optimized"
+    record = validate_dataset_record(payload)
+    item = dataset_to_stac_item(
+        record,
+        attached_assets=[
+            {
+                "asset_id": "thumbnail",
+                "asset_uri": "s3://ihv-cenic/thumb.jpg",
+                "public_asset_uri": "https://assets.example.test/thumb.jpg",
+                "role": "thumbnail",
+            }
+        ],
+        products=[
+            {
+                "product_name": "cog",
+                "asset_uri": "s3://ihv-cenic/cog.tif",
+                "public_asset_uri": "http://assets.example.test/cog.tif",
+            }
+        ],
+    )
+
+    assert item["assets"]["data"]["href"] == "https://assets.example.test/i360.cog.tif"
+    assert item["assets"]["data"]["title"] == "Published HTTP asset"
+    assert item["assets"]["data"]["type"] == payload["media_type"]
+    assert item["assets"]["thumbnail"]["href"] == "https://assets.example.test/thumb.jpg"
+    assert item["assets"]["cog"]["href"] == "http://assets.example.test/cog.tif"
+
+
+def test_published_rgb_cog_fixture_exposes_a_map_loadable_asset() -> None:
+    """The published Pix4D orthomosaic is discoverable as an HTTPS COG asset."""
+
+    record = validate_dataset_record(
+        load_metadata(FIXTURES / "derived_rgb_20260601_orthomosaic.json")
+    )
+    item = dataset_to_stac_item(record)
+
+    assert item["collection"] == "ihv-derived-rasters"
+    assert item["properties"]["ihv:processing_state"] == "published"
+    assert item["assets"]["data"] == {
+        "href": (
+            "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/COG/GIS/"
+            "IHV-2026-06-01/Orthomosaic.rgb.cog.tif"
+        ),
+        "roles": ["data"],
+        "title": "Published HTTP asset",
+        "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+    }
+
+
+def test_stac_item_preserves_derived_from_source_dataset_ids() -> None:
+    """Derived raster items expose their source dataset linkage in STAC properties."""
+
+    payload = load_metadata(FIXTURES / "i360_h4_20260107.json")
+    payload["asset_class"] = "derived_raster"
+    payload["derived_from"] = ["drone-multispectral-20260108-h4"]
+    record = validate_dataset_record(payload)
+
+    item = dataset_to_stac_item(record)
+
+    assert item["properties"]["ihv:derived_from"] == ["drone-multispectral-20260108-h4"]
+
+
+def test_stac_item_rejects_non_http_published_asset_urls() -> None:
+    """The publication field cannot silently reintroduce unsupported URI schemes."""
+
+    payload = load_metadata(FIXTURES / "i360_h4_20260107.json")
+    payload["public_asset_uri"] = "s3://ihv-cenic/not-published.tif"
+    record = validate_dataset_record(payload)
+
+    with pytest.raises(ValueError, match="public_asset_uri"):
+        dataset_to_stac_item(record)

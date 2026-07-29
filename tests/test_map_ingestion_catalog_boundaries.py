@@ -32,6 +32,24 @@ def test_catalog_regressions_stay_split_by_direct_owner() -> None:
     )
 
 
+def test_live_catalog_regressions_stay_split_by_direct_owner() -> None:
+    """Keep the retired live-catalog suite absent and focused replacements bounded."""
+
+    focused_modules = (
+        Path("tests/test_map_ingestion_live_catalog_store.py"),
+        Path("tests/test_map_ingestion_live_catalog_sources.py"),
+        Path("tests/test_map_ingestion_stac_serialization.py"),
+        Path("tests/test_map_ingestion_catalog_cli.py"),
+    )
+
+    assert not Path("tests/test_map_ingestion_live_catalog.py").exists()
+    assert all(module.exists() for module in focused_modules)
+    assert all(
+        len(module.read_text(encoding="utf-8").splitlines()) < 500
+        for module in focused_modules
+    )
+
+
 def test_cli_exposes_only_entrypoint_operations() -> None:
     """The CLI owner should not re-export command implementation helpers."""
 

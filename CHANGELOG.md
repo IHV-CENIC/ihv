@@ -2,6 +2,12 @@
 
 ## 2026-07-28
 
+- Split the 549-line mixed live-catalog regression module into documented PostGIS/pgSTAC
+  store, boundary/sensor source-adapter, CLI-option, and STAC serialization suites. All 21
+  prior contracts remain collected, every focused replacement stays below the 500-line
+  hotspot threshold, and a source-boundary regression prevents the retired mixed suite from
+  returning.
+
 - Expanded local sorted-tree alignment and the backup pre-upload reconcile from the
   `IHV/SORTED/BLOCKS` child to the canonical `IHV/SORTED` parent. Applied mismatch reports can
   now move reviewed files into sibling `OFFICE` and `CREEK` destinations, including

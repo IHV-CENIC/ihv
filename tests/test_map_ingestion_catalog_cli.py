@@ -1,4 +1,4 @@
-"""Tests for local map catalog command-line workflows."""
+"""Tests for map catalog command-line workflows and live-loader options."""
 
 from __future__ import annotations
 
@@ -8,9 +8,26 @@ from pathlib import Path
 import pytest
 
 from map.ingestion.cli import main as ingestion_main
+from map.ingestion.cli_parser import build_parser
 
 
 FIXTURES = Path("map/fixtures/datasets")
+
+
+def test_load_sensors_parser_accepts_influx_device_source() -> None:
+    """The sensor loader CLI exposes the Influx device inventory source."""
+
+    args = build_parser().parse_args(
+        [
+            "load-sensors",
+            "--source",
+            "GIS/IHV Sensors.csv",
+            "--influx-device-source",
+            "metadata/influxdb device query.csv",
+        ]
+    )
+
+    assert args.influx_device_source == "metadata/influxdb device query.csv"
 
 
 def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
