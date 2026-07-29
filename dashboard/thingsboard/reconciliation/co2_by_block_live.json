@@ -97,7 +97,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             },
@@ -185,7 +187,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -625,7 +629,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             },
@@ -713,7 +719,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -1153,7 +1161,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             },
@@ -1241,7 +1251,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -1681,7 +1693,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             },
@@ -1769,7 +1783,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -2221,7 +2237,24 @@
     "entityType": "TENANT",
     "id": "dda91ad0-af5a-11f0-9290-07ec1ba25b56"
   },
-  "assignedCustomers": null,
-  "version": 1,
+  "assignedCustomers": [
+    {
+      "customerId": {
+        "entityType": "CUSTOMER",
+        "id": "c6982310-afc6-11f0-b774-495d95d2e440"
+      },
+      "title": "Iron Horse Vineyards",
+      "public": false
+    },
+    {
+      "customerId": {
+        "entityType": "CUSTOMER",
+        "id": "de1e7540-2995-11f1-8f07-39f8212df08f"
+      },
+      "title": "Public",
+      "public": true
+    }
+  ],
+  "version": 5,
   "externalId": null
 }

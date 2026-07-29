@@ -2,15 +2,25 @@
   "base_url": "http://thingsboard.nrp-nautilus.io:8080",
   "auth_mode": "jwt-login",
   "has_refresh_token": true,
-  "dashboard_count": 7,
+  "dashboard_count": 13,
   "global_values": {
-    "aliases": ["SE01-LS-1", "SE01-LS-2"],
+    "aliases": [
+      "SE01-LS-1",
+      "SE01-LS-2"
+    ],
     "timeseries": [
       "Precipitation",
       "Solar",
       "StrikeDistance",
       "Strikes",
       "airTemperature",
+      "atmos41Precipitation",
+      "atmosphericPressure",
+      "cumulativeGddBase50F",
+      "cumulativeGddKstsGapFilled",
+      "dailyGddBase50F",
+      "dailyGddKstsGapFilled",
+      "data_BAT",
       "data_BatV",
       "data_battery",
       "data_co2",
@@ -20,6 +30,7 @@
       "data_conduct_SOIL3",
       "data_conduct_SOIL4",
       "data_datas_sum",
+      "data_device_status",
       "data_humidity",
       "data_messages_0_measurementValue",
       "data_messages_1_measurementValue",
@@ -39,15 +50,114 @@
       "data_water_SOIL3",
       "data_water_SOIL4",
       "data_water_conv",
+      "eastWindSpeed",
+      "f_cnt",
+      "gustWindSpeed",
+      "humiditySensorTemperature",
       "matric_potential",
+      "northWindSpeed",
+      "relativeHumidity",
+      "rssi",
+      "snr",
+      "status_battery_level",
+      "status_margin",
       "temp",
+      "vaporPressure",
       "windDirection",
-      "windSpeed"
+      "windSpeed",
+      "xOrientation",
+      "yOrientation"
     ],
-    "attributes": ["latitude", "longitude", "longitute"],
+    "attributes": [
+      "latitude",
+      "longitude",
+      "longitute"
+    ],
     "functions": []
   },
   "dashboards": [
+    {
+      "title": "Soil Sensors by Block",
+      "id": "0f2c97f0-5981-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": true,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "data_conduct_SOIL",
+          "data_conduct_SOIL1",
+          "data_conduct_SOIL2",
+          "data_conduct_SOIL3",
+          "data_conduct_SOIL4",
+          "data_temp_SOIL",
+          "data_temp_SOIL1",
+          "data_temp_SOIL2",
+          "data_temp_SOIL3",
+          "data_temp_SOIL4",
+          "data_water_SOIL",
+          "data_water_SOIL1",
+          "data_water_SOIL2",
+          "data_water_SOIL3",
+          "data_water_SOIL4"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "B North",
+        "Ca-Cc",
+        "F",
+        "P"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "Soil Sensors by Block/Slope",
+      "id": "0f8cb950-5981-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": false,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "data_water_SOIL",
+          "data_water_SOIL1",
+          "data_water_SOIL2",
+          "data_water_SOIL3",
+          "data_water_SOIL4"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "B North / downslope",
+        "B North / upslope",
+        "Ca-Cc / downslope",
+        "Ca-Cc / upslope",
+        "F / downslope",
+        "F / upslope",
+        "P / downslope",
+        "P / upslope"
+      ],
+      "target_dashboard_ids": []
+    },
     {
       "title": "Water Sensors",
       "id": "2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987",
@@ -107,7 +217,52 @@
         "attributes": [],
         "functions": []
       },
-      "widget_titles": ["SenseCAP-S2103-CO2-1", "SenseCAP-S2103-CO2-2"],
+      "widget_titles": [
+        "SenseCAP-S2103-CO2-1",
+        "SenseCAP-S2103-CO2-2"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "Device Health",
+      "id": "2fe6c2e0-562f-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": false,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "data_BAT",
+          "data_BatV",
+          "data_battery",
+          "data_device_status",
+          "f_cnt",
+          "rssi",
+          "snr",
+          "status_battery_level",
+          "status_margin"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "Battery Level",
+        "Battery Telemetry",
+        "Battery Voltage",
+        "Device Status",
+        "Frame Counter",
+        "Link Margin",
+        "RSSI",
+        "SNR"
+      ],
       "target_dashboard_ids": []
     },
     {
@@ -143,7 +298,12 @@
         "attributes": [],
         "functions": []
       },
-      "widget_titles": ["SE0X-LS-1", "SE0X-LS-2", "SE0X-LS-3", "SE0X-LS-4"],
+      "widget_titles": [
+        "SE0X-LS-1",
+        "SE0X-LS-2",
+        "SE0X-LS-3",
+        "SE0X-LS-4"
+      ],
       "target_dashboard_ids": []
     },
     {
@@ -215,10 +375,16 @@
           "windDirection",
           "windSpeed"
         ],
-        "attributes": ["latitude", "longitude", "longitute"],
+        "attributes": [
+          "latitude",
+          "longitude",
+          "longitute"
+        ],
         "functions": []
       },
-      "widget_titles": ["Iron Horse Vineyards - Sensor Map"],
+      "widget_titles": [
+        "Iron Horse Vineyards - Sensor Map"
+      ],
       "target_dashboard_ids": [
         "2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987",
         "2daa3c50-badf-11f0-a1a3-e14cbc7e2987",
@@ -227,6 +393,100 @@
         "bf06eef0-2993-11f1-8f07-39f8212df08f",
         "e25ef350-b06e-11f0-8a8d-81884817a768"
       ]
+    },
+    {
+      "title": "Growing Degree Days",
+      "id": "7268efb0-8b6a-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": false,
+        "showDashboardTimewindow": false,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "airTemperature",
+          "cumulativeGddBase50F",
+          "cumulativeGddKstsGapFilled",
+          "dailyGddBase50F",
+          "dailyGddKstsGapFilled"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "Daily Mean Air Temperature (GDD input)",
+        "GDD season year",
+        "Growing Degree Days \u2014 base 50 \u00b0F (Jan 1\u2013Sep 30)",
+        "Multi-year Cumulative GDD Comparison"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "Matric Sensors by Block",
+      "id": "809e06b0-59ec-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": false,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "matric_potential"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "B North",
+        "Ca-Cc",
+        "F",
+        "P"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "CO2 by Block",
+      "id": "810be3b0-59ec-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": false,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "data_co2"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "B North",
+        "Ca-Cc",
+        "F",
+        "P"
+      ],
+      "target_dashboard_ids": []
     },
     {
       "title": "Weather Station",
@@ -245,16 +505,35 @@
       "referenced_aliases": [],
       "data_keys": {
         "timeseries": [
-          "Precipitation",
           "Solar",
+          "StrikeDistance",
+          "Strikes",
           "airTemperature",
+          "atmos41Precipitation",
+          "atmosphericPressure",
+          "eastWindSpeed",
+          "gustWindSpeed",
+          "humiditySensorTemperature",
+          "northWindSpeed",
+          "relativeHumidity",
+          "vaporPressure",
           "windDirection",
-          "windSpeed"
+          "windSpeed",
+          "xOrientation",
+          "yOrientation"
         ],
         "attributes": [],
         "functions": []
       },
-      "widget_titles": ["ATMOS 41 Weather Station", "Wind Speed"],
+      "widget_titles": [
+        "Lightning",
+        "Pressure & Humidity",
+        "Rainfall",
+        "Station Orientation",
+        "Weather Conditions",
+        "Wind Components & Gust",
+        "Wind Speed & Direction"
+      ],
       "target_dashboard_ids": []
     },
     {
@@ -273,7 +552,12 @@
       "filters": [],
       "referenced_aliases": [],
       "data_keys": {
-        "timeseries": ["data_co2", "data_humidity", "data_pressure", "data_temperature"],
+        "timeseries": [
+          "data_co2",
+          "data_humidity",
+          "data_pressure",
+          "data_temperature"
+        ],
         "attributes": [],
         "functions": []
       },

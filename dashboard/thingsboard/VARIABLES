@@ -2,103 +2,31 @@
 
 - Base URL: `http://thingsboard.nrp-nautilus.io:8080`
 - Auth mode used for inspection: `jwt-login`
-- Dashboard count: `7`
-- Device count: `26`
-
-Global keys:
-
-- Precipitation
-- Solar
-- StrikeDistance
-- Strikes
-- airTemperature
-- data_BAT
-- data_BatV
-- data_EXTI_Trigger
-- data_FIRMWARE_VERSION
-- data_FREQUENCY_BAND
-- data_Mod
-- data_Node_type
-- data_Payver
-- data_SENSOR_MODEL
-- data_SUB_BAND
-- data_battery
-- data_co2
-- data_conduct_SOIL
-- data_conduct_SOIL1
-- data_conduct_SOIL2
-- data_conduct_SOIL3
-- data_conduct_SOIL4
-- data_data_sum
-- data_datas_sum
-- data_device_status
-- data_err
-- data_firmware_version
-- data_hardware_version
-- data_humidity
-- data_i_flag
-- data_ipso_version
-- data_messages_0_channel
-- data_messages_0_hardwareVersion
-- data_messages_0_measurementId
-- data_messages_0_measurementValue
-- data_messages_0_sensorId
-- data_messages_0_softwareVersion
-- data_messages_0_type
-- data_messages_1_battery
-- data_messages_1_measurementId
-- data_messages_1_measurementValue
-- data_messages_1_type
-- data_messages_2_interval
-- data_messages_2_measurementId
-- data_messages_2_measurementValue
-- data_messages_2_type
-- data_messages_3_battery
-- data_messages_3_type
-- data_messages_4_interval
-- data_messages_4_type
-- data_payload
-- data_pressure
-- data_pulse_conv
-- data_s_flag
-- data_sn
-- data_temp_DS18B20
-- data_temp_SOIL
-- data_temp_SOIL1
-- data_temp_SOIL2
-- data_temp_SOIL3
-- data_temp_SOIL4
-- data_temperature
-- data_valid
-- data_water
-- data_water_SOIL
-- data_water_SOIL1
-- data_water_SOIL2
-- data_water_SOIL3
-- data_water_SOIL4
-- data_water_conv
-- dr
-- f_cnt
-- f_port
-- matric_potential
-- rssi
-- snr
-- status_battery_level
-- status_battery_level_unavailable
-- status_external_power_source
-- status_margin
-- temp
-- temperature
-- windDirection
-- windSpeed
+- Dashboard count: `13`
 
 ## Global Variables
 
 - Entity aliases: `SE01-LS-1`, `SE01-LS-2`
-- Timeseries keys: `Precipitation`, `Solar`, `StrikeDistance`, `Strikes`, `airTemperature`, `data_BatV`, `data_battery`, `data_co2`, `data_conduct_SOIL`, `data_conduct_SOIL1`, `data_conduct_SOIL2`, `data_conduct_SOIL3`, `data_conduct_SOIL4`, `data_datas_sum`, `data_humidity`, `data_messages_0_measurementValue`, `data_messages_1_measurementValue`, `data_messages_2_measurementValue`, `data_pressure`, `data_pulse_conv`, `data_temp_SOIL`, `data_temp_SOIL1`, `data_temp_SOIL2`, `data_temp_SOIL3`, `data_temp_SOIL4`, `data_temperature`, `data_water`, `data_water_SOIL`, `data_water_SOIL1`, `data_water_SOIL2`, `data_water_SOIL3`, `data_water_SOIL4`, `data_water_conv`, `matric_potential`, `temp`, `windDirection`, `windSpeed`
+- Timeseries keys: `Precipitation`, `Solar`, `StrikeDistance`, `Strikes`, `airTemperature`, `atmos41Precipitation`, `atmosphericPressure`, `cumulativeGddBase50F`, `cumulativeGddKstsGapFilled`, `dailyGddBase50F`, `dailyGddKstsGapFilled`, `data_BAT`, `data_BatV`, `data_battery`, `data_co2`, `data_conduct_SOIL`, `data_conduct_SOIL1`, `data_conduct_SOIL2`, `data_conduct_SOIL3`, `data_conduct_SOIL4`, `data_datas_sum`, `data_device_status`, `data_humidity`, `data_messages_0_measurementValue`, `data_messages_1_measurementValue`, `data_messages_2_measurementValue`, `data_pressure`, `data_pulse_conv`, `data_temp_SOIL`, `data_temp_SOIL1`, `data_temp_SOIL2`, `data_temp_SOIL3`, `data_temp_SOIL4`, `data_temperature`, `data_water`, `data_water_SOIL`, `data_water_SOIL1`, `data_water_SOIL2`, `data_water_SOIL3`, `data_water_SOIL4`, `data_water_conv`, `eastWindSpeed`, `f_cnt`, `gustWindSpeed`, `humiditySensorTemperature`, `matric_potential`, `northWindSpeed`, `relativeHumidity`, `rssi`, `snr`, `status_battery_level`, `status_margin`, `temp`, `vaporPressure`, `windDirection`, `windSpeed`, `xOrientation`, `yOrientation`
 - Attribute keys: `latitude`, `longitude`, `longitute`
 
 ## Dashboard Inventory
+
+### `Soil Sensors by Block`
+
+- Dashboard ID: `0f2c97f0-5981-11f1-8f07-39f8212df08f`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `data_conduct_SOIL`, `data_conduct_SOIL1`, `data_conduct_SOIL2`, `data_conduct_SOIL3`, `data_conduct_SOIL4`, `data_temp_SOIL`, `data_temp_SOIL1`, `data_temp_SOIL2`, `data_temp_SOIL3`, `data_temp_SOIL4`, `data_water_SOIL`, `data_water_SOIL1`, `data_water_SOIL2`, `data_water_SOIL3`, `data_water_SOIL4`
+- Widget titles: `B North`, `Ca-Cc`, `F`, `P`
+
+### `Soil Sensors by Block/Slope`
+
+- Dashboard ID: `0f8cb950-5981-11f1-8f07-39f8212df08f`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`False`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `data_water_SOIL`, `data_water_SOIL1`, `data_water_SOIL2`, `data_water_SOIL3`, `data_water_SOIL4`
+- Widget titles: `B North / downslope`, `B North / upslope`, `Ca-Cc / downslope`, `Ca-Cc / upslope`, `F / downslope`, `F / upslope`, `P / downslope`, `P / upslope`
 
 ### `Water Sensors`
 
@@ -114,6 +42,14 @@ Global keys:
 - Entity aliases: none
 - Timeseries keys: `data_messages_0_measurementValue`, `data_messages_1_measurementValue`, `data_messages_2_measurementValue`
 - Widget titles: `SenseCAP-S2103-CO2-1`, `SenseCAP-S2103-CO2-2`
+
+### `Device Health`
+
+- Dashboard ID: `2fe6c2e0-562f-11f1-8f07-39f8212df08f`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`False`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `data_BAT`, `data_BatV`, `data_battery`, `data_device_status`, `f_cnt`, `rssi`, `snr`, `status_battery_level`, `status_margin`
+- Widget titles: `Battery Level`, `Battery Telemetry`, `Battery Voltage`, `Device Status`, `Frame Counter`, `Link Margin`, `RSSI`, `SNR`
 
 ### `SE0X Soil Sensors`
 
@@ -138,13 +74,37 @@ Global keys:
 - `SE01-LS-1`: filter=`singleEntity`, entity_type=`DEVICE`, entity_id=`b3333ea0-afca-11f0-b774-495d95d2e440`
 - `SE01-LS-2`: filter=`singleEntity`, entity_type=`DEVICE`, entity_id=`c0ca8dc0-afca-11f0-b774-495d95d2e440`
 
+### `Growing Degree Days`
+
+- Dashboard ID: `7268efb0-8b6a-11f1-8f07-39f8212df08f`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`False`, `showDashboardTimewindow`=`False`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `airTemperature`, `cumulativeGddBase50F`, `cumulativeGddKstsGapFilled`, `dailyGddBase50F`, `dailyGddKstsGapFilled`
+- Widget titles: `Daily Mean Air Temperature (GDD input)`, `GDD season year`, `Growing Degree Days — base 50 °F (Jan 1–Sep 30)`, `Multi-year Cumulative GDD Comparison`
+
+### `Matric Sensors by Block`
+
+- Dashboard ID: `809e06b0-59ec-11f1-8f07-39f8212df08f`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`False`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `matric_potential`
+- Widget titles: `B North`, `Ca-Cc`, `F`, `P`
+
+### `CO2 by Block`
+
+- Dashboard ID: `810be3b0-59ec-11f1-8f07-39f8212df08f`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`False`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `data_co2`
+- Widget titles: `B North`, `Ca-Cc`, `F`, `P`
+
 ### `Weather Station`
 
 - Dashboard ID: `99da2ca0-bc60-11f0-a1a3-e14cbc7e2987`
 - Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
 - Entity aliases: none
-- Timeseries keys: `Precipitation`, `Solar`, `airTemperature`, `windDirection`, `windSpeed`
-- Widget titles: `ATMOS 41 Weather Station`, `Wind Speed`
+- Timeseries keys: `Solar`, `StrikeDistance`, `Strikes`, `airTemperature`, `atmos41Precipitation`, `atmosphericPressure`, `eastWindSpeed`, `gustWindSpeed`, `humiditySensorTemperature`, `northWindSpeed`, `relativeHumidity`, `vaporPressure`, `windDirection`, `windSpeed`, `xOrientation`, `yOrientation`
+- Widget titles: `Lightning`, `Pressure & Humidity`, `Rainfall`, `Station Orientation`, `Weather Conditions`, `Wind Components & Gust`, `Wind Speed & Direction`
 
 ### `Milesight CO2 Sensors`
 

@@ -1,0 +1,26 @@
+diff --git a/ui-ngx/src/app/shared/shared.module.ts b/ui-ngx/src/app/shared/shared.module.ts
+--- a/ui-ngx/src/app/shared/shared.module.ts
++++ b/ui-ngx/src/app/shared/shared.module.ts
+@@ -258,7 +258,7 @@ export class SharedModule {
+     },
+     {
+       provide: MAT_DATE_LOCALE,
+-      useValue: 'en-GB'
++      useValue: 'en-US'
+     },
+     { provide: DatetimeAdapter, useClass: CustomDateAdapter },
+     { provide: HELP_MARKDOWN_COMPONENT_TOKEN, useValue: HelpMarkdownComponent },
+diff --git a/ui-ngx/src/app/shared/components/time/timewindow.component.ts b/ui-ngx/src/app/shared/components/time/timewindow.component.ts
+--- a/ui-ngx/src/app/shared/components/time/timewindow.component.ts
++++ b/ui-ngx/src/app/shared/components/time/timewindow.component.ts
+@@ -364,8 +364,8 @@ export class TimewindowComponent implements OnInit, OnDestroy {
+       } else if (this.innerValue.history.historyType === HistoryWindowType.FOR_ALL_TIME) {
+         this.innerValue.displayValue += this.translate.instant('timewindow.for-all-time');
+       } else {
+-        const startString = this.datePipe.transform(this.innerValue.history.fixedTimewindow.startTimeMs, 'yyyy-MM-dd HH:mm:ss');
+-        const endString = this.datePipe.transform(this.innerValue.history.fixedTimewindow.endTimeMs, 'yyyy-MM-dd HH:mm:ss');
++        const startString = this.datePipe.transform(this.innerValue.history.fixedTimewindow.startTimeMs, 'MM/dd/yyyy HH:mm:ss');
++        const endString = this.datePipe.transform(this.innerValue.history.fixedTimewindow.endTimeMs, 'MM/dd/yyyy HH:mm:ss');
+         this.innerValue.displayValue += this.translate.instant('timewindow.period', {startTime: startString, endTime: endString});
+       }
+     }

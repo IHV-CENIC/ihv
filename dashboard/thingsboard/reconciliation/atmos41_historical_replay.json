@@ -1,0 +1,107 @@
+{
+  "generatedAt": "2026-07-29T20:41:59Z",
+  "deviceId": "a4302a80-afca-11f0-b774-495d95d2e440",
+  "rawKey": "data_data_sum",
+  "newRainfallKey": "atmos41Precipitation",
+  "range": {
+    "startTs": 1764305803700,
+    "endTs": 1785356096345
+  },
+  "apply": {
+    "complete": true,
+    "chunks": 244,
+    "rawRows": 610623,
+    "invalidRawRows": 2093,
+    "decodableRawRows": 608530,
+    "recordsNeedingBackfill": 477311,
+    "valuesNeedingBackfill": 477311,
+    "writtenRecords": 477311,
+    "writtenValues": 477311,
+    "writeRetries": 0,
+    "failure": null
+  },
+  "postApplyVerification": {
+    "complete": true,
+    "chunks": 163,
+    "rawRows": 610622,
+    "invalidRawRows": 2092,
+    "decodableRawRows": 608530,
+    "recordsNeedingBackfill": 0,
+    "valuesNeedingBackfill": 0,
+    "failure": null
+  },
+  "february2026Coverage": {
+    "rawRows": 77630,
+    "decodableRawRows": 77630,
+    "newKeyRows": 77630,
+    "missingTimestamps": 0,
+    "extraTimestamps": 0,
+    "mismatchedValues": 0,
+    "millimeters": 146.217,
+    "inches": 5.756575
+  },
+  "finalActiveFieldsReplay": {
+    "generatedAt": "2026-07-29T21:21:56Z",
+    "keys": [
+      "Solar",
+      "windSpeed",
+      "windDirection",
+      "airTemperature"
+    ],
+    "range": {
+      "startTs": 1764305803700,
+      "endTs": 1785358669123
+    },
+    "reconciliation": {
+      "nearTimestampToleranceMs": 10000,
+      "delayedValueMatchToleranceMs": 600000,
+      "existingNearbyValuesAreNeverOverwritten": true
+    },
+    "apply": {
+      "complete": true,
+      "chunks": 244,
+      "rawRows": 610708,
+      "invalidRawRows": 2093,
+      "decodableRawRows": 608615,
+      "recordsNeedingBackfill": 3413,
+      "valuesNeedingBackfill": 6687,
+      "writtenRecords": 3413,
+      "writtenValues": 6687,
+      "writtenValuesByKey": {
+        "Solar": 1075,
+        "windSpeed": 1115,
+        "windDirection": 1139,
+        "airTemperature": 3358
+      },
+      "otherReplayKeyWrites": 0,
+      "writeRetries": 0,
+      "failure": null
+    },
+    "postApplyVerification": {
+      "complete": true,
+      "chunks": 244,
+      "rawRows": 610708,
+      "invalidRawRows": 2093,
+      "decodableRawRows": 608615,
+      "recordsNeedingBackfill": 0,
+      "valuesNeedingBackfill": 0,
+      "failure": null
+    },
+    "liveTailVerification": {
+      "complete": true,
+      "startTs": 1785358669124,
+      "endTs": 1785360188936,
+      "rawRows": 50,
+      "invalidRawRows": 0,
+      "recordsNeedingBackfill": 0,
+      "valuesNeedingBackfill": 0,
+      "failure": null
+    }
+  },
+  "notes": [
+    "The one-row difference between full-range reads is an invalid raw row; both passes contain the same 608530 decodable packets.",
+    "No synthetic values were created for retained-source gaps.",
+    "The final active-field replay treated nearby legacy timestamps as existing and used bounded value matching only for delayed rows, preventing duplicate writes caused by calculated-field timestamp drift.",
+    "Existing airTemperature points that disagree with their nearby raw packet were intentionally preserved because this was a missing-only replay."
+  ]
+}

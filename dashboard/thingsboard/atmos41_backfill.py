@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import re
 import time
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -25,10 +26,14 @@ from dashboard.thingsboard.thingsboard_api import (
 DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
 RAW_KEY = "data_data_sum"
 BACKFILL_KEYS = (
+    "Solar",
     "atmos41Precipitation",
     "Strikes",
     "StrikeDistance",
+    "windSpeed",
+    "windDirection",
     "gustWindSpeed",
+    "airTemperature",
     "vaporPressure",
     "atmosphericPressure",
     "relativeHumidityFraction",
@@ -39,11 +44,20 @@ BACKFILL_KEYS = (
     "northWindSpeed",
     "eastWindSpeed",
 )
+LEGACY_RECONCILIATION_KEYS = (
+    "Solar",
+    "windSpeed",
+    "windDirection",
+    "airTemperature",
+)
+ATMOS41_ERROR_CODES = frozenset((-9999.0, -9992.0, -9991.0, -9990.0))
+LEGACY_NEAR_TOLERANCE_MS = 10_000
+LEGACY_DELAY_TOLERANCE_MS = 10 * 60 * 1000
 SIGNED_NUMBER = re.compile(r"[+-](?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
 
 
 def parse_atmos41_r0(raw_response: str) -> dict[str, float] | None:
-    """Decode the backfill-owned Gen2 fields from one signed R0! response.
+    """Decode replay target fields from one signed R0! response.
 
     Args:
         raw_response: Retained Dragino ``data_data_sum`` response containing signed fields.
@@ -60,22 +74,34 @@ def parse_atmos41_r0(raw_response: str) -> dict[str, float] | None:
     if not all(math.isfinite(value) for value in values):
         return None
 
+    measurements: dict[str, float] = {}
+
+    def add_measurement(key: str, value: float) -> None:
+        if value not in ATMOS41_ERROR_CODES:
+            measurements[key] = value
+
+    add_measurement("Solar", values[0])
+    add_measurement("atmos41Precipitation", values[1])
+    add_measurement("Strikes", values[2])
+    add_measurement("StrikeDistance", values[3])
+    add_measurement("windSpeed", values[4])
+    add_measurement("windDirection", values[5])
+    add_measurement("gustWindSpeed", values[6])
+    add_measurement("airTemperature", values[7])
+    add_measurement("vaporPressure", values[8])
+    add_measurement("atmosphericPressure", values[9])
     relative_humidity_fraction = values[10]
-    return {
-        "atmos41Precipitation": values[1],
-        "Strikes": values[2],
-        "StrikeDistance": values[3],
-        "gustWindSpeed": values[6],
-        "vaporPressure": values[8],
-        "atmosphericPressure": values[9],
-        "relativeHumidityFraction": relative_humidity_fraction,
-        "relativeHumidity": math.floor(relative_humidity_fraction * 10000 + 0.5) / 100,
-        "humiditySensorTemperature": values[11],
-        "xOrientation": values[12],
-        "yOrientation": values[13],
-        "northWindSpeed": values[15],
-        "eastWindSpeed": values[16],
-    }
+    if relative_humidity_fraction not in ATMOS41_ERROR_CODES:
+        measurements["relativeHumidityFraction"] = relative_humidity_fraction
+        measurements["relativeHumidity"] = (
+            math.floor(relative_humidity_fraction * 10000 + 0.5) / 100
+        )
+    add_measurement("humiditySensorTemperature", values[11])
+    add_measurement("xOrientation", values[12])
+    add_measurement("yOrientation", values[13])
+    add_measurement("northWindSpeed", values[15])
+    add_measurement("eastWindSpeed", values[16])
+    return measurements
 
 
 def chunk_ranges(start_ts: int, end_ts: int, chunk_ms: int) -> Iterator[tuple[int, int]]:
@@ -188,16 +214,137 @@ def existing_timestamps(payload: Mapping[str, list[dict[str, Any]]]) -> dict[str
     return timestamps
 
 
+def matched_legacy_timestamps(
+    raw_rows: Iterable[Mapping[str, Any]],
+    existing_payload: Mapping[str, list[dict[str, Any]]],
+) -> dict[str, set[int]]:
+    """Match shifted legacy telemetry to its retained raw packet without changing values.
+
+    Legacy calculated fields were usually persisted a few milliseconds after their source raw
+    packet. A nearby row therefore counts as present regardless of its value. Unused rows that
+    are not near any raw packet may represent a delayed write and count only when their value
+    matches an unmatched decoded measurement. Nearby duplicate rows are never allowed to cover
+    a different source packet.
+
+    Args:
+        raw_rows: Raw packets covering the reconciliation interval plus its tolerance padding.
+        existing_payload: Existing target telemetry covering the same padded interval.
+
+    Returns:
+        Raw packet timestamps already represented by each shifted legacy key.
+    """
+
+    expected: dict[str, list[tuple[int, float]]] = {
+        key: [] for key in LEGACY_RECONCILIATION_KEYS
+    }
+    for row in raw_rows:
+        timestamp = row.get("ts")
+        raw_response = row.get("value")
+        if not isinstance(timestamp, int) or not isinstance(raw_response, str):
+            continue
+        measurements = parse_atmos41_r0(raw_response)
+        if measurements is None:
+            continue
+        for key in LEGACY_RECONCILIATION_KEYS:
+            value = measurements.get(key)
+            if value is not None:
+                expected[key].append((timestamp, value))
+
+    matched: dict[str, set[int]] = {key: set() for key in LEGACY_RECONCILIATION_KEYS}
+    for key, expected_rows in expected.items():
+        expected_rows.sort()
+        expected_timestamps = [timestamp for timestamp, _value in expected_rows]
+        existing_rows: list[tuple[int, float]] = []
+        for row in existing_payload.get(key, []):
+            timestamp = row.get("ts")
+            try:
+                value = float(row.get("value"))
+            except (TypeError, ValueError):
+                continue
+            if isinstance(timestamp, int) and math.isfinite(value):
+                existing_rows.append((timestamp, value))
+        existing_rows.sort()
+        existing_timestamps_for_key = [timestamp for timestamp, _value in existing_rows]
+        unused = set(range(len(existing_rows)))
+
+        for expected_timestamp, _expected_value in expected_rows:
+            lower = bisect_left(
+                existing_timestamps_for_key,
+                expected_timestamp - LEGACY_NEAR_TOLERANCE_MS,
+            )
+            upper = bisect_right(
+                existing_timestamps_for_key,
+                expected_timestamp + LEGACY_NEAR_TOLERANCE_MS,
+            )
+            candidates = (index for index in range(lower, upper) if index in unused)
+            nearest = min(
+                candidates,
+                key=lambda index: abs(existing_rows[index][0] - expected_timestamp),
+                default=None,
+            )
+            if nearest is not None:
+                unused.remove(nearest)
+                matched[key].add(expected_timestamp)
+
+        delayed_by_value: dict[float, list[tuple[int, int]]] = {}
+        for index in unused:
+            existing_timestamp, existing_value = existing_rows[index]
+            insertion = bisect_left(expected_timestamps, existing_timestamp)
+            neighbor_distances = [
+                abs(expected_timestamps[neighbor] - existing_timestamp)
+                for neighbor in (insertion - 1, insertion)
+                if 0 <= neighbor < len(expected_timestamps)
+            ]
+            if neighbor_distances and min(neighbor_distances) <= LEGACY_NEAR_TOLERANCE_MS:
+                continue
+            delayed_by_value.setdefault(existing_value, []).append(
+                (existing_timestamp, index)
+            )
+        for candidates_for_value in delayed_by_value.values():
+            candidates_for_value.sort()
+
+        for expected_timestamp, expected_value in expected_rows:
+            if expected_timestamp in matched[key]:
+                continue
+            value_candidates = delayed_by_value.get(expected_value, [])
+            candidate_timestamps = [timestamp for timestamp, _index in value_candidates]
+            lower = bisect_left(
+                candidate_timestamps,
+                expected_timestamp - LEGACY_DELAY_TOLERANCE_MS,
+            )
+            upper = bisect_right(
+                candidate_timestamps,
+                expected_timestamp + LEGACY_DELAY_TOLERANCE_MS,
+            )
+            candidates = (
+                value_candidates[position]
+                for position in range(lower, upper)
+                if value_candidates[position][1] in unused
+            )
+            nearest = min(
+                candidates,
+                key=lambda candidate: abs(candidate[0] - expected_timestamp),
+                default=None,
+            )
+            if nearest is not None:
+                unused.remove(nearest[1])
+                matched[key].add(expected_timestamp)
+
+    return matched
+
+
 def missing_backfill_records(
     raw_rows: Iterable[Mapping[str, Any]],
     *,
     known_timestamps: Mapping[str, set[int]],
+    matched_legacy: Mapping[str, set[int]] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """Build writes for absent derived values without replacing existing telemetry.
 
     Args:
         raw_rows: Retained raw ATMOS packets with ``ts`` and ``value`` fields.
         known_timestamps: Existing timestamps grouped by each derived telemetry key.
+        matched_legacy: Raw timestamps represented by shifted legacy telemetry rows.
 
     Returns:
         Timestamp-ordered write records and the number of malformed raw rows skipped.
@@ -215,11 +362,16 @@ def missing_backfill_records(
         if measurements is None:
             invalid_rows += 1
             continue
-        missing_values = {
-            key: value
-            for key, value in measurements.items()
-            if timestamp not in known_timestamps.get(key, set())
-        }
+        missing_values: dict[str, float] = {}
+        for key, value in measurements.items():
+            if (
+                matched_legacy is not None
+                and key in LEGACY_RECONCILIATION_KEYS
+                and timestamp in matched_legacy.get(key, set())
+            ):
+                continue
+            if timestamp not in known_timestamps.get(key, set()):
+                missing_values[key] = value
         if missing_values:
             records_by_timestamp.setdefault(timestamp, {}).update(missing_values)
     records = [
@@ -370,8 +522,10 @@ def backfill_atmos41(
         "invalid_raw_rows": 0,
         "records_needing_backfill": 0,
         "values_needing_backfill": 0,
+        "values_needing_backfill_by_key": {key: 0 for key in BACKFILL_KEYS},
         "written_records": 0,
         "written_values": 0,
+        "written_values_by_key": {key: 0 for key in BACKFILL_KEYS},
         "write_retries": 0,
         "last_processed_ts": start_ts - 1,
         "failed_chunk_start_ts": None,
@@ -383,15 +537,36 @@ def backfill_atmos41(
 
     for chunk_start, chunk_end in chunk_ranges(start_ts, end_ts, chunk_ms):
         try:
+            padded_start = max(1, chunk_start - LEGACY_DELAY_TOLERANCE_MS)
+            padded_end = chunk_end + LEGACY_DELAY_TOLERANCE_MS
             raw_payload = fetch_timeseries(
-                session, keys=(RAW_KEY,), start_ts=chunk_start, end_ts=chunk_end, limit=5000
+                session,
+                keys=(RAW_KEY,),
+                start_ts=padded_start,
+                end_ts=padded_end,
+                limit=5000,
             )
-            raw_rows = raw_payload.get(RAW_KEY, [])
+            padded_raw_rows = raw_payload.get(RAW_KEY, [])
+            raw_rows = [
+                row
+                for row in padded_raw_rows
+                if isinstance(row.get("ts"), int)
+                and chunk_start <= row["ts"] <= chunk_end
+            ]
             existing_payload = fetch_timeseries(
-                session, keys=BACKFILL_KEYS, start_ts=chunk_start, end_ts=chunk_end, limit=5000
+                session,
+                keys=BACKFILL_KEYS,
+                start_ts=padded_start,
+                end_ts=padded_end,
+                limit=5000,
             )
             records, invalid_rows = missing_backfill_records(
-                raw_rows, known_timestamps=existing_timestamps(existing_payload)
+                raw_rows,
+                known_timestamps=existing_timestamps(existing_payload),
+                matched_legacy=matched_legacy_timestamps(
+                    padded_raw_rows,
+                    existing_payload,
+                ),
             )
             report["chunks"] += 1
             report["raw_rows"] += len(raw_rows)
@@ -400,6 +575,9 @@ def backfill_atmos41(
             report["values_needing_backfill"] += sum(
                 len(record["values"]) for record in records
             )
+            for record in records:
+                for key in record["values"]:
+                    report["values_needing_backfill_by_key"][key] += 1
             if apply:
                 for batch in batches(records, write_batch_size):
                     retries, failure = write_batch_with_retries(
@@ -414,6 +592,9 @@ def backfill_atmos41(
                         raise RuntimeError(failure)
                     report["written_records"] += len(batch)
                     report["written_values"] += sum(len(record["values"]) for record in batch)
+                    for record in batch:
+                        for key in record["values"]:
+                            report["written_values_by_key"][key] += 1
         except Exception as error:
             report["failed_chunk_start_ts"] = chunk_start
             report["failed_chunk_end_ts"] = chunk_end
@@ -438,6 +619,7 @@ def backfill_atmos41(
 __all__ = [
     "BACKFILL_KEYS",
     "DEVICE_ID",
+    "LEGACY_RECONCILIATION_KEYS",
     "RAW_KEY",
     "backfill_atmos41",
     "batches",
@@ -445,6 +627,7 @@ __all__ = [
     "existing_timestamps",
     "fetch_timeseries",
     "first_raw_timestamp",
+    "matched_legacy_timestamps",
     "missing_backfill_records",
     "parse_atmos41_r0",
     "timeseries_path",

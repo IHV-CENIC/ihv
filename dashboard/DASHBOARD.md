@@ -40,6 +40,28 @@ database.
         `Soil Sensors` dashboard ID `e25ef350-b06e-11f0-8a8d-81884817a768`
   - [x] Captured a live Thingsboard alias and widget-key inventory in
         `dashboard/thingsboard/VARIABLES`
+  - [x] Converted the public `Weather Station` dashboard to imperial display units without
+        changing metric source telemetry: °F, mph, inHg, inches of rainfall, and miles for
+        lightning distance. Selected-window rainfall accumulates converted interval values.
+  - [x] Added the public `Growing Degree Days` dashboard with a 2020–2026 year dropdown and a
+        January 1–September 30 visible range that excludes October 1. Historical years without
+        vineyard telemetry show KSTS alone; 2026 compares corrected ATMOS against independent
+        KSTS, with cumulative lines and daily bars for both sources. The live dashboard is
+        `7268efb0-8b6a-11f1-8f07-39f8212df08f`.
+  - [x] Added an independent multi-year cumulative GDD comparison card. It overlays solid KSTS
+        lines for every 2020–2026 season and dashed corrected ATMOS where in-season vineyard
+        data exists, currently 2026, without changing when the dashboard year dropdown changes.
+  - [x] Added KSTS Weather.gov comparison data to `Growing Degree Days`. The nearest-station
+        lookup resolves the vineyard to the ASOS station 5.429 miles away; a dedicated
+        ThingsBoard device and hourly Kubernetes collector preserve temperature and humidity
+        from the API's rolling recent window. Official NOAA daily archives provide temperature,
+        humidity, and rainfall from 2020, while explicitly confirming that KSTS has no UV
+        measurement.
+  - [x] Materialized corrected ATMOS daily/cumulative GDD for all 209 complete 2026 days
+        through July 28, using 186 ATMOS means and 23 auditable KSTS substitutions.
+        Materialized the KSTS-only cumulative series through its last contiguous archive day,
+        July 19, and stop before the current July 20–21 handoff gap between the lagging LCD
+        file and rolling Weather.gov window.
     - [x] Create a new dashboard with live battery, uplink RSSI/SNR, and device-health metrics
           in `dashboard/thingsboard/device_health.json`
     - [x] Generate the new dashboard from the live `Soil Sensors` schema captured at

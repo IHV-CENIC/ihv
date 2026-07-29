@@ -17,12 +17,24 @@ RAIN_LIGHTNING_WIDGET_ID = "1ad15a1c-6b95-4c7f-a016-4531b4d365ac"
 ORIENTATION_WIDGET_ID = "9f438f8a-656a-48be-8274-16ff5c20ec57"
 RAINFALL_WIDGET_ID = "d7f3a0d3-1e14-42dd-b32a-c96b6e2fa0ca"
 
-SELECTED_WINDOW_CUMULATIVE_POST_FUNC = """var interval = Number(value);
-if (!isFinite(interval) || interval < 0) {
+CELSIUS_TO_FAHRENHEIT_POST_FUNC = """var celsius = Number(value);
+return isFinite(celsius) ? (celsius * 9 / 5) + 32 : null;"""
+METERS_PER_SECOND_TO_MPH_POST_FUNC = """var metersPerSecond = Number(value);
+return isFinite(metersPerSecond) ? metersPerSecond * 2.2369362920544 : null;"""
+KILOPASCALS_TO_INHG_POST_FUNC = """var kilopascals = Number(value);
+return isFinite(kilopascals) ? kilopascals * 0.29529983071445 : null;"""
+MILLIMETERS_TO_INCHES_POST_FUNC = """var millimeters = Number(value);
+return isFinite(millimeters) ? millimeters / 25.4 : null;"""
+KILOMETERS_TO_MILES_POST_FUNC = """var kilometers = Number(value);
+return isFinite(kilometers) ? kilometers * 0.62137119223733 : null;"""
+
+SELECTED_WINDOW_CUMULATIVE_POST_FUNC = """var intervalMillimeters = Number(value);
+if (!isFinite(intervalMillimeters) || intervalMillimeters < 0) {
   return prevValue == null ? 0 : prevValue;
 }
+var intervalInches = intervalMillimeters / 25.4;
 var previous = Number(prevValue);
-return isFinite(previous) ? previous + interval : interval;"""
+return isFinite(previous) ? previous + intervalInches : intervalInches;"""
 
 DEFAULT_PLACEMENTS = {
     WEATHER_WIDGET_ID: (12, 12, 0, 0),
@@ -62,12 +74,13 @@ def _data_key_template(widget: dict[str, Any]) -> dict[str, Any]:
 
 
 def _line_data_keys(
-    template: dict[str, Any], specs: list[tuple[str, str, str, int, str]]
+    template: dict[str, Any],
+    specs: list[tuple[str, str, str, int, str, str | None]],
 ) -> list[dict[str, Any]]:
     """Build line-chart data keys while preserving the tenant's visual defaults."""
 
     keys: list[dict[str, Any]] = []
-    for name, label, units, decimals, color in specs:
+    for name, label, units, decimals, color, post_func_body in specs:
         key = copy.deepcopy(template)
         key.update(
             {
@@ -78,6 +91,11 @@ def _line_data_keys(
                 "color": color,
             }
         )
+        key["usePostProcessing"] = post_func_body is not None
+        if post_func_body is None:
+            key.pop("postFuncBody", None)
+        else:
+            key["postFuncBody"] = post_func_body
         keys.append(key)
     return keys
 
@@ -234,24 +252,68 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
         data_keys=_line_data_keys(
             data_key_template,
             [
-                ("Solar", "Solar", "W/m²", 0, "#f9a825"),
-                ("airTemperature", "Air temperature", "°C", 1, "#ef5350"),
+                ("Solar", "Solar", "W/m²", 0, "#f9a825", None),
+                (
+                    "airTemperature",
+                    "Air temperature",
+                    "°F",
+                    1,
+                    "#ef5350",
+                    CELSIUS_TO_FAHRENHEIT_POST_FUNC,
+                ),
             ],
         ),
     )
     wind = copy.deepcopy(wind_template)
     wind["config"]["title"] = "Wind Speed & Direction"
     wind["config"]["useDashboardTimewindow"] = True
+    wind_speed_key = wind["config"]["datasources"][0]["dataKeys"][1]
+    wind_speed_key.update(
+        {
+            "units": "mph",
+            "decimals": 1,
+            "usePostProcessing": True,
+            "postFuncBody": METERS_PER_SECOND_TO_MPH_POST_FUNC,
+        }
+    )
     wind_components = _configure_line_widget(
         weather_template,
         title="Wind Components & Gust",
         data_keys=_line_data_keys(
             data_key_template,
             [
-                ("windSpeed", "Wind speed", "m/s", 2, "#455a64"),
-                ("gustWindSpeed", "Wind gust", "m/s", 2, "#fb8c00"),
-                ("northWindSpeed", "North wind component", "m/s", 2, "#1e88e5"),
-                ("eastWindSpeed", "East wind component", "m/s", 2, "#00897b"),
+                (
+                    "windSpeed",
+                    "Wind speed",
+                    "mph",
+                    1,
+                    "#455a64",
+                    METERS_PER_SECOND_TO_MPH_POST_FUNC,
+                ),
+                (
+                    "gustWindSpeed",
+                    "Wind gust",
+                    "mph",
+                    1,
+                    "#fb8c00",
+                    METERS_PER_SECOND_TO_MPH_POST_FUNC,
+                ),
+                (
+                    "northWindSpeed",
+                    "North wind component",
+                    "mph",
+                    1,
+                    "#1e88e5",
+                    METERS_PER_SECOND_TO_MPH_POST_FUNC,
+                ),
+                (
+                    "eastWindSpeed",
+                    "East wind component",
+                    "mph",
+                    1,
+                    "#00897b",
+                    METERS_PER_SECOND_TO_MPH_POST_FUNC,
+                ),
             ],
         ),
     )
@@ -261,16 +323,31 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
         data_keys=_line_data_keys(
             data_key_template,
             [
-                ("relativeHumidity", "Relative humidity", "% RH", 1, "#43a047"),
+                ("relativeHumidity", "Relative humidity", "% RH", 1, "#43a047", None),
                 (
                     "humiditySensorTemperature",
                     "Humidity sensor temperature",
-                    "°C",
+                    "°F",
                     1,
                     "#8e24aa",
+                    CELSIUS_TO_FAHRENHEIT_POST_FUNC,
                 ),
-                ("vaporPressure", "Vapor pressure", "kPa", 2, "#5e35b1"),
-                ("atmosphericPressure", "Atmospheric pressure", "kPa", 2, "#6d4c41"),
+                (
+                    "vaporPressure",
+                    "Vapor pressure",
+                    "inHg",
+                    3,
+                    "#5e35b1",
+                    KILOPASCALS_TO_INHG_POST_FUNC,
+                ),
+                (
+                    "atmosphericPressure",
+                    "Atmospheric pressure",
+                    "inHg",
+                    2,
+                    "#6d4c41",
+                    KILOPASCALS_TO_INHG_POST_FUNC,
+                ),
             ],
         ),
     )
@@ -283,16 +360,18 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
                 (
                     "atmos41Precipitation",
                     "Rainfall (interval)",
-                    "mm",
+                    "in",
                     3,
                     "#1e88e5",
+                    MILLIMETERS_TO_INCHES_POST_FUNC,
                 ),
                 (
                     "atmos41Precipitation",
                     "Cumulative rainfall (selected window)",
-                    "mm",
+                    "in",
                     3,
                     "#1565c0",
+                    SELECTED_WINDOW_CUMULATIVE_POST_FUNC,
                 ),
             ],
         ),
@@ -301,8 +380,8 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
     _configure_y_axes(
         rainfall,
         [
-            ("rainfallInterval", "Rainfall interval", "left", "mm", 3),
-            ("rainfallCumulative", "Cumulative rainfall", "right", "mm", 3),
+            ("rainfallInterval", "Rainfall interval", "left", "in", 3),
+            ("rainfallCumulative", "Cumulative rainfall", "right", "in", 3),
         ],
         {},
     )
@@ -313,8 +392,22 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
         data_keys=_line_data_keys(
             data_key_template,
             [
-                ("Strikes", "Lightning strikes (interval)", "count / interval", 0, "#f4511e"),
-                ("StrikeDistance", "Lightning distance", "km", 1, "#ffb300"),
+                (
+                    "Strikes",
+                    "Lightning strikes (interval)",
+                    "count / interval",
+                    0,
+                    "#f4511e",
+                    None,
+                ),
+                (
+                    "StrikeDistance",
+                    "Lightning distance",
+                    "mi",
+                    1,
+                    "#ffb300",
+                    KILOMETERS_TO_MILES_POST_FUNC,
+                ),
             ],
         ),
     )
@@ -322,7 +415,7 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
         rain_lightning,
         [
             ("strikes", "Strikes", "left", "count", 0),
-            ("distance", "Distance", "right", "km", 1),
+            ("distance", "Distance", "right", "mi", 1),
         ],
         {"Strikes": "strikes", "StrikeDistance": "distance"},
     )
@@ -332,8 +425,8 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
         data_keys=_line_data_keys(
             data_key_template,
             [
-                ("xOrientation", "X orientation", "°", 1, "#3949ab"),
-                ("yOrientation", "Y orientation", "°", 1, "#00838f"),
+                ("xOrientation", "X orientation", "°", 1, "#3949ab", None),
+                ("yOrientation", "Y orientation", "°", 1, "#00838f", None),
             ],
         ),
     )

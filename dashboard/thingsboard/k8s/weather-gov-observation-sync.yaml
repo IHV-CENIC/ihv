@@ -1,0 +1,73 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-weather-gov-observation-sync
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-weather-gov-observation-sync
+    app.kubernetes.io/component: telemetry-ingestion
+spec:
+  schedule: "15 * * * *"
+  timeZone: "America/Los_Angeles"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 300
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: ihv-weather-gov-observation-sync
+            app.kubernetes.io/component: telemetry-ingestion
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: python:3.12.13-alpine3.22
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - /app/weather_gov_observation_sync.py
+              args:
+                - --station
+                - KSTS
+                - --lookback-days
+                - "8"
+              env:
+                - name: THINGSBOARD_URL
+                  value: http://thingsboard.nrp-nautilus.io:8080
+                - name: THINGSBOARD_DEVICE_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-weather-gov-reference
+                      key: thingsboard-device-token
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 60m
+                  memory: 76Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: sync-code
+                  mountPath: /app
+                  readOnly: true
+          volumes:
+            - name: sync-code
+              configMap:
+                name: ihv-weather-gov-observation-sync

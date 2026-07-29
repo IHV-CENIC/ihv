@@ -1,0 +1,192 @@
+"""Define the reusable ThingsBoard year selector for the GDD dashboard."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from typing import Any
+from zoneinfo import ZoneInfo
+
+
+WIDGET_FQN = "ihv_gdd_year_selector"
+WIDGET_TYPE_FULL_FQN = f"tenant.{WIDGET_FQN}"
+WIDGET_NAME = "IHV GDD year selector"
+START_YEAR = 2020
+END_YEAR = 2026
+DEFAULT_YEAR = 2026
+TIMEZONE = ZoneInfo("America/Los_Angeles")
+
+TEMPLATE_HTML = """<div class="ihv-gdd-year-control">
+  <label class="ihv-gdd-year-label" for="ihv-gdd-year-select">Season year</label>
+  <select class="ihv-gdd-year-select" id="ihv-gdd-year-select"
+          aria-label="Select growing degree day season year"></select>
+</div>"""
+
+TEMPLATE_CSS = """.ihv-gdd-year-control {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  height: 100%;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.ihv-gdd-year-label {
+  color: var(--tb-primary-text-color, rgba(0, 0, 0, 0.76));
+  font: 500 14px/20px Roboto, sans-serif;
+}
+
+.ihv-gdd-year-select {
+  background: var(--tb-card-background-color, #fff);
+  border: 1px solid var(--tb-divider-color, rgba(0, 0, 0, 0.18));
+  border-radius: 6px;
+  color: var(--tb-primary-text-color, rgba(0, 0, 0, 0.87));
+  cursor: pointer;
+  font: 500 14px/20px Roboto, sans-serif;
+  min-width: 112px;
+  padding: 8px 32px 8px 12px;
+}"""
+
+CONTROLLER_SCRIPT = """self.typeParameters = function() {
+  return {
+    maxDatasources: 0,
+    maxDataKeys: 0,
+    datasourcesOptional: true,
+    dataKeysOptional: true
+  };
+};
+
+self.onInit = function() {
+  var settings = self.ctx.settings || {};
+  var windows = Array.isArray(settings.yearWindows) ? settings.yearWindows : [];
+  var select = self.ctx.$container[0].querySelector(".ihv-gdd-year-select");
+  self.yearSelect = select;
+  self.yearChangeListener = function() {
+    var selectedYear = Number(select.value);
+    var selectedWindow = windows.find(function(window) {
+      return window.year === selectedYear;
+    });
+    if (selectedWindow) {
+      self.ctx.dashboard.onUpdateTimewindow(
+        selectedWindow.startTs,
+        selectedWindow.endTs
+      );
+    }
+  };
+  windows.slice().reverse().forEach(function(window) {
+    var option = document.createElement("option");
+    option.value = String(window.year);
+    option.textContent = String(window.year);
+    select.appendChild(option);
+  });
+  select.value = String(settings.defaultYear || windows[windows.length - 1].year);
+  select.addEventListener("change", self.yearChangeListener);
+};
+
+self.onDestroy = function() {
+  if (self.yearSelect && self.yearChangeListener) {
+    self.yearSelect.removeEventListener("change", self.yearChangeListener);
+  }
+};"""
+
+
+def year_windows() -> list[dict[str, int]]:
+    """Return exact vineyard-local January 1 through September 30 windows by year."""
+
+    windows: list[dict[str, int]] = []
+    for year in range(START_YEAR, END_YEAR + 1):
+        start = datetime(year, 1, 1, tzinfo=TIMEZONE)
+        end = datetime(year, 10, 1, tzinfo=TIMEZONE)
+        windows.append(
+            {
+                "year": year,
+                "startTs": int(start.timestamp() * 1000),
+                "endTs": int(end.timestamp() * 1000) - 1,
+            }
+        )
+    return windows
+
+
+def default_widget_config() -> dict[str, Any]:
+    """Return the instance defaults shared by the widget type and dashboard."""
+
+    return {
+        "datasources": [],
+        "timewindow": {"realtime": {"timewindowMs": 60_000}},
+        "showTitle": False,
+        "backgroundColor": "rgb(255, 255, 255)",
+        "color": "rgba(0, 0, 0, 0.87)",
+        "padding": "8px 12px",
+        "settings": {
+            "defaultYear": DEFAULT_YEAR,
+            "yearWindows": year_windows(),
+        },
+        "title": "GDD season year",
+        "dropShadow": True,
+        "enableFullscreen": False,
+        "widgetStyle": {},
+        "titleStyle": {"fontSize": "16px", "fontWeight": 400},
+        "useDashboardTimewindow": True,
+        "showLegend": False,
+        "actions": {},
+    }
+
+
+def widget_type_payload() -> dict[str, Any]:
+    """Return the idempotent tenant widget-type definition."""
+
+    return {
+        "fqn": WIDGET_FQN,
+        "name": WIDGET_NAME,
+        "deprecated": False,
+        "description": (
+            "Selects a vineyard GDD season year and updates the dashboard to that year's "
+            "January 1 through September 30 window."
+        ),
+        "descriptor": {
+            "type": "static",
+            "sizeX": 24,
+            "sizeY": 3,
+            "resources": [],
+            "templateHtml": TEMPLATE_HTML,
+            "templateCss": TEMPLATE_CSS,
+            "controllerScript": CONTROLLER_SCRIPT,
+            "settingsSchema": "{}",
+            "dataKeySettingsSchema": "{}",
+            "defaultConfig": json.dumps(default_widget_config(), separators=(",", ":")),
+        },
+        "scada": False,
+        "tags": ["date", "gdd", "time-window", "year"],
+    }
+
+
+def dashboard_widget(*, widget_id: str) -> dict[str, Any]:
+    """Build one configured year-selector instance for a dashboard export."""
+
+    return {
+        "typeFullFqn": WIDGET_TYPE_FULL_FQN,
+        "type": "static",
+        "sizeX": 24,
+        "sizeY": 3,
+        "row": 0,
+        "col": 0,
+        "id": widget_id,
+        "config": default_widget_config(),
+    }
+
+
+__all__ = [
+    "CONTROLLER_SCRIPT",
+    "DEFAULT_YEAR",
+    "END_YEAR",
+    "START_YEAR",
+    "TEMPLATE_CSS",
+    "TEMPLATE_HTML",
+    "WIDGET_FQN",
+    "WIDGET_NAME",
+    "WIDGET_TYPE_FULL_FQN",
+    "dashboard_widget",
+    "default_widget_config",
+    "widget_type_payload",
+    "year_windows",
+]

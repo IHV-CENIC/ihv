@@ -1,0 +1,73 @@
+"""Backfill NOAA KSTS daily climate summaries into the reference device."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from dashboard.thingsboard.ksts_historical_import import (
+    archive_report,
+    fetch_archive_range,
+)
+from dashboard.thingsboard.provision_weather_gov_reference import access_token
+from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.weather_gov_observation_sync import upload_telemetry
+from scripts.json_helpers import write_json
+
+
+REFERENCE_DEVICE_ID = "30ce38f0-8b72-11f1-8f07-39f8212df08f"
+DEFAULT_START_YEAR = 2020
+
+
+def main() -> int:
+    """Download the official archive and optionally write it idempotently."""
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--start-year", type=int, default=DEFAULT_START_YEAR)
+    parser.add_argument("--end-year", type=int, default=datetime.now().year)
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+    )
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    if args.start_year < 1900:
+        parser.error("--start-year must be at least 1900")
+    if args.start_year > args.end_year:
+        parser.error("--start-year must not be after --end-year")
+    if args.apply and args.report is None:
+        parser.error("--report is required with --apply")
+
+    years = fetch_archive_range(args.start_year, args.end_year)
+    records = [record for archive_year in years for record in archive_year.records]
+    report: dict[str, Any] = archive_report(years)
+    report.update(
+        {
+            "deviceId": REFERENCE_DEVICE_ID,
+            "apply": args.apply,
+            "written": 0,
+        }
+    )
+    if args.apply:
+        session = load_authenticated_session(args.config)
+        report["written"] = upload_telemetry(
+            thingsboard_url=session.base_url,
+            access_token=access_token(
+                session,
+                current_device_id=REFERENCE_DEVICE_ID,
+            ),
+            records=records,
+        )
+    if args.report is not None:
+        write_json(args.report, report)
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -12,6 +12,7 @@ from dashboard.thingsboard import atmos41_backfill, backfill_atmos41_telemetry
 from dashboard.thingsboard.atmos41_backfill import (
     BACKFILL_KEYS,
     chunk_ranges,
+    matched_legacy_timestamps,
     missing_backfill_records,
     parse_atmos41_r0,
     write_batch_with_retries,
@@ -21,14 +22,18 @@ from dashboard.thingsboard.atmos41_backfill import (
 RAW_R0 = "0+1004.1+0.000+0+0+2.31+95.5+3.65+26.2+1.89+100.79+0.55+28.9+0.0-1.5+0-0.22+2."
 
 
-def test_parse_atmos41_r0_keeps_the_backfill_only_measurements() -> None:
+def test_parse_atmos41_r0_keeps_the_replay_measurements() -> None:
     """Match the production JavaScript normalizer's field order and humidity scale."""
 
     assert parse_atmos41_r0(RAW_R0) == {
+        "Solar": 1004.1,
         "atmos41Precipitation": 0.0,
         "Strikes": 0.0,
         "StrikeDistance": 0.0,
+        "windSpeed": 2.31,
+        "windDirection": 95.5,
         "gustWindSpeed": 3.65,
+        "airTemperature": 26.2,
         "vaporPressure": 1.89,
         "atmosphericPressure": 100.79,
         "relativeHumidityFraction": 0.55,
@@ -40,6 +45,46 @@ def test_parse_atmos41_r0_keeps_the_backfill_only_measurements() -> None:
         "eastWindSpeed": 2.0,
     }
     assert parse_atmos41_r0("malformed raw response") is None
+
+
+def test_parse_atmos41_r0_omits_sensor_error_codes() -> None:
+    """Keep unavailable measurements out of the replay while decoding valid peers."""
+
+    response = RAW_R0.replace("+26.2", "-9999")
+
+    assert "airTemperature" not in parse_atmos41_r0(response)
+    assert parse_atmos41_r0(response)["windSpeed"] == 2.31
+
+
+def test_legacy_matching_does_not_use_a_nearby_duplicate_for_another_packet() -> None:
+    """Count shifted and delayed values once without letting duplicates hide a real gap."""
+
+    second_response = RAW_R0.replace("+1004.1", "+777.7")
+    raw_rows = [
+        {"ts": 10_000, "value": RAW_R0},
+        {"ts": 40_000, "value": second_response},
+    ]
+    existing_payload = {
+        "Solar": [
+            {"ts": 10_200, "value": "1.0"},
+            {"ts": 10_400, "value": "777.7"},
+        ]
+    }
+
+    matched = matched_legacy_timestamps(raw_rows, existing_payload)
+
+    assert matched["Solar"] == {10_000}
+
+
+def test_legacy_matching_accepts_a_bounded_delayed_value_match() -> None:
+    """Recognize a delayed write only when its decoded value identifies the source packet."""
+
+    raw_rows = [{"ts": 10_000, "value": RAW_R0}]
+    existing_payload = {"Solar": [{"ts": 40_000, "value": "1004.1"}]}
+
+    matched = matched_legacy_timestamps(raw_rows, existing_payload)
+
+    assert matched["Solar"] == {10_000}
 
 
 def test_missing_backfill_records_does_not_replace_existing_values() -> None:

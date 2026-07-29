@@ -1,5 +1,5 @@
 {
   "tracked": "dashboard/thingsboard/soil_sensors_by_block_slope.json",
-  "live": "tmp/soil_sensors_by_block_slope_live.json",
+  "live": "dashboard/thingsboard/reconciliation/soil_sensors_by_block_slope_live.json",
   "matches": true
 }

@@ -2,6 +2,61 @@
 
 ## 2026-07-29
 
+- Completed the final missing-only ATMOS 41 replay for `Solar`, `windSpeed`, `windDirection`,
+  and `airTemperature`. Legacy calculated-field rows were reconciled with bounded timestamp
+  and delayed-value matching so shifted or duplicate rows did not become false gaps. The run
+  wrote 6,687 values across 3,413 source timestamps with zero retries; an independent
+  full-range pass found zero missing values across all 17 replay keys and 608,615 decodable
+  packets. Existing-but-disagreeing temperature values were preserved for a separate
+  snapshot-backed correction audit.
+
+- Completed the idempotent ATMOS 41 historical replay for the clean
+  `atmos41Precipitation` key. It wrote 477,311 previously missing timestamp-preserving values
+  with zero retries, and a fresh full-range pass found zero remaining gaps across 608,530
+  decodable retained packets. February now has all 77,630 decoded points, with exact timestamp
+  and value agreement totaling 146.217 mm / 5.756575 in; genuine source-outage periods remain
+  absent rather than being synthesized.
+
+- Restored all 13 live ThingsBoard dashboards to their pre-change definitions and removed the
+  unused custom date-range widget type. The 12 standard dashboards again expose the native
+  toolbar picker; GDD retains its requested season-year selector. Added a v4.2.1 frontend patch
+  that keeps the native picker while changing its inputs and fixed-range label to U.S.
+  month/day/year formatting; rollout remains with the `nrp-thingsboard` deployment owner
+  because the current Kubernetes identity has no workload access in that namespace.
+
+- Added an independent multi-year cumulative GDD card to the public ThingsBoard dashboard. It
+  overlays January 1–September 30 KSTS lines for 2020–2026 and a dashed corrected-ATMOS line
+  for 2026, the only year with in-season vineyard coverage. The native SVG widget uses the full
+  historical subscription regardless of the selected dashboard year and introduces no external
+  chart-library dependency.
+
+- Converted the public ThingsBoard `Weather Station` dashboard to imperial display units while
+  preserving metric source telemetry: temperatures now render in °F, wind in mph, pressure in
+  inHg, rainfall in inches, and lightning distance in miles. The selected-window rainfall
+  function converts each raw millimetre interval before accumulating it, and the fresh live
+  export matches the tracked definition.
+
+- Added the public ThingsBoard `Growing Degree Days` dashboard with a 2020–2026 season-year
+  dropdown and a January 1–September 30 view that excludes October 1. Historical years without
+  vineyard telemetry plot KSTS alone; 2026 compares corrected ATMOS and independent KSTS
+  cumulative base-50 °F lines, with matching daily GDD bars. Corrected ATMOS materializes 209
+  complete days through July 28, preferring 186 vineyard daily means and explicitly filling 23
+  gaps from KSTS. Each point also stores its selected mean temperature and source, and the
+  fresh live export matches the tracked definition.
+
+- Added the nearest KSTS comparison archive to a dedicated public ThingsBoard device. The
+  official NOAA Local Climatological Data files contribute 2,392 daily records from 2020
+  through July 19, 2026, including temperature, relative humidity, precipitation, and trace
+  rain state. KSTS ASOS has no UV measurement, so the importer records that limitation instead
+  of inventing telemetry. The KSTS cumulative GDD line contains all 200 contiguous 2026 archive
+  days and stops before the current July 20–21 handoff gap between the lagging LCD file and
+  rolling Weather.gov window rather than understating later totals.
+
+- Extended the least-privilege hourly Weather.gov KSTS collector to preserve both Celsius
+  temperature and relative humidity. Its verification Job wrote 2,166 observations from the
+  API's rolling July 22–29 window, and the hourly Kubernetes CronJob keeps that separate
+  reference device current for future archive reconciliation.
+
 - Split the ATMOS 41 historical replay implementation from its package command. A documented
   direct owner now handles raw-packet decoding, missing-value reconciliation, chunk progress,
   and bounded ThingsBoard write retries, while the entrypoint retains authentication, argument

@@ -38,6 +38,38 @@ credentials.
   and telemetry-key inventory used by the grouped dashboard generators and related joins
 - `dashboard/thingsboard/weather_station.json`: the checked-in `Weather Station` dashboard
   export, bound to the ATMOS 41 telemetry device and explicit about interval rainfall units
+- `dashboard/thingsboard/growing_degree_days.json`: the checked-in `Growing Degree Days`
+  dashboard, with a 2020–2026 year dropdown, a January 1–September 30 visible range, and two
+  cumulative lines in 2026
+- `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
+  corrected ATMOS and independent KSTS cumulative GDD lines plus their temperature audit chart
+- `dashboard/thingsboard/gdd_year_selector_widget.py`: the tenant widget definition and exact
+  vineyard-local year windows used by the GDD season dropdown
+- `dashboard/thingsboard/provision_gdd_year_selector.py`: the idempotent GDD selector widget
+  provisioner
+- `dashboard/thingsboard/gdd_multi_year_widget.py`: the dependency-free SVG comparison widget
+  that overlays cumulative GDD seasons by month and day
+- `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the idempotent multi-year widget
+  provisioner
+- `dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-format.patch`: the upstream
+  ThingsBoard v4.2.1 frontend patch that retains the native time-window picker while changing
+  its input locale and fixed-range label to U.S. month/day/year formatting
+- `dashboard/thingsboard/ksts_historical_import.py`: the official NOAA KSTS daily archive
+  normalizer for temperature, humidity, precipitation, and trace rain state
+- `dashboard/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
+  archive backfill command and durable report owner
+- `dashboard/thingsboard/hybrid_gdd_backfill.py`: local-day aggregation and source-selection
+  logic for corrected ATMOS and KSTS-only GDD telemetry
+- `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
+  command for the ATMOS and KSTS devices
+- `dashboard/thingsboard/weather_gov_observation_sync.py`: the standard-library collector that
+  archives KSTS observations at their original timestamps before Weather.gov's rolling recent
+  window expires
+- `dashboard/thingsboard/provision_weather_gov_reference.py`: the idempotent provisioning owner
+  for the dedicated ThingsBoard reference device, server-side provenance attributes, scoped
+  device-token Secret, source ConfigMap, and hourly Kubernetes collector
+- `dashboard/thingsboard/k8s/weather-gov-observation-sync.yaml`: the bounded, non-root hourly
+  KSTS archive CronJob deployed in `ihv-cenic`
 - `dashboard/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`
   decoder used by the scoped ThingsBoard rule-chain branch
 - `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests
@@ -529,6 +561,22 @@ The live Thingsboard dashboard definitions currently expose:
 The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, refreshed by
 `dashboard/thingsboard/thingsboard_variables.py`.
 
+### Native Time-Window Date Format
+
+Dashboard JSON can configure whether the shared toolbar time window is visible, but the native
+picker's input order is compiled into the ThingsBoard frontend. For v4.2.1, apply the tracked
+patch from the root of a matching ThingsBoard source checkout:
+
+```bash
+git apply /path/to/ihv/dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-format.patch
+```
+
+The patch changes the shared Material date locale from `en-GB` to `en-US` and renders the
+native fixed-window toolbar label as `MM/dd/yyyy HH:mm:ss`. It does not add dashboard widgets,
+hide the standard toolbar control, or alter stored timestamps. Build and deploy the patched
+`ui-ngx` frontend through the owner of the `nrp-thingsboard` workload, then verify a dashboard's
+History → Range fields and its closed fixed-range label in the browser.
+
 ### ATMOS 41 Weather Station Contract
 
 The `Weather Station` dashboard is bound to `SDI-12-LS-US915-3` (`a8404166ab5c5efb`), the ATMOS
@@ -549,20 +597,45 @@ applied deletion, and never deletes telemetry history or a same-named customized
 focused owner issues at most one deletion request for each exact selected field.
 
 The tracked dashboard surfaces every non-compatibility measurement in separate conditions,
-wind, pressure/humidity, rain/lightning, and orientation widgets. It labels precipitation as
-`mm / interval` with two decimal places because the guide defines it as rainfall accumulated
-since the prior measurement, not a millimetres-per-hour rate. Do not change that label to
-`mm/hr` unless an explicit rate transform is added upstream.
+wind, pressure/humidity, rain/lightning, and orientation widgets. Source telemetry remains in
+the manufacturer-defined metric units, while dashboard data-key post-processing converts
+temperatures to °F, wind to mph, pressure to inHg, rainfall to inches, and lightning distance
+to miles. Humidity, solar irradiance, strike counts, wind direction, and orientation retain
+their native percent, W/m², count, and degree units.
+
+Precipitation remains an interval quantity because the guide defines it as rainfall accumulated
+since the prior measurement, not a rate. The dashboard converts each raw millimetre interval to
+inches; do not label it `in/hr` unless an explicit rate transform is added upstream.
+
+The clean `atmos41Precipitation` key has been replayed across all retained, decodable raw
+packets. The 2026-07-29 run wrote 477,311 missing values without retries, and a fresh
+full-range reconciliation found zero remaining gaps across 608,530 decoded packets. February
+contains 77,630 timestamp- and value-matched points totaling 146.217 mm / 5.756575 in. The
+durable apply, verification, and February audit counts are recorded in
+`dashboard/thingsboard/reconciliation/atmos41_historical_replay.json`. Periods with no retained
+raw packet remain absent; the replay does not invent zero-rainfall observations.
+
+The final missing-only replay also covers the active legacy-named `Solar`, `windSpeed`,
+`windDirection`, and `airTemperature` series. Their retired calculated fields stored values a
+few milliseconds after the source packet and sometimes produced delayed duplicates, so replay
+reconciliation uses a 10-second nearby-timestamp match plus a value-identical delayed match
+bounded to 10 minutes. The 2026-07-29 apply wrote 6,687 values across 3,413 source timestamps
+with zero retries: 1,075 solar, 1,115 wind speed, 1,139 wind direction, and 3,358 air
+temperature values. A fresh full-range pass found zero missing values across every replay key
+and all 608,615 decodable packets. This missing-only pass did not overwrite already-present
+temperature points whose stored value disagrees with the nearby raw packet; those require a
+separate snapshot-backed correction audit.
 
 The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
 silently averaged into a fractional interval. The dedicated `Rainfall` widget fetches the clean
 normalizer-owned interval value twice: the left-axis line is the raw interval and the
-right-axis line uses a ThingsBoard data-key post-processing function to cumulatively add those
-intervals. It runs again for every active global time-window subscription, so its first point
-starts at the selected window and its `Latest` is that window's rainfall total. It is not
-persisted telemetry and needs no backfill. The cross-series legend deliberately suppresses
-`Total` because summing the already cumulative line is not meaningful. Lightning has separate
-count and distance axes rather than sharing the rainfall scale.
+right-axis line uses a ThingsBoard data-key post-processing function to convert and
+cumulatively add those intervals in inches. It runs again for every active global time-window
+subscription, so its first point starts at the selected window and its `Latest` is that
+window's rainfall total. It is not persisted telemetry and needs no backfill. The cross-series
+legend deliberately suppresses `Total` because summing the already cumulative line is not
+meaningful. Lightning has separate count and distance axes rather than sharing the rainfall
+scale.
 
 Widget layout is user-owned. Before revising this dashboard, export the live `Weather Station`
 definition into `weather_station.json`; the generator preserves its saved main-layout
@@ -574,6 +647,116 @@ The nearby `SDI-12-LS-US915-2` is a Cc matric-sensor device; it must not receive
 station label or dashboard datasource. Regenerate `dashboard/device_block_map.json` after any
 GIS inventory correction, review a targeted sync, and apply it only to the affected device
 names when repairing this pair.
+
+### Growing Degree Days and Weather.gov Comparison Contract
+
+The `Growing Degree Days` dashboard is bound to the same ATMOS 41 device as `Weather Station`
+and to the dedicated `NWS KSTS Reference` device. Its season-year dropdown covers 2020–2026 and
+applies the exact vineyard-local January 1 through September 30 window; October 1 is excluded.
+The chart contains `Corrected ATMOS cumulative GDD` and `KSTS cumulative GDD` lines plus
+matching daily GDD bars. Years without vineyard sensor data plot KSTS values alone, while 2026
+compares both sources. Daily GDD is `max(0, daily mean °C - 10) * 1.8`, producing base-50 °F
+degree-days without an upper cap. The companion temperature chart exposes the independent ATMOS
+and KSTS daily means.
+
+The separate `Multi-year Cumulative GDD Comparison` card ignores the dropdown's selected year
+and uses its own fixed 2020–2026 history subscription. It normalizes each timestamp to a common
+January 1–September 30 month/day axis, draws one solid KSTS line per year, and adds a dashed
+corrected-ATMOS line only where in-season vineyard coverage exists. That currently means seven
+KSTS lines and one 2026 ATMOS line. The renderer is a tenant-owned SVG widget with no CDN or
+external chart-library dependency.
+
+Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
+`airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through July 28, all
+209 complete days resolve: 186 use ATMOS and 23 use KSTS. Each local-noon record includes
+`dailyGddKstsGapFilled`, `cumulativeGddKstsGapFilled`, `gddDailyMeanTemperature`, and
+`gddTemperatureSource`, so the substitution is never silent.
+
+The vineyard point at `38.455323544,-122.899242712` resolves through Weather.gov `/points` to
+the MTR `74,139` station collection. Independent distance ranking selects KSTS at 8.738 km /
+5.429 mi. The NWS point-forecast page near the vineyard also names KSTS as its current-
+conditions source. KF6YUA Sebastopol (`AR323`) is 10.625 km / 6.602 mi away and is an APRS
+weather-network source, while KSTS is ASOS.
+
+The official NOAA Local Climatological Data archive supplies 2,392 KSTS daily records from 2020
+through July 19, 2026. All 2,392 include temperature, 2,389 include humidity, and 2,351 include
+precipitation plus trace-rain state. The KSTS ASOS schema has no UV measurement, so the
+importer does not create a UV telemetry key. For a missing NOAA daily temperature summary, the
+importer uses the equal-weighted mean of that day's available hourly observations rather than
+fabricating a value.
+
+The current KSTS cumulative telemetry contains 200 contiguous January 1–July 19 daily points.
+It deliberately stops there. At the time of reconciliation, the lagging LCD file ended July 17
+but its hourly rows cover July 18–19, while `api.weather.gov` returned only July 22 onward.
+That leaves July 20–21 absent from both retrieved sources. The dashboard does not resume the
+cumulative KSTS line after that handoff gap because doing so would understate the total. Rerun
+the archive and GDD commands after LCD advances to close the gap.
+
+Backfill or refresh the daily archive with:
+
+```bash
+python -m dashboard.thingsboard.backfill_ksts_historical \
+  --start-year 2020 \
+  --end-year 2026 \
+  --apply \
+  --report dashboard/thingsboard/reconciliation/ksts_historical_backfill.json
+```
+
+Materialize both 2026 GDD series with:
+
+```bash
+python -m dashboard.thingsboard.backfill_hybrid_gdd \
+  --apply \
+  --report dashboard/thingsboard/reconciliation/hybrid_gdd_2026_backfill.json
+```
+
+`api.weather.gov` returned only July 22 onward when queried for the full March-through-July
+range. The dedicated collector therefore re-fetches the last eight days hourly and writes
+timestamped batches through the reference device's scoped HTTP token. Its verification Job
+archived 2,166 observations with valid Celsius temperature and relative humidity. The hourly
+IHV archive preserves that rolling window forward.
+
+Provision or refresh the device-scoped collector with:
+
+```bash
+python -m dashboard.thingsboard.provision_weather_gov_reference \
+  --apply \
+  --make-public
+```
+
+The command never checks the access token into the repository. It stores it in the
+`ihv-weather-gov-reference` Kubernetes Secret, mounts the tracked collector from the
+`ihv-weather-gov-observation-sync` ConfigMap, and applies the hourly CronJob. The live
+reference device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit `--make-public`
+flag keeps this public NOAA source visible on the already-public comparison dashboard; omit it
+for a private dashboard.
+
+Regenerate the dashboard from the tracked Weather Station schema with:
+
+```bash
+python -m dashboard.thingsboard.growing_degree_days_dashboard_generation \
+  --source dashboard/thingsboard/weather_station.json \
+  --output dashboard/thingsboard/growing_degree_days.json
+```
+
+Provision the two tenant-owned dashboard controls before importing the generated dashboard:
+
+```bash
+python -m dashboard.thingsboard.provision_gdd_year_selector \
+  --apply \
+  --report dashboard/thingsboard/reconciliation/gdd_year_selector_widget.json
+python -m dashboard.thingsboard.provision_gdd_multi_year_widget \
+  --apply \
+  --report dashboard/thingsboard/reconciliation/gdd_multi_year_widget.json
+```
+
+The live dashboard ID is `7268efb0-8b6a-11f1-8f07-39f8212df08f`. It was initially tenant-only,
+then was explicitly assigned to the built-in `Public` customer and Iron Horse Vineyards. Both
+the ATMOS and KSTS source devices are public so anonymous viewers receive the complete
+read-only chart. The public link must include the Public customer ID:
+`http://thingsboard.nrp-nautilus.io:8080/dashboard/7268efb0-8b6a-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f`.
+Before adding a later season, extend the selector windows, materialize the new January 1-based
+GDD telemetry, then rerun the generator and tests.
 
 `dashboard/thingsboard/atmos41_backfill.py` owns raw-packet decoding, existing-value
 reconciliation, chunk progress, and bounded ThingsBoard write retries.

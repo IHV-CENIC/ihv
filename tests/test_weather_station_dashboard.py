@@ -9,12 +9,19 @@ from pathlib import Path
 import pytest
 
 from dashboard.thingsboard.weather_station_dashboard_generation import (
+    CELSIUS_TO_FAHRENHEIT_POST_FUNC,
+    KILOMETERS_TO_MILES_POST_FUNC,
+    KILOPASCALS_TO_INHG_POST_FUNC,
+    METERS_PER_SECOND_TO_MPH_POST_FUNC,
+    MILLIMETERS_TO_INCHES_POST_FUNC,
     ORIENTATION_WIDGET_ID,
     PRESSURE_HUMIDITY_WIDGET_ID,
     RAINFALL_WIDGET_ID,
     RAIN_LIGHTNING_WIDGET_ID,
     SELECTED_WINDOW_CUMULATIVE_POST_FUNC,
+    WEATHER_WIDGET_ID,
     WIND_COMPONENTS_WIDGET_ID,
+    WIND_WIDGET_ID,
     build_weather_station_dashboard,
 )
 from scripts.json_helpers import load_json_object
@@ -53,11 +60,12 @@ def test_weather_station_dashboard_calculates_cumulative_rainfall_in_the_time_wi
         "atmos41Precipitation",
     ]
     assert interval_key["label"] == "Rainfall (interval)"
-    assert interval_key["units"] == "mm"
+    assert interval_key["units"] == "in"
     assert interval_key["decimals"] == 3
     assert interval_key["settings"]["yAxisId"] == "rainfallInterval"
+    assert interval_key["postFuncBody"] == MILLIMETERS_TO_INCHES_POST_FUNC
     assert cumulative_key["label"] == "Cumulative rainfall (selected window)"
-    assert cumulative_key["units"] == "mm"
+    assert cumulative_key["units"] == "in"
     assert cumulative_key["decimals"] == 3
     assert cumulative_key["settings"]["yAxisId"] == "rainfallCumulative"
     assert cumulative_key["usePostProcessing"] is True
@@ -65,7 +73,7 @@ def test_weather_station_dashboard_calculates_cumulative_rainfall_in_the_time_wi
     axes = config["settings"]["yAxes"]
     assert axes["rainfallInterval"]["position"] == "left"
     assert axes["rainfallCumulative"]["position"] == "right"
-    assert all(axis["units"] == "mm" for axis in axes.values())
+    assert all(axis["units"] == "in" for axis in axes.values())
     legend = config["settings"]["legendConfig"]
     assert legend["showMin"] is False
     assert legend["showMax"] is True
@@ -105,8 +113,55 @@ def test_selected_window_cumulative_rainfall_post_function_accumulates_in_order(
     )
 
     assert json.loads(result.stdout) == pytest.approx(
-        [0.017, 0.051, 0.051, 0.051, 0.051, 0.068]
+        [0.017 / 25.4, 0.051 / 25.4, 0.051 / 25.4, 0.051 / 25.4, 0.051 / 25.4, 0.068 / 25.4]
     )
+
+
+def test_weather_station_dashboard_converts_metric_telemetry_to_imperial_units() -> None:
+    """Convert values as well as labels while keeping the stored telemetry metric."""
+
+    payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    widgets = payload["configuration"]["widgets"]
+
+    weather_keys = {
+        key["name"]: key
+        for key in widgets[WEATHER_WIDGET_ID]["config"]["datasources"][0]["dataKeys"]
+    }
+    assert weather_keys["airTemperature"]["units"] == "°F"
+    assert weather_keys["airTemperature"]["postFuncBody"] == CELSIUS_TO_FAHRENHEIT_POST_FUNC
+
+    wind_keys = widgets[WIND_WIDGET_ID]["config"]["datasources"][0]["dataKeys"]
+    assert wind_keys[1]["name"] == "windSpeed"
+    assert wind_keys[1]["units"] == "mph"
+    assert wind_keys[1]["postFuncBody"] == METERS_PER_SECOND_TO_MPH_POST_FUNC
+
+    component_keys = widgets[WIND_COMPONENTS_WIDGET_ID]["config"]["datasources"][0]["dataKeys"]
+    assert all(key["units"] == "mph" for key in component_keys)
+    assert all(
+        key["postFuncBody"] == METERS_PER_SECOND_TO_MPH_POST_FUNC for key in component_keys
+    )
+
+    pressure_keys = {
+        key["name"]: key
+        for key in widgets[PRESSURE_HUMIDITY_WIDGET_ID]["config"]["datasources"][0]["dataKeys"]
+    }
+    assert pressure_keys["relativeHumidity"]["units"] == "% RH"
+    assert pressure_keys["relativeHumidity"]["usePostProcessing"] is False
+    assert pressure_keys["humiditySensorTemperature"]["units"] == "°F"
+    assert (
+        pressure_keys["humiditySensorTemperature"]["postFuncBody"]
+        == CELSIUS_TO_FAHRENHEIT_POST_FUNC
+    )
+    for name in ("vaporPressure", "atmosphericPressure"):
+        assert pressure_keys[name]["units"] == "inHg"
+        assert pressure_keys[name]["postFuncBody"] == KILOPASCALS_TO_INHG_POST_FUNC
+
+    lightning_keys = {
+        key["name"]: key
+        for key in widgets[RAIN_LIGHTNING_WIDGET_ID]["config"]["datasources"][0]["dataKeys"]
+    }
+    assert lightning_keys["StrikeDistance"]["units"] == "mi"
+    assert lightning_keys["StrikeDistance"]["postFuncBody"] == KILOMETERS_TO_MILES_POST_FUNC
 
 
 def test_weather_station_dashboard_surfaces_the_full_normalized_atmos41_set() -> None:

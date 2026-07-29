@@ -1,3 +1,5 @@
+<!-- working-on: add a 'growth degree days' dashboard to thingsboard -->
+
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -35,6 +37,14 @@
 
 ## Pending Tasks
 
+- [/] add a 'growth degree days' dashboard to thingsboard
+  - [ ] Deploy `thingsboard-v4.2.1-us-date-format.patch` through the `nrp-thingsboard`
+        frontend owner and browser-verify `MM/DD/YYYY` in the native History → Range inputs.
+        All 13 dashboards have been restored to their pre-change definitions, the 12 standard
+        dashboards again use the native toolbar control, and the temporary custom picker type
+        was deleted. The current Kubernetes identity cannot read or update that namespace's
+        workloads.
+
 - [/] audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and
   confirm that it's consistent with the documentation (s3 'ihv-cenic/IHV_UPLOAD/sensor
   reference/ATMOS 41 weather station'); the values in the thingboard dashboard don't seem
@@ -60,11 +70,20 @@
         `windDirection`, and `airTemperature` were exact partial copies of the live normalizer,
         with no unique behavior worth merging; their definitions were snapshotted and retired.
         The live normalizer still returns all four values from the source packet.
-  - [/] Resume the idempotent ThingsBoard historical replay from its 2026-01-25 checkpoint with
-    durable failure logging and bounded write retries, then verify a `complete: true` report
-    plus derived-field coverage through the latest retained ATMOS raw packet. The previous run
-    wrote 31,626 records / 379,512 values, but no `backfill_atmos41` process is currently
-    running.
+  - [x] Complete the idempotent ThingsBoard historical replay through the frozen latest
+        retained ATMOS packet. The terminal apply wrote 477,311 missing
+        `atmos41Precipitation` values with zero retries; a full post-apply pass found zero
+        missing values across all 608,530 decodable packets. February independently matches
+        all 77,630 raw timestamps and values at 146.217 mm / 5.756575 in. The durable result is
+        `dashboard/thingsboard/reconciliation/atmos41_historical_replay.json`.
+  - [x] Run the final missing-only replay for `Solar`, `windSpeed`, `windDirection`, and
+        `airTemperature`. Tolerant reconciliation accounted for legacy calculated-field
+        timestamp drift before writing 6,687 values at 3,413 source timestamps with zero
+        retries. A fresh pass over all 608,615 decodable packets found zero missing values
+        across all 17 replay keys.
+  - [ ] Audit existing `airTemperature` points that disagree with the nearby retained raw
+        packet, snapshot the affected history, and propose a separate correction. The
+        missing-only replay deliberately preserved every already-present value.
   - [ ] Recheck the live InfluxDB ATMOS 41 series after
         `https://nrp-thingsboard-influxdb.nrp-nautilus.io/api/v2/signin` stops returning HTTP
         503; the 2026-07-27 audit could verify ThingsBoard and the local ATMOS reference

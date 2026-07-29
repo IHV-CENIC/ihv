@@ -9,8 +9,16 @@
     "customer_id": "13814000-1dd2-11b2-8080-808080808080"
   },
   "dashboards": {
-    "count": 7,
+    "count": 13,
     "items": [
+      {
+        "title": "Soil Sensors by Block",
+        "id": "0f2c97f0-5981-11f1-8f07-39f8212df08f"
+      },
+      {
+        "title": "Soil Sensors by Block/Slope",
+        "id": "0f8cb950-5981-11f1-8f07-39f8212df08f"
+      },
       {
         "title": "Water Sensors",
         "id": "2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987"
@@ -20,12 +28,28 @@
         "id": "2daa3c50-badf-11f0-a1a3-e14cbc7e2987"
       },
       {
+        "title": "Device Health",
+        "id": "2fe6c2e0-562f-11f1-8f07-39f8212df08f"
+      },
+      {
         "title": "SE0X Soil Sensors",
         "id": "5c554630-d849-11f0-a1a3-e14cbc7e2987"
       },
       {
         "title": "Sensors Map",
         "id": "6f566900-b033-11f0-8a8d-81884817a768"
+      },
+      {
+        "title": "Growing Degree Days",
+        "id": "7268efb0-8b6a-11f1-8f07-39f8212df08f"
+      },
+      {
+        "title": "Matric Sensors by Block",
+        "id": "809e06b0-59ec-11f1-8f07-39f8212df08f"
+      },
+      {
+        "title": "CO2 by Block",
+        "id": "810be3b0-59ec-11f1-8f07-39f8212df08f"
       },
       {
         "title": "Weather Station",

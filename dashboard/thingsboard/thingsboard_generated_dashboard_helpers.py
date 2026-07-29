@@ -10,7 +10,6 @@ from dashboard.thingsboard.thingsboard_dashboard_templates import (
     first_datakey,
     first_datasource,
     first_layout_payload,
-    first_widget_payload,
     required_mapping,
 )
 
@@ -63,29 +62,42 @@ class ChartWidgetTemplateParts:
 def chart_widget_template_parts(
     configuration: dict[str, Any],
 ) -> ChartWidgetTemplateParts:
-    """Return the template widget, layout cell, datasource, and data key.
+    """Return the first chart widget, layout cell, datasource, and data key.
 
     Generated dashboard scripts use these four payloads together when cloning a
-    ThingsBoard chart template into many concrete widgets.
+    ThingsBoard chart template into many concrete widgets. Widgets without a
+    datasource, such as dashboard controls, are skipped.
 
     Args:
         configuration: ThingsBoard dashboard ``configuration`` object to inspect.
 
     Returns:
-        The first template widget and its associated layout, datasource, and data key.
+        The first chart widget and its associated layout, datasource, and data key.
 
     Raises:
         ValueError: If the template dashboard does not expose the required widget,
             layout, datasource, or data-key payload.
     """
-    widget_id, widget = first_widget_payload(configuration)
-    datasource = first_datasource(widget)
-    return ChartWidgetTemplateParts(
-        widget=widget,
-        layout=first_layout_payload(configuration, widget_id),
-        datasource=datasource,
-        datakey=first_datakey(datasource),
+    widgets = required_mapping(
+        configuration,
+        "widgets",
+        "Template dashboard has no widgets",
     )
+    for widget_id, widget in widgets.items():
+        if not isinstance(widget, dict):
+            continue
+        try:
+            datasource = first_datasource(widget)
+            datakey = first_datakey(datasource)
+        except ValueError:
+            continue
+        return ChartWidgetTemplateParts(
+            widget=widget,
+            layout=first_layout_payload(configuration, widget_id),
+            datasource=datasource,
+            datakey=datakey,
+        )
+    raise ValueError("Template dashboard has no chart widget with a data key")
 
 
 def dashboard_layout_sections(

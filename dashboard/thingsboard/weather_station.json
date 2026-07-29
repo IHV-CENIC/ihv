@@ -94,7 +94,8 @@
                   },
                   "_hash": 0.2098517353621019,
                   "units": "W/m\u00b2",
-                  "decimals": 0
+                  "decimals": 0,
+                  "usePostProcessing": false
                 },
                 {
                   "name": "airTemperature",
@@ -171,12 +172,16 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "\u00b0C",
-                  "decimals": 1
+                  "units": "\u00b0F",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var celsius = Number(value);\nreturn isFinite(celsius) ? (celsius * 9 / 5) + 32 : null;"
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -553,12 +558,16 @@
                   "color": "#4caf50",
                   "settings": {},
                   "_hash": 0.724550680668109,
-                  "units": "m/s",
-                  "decimals": 2
+                  "units": "mph",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var metersPerSecond = Number(value);\nreturn isFinite(metersPerSecond) ? metersPerSecond * 2.2369362920544 : null;"
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               }
             }
           ],
@@ -612,7 +621,10 @@
               "color": "rgba(0, 0, 0, 0.87)",
               "gradient": {
                 "advancedMode": false,
-                "gradient": ["rgb(0, 1, 255)", "rgba(255, 0, 0, 1)"],
+                "gradient": [
+                  "rgb(0, 1, 255)",
+                  "rgba(255, 0, 0, 1)"
+                ],
                 "gradientAdvanced": [
                   {
                     "source": {
@@ -848,8 +860,10 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "m/s",
-                  "decimals": 2
+                  "units": "mph",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var metersPerSecond = Number(value);\nreturn isFinite(metersPerSecond) ? metersPerSecond * 2.2369362920544 : null;"
                 },
                 {
                   "name": "gustWindSpeed",
@@ -926,8 +940,10 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "m/s",
-                  "decimals": 2
+                  "units": "mph",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var metersPerSecond = Number(value);\nreturn isFinite(metersPerSecond) ? metersPerSecond * 2.2369362920544 : null;"
                 },
                 {
                   "name": "northWindSpeed",
@@ -1004,8 +1020,10 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "m/s",
-                  "decimals": 2
+                  "units": "mph",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var metersPerSecond = Number(value);\nreturn isFinite(metersPerSecond) ? metersPerSecond * 2.2369362920544 : null;"
                 },
                 {
                   "name": "eastWindSpeed",
@@ -1082,12 +1100,16 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "m/s",
-                  "decimals": 2
+                  "units": "mph",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var metersPerSecond = Number(value);\nreturn isFinite(metersPerSecond) ? metersPerSecond * 2.2369362920544 : null;"
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -1525,7 +1547,8 @@
                   },
                   "_hash": 0.2098517353621019,
                   "units": "% RH",
-                  "decimals": 1
+                  "decimals": 1,
+                  "usePostProcessing": false
                 },
                 {
                   "name": "humiditySensorTemperature",
@@ -1602,8 +1625,10 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "\u00b0C",
-                  "decimals": 1
+                  "units": "\u00b0F",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var celsius = Number(value);\nreturn isFinite(celsius) ? (celsius * 9 / 5) + 32 : null;"
                 },
                 {
                   "name": "vaporPressure",
@@ -1680,8 +1705,10 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "kPa",
-                  "decimals": 2
+                  "units": "inHg",
+                  "decimals": 3,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var kilopascals = Number(value);\nreturn isFinite(kilopascals) ? kilopascals * 0.29529983071445 : null;"
                 },
                 {
                   "name": "atmosphericPressure",
@@ -1758,12 +1785,16 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "kPa",
-                  "decimals": 2
+                  "units": "inHg",
+                  "decimals": 2,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var kilopascals = Number(value);\nreturn isFinite(kilopascals) ? kilopascals * 0.29529983071445 : null;"
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -2200,8 +2231,10 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "mm",
-                  "decimals": 3
+                  "units": "in",
+                  "decimals": 3,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var millimeters = Number(value);\nreturn isFinite(millimeters) ? millimeters / 25.4 : null;"
                 },
                 {
                   "name": "atmos41Precipitation",
@@ -2278,14 +2311,16 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "mm",
+                  "units": "in",
                   "decimals": 3,
                   "usePostProcessing": true,
-                  "postFuncBody": "var interval = Number(value);\nif (!isFinite(interval) || interval < 0) {\n  return prevValue == null ? 0 : prevValue;\n}\nvar previous = Number(prevValue);\nreturn isFinite(previous) ? previous + interval : interval;"
+                  "postFuncBody": "var intervalMillimeters = Number(value);\nif (!isFinite(intervalMillimeters) || intervalMillimeters < 0) {\n  return prevValue == null ? 0 : prevValue;\n}\nvar intervalInches = intervalMillimeters / 25.4;\nvar previous = Number(prevValue);\nreturn isFinite(previous) ? previous + intervalInches : intervalInches;"
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -2453,7 +2488,7 @@
             },
             "yAxes": {
               "rainfallInterval": {
-                "units": "mm",
+                "units": "in",
                 "decimals": 3,
                 "show": true,
                 "label": "Rainfall interval",
@@ -2488,7 +2523,7 @@
                 "order": 0
               },
               "rainfallCumulative": {
-                "units": "mm",
+                "units": "in",
                 "decimals": 3,
                 "show": true,
                 "label": "Cumulative rainfall",
@@ -2758,7 +2793,8 @@
                   },
                   "_hash": 0.2098517353621019,
                   "units": "count / interval",
-                  "decimals": 0
+                  "decimals": 0,
+                  "usePostProcessing": false
                 },
                 {
                   "name": "StrikeDistance",
@@ -2835,12 +2871,16 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "km",
-                  "decimals": 1
+                  "units": "mi",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var kilometers = Number(value);\nreturn isFinite(kilometers) ? kilometers * 0.62137119223733 : null;"
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -3043,7 +3083,7 @@
                 "order": 0
               },
               "distance": {
-                "units": "km",
+                "units": "mi",
                 "decimals": 1,
                 "show": true,
                 "label": "Distance",
@@ -3313,7 +3353,8 @@
                   },
                   "_hash": 0.2098517353621019,
                   "units": "\u00b0",
-                  "decimals": 1
+                  "decimals": 1,
+                  "usePostProcessing": false
                 },
                 {
                   "name": "yOrientation",
@@ -3391,11 +3432,14 @@
                   },
                   "_hash": 0.2098517353621019,
                   "units": "\u00b0",
-                  "decimals": 1
+                  "decimals": 1,
+                  "usePostProcessing": false
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -3887,6 +3931,6 @@
       "public": true
     }
   ],
-  "version": 47,
+  "version": 50,
   "externalId": null
 }
