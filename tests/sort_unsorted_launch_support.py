@@ -98,6 +98,10 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     (temp_repo / "scripts" / "__init__.py").write_text("", encoding="utf-8")
+    (temp_repo / "scripts" / "s3_object_metadata.py").write_text(
+        "def normalize_s3_etag(value):\n    return str(value or '').strip('\"')\n",
+        encoding="utf-8",
+    )
     (temp_repo / "mcp" / "src" / "ihv" / "__init__.py").write_text(
         "",
         encoding="utf-8",

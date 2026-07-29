@@ -28,6 +28,7 @@ def test_dagster_deployment_instructions_stage_shared_s3_uri_owner() -> None:
     manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
 
     assert "--from-file=scripts/s3_uri.py" in manifest
+    assert "--from-file=scripts/s3_object_metadata.py" in manifest
 
 
 def test_dagster_runtime_pods_share_local_artifact_storage() -> None:

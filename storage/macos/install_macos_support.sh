@@ -176,6 +176,8 @@ macos_install_nightly_payload() {
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/__init__.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_uri.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_object_metadata.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py"
     for package_file in \
         __init__.py \
         scripts/__init__.py \
@@ -195,6 +197,7 @@ macos_install_nightly_payload() {
     done
     if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/reconcile_backup_before_upload.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py" ]]; then
         echo "ERROR: nightly-upload payload was not installed completely." >&2
         return 1

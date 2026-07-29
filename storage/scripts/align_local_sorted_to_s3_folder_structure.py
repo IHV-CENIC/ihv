@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .align_local_sorted_to_s3_inventory import ObjectEntry, should_ignore
+from scripts.s3_object_metadata import is_ignored_s3_object_path as _is_ignored_s3_object_path
+
+from .align_local_sorted_to_s3_inventory import ObjectEntry
 
 
 def list_folder_structure_entries(path: Path) -> list[ObjectEntry]:
@@ -36,7 +38,7 @@ def list_folder_structure_entries(path: Path) -> list[ObjectEntry]:
         if is_directory:
             stack.append(name)
             continue
-        if should_ignore(relative):
+        if _is_ignored_s3_object_path(relative):
             continue
         entries.append(ObjectEntry(relative, 0))
     return entries

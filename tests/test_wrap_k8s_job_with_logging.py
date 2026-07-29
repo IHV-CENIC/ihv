@@ -40,8 +40,7 @@ def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
 
     source_command = 'source "${HERE}/job_failure_logging_common.sh"'
     colocated_owner = (
-        'failure_log_persist_helper="${job_failure_logging_dir}/'
-        'persist_k8s_failure_logs.sh"'
+        'failure_log_persist_helper="${job_failure_logging_dir}/persist_k8s_failure_logs.sh"'
     )
     assert source_command in wrapper_source
     assert 'if [[ -f "${HERE}/job_failure_logging_common.sh" ]]' not in wrapper_source

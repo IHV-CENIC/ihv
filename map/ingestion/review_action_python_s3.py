@@ -17,6 +17,7 @@ from map.ingestion.review_action_s3_destinations import (
     existing_destination_copy_state,
 )
 from map.ingestion.review_action_s3_config import python_s3_config as _python_s3_config
+from scripts.s3_object_metadata import normalize_s3_etag
 
 _THREAD_LOCAL = threading.local()
 _NOT_FOUND_ERROR_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
@@ -82,7 +83,7 @@ def python_s3_head_source_or_none(
         if client_error_code(exc) in _NOT_FOUND_ERROR_CODES:
             return None
         raise RuntimeError(f"source object check failed for {source_key}: {exc}") from exc
-    actual_etag = str(source_payload.get("ETag") or "").strip('"')
+    actual_etag = normalize_s3_etag(source_payload.get("ETag"))
     if expected_etag and actual_etag != expected_etag:
         raise ValueError(f"source ETag mismatch for {source_key}")
     return source_payload
@@ -231,7 +232,7 @@ def execute_rollback_operation_python_s3(
     bucket = _bucket_from_s3_uri(str(operation.get("destination_uri") or ""))
     source_key = str(operation.get("source_key") or "")
     destination_key = str(operation.get("destination_key") or "")
-    expected_etag = str(operation.get("source_etag") or "").strip('"')
+    expected_etag = normalize_s3_etag(operation.get("source_etag"))
     if not bucket or not destination_key:
         raise ValueError("rollback operation is missing destination bucket or key")
     client = python_s3_client(endpoint_url)

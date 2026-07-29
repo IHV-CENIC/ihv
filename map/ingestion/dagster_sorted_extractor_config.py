@@ -38,9 +38,7 @@ def sorted_extractor_defaults() -> dict[str, Any]:
             "MAP_SORTED_EXTRACTOR_WORKERS",
             int(profile["extractor_workers"]),
         ),
-        "max_extractor_output_bytes": _SORTED_METADATA_DEFAULTS[
-            "max_extractor_output_bytes"
-        ],
+        "max_extractor_output_bytes": _SORTED_METADATA_DEFAULTS["max_extractor_output_bytes"],
         "output_path": _os.environ.get(
             "MAP_SORTED_EXTRACTOR_OUTPUT_PATH",
             f"{SORTED_EXTRACTOR_REPORT_DIR}/sorted-extractor-report.json",

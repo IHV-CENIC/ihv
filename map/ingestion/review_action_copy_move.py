@@ -19,6 +19,7 @@ from map.ingestion.review_action_python_s3 import (
     execute_source_delete_python_s3,
 )
 from map.ingestion.review_action_s3_destinations import operation_size
+from scripts.s3_object_metadata import normalize_s3_etag
 
 
 def copy_move_report(
@@ -138,7 +139,7 @@ def _execute_copy_move_group(
                 bucket,
                 str(operation.get("source_key") or ""),
                 str(operation.get("destination_key") or ""),
-                str(operation.get("source_etag") or "").strip('"'),
+                normalize_s3_etag(operation.get("source_etag")),
                 operation_size(operation),
                 dict(operation.get("copy_tags") or {}),
                 endpoint_url,
@@ -187,7 +188,7 @@ def _execute_copy_move_group(
         delete_status = execute_source_delete_python_s3(
             str((delete_candidate.get("destination") or {}).get("bucket") or ""),
             str(delete_operation.get("source_key") or ""),
-            str(delete_operation.get("source_etag") or "").strip('"'),
+            normalize_s3_etag(delete_operation.get("source_etag")),
             endpoint_url,
         )
     except Exception as exc:  # pragma: no cover - fake boto3 client tests cover this.

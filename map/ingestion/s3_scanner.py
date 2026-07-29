@@ -11,13 +11,15 @@ from map.ingestion.grouping_helpers import (
     latest_timestamp as _latest_timestamp,
 )
 from map.ingestion.s3_inventory import (
-    _clean_etag,
-    _is_scannable_object,
     _relative_key,
     list_s3_objects,
 )
-from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 from map.ingestion.value_helpers import optional_str as _optional_str
+from scripts.s3_object_metadata import (
+    is_scannable_s3_object_key as _is_scannable_s3_object_key,
+)
+from scripts.s3_object_metadata import normalize_s3_etag as _normalize_s3_etag
+from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
 DEFAULT_SAMPLE_LIMIT = 5
@@ -62,7 +64,7 @@ class SortedMediaObject:
             relative_path=_relative_key(key, sorted_prefix),
             size=int(payload.get("Size") or 0),
             last_modified=_optional_str(payload.get("LastModified")),
-            etag=_clean_etag(payload.get("ETag")),
+            etag=_normalize_s3_etag(payload.get("ETag")) or None,
         )
 
 
@@ -161,7 +163,7 @@ def scan_sorted_media(
             payload=payload,
         )
         for payload in lister(bucket, sorted_prefix, endpoint_url)
-        if _is_scannable_object(payload)
+        if _is_scannable_s3_object_key(payload.get("Key"))
     ]
     sets = _group_objects(bucket, sorted_prefix, objects, sample_limit=sample_limit)
     return SortedMediaScan(

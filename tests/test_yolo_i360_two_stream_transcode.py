@@ -34,6 +34,9 @@ def test_i360_transcode_runs_both_streams_in_parallel_without_source_writes() ->
         "ephemeral-storage": "10Gi",
     }
     assert transcode["volumeMounts"][0]["readOnly"] is True
-    assert pod_spec["volumes"][1]["persistentVolumeClaim"]["claimName"] == "map-direct-odm-scratch"
+    assert (
+        pod_spec["volumes"][1]["persistentVolumeClaim"]["claimName"]
+        == "map-direct-odm-scratch"
+    )
     assert publish["env"][2]["value"] == "_cvat/proxies/IHV_UPLOAD/_unsorted/I360"
     assert "max_concurrent_requests 32" in publish["args"][0]

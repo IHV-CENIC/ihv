@@ -11,13 +11,17 @@ PLIST = Path(__file__).parents[1] / "storage/macos/com.ihv.ihv-upload-bisync.pli
 def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None:
     """The scheduled two-way sync protects both mounted volumes and conflict losers."""
 
-    result = subprocess.run(["bash", "-n", str(SCRIPT)], check=False, capture_output=True, text=True)
+    result = subprocess.run(
+        ["bash", "-n", str(SCRIPT)], check=False, capture_output=True, text=True
+    )
 
     assert result.returncode == 0, result.stderr
     script = SCRIPT.read_text(encoding="utf-8")
     assert 'readonly EXTERNAL_UPLOAD="${EXTERNAL_VOLUME}/IHV-UPLOAD"' in script
     assert 'readonly NVME_UPLOAD="${NVME_VOLUME}/IHV-UPLOAD"' in script
-    assert 'readonly QUARANTINE_ROOT="${EXTERNAL_VOLUME}/IHV-UPLOAD-BISYNC-QUARANTINE"' in script
+    assert (
+        'readonly QUARANTINE_ROOT="${EXTERNAL_VOLUME}/IHV-UPLOAD-BISYNC-QUARANTINE"' in script
+    )
     assert "--conflict-resolve path1" in script
     assert "--conflict-loser num" in script
     assert "--resilient" in script

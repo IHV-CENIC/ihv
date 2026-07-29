@@ -8,7 +8,6 @@ lives in :mod:`map.ingestion.unsorted_intake_set_records`.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from map.ingestion.grouping_helpers import (
@@ -24,7 +23,6 @@ from map.ingestion.extractor_recording import (
 from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
-from map.ingestion.s3_inventory import is_ignored_object_name as _is_ignored_object_name
 from map.ingestion.unsorted_i360_segment_grouping import (
     group_i360_video_action_sets as _group_i360_video_action_sets,
 )
@@ -32,6 +30,9 @@ from map.ingestion.unsorted_intake_paths import (
     group_path as _group_path,
 )
 from map.ingestion.unsorted_intake_set_records import build_set_record as _build_set_record
+from scripts.s3_object_metadata import (
+    is_scannable_s3_object_key as _is_scannable_s3_object_key,
+)
 
 __all__ = [
     "SetRecordOptions",
@@ -140,7 +141,4 @@ def is_intake_object(payload: Mapping[str, Any]) -> bool:
     Returns:
         ``True`` when the entry has a non-empty key and is not a placeholder.
     """
-    key = str(payload.get("Key") or "").strip("/")
-    if not key:
-        return False
-    return not _is_ignored_object_name(Path(key).name)
+    return _is_scannable_s3_object_key(payload.get("Key"))

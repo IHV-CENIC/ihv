@@ -32,24 +32,35 @@ def test_nodeodm_has_a_single_bounded_api_worker_and_durable_task_storage() -> N
     assert deployment["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
     assert container["image"].startswith("opendronemap/nodeodm@sha256:")
     assert container["args"] == [
-        "--port", "3000",
-        "--parallel_queue_processing", "1",
-        "--max_images", "512",
-        "--max_concurrency", "4",
-        "--max_runtime", "720",
-        "--cleanup_tasks_after", "10080",
-        "--cleanup_uploads_after", "1440",
+        "--port",
+        "3000",
+        "--parallel_queue_processing",
+        "1",
+        "--max_images",
+        "512",
+        "--max_concurrency",
+        "4",
+        "--max_runtime",
+        "720",
+        "--cleanup_tasks_after",
+        "10080",
+        "--cleanup_uploads_after",
+        "1440",
     ]
     assert container["resources"]["requests"] == {
-        "cpu": "4", "memory": "16Gi", "ephemeral-storage": "20Gi"
+        "cpu": "4",
+        "memory": "16Gi",
+        "ephemeral-storage": "20Gi",
     }
     assert container["resources"]["limits"] == {
-        "cpu": "4", "memory": "16Gi", "ephemeral-storage": "20Gi"
+        "cpu": "4",
+        "memory": "16Gi",
+        "ephemeral-storage": "20Gi",
     }
     assert container["volumeMounts"] == [{"name": "task-data", "mountPath": "/var/www/data"}]
-    assert deployment["spec"]["template"]["spec"]["volumes"] == [{
-        "name": "task-data", "persistentVolumeClaim": {"claimName": "nodeodm-results-pvc"}
-    }]
+    assert deployment["spec"]["template"]["spec"]["volumes"] == [
+        {"name": "task-data", "persistentVolumeClaim": {"claimName": "nodeodm-results-pvc"}}
+    ]
 
 
 def test_nodeodm_service_and_pvcs_have_the_expected_boundaries() -> None:
@@ -71,9 +82,9 @@ def test_nodeodm_service_and_pvcs_have_the_expected_boundaries() -> None:
     assert service["metadata"]["namespace"] == "ihv-cenic"
     assert service["spec"]["type"] == "ClusterIP"
     assert service["spec"]["selector"] == deployment["spec"]["selector"]["matchLabels"]
-    assert service["spec"]["ports"] == [{
-        "name": "http", "protocol": "TCP", "port": 3000, "targetPort": "http"
-    }]
+    assert service["spec"]["ports"] == [
+        {"name": "http", "protocol": "TCP", "port": 3000, "targetPort": "http"}
+    ]
     for probe_name in ("startupProbe", "readinessProbe", "livenessProbe"):
         assert container_probe_path(deployment, probe_name) == "/info"
 

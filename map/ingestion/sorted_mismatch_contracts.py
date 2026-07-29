@@ -11,6 +11,8 @@ from collections.abc import Callable as _Callable
 from dataclasses import dataclass as _dataclass
 from typing import Any as _Any
 
+from scripts.s3_object_metadata import normalize_s3_etag as _normalize_s3_etag
+
 
 @_dataclass(frozen=True)
 class SortedMismatchS3Root:
@@ -67,9 +69,9 @@ def sorted_destination_prefix(
 def same_object(left: dict[str, _Any], right: dict[str, _Any]) -> bool:
     """Return whether two S3 object payloads have matching size and ETag."""
 
-    return same_size(left, right) and _clean_etag(left.get("ETag")) == _clean_etag(
-        right.get("ETag")
-    )
+    return same_size(left, right) and _normalize_s3_etag(
+        left.get("ETag")
+    ) == _normalize_s3_etag(right.get("ETag"))
 
 
 def same_size(left: dict[str, _Any], right: dict[str, _Any]) -> bool:
@@ -112,12 +114,6 @@ def record_planned_destination(
     }
     planned_by_dest_key[destination_key] = item
     return item
-
-
-def _clean_etag(value: _Any) -> str:
-    """Return a comparable ETag string from AWS CLI object payloads."""
-
-    return str(value or "").strip('"')
 
 
 __all__ = [

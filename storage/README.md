@@ -452,11 +452,11 @@ storage/macos/install.sh --only-nightly --install-rclone
 ```
 
 This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, the
-required `storage.scripts` package modules, and the shared `scripts.s3_uri` parser package. The
-launcher invokes the package reconcile entrypoint directly, so report retrieval,
-processed-unsorted reconciliation, and sorted-prefix alignment keep their explicit module
-dependencies. It creates `~/.config/ihv/upload.env` if missing, but does not overwrite an
-existing env file.
+required `storage.scripts` package modules, and the shared `scripts.s3_uri` and
+`scripts.s3_object_metadata` owners. The launcher invokes the package reconcile entrypoint
+directly, so report retrieval, processed-unsorted reconciliation, and sorted-prefix alignment
+keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if missing, but
+does not overwrite an existing env file.
 
 Prerequisites:
 

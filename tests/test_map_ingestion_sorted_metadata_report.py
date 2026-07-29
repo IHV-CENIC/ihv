@@ -243,8 +243,12 @@ def test_build_sorted_media_metadata_report_records_extractor_outputs(
 ) -> None:
     """Opt-in sorted reports persist bounded extractor outputs for local files."""
 
-    tif_key = "IHV/SORTED/BLOCKS/CREEK/2026-01-01/m3m/DJI_001/DJI_20260101120000_0001_MS_NIR.TIF"
-    video_key = "IHV/SORTED/BLOCKS/CREEK/2026-01-01/i360/VID_001/VID_20260101_120000_00_001.mp4"
+    tif_key = (
+        "IHV/SORTED/BLOCKS/CREEK/2026-01-01/m3m/DJI_001/DJI_20260101120000_0001_MS_NIR.TIF"
+    )
+    video_key = (
+        "IHV/SORTED/BLOCKS/CREEK/2026-01-01/i360/VID_001/VID_20260101_120000_00_001.mp4"
+    )
     for key in (tif_key, video_key):
         local_path = tmp_path / key
         local_path.parent.mkdir(parents=True, exist_ok=True)

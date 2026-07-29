@@ -94,6 +94,19 @@
 
 ## Maintenance
 
+- [x] Split the oversized Field Capture regression module by direct owner.
+  - [x] Separate configuration, persistence, service-workflow, and deployment coverage into
+        focused modules below the repository's 500-line hotspot threshold.
+  - [x] Keep the shared valid-settings fixture in one documented, focused test-support owner,
+        preserve every collected contract, and remove the mixed-responsibility test module.
+
+- [x] Consolidate S3 object metadata normalization across map ingestion, sorter, and storage
+  workflows.
+  - [x] Move ETag cleanup and Finder/object-placeholder filtering to one documented direct
+        owner.
+  - [x] Route inventory, review-action, reuse, and storage callers through it; stage it in
+    runtime bundles and cover retired local helpers.
+
 - [x] Retire the catch-all Field Capture service facade in favor of direct API ownership and a
   media-only orchestrator.
   - [x] Route session, track, Scout query, visibility, and serialization calls from FastAPI
@@ -109,8 +122,8 @@
         cover the retired local helpers.
 
 - [ ] Reconcile repository-wide Prettier and Ruff drift outside the filename-metadata slice.
-  - [ ] `npm run format:check` reports `CHANGELOG.md`, `map/README.md`, `map/SCHEMA.md`, and
-        `map/TODO.md`.
+  - [ ] `npm run format:check` reports `CHANGELOG.md`, `TODO.md`, `map/README.md`,
+        `map/SCHEMA.md`, and `map/TODO.md`.
   - [ ] The documented broad Ruff command reports ten E501 violations across seven untouched
         source and test files.
 

@@ -78,10 +78,7 @@ def validate_dataset_config(dataset_yaml: Path) -> SemanticDataset:
     if payload["masks_dir"] != "masks":
         raise ValueError("vineyard semantic masks_dir must be 'masks'")
     if _normalized_names(payload["names"]) != VINEYARD_SEMANTIC_NAMES:
-        raise ValueError(
-            "vineyard semantic class map must be "
-            f"{VINEYARD_SEMANTIC_NAMES!r}"
-        )
+        raise ValueError(f"vineyard semantic class map must be {VINEYARD_SEMANTIC_NAMES!r}")
 
     root = Path(payload["path"])
     if not root.is_absolute():

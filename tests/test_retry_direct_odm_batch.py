@@ -13,9 +13,7 @@ def test_kubectl_adapter_reads_and_creates_jobs(monkeypatch) -> None:
 
     calls: list[tuple[list[str], str | None]] = []
 
-    def fake_run(
-        args: list[str], **kwargs: Any
-    ) -> subprocess.CompletedProcess[str]:
+    def fake_run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         calls.append((args, kwargs.get("input_text")))
         if "get" in args:
             return subprocess.CompletedProcess(args, 0, stdout='{"status": {}}', stderr="")
@@ -39,9 +37,7 @@ def test_kubectl_adapter_reads_and_creates_jobs(monkeypatch) -> None:
 def test_kubectl_adapter_maps_not_found_to_batch_api_status(monkeypatch) -> None:
     """A missing retry Job remains creatable through the batch runner's existing protocol."""
 
-    def fake_run(
-        args: list[str], **_kwargs: Any
-    ) -> subprocess.CompletedProcess[str]:
+    def fake_run(args: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess(
             args, 1, stdout="", stderr="Error from server (NotFound)"
         )

@@ -169,9 +169,7 @@ def _decode_binary_attachment(item: Any) -> bytes:
     ):
         raise ValueError("invalid I360 native stabilization attachment")
     try:
-        payload = gzip.decompress(
-            base64.b64decode(str(item["payload"]), validate=True)
-        )
+        payload = gzip.decompress(base64.b64decode(str(item["payload"]), validate=True))
     except (KeyError, ValueError, gzip.BadGzipFile) as error:
         raise ValueError("invalid I360 native stabilization payload") from error
     if hashlib.sha256(payload).hexdigest() != item.get("sha256"):

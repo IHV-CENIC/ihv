@@ -49,10 +49,14 @@ def sorted_extractor_resource_profile_name() -> str:
         ValueError: If the configured profile is not one of the supported names.
     """
 
-    profile_name = _os.environ.get(
-        SORTED_EXTRACTOR_RESOURCE_PROFILE_ENV,
-        DEFAULT_SORTED_EXTRACTOR_RESOURCE_PROFILE,
-    ).strip().lower()
+    profile_name = (
+        _os.environ.get(
+            SORTED_EXTRACTOR_RESOURCE_PROFILE_ENV,
+            DEFAULT_SORTED_EXTRACTOR_RESOURCE_PROFILE,
+        )
+        .strip()
+        .lower()
+    )
     if profile_name not in _RESOURCE_PROFILES:
         supported = ", ".join(sorted(_RESOURCE_PROFILES))
         raise ValueError(

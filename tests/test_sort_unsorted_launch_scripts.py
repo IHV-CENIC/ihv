@@ -164,6 +164,7 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     assert "--from-file=ihv_sorter__postgis_boundaries.py=" in create_line
     assert "--from-file=ihv_sorter__kmz_source.py=" not in create_line
     assert "--from-file=scripts____init__.py=" in create_line
+    assert "--from-file=scripts__s3_object_metadata.py=" in create_line
     assert "--from-file=ihv__subprocess_helpers.py=" in create_line
     assert "--from-file=GIS_scripts__coordinate_parsing.py=" in create_line
     assert "--from-file=GIS_scripts__text_normalization.py=" in create_line

@@ -168,6 +168,10 @@ def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
         f"--from-file=scripts____init__.py={harness.temp_repo / 'scripts' / '__init__.py'}"
     ) in kubectl_lines[0]
     assert (
+        "--from-file=scripts__s3_object_metadata.py="
+        f"{harness.temp_repo / 'scripts' / 's3_object_metadata.py'}"
+    ) in kubectl_lines[0]
+    assert (
         "--from-file=ihv__subprocess_helpers.py="
         f"{harness.temp_repo / 'mcp' / 'src' / 'ihv' / 'subprocess_helpers.py'}"
     ) in kubectl_lines[0]

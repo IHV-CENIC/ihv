@@ -13,10 +13,12 @@ from typing import Protocol
 from map.ingestion.grouping_helpers import group_items_by_key as _group_items_by_key
 from map.ingestion.metadata_report_files import MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS
 from map.ingestion.metadata_report_files import relative_parent as _relative_parent
-from map.ingestion.s3_inventory import _is_scannable_object
 from map.ingestion.s3_inventory import list_s3_objects as _list_s3_objects
 from map.ingestion.s3_scanner import ObjectLister as _ObjectLister
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from scripts.s3_object_metadata import (
+    is_scannable_s3_object_key as _is_scannable_s3_object_key,
+)
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 
@@ -74,7 +76,7 @@ def list_sorted_metadata_objects(
             payload=payload,
         )
         for payload in lister(bucket, list_prefix, config.endpoint_url)
-        if _is_scannable_object(payload)
+        if _is_scannable_s3_object_key(payload.get("Key"))
     ]
     if config.exclude_derivative_outputs:
         objects = [item for item in objects if "/derivatives/" not in f"/{item.key}/"]

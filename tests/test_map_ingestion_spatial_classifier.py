@@ -126,7 +126,9 @@ def _intake_report() -> dict[str, object]:
                 "sorting_candidate": {
                     "block_id": None,
                     "capture_date": "2026-03-25",
-                    "destination_prefix": ("IHV/SORTED/BLOCKS/_review/2026-03-25/m3m/DJI_001/"),
+                    "destination_prefix": (
+                        "IHV/SORTED/BLOCKS/_review/2026-03-25/m3m/DJI_001/"
+                    ),
                     "destination_uri": (
                         "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/2026-03-25/m3m/DJI_001/"
                     ),

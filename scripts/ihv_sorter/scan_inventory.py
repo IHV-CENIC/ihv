@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.ihv_sorter.models import S3Context
+from scripts.s3_object_metadata import normalize_s3_etag
 
 
 def inventory_entry_signature(entry: dict[str, Any]) -> str:
@@ -130,7 +131,7 @@ def build_s3_inventory(s3ctx: S3Context) -> dict[str, dict[str, Any]]:
             directories.add(Path(*parts[:depth]).as_posix())
 
         obj = s3ctx.object_map.get(key, {})
-        etag = str(obj.get("ETag") or "").strip('"') or None
+        etag = normalize_s3_etag(obj.get("ETag")) or None
         inventory[rel] = normalize_inventory_entry(
             {
                 "path": rel,

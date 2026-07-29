@@ -28,9 +28,7 @@ def test_skopeo_push_templates_log_success_only_after_copy_completes() -> None:
         archive = "docker-archive:/workspace/image.tar"
         if template_path.name == "build-mcp-image.buildkit.job.yaml":
             archive = "docker-archive:/image-tar/image.tar"
-        archive_source = (
-            archive if not archive_reference else f"{archive}:{archive_reference}"
-        )
+        archive_source = archive if not archive_reference else f"{archive}:{archive_reference}"
         assert archive_source in template
         assert 'echo "OK: image push complete:' in template
         assert template.index("skopeo copy") < template.index('echo "OK: image push complete:')

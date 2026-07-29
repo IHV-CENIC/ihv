@@ -18,8 +18,7 @@ def test_common_helper_owns_the_colocated_persistence_entrypoint() -> None:
 
     source = HELPER_SH.read_text(encoding="utf-8")
     colocated_owner = (
-        'failure_log_persist_helper="${job_failure_logging_dir}/'
-        'persist_k8s_failure_logs.sh"'
+        'failure_log_persist_helper="${job_failure_logging_dir}/persist_k8s_failure_logs.sh"'
     )
 
     assert colocated_owner in source

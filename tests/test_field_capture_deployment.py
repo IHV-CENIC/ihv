@@ -1,0 +1,258 @@
+"""Field Capture manifests, image boundaries, and build-path regressions."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+
+from map.field_capture.stt_runtime import CANARY_QWEN_MODEL
+
+
+def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
+    """The API stays ClusterIP-only and starts only after schema setup."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/field-capture.yaml").read_text())
+        if document
+    ]
+    deployment = next(document for document in documents if document["kind"] == "Deployment")
+    service = next(document for document in documents if document["kind"] == "Service")
+    pod_spec = deployment["spec"]["template"]["spec"]
+    init = pod_spec["initContainers"][0]
+    api = pod_spec["containers"][0]
+
+    assert deployment["metadata"]["name"] == "map-field-capture-api"
+    assert init["command"] == ["python", "-m", "map.field_capture.migrate"]
+    assert init["image"] == "__MAP_FIELD_CAPTURE_IMAGE__"
+    assert api["readinessProbe"]["httpGet"]["path"] == "/healthz"
+    assert pod_spec["automountServiceAccountToken"] is False
+    for container in (init, api):
+        assert [item["secretRef"]["name"] for item in container["envFrom"]] == [
+            "map-field-capture-runtime"
+        ]
+        env = {item["name"]: item for item in container["env"]}
+        assert env["FIELD_CAPTURE_S3_BUCKET"]["value"] == "ihv-cenic"
+        assert env["FIELD_CAPTURE_S3_REGION"]["value"] == "us-west-2"
+        assert env["FIELD_CAPTURE_POSTGRES_HOST"]["value"] == "map-postgis"
+        assert env["FIELD_CAPTURE_POSTGRES_PORT"]["value"] == "5432"
+        assert {
+            name: item["valueFrom"]["secretKeyRef"]
+            for name, item in env.items()
+            if "valueFrom" in item
+        } == {
+            "FIELD_CAPTURE_S3_ENDPOINT_URL": {
+                "name": "s3-credentials",
+                "key": "S3_ENDPOINT_URL",
+                "optional": True,
+            },
+            "FIELD_CAPTURE_S3_ACCESS_KEY_ID": {
+                "name": "s3-credentials",
+                "key": "AWS_ACCESS_KEY_ID",
+            },
+            "FIELD_CAPTURE_S3_SECRET_ACCESS_KEY": {
+                "name": "s3-credentials",
+                "key": "AWS_SECRET_ACCESS_KEY",
+            },
+            "FIELD_CAPTURE_POSTGRES_DATABASE": {
+                "name": "map-postgis-credentials",
+                "key": "POSTGRES_DB",
+            },
+            "FIELD_CAPTURE_POSTGRES_USER": {
+                "name": "map-postgis-credentials",
+                "key": "POSTGRES_USER",
+            },
+            "FIELD_CAPTURE_POSTGRES_PASSWORD": {
+                "name": "map-postgis-credentials",
+                "key": "POSTGRES_PASSWORD",
+            },
+        }
+        assert not {"POSTGRES_HOST", "PGPORT", "S3_BUCKET", "AWS_DEFAULT_REGION"} & set(env)
+    assert service["spec"]["selector"] == {"app": "map-field-capture-api"}
+    assert {document["kind"] for document in documents} == {"Deployment", "Service"}
+
+
+def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
+    """Better Auth supports CILogon and local accounts while FastAPI verifies JWTs locally."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/better-auth.yaml").read_text())
+        if document
+    ]
+    deployment = next(document for document in documents if document["kind"] == "Deployment")
+    service = next(document for document in documents if document["kind"] == "Service")
+    auth = Path("map/better_auth/src/auth.js").read_text()
+    config = Path("map/better_auth/src/config.js").read_text()
+    email = Path("map/better_auth/src/email.js").read_text()
+    email_url = Path("map/better_auth/src/email_url.js").read_text()
+    server = Path("map/better_auth/src/server.js").read_text()
+    migration = Path("map/better_auth/src/migrate.js").read_text()
+    dockerfile = Path("map/k8s/Dockerfile.better-auth").read_text()
+    package = json.loads(Path("map/better_auth/package.json").read_text())
+    verifier = Path("map/field_capture/auth.py").read_text()
+
+    assert deployment["metadata"]["name"] == "map-better-auth"
+    assert deployment["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
+    assert deployment["spec"]["template"]["spec"]["initContainers"][0]["command"] == [
+        "node",
+        "src/migrate.js",
+    ]
+    for container in [
+        deployment["spec"]["template"]["spec"]["initContainers"][0],
+        deployment["spec"]["template"]["spec"]["containers"][0],
+    ]:
+        cilogon_secret = next(
+            item
+            for item in container["env"]
+            if item["name"] == "BETTER_AUTH_CILOGON_CLIENT_SECRET"
+        )
+        assert cilogon_secret["valueFrom"]["secretKeyRef"] == {
+            "name": "cilogon-oauth",
+            "key": "client-secret",
+        }
+        assert [item["secretRef"]["name"] for item in container["envFrom"]] == [
+            "map-better-auth-runtime",
+            "map-better-auth-email",
+            "map-postgis-credentials",
+        ]
+    assert service["spec"]["type"] == "ClusterIP"
+    assert 'basePath: "/api/auth"' in auth
+    assert 'providerId: "cilogon"' in auth
+    assert "emailAndPassword" in auth
+    assert "enabled: true" in auth
+    assert "minPasswordLength: 8" in auth
+    assert "requireEmailVerification: true" in auth
+    assert "revokeSessionsOnPasswordReset: true" in auth
+    assert "sendResetPassword: sendPasswordResetEmail" in auth
+    assert "sendOnSignIn: true" in auth
+    assert "sendVerificationEmail," in auth
+    assert 'trustedProxies: ["10.0.0.0/8"]' in auth
+    assert 'audience: "field-capture-api"' in auth
+    assert "BETTER_AUTH_ALLOWED_EMAIL_DOMAINS" in config
+    assert "BETTER_AUTH_SMTP_PASSWORD" in config
+    assert "BETTER_AUTH_EMAIL_FROM" in config
+    assert "must be at least 32 characters" in config
+    assert "nodemailer" in package["dependencies"]
+    assert 'import { brokerActionUrl } from "./email_url.js"' in email
+    assert "repeatedAuthPath" in email_url
+    assert "destination.pathname = `${authPath}${destination.pathname}`" in email_url
+    assert "verifyTransactionalEmailTransport" in email
+    assert "WORKDIR /app" in dockerfile
+    assert "RUN npm ci --omit=dev" in dockerfile
+    assert 'app.on(["GET", "POST"], "/api/auth/*"' in server
+    assert "create schema if not exists auth" in migration
+    assert "BetterAuthTokenVerifier" in verifier
+    assert 'algorithms=["EdDSA"]' in verifier
+
+
+def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
+    """The Dagster daemon starts the worker and GPU endpoint from durable queue state."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/field-capture-stt.yaml").read_text())
+        if document
+    ]
+    deployments = [document for document in documents if document["kind"] == "Deployment"]
+    deployment = next(
+        document
+        for document in deployments
+        if document["metadata"]["name"] == "map-field-capture-stt"
+    )
+    worker = next(
+        document
+        for document in deployments
+        if document["metadata"]["name"] == "map-field-capture-media-worker"
+    )
+    service = next(document for document in documents if document["kind"] == "Service")
+    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    worker_container = worker["spec"]["template"]["spec"]["containers"][0]
+
+    assert {document["kind"] for document in documents} == {
+        "Deployment",
+        "Service",
+    }
+    assert deployment["metadata"]["name"] == "map-field-capture-stt"
+    assert deployment["spec"]["replicas"] == 0
+    assert container["image"] == "__MAP_FIELD_CAPTURE_STT_IMAGE__"
+    assert container["resources"]["requests"]["nvidia.com/gpu"] == "1"
+    stt_env = {item["name"]: item for item in container["env"]}
+    assert stt_env["FIELD_CAPTURE_STT_MODEL"]["value"] == CANARY_QWEN_MODEL
+    assert stt_env["NUMBA_DISABLE_JIT"]["value"] == "1"
+    assert service["spec"]["type"] == "ClusterIP"
+    assert worker["spec"]["replicas"] == 0
+    assert worker_container["command"] == ["python", "-m", "map.field_capture.worker"]
+    assert [item["secretRef"]["name"] for item in worker_container["envFrom"]] == [
+        "map-field-capture-runtime"
+    ]
+    worker_env = {item["name"]: item for item in worker_container["env"]}
+    assert worker_env["FIELD_CAPTURE_S3_BUCKET"]["value"] == "ihv-cenic"
+    assert worker_env["FIELD_CAPTURE_POSTGRES_HOST"]["value"] == "map-postgis"
+    assert worker_env["FIELD_CAPTURE_S3_ACCESS_KEY_ID"]["valueFrom"]["secretKeyRef"] == {
+        "name": "s3-credentials",
+        "key": "AWS_ACCESS_KEY_ID",
+    }
+    assert worker_env["FIELD_CAPTURE_POSTGRES_PASSWORD"]["valueFrom"]["secretKeyRef"] == {
+        "name": "map-postgis-credentials",
+        "key": "POSTGRES_PASSWORD",
+    }
+    assert not {"POSTGRES_HOST", "PGPORT", "S3_BUCKET", "AWS_DEFAULT_REGION"} & set(worker_env)
+    assert "FIELD_CAPTURE_KEDA_POSTGRES_PASSWORD" not in stt_env
+
+
+def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:
+    """Avoid NeMo TTS dependencies that need a compiler in the runtime image."""
+
+    dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text(encoding="utf-8")
+
+    assert '"nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git"' in dockerfile
+    assert '"peft>=0.15.0,<1"' in dockerfile
+    assert "nemo_toolkit[asr,tts]" not in dockerfile
+
+
+def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
+    """The independently deployable image contains the API's runtime contracts."""
+
+    dockerfile = Path("map/k8s/Dockerfile.field-capture").read_text()
+    api = Path("map/field_capture/api.py").read_text()
+
+    assert '"fastapi>=0.115.0,<1"' in dockerfile
+    assert '"PyJWT[crypto]>=2.10.0,<3"' in dockerfile
+    assert '"psycopg2-binary>=2.9.9,<3"' in dockerfile
+    assert '"boto3>=1.34.0,<2"' in dockerfile
+    assert '"requests>=2.32.0,<3"' in dockerfile
+    assert '"uvicorn[standard]>=0.30.0,<1"' in dockerfile
+    assert 'app.post("/v1/media/presign"' in api
+    assert 'app.post("/v1/media/{media_id}/complete"' in api
+    assert 'app.get("/healthz"' in api
+    assert "openapi_url=None" in api
+
+    stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
+    stt_server = Path("map/field_capture/stt_server.py").read_text()
+    assert "nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git" in stt_dockerfile
+    assert '"/v1/audio/transcriptions"' in stt_server
+    assert "response_model=None" in stt_server
+    assert "openapi_url=None" in stt_server
+
+
+def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
+    """Keep native builds on the established Kaniko-to-tar then Skopeo push path."""
+
+    builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+    template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
+    renderer = Path("splat/scripts/common_manifest_jobs.sh").read_text(encoding="utf-8")
+
+    assert "KANIKO_OUTPUT_ARGS_BLOCK" not in builder
+    assert "--skip-push-permission-check" not in builder
+    assert "KANIKO_OUTPUT_ARGS_BLOCK" not in renderer
+    assert "PUSH_CONTAINER_BLOCK" not in renderer
+    assert '"${tmpdir}/context/map/better_auth/node_modules"' in builder
+    assert "- --tarPath=/workspace/image.tar" in template
+    assert "- --no-push" in template
+    assert "name: skopeo-push" in template
+    assert "docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__" in template

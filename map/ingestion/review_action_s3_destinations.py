@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Mapping
 
+from scripts.s3_object_metadata import normalize_s3_etag
+
 
 def operation_size(operation: Mapping[str, object]) -> int | None:
     """Return the expected object size recorded in an approval operation.
@@ -53,8 +55,8 @@ def destination_matches_source(
     destination_size = int(destination_payload.get("ContentLength") or -2)
     if source_size != destination_size:
         return False
-    source_etag = str(source_payload.get("ETag") or "").strip('"')
-    destination_etag = str(destination_payload.get("ETag") or "").strip('"')
+    source_etag = normalize_s3_etag(source_payload.get("ETag"))
+    destination_etag = normalize_s3_etag(destination_payload.get("ETag"))
     if _is_multipart_etag(expected_etag or source_etag):
         return True
     if allow_destination_multipart_etag and _is_multipart_etag(destination_etag):
@@ -125,7 +127,7 @@ def _destination_matches_expected(
         if destination_size != expected_size:
             return False
     if expected_etag:
-        destination_etag = str(destination_payload.get("ETag") or "").strip('"')
+        destination_etag = normalize_s3_etag(destination_payload.get("ETag"))
         if _is_multipart_etag(expected_etag) and expected_size is not None:
             return True
         if _is_multipart_etag(destination_etag) and expected_size is not None:
@@ -150,7 +152,7 @@ def _destination_size_matches(
 def _is_multipart_etag(value: str) -> bool:
     """Return whether an ETag has S3 multipart form with a part-count suffix."""
 
-    head, separator, tail = value.strip('"').rpartition("-")
+    head, separator, tail = normalize_s3_etag(value).rpartition("-")
     return bool(head and separator and tail.isdigit())
 
 

@@ -118,7 +118,9 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
         "sorting_candidate": {
             "block_id": None,
             "capture_date": "2026-01-07",
-            "destination_prefix": ("IHV/SORTED/BLOCKS/_review/2026-01-07/i360/20260107_120100_022/"),
+            "destination_prefix": (
+                "IHV/SORTED/BLOCKS/_review/2026-01-07/i360/20260107_120100_022/"
+            ),
             "destination_uri": (
                 "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/2026-01-07/i360/20260107_120100_022/"
             ),

@@ -20,7 +20,9 @@ def test_build_sorting_candidate_uses_review_segments_when_block_or_date_missing
 
     assert candidate == {
         "status": "needs_review",
-        "destination_prefix": ("IHV/SORTED/BLOCKS/_review/_unknown_date/m3m/DJI_202603251450_001/"),
+        "destination_prefix": (
+            "IHV/SORTED/BLOCKS/_review/_unknown_date/m3m/DJI_202603251450_001/"
+        ),
         "destination_uri": (
             "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/_unknown_date/m3m/DJI_202603251450_001/"
         ),
@@ -62,7 +64,9 @@ def test_build_sorting_candidate_keeps_route_boundary_match_in_review() -> None:
 
     assert candidate == {
         "status": "needs_review",
-        "destination_prefix": ("IHV/SORTED/BLOCKS/_review/2026-06-03/m3m/DJI_202606031532_007/"),
+        "destination_prefix": (
+            "IHV/SORTED/BLOCKS/_review/2026-06-03/m3m/DJI_202606031532_007/"
+        ),
         "destination_uri": (
             "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/2026-06-03/m3m/DJI_202606031532_007/"
         ),

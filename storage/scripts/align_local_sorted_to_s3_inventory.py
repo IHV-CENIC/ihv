@@ -7,8 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 import subprocess
 
+from scripts.s3_object_metadata import (
+    is_ignored_s3_object_path as _is_ignored_s3_object_path,
+)
+
 DEFAULT_S3_ROOT = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
-IGNORED_NAMES = {".DS_Store", ".gitkeep"}
 
 
 @dataclass(frozen=True)
@@ -99,7 +102,7 @@ def object_entries_from_s3_page(
             continue
         relative = key[len(prefix) :]
         size = int(item.get("Size") or 0)
-        if should_ignore(relative):
+        if _is_ignored_s3_object_path(relative):
             continue
         entries.append(ObjectEntry(relative, size))
     return entries
@@ -158,14 +161,7 @@ def list_local_entries(root: Path) -> list[ObjectEntry]:
         if not path.is_file():
             continue
         relative = path.relative_to(root).as_posix()
-        if should_ignore(relative):
+        if _is_ignored_s3_object_path(relative):
             continue
         entries.append(ObjectEntry(relative, path.stat().st_size))
     return entries
-
-
-def should_ignore(relative_path: str) -> bool:
-    """Return whether a local or S3 path is non-media helper metadata."""
-
-    name = PurePosixPath(relative_path).name
-    return name in IGNORED_NAMES or name.startswith("._")

@@ -55,9 +55,10 @@ def test_retired_nextcloud_client_paths_stay_absent() -> None:
         not (REPO_ROOT / relative_path).exists()
         for relative_path in RETIRED_NEXTCLOUD_CLIENT_PATHS
     )
-    assert "nextcloud" not in (REPO_ROOT / "scripts" / "README.md").read_text(
-        encoding="utf-8"
-    ).lower()
+    assert (
+        "nextcloud"
+        not in (REPO_ROOT / "scripts" / "README.md").read_text(encoding="utf-8").lower()
+    )
 
 
 def test_build_probe_scripts_declare_operator_package_paths() -> None:

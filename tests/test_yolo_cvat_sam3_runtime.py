@@ -270,7 +270,7 @@ def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> N
     assert "# Purpose: Run a CVAT CLI command" in script
     assert "CVAT_CLI_TOKEN_NAME" in configure_script
     assert "tail -n 1" in configure_script
-    assert '^[A-Za-z0-9]{8}\\.[A-Za-z0-9]{32}$' in configure_script
+    assert "^[A-Za-z0-9]{8}\\.[A-Za-z0-9]{32}$" in configure_script
     assert "# Side effects: Revokes the previous dedicated access token" in configure_script
     assert "cvat-cli==2.69.0" in requirements
     assert "yolo/scripts/cvat_cli.sh task ls" in readme
@@ -345,13 +345,13 @@ def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
     }
     assert "select='not(mod(n\\\\,300))'" in extract["args"][0]
     assert '"${frames}/raw-fisheye-%06d.png"' in extract["args"][0]
-    assert "test \"${frame_count}\" = \"178\"" in extract["args"][0]
+    assert 'test "${frame_count}" = "178"' in extract["args"][0]
     assert "raw-dual-fisheye" in extract["args"][0]
     assert publish["env"][2] == {
         "name": "S3_PREFIX",
         "value": "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1",
     }
-    assert "test \"${published_count}\" = \"178\"" in publish["args"][0]
+    assert 'test "${published_count}" = "178"' in publish["args"][0]
 
 
 def test_cvat_sam3_service_and_local_model_volume_are_declared() -> None:

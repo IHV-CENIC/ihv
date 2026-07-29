@@ -1,0 +1,353 @@
+"""Field Capture media orchestration, storage, and Scout playback regressions."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+
+from field_capture_settings_test_support import field_capture_settings_values
+from map.field_capture.contracts import PresignUploadRequest
+from map.field_capture.media_jobs import MediaProcessingJob
+from map.field_capture.media_service import FieldCaptureMediaService
+from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.scout_records import ScoutEvent
+from map.field_capture.settings import FieldCaptureSettings
+from map.field_capture.storage import S3Presigner
+from map.field_capture.worker import MediaWorker, MediaWorkerSettings
+
+
+def test_media_worker_finalizes_photo_without_starting_stt() -> None:
+    """Photo jobs drain from the durable queue without a needless GPU cold start."""
+
+    class RecordingMediaJobs:
+        completed: list[tuple[object, object]] = []
+
+        def complete_media_job(self, job_id: object, transcript: object = None) -> None:
+            self.completed.append((job_id, transcript))
+
+        def fail_media_job(self, *_: object) -> None:
+            raise AssertionError("a photo job must not fail")
+
+    repository = SimpleNamespace(media_jobs=RecordingMediaJobs())
+    worker = MediaWorker(
+        settings=FieldCaptureSettings.from_env(field_capture_settings_values()),
+        worker_settings=MediaWorkerSettings.from_env({}),
+        repository=repository,  # type: ignore[arg-type]
+        storage=SimpleNamespace(),  # type: ignore[arg-type]
+    )
+    job = MediaProcessingJob(
+        job_id=uuid4(),
+        media_id=uuid4(),
+        bucket="ihv-cenic",
+        object_key="IHV/SCOUT/user/session/media/photo.jpg",
+        media_kind="photo",
+        content_type="image/jpeg",
+        content_length=42,
+    )
+
+    worker._process(job)
+
+    assert repository.media_jobs.completed == [(job.job_id, None)]
+
+
+def test_s3_presign_uses_server_owned_key_and_signed_content_type() -> None:
+    """Client filenames cannot select an arbitrary S3 prefix or object key."""
+
+    calls: list[dict[str, object]] = []
+
+    class FakeS3:
+        def generate_presigned_url(self, _: str, **kwargs: object) -> str:
+            calls.append(kwargs)
+            return "https://s3.example.test/signed"
+
+    settings = FieldCaptureSettings.from_env(field_capture_settings_values())
+    upload = S3Presigner(settings.s3, FakeS3()).create_upload(
+        owner_id="user_123",
+        parent_id=uuid4(),
+        media_id=uuid4(),
+        filename="../../grape-photo.jpg",
+        content_type="image/jpeg",
+        content_length=42,
+    )
+
+    assert upload.object_key.startswith("IHV/SCOUT/user_123/")
+    assert upload.object_key.endswith("/grape-photo.jpg")
+    assert calls[0]["Params"] and calls[0]["ExpiresIn"] == 900
+
+
+def test_unauthorized_upload_parent_is_checked_before_s3_presigning() -> None:
+    """A caller cannot obtain an S3 URL by guessing another user's event UUID."""
+
+    class RejectingRepository:
+        def require_owned_media_parent(self, *_: object) -> None:
+            raise FieldCaptureNotFoundError("event")
+
+    class RecordingPresigner:
+        called = False
+
+        def create_upload(self, **_: object) -> object:
+            self.called = True
+            raise AssertionError("unauthorized request must not be presigned")
+
+    presigner = RecordingPresigner()
+    request = PresignUploadRequest(
+        event_id=uuid4(),
+        filename="note.m4a",
+        media_kind="audio",
+        content_type="audio/mp4",
+        content_length=42,
+    )
+    service = FieldCaptureMediaService(
+        FieldCaptureSettings.from_env(field_capture_settings_values()),
+        RejectingRepository(),
+        presigner,  # type: ignore[arg-type]
+    )
+
+    with pytest.raises(FieldCaptureNotFoundError):
+        service.presign_upload("user_123", request)
+    assert presigner.called is False
+
+
+def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> None:
+    """The workspace can browse only its own events, routes, and expiring playback URLs."""
+
+    event_id = uuid4()
+    session_id = uuid4()
+    media_id = uuid4()
+    observed_at = datetime.fromisoformat("2026-07-19T12:00:00+00:00")
+
+    class RecordingRepository:
+        list_calls: list[tuple[object, dict[str, object]]] = []
+
+        @property
+        def scout_records(self) -> "RecordingRepository":
+            """Expose this focused test double through the aggregate composition boundary."""
+
+            return self
+
+        def list_scout_events(self, owner_id: str, **kwargs: object) -> list[ScoutEvent]:
+            self.list_calls.append((owner_id, kwargs))
+            return [
+                ScoutEvent(
+                    event_id=event_id,
+                    session_id=session_id,
+                    owner_id=owner_id,
+                    event_type="scout_observation",
+                    severity="high",
+                    visibility="private",
+                    observed_at=observed_at,
+                    text="Leafroll pressure",
+                    longitude=-122.4,
+                    latitude=38.5,
+                    source="scout-mode",
+                    media=[
+                        {
+                            "media_id": str(media_id),
+                            "media_kind": "audio",
+                            "processing_status": "processed",
+                        }
+                    ],
+                )
+            ]
+
+        def list_track_points(self, *args: object) -> list[dict[str, object]]:
+            assert args[:2] == (session_id, "user_123")
+            return [{"latitude": 38.5, "longitude": -122.4}]
+
+        def list_public_scout_events(self, **kwargs: object) -> list[ScoutEvent]:
+            assert kwargs == {
+                "date_from": None,
+                "date_to": None,
+                "event_type": "scout_observation",
+                "severity": "high",
+                "source": "scout-mode",
+                "user": "public_scout",
+            }
+            return [
+                ScoutEvent(
+                    event_id=event_id,
+                    session_id=session_id,
+                    owner_id="public_scout",
+                    event_type="scout_observation",
+                    severity="high",
+                    visibility="public",
+                    observed_at=observed_at,
+                    text="Shared leafroll pressure",
+                    longitude=-122.4,
+                    latitude=38.5,
+                    source="scout-mode",
+                    media=[],
+                )
+            ]
+
+        def set_event_visibility(
+            self, requested_event_id: object, owner_id: str, visibility: str
+        ) -> str:
+            assert (requested_event_id, owner_id, visibility) == (
+                event_id,
+                "user_123",
+                "public",
+            )
+            return visibility
+
+        def list_public_track_points(
+            self, requested_event_id: object
+        ) -> list[dict[str, object]]:
+            assert requested_event_id == event_id
+            return [{"latitude": 38.5, "longitude": -122.4}]
+
+        def media_storage(
+            self, requested_media_id: object, owner_id: str
+        ) -> dict[str, object]:
+            assert requested_media_id == media_id
+            assert owner_id == "user_123"
+            return {
+                "bucket": "ihv-cenic",
+                "object_key": "IHV/SCOUT/user_123/private.wav",
+                "processing_status": "processed",
+            }
+
+        def public_media_storage(self, requested_media_id: object) -> dict[str, object]:
+            assert requested_media_id == media_id
+            return {
+                "bucket": "ihv-cenic",
+                "object_key": "IHV/SCOUT/public_scout/public.wav",
+                "processing_status": "processed",
+            }
+
+    class RecordingPresigner:
+        def create_download(self, bucket: str, object_key: str) -> str:
+            assert bucket == "ihv-cenic"
+            assert object_key in {
+                "IHV/SCOUT/user_123/private.wav",
+                "IHV/SCOUT/public_scout/public.wav",
+            }
+            return "https://s3.example.test/expiring-playback-url"
+
+    repository = RecordingRepository()
+    media_service = FieldCaptureMediaService(
+        FieldCaptureSettings.from_env(field_capture_settings_values()),
+        repository,  # type: ignore[arg-type]
+        RecordingPresigner(),  # type: ignore[arg-type]
+    )
+
+    records = [
+        event.to_api_record()
+        for event in repository.scout_records.list_scout_events(
+            "user_123",
+            date_from=None,
+            date_to=None,
+            event_type="scout_observation",
+            severity="high",
+            source="scout-mode",
+        )
+    ]
+
+    assert repository.list_calls == [
+        (
+            "user_123",
+            {
+                "date_from": None,
+                "date_to": None,
+                "event_type": "scout_observation",
+                "severity": "high",
+                "source": "scout-mode",
+            },
+        )
+    ]
+    assert records == [
+        {
+            "event_id": str(event_id),
+            "session_id": str(session_id),
+            "owner_id": "user_123",
+            "event_type": "scout_observation",
+            "severity": "high",
+            "visibility": "private",
+            "observed_at": "2026-07-19T12:00:00+00:00",
+            "text": "Leafroll pressure",
+            "longitude": -122.4,
+            "latitude": 38.5,
+            "source": "scout-mode",
+            "media": [
+                {
+                    "media_id": str(media_id),
+                    "media_kind": "audio",
+                    "processing_status": "processed",
+                }
+            ],
+        }
+    ]
+    assert repository.scout_records.list_track_points(session_id, "user_123", observed_at) == [
+        {"latitude": 38.5, "longitude": -122.4}
+    ]
+    assert media_service.presign_media_download(media_id, "user_123").endswith("playback-url")
+    assert (
+        repository.scout_records.set_event_visibility(event_id, "user_123", "public")
+        == "public"
+    )
+    assert [
+        event.to_api_record()
+        for event in repository.scout_records.list_public_scout_events(
+            date_from=None,
+            date_to=None,
+            event_type="scout_observation",
+            severity="high",
+            source="scout-mode",
+            user="public_scout",
+        )
+    ] == [
+        {
+            "event_id": str(event_id),
+            "session_id": str(session_id),
+            "owner_id": "public_scout",
+            "event_type": "scout_observation",
+            "severity": "high",
+            "visibility": "public",
+            "observed_at": "2026-07-19T12:00:00+00:00",
+            "text": "Shared leafroll pressure",
+            "longitude": -122.4,
+            "latitude": 38.5,
+            "source": "scout-mode",
+            "media": [],
+        }
+    ]
+    assert repository.scout_records.list_public_track_points(event_id) == [
+        {"latitude": 38.5, "longitude": -122.4}
+    ]
+    assert media_service.presign_public_media_download(media_id).endswith("playback-url")
+
+    repository_source = Path("map/field_capture/repository.py").read_text()
+    scout_records_source = Path("map/field_capture/scout_records.py").read_text()
+    media_service_source = Path("map/field_capture/media_service.py").read_text()
+    api_source = Path("map/field_capture/api.py").read_text()
+    schema_source = Path("map/field_capture/schema.py").read_text()
+    frontend_api = Path("map/frontend/src/fieldCaptureApi.ts").read_text()
+    public_controls = Path(
+        "map/frontend/src/components/ScoutPublicMapControls.tsx"
+    ).read_text()
+    public_layer = Path("map/frontend/src/hooks/useScoutPublicMapLayer.ts").read_text()
+    assert "event.owner_id = %s" in scout_records_source
+    assert "event.visibility = 'public'" in scout_records_source
+    assert "def list_scout_events" not in repository_source
+    assert "def public_media_storage" not in repository_source
+    assert "def list_scout_events" not in media_service_source
+    assert ".scout_records.list_scout_events" in api_source
+    assert "event.to_api_record()" in api_source
+    assert "from map.field_capture.service" not in api_source
+    assert "add column if not exists visibility" in schema_source
+    assert '@app.get("/v1/scout/events")' in api_source
+    assert '@app.get("/v1/public/scout/events")' in api_source
+    assert '@app.patch("/v1/events/{event_id}/visibility")' in api_source
+    assert "identity: BetterAuthIdentity = Depends(current_identity)" in api_source
+    assert "user != identity.user_id" in api_source
+    assert '@app.get("/v1/media/{media_id}/download")' in api_source
+    assert "fetch(`/field-capture-api/v1/public${path}`" in frontend_api
+    assert 'credentials: "omit"' in frontend_api
+    assert "listPublicScoutRecords" in public_controls
+    assert "publicScoutMediaDownload" in public_controls
+    assert "publicScoutRouteContext" in public_controls
+    assert "SCOUT_PUBLIC_POINT_LAYER_ID" in public_layer

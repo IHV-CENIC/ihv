@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.s3_scanner import SortedMediaObject
+from scripts.s3_object_metadata import normalize_s3_etag
 
 
 @dataclass(frozen=True)
@@ -48,7 +49,7 @@ def load_processed_source_index(copy_report_path: str | None) -> ProcessedSource
         source_key = str(item.get("source_key") or "").strip("/")
         if not source_key:
             continue
-        source_etag = _clean_etag(item.get("source_etag"))
+        source_etag = normalize_s3_etag(item.get("source_etag"))
         if source_etag:
             etags_by_key.setdefault(source_key, set()).add(source_etag)
     return ProcessedSourceIndex(
@@ -69,10 +70,6 @@ def _copied_operations(payload: Mapping[str, Any]) -> Iterable[Mapping[str, Any]
     for item in payload.get("operations") or []:
         if isinstance(item, Mapping) and item.get("status") in {"copied", "moved"}:
             yield item
-
-
-def _clean_etag(value: object) -> str:
-    return str(value or "").strip().strip('"')
 
 
 __all__ = [

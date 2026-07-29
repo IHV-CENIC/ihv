@@ -4,15 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-
-def _entry_etag(entry: dict[str, Any]) -> str | None:
-    """Return a normalized ETag value when one is available."""
-
-    value = entry.get("etag")
-    if value is None:
-        return None
-    text = str(value).strip().strip('"')
-    return text or None
+from scripts.s3_object_metadata import normalize_s3_etag
 
 
 def _inventory_entries_match(current: dict[str, Any], previous: dict[str, Any]) -> bool:
@@ -23,8 +15,8 @@ def _inventory_entries_match(current: dict[str, Any], previous: dict[str, Any]) 
     if current.get("size") != previous.get("size"):
         return False
 
-    current_etag = _entry_etag(current)
-    previous_etag = _entry_etag(previous)
+    current_etag = normalize_s3_etag(current.get("etag")) or None
+    previous_etag = normalize_s3_etag(previous.get("etag")) or None
     if current_etag and previous_etag:
         return current_etag == previous_etag
 

@@ -11,10 +11,8 @@ from typing import Any
 from ihv.subprocess_helpers import run_text_command
 
 from .models import S3Context, SorterInputContext
+from scripts.s3_object_metadata import is_scannable_s3_object_key
 from scripts.s3_uri import parse_s3_uri
-
-IGNORED_OBJECT_NAMES = {".DS_Store", ".gitkeep"}
-IGNORED_OBJECT_PREFIXES = ("._",)
 
 
 def aws_cli_base_cmd(endpoint_url: str | None) -> list[str]:
@@ -70,7 +68,7 @@ def list_s3_objects(
         contents = payload.get("Contents")
         if isinstance(contents, list):
             for item in contents:
-                if isinstance(item, dict) and _is_scannable_object(item):
+                if isinstance(item, dict) and is_scannable_s3_object_key(item.get("Key")):
                     objects.append(item)
 
         if not payload.get("IsTruncated"):
@@ -80,14 +78,6 @@ def list_s3_objects(
             break
 
     return objects
-
-
-def _is_scannable_object(payload: dict[str, Any]) -> bool:
-    key = str(payload.get("Key") or "").strip("/")
-    if not key:
-        return False
-    name = Path(key).name
-    return name not in IGNORED_OBJECT_NAMES and not name.startswith(IGNORED_OBJECT_PREFIXES)
 
 
 def resolve_sorter_input_context(

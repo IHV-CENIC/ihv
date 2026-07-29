@@ -8,7 +8,7 @@
 #     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-scripts \
 #     --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
-#     --from-file=scripts/s3_uri.py \
+#     --from-file=scripts/s3_object_metadata.py --from-file=scripts/s3_uri.py \
 #     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
 #     --from-file=map/scripts/check_dagster_run_pods.sh --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -

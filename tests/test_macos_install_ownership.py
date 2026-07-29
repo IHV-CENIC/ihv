@@ -93,5 +93,7 @@ def test_macos_launchagent_wrappers_require_installed_payloads() -> None:
     assert 'payload_root="$(cd "${here}/../.." && pwd)"' not in nightly_wrapper
     assert "macos_install_copy_s3_mount_helper()" in support
     assert "macos_install_nightly_payload()" in support
+    assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/s3_object_metadata.py"' in support
+    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py"' in support
     assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/s3_uri.py"' in support
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py"' in support

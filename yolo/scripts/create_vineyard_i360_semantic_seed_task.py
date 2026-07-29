@@ -51,8 +51,7 @@ def frame_paths(prefix: str, count: int) -> list[str]:
     if not normalized_prefix:
         raise ValueError("frame prefix must not be empty")
     return [
-        f"{normalized_prefix}/raw-fisheye-{index:06d}.png"
-        for index in range(1, count + 1)
+        f"{normalized_prefix}/raw-fisheye-{index:06d}.png" for index in range(1, count + 1)
     ]
 
 

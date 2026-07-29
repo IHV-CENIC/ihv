@@ -142,14 +142,14 @@ def test_sorted_metadata_defaults_exclude_generated_derivative_subtrees(
     """The capture-sorting review must not fan out generated ODM/OpenSfM children."""
 
     monkeypatch.delenv("MAP_SORTED_MEDIA_INCLUDE_DERIVATIVE_OUTPUTS", raising=False)
-    assert dagster_config.sorted_media_metadata_defaults()[
-        "exclude_derivative_outputs"
-    ] is True
+    assert (
+        dagster_config.sorted_media_metadata_defaults()["exclude_derivative_outputs"] is True
+    )
 
     monkeypatch.setenv("MAP_SORTED_MEDIA_INCLUDE_DERIVATIVE_OUTPUTS", "true")
-    assert dagster_config.sorted_media_metadata_defaults()[
-        "exclude_derivative_outputs"
-    ] is False
+    assert (
+        dagster_config.sorted_media_metadata_defaults()["exclude_derivative_outputs"] is False
+    )
 
 
 def test_dagster_boundary_source_overrides_are_scope_specific(
@@ -173,11 +173,14 @@ def test_dagster_boundary_source_overrides_are_scope_specific(
     assert dagster_config.sorted_media_metadata_defaults()["block_kml_dir"] == (
         "/var/lib/map-ingestion/gis/IHV-current.kmz"
     )
-    assert dagster_run_config_helpers.review_unsorted_intake_config(
-        output_path="/tmp/review.json",
-        max_sets=0,
-        parse_embedded_gps_content=True,
-    )["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    assert (
+        dagster_run_config_helpers.review_unsorted_intake_config(
+            output_path="/tmp/review.json",
+            max_sets=0,
+            parse_embedded_gps_content=True,
+        )["block_kml_dir"]
+        == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    )
     assert map_production_ingestion_defaults()["block_kml_dir"] == (
         "/var/lib/map-ingestion/gis/IHV-current.kmz"
     )
@@ -191,20 +194,26 @@ def test_dagster_boundary_source_overrides_are_scope_specific(
     for name, source in expected_sources.items():
         monkeypatch.setenv(name, source)
 
-    assert dagster_config.unsorted_media_intake_defaults()["block_kml_dir"] == (
-        expected_sources["MAP_UNSORTED_BLOCK_KML_DIR"]
+    assert (
+        dagster_config.unsorted_media_intake_defaults()["block_kml_dir"]
+        == (expected_sources["MAP_UNSORTED_BLOCK_KML_DIR"])
     )
-    assert dagster_config.sorted_media_metadata_defaults()["block_kml_dir"] == (
-        expected_sources["MAP_SORTED_MEDIA_BLOCK_KML_DIR"]
+    assert (
+        dagster_config.sorted_media_metadata_defaults()["block_kml_dir"]
+        == (expected_sources["MAP_SORTED_MEDIA_BLOCK_KML_DIR"])
     )
-    assert dagster_run_config_helpers.review_unsorted_intake_config(
-        output_path="/tmp/review.json",
-        max_sets=0,
-        parse_embedded_gps_content=True,
-    )["block_kml_dir"] == expected_sources["MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR"]
-    assert map_production_ingestion_defaults()["block_kml_dir"] == expected_sources[
-        "MAP_PRODUCTION_BLOCK_KML_DIR"
-    ]
+    assert (
+        dagster_run_config_helpers.review_unsorted_intake_config(
+            output_path="/tmp/review.json",
+            max_sets=0,
+            parse_embedded_gps_content=True,
+        )["block_kml_dir"]
+        == expected_sources["MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR"]
+    )
+    assert (
+        map_production_ingestion_defaults()["block_kml_dir"]
+        == expected_sources["MAP_PRODUCTION_BLOCK_KML_DIR"]
+    )
 
 
 def test_dagster_artifact_and_report_overrides_are_scope_specific(
@@ -234,15 +243,18 @@ def test_dagster_artifact_and_report_overrides_are_scope_specific(
     monkeypatch.setenv("MAP_DAGSTER_FINAL_REPORT_ROOT", "s3://retired/reports")
 
     assert dagster_config.dagster_artifact_root_default() == artifact_root
-    assert dagster_config.unsorted_media_intake_defaults()[
-        "embedded_gps_cache_root"
-    ] == "s3://canonical/unsorted-cache"
-    assert dagster_config.sorted_media_metadata_defaults()[
-        "final_report_root"
-    ] == "s3://canonical/sorted-reports"
-    assert dagster_operational_config.unsorted_media_review_table_defaults()[
-        "final_report_root"
-    ] == "s3://canonical/unsorted-reports"
+    assert (
+        dagster_config.unsorted_media_intake_defaults()["embedded_gps_cache_root"]
+        == "s3://canonical/unsorted-cache"
+    )
+    assert (
+        dagster_config.sorted_media_metadata_defaults()["final_report_root"]
+        == "s3://canonical/sorted-reports"
+    )
+    assert (
+        dagster_operational_config.unsorted_media_review_table_defaults()["final_report_root"]
+        == "s3://canonical/unsorted-reports"
+    )
 
     owners = (
         dagster_config,

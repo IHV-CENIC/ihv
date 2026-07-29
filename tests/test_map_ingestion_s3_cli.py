@@ -158,8 +158,8 @@ def test_sorted_mismatch_runtime_uses_the_shared_aws_cli_owner(
     assert runtime.endpoint_url == "https://s3.example.test"
     source = Path(sorted_mismatch_s3.__file__).read_text(encoding="utf-8")
     assert "MAP_AWS_CLI" not in source
-    dagster_source = Path(
-        "map/ingestion/dagster_sorted_mismatch_corrections.py"
-    ).read_text(encoding="utf-8")
+    dagster_source = Path("map/ingestion/dagster_sorted_mismatch_corrections.py").read_text(
+        encoding="utf-8"
+    )
     assert "aws_cli" not in dagster_source
     assert "/opt/map-dagster-venv/bin/aws" not in dagster_source

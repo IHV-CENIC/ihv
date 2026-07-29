@@ -2,6 +2,16 @@
 
 ## 2026-07-28
 
+- Split the 1,150-line mixed Field Capture regression module into documented configuration,
+  persistence, media-workflow, and deployment suites below the 500-line hotspot threshold. A
+  focused settings fixture now supplies their shared valid environment without rebuilding an
+  aggregate test facade, and all 23 prior contracts remain collected.
+
+- Consolidated S3 ETag cleanup and Finder/repository-placeholder filtering in one documented
+  operational owner. Map inventory and review actions, sorter inventory and reuse, and storage
+  alignment now share the same metadata contract, with the helper staged in Dagster,
+  sort-unsorted, and installed macOS runtime bundles.
+
 - Retired the catch-all Field Capture service facade. FastAPI now calls session, event, route,
   visibility, and Scout-query persistence owners directly, while the documented
   `FieldCaptureMediaService` retains only PostGIS/S3/media-queue orchestration. The deleted

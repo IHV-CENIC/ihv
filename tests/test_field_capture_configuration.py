@@ -1,0 +1,178 @@
+"""Field Capture configuration, authentication, and runtime-boundary regressions."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+import map.field_capture.media_service as field_capture_media_service
+from field_capture_settings_test_support import field_capture_settings_values
+from map.field_capture.auth import BetterAuthTokenVerifier
+from map.field_capture.media_service import FieldCaptureMediaService
+from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
+from map.field_capture.stt_runtime import (
+    CANARY_QWEN_MODEL,
+    CanarySettings,
+    SttConfigurationError,
+)
+
+
+def test_field_capture_regressions_remain_split_by_direct_owner() -> None:
+    """Prevent the mixed service regression module from becoming a new test facade."""
+
+    focused_modules = (
+        Path("tests/test_field_capture_configuration.py"),
+        Path("tests/test_field_capture_deployment.py"),
+        Path("tests/test_field_capture_media_workflows.py"),
+        Path("tests/test_field_capture_persistence.py"),
+    )
+
+    assert not Path("tests/test_field_capture_service.py").exists()
+    assert all(module.exists() for module in focused_modules)
+    assert all(
+        len(module.read_text(encoding="utf-8").splitlines()) < 500
+        for module in focused_modules
+    )
+
+
+def test_media_service_exposes_only_cross_boundary_orchestration() -> None:
+    """Keep direct persistence operations out of the media-specific service."""
+
+    assert field_capture_media_service.__all__ == ["FieldCaptureMediaService"]
+    assert "FieldCaptureNotFoundError" not in field_capture_media_service.__dict__
+    assert "UploadValidationError" not in field_capture_media_service.__dict__
+    for forwarded_name in (
+        "create_session",
+        "add_track_point",
+        "create_event",
+        "list_scout_events",
+        "list_track_points",
+        "list_public_scout_events",
+        "set_event_visibility",
+        "list_public_track_points",
+    ):
+        assert forwarded_name not in FieldCaptureMediaService.__dict__
+    assert not Path("map/field_capture/service.py").exists()
+
+
+def test_settings_require_explicit_better_auth_s3_postgis_and_stt_contracts() -> None:
+    """Missing secrets fail before an accidentally public API can start."""
+
+    settings = FieldCaptureSettings.from_env(field_capture_settings_values())
+
+    assert settings.better_auth.audience == "field-capture-api"
+    assert settings.s3.bucket == "ihv-cenic"
+    assert settings.s3.presign_ttl_seconds == 900
+    assert settings.postgres.host == "map-postgis"
+    assert settings.stt.model == CANARY_QWEN_MODEL
+
+    default_prefix_values = field_capture_settings_values()
+    del default_prefix_values["FIELD_CAPTURE_UPLOAD_PREFIX"]
+    assert FieldCaptureSettings.from_env(default_prefix_values).s3.upload_prefix == "IHV/SCOUT"
+
+    internal_stt_values = field_capture_settings_values()
+    del internal_stt_values["FIELD_CAPTURE_STT_API_KEY"]
+    assert FieldCaptureSettings.from_env(internal_stt_values).stt.api_key is None
+
+    values = field_capture_settings_values()
+    del values["FIELD_CAPTURE_BETTER_AUTH_JWKS_URL"]
+    with pytest.raises(
+        ConfigurationError, match="FIELD_CAPTURE_BETTER_AUTH_JWKS_URL is required"
+    ):
+        FieldCaptureSettings.from_env(values)
+
+
+def test_settings_reject_generic_s3_and_postgis_compatibility_aliases() -> None:
+    """Field-capture processes accept only their dedicated configuration contract."""
+
+    legacy_aliases = {
+        "FIELD_CAPTURE_S3_BUCKET": "S3_BUCKET",
+        "FIELD_CAPTURE_S3_ACCESS_KEY_ID": "AWS_ACCESS_KEY_ID",
+        "FIELD_CAPTURE_S3_SECRET_ACCESS_KEY": "AWS_SECRET_ACCESS_KEY",
+        "FIELD_CAPTURE_POSTGRES_HOST": "POSTGRES_HOST",
+        "FIELD_CAPTURE_POSTGRES_DATABASE": "POSTGRES_DB",
+        "FIELD_CAPTURE_POSTGRES_USER": "POSTGRES_USER",
+        "FIELD_CAPTURE_POSTGRES_PASSWORD": "POSTGRES_PASSWORD",
+    }
+
+    for required_name, generic_name in legacy_aliases.items():
+        values = field_capture_settings_values()
+        values[generic_name] = values.pop(required_name)
+
+        with pytest.raises(ConfigurationError, match=f"{required_name} is required"):
+            FieldCaptureSettings.from_env(values)
+
+    endpoint_values = field_capture_settings_values()
+    endpoint_values["S3_ENDPOINT_URL"] = endpoint_values.pop("FIELD_CAPTURE_S3_ENDPOINT_URL")
+    assert FieldCaptureSettings.from_env(endpoint_values).s3.endpoint_url is None
+
+    default_values = field_capture_settings_values()
+    default_values.pop("FIELD_CAPTURE_S3_REGION")
+    default_values["AWS_DEFAULT_REGION"] = "eu-west-1"
+    default_values["FIELD_CAPTURE_POSTGRES_PORT"] = "6543"
+    default_values["PGPORT"] = default_values.pop("FIELD_CAPTURE_POSTGRES_PORT")
+    settings = FieldCaptureSettings.from_env(default_values)
+    assert settings.s3.region == "us-west-2"
+    assert settings.postgres.port == 5432
+
+
+def test_better_auth_verifier_requires_a_valid_bearer_claim_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The verifier passes configured issuer/audience into cryptographic JWT decoding."""
+
+    decode_calls: list[dict[str, object]] = []
+
+    class FakeJwks:
+        def __init__(self, url: str) -> None:
+            assert url.endswith("/api/auth/jwks")
+
+        def get_signing_key_from_jwt(self, token: str) -> object:
+            assert token == "signed-token"
+            return SimpleNamespace(key="public-key")
+
+    def decode(token: str, key: str, **kwargs: object) -> dict[str, object]:
+        assert token == "signed-token"
+        assert key == "public-key"
+        decode_calls.append(kwargs)
+        return {"sub": "user_123", "exp": 1, "iat": 1}
+
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "jwt",
+        SimpleNamespace(PyJWKClient=FakeJwks, decode=decode),
+    )
+    identity = BetterAuthTokenVerifier(
+        FieldCaptureSettings.from_env(field_capture_settings_values()).better_auth
+    ).verify_header("Bearer signed-token")
+
+    assert identity.user_id == "user_123"
+    assert decode_calls == [
+        {
+            "algorithms": ["EdDSA"],
+            "audience": "field-capture-api",
+            "issuer": "https://map.example.test",
+            "options": {"require": ["exp", "iat", "sub"]},
+        }
+    ]
+
+
+def test_internal_canary_runtime_accepts_only_the_selected_model(
+    tmp_path: Path,
+) -> None:
+    """The internal endpoint cannot be used to fetch a caller-selected Hugging Face model."""
+
+    settings = CanarySettings.from_env({"FIELD_CAPTURE_STT_WORK_DIR": str(tmp_path)})
+
+    assert settings.model == CANARY_QWEN_MODEL
+    assert settings.segment_seconds == 35
+
+    with pytest.raises(SttConfigurationError, match="FIELD_CAPTURE_STT_MODEL"):
+        CanarySettings.from_env(
+            {
+                "FIELD_CAPTURE_STT_WORK_DIR": str(tmp_path),
+                "FIELD_CAPTURE_STT_MODEL": "other/model",
+            }
+        )

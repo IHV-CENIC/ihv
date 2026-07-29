@@ -53,9 +53,7 @@ def _uses_failure_log_wrapper(container: dict[str, object]) -> bool:
     if not isinstance(command, list):
         return False
     return any(
-        isinstance(argument, str)
-        and "run_with_" in argument
-        and "failure_logging" in argument
+        isinstance(argument, str) and "run_with_" in argument and "failure_logging" in argument
         for argument in command
     )
 
@@ -115,7 +113,7 @@ def test_shared_credential_owner_maps_the_secret_endpoint_to_the_log_setting(
     write_executable(
         fake_bin / "kubectl",
         "#!/usr/bin/env bash\n"
-        "case \"$*\" in\n"
+        'case "$*" in\n'
         "  *AWS_ACCESS_KEY_ID*) printf 'ZGVtby1hY2Nlc3M=' ;;\n"
         "  *AWS_SECRET_ACCESS_KEY*) printf 'ZGVtby1zZWNyZXQ=' ;;\n"
         "  *S3_ENDPOINT_URL*) printf 'aHR0cHM6Ly9sb2dzLmV4YW1wbGUudGVzdA==' ;;\n"
