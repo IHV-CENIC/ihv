@@ -94,6 +94,13 @@
 
 ## Maintenance
 
+- [x] Split the oversized map catalog regression module by direct owner.
+  - [x] Separate ownership-boundary, dataset/note contract, local catalog-store, and CLI
+        coverage into documented focused modules below the repository's 500-line hotspot
+        threshold.
+  - [x] Preserve all 19 collected contracts without introducing an aggregate test-support
+        facade, and remove the mixed-responsibility regression module.
+
 - [x] Split the oversized direct-ODM batch runner regression module by direct owner.
   - [x] Separate lifecycle, publication-retry, and owner-boundary coverage into documented
         focused modules below the repository's 500-line hotspot threshold.

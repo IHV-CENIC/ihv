@@ -40,7 +40,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_frontend_field_capture.py`                      | private workspace and same-origin auth boundary      |
 | `test_map_frontend_interactions.py`                       | public controls, persistence, and imagery state      |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
-| `test_map_ingestion_catalog.py`                           | direct dataset/note contracts, catalog, and CLI      |
+| `test_map_ingestion_catalog_boundaries.py`                | catalog and CLI module ownership boundaries          |
+| `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |
+| `test_map_ingestion_catalog_store.py`                     | local catalog persistence, STAC, and search          |
+| `test_map_ingestion_catalog_cli.py`                       | local catalog command workflows                      |
 | `test_map_ingestion_spatial_assignment.py`                | GPS polygon assignment and review policy             |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows         |
 | `test_map_ingestion_sorted_metadata_report.py`            | sorted-media metadata-report CLI output              |
@@ -125,10 +128,15 @@ reading tolerates optional existing exports, ordering preserves matched layout s
 canonical fallback, and placement reuses valid coordinates before stacking unmatched groups. It
 guards the absence of the former mixed layout-position module.
 
-Map-ingestion dataset and operator-note contracts are separate direct owners. Catalog, STAC,
+Map catalog regressions are separated by module ownership boundaries, dataset/note contracts,
+local persistence/STAC/search, and CLI workflows. The boundary suite keeps the retired mixed
+catalog regression absent and every focused replacement below 500 lines without introducing an
+aggregate test-support facade.
+
+Map-ingestion dataset and operator-note contracts remain separate direct owners. Catalog, STAC,
 and path classification use `dataset_contracts.py`; observation validation uses
 `note_contracts.py`; and `validation.py` contains only their shared error and timestamp
-primitives. The catalog regression guards those exports and the absence of the former mixed
+primitives. Focused contract coverage guards those exports and the absence of the former mixed
 contract module.
 
 I360 capture discovery owns canonical video keys, capture-level LRV proxy naming, and preferred
