@@ -20,6 +20,7 @@ from map.ingestion.dagster_outputs import (
 from map.ingestion.dagster_previews import (
     map_validation_reports_preview,
     sorted_media_registration_preview,
+    unsorted_media_intake_preview,
 )
 
 
@@ -186,6 +187,42 @@ def test_sorted_registration_preview_is_readable() -> None:
     assert "Catalog root:" in preview
     assert "Registered: 2" in preview
     assert "Review datasets" in preview
+
+
+def test_unsorted_media_intake_preview_is_readable() -> None:
+    """Dagster metadata should expose a human-readable unsorted-intake preview."""
+
+    preview = unsorted_media_intake_preview(
+        {
+            "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"},
+            "summary": {
+                "by_asset_class": {"drone_multispectral": 1},
+                "by_sorting_status": {"needs_review": 1},
+                "object_count": 2,
+                "set_count": 1,
+                "total_size": 1536,
+            },
+            "sets": [
+                {
+                    "relative_set_path": "M3M/DJI_202603251450_001",
+                    "classification": {"asset_class": "drone_multispectral"},
+                    "sorting_candidate": {
+                        "destination_prefix": (
+                            "IHV/SORTED/BLOCKS/_review/2026-03-25/m3m/DJI_202603251450_001/"
+                        ),
+                        "reasons": ["block assignment requires GPS/GIS classification"],
+                        "status": "needs_review",
+                    },
+                }
+            ],
+        }
+    )
+
+    assert "Unsorted media intake report" in preview
+    assert "Objects: 2" in preview
+    assert "1.5 KiB" in preview
+    assert "drone_multispectral" in preview
+    assert "M3M/DJI_202603251450_001" in preview
 
 
 def test_validation_reports_preview_is_readable() -> None:

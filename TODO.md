@@ -94,6 +94,13 @@
 
 ## Maintenance
 
+- [x] Split the oversized unsorted-intake regression module by direct owner.
+  - [x] Separate path, metadata, cache, set-record/I360 boundary, Dagster preview, and
+        top-level orchestration/CLI coverage into documented focused modules below the
+        repository's 500-line hotspot threshold.
+  - [x] Preserve all 27 collected contracts without introducing an aggregate test-support
+        facade, and keep the original suite focused on the public intake workflow.
+
 - [x] Split the oversized map catalog regression module by direct owner.
   - [x] Separate ownership-boundary, dataset/note contract, local catalog-store, and CLI
         coverage into documented focused modules below the repository's 500-line hotspot
@@ -143,8 +150,9 @@
 - [ ] Reconcile repository-wide Prettier and Ruff drift outside the filename-metadata slice.
   - [ ] `npm run format:check` reports `CHANGELOG.md`, `TODO.md`, `map/README.md`,
         `map/SCHEMA.md`, and `map/TODO.md`.
-  - [ ] The broad Ruff command reports an E501 in `map/ingestion/asset_organizer.py` and an E402
-        in `notebooks/yolo26_vineyard_semantic_workflow.ipynb`.
+  - [ ] The broad Ruff command reports an E501 in `map/ingestion/asset_organizer.py` and an
+        E402 in `notebooks/yolo26_vineyard_semantic_workflow.ipynb`; the format check would
+        also reformat `tests/test_map_ingestion_direct_odm_batch_retries.py`.
 
 - [x] Consolidate YOLO26 checkpoint digest computation across provenance generation and runtime
       validation.

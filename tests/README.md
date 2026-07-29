@@ -49,7 +49,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_metadata_report.py`            | sorted-media metadata-report CLI output              |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership    |
 | `test_map_ingestion_sorted_scan.py`                       | sorted-media S3 scanning and path parsing            |
-| `test_map_ingestion_unsorted_intake.py`                   | unsorted-intake helpers, CLI, and previews           |
+| `test_map_ingestion_unsorted_intake.py`                   | top-level unsorted-intake workflow and CLI           |
+| `test_map_ingestion_unsorted_intake_cache.py`             | optional local and S3 per-set report caching         |
+| `test_map_ingestion_unsorted_intake_metadata.py`          | unsorted file roles and source classification        |
+| `test_map_ingestion_unsorted_intake_paths.py`             | source grouping and set-listing path contracts       |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces                     |
 | `test_mcp_server.py`                                      | FastMCP v2 tool-registry contract                    |
 | `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary          |
@@ -132,6 +135,12 @@ Map catalog regressions are separated by module ownership boundaries, dataset/no
 local persistence/STAC/search, and CLI workflows. The boundary suite keeps the retired mixed
 catalog regression absent and every focused replacement below 500 lines without introducing an
 aggregate test-support facade.
+
+Unsorted-intake regressions keep public listing, report orchestration, and CLI behavior in the
+top-level workflow suite. Path grouping, source classification, and optional per-set caching
+now have focused modules, while set-record boundaries, I360 grouping policy, and Dagster
+previews live with their established direct-owner suites. All focused files remain below 500
+lines without a new aggregate test-support facade.
 
 Map-ingestion dataset and operator-note contracts remain separate direct owners. Catalog, STAC,
 and path classification use `dataset_contracts.py`; observation validation uses

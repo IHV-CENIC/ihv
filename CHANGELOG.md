@@ -2,6 +2,11 @@
 
 ## 2026-07-28
 
+- Split the 584-line mixed unsorted-intake regression module into documented path, metadata,
+  cache, top-level workflow, set-record, I360, and Dagster-preview owner coverage below the
+  500-line hotspot threshold. All 27 prior contracts remain collected without introducing an
+  aggregate test-support facade.
+
 - Split the 593-line mixed map catalog regression module into documented ownership-boundary,
   dataset/note contract, local catalog-store, and CLI suites below the 500-line hotspot
   threshold. All 19 prior contracts remain collected without an aggregate test-support facade,

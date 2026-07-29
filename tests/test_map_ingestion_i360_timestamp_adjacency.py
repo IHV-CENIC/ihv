@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 from map.ingestion import i360_timestamp_adjacency
 from map.ingestion import sorted_i360_validation_grouping
+from map.ingestion import unsorted_i360_segment_evidence
 from map.ingestion import unsorted_i360_segment_grouping
 from map.ingestion.i360_timestamp_adjacency import (
     I360TimestampMember,
@@ -89,3 +91,26 @@ def test_sorted_and_unsorted_owners_share_only_the_timestamp_policy() -> None:
     )
     assert "_i360_validation_clusters" not in sorted_i360_validation_grouping.__dict__
     assert "_i360_segment_clusters" not in unsorted_i360_segment_grouping.__dict__
+
+
+def test_i360_segment_grouping_has_no_orchestration_facade() -> None:
+    """I360 action grouping should expose direct evidence and policy owners."""
+
+    assert set(unsorted_i360_segment_evidence.__all__) == {
+        "I360SegmentEvidence",
+        "I360SegmentMember",
+        "i360_segment_evidence",
+    }
+    assert set(unsorted_i360_segment_grouping.__all__) == {
+        "I360_MAX_SEGMENT_GAP_SECONDS",
+        "cluster_i360_segment_members",
+        "group_i360_video_action_sets",
+    }
+    for name in (
+        "I360SegmentEvidence",
+        "I360SegmentMember",
+        "i360_segment_evidence",
+    ):
+        assert name not in unsorted_i360_segment_grouping.__dict__
+    retired_facade = Path(__file__).parents[1] / "map/ingestion/unsorted_i360_segments.py"
+    assert not retired_facade.exists()
