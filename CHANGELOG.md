@@ -2,6 +2,11 @@
 
 ## 2026-07-28
 
+- Consolidated guarded one-decimal percentage calculation in the shared map-ingestion value
+  owner. Best-fit analysis, split-section payloads, split-candidate messages, and sorted
+  mismatch rows now share the same rounding primitive while retaining their established
+  numeric-zero and blank-cell behavior for unavailable totals.
+
 - Split the 517-line mixed review-table regression module into documented row-summary/owner-
   boundary, split-policy, and Markdown-rendering suites. The 10 prior contracts remain
   collected, every focused module stays below the 500-line hotspot threshold, and a

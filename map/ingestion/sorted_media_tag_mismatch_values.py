@@ -11,6 +11,7 @@ from typing import Any, Mapping
 
 from map.ingestion.value_helpers import (
     nonnegative_int_or_none as _positive_int,
+    percentage_or_zero as _percentage_or_zero,
     report_text as _text_value,
 )
 
@@ -87,7 +88,7 @@ def percent(count: int, total: int | None) -> float | str:
 
     if not total:
         return ""
-    return round((count / total) * 100, 1)
+    return _percentage_or_zero(count, total)
 
 
 def ratio_percent(value: Any) -> float | str:

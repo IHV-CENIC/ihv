@@ -92,6 +92,13 @@
 
 ## Maintenance
 
+- [x] Consolidate one-decimal percentage calculation in `value_helpers` across split and
+  spatial reports.
+  - [x] Move guarded one-decimal percentage rounding to the documented direct scalar owner.
+  - [x] Route best-fit, split-section, split-candidate, and mismatch-report callers through the
+    shared helper; focused helper, spatial, split, and mismatch coverage passes 30 tests
+    without changing report values.
+
 - [x] Split the oversized review-table regression module by direct owner.
   - [x] Separate orchestration/boundary, split-policy, and Markdown-rendering coverage into
         documented focused modules below the repository's 500-line hotspot threshold.

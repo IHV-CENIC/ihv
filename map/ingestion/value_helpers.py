@@ -81,6 +81,27 @@ def report_text(value: Any) -> str:
     return str(value or "").strip()
 
 
+def percentage_or_zero(count: int, total: int) -> float:
+    """Return a one-decimal percentage with zero as the empty-total fallback.
+
+    Spatial and split-candidate reports publish numeric percentages even when their evidence
+    totals are empty. Keeping the denominator guard and rounding in one owner ensures those
+    independently built payloads retain the same scalar contract.
+
+    Args:
+        count: Number of observations represented by the percentage.
+        total: Total observation count used as the denominator.
+
+    Returns:
+        ``count / total * 100`` rounded to one decimal place, or ``0.0`` when ``total`` is not
+        positive.
+    """
+
+    if total <= 0:
+        return 0.0
+    return round(count / total * 100, 1)
+
+
 def positive_int_or_zero(value: Any) -> int:
     """Coerce a payload value to a positive integer, with zero as the safe fallback.
 
@@ -107,6 +128,7 @@ __all__ = [
     "nonnegative_int_or_none",
     "optional_str",
     "optional_stripped_text",
+    "percentage_or_zero",
     "positive_int_or_zero",
     "report_text",
     "stripped_text",

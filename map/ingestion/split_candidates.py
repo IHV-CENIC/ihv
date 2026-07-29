@@ -23,7 +23,10 @@ from map.ingestion.spatial_best_fit import preferred_point_boundary
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.spatial_route_boundaries import is_route_boundary
-from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
+from map.ingestion.value_helpers import (
+    percentage_or_zero as _percent,
+    positive_int_or_zero as _positive_int,
+)
 
 
 def build_split_candidate(
@@ -212,14 +215,6 @@ def _candidate_message(
         f"{len(sections)} contiguous block sections suitable for split review: "
         f"{block_text}"
     )
-
-
-def _percent(count: int, total: int) -> float:
-    """Return a one-decimal percentage, guarding empty totals."""
-
-    if total <= 0:
-        return 0.0
-    return round(count / total * 100, 1)
 
 
 __all__ = ["build_split_candidate"]

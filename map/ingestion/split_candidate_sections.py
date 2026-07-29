@@ -15,7 +15,10 @@ from typing import Any
 
 from map.ingestion.split_candidate_evidence import CaptureGroup
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
+from map.ingestion.value_helpers import (
+    percentage_or_zero as _percent,
+    positive_int_or_zero as _positive_int,
+)
 
 
 @dataclass(frozen=True)
@@ -173,14 +176,6 @@ def _media_summary(
         "start_file": groups[0].primary_relative_path,
         "start_timestamp": groups[0].primary_timestamp,
     }
-
-
-def _percent(count: int, total: int) -> float:
-    """Return a one-decimal percentage, guarding empty totals."""
-
-    if total <= 0:
-        return 0.0
-    return round(count / total * 100, 1)
 
 
 __all__ = [

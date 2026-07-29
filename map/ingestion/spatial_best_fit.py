@@ -10,7 +10,10 @@ from map.ingestion.spatial_route_boundaries import (
     ROUTE_BOUNDARY_KIND,
     is_route_boundary,
 )
-from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
+from map.ingestion.value_helpers import (
+    percentage_or_zero as _percent,
+    positive_int_or_zero as _positive_int,
+)
 from scripts.ihv_sorter.kml_blocks import ordered_block_count_payload, ranked_block_counts
 
 DOMINANT_FIELD_BLOCK_RATIO = 0.75
@@ -188,12 +191,6 @@ def _fit_reasons(method: str, block_id: str) -> list[str]:
     if method == "weak_route_boundary":
         return [f"weak route-boundary fit; operator review required: {block_id}"]
     return []
-
-
-def _percent(count: int, total: int) -> float:
-    if total <= 0:
-        return 0.0
-    return round(count / total * 100, 1)
 
 
 __all__ = [

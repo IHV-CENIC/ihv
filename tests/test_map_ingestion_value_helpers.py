@@ -20,6 +20,7 @@ from map.ingestion import (
 from map.ingestion.value_helpers import (
     mapping_or_empty,
     nonnegative_int_or_none,
+    percentage_or_zero,
     positive_int_or_zero,
     report_text,
 )
@@ -62,6 +63,15 @@ def test_positive_int_or_zero_rejects_invalid_nonpositive_values() -> None:
     ]
 
 
+def test_percentage_or_zero_preserves_guarded_report_rounding() -> None:
+    """Percentage normalization should retain one-decimal output and the zero fallback."""
+
+    assert percentage_or_zero(3, 8) == 37.5
+    assert percentage_or_zero(1, 3) == 33.3
+    assert percentage_or_zero(4, 0) == 0.0
+    assert percentage_or_zero(4, -2) == 0.0
+
+
 def test_split_and_spatial_owners_use_the_shared_zero_clamping_parser() -> None:
     """Regression-proof the direct scalar owner across every former local helper."""
 
@@ -77,6 +87,15 @@ def test_split_and_spatial_owners_use_the_shared_zero_clamping_parser() -> None:
     assert "positive_int_or_zero" in value_helpers.__all__
     for owner in owners:
         assert owner._positive_int is positive_int_or_zero
+
+
+def test_split_and_spatial_owners_use_shared_percentage_rounding() -> None:
+    """Retired local percentage helpers should stay on the direct scalar owner."""
+
+    assert "percentage_or_zero" in value_helpers.__all__
+    for owner in (spatial_best_fit, split_candidate_sections, split_candidates):
+        assert owner._percent is percentage_or_zero
+    assert sorted_media_tag_mismatch_values._percentage_or_zero is percentage_or_zero
 
 
 def test_sorted_report_owners_use_direct_value_normalization() -> None:
