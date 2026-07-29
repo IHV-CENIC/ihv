@@ -8,9 +8,9 @@ from typing import Any
 from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
 from map.ingestion.review_decisions import (
     parse_block_overrides,
-    parse_review_sheet,
     parse_set_id_list,
 )
+from map.ingestion.review_sheet_decisions import parse_review_sheet
 
 
 @dataclass(frozen=True)
@@ -62,22 +62,22 @@ def review_action_inputs_from_request(
     sheet_actions = parse_review_sheet(request.review_sheet_path)
     return ReviewActionInputs(
         approved_set_ids=[
-            *sheet_actions["approve_set_ids"],
+            *sheet_actions.approve_set_ids,
             *parse_set_id_list(request.approve_set_ids),
         ],
         rejected_set_ids=[
-            *sheet_actions["reject_set_ids"],
+            *sheet_actions.reject_set_ids,
             *parse_set_id_list(request.reject_set_ids),
         ],
-        ignored_set_ids=list(sheet_actions["ignored_set_ids"]),
-        ignored_relative_set_paths=list(sheet_actions["ignored_relative_set_paths"]),
+        ignored_set_ids=list(sheet_actions.ignored_set_ids),
+        ignored_relative_set_paths=list(sheet_actions.ignored_relative_set_paths),
         block_overrides={
-            **sheet_actions["block_overrides"],
+            **sheet_actions.block_overrides,
             **parse_block_overrides(request.block_overrides),
         },
-        split_block_overrides=dict(sheet_actions["split_block_overrides"]),
-        review_notes=dict(sheet_actions["review_notes"]),
-        reviewed_by=request.reviewed_by or sheet_actions["reviewed_by"] or None,
+        split_block_overrides=dict(sheet_actions.split_block_overrides),
+        review_notes=dict(sheet_actions.review_notes),
+        reviewed_by=request.reviewed_by or sheet_actions.reviewed_by or None,
         review_sheet_path=str(request.review_sheet_path or ""),
     )
 

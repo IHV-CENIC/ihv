@@ -324,6 +324,7 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     scout_records_source = Path("map/field_capture/scout_records.py").read_text()
     media_service_source = Path("map/field_capture/media_service.py").read_text()
     api_source = Path("map/field_capture/api.py").read_text()
+    route_source = Path("map/field_capture/api_routes.py").read_text()
     schema_source = Path("map/field_capture/schema.py").read_text()
     frontend_api = Path("map/frontend/src/fieldCaptureApi.ts").read_text()
     public_controls = Path(
@@ -335,16 +336,17 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     assert "def list_scout_events" not in repository_source
     assert "def public_media_storage" not in repository_source
     assert "def list_scout_events" not in media_service_source
-    assert ".scout_records.list_scout_events" in api_source
-    assert "event.to_api_record()" in api_source
+    assert ".scout_records.list_scout_events" in route_source
+    assert "event.to_api_record()" in route_source
     assert "from map.field_capture.service" not in api_source
+    assert "from map.field_capture.service" not in route_source
     assert "add column if not exists visibility" in schema_source
-    assert '@app.get("/v1/scout/events")' in api_source
-    assert '@app.get("/v1/public/scout/events")' in api_source
-    assert '@app.patch("/v1/events/{event_id}/visibility")' in api_source
-    assert "identity: BetterAuthIdentity = Depends(current_identity)" in api_source
-    assert "user != identity.user_id" in api_source
-    assert '@app.get("/v1/media/{media_id}/download")' in api_source
+    assert '@app.get("/v1/scout/events")' in route_source
+    assert '@app.get("/v1/public/scout/events")' in route_source
+    assert '@app.patch("/v1/events/{event_id}/visibility")' in route_source
+    assert "identity: BetterAuthIdentity = Depends(current_identity)" in route_source
+    assert "user != identity.user_id" in route_source
+    assert '@app.get("/v1/media/{media_id}/download")' in route_source
     assert "fetch(`/field-capture-api/v1/public${path}`" in frontend_api
     assert 'credentials: "omit"' in frontend_api
     assert "listPublicScoutRecords" in public_controls

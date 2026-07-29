@@ -1,12 +1,13 @@
 """Normalize raw UgCS route points into reusable geographic values.
 
 Both the route-boundary KML exporter and the route-summary CSV writer consume UgCS payloads.
-This module owns their shared coordinate-unit handling, finite-value validation, polygon-ring
+This module owns their shared coordinate-unit CLI option, finite-value validation, polygon-ring
 closure, and route-point collection without depending on boundary rendering or map coverage.
 """
 
 from __future__ import annotations
 
+import argparse
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -45,6 +46,21 @@ class UgcsPoint:
         if self.altitude is None:
             return f"{lon},{lat},0"
         return f"{lon},{lat},{format_decimal(self.altitude)}"
+
+
+def add_coordinate_unit_argument(parser: argparse.ArgumentParser) -> None:
+    """Add the shared UgCS coordinate-unit option to a CLI parser.
+
+    Args:
+        parser: Parser that owns the command-specific source and output options.
+    """
+
+    parser.add_argument(
+        "--coordinate-unit",
+        choices=COORDINATE_UNITS,
+        default="auto",
+        help="Input coordinate unit; auto converts radian-looking UgCS values to degrees.",
+    )
 
 
 def coerce_route_point(payload: Any, *, coordinate_unit: str) -> UgcsPoint | None:
@@ -179,6 +195,7 @@ def _same_horizontal_point(first: UgcsPoint, second: UgcsPoint) -> bool:
 __all__ = [
     "COORDINATE_UNITS",
     "UgcsPoint",
+    "add_coordinate_unit_argument",
     "closed_polygon_points",
     "coerce_route_point",
     "route_points_from_segments",

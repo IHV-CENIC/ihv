@@ -69,14 +69,15 @@ Only intentionally public Scout records are projected back into the public map. 
 records do not become STAC items.
 
 Within `map/field_capture/`, the aggregate repository remains the connection and authorization
-composition root. FastAPI routes call its session/event methods and `scout_records` owner
-directly, so request-model adaptation and display-safe Scout serialization stay at the HTTP
-boundary instead of passing through a forwarding service. `media_service` owns only workflows
-that cross PostGIS, S3 presigning, and the durable queue. The `scout_records` owner keeps
-private/public predicates, explicit visibility changes, public playback authorization, and
-route reads together; `media_jobs` performs the private queue's atomic claim, completion,
-failure, and stale-lease transitions; and `persistence` owns shared Field Capture values and
-psycopg JSON adaptation.
+composition root. `api` owns configuration, authentication, middleware, and lifecycle assembly,
+then delegates versioned HTTP binding to `api_routes`. Those route handlers call the
+repository's session/event methods and `scout_records` owner directly, so request-model
+adaptation and display-safe Scout serialization stay at the HTTP boundary instead of passing
+through a forwarding service. `media_service` owns only workflows that cross PostGIS, S3
+presigning, and the durable queue. The `scout_records` owner keeps private/public predicates,
+explicit visibility changes, public playback authorization, and route reads together;
+`media_jobs` performs the private queue's atomic claim, completion, failure, and stale-lease
+transitions; and `persistence` owns shared Field Capture values and psycopg JSON adaptation.
 
 ## Data domains and durable locations
 

@@ -107,9 +107,10 @@ external-tool execution over every object.
   not expose Studio's private metadata writer.
 - `map.ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
   sorted-copy destinations, and planned processed-output locations.
-- `map.ingestion.stac_dataset_metadata` converts ready report sets and planned derivative jobs
-  into validated dataset metadata, while `map.ingestion.stac_registrar` owns catalog writes,
-  skip reporting, and local STAC or live pgSTAC registration.
+- `map.ingestion.stac_dataset_metadata` owns dataset readiness, required identity, and base
+  source metadata; `map.ingestion.stac_dataset_enrichment` owns optional geometry, spatial,
+  I360, derivative-job, and vegetation-index fields; and `map.ingestion.stac_registrar` owns
+  catalog writes, skip reporting, and local STAC or live pgSTAC registration.
 - `map.ingestion.stac_query` owns the normalized STAC-style query contract and serialization;
   `map.ingestion.stac` owns local FeatureCollection assembly and dataset-record matching.
 - `map.ingestion.live_catalog_related_records` owns live asset/product reads, upserts, and
@@ -233,6 +234,7 @@ external-tool execution over every object.
 - [map/ingestion/i360_stitch_runner.py](ingestion/i360_stitch_runner.py)
 - [map/ingestion/i360_stitch_process_scripts.py](ingestion/i360_stitch_process_scripts.py)
 - [map/ingestion/storage_locations.py](ingestion/storage_locations.py)
+- [map/ingestion/stac_dataset_enrichment.py](ingestion/stac_dataset_enrichment.py)
 - [map/ingestion/stac_dataset_metadata.py](ingestion/stac_dataset_metadata.py)
 - [map/ingestion/sorted_media_registration.py](ingestion/sorted_media_registration.py)
 - [map/ingestion/stac_query.py](ingestion/stac_query.py)

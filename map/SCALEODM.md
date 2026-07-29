@@ -81,6 +81,10 @@ PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch \
 This is intentionally not an automatic direct-ODM retry: expensive processors must have an
 operator-selected root cause and remedy. The normal batch tick observes the replacement Job and
 then advances it to workspace upload, COG publication, and registration after success.
+`direct_odm_batch_entry` owns terminal-state handling plus deterministic plan persistence;
+`direct_odm_batch_transitions` owns the queued, Kubernetes-stage, retry, and registration state
+registry; and `direct_odm_batch_publication` retains bounded retry policy, public evidence, and
+catalog registration.
 
 ## Map report flow
 

@@ -8,6 +8,7 @@ callers retain their branch-specific routing policies.
 
 from __future__ import annotations
 
+from collections.abc import Sequence as _Sequence
 from typing import Any as _Any
 
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession as _ThingsBoardSession
@@ -100,6 +101,36 @@ def rule_chain_connection_exists(
     )
 
 
+def append_missing_connections(
+    connections: list[dict[str, _Any]],
+    required_connections: _Sequence[tuple[int, int, str]],
+) -> bool:
+    """Append rule-chain relations that are not already represented.
+
+    Args:
+        connections: Mutable rule-chain connection list to update in place.
+        required_connections: Source index, destination index, and relation type tuples.
+
+    Returns:
+        ``True`` when at least one missing relation was appended.
+    """
+
+    changed = False
+    for from_index, to_index, relation_type in required_connections:
+        if rule_chain_connection_exists(
+            connections,
+            from_index=from_index,
+            to_index=to_index,
+            relation_type=relation_type,
+        ):
+            continue
+        connections.append(
+            {"fromIndex": from_index, "toIndex": to_index, "type": relation_type}
+        )
+        changed = True
+    return changed
+
+
 def fetch_root_rule_chain_metadata(session: _ThingsBoardSession) -> dict[str, _Any]:
     """Fetch the sole root rule-chain metadata object for an authenticated tenant.
 
@@ -138,6 +169,7 @@ def fetch_root_rule_chain_metadata(session: _ThingsBoardSession) -> dict[str, _A
 
 __all__ = [
     "ROOT_RULE_CHAIN_NAME",
+    "append_missing_connections",
     "fetch_root_rule_chain_metadata",
     "rule_chain_connection_exists",
     "rule_chain_node",

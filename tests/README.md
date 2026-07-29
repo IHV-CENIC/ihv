@@ -20,6 +20,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard dashboard probe helper coverage          |
 | `test_thingsboard_dashboard_readers.py`                   | ThingsBoard reader/template ownership boundary       |
+| `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |
@@ -46,8 +47,13 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options             |
 | `test_map_ingestion_live_catalog_store.py`                | live PostGIS/pgSTAC store and SQL contracts          |
 | `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters      |
+| `test_map_ingestion_stac_dataset_metadata.py`             | base/enrichment metadata ownership and job grouping  |
+| `test_map_ingestion_stac_registrar.py`                    | report-set catalog registration and skip behavior    |
 | `test_map_ingestion_stac_serialization.py`                | browser-loadable STAC asset serialization            |
 | `test_map_ingestion_spatial_assignment.py`                | GPS polygon assignment and review policy             |
+| `test_map_ingestion_split_candidate_analysis.py`          | split point matching and policy owner boundary       |
+| `test_map_ingestion_split_candidate_policy.py`            | split threshold and context filtering policy         |
+| `test_map_ingestion_split_candidates.py`                  | report-level split candidate payload behavior        |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows         |
 | `test_map_ingestion_sorted_metadata_report.py`            | sorted-media metadata-report CLI output              |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership    |
@@ -72,6 +78,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_review_table_rendering.py`            | Markdown and route-boundary summary rendering        |
 | `test_map_ingestion_review_table_split_policy.py`         | split-row expansion and suppression policy           |
 | `test_map_ingestion_review_table_artifacts.py`            | review-table artifact writes and decisions           |
+| `test_map_ingestion_review_actions.py`                    | typed decision parsing and workflow integration      |
 | `test_map_ingestion_review_action_python_s3.py`           | review-action Python S3 helper contracts             |
 | `test_map_ingestion_direct_odm_batch_lifecycle.py`        | approval, download, and processing advancement       |
 | `test_map_ingestion_direct_odm_batch_retries.py`          | publication and operator-selected retry behavior     |

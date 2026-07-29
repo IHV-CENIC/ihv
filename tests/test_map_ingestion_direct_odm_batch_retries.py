@@ -30,7 +30,7 @@ def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = BatchApiDouble()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_transitions._public_asset_is_available",
         lambda _uri: False,
     )
     args = {
@@ -94,7 +94,7 @@ def test_failed_workspace_upload_is_deleted_and_resubmitted(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = BatchApiDouble()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_transitions._public_asset_is_available",
         lambda _uri: False,
     )
     args = {
@@ -173,7 +173,7 @@ def test_publication_retry_stops_after_the_bounded_attempt_limit(
     api = BatchApiDouble()
     api.states[("ihv-cenic", "map-cog-drone-multispectral-20260717-h4-dji-ms")] = "failed"
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_transitions._public_asset_is_available",
         lambda _uri: False,
     )
 
@@ -229,7 +229,7 @@ def test_missing_cog_job_reenters_the_durable_publication_retry_queue(
         encoding="utf-8",
     )
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_transitions._public_asset_is_available",
         lambda _uri: False,
     )
 

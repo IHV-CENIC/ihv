@@ -9,6 +9,7 @@ import pytest
 
 from map.ingestion import catalog_backends
 from map.ingestion import cli as ingestion_cli
+from map.ingestion import cli_commands
 from map.ingestion import contract_validation, dataset_contracts, note_contracts, validation
 from map.ingestion import store as catalog_store_module
 from map.ingestion.store import CatalogStore
@@ -51,7 +52,7 @@ def test_live_catalog_regressions_stay_split_by_direct_owner() -> None:
 
 
 def test_cli_exposes_only_entrypoint_operations() -> None:
-    """The CLI owner should not re-export command implementation helpers."""
+    """Keep process entry and command dispatch on their direct owner modules."""
 
     for name in (
         "attach_asset",
@@ -59,12 +60,112 @@ def test_cli_exposes_only_entrypoint_operations() -> None:
         "build_parser",
         "catalog_store_from_settings",
         "register_dataset",
+        "run_command",
+        "run_with_args",
         "run_asset_organize_command",
         "scan_sorted_media",
         "sensor_records_from_csv",
     ):
         assert name not in ingestion_cli.__dict__
-    assert set(ingestion_cli.__all__) == {"main", "run_with_args"}
+    assert ingestion_cli.__all__ == ["main"]
+    assert cli_commands.__all__ == ["run_command"]
+    assert "run_with_args" not in cli_commands.__dict__
+
+
+def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
+    """Protect the parser-to-dispatch boundary without restoring a conditional chain."""
+
+    command_groups = (
+        cli_commands._EARLY_COMMANDS,
+        cli_commands._LIVE_SOURCE_COMMANDS,
+        cli_commands._CATALOG_COMMANDS,
+        cli_commands._POST_CATALOG_COMMANDS,
+    )
+    registered_commands = set().union(*(set(group) for group in command_groups))
+
+    assert sum(len(group) for group in command_groups) == len(registered_commands)
+    assert registered_commands == {
+        "asset-organize",
+        "assets",
+        "derivative-plan",
+        "i360-stitch-jobs",
+        "ingest-sorted-s3",
+        "load-boundaries",
+        "load-sensors",
+        "metadata-report",
+        "process",
+        "publish",
+        "publish-report",
+        "register",
+        "scaleodm-submit",
+        "scan-s3",
+        "search",
+        "sorting-approval-plan",
+        "spatial-classify",
+        "stac-register",
+        "storage-locations",
+        "unsorted-intake",
+    }
+    cli_source = Path(ingestion_cli.__file__).read_text(encoding="utf-8")
+    assert "if args.command" not in cli_source
+    assert "run_with_args" not in cli_source
+
+
+def test_command_dispatch_preserves_catalog_initialization_boundaries(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Keep early commands store-free and initialize the catalog before later groups."""
+
+    catalog_selections: list[tuple[str | None, object]] = []
+    store = object()
+
+    def catalog_store_from_settings(
+        *,
+        store_kind: str | None,
+        store_root: object,
+    ) -> object:
+        """Record one generic catalog selection and return the sentinel store."""
+
+        catalog_selections.append((store_kind, store_root))
+        return store
+
+    monkeypatch.setattr(
+        cli_commands._catalog_backends,
+        "catalog_store_from_settings",
+        catalog_store_from_settings,
+    )
+    monkeypatch.setitem(
+        cli_commands._EARLY_COMMANDS,
+        "scaleodm-submit",
+        lambda _args: {"phase": "early"},
+    )
+    monkeypatch.setitem(
+        cli_commands._POST_CATALOG_COMMANDS,
+        "scan-s3",
+        lambda _args: {"phase": "post-catalog"},
+    )
+    monkeypatch.setitem(
+        cli_commands._CATALOG_COMMANDS,
+        "register",
+        lambda _args, selected_store: {
+            "phase": "catalog",
+            "selected_store": selected_store is store,
+        },
+    )
+
+    assert cli_commands.run_command(Namespace(command="scaleodm-submit")) == {"phase": "early"}
+    assert catalog_selections == []
+    assert cli_commands.run_command(
+        Namespace(command="scan-s3", store_kind="local", store_root=tmp_path)
+    ) == {"phase": "post-catalog"}
+    assert cli_commands.run_command(
+        Namespace(command="register", store_kind="live", store_root=tmp_path)
+    ) == {"phase": "catalog", "selected_store": True}
+    assert catalog_selections == [
+        ("local", tmp_path),
+        ("live", tmp_path),
+    ]
 
 
 def test_catalog_backend_selection_has_a_dedicated_owner(tmp_path: Path) -> None:
@@ -98,7 +199,7 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
     """Keep boundary and sensor commands out of generic-store capability dispatch."""
 
     with pytest.raises(ValueError, match="requires --store-kind live"):
-        ingestion_cli.run_with_args(
+        cli_commands.run_command(
             Namespace(
                 command="load-boundaries",
                 store_kind="local",
@@ -137,27 +238,27 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
         raise AssertionError("live-only loader selected a generic catalog backend")
 
     monkeypatch.setattr(
-        ingestion_cli._catalog_backends,
+        cli_commands._catalog_backends,
         "live_catalog_store_from_settings",
         live_store,
     )
     monkeypatch.setattr(
-        ingestion_cli._catalog_backends,
+        cli_commands._catalog_backends,
         "catalog_store_from_settings",
         unexpected_generic_store,
     )
     monkeypatch.setattr(
-        ingestion_cli._boundaries,
+        cli_commands._boundaries,
         "boundary_records_from_source",
         lambda source, *, boundary_type: [{"source": source, "type": boundary_type}],
     )
     monkeypatch.setattr(
-        ingestion_cli._sensors,
+        cli_commands._sensors,
         "sensor_records_from_csv",
         lambda source, *, influx_source: [{"source": source, "influx": influx_source}],
     )
 
-    boundaries = ingestion_cli.run_with_args(
+    boundaries = cli_commands.run_command(
         Namespace(
             command="load-boundaries",
             store_kind="live",
@@ -165,7 +266,7 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
             boundary_type="vineyard_block",
         )
     )
-    sensors = ingestion_cli.run_with_args(
+    sensors = cli_commands.run_command(
         Namespace(
             command="load-sensors",
             store_kind="live",
@@ -181,7 +282,7 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
         ("sensor", {"source": "sensors.csv", "influx": "influx.csv"}),
     ]
     assert store_kinds == ["live", "live"]
-    assert "hasattr" not in Path(ingestion_cli.__file__).read_text(encoding="utf-8")
+    assert "hasattr" not in Path(cli_commands.__file__).read_text(encoding="utf-8")
 
 
 def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:

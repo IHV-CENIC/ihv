@@ -1,27 +1,30 @@
 #!/usr/bin/env python3
-"""Write per-mission CSV summaries from UgCS route JSON exports."""
+"""Write per-mission CSV summaries from UgCS route JSON exports.
+
+The package CLI shares source selection, coordinate parsing, and deterministic KML output
+planning with the boundary exporter while this module owns summary rows and CSV manifests.
+"""
 
 from __future__ import annotations
 
 import argparse
 import csv
 import json
-import os
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from GIS.scripts.extract_ugcs_route_boundaries import DEFAULT_OUTPUT_DIR
-from GIS.scripts.ugcs_route_points import COORDINATE_UNITS
-from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
+from GIS.scripts.ugcs_route_points import add_coordinate_unit_argument
+from GIS.scripts.ugcs_route_outputs import (
+    DEFAULT_ROUTE_OUTPUT_DIR as _DEFAULT_ROUTE_OUTPUT_DIR,
+    plan_route_boundary_outputs,
+)
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
 from GIS.scripts.ugcs_route_sources import (
-    DEFAULT_ENDPOINT_URL,
-    DEFAULT_SOURCE_S3_URI,
     SourcePayload,
-    load_local_sources,
-    load_s3_sources,
+    add_source_arguments,
+    load_sources,
 )
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 
@@ -145,28 +148,23 @@ def _write_csv(path: Path, rows: Sequence[Mapping[str, str]]) -> None:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    """Build the route-summary CLI parser."""
+    """Build the route-summary CLI parser.
+
+    Returns:
+        Parser with shared source and coordinate options plus summary-export settings.
+    """
 
     parser = argparse.ArgumentParser(
         description="Write per-mission CSV summaries from UgCS route JSON exports."
     )
-    source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument(
-        "--input",
-        type=Path,
-        help="Local UgCS JSON file or directory of JSON files to read.",
-    )
-    source.add_argument(
-        "--s3-uri",
-        help=f"S3 prefix containing UgCS JSON exports, for example {DEFAULT_SOURCE_S3_URI}",
-    )
+    add_source_arguments(parser)
     parser.add_argument(
         "--output",
         type=Path,
-        default=DEFAULT_OUTPUT_DIR,
+        default=_DEFAULT_ROUTE_OUTPUT_DIR,
         help=(
             "Output directory containing per-source KML folders "
-            f"(default: {DEFAULT_OUTPUT_DIR})."
+            f"(default: {_DEFAULT_ROUTE_OUTPUT_DIR})."
         ),
     )
     parser.add_argument(
@@ -175,25 +173,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=Path("GIS/IHV-2026-06-24.kmz"),
         help="KMZ or KML source used to infer blocks covered by route points.",
     )
-    parser.add_argument(
-        "--endpoint-url",
-        default=os.environ.get("S3_ENDPOINT_URL"),
-        help=(
-            "Optional S3 endpoint URL. For this repo's Nautilus S3, use "
-            f"{DEFAULT_ENDPOINT_URL}."
-        ),
-    )
-    parser.add_argument(
-        "--aws-cli",
-        default=os.environ.get("MAP_AWS_CLI", "aws"),
-        help="AWS CLI executable used for --s3-uri input.",
-    )
-    parser.add_argument(
-        "--coordinate-unit",
-        choices=COORDINATE_UNITS,
-        default="auto",
-        help="Input coordinate unit; auto converts radian-looking UgCS values to degrees.",
-    )
+    add_coordinate_unit_argument(parser)
     parser.add_argument(
         "--csv-name",
         default="route-summary.csv",
@@ -203,14 +183,22 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the UgCS route-summary CLI."""
+    """Run the UgCS route-summary CLI.
+
+    Args:
+        argv: Optional arguments excluding the executable name.
+
+    Returns:
+        Zero after the per-source CSV files and summary manifest are written.
+    """
 
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    sources = (
-        load_local_sources(args.input)
-        if args.input is not None
-        else load_s3_sources(args.s3_uri, endpoint_url=args.endpoint_url, aws_cli=args.aws_cli)
+    sources = load_sources(
+        input_path=args.input,
+        s3_uri=args.s3_uri,
+        endpoint_url=args.endpoint_url,
+        aws_cli=args.aws_cli,
     )
     if not sources:
         parser.error("No UgCS JSON source files found")

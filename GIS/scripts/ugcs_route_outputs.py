@@ -1,8 +1,8 @@
 """Plan deterministic KML output paths for UgCS route boundaries.
 
 Both the boundary exporter and route-summary CSV writer use this module. It owns route-name
-sanitization and duplicate suffixing so every summary link names the exact KML file emitted by
-the boundary exporter.
+sanitization, the shared default output root, and duplicate suffixing so every summary link
+names the exact KML file emitted by the boundary exporter.
 """
 
 from __future__ import annotations
@@ -13,6 +13,11 @@ from pathlib import Path
 
 from GIS.scripts.ugcs_route_boundaries import UgcsRouteBoundaries, extract_route_boundaries
 from GIS.scripts.ugcs_route_sources import SourcePayload, safe_path_component
+
+
+DEFAULT_ROUTE_OUTPUT_DIR = (
+    Path(__file__).resolve().parents[1] / "ugcs-export-2026-06-24-boundaries"
+)
 
 
 @dataclass(frozen=True)
@@ -102,6 +107,7 @@ def plan_route_boundary_outputs(
 
 
 __all__ = [
+    "DEFAULT_ROUTE_OUTPUT_DIR",
     "RouteBoundaryOutput",
     "SourceRouteBoundaryOutputs",
     "plan_route_boundary_outputs",

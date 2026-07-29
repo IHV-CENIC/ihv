@@ -8,6 +8,7 @@ import pytest
 
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    append_missing_connections,
     fetch_root_rule_chain_metadata,
     rule_chain_connection_exists,
     rule_chain_node,
@@ -34,6 +35,12 @@ def test_rule_chain_metadata_primitives_preserve_node_and_connection_contracts()
         to_index=0,
         relation_type="Success",
     )
+    assert append_missing_connections(
+        connections,
+        ((1, 0, "Post telemetry"), (0, 1, "Success")),
+    )
+    assert connections[-1] == {"fromIndex": 0, "toIndex": 1, "type": "Success"}
+    assert not append_missing_connections(connections, ((0, 1, "Success"),))
     assert rule_chain_node(
         rule_chain_id={"id": "root"},
         name="Shared transform",
@@ -117,13 +124,20 @@ def test_synchronizers_use_the_shared_rule_chain_metadata_owner() -> None:
     for source in (normalizer_source, sanitizer_source):
         assert "def _node_index" not in source
         assert "def _new_node" not in source
+        assert "append_missing_connections as _append_missing_connections" in source
         assert "fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata" in source
-        assert "rule_chain_connection_exists as _rule_chain_connection_exists" in source
         assert "rule_chain_node as _rule_chain_node" in source
         assert "rule_node_index as _rule_node_index" in source
+        assert "run_update_script_test as _run_update_script_test" in source
+        assert "/api/ruleChain/testScript" not in source
+    assert "rule_chain_connection_exists as _rule_chain_connection_exists" not in (
+        normalizer_source
+    )
+    assert "rule_chain_connection_exists as _rule_chain_connection_exists" in sanitizer_source
     assert "sync_atmos41_telemetry_normalizer import" not in sanitizer_source
     assert "def fetch_root_rule_chain_metadata" not in normalizer_source
     for symbol in (
+        "append_missing_connections",
         "fetch_root_rule_chain_metadata",
         "rule_chain_connection_exists",
         "rule_chain_node",

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import map.ingestion.direct_odm_batch_entry as direct_odm_batch_entry
 import map.ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
 import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
 import map.ingestion.direct_odm_batch_runner as direct_odm_batch_runner
+import map.ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
 from map.ingestion.direct_odm_batch_jobs import DIRECT_ODM_JOB_NAMESPACE
 
 
@@ -108,6 +110,52 @@ def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
     assert "scale" + "odm" not in source.lower()
 
 
+def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> None:
+    """Keep planning separate from Kubernetes and publication state transitions."""
+
+    entry_source = Path(direct_odm_batch_entry.__file__).read_text(encoding="utf-8")
+    transition_source = Path(direct_odm_batch_transitions.__file__).read_text(encoding="utf-8")
+
+    assert direct_odm_batch_transitions.__all__ == ["advance_execution_state"]
+    assert set(direct_odm_batch_transitions._STATE_HANDLERS) == {
+        "awaiting_public_cog",
+        "cog_retry_queued",
+        "cog_submitted",
+        "odm_download_submitted",
+        "odm_submitted",
+        "queued",
+        "workspace_upload_retry_queued",
+        "workspace_upload_submitted",
+    }
+    assert "_transitions.advance_execution_state(" in entry_source
+    assert "_kubernetes" not in entry_source
+    assert "_build_download_job" not in entry_source
+    assert "def _advance_download_submitted" in transition_source
+    assert "def _advance_workspace_upload_submitted" in transition_source
+    assert "def _advance_cog_submitted" in transition_source
+
+
+def test_direct_odm_transition_registry_fails_closed_for_an_unknown_state() -> None:
+    """Reject a malformed durable state without submitting or observing a Job."""
+
+    entry = {"dataset_id": "unknown-state"}
+    execution = {"state": "unexpected"}
+
+    result = direct_odm_batch_transitions.advance_execution_state(
+        entry,
+        execution,
+        {},
+        {},
+        context=SimpleNamespace(),
+    )
+
+    assert result == {"dataset_id": "unknown-state", "state": "failed"}
+    assert execution == {
+        "state": "failed",
+        "reason": "unknown_execution_state:unexpected",
+    }
+
+
 def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence(
     monkeypatch,
 ) -> None:
@@ -159,10 +207,11 @@ def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence
 
 
 def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> None:
-    """Keep manifest lifecycle, entry state, publication, and transport in direct owners."""
+    """Keep manifest, entry plan, transitions, publication, and transport in direct owners."""
 
     runner_source = Path(direct_odm_batch_runner.__file__).read_text(encoding="utf-8")
     entry_source = Path(direct_odm_batch_entry.__file__).read_text(encoding="utf-8")
+    transition_source = Path(direct_odm_batch_transitions.__file__).read_text(encoding="utf-8")
     publication_source = Path(direct_odm_batch_publication.__file__).read_text(
         encoding="utf-8"
     )
@@ -184,6 +233,7 @@ def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> N
         "advance_direct_odm_batch_entry",
     ]
     assert "def advance_direct_odm_batch_entry" in entry_source
+    assert "def advance_execution_state" in transition_source
     assert "def verify_published_cog" in publication_source
     assert "def job_state" in transport_source
     assert "from map.ingestion.direct_odm_batch_retries import" in retry_script_source

@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Extract UgCS route polygon boundaries into per-route KML files."""
+"""Render UgCS route polygon boundaries into deterministic per-route KML files.
+
+The package CLI delegates local/S3 source selection, coordinate-unit parsing, and output-path
+planning to the focused UgCS route owners before this module writes KML and its export
+manifest.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -17,25 +21,26 @@ from GIS.scripts.ugcs_route_boundaries import (
     UgcsBoundaryPolygon,
     UgcsRouteBoundaries,
 )
-from GIS.scripts.ugcs_route_points import COORDINATE_UNITS
+from GIS.scripts.ugcs_route_points import add_coordinate_unit_argument
 from GIS.scripts.ugcs_route_outputs import (
+    DEFAULT_ROUTE_OUTPUT_DIR as _DEFAULT_ROUTE_OUTPUT_DIR,
     plan_route_boundary_outputs,
 )
 from GIS.scripts.ugcs_route_sources import (
-    DEFAULT_ENDPOINT_URL,
-    DEFAULT_SOURCE_S3_URI,
     SourcePayload,
-    load_local_sources,
-    load_s3_sources,
+    add_source_arguments,
+    load_sources,
 )
 
 
-GIS_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT_DIR = GIS_ROOT / "ugcs-export-2026-06-24-boundaries"
-
-
 def write_route_boundary_kml(route: UgcsRouteBoundaries, output_path: Path) -> None:
-    """Write one route's boundary polygons to a KML document."""
+    """Write one route's boundary polygons to a KML document.
+
+    Args:
+        route: Normalized polygon-bearing UgCS route to render.
+        output_path: KML destination. Missing parent directories are created.
+    """
+
     ET.register_namespace("", KML_NS_URI)
     root = ET.Element(f"{KML}kml")
     document = ET.SubElement(root, f"{KML}Document")
@@ -72,7 +77,18 @@ def export_route_boundaries(
     coordinate_unit: str = "auto",
     clean: bool = False,
 ) -> dict[str, Any]:
-    """Write KML files for all polygon-bearing routes in a collection of UgCS sources."""
+    """Write KML files for all polygon-bearing routes in a UgCS source collection.
+
+    Args:
+        sources: UgCS mission payloads to process.
+        output_dir: Root directory for source-specific KML folders and ``manifest.json``.
+        coordinate_unit: Input coordinate mode forwarded to route normalization.
+        clean: Whether to remove the existing output root before rendering.
+
+    Returns:
+        Manifest payload containing source, route, polygon, and generated-file counts.
+    """
+
     if clean and output_dir.exists():
         shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -179,45 +195,26 @@ def _route_description(route: UgcsRouteBoundaries) -> str:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    """Build the UgCS boundary-export CLI parser."""
+    """Build the UgCS boundary-export CLI parser.
+
+    Returns:
+        Parser with shared source and coordinate options plus boundary-export settings.
+    """
+
     parser = argparse.ArgumentParser(
         description="Extract polygon boundaries from UgCS route JSON exports into KML files."
     )
-    source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument(
-        "--input",
-        type=Path,
-        help="Local UgCS JSON file or directory of JSON files to read.",
-    )
-    source.add_argument(
-        "--s3-uri",
-        help=f"S3 prefix containing UgCS JSON exports, for example {DEFAULT_SOURCE_S3_URI}",
-    )
+    add_source_arguments(parser)
     parser.add_argument(
         "--output",
         type=Path,
-        default=DEFAULT_OUTPUT_DIR,
-        help=f"Output directory for per-source KML folders (default: {DEFAULT_OUTPUT_DIR}).",
-    )
-    parser.add_argument(
-        "--endpoint-url",
-        default=os.environ.get("S3_ENDPOINT_URL"),
+        default=_DEFAULT_ROUTE_OUTPUT_DIR,
         help=(
-            "Optional S3 endpoint URL. For this repo's Nautilus S3, use "
-            f"{DEFAULT_ENDPOINT_URL}."
+            "Output directory for per-source KML folders "
+            f"(default: {_DEFAULT_ROUTE_OUTPUT_DIR})."
         ),
     )
-    parser.add_argument(
-        "--aws-cli",
-        default=os.environ.get("MAP_AWS_CLI", "aws"),
-        help="AWS CLI executable used for --s3-uri input.",
-    )
-    parser.add_argument(
-        "--coordinate-unit",
-        choices=COORDINATE_UNITS,
-        default="auto",
-        help="Input coordinate unit; auto converts radian-looking UgCS values to degrees.",
-    )
+    add_coordinate_unit_argument(parser)
     parser.add_argument(
         "--clean",
         action="store_true",
@@ -227,13 +224,22 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the UgCS boundary-export CLI."""
+    """Run the UgCS boundary-export CLI.
+
+    Args:
+        argv: Optional arguments excluding the executable name.
+
+    Returns:
+        Zero after the KML files and summary manifest are written.
+    """
+
     parser = build_arg_parser()
     args = parser.parse_args(argv)
-    sources = (
-        load_local_sources(args.input)
-        if args.input is not None
-        else load_s3_sources(args.s3_uri, endpoint_url=args.endpoint_url, aws_cli=args.aws_cli)
+    sources = load_sources(
+        input_path=args.input,
+        s3_uri=args.s3_uri,
+        endpoint_url=args.endpoint_url,
+        aws_cli=args.aws_cli,
     )
     if not sources:
         parser.error("No UgCS JSON source files found")

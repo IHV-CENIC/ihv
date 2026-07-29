@@ -26,7 +26,7 @@ def test_first_tick_persists_approval_and_submits_every_still_image(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = BatchApiDouble()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_transitions._public_asset_is_available",
         lambda _uri: False,
     )
 
@@ -67,7 +67,7 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = BatchApiDouble()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_transitions._public_asset_is_available",
         lambda _uri: False,
     )
     args = {
@@ -118,7 +118,7 @@ def test_failed_source_download_surfaces_before_the_high_resource_odm_job(
     manifest_path = tmp_path / "direct-odm-batch-approval.json"
     api = BatchApiDouble()
     monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
+        "map.ingestion.direct_odm_batch_transitions._public_asset_is_available",
         lambda _uri: False,
     )
     args = {

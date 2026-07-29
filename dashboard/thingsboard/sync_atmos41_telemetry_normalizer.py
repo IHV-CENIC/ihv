@@ -22,16 +22,19 @@ from dashboard.thingsboard.thingsboard_api import (
     session_request,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
-    fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
+    append_missing_connections as _append_missing_connections,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
-    rule_chain_connection_exists as _rule_chain_connection_exists,
+    fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     rule_chain_node as _rule_chain_node,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     rule_node_index as _rule_node_index,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
+    run_update_script_test as _run_update_script_test,
 )
 
 
@@ -116,7 +119,17 @@ def _retire_rolling_rainfall_nodes(
 
 
 def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any], bool]:
-    """Return an idempotent root-chain update and whether it changes the chain."""
+    """Build the idempotent ATMOS branch update for root-chain metadata.
+
+    Args:
+        metadata: Current ThingsBoard root rule-chain metadata.
+
+    Returns:
+        Deep-copied metadata plus whether nodes, scripts, or connections changed.
+
+    Raises:
+        ValueError: If the root-chain graph is malformed or has ambiguous required nodes.
+    """
 
     updated = copy.deepcopy(metadata)
     rule_chain_id = updated.get("ruleChainId")
@@ -206,17 +219,7 @@ def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any]
         (filter_index, transform_index, "True"),
         (transform_index, save_timeseries_index, "Success"),
     )
-    for from_index, to_index, relation_type in expected_connections:
-        if not _rule_chain_connection_exists(
-            connections,
-            from_index=from_index,
-            to_index=to_index,
-            relation_type=relation_type,
-        ):
-            connections.append(
-                {"fromIndex": from_index, "toIndex": to_index, "type": relation_type}
-            )
-            changed = True
+    changed = _append_missing_connections(connections, expected_connections) or changed
 
     return updated, changed
 
@@ -224,32 +227,25 @@ def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any]
 def test_normalizer_script(
     session: ThingsBoardSession, *, raw_response: str
 ) -> dict[str, Any]:
-    """Execute the checked-in transform through the tenant's JavaScript engine."""
+    """Execute the checked-in ATMOS transform through the tenant test engine.
 
-    response = session_request(
+    Args:
+        session: Authenticated ThingsBoard connection for the script request.
+        raw_response: Dragino ``R0!`` response supplied as ``data_data_sum``.
+
+    Returns:
+        Object-shaped telemetry emitted by the normalizer.
+
+    Raises:
+        ValueError: If the tenant engine reports an error or returns malformed output.
+    """
+
+    return _run_update_script_test(
         session,
-        path="/api/ruleChain/testScript?scriptLang=JS",
-        method="POST",
-        payload={
-            "script": load_normalizer_script(),
-            "scriptType": "update",
-            "argNames": ["msg", "metadata", "msgType"],
-            "msg": json.dumps({"data_data_sum": raw_response}),
-            "metadata": {"deviceName": DEVICE_NAME},
-            "msgType": "POST_TELEMETRY_REQUEST",
-        },
+        script=load_normalizer_script(),
+        message={"data_data_sum": raw_response},
+        metadata={"deviceName": DEVICE_NAME},
     )
-    if not isinstance(response, dict):
-        raise ValueError("ThingsBoard script test did not return an object")
-    if response.get("error"):
-        raise ValueError(f"ThingsBoard script test failed: {response['error']}")
-    output = response.get("output")
-    if not isinstance(output, str):
-        raise ValueError("ThingsBoard script test did not return output text")
-    decoded = json.loads(output)
-    if not isinstance(decoded, dict):
-        raise ValueError("ThingsBoard script test output is not an object")
-    return decoded
 
 
 def main() -> None:

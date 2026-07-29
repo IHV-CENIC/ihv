@@ -92,12 +92,64 @@
 
 ## Maintenance
 
+- [x] Split optional STAC dataset enrichment from required metadata assembly.
+  - [x] Move geometry, spatial, I360, derivative-job, and vegetation-index fields into a
+        documented direct enrichment owner.
+  - [x] Keep `build_dataset_metadata` on readiness, required fields, identity, and base source
+        metadata; preserve registration payloads and protect the ownership boundary with 25
+        focused passing tests and a 1,284-passed, 12-skipped full suite.
+
+- [x] Move editable review-sheet action parsing to a typed direct owner.
+  - [x] Introduce a documented `ReviewSheetActions` result and move CSV row normalization and
+        action dispatch out of the generic form-decision helpers.
+  - [x] Route review-action input merging and tests through the typed owner, retire the
+        dictionary facade, and preserve accept, approve, ignore, reject, override, and split
+        semantics with 41 focused passing tests and a 1,281-passed, 12-skipped full suite.
+
+- [x] Split split-candidate point analysis from report payload orchestration.
+  - [x] Move boundary matching, route filtering, context filtering, and split-policy selection
+        into a documented typed analysis owner.
+  - [x] Keep `build_split_candidate` on eligibility, section limits, and report payload
+        assembly; preserve I360, route-boundary, overlap, and section-count behavior with 41
+        focused passing tests and a 1,265-passed, 12-skipped full suite.
+
+- [x] Split direct-ODM execution transitions from per-entry planning.
+  - [x] Move queued, Kubernetes-stage, retry, and registration transitions into a documented
+        registry owner with one typed transition bundle.
+  - [x] Keep the entry owner on terminal-state handling and durable plan creation, preserve the
+        operational direct-ODM fallback, and protect lifecycle/publication boundaries.
+
+- [x] Move map-ingestion command dispatch out of the CLI entrypoint.
+  - [x] Establish `cli_commands` as the documented direct owner for command registry, catalog
+        selection, and live/catalog command adapters.
+  - [x] Reduce `cli.py` to parse/print/exit, retire its `run_with_args` facade, and protect
+        every command mapping and backend-selection boundary with focused tests.
+
+- [x] Split Field Capture HTTP route registration from application assembly.
+  - [x] Move protected session/event, private Scout, public Scout, and media route bindings
+        into a documented direct HTTP owner.
+  - [x] Keep `create_app` as the configuration, authentication, and lifecycle composition root;
+        reduce its cyclomatic complexity and protect every route/auth boundary with focused
+        tests.
+
+- [x] Consolidate shared ThingsBoard rule-chain connection and script-test execution.
+  - [x] Move missing-connection insertion and JavaScript test-response validation to documented
+        direct owners.
+  - [x] Route the ATMOS normalizer and sensor sanitizer through those owners, remove duplicated
+        endpoint/result handling, and protect the boundary with focused tests.
+
+- [x] Consolidate shared UgCS route CLI input wiring across boundary and summary exporters.
+  - [x] Move local/S3 source flags, source resolution, coordinate-unit selection, and the
+        default output root to their documented direct owners.
+  - [x] Route both package entrypoints through those owners, remove their cross-command
+        dependency, and cover the ownership boundary with focused tests.
+
 - [x] Consolidate one-decimal percentage calculation in `value_helpers` across split and
-  spatial reports.
+      spatial reports.
   - [x] Move guarded one-decimal percentage rounding to the documented direct scalar owner.
   - [x] Route best-fit, split-section, split-candidate, and mismatch-report callers through the
-    shared helper; focused helper, spatial, split, and mismatch coverage passes 30 tests
-    without changing report values.
+        shared helper; focused helper, spatial, split, and mismatch coverage passes 30 tests
+        without changing report values.
 
 - [x] Split the oversized review-table regression module by direct owner.
   - [x] Separate orchestration/boundary, split-policy, and Markdown-rendering coverage into
@@ -108,8 +160,8 @@
 
 - [x] Split the oversized live-catalog regression module by direct owner.
   - [x] Separate PostGIS store, boundary/sensor source-adapter, CLI-option, and STAC
-        serialization coverage into documented focused modules below the repository's
-        500-line hotspot threshold.
+        serialization coverage into documented focused modules below the repository's 500-line
+        hotspot threshold.
   - [x] Preserve all 21 collected contracts without introducing an aggregate test-support
         facade, and protect the split with a source-boundary regression.
 
@@ -118,8 +170,8 @@
         validation/smoke job coverage into documented focused modules below the repository's
         500-line hotspot threshold.
   - [x] Preserve all 15 collected contracts without introducing an aggregate test-support
-    facade, remove the mixed-responsibility regression module, and protect the split with a
-    source-boundary regression.
+        facade, remove the mixed-responsibility regression module, and protect the split with a
+        source-boundary regression.
 
 - [x] Split the oversized unsorted-intake regression module by direct owner.
   - [x] Separate path, metadata, cache, set-record/I360 boundary, Dagster preview, and
@@ -154,16 +206,16 @@
         preserve every collected contract, and remove the mixed-responsibility test module.
 
 - [x] Consolidate S3 object metadata normalization across map ingestion, sorter, and storage
-  workflows.
+      workflows.
   - [x] Move ETag cleanup and Finder/object-placeholder filtering to one documented direct
         owner.
   - [x] Route inventory, review-action, reuse, and storage callers through it; stage it in
-    runtime bundles and cover retired local helpers.
+        runtime bundles and cover retired local helpers.
 
 - [x] Retire the catch-all Field Capture service facade in favor of direct API ownership and a
-  media-only orchestrator.
+      media-only orchestrator.
   - [x] Route session, track, Scout query, visibility, and serialization calls from FastAPI
-    directly to their persistence owners.
+        directly to their persistence owners.
   - [x] Move presign, completion, and download coordination to a documented media-specific
         service, delete the legacy service module/import path, and cover the absence boundary.
 

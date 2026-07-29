@@ -1,4 +1,8 @@
-"""Install documented-sentinel sanitization ahead of ThingsBoard telemetry writes."""
+"""Install documented-sentinel sanitization ahead of ThingsBoard telemetry writes.
+
+The branch-specific updater owns the sanitizer node and routing policy while shared rule-chain
+owners supply graph insertion and live JavaScript test execution.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +18,9 @@ from dashboard.thingsboard.thingsboard_api import (
     session_request,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
+    append_missing_connections as _append_missing_connections,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
@@ -24,6 +31,9 @@ from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     rule_node_index as _rule_node_index,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
+    run_update_script_test as _run_update_script_test,
 )
 
 
@@ -40,7 +50,17 @@ def load_sanitizer_script() -> str:
 
 
 def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any], bool]:
-    """Insert the sanitizer in the only root telemetry-save path idempotently."""
+    """Insert the sanitizer in the sole root telemetry-save path idempotently.
+
+    Args:
+        metadata: Current ThingsBoard root rule-chain metadata.
+
+    Returns:
+        Deep-copied metadata plus whether nodes, scripts, or connections changed.
+
+    Raises:
+        ValueError: If the root-chain graph is malformed or lacks one replaceable save path.
+    """
 
     updated = copy.deepcopy(metadata)
     rule_chain_id = updated.get("ruleChainId")
@@ -111,47 +131,33 @@ def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any],
         (switch_index, sanitizer_index, "Post telemetry"),
         (sanitizer_index, save_index, "Success"),
     )
-    for from_index, to_index, relation_type in required_connections:
-        if not _rule_chain_connection_exists(
-            connections,
-            from_index=from_index,
-            to_index=to_index,
-            relation_type=relation_type,
-        ):
-            connections.append(
-                {"fromIndex": from_index, "toIndex": to_index, "type": relation_type}
-            )
-            changed = True
+    changed = _append_missing_connections(connections, required_connections) or changed
     return updated, changed
 
 
 def test_sanitizer_script(
     session: ThingsBoardSession, *, message: dict[str, Any], device_name: str
 ) -> dict[str, Any]:
-    """Run the checked-in transform through the tenant JavaScript engine."""
+    """Run the checked-in sanitizer through the tenant test engine.
 
-    response = session_request(
+    Args:
+        session: Authenticated ThingsBoard connection for the script request.
+        message: Telemetry object containing sentinel candidates.
+        device_name: Device identity used to select sanitizer policy.
+
+    Returns:
+        Object-shaped telemetry emitted by the sanitizer.
+
+    Raises:
+        ValueError: If the tenant engine reports an error or returns malformed output.
+    """
+
+    return _run_update_script_test(
         session,
-        path="/api/ruleChain/testScript?scriptLang=JS",
-        method="POST",
-        payload={
-            "script": load_sanitizer_script(),
-            "scriptType": "update",
-            "argNames": ["msg", "metadata", "msgType"],
-            "msg": json.dumps(message),
-            "metadata": {"deviceName": device_name},
-            "msgType": "POST_TELEMETRY_REQUEST",
-        },
+        script=load_sanitizer_script(),
+        message=message,
+        metadata={"deviceName": device_name},
     )
-    if not isinstance(response, dict) or response.get("error"):
-        raise ValueError(f"ThingsBoard script test failed: {response}")
-    output = response.get("output")
-    if not isinstance(output, str):
-        raise ValueError("ThingsBoard script test did not return output text")
-    result = json.loads(output)
-    if not isinstance(result, dict):
-        raise ValueError("ThingsBoard script test output is not an object")
-    return result
 
 
 def main() -> None:

@@ -2,27 +2,25 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from scripts.ihv_sorter.kml_blocks import build_block_bounds, blocks_for_point
-
+from map.ingestion.split_candidate_analysis import (
+    analyze_split_candidate_points,
+    match_split_candidate_points,
+)
 from map.ingestion.split_candidate_evidence import (
     capture_groups_by_evidence_index,
     ordered_gps_evidence,
 )
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.split_candidate_sections import (
-    SplitCandidatePoint,
     block_sections,
     revisited_point_count,
     shared_context_payload,
 )
-from map.ingestion.spatial_best_fit import preferred_point_boundary
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.spatial_route_boundaries import is_route_boundary
 from map.ingestion.value_helpers import (
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
@@ -70,103 +68,62 @@ def build_split_candidate(
     evidence = ordered_gps_evidence(files)
     if not evidence:
         return None
-    block_bounds = build_block_bounds(assignment_polygons)
-    matched_points: list[SplitCandidatePoint] = []
-    unmatched_point_count = 0
-    ambiguous_point_count = 0
-    for index, item in enumerate(evidence):
-        hits = blocks_for_point(
-            item.point[0],
-            item.point[1],
-            assignment_polygons,
-            block_bounds=block_bounds,
-        )
-        if not hits:
-            unmatched_point_count += 1
-            continue
-        if len(hits) > 1:
-            ambiguous_point_count += 1
-        block_id = preferred_point_boundary(hits)
-        if block_id is None:
-            unmatched_point_count += 1
-            continue
-        matched_points.append(
-            SplitCandidatePoint(
-                block_id=block_id,
-                evidence_index=index,
-                relative_path=item.relative_path,
-                source=item.source,
-            )
-        )
-    if len(matched_points) < 2:
-        return None
-
-    candidate_points = [
-        item for item in matched_points if not is_route_boundary(item.block_id)
-    ]
-    if len(candidate_points) < 2:
-        return None
-    raw_block_counts = Counter(item.block_id for item in candidate_points)
-    context_blocks = settings.context_outlier_blocks(
-        raw_block_counts,
-        len(candidate_points),
+    matches = match_split_candidate_points(evidence, assignment_polygons)
+    analysis = analyze_split_candidate_points(
+        matches,
+        total_point_count=len(evidence),
+        policy=settings,
     )
-    split_points = [item for item in candidate_points if item.block_id not in context_blocks]
-    if len(split_points) < 2:
-        return None
-    block_counts = Counter(item.block_id for item in split_points)
-    if len(block_counts) < 2:
-        return None
-    if settings.dominant_field_block(block_counts, len(evidence)) is not None:
-        return None
-    if any(count < settings.min_block_point_count for count in block_counts.values()):
+    if analysis is None:
         return None
 
     capture_groups = capture_groups_by_evidence_index(files, len(evidence))
-    sections = block_sections(split_points, len(evidence), capture_groups)
+    sections = block_sections(analysis.split_points, len(evidence), capture_groups)
     if len(sections) < 2:
         return None
     if len(sections) > settings.max_split_section_count:
         return None
     overlap_count = revisited_point_count(sections)
-    overlap_ratio = overlap_count / len(split_points)
+    overlap_ratio = overlap_count / len(analysis.split_points)
     if overlap_ratio > settings.max_overlap_ratio:
         return None
 
-    blocks = sorted(block_counts)
-    context_points = [item for item in candidate_points if item.block_id in context_blocks]
-    shared_context = shared_context_payload(context_points, capture_groups)
-    route_boundary_counts = Counter(
-        item.block_id for item in matched_points if is_route_boundary(item.block_id)
-    )
+    blocks = sorted(analysis.block_counts)
+    shared_context = shared_context_payload(analysis.context_points, capture_groups)
     sidecar_file_count = sum(1 for item in files if str(item.get("role") or "") == "sidecar")
     return {
         "action": "split_block",
-        "block_counts": dict(sorted(block_counts.items())),
+        "block_counts": dict(analysis.block_counts),
         "blocks": blocks,
         "candidate": True,
         "context_block_counts": dict(
-            sorted((block, raw_block_counts[block]) for block in context_blocks)
+            sorted(
+                (block, analysis.raw_block_counts[block]) for block in analysis.context_blocks
+            )
         ),
-        "context_outlier_blocks": sorted(context_blocks),
+        "context_outlier_blocks": sorted(analysis.context_blocks),
         "context_outlier_min_points": settings.context_outlier_min_points,
         "context_outlier_ratio": settings.context_outlier_ratio,
         "duplicated_sidecar_file_count": sidecar_file_count,
         "max_overlap_ratio": settings.max_overlap_ratio,
-        "message": _candidate_message(block_counts, len(split_points), sections),
+        "message": _candidate_message(
+            analysis.block_counts,
+            len(analysis.split_points),
+            sections,
+        ),
         "min_block_point_count": settings.min_block_point_count,
         "overlap_point_count": overlap_count,
         "overlap_ratio": round(overlap_ratio, 4),
         "point_count": len(evidence),
-        "matched_point_count": len(split_points),
-        "field_point_count": len(candidate_points),
-        "route_boundary_block_counts": dict(sorted(route_boundary_counts.items())),
-        "route_boundary_point_count": len(matched_points) - len(candidate_points),
+        "matched_point_count": len(analysis.split_points),
+        "field_point_count": len(analysis.field_points),
+        "route_boundary_block_counts": dict(analysis.route_boundary_counts),
+        "route_boundary_point_count": len(matches.points) - len(analysis.field_points),
         "shared_context": shared_context,
         "shared_context_point_count": int(shared_context.get("point_count") or 0),
         "sidecar_file_count": sidecar_file_count,
-        "unmatched_point_count": unmatched_point_count,
-        "ambiguous_point_count": ambiguous_point_count,
+        "unmatched_point_count": matches.unmatched_point_count,
+        "ambiguous_point_count": matches.ambiguous_point_count,
         "section_count": len(sections),
         "sections": sections,
     }

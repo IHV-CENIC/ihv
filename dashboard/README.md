@@ -60,8 +60,10 @@ credentials.
 - `dashboard/thingsboard/thingsboard_api.py`: the shared authenticated-session, REST transport,
   and entity-ID owner for ThingsBoard scripts
 - `dashboard/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
-  canonical node and connection metadata primitives used by the ATMOS normalizer and telemetry
-  sanitizer while each keeps its branch-specific update policy
+  canonical node and missing-connection insertion primitives used by the ATMOS normalizer and
+  telemetry sanitizer while each keeps its branch-specific update policy
+- `dashboard/thingsboard/thingsboard_rule_chain_scripts.py`: shared tenant JavaScript
+  test-engine request and object-result validation used by both rule-chain synchronizers
 - `dashboard/thingsboard/thingsboard_dashboards.py`: focused dashboard summary/definition read
   operations used by the inventory, import, export, and variable workflows
 - `dashboard/thingsboard/thingsboard_inventory.py`: the redacted access/dashboard inventory CLI

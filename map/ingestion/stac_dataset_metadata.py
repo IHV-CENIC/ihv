@@ -6,13 +6,13 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion.derived_product_links import vegetation_index_product_links
 from map.ingestion.report_sets import (
     report_relative_set_path,
     report_set_id,
     report_set_name,
 )
 from map.ingestion.s3_paths import s3_uri
+from map.ingestion.stac_dataset_enrichment import build_dataset_metadata_enrichment
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate,
@@ -93,39 +93,16 @@ def build_dataset_metadata(
         "source_total_size": item.get("total_size"),
         "storage_uri": storage_uri,
     }
-    if isinstance(capture_geometry.get("capture_path"), Mapping):
-        metadata["capture_path"] = capture_geometry["capture_path"]
-    if isinstance(capture_geometry.get("footprint"), Mapping):
-        metadata["footprint"] = capture_geometry["footprint"]
-        metadata["geometry"] = capture_geometry["footprint"]
-    elif isinstance(capture_geometry.get("point"), Mapping):
-        metadata["geometry"] = capture_geometry["point"]
-    elif isinstance(capture_geometry.get("capture_path"), Mapping):
-        metadata["geometry"] = capture_geometry["capture_path"]
-    if spatial_assignment.get("assignment_confidence"):
-        metadata["assignment_confidence"] = spatial_assignment["assignment_confidence"]
-    if spatial_assignment.get("route_id"):
-        metadata["route_id"] = spatial_assignment["route_id"]
-    i360_group = extracted.get("i360_segment_group")
-    if isinstance(i360_group, Mapping) and i360_group.get("catalog_group_id"):
-        metadata["catalog_group_id"] = i360_group["catalog_group_id"]
-        metadata["catalog_group_kind"] = i360_group.get("catalog_group_kind")
-        metadata["catalog_group_member_count"] = i360_group.get("segment_count")
-        metadata["catalog_group_member_index"] = i360_group.get("member_index")
-        metadata["catalog_group_member_set_ids"] = i360_group.get("member_set_ids")
-        metadata["catalog_group_member_paths"] = i360_group.get("member_relative_set_paths")
-        metadata["catalog_group"] = dict(i360_group)
-    i360_embedded = extracted.get("i360_embedded_metadata")
-    if isinstance(i360_embedded, Mapping):
-        metadata["i360_embedded_metadata"] = dict(i360_embedded)
     planned_jobs = [dict(job) for job in jobs_by_set.get(report_set_id(item), [])]
-    if planned_jobs:
-        metadata["planned_derivative_jobs"] = planned_jobs
-    vegetation_links = vegetation_index_product_links(planned_jobs)
-    if not vegetation_links:
-        vegetation_links = _existing_vegetation_index_products(extracted)
-    if asset_class == "drone_multispectral" and vegetation_links:
-        metadata["vegetation_index_products"] = vegetation_links
+    metadata.update(
+        build_dataset_metadata_enrichment(
+            asset_class=asset_class,
+            extracted=extracted,
+            capture_geometry=capture_geometry,
+            spatial_assignment=spatial_assignment,
+            planned_jobs=planned_jobs,
+        )
+    )
     return metadata, ""
 
 
@@ -149,17 +126,6 @@ def group_derivative_jobs_by_set(
         if set_id:
             jobs.setdefault(set_id, []).append(item)
     return jobs
-
-
-def _existing_vegetation_index_products(
-    extracted: Mapping[str, Any],
-) -> list[dict[str, Any]]:
-    """Return vegetation-index links already attached to set metadata."""
-
-    products = extracted.get("vegetation_index_products")
-    if not isinstance(products, Sequence) or isinstance(products, (str, bytes)):
-        return []
-    return [dict(item) for item in products if isinstance(item, Mapping)]
 
 
 def _storage_uri(candidate: Mapping[str, Any], bucket: str) -> str:

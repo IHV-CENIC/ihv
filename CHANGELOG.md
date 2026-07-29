@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-07-29
+
+- Split optional STAC dataset enrichment from required metadata assembly. The base owner now
+  handles readiness, required fields, identity, and source metadata, while a documented direct
+  enrichment owner preserves geometry precedence, spatial evidence, I360 grouping and embedded
+  telemetry, derivative jobs, and multispectral vegetation-index links.
+
+- Moved editable review-sheet CSV parsing into a typed direct owner. Review-action input
+  merging now consumes `ReviewSheetActions` instead of a loose dictionary, while direct form
+  parsing stays in its smaller owner and every accept, approval, ignore, rejection,
+  block-override, and split alias retains its established workflow behavior.
+
+- Split split-candidate spatial matching and policy selection from report payload assembly. A
+  documented typed analysis owner now handles preferred boundaries, route evidence, home-point
+  context, dominance, and minimum-count gates while preserving I360 exclusion, section limits,
+  overlap thresholds, and the serialized operator-review contract.
+
+- Split direct-ODM execution-state advancement from per-entry planning and plan persistence. A
+  documented transition registry now owns queued download, ODM, workspace-upload, COG,
+  publication-retry, and registration states while preserving the direct Kubernetes fallback
+  and every durable manifest state.
+
+- Moved map-ingestion command registration, backend selection, and core request adaptation into
+  a documented `cli_commands` owner. The process entrypoint now only parses arguments, invokes
+  the selected owner, and renders JSON; all 20 command contracts retain their established
+  catalog-initialization order without the test-only `run_with_args` facade.
+
+- Split Field Capture versioned HTTP route binding from application assembly. The FastAPI
+  composition root now owns only configuration, authentication, middleware, health, and
+  lifecycle wiring, while a documented direct route owner retains every protected and public
+  endpoint contract without restoring an aggregate service facade.
+
+- Consolidated shared UgCS route CLI wiring in its direct source, coordinate, and output
+  owners. The boundary and summary package commands retain their local/S3, endpoint,
+  coordinate, and output behavior without duplicating option construction or importing defaults
+  from one command into the other.
+
+- Consolidated ThingsBoard rule-chain missing-connection insertion and JavaScript test-engine
+  execution in direct shared owners. The ATMOS normalizer and documented-sentinel sanitizer
+  retain their branch-specific scripts, messages, device metadata, and graph policies without
+  duplicating endpoint payload or result validation.
+
 ## 2026-07-28
 
 - Consolidated guarded one-decimal percentage calculation in the shared map-ingestion value
@@ -12,11 +54,10 @@
   collected, every focused module stays below the 500-line hotspot threshold, and a
   source-boundary regression prevents the retired mixed suite from returning.
 
-- Split the 549-line mixed live-catalog regression module into documented PostGIS/pgSTAC
-  store, boundary/sensor source-adapter, CLI-option, and STAC serialization suites. All 21
-  prior contracts remain collected, every focused replacement stays below the 500-line
-  hotspot threshold, and a source-boundary regression prevents the retired mixed suite from
-  returning.
+- Split the 549-line mixed live-catalog regression module into documented PostGIS/pgSTAC store,
+  boundary/sensor source-adapter, CLI-option, and STAC serialization suites. All 21 prior
+  contracts remain collected, every focused replacement stays below the 500-line hotspot
+  threshold, and a source-boundary regression prevents the retired mixed suite from returning.
 
 - Expanded local sorted-tree alignment and the backup pre-upload reconcile from the
   `IHV/SORTED/BLOCKS` child to the canonical `IHV/SORTED` parent. Applied mismatch reports can
@@ -74,18 +115,18 @@
   embedded-GPS cache with one reusable direct-S3 client. Cache I/O now has bounded connection,
   request, retry, and pool settings while retaining local-cache behavior and best-effort S3
   miss/write semantics. Immutable image
-  `sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78`
-  is live on the webserver, daemon, and run launcher. It read all 437 existing
-  `Ce/2025-12-15/mini/images` cache objects in 55.714 seconds through one client, and
-  cache-forced Dagster run `75eddd13-c3b9-41f6-a167-63687f896c01` rebuilt the 437-file set in
-  a 65-second extraction step before publishing byte-matching nonempty proof reports.
+  `sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78` is live on the
+  webserver, daemon, and run launcher. It read all 437 existing `Ce/2025-12-15/mini/images`
+  cache objects in 55.714 seconds through one client, and cache-forced Dagster run
+  `75eddd13-c3b9-41f6-a167-63687f896c01` rebuilt the 437-file set in a 65-second extraction
+  step before publishing byte-matching nonempty proof reports.
 
-- Applied the five reviewed sorted-media tag corrections: the two December image sets now
-  share `BLOCKS/Ce`, the accepted Q set is under `BLOCKS/P`, and the two non-block sets are
-  under the sibling `IHV/SORTED/OFFICE` root. The correction planner now routes both `OFFICE`
-  and `CREEK` outside `BLOCKS` while preserving ordinary block destinations. Immutable Dagster
-  image `sha256:0bc48c34c30a44e42c6cebdd3ea8251fa7e7df00a6d7aea6d7928aebfe9eb10f`
-  is live on the webserver, daemon, and run pods. Sorted-metadata verification run
+- Applied the five reviewed sorted-media tag corrections: the two December image sets now share
+  `BLOCKS/Ce`, the accepted Q set is under `BLOCKS/P`, and the two non-block sets are under the
+  sibling `IHV/SORTED/OFFICE` root. The correction planner now routes both `OFFICE` and `CREEK`
+  outside `BLOCKS` while preserving ordinary block destinations. Immutable Dagster image
+  `sha256:0bc48c34c30a44e42c6cebdd3ea8251fa7e7df00a6d7aea6d7928aebfe9eb10f` is live on the
+  webserver, daemon, and run pods. Sorted-metadata verification run
   `6bca43b7-d2a3-4649-bc81-a356a32dad06` regenerated byte-matching local and S3 artifacts with
   `flagged_count=0`, 125 ready sets, and zero review-needed sets.
 
@@ -105,35 +146,35 @@
   reconciles expired launcher Jobs, the direct-ODM schedule skips while an earlier run is
   active, and Kubernetes step health waits for terminal Job conditions rather than treating a
   retryable failed pod as a failed Dagster step. The bad-node exclusion now covers the
-  run-worker and step affinity paths, including the node with the broken NVIDIA runtime.
-  Live operator-review retry `4b866442-50c7-4c47-85c0-57ccf09e94ec` completed all 257 steps
-  without failure and republished the local and S3 intake/review artifacts. Sorted-metadata
-  retry `703f58f4-2545-4b99-ac8f-a3f38db57e18` then completed all 133 Kubernetes Jobs with zero
+  run-worker and step affinity paths, including the node with the broken NVIDIA runtime. Live
+  operator-review retry `4b866442-50c7-4c47-85c0-57ccf09e94ec` completed all 257 steps without
+  failure and republished the local and S3 intake/review artifacts. Sorted-metadata retry
+  `703f58f4-2545-4b99-ac8f-a3f38db57e18` then completed all 133 Kubernetes Jobs with zero
   failures and published byte-matching local and S3 metadata/mismatch reports. The run-pod
   health CronJob now replaces exit-255 or disrupted pods without repeating genuine checker
   failures, so isolated node/runtime loss does not discard an otherwise healthy check.
 
 - Completed the live Dagster surface audit and deployed the current definitions as immutable
-  image `sha256:40ef0054a6195af631acbdd93e18f69ac7ecaf45d0cc2d10880882f2de5d6554`.
-  The UI now exposes 21 assets across eight purpose-specific groups, with the single-use
-  operator-guide asset removed and the eight-stage production sequence retained. The mounted
-  shared scripts contract now stages the canonical `s3_uri` owner; a scheduled direct-ODM run
-  completed successfully on the replacement image.
+  image `sha256:40ef0054a6195af631acbdd93e18f69ac7ecaf45d0cc2d10880882f2de5d6554`. The UI now
+  exposes 21 assets across eight purpose-specific groups, with the single-use operator-guide
+  asset removed and the eight-stage production sequence retained. The mounted shared scripts
+  contract now stages the canonical `s3_uri` owner; a scheduled direct-ODM run completed
+  successfully on the replacement image.
 
 - Made Dagster run-pod health alerts root-cause-bearing. Old Pending launcher Pods now inherit
   their newest Kubernetes Warning reason and message, so CephFS mount failures and similar
-  pre-container stalls are reported as `FailedMount` instead of generic `Pending`. Live
-  Dagster history confirmed the two July 24 alert runs later succeeded after the shared-volume
-  stall cleared, and a deployed manual health Job passed against current cluster state.
+  pre-container stalls are reported as `FailedMount` instead of generic `Pending`. Live Dagster
+  history confirmed the two July 24 alert runs later succeeded after the shared-volume stall
+  cleared, and a deployed manual health Job passed against current cluster state.
 
-- Completed the I360 raw-video derivative pipeline with split source-download, MediaSDK
-  stitch, and publish Jobs. MediaSDK now uses software HEVC codec paths where Nautilus'
-  isolated GPU allocation lacks NVENC while retaining GPU stitching and FlowState; multi-part
-  sets are losslessly concat-copied after segment stitching. ExifTool 13.59 packages the
-  complete source trailer into a deterministic, digest-verified XMP attachment. A live
-  7,680x3,840 HEVC/AAC proof from a GPS-bearing INSV published a nonempty 35,468,515-byte MP4
-  whose embedded 42 GPS fixes and 4,384 accelerometer/angular-velocity samples passed exact
-  readback and decode validation.
+- Completed the I360 raw-video derivative pipeline with split source-download, MediaSDK stitch,
+  and publish Jobs. MediaSDK now uses software HEVC codec paths where Nautilus' isolated GPU
+  allocation lacks NVENC while retaining GPU stitching and FlowState; multi-part sets are
+  losslessly concat-copied after segment stitching. ExifTool 13.59 packages the complete source
+  trailer into a deterministic, digest-verified XMP attachment. A live 7,680x3,840 HEVC/AAC
+  proof from a GPS-bearing INSV published a nonempty 35,468,515-byte MP4 whose embedded 42 GPS
+  fixes and 4,384 accelerometer/angular-velocity samples passed exact readback and decode
+  validation.
 
 - Normalized the tracked repository Prettier baseline across documentation, Playwright
   snapshots, dashboard and map data, frontend sources, and maintained manifests. Parsed
