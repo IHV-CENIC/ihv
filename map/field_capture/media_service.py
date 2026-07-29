@@ -28,7 +28,7 @@ class FieldCaptureMediaService:
 
     Attributes:
         settings: Fail-closed Field Capture runtime settings.
-        repository: Reconnect-aware Field Capture persistence composition root.
+        repository: Reconnect-aware source of direct Field Capture persistence owners.
         presigner: Server-owned S3 upload and download URL issuer.
     """
 
@@ -56,7 +56,7 @@ class FieldCaptureMediaService:
         media_id = uuid4()
         parent_id = request.event_id or request.session_id
         assert parent_id is not None
-        self.repository.require_owned_media_parent(
+        self.repository.media_records.require_owned_media_parent(
             owner_id, request.session_id, request.event_id
         )
         upload = self.presigner.create_upload(
@@ -67,7 +67,7 @@ class FieldCaptureMediaService:
             content_type=request.content_type,
             content_length=request.content_length,
         )
-        self.repository.create_pending_media(
+        self.repository.media_records.create_pending_media(
             media_id=media_id,
             owner_id=owner_id,
             session_id=request.session_id,
@@ -86,8 +86,8 @@ class FieldCaptureMediaService:
     ) -> UUID:
         """Verify the uploaded object and queue post-upload media/STT processing.
 
-        The queue transition is performed by the connection-bound media-job owner; the
-        aggregate repository remains responsible only for media ownership and storage lookup.
+        Private media lookup and the queue transition are performed by their connection-bound
+        direct owners.
 
         Args:
             media_id: Media identifier previously returned by :meth:`presign_upload`.
@@ -102,7 +102,7 @@ class FieldCaptureMediaService:
             UploadValidationError: If the S3 object is absent or has an unexpected size.
         """
 
-        media = self.repository.media_storage(media_id, owner_id)
+        media = self.repository.media_records.media_storage(media_id, owner_id)
         if not self.presigner.object_matches_expected_size(
             str(media["bucket"]), str(media["object_key"]), int(media["content_length"])
         ):
@@ -128,7 +128,7 @@ class FieldCaptureMediaService:
             UploadValidationError: If the upload has not been completed.
         """
 
-        media = self.repository.media_storage(media_id, owner_id)
+        media = self.repository.media_records.media_storage(media_id, owner_id)
         if media["processing_status"] == "awaiting_upload":
             raise _UploadValidationError("media upload is not complete")
         return self.presigner.create_download(str(media["bucket"]), str(media["object_key"]))

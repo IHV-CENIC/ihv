@@ -32,6 +32,11 @@
   lifecycle wiring, while a documented direct route owner retains every protected and public
   endpoint contract without restoring an aggregate service facade.
 
+- Finished decomposing the Field Capture aggregate persistence repository into connection-bound
+  direct owners. Session, track-point, and event writes now live in `capture_records`; private
+  media identity and parent authorization live in `media_records`; and the aggregate retains
+  only reconnection and schema composition without forwarding business persistence methods.
+
 - Consolidated shared UgCS route CLI wiring in its direct source, coordinate, and output
   owners. The boundary and summary package commands retain their local/S3, endpoint,
   coordinate, and output behavior without duplicating option construction or importing defaults

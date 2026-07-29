@@ -52,7 +52,7 @@ def register_session_event_routes(
     ) -> dict[str, str]:
         """Create one private Field Capture session for the authenticated subject."""
 
-        session_id = repository.create_session(
+        session_id = repository.capture_records.create_session(
             identity.user_id, request.started_at, request.metadata
         )
         return {"session_id": str(session_id)}
@@ -66,7 +66,7 @@ def register_session_event_routes(
         """Append one validated GPS observation to the caller's owned session."""
 
         try:
-            point_id = repository.add_track_point(
+            point_id = repository.capture_records.add_track_point(
                 session_id,
                 identity.user_id,
                 request.model_dump(mode="json"),
@@ -83,7 +83,7 @@ def register_session_event_routes(
         """Persist a private-by-default note or Scout event for the authenticated subject."""
 
         try:
-            event_id = repository.create_event(
+            event_id = repository.capture_records.create_event(
                 identity.user_id, request.model_dump(mode="json")
             )
         except FieldCaptureNotFoundError as exc:

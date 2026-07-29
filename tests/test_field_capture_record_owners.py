@@ -1,0 +1,201 @@
+"""Field Capture direct session, event, and private-media persistence regressions."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+
+from map.field_capture.capture_records import CaptureRecordRepository
+from map.field_capture.media_records import MediaRecordRepository
+from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.repository import FieldCaptureRepository
+
+
+class _Cursor:
+    """Record DB-API statements and supply ordered query results."""
+
+    def __init__(self, connection: "_Connection") -> None:
+        self.connection = connection
+
+    def __enter__(self) -> "_Cursor":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def execute(self, query: str, parameters: object = None) -> None:
+        self.connection.queries.append((query, parameters))
+
+    def fetchone(self) -> object:
+        return self.connection.rows.pop(0)
+
+
+class _Connection:
+    """Provide the transaction and cursor surface used by direct record owners."""
+
+    def __init__(self, rows: list[object] | None = None) -> None:
+        self.rows = list(rows or [])
+        self.queries: list[tuple[str, object]] = []
+
+    def __enter__(self) -> "_Connection":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def cursor(self) -> _Cursor:
+        return _Cursor(self)
+
+
+def _install_json_adapter(monkeypatch: pytest.MonkeyPatch) -> type:
+    """Install a visible psycopg JSON adapter test double."""
+
+    class Json:
+        """Retain the JSON-compatible value passed to psycopg."""
+
+        def __init__(self, value: object) -> None:
+            self.value = value
+
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "psycopg2.extras",
+        SimpleNamespace(Json=Json),
+    )
+    return Json
+
+
+def test_repository_binds_direct_record_owners_without_forwarding_methods() -> None:
+    """Keep the aggregate on reconnection and schema composition only."""
+
+    connection = _Connection()
+    repository = FieldCaptureRepository(connection)
+
+    assert repository.capture_records == CaptureRecordRepository(connection, "gis")
+    assert repository.media_records == MediaRecordRepository(connection, "gis")
+    for method_name in (
+        "create_session",
+        "add_track_point",
+        "create_event",
+        "create_pending_media",
+        "media_storage",
+        "require_owned_media_parent",
+    ):
+        assert method_name not in FieldCaptureRepository.__dict__
+
+    repository_source = Path("map/field_capture/repository.py").read_text(encoding="utf-8")
+    route_source = Path("map/field_capture/api_routes.py").read_text(encoding="utf-8")
+    media_service_source = Path("map/field_capture/media_service.py").read_text(
+        encoding="utf-8"
+    )
+    assert "field_capture_sessions" not in repository_source
+    assert "field_capture_media" not in repository_source
+    assert ".capture_records.create_session" in route_source
+    assert ".capture_records.add_track_point" in route_source
+    assert ".capture_records.create_event" in route_source
+    assert ".media_records.create_pending_media" in media_service_source
+    assert ".media_records.media_storage" in media_service_source
+
+
+def test_capture_record_owner_preserves_session_track_and_event_writes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Persist capture writes with the same ownership and geometry boundaries."""
+
+    json_type = _install_json_adapter(monkeypatch)
+    connection = _Connection(rows=[(1,), (1,)])
+    records = CaptureRecordRepository(connection, "gis")
+    owner_id = "user_123"
+    session_id = records.create_session(
+        owner_id,
+        datetime.fromisoformat("2026-07-29T12:00:00+00:00"),
+        {"source": "scout-mode"},
+    )
+    point_id = records.add_track_point(
+        session_id,
+        owner_id,
+        {
+            "observed_at": "2026-07-29T12:01:00+00:00",
+            "accuracy_meters": 2.5,
+            "longitude": -122.4,
+            "latitude": 38.5,
+        },
+    )
+    event_id = records.create_event(
+        owner_id,
+        {
+            "session_id": session_id,
+            "event_type": "scout_observation",
+            "severity": "high",
+            "visibility": "private",
+            "observed_at": "2026-07-29T12:02:00+00:00",
+            "text": "Leafroll pressure",
+            "longitude": -122.4,
+            "latitude": 38.5,
+        },
+    )
+
+    queries = [query for query, _ in connection.queries]
+    assert len({session_id, point_id, event_id}) == 3
+    assert "insert into gis.field_capture_sessions" in queries[0]
+    assert "select 1 from gis.field_capture_sessions" in queries[1]
+    assert "insert into gis.field_capture_track_points" in queries[2]
+    assert "select 1 from gis.field_capture_sessions" in queries[3]
+    assert "insert into gis.field_capture_events" in queries[4]
+    assert isinstance(connection.queries[0][1][3], json_type)  # type: ignore[index]
+    assert isinstance(connection.queries[2][1][8], json_type)  # type: ignore[index]
+    assert isinstance(connection.queries[4][1][8], json_type)  # type: ignore[index]
+
+
+def test_media_record_owner_preserves_parent_checks_and_private_storage_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Authorize both parent types before persisting and reading private media."""
+
+    json_type = _install_json_adapter(monkeypatch)
+    session_id = uuid4()
+    event_id = uuid4()
+    media_id = uuid4()
+    connection = _Connection(
+        rows=[
+            (1,),
+            (1,),
+            ("ihv-cenic", "IHV/SCOUT/user/media.wav", 42, "processed", "audio/wav"),
+        ]
+    )
+    records = MediaRecordRepository(connection, "gis")
+
+    records.create_pending_media(
+        media_id=media_id,
+        owner_id="user_123",
+        session_id=session_id,
+        event_id=event_id,
+        bucket="ihv-cenic",
+        object_key="IHV/SCOUT/user/media.wav",
+        media_kind="audio",
+        content_type="audio/wav",
+        content_length=42,
+        filename="media.wav",
+    )
+
+    assert records.media_storage(media_id, "user_123") == {
+        "bucket": "ihv-cenic",
+        "object_key": "IHV/SCOUT/user/media.wav",
+        "content_length": 42,
+        "processing_status": "processed",
+        "content_type": "audio/wav",
+    }
+    queries = [query for query, _ in connection.queries]
+    assert "select 1 from gis.field_capture_sessions" in queries[0]
+    assert "select 1 from gis.field_capture_events" in queries[1]
+    assert "insert into gis.field_capture_media" in queries[2]
+    assert "from gis.field_capture_media" in queries[3]
+    assert isinstance(connection.queries[2][1][9], json_type)  # type: ignore[index]
+
+    with pytest.raises(FieldCaptureNotFoundError, match=str(media_id)):
+        MediaRecordRepository(_Connection(rows=[None]), "gis").media_storage(
+            media_id, "user_123"
+        )

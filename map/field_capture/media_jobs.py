@@ -1,8 +1,8 @@
 """Persist and atomically lease Field Capture background media-processing jobs.
 
 This owner contains only queue state transitions. The aggregate Field Capture repository
-supplies a live connection and remains responsible for session, event, and media-parent
-authorization.
+supplies a live connection, while the capture-record and media-record owners retain their
+write and parent-authorization boundaries.
 """
 
 from __future__ import annotations

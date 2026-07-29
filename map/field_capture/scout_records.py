@@ -1,8 +1,8 @@
 """Persist Field Capture Scout visibility, record, and route-query boundaries.
 
 This owner reads only display-safe Scout records and updates the explicit event visibility
-flag. The aggregate repository supplies its reconnect-aware connection while retaining session
-creation, media uploads, and asynchronous-media orchestration.
+flag. The aggregate repository supplies its reconnect-aware connection, while direct
+capture-record, media-record, and media-job owners retain their write boundaries.
 """
 
 from __future__ import annotations

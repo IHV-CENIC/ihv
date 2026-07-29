@@ -92,6 +92,14 @@
 
 ## Maintenance
 
+- [x] Finish decomposing the Field Capture aggregate repository into direct capture-record and
+      media-record persistence owners.
+  - [x] Move session, track-point, and event writes plus private media metadata and parent
+        authorization into documented connection-bound owners.
+  - [x] Reduce `FieldCaptureRepository` to reconnection and schema composition, route the API
+        and media service through the direct owners, and protect the retired aggregate methods
+        with 22 focused passing tests and a 1,287-passed, 12-skipped full suite.
+
 - [x] Split optional STAC dataset enrichment from required metadata assembly.
   - [x] Move geometry, spatial, I360, derivative-job, and vegetation-index fields into a
         documented direct enrichment owner.

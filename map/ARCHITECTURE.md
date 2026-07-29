@@ -68,16 +68,16 @@ S3: IHV/SCOUT/... <-------------------------------------+
 Only intentionally public Scout records are projected back into the public map. Field-capture
 records do not become STAC items.
 
-Within `map/field_capture/`, the aggregate repository remains the connection and authorization
-composition root. `api` owns configuration, authentication, middleware, and lifecycle assembly,
-then delegates versioned HTTP binding to `api_routes`. Those route handlers call the
-repository's session/event methods and `scout_records` owner directly, so request-model
+Within `map/field_capture/`, the aggregate repository owns only connection recovery and schema
+composition. `api` owns configuration, authentication, middleware, and lifecycle assembly, then
+delegates versioned HTTP binding to `api_routes`. Those route handlers call the
+connection-bound `capture_records` and `scout_records` owners directly, so request-model
 adaptation and display-safe Scout serialization stay at the HTTP boundary instead of passing
 through a forwarding service. `media_service` owns only workflows that cross PostGIS, S3
-presigning, and the durable queue. The `scout_records` owner keeps private/public predicates,
-explicit visibility changes, public playback authorization, and route reads together;
-`media_jobs` performs the private queue's atomic claim, completion, failure, and stale-lease
-transitions; and `persistence` owns shared Field Capture values and psycopg JSON adaptation.
+presigning, and the durable queue; it uses `media_records` for private upload identity and
+parent authorization, `media_jobs` for atomic queue transitions, and `scout_records` for public
+playback authorization. `persistence` owns the shared not-found, ownership-predicate, and
+psycopg JSON contracts used by those direct owners.
 
 ## Data domains and durable locations
 

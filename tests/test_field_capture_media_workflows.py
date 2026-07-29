@@ -83,6 +83,12 @@ def test_unauthorized_upload_parent_is_checked_before_s3_presigning() -> None:
     """A caller cannot obtain an S3 URL by guessing another user's event UUID."""
 
     class RejectingRepository:
+        @property
+        def media_records(self) -> "RejectingRepository":
+            """Expose the direct media-record test double."""
+
+            return self
+
         def require_owned_media_parent(self, *_: object) -> None:
             raise FieldCaptureNotFoundError("event")
 
@@ -122,6 +128,12 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
 
     class RecordingRepository:
         list_calls: list[tuple[object, dict[str, object]]] = []
+
+        @property
+        def media_records(self) -> "RecordingRepository":
+            """Expose the direct private-media test double."""
+
+            return self
 
         @property
         def scout_records(self) -> "RecordingRepository":
@@ -336,6 +348,7 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     assert "def list_scout_events" not in repository_source
     assert "def public_media_storage" not in repository_source
     assert "def list_scout_events" not in media_service_source
+    assert ".media_records.media_storage" in media_service_source
     assert ".scout_records.list_scout_events" in route_source
     assert "event.to_api_record()" in route_source
     assert "from map.field_capture.service" not in api_source

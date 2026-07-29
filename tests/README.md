@@ -39,6 +39,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_image_extract.py`                                   | optional image backend and OCR fallback contract     |
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment        |
 | `test_map_frontend_field_capture.py`                      | private workspace and same-origin auth boundary      |
+| `test_field_capture_record_owners.py`                     | direct capture and private-media persistence owners  |
 | `test_map_frontend_interactions.py`                       | public controls, persistence, and imagery state      |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
 | `test_map_ingestion_catalog_boundaries.py`                | local/live catalog module ownership boundaries       |

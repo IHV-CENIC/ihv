@@ -1,10 +1,10 @@
-"""Share Field Capture's PostGIS value and ownership contracts.
+"""Share Field Capture's PostGIS values and ownership predicates.
 
-The aggregate repository, media-job repository, and API error handling share these types
+The capture-record, media-record, Scout-record, and media-job owners share these contracts
 without importing one another. This keeps psycopg-specific JSON adaptation and not-found
-semantics at the database boundary rather than in API or worker orchestration. The aggregate
-repository and Scout-record owner also use the explicit ownership predicates here, so private
-session and event authorization cannot drift between their independent queries.
+semantics at the database boundary rather than in API or worker orchestration. Direct
+persistence owners use the explicit session and event predicates here so private authorization
+cannot drift between independent queries.
 """
 
 from __future__ import annotations
