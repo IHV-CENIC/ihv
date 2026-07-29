@@ -2,6 +2,18 @@
 
 ## 2026-07-28
 
+- Expanded local sorted-tree alignment and the backup pre-upload reconcile from the
+  `IHV/SORTED/BLOCKS` child to the canonical `IHV/SORTED` parent. Applied mismatch reports can
+  now move reviewed files into sibling `OFFICE` and `CREEK` destinations, including
+  `/Volumes/ihv-s3/IHV/SORTED/CREEK/`, without treating them as outside the guarded root.
+
+- Split the 558-line mixed Dagster run-config regression module into documented
+  default/environment, per-set step, and top-level validation/smoke job suites. All 15 prior
+  contracts remain collected, every replacement stays below the 500-line hotspot threshold, and
+  a source-boundary regression prevents the retired mixed suite from returning. The
+  documentation closeout also wrapped the map asset-organizer module summary, restoring the
+  maintained-source Ruff gate.
+
 - Split the 584-line mixed unsorted-intake regression module into documented path, metadata,
   cache, top-level workflow, set-record, I360, and Dagster-preview owner coverage below the
   500-line hotspot threshold. All 27 prior contracts remain collected without introducing an

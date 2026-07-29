@@ -3,9 +3,9 @@
 
 The nightly upload job syncs the local IHV-UPLOAD tree to S3. If files that were moved in S3
 still exist at their old local paths, the next upload can recreate duplicate S3 objects. Copy
-this script and its sibling helper modules to that local machine, change into its
-`IHV/SORTED/BLOCKS` folder, and run it there. It plans local filesystem moves under the
-canonical `SORTED` folder so local paths match the live S3 keys before the upload runs.
+this script and its sibling helper modules to that local machine, change into its `IHV/SORTED`
+folder, and run it there. It plans local filesystem moves under the canonical `SORTED` folder
+so block and non-block paths match the live S3 keys before the upload runs.
 """
 
 from __future__ import annotations
@@ -51,7 +51,8 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         default=".",
         help=(
             "Local SORTED root. Defaults to the current working directory, so the expected "
-            "usage is: cd /path/to/IHV/SORTED/BLOCKS && run this script."
+            "usage is: cd /path/to/IHV/SORTED && run this script. A supplied BLOCKS path is "
+            "resolved to its SORTED parent."
         ),
     )
     parser.add_argument(

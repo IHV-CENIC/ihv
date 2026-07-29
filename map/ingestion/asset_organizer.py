@@ -1,8 +1,8 @@
 """Rewrite ready map-ingestion sets to the canonical sorted asset layout.
 
 The organizer keeps the incoming report structure intact while replacing ready sorting
-candidates with the stable ``IHV/SORTED/BLOCKS`` destination prefix used by downstream approval,
-storage-location, derivative, STAC, and publish stages.
+candidates with the stable ``IHV/SORTED/BLOCKS`` destination prefix used by downstream
+approval, storage-location, derivative, STAC, and publish stages.
 """
 
 from __future__ import annotations

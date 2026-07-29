@@ -26,7 +26,7 @@ from .preupload_reconcile_runtime import run_command as _run_command
 from .preupload_reconcile_runtime import unique_path as _unique_path
 
 
-CANONICAL_SORTED_PREFIX = "IHV/SORTED/BLOCKS"
+CANONICAL_SORTED_PREFIX = "IHV/SORTED/"
 
 
 def reconcile_sorted_prefix_moves(
@@ -44,7 +44,7 @@ def reconcile_sorted_prefix_moves(
 
     Args:
         mismatch_report: Applied sorted-media mismatch report.
-        sorted_root: Canonical local sorted-media root kept outside the raw upload tree.
+        sorted_root: Local ``SORTED`` or ``SORTED/BLOCKS`` root kept outside the raw tree.
         quarantine_root: Timestamped root for destination conflicts.
         bucket: S3 bucket used by the mismatch report.
         plan_csv: Audit CSV path for the generated local alignment plan.
@@ -57,7 +57,8 @@ def reconcile_sorted_prefix_moves(
     """
 
     command_runner = runner or _run_command
-    if not sorted_root.is_dir():
+    canonical_sorted_root = sorted_root.parent if sorted_root.name == "BLOCKS" else sorted_root
+    if not canonical_sorted_root.is_dir():
         return [], {}
     prefix_moves = _load_prefix_moves_from_report(
         mismatch_report,
@@ -67,15 +68,15 @@ def reconcile_sorted_prefix_moves(
     if not prefix_moves:
         return [], {}
     plans = _plan_prefix_alignment(
-        sorted_root,
-        _list_local_entries(sorted_root),
+        canonical_sorted_root,
+        _list_local_entries(canonical_sorted_root),
         prefix_moves,
     )
     _write_plan_csv(plan_csv, plans)
     return (
         apply_sorted_move_plans_with_rclone(
             plans,
-            sorted_root=sorted_root,
+            sorted_root=canonical_sorted_root,
             quarantine_root=quarantine_root / "SORTED",
             dry_run=dry_run,
             rclone_bin=rclone_bin,
@@ -98,7 +99,7 @@ def apply_sorted_move_plans_with_rclone(
 
     Args:
         plans: Prefix-alignment plans to apply.
-        sorted_root: Local ``BLOCKS`` directory used for relative conflict paths.
+        sorted_root: Local ``SORTED`` directory used for relative conflict paths.
         quarantine_root: Root for sources whose canonical destination already exists.
         dry_run: Whether to pass rclone's dry-run flag.
         rclone_bin: Executable used for local moves.

@@ -58,6 +58,22 @@ def test_prefix_move_from_report_sync_returns_relative_prefixes() -> None:
     assert prefix_move == PrefixMove("H2/old", "H4/new")
 
 
+def test_prefix_move_from_report_sync_supports_creek_sibling_root() -> None:
+    """A CREEK correction should cross from BLOCKS into its SORTED sibling."""
+
+    prefix_move = prefix_move_from_report_sync(
+        {
+            "status": "synced",
+            "source_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/H4/set/",
+            "destination_uri": "s3://ihv-cenic/IHV/SORTED/CREEK/set/",
+        },
+        bucket="ihv-cenic",
+        root_prefix="IHV/SORTED/",
+    )
+
+    assert prefix_move == PrefixMove("BLOCKS/H4/set", "CREEK/set")
+
+
 def test_prefix_move_from_report_sync_ignores_wholly_retired_legacy_rows() -> None:
     """A historical report cannot block the canonical sorted-tree uploader."""
 

@@ -47,7 +47,7 @@ def plan_prefix_alignment(
     """Plan local moves from applied S3 sorted-prefix corrections.
 
     Args:
-        local_root: Local `BLOCKS` folder used to resolve source and destination paths.
+        local_root: Local `SORTED` folder used to resolve source and destination paths.
         local_entries: Local file entries relative to `local_root`.
         prefix_moves: Applied sorted-prefix moves loaded from a correction report.
 
@@ -86,7 +86,7 @@ def plan_local_alignment(
     """Plan local moves by comparing the local tree with the canonical S3 inventory.
 
     Args:
-        local_root: Local `BLOCKS` folder used to resolve source and destination paths.
+        local_root: Local `SORTED` folder used to resolve source and destination paths.
         local_entries: Local files relative to `local_root`.
         s3_entries: Canonical S3 objects relative to the sorted S3 root.
 
@@ -149,7 +149,7 @@ def target_path_plan(
     """Build a move/keep/conflict plan for one matched target object.
 
     Args:
-        local_root: Local `BLOCKS` folder for resolving the target path.
+        local_root: Local `SORTED` folder for resolving the target path.
         source: Current local source path.
         source_size: Current local file size in bytes.
         target: Matched S3 object that provides the canonical relative destination.

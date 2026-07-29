@@ -1,5 +1,3 @@
-<!-- working-on: audit the ATMOS 41 weather station configuration in ChirpStack, InfluxDB, and ThingsBoard -->
-
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -94,6 +92,14 @@
 
 ## Maintenance
 
+- [x] Split the oversized Dagster run-config regression module by direct owner.
+  - [x] Separate default/environment ownership, per-set step configuration, and top-level
+        validation/smoke job coverage into documented focused modules below the repository's
+        500-line hotspot threshold.
+  - [x] Preserve all 15 collected contracts without introducing an aggregate test-support
+    facade, remove the mixed-responsibility regression module, and protect the split with a
+    source-boundary regression.
+
 - [x] Split the oversized unsorted-intake regression module by direct owner.
   - [x] Separate path, metadata, cache, set-record/I360 boundary, Dagster preview, and
         top-level orchestration/CLI coverage into documented focused modules below the
@@ -150,9 +156,9 @@
 - [ ] Reconcile repository-wide Prettier and Ruff drift outside the filename-metadata slice.
   - [ ] `npm run format:check` reports `CHANGELOG.md`, `TODO.md`, `map/README.md`,
         `map/SCHEMA.md`, and `map/TODO.md`.
-  - [ ] The broad Ruff command reports an E501 in `map/ingestion/asset_organizer.py` and an
-        E402 in `notebooks/yolo26_vineyard_semantic_workflow.ipynb`; the format check would
-        also reformat `tests/test_map_ingestion_direct_odm_batch_retries.py`.
+  - [ ] The remaining repository-wide Ruff drift is an E402 in
+        `notebooks/yolo26_vineyard_semantic_workflow.ipynb`; the format check would also
+        reformat `tests/test_map_ingestion_direct_odm_batch_retries.py`.
 
 - [x] Consolidate YOLO26 checkpoint digest computation across provenance generation and runtime
       validation.

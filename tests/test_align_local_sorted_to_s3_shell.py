@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import subprocess
 
@@ -21,7 +22,7 @@ def test_write_shell_script_uses_relative_move_commands(tmp_path: Path) -> None:
     write_shell_script(shell_script, [plan])
 
     script = shell_script.read_text(encoding="utf-8")
-    assert 'if [ "$(basename "$PWD")" != "BLOCKS" ]; then' in script
+    assert 'if [ "$(basename "$PWD")" != "SORTED" ]; then' in script
     assert ': > "$CONFLICTS"' not in script
     assert "folder_structure_before.txt" in script
     assert "folder_structure_after.txt" in script
@@ -35,32 +36,38 @@ def test_emitted_shell_script_audits_conflicts_and_clean_runs(
 ) -> None:
     """The emitted shell wrapper should keep useful audit files without empty conflicts."""
 
-    blocks = tmp_path / "BLOCKS"
-    blocks.mkdir()
-    source = blocks / "Cd/old/file.jpg"
+    sorted_root = tmp_path / "SORTED"
+    sorted_root.mkdir()
+    source = sorted_root / "BLOCKS/Cd/old/file.jpg"
     source.parent.mkdir(parents=True)
     source.write_text("image", encoding="utf-8")
-    clean_script = blocks / "clean.sh"
+    clean_script = sorted_root / "clean.sh"
     write_shell_script(
         clean_script,
         [
             MovePlan(
                 "move",
-                Path("Cd/old/file.jpg"),
-                Path("Ce/new/file.jpg"),
+                Path("BLOCKS/Cd/old/file.jpg"),
+                Path("CREEK/new/file.jpg"),
                 "test",
             )
         ],
     )
 
-    clean = subprocess.run(["bash", clean_script.name], cwd=blocks, check=False)
+    clean = subprocess.run(
+        ["bash", clean_script.name],
+        cwd=sorted_root,
+        check=False,
+        env={**os.environ, "DRY_RUN": "0"},
+    )
 
     assert clean.returncode == 0
-    assert not (blocks / "local-sorted-move-conflicts.txt").exists()
-    assert (blocks / "folder_structure_before.txt").exists()
-    assert (blocks / "folder_structure_after.txt").exists()
+    assert not (sorted_root / "local-sorted-move-conflicts.txt").exists()
+    assert (sorted_root / "folder_structure_before.txt").exists()
+    assert (sorted_root / "folder_structure_after.txt").exists()
+    assert (sorted_root / "CREEK/new/file.jpg").read_text(encoding="utf-8") == "image"
 
-    missing_script = blocks / "missing.sh"
+    missing_script = sorted_root / "missing.sh"
     write_shell_script(
         missing_script,
         [
@@ -73,9 +80,9 @@ def test_emitted_shell_script_audits_conflicts_and_clean_runs(
         ],
     )
 
-    missing = subprocess.run(["bash", missing_script.name], cwd=blocks, check=False)
+    missing = subprocess.run(["bash", missing_script.name], cwd=sorted_root, check=False)
 
-    conflict_log = blocks / "local-sorted-move-conflicts.txt"
+    conflict_log = sorted_root / "local-sorted-move-conflicts.txt"
     assert missing.returncode == 1
     assert "missing source: missing/file.jpg -> Ce/new/missing.jpg" in (
         conflict_log.read_text(encoding="utf-8")

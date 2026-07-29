@@ -75,7 +75,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_dagster_definitions.py`               | optional definitions, schedules, and assets          |
 | `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and human-readable previews    |
 | `test_map_ingestion_dagster_k8s.py`                       | Kubernetes runtime manifest and RBAC contract        |
-| `test_map_ingestion_dagster_run_config.py`                | zero-config Dagster run-config defaults              |
+| `test_map_ingestion_dagster_config_defaults.py`           | defaults, environment scopes, and module boundaries  |
+| `test_map_ingestion_dagster_step_run_config.py`           | sorted/unsorted fan-out and step-pod settings        |
+| `test_map_ingestion_dagster_job_run_config.py`            | validation and smoke job run-config defaults         |
 | `test_map_ingestion_dagster_production_surfaces.py`       | production module export boundaries                  |
 | `test_map_ingestion_dagster_production_pipeline.py`       | production wiring, run-config, and guidance          |
 | `test_map_ingestion_dagster_production_payloads.py`       | production and smoke payload execution               |

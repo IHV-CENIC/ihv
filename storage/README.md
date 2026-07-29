@@ -44,10 +44,11 @@ identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is th
 volume name unless `SKIP_VOLUME_CHECK=1` is set. When `S3_PREFIX` is unset or blank, the script
 preserves the raw-intake destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`. It
 syncs the sibling `IHV/SORTED/` tree separately to `s3://ihv-cenic/IHV/SORTED/`. That tree
-retains its existing `BLOCKS/` child verbatim, so canonical media is read from
-`IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`. The cluster-side `ihv-s3-to-cephfs-nightly`
-CronJob mirrors the intake `IHV_UPLOAD/` prefix into `/home/shared/ihv-data/IHV_UPLOAD/` on
-CephFS instead of walking the entire bucket.
+retains its existing `BLOCKS/` child verbatim, so ordinary canonical media is read from
+`IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`. Reviewed non-block collections live in the
+sibling `IHV/SORTED/OFFICE/` and `IHV/SORTED/CREEK/` directories. The cluster-side
+`ihv-s3-to-cephfs-nightly` CronJob mirrors the intake `IHV_UPLOAD/` prefix into
+`/home/shared/ihv-data/IHV_UPLOAD/` on CephFS instead of walking the entire bucket.
 
 > **Rollout gate:** This is a prepared, not-yet-deployed migration. Before deploying the backup
 > payload, rename or move the verified local sorted tree to `IHV/SORTED`, ensure the legacy
@@ -203,9 +204,11 @@ destination. A timestamped quarantine sibling is used only for unsafe report row
 destination conflicts. If a sorted mismatch correction report is available at
 `SORTED_MISMATCH_REPORT_URI` or the default stable report path, the same pre-upload step also
 applies the existing sorted-folder prefix alignment locally with `rclone moveto`; sources whose
-canonical destination already exists are quarantined instead of overwritten. The sorted
-mismatch report is optional during ordinary nightly uploads because it is only produced when an
-approved direct S3 sorted-prefix correction has been applied. Set
+canonical destination already exists are quarantined instead of overwritten. This alignment is
+rooted at the `IHV/SORTED/` parent, so corrections can move from `BLOCKS/` into sibling
+`OFFICE/` or `CREEK/` destinations. The sorted mismatch report is optional during ordinary
+nightly uploads because it is only produced when an approved direct S3 sorted-prefix correction
+has been applied. Set
 `PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` when that correction path must be present;
 the nightly wrapper's `PREUPLOAD_RECONCILE_REQUIRED=1` requirement covers the normal
 sorting-copy report. Set it to `0` only for an intentional maintenance bypass. The
@@ -254,10 +257,10 @@ PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1  # also require sorted alignment
 If `SORTED` was reorganized directly in S3, align the local machine's copy before the nightly
 upload so old local paths are not uploaded again as duplicates. Copy the generated move script
 to the machine that owns the local files, then run it from inside that machine's local
-`IHV/SORTED/BLOCKS/` folder:
+`IHV/SORTED/` folder:
 
 ```bash
-cd /path/to/IHV/SORTED/BLOCKS
+cd /path/to/IHV/SORTED
 bash /path/to/align_local_sorted_to_s3_moves-20260624T153000Z-001.sh
 ```
 
@@ -281,7 +284,7 @@ correction report:
 ```bash
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 python3 -m storage.scripts.align_local_sorted_to_s3 \
-  --local-root /path/to/IHV/SORTED/BLOCKS \
+  --local-root /path/to/IHV/SORTED \
   --folder-structure folder_structure.txt \
   --sync-report /Users/josephording/mnt/map-dagster-reports/sorted-media-mismatch-apply-report-20260623T032046Z.json \
   --emit-shell-script "storage/scripts/align_local_sorted_to_s3_moves-${stamp}.sh" \
@@ -289,7 +292,9 @@ python3 -m storage.scripts.align_local_sorted_to_s3 \
 ```
 
 Run the Python planner from the repository root so its package imports stay explicit; pass
-`--local-root /path/to/IHV/SORTED/BLOCKS` when generating a plan from the current S3 inventory.
+`--local-root /path/to/IHV/SORTED` when generating a plan from the current S3 inventory. Passing
+the legacy `.../SORTED/BLOCKS` path is accepted and resolves to its `SORTED` parent so sibling
+`OFFICE` and `CREEK` destinations remain inside the guarded root.
 For another machine, copy the complete `storage/` and `scripts/` package hierarchies without
 flattening them, then run
 `PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`. Direct

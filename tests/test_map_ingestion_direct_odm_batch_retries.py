@@ -159,9 +159,7 @@ def test_publication_retry_stops_after_the_bounded_attempt_limit(
                         "relative_set_path": "H4/2026-07-17/m3m/DJI_MS",
                         "execution": {
                             "state": "cog_submitted",
-                            "cog_job_name": (
-                                "map-cog-drone-multispectral-20260717-h4-dji-ms"
-                            ),
+                            "cog_job_name": ("map-cog-drone-multispectral-20260717-h4-dji-ms"),
                             "cog_job_namespace": "ihv-cenic",
                             "publication_retry_attempts": {"cog": 2},
                             "report_paths": {},
@@ -173,9 +171,7 @@ def test_publication_retry_stops_after_the_bounded_attempt_limit(
         encoding="utf-8",
     )
     api = BatchApiDouble()
-    api.states[
-        ("ihv-cenic", "map-cog-drone-multispectral-20260717-h4-dji-ms")
-    ] = "failed"
+    api.states[("ihv-cenic", "map-cog-drone-multispectral-20260717-h4-dji-ms")] = "failed"
     monkeypatch.setattr(
         "map.ingestion.direct_odm_batch_entry._public_asset_is_available",
         lambda _uri: False,
@@ -222,9 +218,7 @@ def test_missing_cog_job_reenters_the_durable_publication_retry_queue(
                         "relative_set_path": "H4/2026-07-17/m3m/DJI_MS",
                         "execution": {
                             "state": "cog_submitted",
-                            "cog_job_name": (
-                                "map-cog-drone-multispectral-20260717-h4-dji-ms"
-                            ),
+                            "cog_job_name": ("map-cog-drone-multispectral-20260717-h4-dji-ms"),
                             "cog_job_namespace": "ihv-cenic",
                             "report_paths": {},
                         },

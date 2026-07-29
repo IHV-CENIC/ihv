@@ -29,7 +29,7 @@ def load_prefix_moves_from_report(
     Args:
         report_path: JSON sorted-media mismatch apply report to read.
         bucket: Expected S3 bucket for sync report URIs.
-        root_prefix: Sorted `BLOCKS` root prefix inside the bucket.
+        root_prefix: Canonical sorted root prefix inside the bucket.
 
     Returns:
         Deduplicated prefix moves in report order.
@@ -67,7 +67,7 @@ def prefix_move_from_report_sync(
     Args:
         item: One `syncs` row from a sorted mismatch correction report.
         bucket: Expected S3 bucket for report URIs.
-        root_prefix: Sorted `BLOCKS` root prefix inside the bucket.
+        root_prefix: Canonical sorted root prefix inside the bucket.
 
     Returns:
         A `PrefixMove` for completed source-to-destination syncs, or `None` for rows that
@@ -107,12 +107,12 @@ def _is_retired_sorted_sync(source_uri: str, destination_uri: str, *, bucket: st
 
 
 def s3_uri_to_relative_prefix(uri: str, *, bucket: str, root_prefix: str) -> str:
-    """Convert a report S3 URI into a path relative to the sorted BLOCKS root.
+    """Convert a report S3 URI into a path relative to the canonical sorted root.
 
     Args:
         uri: S3 URI from a correction-report sync row.
         bucket: Expected S3 bucket name.
-        root_prefix: Sorted `BLOCKS` root prefix inside the bucket.
+        root_prefix: Canonical sorted root prefix inside the bucket.
 
     Returns:
         Prefix relative to `root_prefix`, without leading or trailing slashes.

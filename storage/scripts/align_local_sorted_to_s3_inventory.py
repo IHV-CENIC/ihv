@@ -11,12 +11,12 @@ from scripts.s3_object_metadata import (
     is_ignored_s3_object_path as _is_ignored_s3_object_path,
 )
 
-DEFAULT_S3_ROOT = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
+DEFAULT_S3_ROOT = "s3://ihv-cenic/IHV/SORTED/"
 
 
 @dataclass(frozen=True)
 class ObjectEntry:
-    """One S3 object or local file entry relative to the sorted BLOCKS root."""
+    """One S3 object or local file entry relative to the canonical SORTED root."""
 
     relative_path: str
     size: int
@@ -29,18 +29,21 @@ class ObjectEntry:
 
 
 def resolve_sorted_root(path: Path) -> Path:
-    """Resolve the canonical ``IHV/SORTED/BLOCKS`` media root from sibling paths."""
+    """Resolve the canonical ``IHV/SORTED`` media root from sibling paths."""
 
+    path = path.resolve()
     if path.name == "BLOCKS":
-        return path
-    if path.name == "IHV-UPLOAD":
-        sorted_root = path.parent / "IHV" / "SORTED" / "BLOCKS"
+        sorted_root = path.parent
+    elif path.parent.name == "SORTED":
+        sorted_root = path.parent
+    elif path.name == "IHV-UPLOAD":
+        sorted_root = path.parent / "IHV" / "SORTED"
     elif path.name == "IHV":
-        sorted_root = path / "SORTED" / "BLOCKS"
+        sorted_root = path / "SORTED"
     elif path.name == "SORTED":
-        sorted_root = path / "BLOCKS"
+        sorted_root = path
     else:
-        sorted_root = path / "IHV" / "SORTED" / "BLOCKS"
+        sorted_root = path / "IHV" / "SORTED"
     if sorted_root.is_dir():
         return sorted_root
     return path
