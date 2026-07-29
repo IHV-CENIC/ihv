@@ -68,7 +68,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries            |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                      |
 | `test_map_ingestion_unsorted_intake_report.py`            | unsorted-intake reports and review routing           |
-| `test_map_ingestion_review_table.py`                      | review-table rows, split policy, and Markdown        |
+| `test_map_ingestion_review_table_boundaries.py`           | review-table row summaries and owner boundaries      |
+| `test_map_ingestion_review_table_rendering.py`            | Markdown and route-boundary summary rendering        |
+| `test_map_ingestion_review_table_split_policy.py`         | split-row expansion and suppression policy           |
 | `test_map_ingestion_review_table_artifacts.py`            | review-table artifact writes and decisions           |
 | `test_map_ingestion_review_action_python_s3.py`           | review-action Python S3 helper contracts             |
 | `test_map_ingestion_direct_odm_batch_lifecycle.py`        | approval, download, and processing advancement       |
@@ -203,9 +205,11 @@ installer and manual Job trigger coverage can stay focused without duplicating m
 helper scripts.
 
 The review-table regression modules share compact report payloads through
-`test_map_ingestion_review_table_support.py`; row/rendering tests and artifact/decision tests
-can therefore stay focused on their respective contracts without duplicating nested GPS and
-split candidate fixtures.
+`test_map_ingestion_review_table_support.py`; boundary/row-summary, split-policy, rendering,
+and artifact/decision tests can therefore stay focused on their respective contracts without
+duplicating nested GPS and split candidate fixtures. A source-boundary regression keeps the
+retired mixed module absent and every focused module below the repository's 500-line hotspot
+threshold.
 
 ## Running Tests
 

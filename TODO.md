@@ -92,6 +92,13 @@
 
 ## Maintenance
 
+- [x] Split the oversized review-table regression module by direct owner.
+  - [x] Separate orchestration/boundary, split-policy, and Markdown-rendering coverage into
+        documented focused modules below the repository's 500-line hotspot threshold.
+  - [x] Preserve all 10 collected contracts without introducing an aggregate test-support
+        facade, remove the mixed-responsibility regression module, and protect the split with a
+        source-boundary regression.
+
 - [x] Split the oversized live-catalog regression module by direct owner.
   - [x] Separate PostGIS store, boundary/sensor source-adapter, CLI-option, and STAC
         serialization coverage into documented focused modules below the repository's
