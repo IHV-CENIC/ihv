@@ -2,6 +2,11 @@
 
 ## 2026-07-28
 
+- Split the 740-line mixed map frontend regression module into documented deployment, private
+  Field Capture, public interaction, and catalog-rendering suites below the 500-line hotspot
+  threshold. All 17 prior contracts remain collected without an aggregate frontend test-support
+  facade.
+
 - Split the 1,150-line mixed Field Capture regression module into documented configuration,
   persistence, media-workflow, and deployment suites below the 500-line hotspot threshold. A
   focused settings fixture now supplies their shared valid environment without rebuilding an

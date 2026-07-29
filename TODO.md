@@ -94,6 +94,12 @@
 
 ## Maintenance
 
+- [x] Split the oversized map frontend stack regression module by direct owner.
+  - [x] Separate deployment, private workspace, public catalog, and UI interaction coverage
+        into documented focused modules below the repository's 500-line hotspot threshold.
+  - [x] Preserve all 17 collected contracts without introducing an aggregate test-support
+        facade.
+
 - [x] Split the oversized Field Capture regression module by direct owner.
   - [x] Separate configuration, persistence, service-workflow, and deployment coverage into
         focused modules below the repository's 500-line hotspot threshold.
@@ -124,8 +130,8 @@
 - [ ] Reconcile repository-wide Prettier and Ruff drift outside the filename-metadata slice.
   - [ ] `npm run format:check` reports `CHANGELOG.md`, `TODO.md`, `map/README.md`,
         `map/SCHEMA.md`, and `map/TODO.md`.
-  - [ ] The documented broad Ruff command reports ten E501 violations across seven untouched
-        source and test files.
+  - [ ] The broad Ruff command reports an E501 in `map/ingestion/asset_organizer.py` and an E402
+        in `notebooks/yolo26_vineyard_semantic_workflow.ipynb`.
 
 - [x] Consolidate YOLO26 checkpoint digest computation across provenance generation and runtime
       validation.

@@ -36,6 +36,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_retrieval_support.py`                               | retrieval payload and candidate helpers              |
 | `test_video_transcription.py`                             | video audio and transcript helper contracts          |
 | `test_image_extract.py`                                   | optional image backend and OCR fallback contract     |
+| `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment        |
+| `test_map_frontend_field_capture.py`                      | private workspace and same-origin auth boundary      |
+| `test_map_frontend_interactions.py`                       | public controls, persistence, and imagery state      |
+| `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
 | `test_map_ingestion_catalog.py`                           | direct dataset/note contracts, catalog, and CLI      |
 | `test_map_ingestion_spatial_assignment.py`                | GPS polygon assignment and review policy             |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows         |
@@ -98,6 +102,10 @@ rebuilding them inline.
 
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
+
+Map frontend regressions are separated by deployment, private Field Capture, public-map
+interaction, and catalog-rendering ownership. Each module reads its checked-in contract
+directly; there is no aggregate frontend test-support facade or mixed stack suite.
 
 ThingsBoard dashboard readers tolerate missing existing-layout data, while generated-dashboard
 template extractors require complete widget, layout, datasource, and data-key payloads. Their

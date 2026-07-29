@@ -1,0 +1,230 @@
+"""Regression coverage for public map catalog, boundary, and sensor rendering."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+
+from map.ingestion.sensors import sensor_records_from_csv
+
+
+ROOT = Path(__file__).parents[1]
+
+
+def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> None:
+    """Protect public STAC discovery and TiTiler raster construction."""
+    catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    index = (ROOT / "map/frontend/index.html").read_text()
+    public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
+    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
+    runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
+
+    assert 'export const STAC_SEARCH_URL = "/stac/search";' in public_sources
+    assert 'export const TITILER_URL = "/titiler";' in public_sources
+    assert "Object.values(feature.assets || {}).find(assetIsRaster)" in catalog_datasets
+    assert "/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?" in catalog_datasets
+    assert 'ndvi: "(b3-b1)/(b3+b1)"' in catalog_datasets
+    assert 'params.set("nodata", "0")' in catalog_datasets
+    assert 'params.set("colormap_name", "rdylgn")' in catalog_datasets
+    assert "catalogRasterSource" in layer_sync
+    assert "catalogRasterLayer" in layer_sync
+    assert "bounds: dataset.feature.bbox" in config
+    assert "MAX_CATALOG_RASTER_ZOOM = 24" in config
+    assert "maxzoom: MAX_CATALOG_RASTER_ZOOM" in config
+    assert "maxZoom: MAX_CATALOG_RASTER_ZOOM" in runtime
+    assert "MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50" in catalog_datasets
+    assert "isTinyOrthomosaicCog" in catalog_datasets
+    assert "widthMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in catalog_datasets
+    assert "heightMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in catalog_datasets
+    assert "isTinyOrthomosaicCog(feature, asset)" in catalog_records
+    assert "function catalogRasterSource" in config
+    assert "function catalogRasterLayer" in config
+    assert '"raster-opacity": 1' in config
+    assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync
+    assert 'credentials: "omit"' in catalog_requests
+    assert "Promise.allSettled" in catalog_requests
+    assert "buildMapDatasets" in catalog_records
+    assert (
+        "connect-src 'self' https://tile.openstreetmap.org https://tile.opentopomap.org "
+        "https://server.arcgisonline.com" in index
+    )
+
+
+def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
+    """Keep boundary, sensor, scale, and draggable-overlay ownership intact."""
+    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    overlay = (ROOT / "map/frontend/src/components/MapOverlayCard.tsx").read_text()
+    runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
+    vegetation_scale = (
+        ROOT / "map/frontend/src/hooks/useMapVegetationScaleControl.ts"
+    ).read_text()
+    boundary_geometry = (ROOT / "map/frontend/src/mapBoundaryGeometry.ts").read_text()
+    presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
+    ugcs_labels = (ROOT / "map/frontend/src/mapUgcsLabels.ts").read_text()
+    controls = (ROOT / "map/frontend/src/components/BoundaryControls.tsx").read_text()
+    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+    config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
+
+    assert "displayBoundaryFeatures" in catalog_records
+    assert "ugcsLabelFeatures" in layer_sync
+    assert "getSource(BOUNDARY_SOURCE_ID)" in layer_sync
+    assert "boundaryLayers" in layer_sync
+    assert "sensorLayers" in layer_sync
+    assert 'id: "ihv-boundary-fill"' in config
+    assert 'id: "ihv-boundary-labels"' in config
+    assert 'id: "ihv-sensor-points"' in config
+    assert 'id: "ihv-sensor-labels"' in config
+    assert "sensorLabelsVisibleAtScale" in layer_sync
+    assert 'from "../mapBoundaryPresentation"' in catalog_records
+    assert 'from "../mapBoundaryPresentation"' in controls
+    assert 'from "../mapUgcsLabels"' in layer_sync
+    assert "BOUNDARY_DISPLAY_NAMES" in presentation
+    assert "geometryContainsPoint" in boundary_geometry
+    assert "exteriorBoundaryLabelPoint" in ugcs_labels
+    assert not (ROOT / "map/frontend/src/mapGeometry.ts").exists()
+    assert '"text-offset": ["get", "display_text_offset"]' in config
+    assert '"text-allow-overlap": true' in config
+    assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in config
+    assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in config
+    assert "as any" not in layer_sync
+    assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in runtime
+    assert "useMapVegetationScaleControl" in app
+    assert "MapScaleLegend" not in app
+    assert 'map.addControl(control, "bottom-left")' in vegetation_scale
+    assert '"maplibregl-ctrl map-vegetation-scale-control"' in vegetation_scale
+    assert "container.hidden = !visible" in vegetation_scale
+    assert "map.hasControl(control)" in vegetation_scale
+    assert 'from "@/components/ui/collapsible"' in overlay
+    assert "<MapOverlayCard" in app
+    assert "onPointerDown={startDragging}" in overlay
+    assert "overlayCardPositions" in app
+    assert "linear-gradient(" in styles
+    assert ".maplibregl-ctrl-bottom-left .map-vegetation-scale-control" in styles
+    assert "clear: none;" in styles
+    assert ".map-scale-legend" not in styles
+
+
+def test_ugcs_label_anchors_stay_with_their_own_boundaries_across_zoom_levels() -> None:
+    """Verify generated UGCS labels remain on their source boundary geometry."""
+    script = """
+import fs from "node:fs";
+const moduleUrl = (source) => "data:text/javascript," + encodeURIComponent(source);
+const geometryUrl = moduleUrl(
+  fs.readFileSync("map/frontend/src/mapBoundaryGeometry.ts", "utf8"),
+);
+const withGeometry = (source) => source.replace(
+  'from "./mapBoundaryGeometry";',
+  `from "${geometryUrl}";`,
+);
+const presentation = await import(moduleUrl(withGeometry(
+  fs.readFileSync("map/frontend/src/mapBoundaryPresentation.ts", "utf8"),
+)));
+const labels = await import(moduleUrl(withGeometry(
+  fs.readFileSync("map/frontend/src/mapUgcsLabels.ts", "utf8"),
+)));
+const features = presentation.displayBoundaryFeatures(
+  JSON.parse(fs.readFileSync("map/frontend/public/boundaries.geojson", "utf8")).features,
+);
+const onBoundary = (point, feature) => {
+  const polygons = feature.geometry.type === "Polygon"
+    ? [feature.geometry.coordinates]
+    : feature.geometry.coordinates;
+  return polygons.some(([ring]) => ring.slice(1).some((current, index) => {
+    const previous = ring[index];
+    const cross = (point[0] - previous[0]) * (current[1] - previous[1])
+      - (point[1] - previous[1]) * (current[0] - previous[0]);
+    const dot = (point[0] - previous[0]) * (point[0] - current[0])
+      + (point[1] - previous[1]) * (point[1] - current[1]);
+    return Math.abs(cross) < 1e-10 && dot <= 1e-12;
+  }));
+};
+const labelSets = [
+  { bounds: [-122.92, 38.44, -122.88, 38.47] },
+  { bounds: [-122.903, 38.452, -122.893, 38.46] },
+].map(() => labels.ugcsLabelFeatures(features, features));
+console.log(JSON.stringify({
+  labelSets,
+  bigLabelsOnOwnBoundary: labelSets[0]
+    .filter((label) => label.properties.display_name.startsWith("Big "))
+    .every((label) => onBoundary(label.geometry.coordinates, features.find(
+      (feature) => `${feature.id}-label` === label.id,
+    ))),
+}));
+"""
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        check=True,
+        capture_output=True,
+        cwd=ROOT,
+        text=True,
+    )
+    output = json.loads(result.stdout)
+
+    assert output["bigLabelsOnOwnBoundary"] is True
+    assert output["labelSets"][0] == output["labelSets"][1]
+
+
+def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
+    """Prevent the retired mixed utility module from returning as a frontend facade."""
+    public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
+    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    feature_state = (ROOT / "map/frontend/src/mapFeatureState.ts").read_text()
+    sensor_presentation = (ROOT / "map/frontend/src/mapSensorPresentation.ts").read_text()
+    dataset_ordering = (ROOT / "map/frontend/src/mapDatasetOrdering.ts").read_text()
+    catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    ui_state = (ROOT / "map/frontend/src/uiState.ts").read_text()
+
+    assert not (ROOT / "map/frontend/src/mapUtils.ts").exists()
+    assert "STAC_SEARCH_URL" in public_sources
+    assert "datasetKind" in catalog_datasets
+    assert "featureStateId" in feature_state
+    assert "sensorLabelsVisibleAtScale" in sensor_presentation
+    assert "reorderedDatasetItems" in dataset_ordering
+    assert 'from "../mapPublicSources"' in catalog_requests
+    assert 'from "../mapCatalogDatasets"' in catalog_records
+    assert 'from "../mapFeatureState"' in catalog_records
+    assert 'from "../mapSensorPresentation"' in catalog_records
+    assert 'from "../mapFeatureState"' in layer_sync
+    assert 'from "../mapSensorPresentation"' in layer_sync
+    assert 'from "./mapCatalogDatasets"' in ui_state
+    assert 'from "./mapFeatureState"' in ui_state
+
+
+def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
+    """Keep checked-in boundary and sensor assets aligned with their direct owners."""
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    boundary_geometry = (ROOT / "map/frontend/src/mapBoundaryGeometry.ts").read_text()
+    presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
+    ugcs_labels = (ROOT / "map/frontend/src/mapUgcsLabels.ts").read_text()
+    payload = json.loads((ROOT / "map/frontend/public/boundaries.geojson").read_text())
+    sensors = json.loads((ROOT / "map/frontend/public/sensors.geojson").read_text())
+
+    assert "displayBoundaryFeatures" in catalog_records
+    assert "ugcsLabelFeatures" in layer_sync
+    assert "BOUNDARY_DISPLAY_NAMES" in presentation
+    assert "geometryContainsPoint" in boundary_geometry
+    assert "ugcsLabelFeatures" in ugcs_labels
+    assert not (ROOT / "map/frontend/src/mapGeometry.ts").exists()
+    assert "sensorLabelsVisibleAtScale" in layer_sync
+    assert "ihv-sensor-labels" in layer_sync
+    assert payload["type"] == "FeatureCollection"
+    assert len(payload["features"]) == 44
+    assert {feature["properties"]["boundary_name"] for feature in payload["features"]} >= {
+        "B North",
+        "H4",
+        "P",
+    }
+    assert sensors["type"] == "FeatureCollection"
+    assert len(sensors["features"]) == 40
+    assert {feature["id"] for feature in sensors["features"]} == {
+        record["sensor_id"] for record in sensor_records_from_csv()
+    }
