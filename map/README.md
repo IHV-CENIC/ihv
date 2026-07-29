@@ -637,12 +637,12 @@ python -m map.ingestion.cli scan-s3 \
 
 This first scanner pass reports object totals, total bytes, and discovered parent prefixes. The
 sorted-path parser then extracts block, capture date, source, and set name fields from prefixes
-such as `IHV/SORTED/BLOCKS/H4/2025-10-03/m3m/DJI_.../`. Classification remains a separate
-step: the classifier maps sampled object names and parsed source fields to I360 row video, RGB
-image, RGB video (including iPhone video and `timelapse` modality), drone multispectral,
-derived 3D, or review-needed records. The parser accepts the classifier-selected `asset_class`
-and `modality` when building a validated dataset record; iPhone-labelled folders such as
-`iphone16` are stored under the normalized `iphone` source.
+such as `IHV/SORTED/BLOCKS/H4/2025-10-03/m3m/DJI_.../`. Classification remains a separate step:
+the classifier maps sampled object names and parsed source fields to I360 row video, RGB image,
+RGB video (including iPhone video and `timelapse` modality), drone multispectral, derived 3D,
+or review-needed records. The parser accepts the classifier-selected `asset_class` and
+`modality` when building a validated dataset record; iPhone-labelled folders such as `iphone16`
+are stored under the normalized `iphone` source.
 
 To run a bounded batch registration pass against the sorted prefix:
 
@@ -849,8 +849,8 @@ mounted copy has nonzero content. The already-mounted iOS v1.9.2 bundle is usefu
 reference, while the production processor image should be built from the Linux Desktop MediaSDK
 package documented by Insta360Develop.
 
-After stitching, ExifTool 13.59 expands the complete Insta360 metadata trailer from every source
-file. The processor stores that JSON as deterministic gzip+base64 in
+After stitching, ExifTool 13.59 expands the complete Insta360 metadata trailer from every
+source file. The processor stores that JSON as deterministic gzip+base64 in
 `metadata/stabilized.telemetry-attachment.json`, embeds the same attachment in the MP4 XMP
 description, and verifies an exact readback before publication. The validation sidecar reports
 which metadata categories were present; a source without GPS does not fabricate coordinates,
@@ -1305,21 +1305,18 @@ Repeated sorted metadata runs avoid redundant extraction work where the sorted i
 unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/embedded-gps`, and per-set
 partial reports are cached by set inventory signature under
-`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/sorted-set-reports`.
-The shared embedded-GPS cache owner reads and writes S3 cache objects through one reusable
-boto3 client, so a set no longer starts an AWS CLI process for every cache GET and PUT. Its
-requests default to 5-second connect and 30-second read timeouts, five adaptive retry attempts,
-and a 16-connection pool. Override those bounds with
-`MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`,
-`MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`,
-`MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`,
-`MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and
-`MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when an alternate S3 endpoint requires different
-settings. Live verification on `Ce/2025-12-15/mini/images` read all 437 cached objects in
-55.714 seconds through one client. Cache-forced Dagster run
-`75eddd13-c3b9-41f6-a167-63687f896c01` then rebuilt that 437-file set in a 65-second extraction
-step and published byte-matching 1,279,083-byte partial and final reports.
-Sidecar-backed sets skip embedded GPS downloads by default; set
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/sorted-set-reports`. The
+shared embedded-GPS cache owner reads and writes S3 cache objects through one reusable boto3
+client, so a set no longer starts an AWS CLI process for every cache GET and PUT. Its requests
+default to 5-second connect and 30-second read timeouts, five adaptive retry attempts, and a
+16-connection pool. Override those bounds with `MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`,
+`MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`, `MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`,
+`MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and `MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when
+an alternate S3 endpoint requires different settings. Live verification on
+`Ce/2025-12-15/mini/images` read all 437 cached objects in 55.714 seconds through one client.
+Cache-forced Dagster run `75eddd13-c3b9-41f6-a167-63687f896c01` then rebuilt that 437-file set
+in a 65-second extraction step and published byte-matching 1,279,083-byte partial and final
+reports. Sidecar-backed sets skip embedded GPS downloads by default; set
 `MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` or pass
 `--extract-embedded-gps-with-sidecars` for an exhaustive embedded pass. M3M multispectral
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
@@ -1472,9 +1469,9 @@ concrete kubelet cause instead of generic `Pending`. It exits nonzero through th
 failure-logging wrapper, which persists S3 diagnostics and sends the optional SMTP alert from
 `jhub-hub-restart-email`. Its pod-failure policy ignores exit `255` and Kubernetes
 `DisruptionTarget` failures so isolated node or container-runtime loss gets a replacement pod,
-while a real checker exit still fails once without duplicate alerts. The probe excludes terminal
-`Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster history does
-not turn the health check into a large completed-pod scan.
+while a real checker exit still fails once without duplicate alerts. The probe excludes
+terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster
+history does not turn the health check into a large completed-pod scan.
 
 Dagster run monitoring polls every 60 seconds and uses a 43,500-second start timeout, slightly
 longer than the launcher Job's 43,200-second active deadline. This reconciles a terminated or

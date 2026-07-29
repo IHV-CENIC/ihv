@@ -171,9 +171,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -263,9 +261,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -787,9 +783,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -956,9 +950,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -1438,9 +1430,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -1529,9 +1519,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -1577,9 +1565,7 @@
           "settings": {
             "startYear": 2020,
             "endYear": 2026,
-            "atmosYears": [
-              2026
-            ],
+            "atmosYears": [2026],
             "yearColors": {
               "2020": "#8e24aa",
               "2021": "#3949ab",

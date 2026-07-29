@@ -2,20 +2,38 @@
 
 ## 2026-07-29
 
-- Completed the final missing-only ATMOS 41 replay for `Solar`, `windSpeed`, `windDirection`,
-  and `airTemperature`. Legacy calculated-field rows were reconciled with bounded timestamp
-  and delayed-value matching so shifted or duplicate rows did not become false gaps. The run
-  wrote 6,687 values across 3,413 source timestamps with zero retries; an independent
-  full-range pass found zero missing values across all 17 replay keys and 608,615 decodable
-  packets. Existing-but-disagreeing temperature values were preserved for a separate
-  snapshot-backed correction audit.
+- Reconciled the current repository-wide formatting baseline across all 24 Prettier findings
+  and the remaining notebook Ruff finding. Dashboard exports and documentation were formatted
+  without semantic changes, while the YOLO26 vineyard workflow now documents the single
+  repository-local import that must follow its mounted-path injection.
 
-- Completed the idempotent ATMOS 41 historical replay for the clean
-  `atmos41Precipitation` key. It wrote 477,311 previously missing timestamp-preserving values
-  with zero retries, and a fresh full-range pass found zero remaining gaps across 608,530
-  decodable retained packets. February now has all 77,630 decoded points, with exact timestamp
-  and value agreement totaling 146.217 mm / 5.756575 in; genuine source-outage periods remain
-  absent rather than being synthesized.
+- Added a read-only, checkpointed audit of existing ATMOS 41 `airTemperature` history. The
+  full-range run compared 608,858 decoded temperatures and snapshotted 3,468 nearby
+  disagreements. Of those, 3,414 exactly stored the same packet's vapor pressure when
+  temperature was non-positive, proving the retired plus-only splitter defect; 54
+  timing-ambiguous residuals are excluded. The tracked proposal would overwrite only the proven
+  rows at their existing timestamps, but this audit made no telemetry changes.
+
+- Revalidated the ChirpStack outage-gap recovery boundary. The tenant API still authenticates
+  and all 11 applications retain InfluxDB, ThingsBoard, and global MQTT integrations, but its
+  frame/event methods are live-only and accept no historical window. The configured InfluxDB
+  query still returns HTTP 503, so payload-preserving recovery remains blocked on an
+  operator-side frame-log or integration-archive export.
+
+- Completed the final missing-only ATMOS 41 replay for `Solar`, `windSpeed`, `windDirection`,
+  and `airTemperature`. Legacy calculated-field rows were reconciled with bounded timestamp and
+  delayed-value matching so shifted or duplicate rows did not become false gaps. The run wrote
+  6,687 values across 3,413 source timestamps with zero retries; an independent full-range pass
+  found zero missing values across all 17 replay keys and 608,615 decodable packets.
+  Existing-but-disagreeing temperature values were preserved for a separate snapshot-backed
+  correction audit.
+
+- Completed the idempotent ATMOS 41 historical replay for the clean `atmos41Precipitation` key.
+  It wrote 477,311 previously missing timestamp-preserving values with zero retries, and a
+  fresh full-range pass found zero remaining gaps across 608,530 decodable retained packets.
+  February now has all 77,630 decoded points, with exact timestamp and value agreement totaling
+  146.217 mm / 5.756575 in; genuine source-outage periods remain absent rather than being
+  synthesized.
 
 - Restored all 13 live ThingsBoard dashboards to their pre-change definitions and removed the
   unused custom date-range widget type. The 12 standard dashboards again expose the native

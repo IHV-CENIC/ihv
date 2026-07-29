@@ -516,6 +516,25 @@ The last redacted live inventory reports are stored at
 The human-readable variable inventory checked into this repo is `dashboard/influxdb/VARIABLES`,
 refreshed by `dashboard/influxdb/influxdb_variables.py`.
 
+### ChirpStack Outage Retention Boundary
+
+The May 7–19 and June 24–July 8, 2026 ThingsBoard gaps cannot be reconstructed from frame
+counter jumps alone. A skipped `f_cnt` can mean an uplink was lost before integration, while a
+backwards transition can also be a device reset; neither contains the original payload or
+observation timestamp needed for a timestamp-preserving backfill.
+
+The 2026-07-29 tenant API recheck authenticated successfully and confirmed that all 11
+applications still use InfluxDB, ThingsBoard, and `MQTT_GLOBAL` integrations. The exposed
+ChirpStack frame/event methods are live streams whose request messages contain only a device
+EUI—there is no historical event, payload, start-time, or end-time field. The
+ChirpStack-configured InfluxDB v1 `SHOW MEASUREMENTS` request still returns HTTP 503, and the
+tenant integration API does not expose the global broker address or retained archive.
+
+Do not synthesize missing telemetry from counter gaps. A safe backfill requires an operator
+export from ChirpStack PostgreSQL/Redis frame-log retention or the original MQTT/HTTP
+integration archive for the two outage windows. Preserve original uplink timestamps and raw
+payloads before replaying through the same decoder.
+
 ## Live Thingsboard Findings
 
 The live Thingsboard review on 2026-05-22 confirmed the following:
@@ -574,8 +593,8 @@ git apply /path/to/ihv/dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-
 The patch changes the shared Material date locale from `en-GB` to `en-US` and renders the
 native fixed-window toolbar label as `MM/dd/yyyy HH:mm:ss`. It does not add dashboard widgets,
 hide the standard toolbar control, or alter stored timestamps. Build and deploy the patched
-`ui-ngx` frontend through the owner of the `nrp-thingsboard` workload, then verify a dashboard's
-History → Range fields and its closed fixed-range label in the browser.
+`ui-ngx` frontend through the owner of the `nrp-thingsboard` workload, then verify a
+dashboard's History → Range fields and its closed fixed-range label in the browser.
 
 ### ATMOS 41 Weather Station Contract
 
@@ -589,12 +608,13 @@ response into `Solar`, `Precipitation`, `atmos41Precipitation`, `Strikes`, `Stri
 dashboard-friendly percent and the raw fraction remains in `relativeHumidityFraction`.
 
 The predecessor calculated-field decoders for `solar`, `windSpeed`, `windDirection`, and
-`airTemperature` were exact, partial `data_data_sum` splits. They have been retired because the
-live normalizer emits the same keys along with the full documented contract and error-code
-handling. `sync_atmos41_telemetry_normalizer.py --retire-legacy-calculated-fields` recognizes
-only those exact definitions through `atmos41_calculated_fields.py`, requires a snapshot for an
-applied deletion, and never deletes telemetry history or a same-named customized field. The
-focused owner issues at most one deletion request for each exact selected field.
+`airTemperature` were intended partial `data_data_sum` splits. They have been retired because
+the live normalizer emits the same keys with signed-number parsing, the full documented
+contract, and error-code handling. The legacy `airTemperature` expression was not behaviorally
+exact for non-positive values: splitting only on `+` removed the signed temperature field and
+made `parts[8]` return vapor pressure. The retirement command recognizes only the exact
+historical definitions through `atmos41_calculated_fields.py`, requires a snapshot for an
+applied deletion, and never deletes telemetry history or a same-named customized field.
 
 The tracked dashboard surfaces every non-compatibility measurement in separate conditions,
 wind, pressure/humidity, rain/lightning, and orientation widgets. Source telemetry remains in
@@ -623,8 +643,22 @@ bounded to 10 minutes. The 2026-07-29 apply wrote 6,687 values across 3,413 sour
 with zero retries: 1,075 solar, 1,115 wind speed, 1,139 wind direction, and 3,358 air
 temperature values. A fresh full-range pass found zero missing values across every replay key
 and all 608,615 decodable packets. This missing-only pass did not overwrite already-present
-temperature points whose stored value disagrees with the nearby raw packet; those require a
-separate snapshot-backed correction audit.
+temperature points whose stored value disagrees with the nearby raw packet.
+
+Run the read-only disagreement audit with:
+
+```bash
+python -m dashboard.thingsboard.audit_atmos41_temperature \
+  --report dashboard/thingsboard/reconciliation/atmos41_air_temperature_disagreements.json
+```
+
+The 2026-07-29 full-range audit compared 608,858 decoded temperatures, found 605,034 exact
+nearby values, and snapshotted all 3,468 disagreements. Of those, 3,414 stored values exactly
+equal the same raw packet's vapor pressure when air temperature was non-positive, proving the
+legacy plus-split defect. The remaining 54 nearby disagreements are small but timing-ambiguous
+and are deliberately excluded from correction. The tracked report proposes, but does not apply,
+overwriting only the 3,414 proven rows at their existing stored timestamps. No temperature
+history was changed by the audit.
 
 The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
 silently averaged into a fractional interval. The dedicated `Rainfall` widget fetches the clean

@@ -11,6 +11,8 @@ import pytest
 from dashboard.thingsboard import atmos41_backfill, backfill_atmos41_telemetry
 from dashboard.thingsboard.atmos41_backfill import (
     BACKFILL_KEYS,
+    audit_air_temperature_history,
+    audit_air_temperature_rows,
     chunk_ranges,
     matched_legacy_timestamps,
     missing_backfill_records,
@@ -107,6 +109,129 @@ def test_missing_backfill_records_does_not_replace_existing_values() -> None:
             },
         }
     ]
+
+
+def test_air_temperature_audit_snapshots_only_disagreeing_nearby_values() -> None:
+    """Separate matching, disagreeing, unavailable, malformed, and missing source rows."""
+
+    colder_response = RAW_R0.replace("+26.2", "+20.1")
+    unavailable_response = RAW_R0.replace("+26.2", "-9999")
+    result = audit_air_temperature_rows(
+        [
+            {"ts": 1000, "value": RAW_R0},
+            {"ts": 2000, "value": colder_response},
+            {"ts": 3000, "value": RAW_R0},
+            {"ts": 4000, "value": unavailable_response},
+            {"ts": 5000, "value": "broken"},
+        ],
+        [
+            {"ts": 1007, "value": "26.2"},
+            {"ts": 2005, "value": "99.0"},
+        ],
+        start_ts=1000,
+        end_ts=5000,
+    )
+
+    assert result == {
+        "rawRows": 5,
+        "invalidRawRows": 1,
+        "temperatureUnavailableRows": 1,
+        "expectedTemperatureRows": 3,
+        "nearbyExistingRows": 2,
+        "matchingValues": 1,
+        "disagreeingValues": 1,
+        "provenLegacySplitDefects": 0,
+        "unresolvedNearbyDisagreements": 1,
+        "missingNearbyRows": 1,
+        "affectedRows": [
+            {
+                "rawTs": 2000,
+                "storedTs": 2005,
+                "timestampDeltaMs": 5,
+                "rawPacket": colder_response,
+                "expectedAirTemperature": 20.1,
+                "storedAirTemperature": 99.0,
+                "rawVaporPressure": 1.89,
+                "classification": "unresolved-nearby-disagreement",
+                "proposedCorrection": None,
+            }
+        ],
+    }
+
+
+def test_air_temperature_audit_uses_padding_for_one_to_one_matching() -> None:
+    """Prevent a boundary-adjacent stored row from being reused inside the target chunk."""
+
+    result = audit_air_temperature_rows(
+        [
+            {"ts": 995, "value": RAW_R0},
+            {"ts": 1005, "value": RAW_R0},
+        ],
+        [{"ts": 1000, "value": "26.2"}],
+        start_ts=1000,
+        end_ts=2000,
+    )
+
+    assert result["expectedTemperatureRows"] == 1
+    assert result["nearbyExistingRows"] == 0
+    assert result["missingNearbyRows"] == 1
+    assert result["affectedRows"] == []
+
+
+def test_air_temperature_audit_proposes_only_the_proven_plus_split_defect() -> None:
+    """Correct the legacy vapor-pressure shift only when the packet proves its cause."""
+
+    freezing_response = RAW_R0.replace("+26.2", "-0.1").replace("+1.89", "+0.61")
+    result = audit_air_temperature_rows(
+        [{"ts": 1000, "value": freezing_response}],
+        [{"ts": 1100, "value": "0.61"}],
+        start_ts=1000,
+        end_ts=2000,
+    )
+
+    assert result["provenLegacySplitDefects"] == 1
+    assert result["unresolvedNearbyDisagreements"] == 0
+    assert result["affectedRows"][0]["classification"] == ("legacy-plus-split-vapor-pressure")
+    assert result["affectedRows"][0]["proposedCorrection"] == {
+        "ts": 1100,
+        "value": -0.1,
+    }
+
+
+def test_air_temperature_history_audit_aggregates_a_read_only_checkpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Persist terminal audit evidence without invoking a telemetry write path."""
+
+    freezing_response = RAW_R0.replace("+26.2", "-0.1").replace("+1.89", "+0.61")
+    callbacks: list[dict[str, object]] = []
+    monkeypatch.setattr(
+        atmos41_backfill,
+        "fetch_timeseries",
+        lambda *_args, **_kwargs: {
+            "data_data_sum": [{"ts": 1000, "value": freezing_response}],
+            "airTemperature": [{"ts": 1100, "value": "0.61"}],
+        },
+    )
+
+    report = audit_air_temperature_history(
+        object(),
+        start_ts=1000,
+        end_ts=2000,
+        chunk_ms=1001,
+        report_callback=lambda value: callbacks.append(dict(value)),
+    )
+
+    assert report["complete"] is True
+    assert report["failure"] is None
+    assert report["chunks"] == 1
+    assert report["provenLegacySplitDefects"] == 1
+    assert report["unresolvedNearbyDisagreements"] == 0
+    assert report["affectedRows"][0]["proposedCorrection"] == {
+        "ts": 1100,
+        "value": -0.1,
+    }
+    assert callbacks[-1]["complete"] is True
 
 
 def test_chunk_ranges_are_complete_and_non_overlapping() -> None:

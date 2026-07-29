@@ -62,6 +62,9 @@ database.
         Materialized the KSTS-only cumulative series through its last contiguous archive day,
         July 19, and stop before the current July 20–21 handoff gap between the lagging LCD
         file and rolling Weather.gov window.
+  - [x] Audited existing ATMOS `airTemperature` history against retained signed raw packets.
+        The snapshot identifies 3,414 proven legacy plus-split defects and excludes 54
+        timing-ambiguous disagreements; the proposed narrow correction remains unapplied.
     - [x] Create a new dashboard with live battery, uplink RSSI/SNR, and device-health metrics
           in `dashboard/thingsboard/device_health.json`
     - [x] Generate the new dashboard from the live `Soil Sensors` schema captured at

@@ -153,28 +153,28 @@
     `ihv-cenic-nvme` volume, which is the capacity gate above.
   - [x] Apply the five 2026-07-28 sorted-metadata review decisions. Dagster correction run
         `c69284f4-c23d-48e9-88fe-40f07d9033c6` accepted `Cd` and `H4` image sets into `Ce`, the
-        `Q/...1615_001` set into `P`, and the two operator-tagged sets into `OFFICE`. The OFFICE
-        sets were then reconciled from the initially ambiguous `BLOCKS/OFFICE` prefix into
-        sibling `IHV/SORTED/OFFICE`; the verified local/S3 relocation report records 989 copied
-        and deleted source objects. The correction planner now treats both `OFFICE` and `CREEK`
-        as sibling non-block roots. Immutable image
-        `sha256:0bc48c34c30a44e42c6cebdd3ea8251fa7e7df00a6d7aea6d7928aebfe9eb10f`
-        is live, and verification run `6bca43b7-d2a3-4649-bc81-a356a32dad06` completed with
+        `Q/...1615_001` set into `P`, and the two operator-tagged sets into `OFFICE`. The
+        OFFICE sets were then reconciled from the initially ambiguous `BLOCKS/OFFICE` prefix
+        into sibling `IHV/SORTED/OFFICE`; the verified local/S3 relocation report records 989
+        copied and deleted source objects. The correction planner now treats both `OFFICE` and
+        `CREEK` as sibling non-block roots. Immutable image
+        `sha256:0bc48c34c30a44e42c6cebdd3ea8251fa7e7df00a6d7aea6d7928aebfe9eb10f` is live, and
+        verification run `6bca43b7-d2a3-4649-bc81-a356a32dad06` completed with
         `flagged_count=0`, 125 ready sets, zero review-needed sets, and byte-matching local/S3
         JSON, CSV, and Markdown artifacts.
   - [x] Replace sorted embedded-GPS cache reads and writes that spawn one AWS CLI process per
         object with a bounded direct-S3 or batched implementation. The uncached merged
-        `Ce/2025-12-15/mini/images` set exposed the cost clearly: its 437-object step spent most
-        of its 71-minute runtime in serial cache GET/range-read/cache-PUT process overhead.
-        The shared cache owner now reuses one boto3 client with bounded connection/read
-        timeouts, adaptive retries, and connection pooling while preserving local and
-        best-effort cache behavior. Live immutable image
-        `sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78`
-        read all 437 existing Ce cache objects in 55.714 seconds with one client, and its
-        direct-S3 PUT/read/delete proof completed in 1.121 seconds with no leaked test object.
-        Dagster run `75eddd13-c3b9-41f6-a167-63687f896c01` disabled the per-set report cache
-        and rebuilt the same 437-file set: the extraction step completed in 65 seconds and the
-        run published byte-matching 1,279,083-byte partial/final reports before finishing
+        `Ce/2025-12-15/mini/images` set exposed the cost clearly: its 437-object step spent
+        most of its 71-minute runtime in serial cache GET/range-read/cache-PUT process
+        overhead. The shared cache owner now reuses one boto3 client with bounded
+        connection/read timeouts, adaptive retries, and connection pooling while preserving
+        local and best-effort cache behavior. Live immutable image
+        `sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78` read all 437
+        existing Ce cache objects in 55.714 seconds with one client, and its direct-S3
+        PUT/read/delete proof completed in 1.121 seconds with no leaked test object. Dagster
+        run `75eddd13-c3b9-41f6-a167-63687f896c01` disabled the per-set report cache and
+        rebuilt the same 437-file set: the extraction step completed in 65 seconds and the run
+        published byte-matching 1,279,083-byte partial/final reports before finishing
         successfully.
 
 - [x] dagster seems to have duplicate/redundant/deprecated/single-use assets mingled; the

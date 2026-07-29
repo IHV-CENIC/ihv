@@ -208,10 +208,9 @@ canonical destination already exists are quarantined instead of overwritten. Thi
 rooted at the `IHV/SORTED/` parent, so corrections can move from `BLOCKS/` into sibling
 `OFFICE/` or `CREEK/` destinations. The sorted mismatch report is optional during ordinary
 nightly uploads because it is only produced when an approved direct S3 sorted-prefix correction
-has been applied. Set
-`PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` when that correction path must be present;
-the nightly wrapper's `PREUPLOAD_RECONCILE_REQUIRED=1` requirement covers the normal
-sorting-copy report. Set it to `0` only for an intentional maintenance bypass. The
+has been applied. Set `PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` when that correction
+path must be present; the nightly wrapper's `PREUPLOAD_RECONCILE_REQUIRED=1` requirement covers
+the normal sorting-copy report. Set it to `0` only for an intentional maintenance bypass. The
 `operator_sorted_mismatch_corrections_job` publishes its completed
 `sorted-media-mismatch-apply-report.json` to that default stable report path after the
 correction job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount. For
@@ -292,12 +291,11 @@ python3 -m storage.scripts.align_local_sorted_to_s3 \
 ```
 
 Run the Python planner from the repository root so its package imports stay explicit; pass
-`--local-root /path/to/IHV/SORTED` when generating a plan from the current S3 inventory. Passing
-the legacy `.../SORTED/BLOCKS` path is accepted and resolves to its `SORTED` parent so sibling
-`OFFICE` and `CREEK` destinations remain inside the guarded root.
-For another machine, copy the complete `storage/` and `scripts/` package hierarchies without
-flattening them, then run
-`PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`. Direct
+`--local-root /path/to/IHV/SORTED` when generating a plan from the current S3 inventory.
+Passing the legacy `.../SORTED/BLOCKS` path is accepted and resolves to its `SORTED` parent so
+sibling `OFFICE` and `CREEK` destinations remain inside the guarded root. For another machine,
+copy the complete `storage/` and `scripts/` package hierarchies without flattening them, then
+run `PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`. Direct
 execution or copying of loose sibling Python files is not a supported runtime.
 
 ### Manual S3 → CephFS trigger

@@ -42,12 +42,7 @@
   },
   "finalActiveFieldsReplay": {
     "generatedAt": "2026-07-29T21:21:56Z",
-    "keys": [
-      "Solar",
-      "windSpeed",
-      "windDirection",
-      "airTemperature"
-    ],
+    "keys": ["Solar", "windSpeed", "windDirection", "airTemperature"],
     "range": {
       "startTs": 1764305803700,
       "endTs": 1785358669123

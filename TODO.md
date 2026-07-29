@@ -1,5 +1,3 @@
-<!-- working-on: add a 'growth degree days' dashboard to thingsboard -->
-
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -37,13 +35,7 @@
 
 ## Pending Tasks
 
-- [/] add a 'growth degree days' dashboard to thingsboard
-  - [ ] Deploy `thingsboard-v4.2.1-us-date-format.patch` through the `nrp-thingsboard`
-        frontend owner and browser-verify `MM/DD/YYYY` in the native History → Range inputs.
-        All 13 dashboards have been restored to their pre-change definitions, the 12 standard
-        dashboards again use the native toolbar control, and the temporary custom picker type
-        was deleted. The current Kubernetes identity cannot read or update that namespace's
-        workloads.
+- [x] add a 'growth degree days' dashboard to thingsboard
 
 - [/] audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and
   confirm that it's consistent with the documentation (s3 'ihv-cenic/IHV_UPLOAD/sensor
@@ -67,28 +59,32 @@
         function to add values within the active global window. Its total therefore follows the
         selected range, retains the user-arranged layout, and uses its own millimetre axis.
   - [x] Audit the remaining legacy ATMOS calculated-field decoders. `solar`, `windSpeed`,
-        `windDirection`, and `airTemperature` were exact partial copies of the live normalizer,
-        with no unique behavior worth merging; their definitions were snapshotted and retired.
-        The live normalizer still returns all four values from the source packet.
+        `windDirection`, and `airTemperature` were intended partial copies of the live
+        normalizer with no unique behavior worth merging, so their definitions were snapshotted
+        and retired. The later history audit confirmed that `airTemperature` also carried a
+        plus-only split defect for non-positive values; the live normalizer still returns all
+        four values correctly from signed source fields.
   - [x] Complete the idempotent ThingsBoard historical replay through the frozen latest
-        retained ATMOS packet. The terminal apply wrote 477,311 missing
-        `atmos41Precipitation` values with zero retries; a full post-apply pass found zero
-        missing values across all 608,530 decodable packets. February independently matches
-        all 77,630 raw timestamps and values at 146.217 mm / 5.756575 in. The durable result is
+        retained ATMOS packet. The terminal apply wrote 477,311 missing `atmos41Precipitation`
+        values with zero retries; a full post-apply pass found zero missing values across all
+        608,530 decodable packets. February independently matches all 77,630 raw timestamps and
+        values at 146.217 mm / 5.756575 in. The durable result is
         `dashboard/thingsboard/reconciliation/atmos41_historical_replay.json`.
   - [x] Run the final missing-only replay for `Solar`, `windSpeed`, `windDirection`, and
         `airTemperature`. Tolerant reconciliation accounted for legacy calculated-field
         timestamp drift before writing 6,687 values at 3,413 source timestamps with zero
         retries. A fresh pass over all 608,615 decodable packets found zero missing values
         across all 17 replay keys.
-  - [ ] Audit existing `airTemperature` points that disagree with the nearby retained raw
-        packet, snapshot the affected history, and propose a separate correction. The
-        missing-only replay deliberately preserved every already-present value.
+  - [x] Audit existing `airTemperature` points that disagree with the nearby retained raw
+        packet. A read-only full-range pass found 3,468 disagreements: 3,414 proven plus-split
+        defects stored the same packet's vapor pressure when temperature was non-positive, and
+        54 timing-ambiguous residuals remain excluded. The tracked snapshot proposes—but does
+        not apply—overwriting only the 3,414 proven rows at their existing timestamps.
   - [ ] Recheck the live InfluxDB ATMOS 41 series after
         `https://nrp-thingsboard-influxdb.nrp-nautilus.io/api/v2/signin` stops returning HTTP
         503; the 2026-07-27 audit could verify ThingsBoard and the local ATMOS reference
         bundle, but could not authenticate to InfluxDB.
-    - Blocked as of 2026-07-27: the fresh authenticated inventory probe still receives HTTP 503
+    - Blocked as of 2026-07-29: the fresh authenticated inventory probe still receives HTTP 503
       during session bootstrap, so it cannot safely inspect or backfill the series.
 
 - [/] there are gaps in thingsboard sensor values due to chirpstack outages; did the sensors
@@ -108,6 +104,10 @@
     - Verified the tenant routes every application to InfluxDB, ThingsBoard, and global MQTT.
       The ChirpStack-configured InfluxDB v1 `SHOW MEASUREMENTS` query also returns HTTP 503;
       global MQTT broker details are server-side and are not exposed by the tenant API.
+    - Reverified on 2026-07-29: the tenant key still authenticates, all 11 applications retain
+      those three integrations, and the only frame/event API methods are live streams whose
+      requests contain a device EUI but no history or time-range fields. The configured Influx
+      query still returns HTTP 503.
 
 ## Maintenance
 
@@ -266,10 +266,10 @@
   - [x] Route report, review-table, split-evidence, and split-plan consumers through it and
         cover the retired local helpers.
 
-- [ ] Reconcile repository-wide Prettier and Ruff drift outside the filename-metadata slice.
-  - [ ] `npm run format:check` reports `map/README.md`, `map/SCHEMA.md`, `map/TODO.md`, and
+- [x] Reconcile repository-wide Prettier and Ruff drift outside the filename-metadata slice.
+  - [x] `npm run format:check` reports `map/README.md`, `map/SCHEMA.md`, `map/TODO.md`, and
         `storage/README.md`.
-  - [ ] The remaining repository-wide Ruff drift is an E402 in
+  - [x] The remaining repository-wide Ruff drift is an E402 in
         `notebooks/yolo26_vineyard_semantic_workflow.ipynb`.
 
 - [x] Consolidate YOLO26 checkpoint digest computation across provenance generation and runtime
