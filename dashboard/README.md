@@ -575,11 +575,14 @@ station label or dashboard datasource. Regenerate `dashboard/device_block_map.js
 GIS inventory correction, review a targeted sync, and apply it only to the affected device
 names when repairing this pair.
 
-`dashboard/thingsboard/backfill_atmos41_telemetry.py` replays only absent derived values at
-their original raw-packet timestamps. Applied runs require a report path; every completed
-chunk, bounded write retry, and terminal failure is persisted there. Resume from one
-millisecond after `last_processed_ts` only when `complete` is `false` and `failure` has been
-reviewed.
+`dashboard/thingsboard/atmos41_backfill.py` owns raw-packet decoding, existing-value
+reconciliation, chunk progress, and bounded ThingsBoard write retries.
+`dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
+authentication, argument validation, durable report persistence, and exit status. The replay
+writes only absent derived values at their original raw-packet timestamps. Applied runs require
+a report path; every completed chunk, bounded write retry, and terminal failure is persisted
+there. Resume from one millisecond after `last_processed_ts` only when `complete` is `false`
+and `failure` has been reviewed.
 
 ### Probe Artifact
 

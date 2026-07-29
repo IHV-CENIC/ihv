@@ -2,6 +2,12 @@
 
 ## 2026-07-29
 
+- Split the ATMOS 41 historical replay implementation from its package command. A documented
+  direct owner now handles raw-packet decoding, missing-value reconciliation, chunk progress,
+  and bounded ThingsBoard write retries, while the entrypoint retains authentication, argument
+  validation, durable report persistence, and exit status without re-exporting the retired
+  implementation surface.
+
 - Consolidated map-ingestion process-environment normalization in one documented direct owner.
   Dagster configuration and standalone previews retain their strict boolean, integer, and
   store-root contracts, while review-action and embedded-GPS S3 clients now share the bounded

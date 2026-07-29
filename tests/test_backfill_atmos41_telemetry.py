@@ -1,13 +1,15 @@
-"""Regression coverage for ATMOS raw-packet backfill planning."""
+"""Regression coverage for ATMOS replay ownership, planning, and retry behavior."""
 
 from __future__ import annotations
 
+from pathlib import Path
+import sys
 from urllib.error import HTTPError
 
 import pytest
 
-from dashboard.thingsboard import backfill_atmos41_telemetry
-from dashboard.thingsboard.backfill_atmos41_telemetry import (
+from dashboard.thingsboard import atmos41_backfill, backfill_atmos41_telemetry
+from dashboard.thingsboard.atmos41_backfill import (
     BACKFILL_KEYS,
     chunk_ranges,
     missing_backfill_records,
@@ -82,7 +84,7 @@ def test_write_batch_retries_a_transient_http_failure(
         if attempts == 1:
             raise HTTPError("https://thingsboard.invalid", 500, "error", {}, None)
 
-    monkeypatch.setattr(backfill_atmos41_telemetry, "session_request", fake_request)
+    monkeypatch.setattr(atmos41_backfill, "session_request", fake_request)
 
     retries, failure = write_batch_with_retries(
         object(),
@@ -105,7 +107,7 @@ def test_write_batch_reports_the_terminal_failure(
     """Preserve the final write error after the configured retry bound is exhausted."""
 
     monkeypatch.setattr(
-        backfill_atmos41_telemetry,
+        atmos41_backfill,
         "session_request",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(
             HTTPError("https://thingsboard.invalid", 503, "unavailable", {}, None)
@@ -123,3 +125,92 @@ def test_write_batch_reports_the_terminal_failure(
 
     assert retries == 1
     assert failure == "HTTPError: HTTP Error 503: unavailable"
+
+
+def test_cli_delegates_replay_and_persists_progress(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Keep authentication and durable-report policy in the thin package command."""
+
+    session = object()
+    report_path = tmp_path / "atmos41-report.json"
+    writes: list[tuple[Path, dict[str, object], bool]] = []
+    replay_args: dict[str, object] = {}
+
+    monkeypatch.setattr(
+        backfill_atmos41_telemetry,
+        "load_authenticated_session",
+        lambda _path: session,
+    )
+    monkeypatch.setattr(
+        backfill_atmos41_telemetry._atmos41_backfill,
+        "first_raw_timestamp",
+        lambda _session: 1000,
+    )
+
+    def fake_backfill(replay_session: object, **kwargs: object) -> dict[str, object]:
+        replay_args.update(kwargs)
+        assert replay_session is session
+        callback = kwargs["report_callback"]
+        assert callable(callback)
+        callback({"complete": False, "failure": None})
+        return {"complete": True, "failure": None}
+
+    monkeypatch.setattr(
+        backfill_atmos41_telemetry._atmos41_backfill,
+        "backfill_atmos41",
+        fake_backfill,
+    )
+    monkeypatch.setattr(
+        backfill_atmos41_telemetry,
+        "write_json",
+        lambda path, payload, *, create_parents=False: writes.append(
+            (path, payload, create_parents)
+        ),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "backfill_atmos41_telemetry",
+            "--end-ts",
+            "2000",
+            "--chunk-hours",
+            "2",
+            "--write-batch-size",
+            "25",
+            "--apply",
+            "--max-write-attempts",
+            "3",
+            "--write-retry-delay-seconds",
+            "1.5",
+            "--report",
+            str(report_path),
+        ],
+    )
+
+    assert backfill_atmos41_telemetry.main() == 0
+    assert replay_args == {
+        "start_ts": 1000,
+        "end_ts": 2000,
+        "chunk_ms": 7_200_000,
+        "write_batch_size": 25,
+        "max_write_attempts": 3,
+        "write_retry_delay_seconds": 1.5,
+        "apply": True,
+        "report_callback": replay_args["report_callback"],
+    }
+    assert writes == [
+        (report_path, {"complete": False, "failure": None}, True),
+        (report_path, {"complete": True, "failure": None}, True),
+    ]
+
+
+def test_cli_keeps_replay_implementation_out_of_the_entrypoint() -> None:
+    """Prevent the command module from regaining packet, transport, or retry ownership."""
+
+    cli_source = Path(backfill_atmos41_telemetry.__file__).read_text(encoding="utf-8")
+    assert not hasattr(backfill_atmos41_telemetry, "parse_atmos41_r0")
+    assert not hasattr(backfill_atmos41_telemetry, "write_batch_with_retries")
+    assert "session_request" not in cli_source
+    assert "def backfill_atmos41(" not in cli_source

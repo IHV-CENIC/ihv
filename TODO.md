@@ -92,6 +92,12 @@
 
 ## Maintenance
 
+- [x] Split ATMOS 41 replay planning and ThingsBoard transport from CLI wiring.
+  - [x] Move raw decoding, missing-field reconciliation, chunking, fetch/write retry policy,
+        and report orchestration into a documented direct owner.
+  - [x] Keep `backfill_atmos41_telemetry` as package CLI wiring, migrate tests to the direct
+        owner, and preserve the dry-run, apply, resume, and durable-report contracts.
+
 - [x] Consolidate map-ingestion environment parsing in one direct owner.
   - [x] Rename the Dagster-specific helper owner and route configuration consumers through
         documented boolean, integer, positive-integer, and store-root readers.
@@ -242,11 +248,10 @@
         cover the retired local helpers.
 
 - [ ] Reconcile repository-wide Prettier and Ruff drift outside the filename-metadata slice.
-  - [ ] `npm run format:check` reports `CHANGELOG.md`, `TODO.md`, `map/README.md`,
-        `map/SCHEMA.md`, and `map/TODO.md`.
+  - [ ] `npm run format:check` reports `map/README.md`, `map/SCHEMA.md`, `map/TODO.md`, and
+        `storage/README.md`.
   - [ ] The remaining repository-wide Ruff drift is an E402 in
-        `notebooks/yolo26_vineyard_semantic_workflow.ipynb`; the format check would also
-        reformat `tests/test_map_ingestion_direct_odm_batch_retries.py`.
+        `notebooks/yolo26_vineyard_semantic_workflow.ipynb`.
 
 - [x] Consolidate YOLO26 checkpoint digest computation across provenance generation and runtime
       validation.
