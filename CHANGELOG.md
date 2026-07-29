@@ -2,6 +2,11 @@
 
 ## 2026-07-28
 
+- Split the 674-line mixed direct-ODM batch-runner regression module into documented lifecycle,
+  publication/operator-retry, and owner-boundary suites below the 500-line hotspot threshold. A
+  focused Kubernetes/report test-support owner preserves all 13 prior contracts, and a new
+  boundary regression prevents the retired mixed suite from returning.
+
 - Split the 740-line mixed map frontend regression module into documented deployment, private
   Field Capture, public interaction, and catalog-rendering suites below the 500-line hotspot
   threshold. All 17 prior contracts remain collected without an aggregate frontend test-support

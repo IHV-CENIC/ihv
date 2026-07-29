@@ -1,0 +1,189 @@
+"""Direct-ODM batch-runner ownership and publication-verification regressions."""
+
+from __future__ import annotations
+
+from importlib.util import find_spec
+from pathlib import Path
+from typing import Any
+
+import map.ingestion.direct_odm_batch_entry as direct_odm_batch_entry
+import map.ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
+import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
+import map.ingestion.direct_odm_batch_runner as direct_odm_batch_runner
+from map.ingestion.direct_odm_batch_jobs import DIRECT_ODM_JOB_NAMESPACE
+
+
+class _HttpResponseDouble:
+    """Provide the URL response surface used by public COG verification."""
+
+    def __init__(self, status: int, headers: dict[str, str], body: bytes) -> None:
+        """Initialize one simulated HTTP response.
+
+        Args:
+            status: HTTP response status.
+            headers: Response headers.
+            body: Bytes returned by ``read()``.
+        """
+
+        self.status = status
+        self.headers = headers
+        self._body = body
+
+    def __enter__(self) -> _HttpResponseDouble:
+        """Return this response from a context-manager entry."""
+
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        """Leave the response context without suppressing exceptions."""
+
+        return None
+
+    def read(self, _size: int | None = None) -> bytes:
+        """Return the complete simulated response body.
+
+        Args:
+            _size: Optional caller-requested byte limit, ignored by the test double.
+
+        Returns:
+            Configured response bytes.
+        """
+
+        return self._body
+
+
+def test_direct_odm_batch_runner_regressions_remain_split_by_direct_owner() -> None:
+    """Prevent lifecycle, retry, and boundary coverage from recombining."""
+
+    focused_modules = (
+        Path("tests/test_map_ingestion_direct_odm_batch_lifecycle.py"),
+        Path("tests/test_map_ingestion_direct_odm_batch_retries.py"),
+        Path("tests/test_map_ingestion_direct_odm_batch_boundaries.py"),
+    )
+    support_module = Path("tests/direct_odm_batch_runner_test_support.py")
+
+    assert not Path("tests/test_map_ingestion_direct_odm_batch_runner.py").exists()
+    assert all(module.exists() for module in focused_modules)
+    assert all(
+        len(module.read_text(encoding="utf-8").splitlines()) < 500
+        for module in (*focused_modules, support_module)
+    )
+
+
+def test_direct_odm_batch_uses_the_shared_json_owner_without_writer_facades() -> None:
+    """Keep batch lifecycle JSON I/O on the documented shared owner directly."""
+
+    assert find_spec("map.ingestion.direct_odm_batch_documents") is None
+
+    for module_path in (
+        "map/ingestion/direct_odm_batch_entry.py",
+        "map/ingestion/direct_odm_batch_retries.py",
+        "map/ingestion/direct_odm_batch_runner.py",
+        "map/ingestion/direct_odm_batch_publication.py",
+    ):
+        source = Path(module_path).read_text(encoding="utf-8")
+        assert "direct_odm_batch_documents" not in source
+        assert "from scripts.json_helpers import" in source
+
+    entry_source = Path("map/ingestion/direct_odm_batch_entry.py").read_text(encoding="utf-8")
+    publication_source = Path("map/ingestion/direct_odm_batch_publication.py").read_text(
+        encoding="utf-8"
+    )
+    assert "write_object=_write_json_object_atomically" not in entry_source
+    assert "write_object:" not in publication_source
+
+
+def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
+    """Transport owns namespace fallback without restoring the runner helper surface."""
+
+    source = Path(direct_odm_batch_runner.__file__).read_text(encoding="utf-8")
+    transport_source = Path(direct_odm_batch_kubernetes.__file__).read_text(encoding="utf-8")
+
+    assert (
+        direct_odm_batch_kubernetes.job_namespace({}, "direct_odm_job_namespace")
+        == DIRECT_ODM_JOB_NAMESPACE
+    )
+    assert not hasattr(direct_odm_batch_runner, "_job_namespace")
+    assert "def job_namespace" in transport_source
+    assert "scale" + "odm" not in source.lower()
+
+
+def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence(
+    monkeypatch,
+) -> None:
+    """Completed entries retain the required public verification evidence."""
+
+    requests: list[Any] = []
+
+    def fake_urlopen(request: Any, timeout: int) -> _HttpResponseDouble:
+        """Return the response matching the requested verification surface."""
+
+        assert timeout == 60
+        requests.append(request)
+        if "/cog/info?" in request.full_url:
+            return _HttpResponseDouble(200, {}, b'{"width": 123, "height": 45}')
+        return _HttpResponseDouble(
+            206,
+            {"Content-Range": "bytes 0-16383/99999"},
+            b"II*",
+        )
+
+    monkeypatch.setattr(direct_odm_batch_publication, "urlopen", fake_urlopen)
+    monkeypatch.setattr(
+        direct_odm_batch_publication,
+        "_public_cog_spatial_metadata",
+        lambda _uri: {"bbox": [-1, -2, 3, 4], "footprint": {"type": "Polygon"}},
+    )
+
+    evidence = direct_odm_batch_publication.verify_published_cog(
+        "https://example.invalid/orthomosaic.tif",
+        "https://titiler.invalid",
+    )
+
+    assert requests[0].get_header("Range") == "bytes=0-16383"
+    assert evidence == {
+        "public_asset_uri": "https://example.invalid/orthomosaic.tif",
+        "range_read": {
+            "bytes_read": 3,
+            "content_range": "bytes 0-16383/99999",
+            "http_status": 206,
+            "ok": True,
+        },
+        "spatial_metadata": {
+            "bbox": [-1, -2, 3, 4],
+            "footprint": {"type": "Polygon"},
+        },
+        "status": "verified",
+        "titiler_info": {"height": 45, "width": 123},
+    }
+
+
+def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> None:
+    """Keep manifest lifecycle, entry state, publication, and transport in direct owners."""
+
+    runner_source = Path(direct_odm_batch_runner.__file__).read_text(encoding="utf-8")
+    entry_source = Path(direct_odm_batch_entry.__file__).read_text(encoding="utf-8")
+    publication_source = Path(direct_odm_batch_publication.__file__).read_text(
+        encoding="utf-8"
+    )
+    transport_source = Path(direct_odm_batch_kubernetes.__file__).read_text(encoding="utf-8")
+    retry_script_source = (
+        Path(__file__).resolve().parents[1] / "scripts" / "retry_direct_odm_batch.py"
+    ).read_text(encoding="utf-8")
+
+    assert not hasattr(direct_odm_batch_runner, "_verify_published_cog")
+    assert not hasattr(direct_odm_batch_runner, "_job_state")
+    assert not hasattr(direct_odm_batch_runner, "_advance_entry")
+    assert not hasattr(direct_odm_batch_runner, "retry_failed_direct_odm_entry")
+    assert "def _verify_published_cog" not in runner_source
+    assert "def _job_state" not in runner_source
+    assert "def _advance_entry" not in runner_source
+    assert "urlopen" not in runner_source
+    assert direct_odm_batch_entry.__all__ == [
+        "DirectOdmBatchEntryContext",
+        "advance_direct_odm_batch_entry",
+    ]
+    assert "def advance_direct_odm_batch_entry" in entry_source
+    assert "def verify_published_cog" in publication_source
+    assert "def job_state" in transport_source
+    assert "from map.ingestion.direct_odm_batch_retries import" in retry_script_source

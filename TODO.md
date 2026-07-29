@@ -94,6 +94,12 @@
 
 ## Maintenance
 
+- [x] Split the oversized direct-ODM batch runner regression module by direct owner.
+  - [x] Separate lifecycle, publication-retry, and owner-boundary coverage into documented
+        focused modules below the repository's 500-line hotspot threshold.
+  - [x] Keep shared Kubernetes API/report doubles in one focused test-support owner, preserve
+        all 13 collected contracts, and remove the mixed-responsibility regression module.
+
 - [x] Split the oversized map frontend stack regression module by direct owner.
   - [x] Separate deployment, private workspace, public catalog, and UI interaction coverage
         into documented focused modules below the repository's 500-line hotspot threshold.

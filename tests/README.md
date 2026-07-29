@@ -62,6 +62,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_review_table.py`                      | review-table rows, split policy, and Markdown        |
 | `test_map_ingestion_review_table_artifacts.py`            | review-table artifact writes and decisions           |
 | `test_map_ingestion_review_action_python_s3.py`           | review-action Python S3 helper contracts             |
+| `test_map_ingestion_direct_odm_batch_lifecycle.py`        | approval, download, and processing advancement       |
+| `test_map_ingestion_direct_odm_batch_retries.py`          | publication and operator-selected retry behavior     |
+| `test_map_ingestion_direct_odm_batch_boundaries.py`       | runner ownership and publication verification        |
 | `test_map_ingestion_dagster_module_surfaces.py`           | Dagster module export boundaries                     |
 | `test_map_ingestion_dagster_definitions.py`               | optional definitions, schedules, and assets          |
 | `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and human-readable previews    |
@@ -106,6 +109,11 @@ coverage does not hide helper ownership behind a test-only reexport layer.
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract
 directly; there is no aggregate frontend test-support facade or mixed stack suite.
+
+Direct-ODM batch-runner regressions are separated by lifecycle, publication/operator retry, and
+owner-boundary coverage. Their focused `direct_odm_batch_runner_test_support.py` owner provides
+only the shared Kubernetes API double and ready-report builder; a boundary regression keeps the
+retired mixed suite absent and every focused module below 500 lines.
 
 ThingsBoard dashboard readers tolerate missing existing-layout data, while generated-dashboard
 template extractors require complete widget, layout, datasource, and data-key payloads. Their
