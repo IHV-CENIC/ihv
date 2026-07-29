@@ -94,6 +94,13 @@
 
 ## Maintenance
 
+- [x] Retire the catch-all Field Capture service facade in favor of direct API ownership and a
+  media-only orchestrator.
+  - [x] Route session, track, Scout query, visibility, and serialization calls from FastAPI
+    directly to their persistence owners.
+  - [x] Move presign, completion, and download coordination to a documented media-specific
+        service, delete the legacy service module/import path, and cover the absence boundary.
+
 - [x] Consolidate filename metadata parsing, timestamp rendering, and ordering in one ingestion
       owner.
   - [x] Move date/time token parsing, date/timestamp formatting, and file ordering to a

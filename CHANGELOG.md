@@ -2,6 +2,11 @@
 
 ## 2026-07-28
 
+- Retired the catch-all Field Capture service facade. FastAPI now calls session, event, route,
+  visibility, and Scout-query persistence owners directly, while the documented
+  `FieldCaptureMediaService` retains only PostGIS/S3/media-queue orchestration. The deleted
+  `map.field_capture.service` path is protected by an absence regression.
+
 - Consolidated filename capture-token parsing, date/timestamp rendering, and stable file
   ordering in one documented map-ingestion owner. Sorted and unsorted scanners, review tables,
   split evidence, and split plans now share that contract without local parser or ordering
