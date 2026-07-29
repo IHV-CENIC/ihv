@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-import re
 from pathlib import Path
 from typing import Any, Callable
 
 from map.ingestion.extractor_recording import (
     ExtractorOutputConfig,
     extractor_outputs_for_key,
+)
+from map.ingestion.filename_metadata import (
+    parse_filename_metadata as _parse_filename_metadata,
 )
 
 MEDIA_EXTENSIONS = {
@@ -42,10 +44,6 @@ SIDECAR_EXTENSIONS = {
     ".xmp",
 }
 TEXT_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".json", ".srt", ".txt", ".xml", ".xmp"}
-FILENAME_DATETIME_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})?")
-POINT_RE = re.compile(r"(?:^|_)point(?P<point>\d+)(?:\.|_|$)", re.IGNORECASE)
-MS_BAND_RE = re.compile(r"_MS_(?P<band>G|R|RE|NIR)(?:_|\.|$)", re.IGNORECASE)
-CAMERA_SUFFIX_RE = re.compile(r"_(?P<camera>[DF])(?:_|\.|$)", re.IGNORECASE)
 
 SidecarLoader = Callable[[str, str, str | None, int], str | None]
 
@@ -60,7 +58,20 @@ def scanned_file_record(
     requirements: Sequence[Mapping[str, Any]],
     extractor_output_config: ExtractorOutputConfig | None = None,
 ) -> dict[str, Any]:
-    """Build the common metadata report fields for one scanned object."""
+    """Build the common metadata report fields for one scanned object.
+
+    Args:
+        bucket: S3 bucket containing the object.
+        item: Scanned object with key, path, size, modification time, and ETag fields.
+        extension: Normalized filename extension.
+        role: Report role such as ``media`` or ``sidecar``.
+        media_kind_name: Higher-level media classification.
+        requirements: Extractor requirements selected for the file.
+        extractor_output_config: Optional bounded extractor-output recording configuration.
+
+    Returns:
+        A report file record with parsed filename metadata and any configured extractor output.
+    """
 
     relative_path = str(item.relative_path)
     record = {
@@ -74,7 +85,7 @@ def scanned_file_record(
         "size": item.size,
         "last_modified": item.last_modified,
         "etag": item.etag,
-        "filename_metadata": filename_metadata(Path(relative_path).name),
+        "filename_metadata": _parse_filename_metadata(Path(relative_path).name),
         "extraction_requirements": [dict(requirement) for requirement in requirements],
     }
     outputs = extractor_outputs_for_key(
@@ -146,25 +157,6 @@ def sidecar_content_metadata(
     }
     if extension == ".srt":
         metadata.update(_srt_metadata(lines))
-    return metadata
-
-
-def filename_metadata(file_name: str) -> dict[str, Any]:
-    """Extract structured hints encoded in a media or sidecar file name."""
-    match = FILENAME_DATETIME_RE.search(file_name)
-    metadata: dict[str, Any] = {}
-    if match:
-        metadata["date_token"] = match.group("date")
-        metadata["time_token"] = match.group("time")
-    point = POINT_RE.search(file_name)
-    if point:
-        metadata["point_index"] = int(point.group("point"))
-    band = MS_BAND_RE.search(file_name)
-    if band:
-        metadata["multispectral_band"] = band.group("band").upper()
-    camera = CAMERA_SUFFIX_RE.search(file_name)
-    if camera:
-        metadata["camera_suffix"] = camera.group("camera").upper()
     return metadata
 
 

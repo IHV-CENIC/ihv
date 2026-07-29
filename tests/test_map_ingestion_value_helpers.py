@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from map.ingestion import (
+    filename_metadata,
     review_table_split_rows,
     sorted_i360_validation_grouping,
     sorted_media_tag_mismatch_rows,
@@ -11,7 +12,6 @@ from map.ingestion import (
     sorted_metadata_report_payload,
     sorted_split_candidate_plan,
     spatial_best_fit,
-    split_candidate_evidence,
     split_candidate_policy,
     split_candidate_sections,
     split_candidates,
@@ -68,7 +68,7 @@ def test_split_and_spatial_owners_use_the_shared_zero_clamping_parser() -> None:
     owners = (
         review_table_split_rows,
         spatial_best_fit,
-        split_candidate_evidence,
+        filename_metadata,
         split_candidate_policy,
         split_candidate_sections,
         split_candidates,

@@ -2,6 +2,11 @@
 
 ## 2026-07-28
 
+- Consolidated filename capture-token parsing, date/timestamp rendering, and stable file
+  ordering in one documented map-ingestion owner. Sorted and unsorted scanners, review tables,
+  split evidence, and split plans now share that contract without local parser or ordering
+  helpers.
+
 - Replaced per-object AWS CLI GET and PUT subprocesses in the shared sorted/unsorted
   embedded-GPS cache with one reusable direct-S3 client. Cache I/O now has bounded connection,
   request, retry, and pool settings while retaining local-cache behavior and best-effort S3

@@ -479,4 +479,5 @@ Direct-ODM and I360 renderers retain only their pipeline-specific stages and res
 grouping, split planning, mismatch artifacts, split-candidate reports, and spatial analysis.
 Its mapping, false-like text, non-negative integer, and zero-clamping positive-count contracts
 keep malformed payload handling consistent without changing those owners' report or review
-behavior.
+behavior. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering, and
+stable report-file ordering for scanners, review tables, and split-candidate planning.

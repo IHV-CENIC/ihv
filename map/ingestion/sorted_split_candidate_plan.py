@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from map.ingestion.filename_metadata import file_order_key as _filename_file_order_key
 from map.ingestion.value_helpers import (
     mapping_or_empty as _mapping,
     nonnegative_int_or_none as _positive_int,
@@ -22,6 +23,15 @@ def build_split_candidate_plan(
     copied there and duplicates sidecars to every block. When section evidence references
     sidecars or section indexes instead of media paths, the helper resolves those back to
     the paired or ordered media files.
+
+    Args:
+        set_record: Sorted-set record containing its relative path.
+        split_candidate: Candidate blocks and section evidence.
+        set_files: Sorted file records used to resolve media and sidecars.
+
+    Returns:
+        A ready split plan, an incomplete-metadata status, or an empty mapping for a
+        non-candidate payload.
     """
 
     if not split_candidate.get("candidate"):
@@ -164,7 +174,14 @@ def _media_paths_for_section_indexes(
 
 
 def _ordered_media_groups(files: list[Mapping[str, Any]]) -> list[list[str]]:
-    """Group ordered media paths by capture point when metadata exposes point indexes."""
+    """Group ordered media paths by capture point when metadata exposes point indexes.
+
+    Args:
+        files: Sorted report files containing roles, paths, and filename metadata.
+
+    Returns:
+        Media paths grouped by point index and ordered by the canonical filename key.
+    """
 
     grouped: dict[tuple[str, str], list[str]] = {}
     group_order: dict[tuple[str, str], tuple[str, str, int, str]] = {}
@@ -181,24 +198,11 @@ def _ordered_media_groups(files: list[Mapping[str, Any]]) -> list[list[str]]:
         else:
             group_key = ("path", relative_path)
         grouped.setdefault(group_key, []).append(relative_path)
-        group_order.setdefault(group_key, _file_order_key(item))
+        group_order.setdefault(group_key, _filename_file_order_key(item))
     return [
         sorted(grouped[key])
         for key, _order in sorted(group_order.items(), key=lambda item: item[1])
     ]
-
-
-def _file_order_key(item: Mapping[str, Any]) -> tuple[str, str, int, str]:
-    """Return a stable ordering key for media files in split sections."""
-
-    filename_metadata = _mapping(item.get("filename_metadata"))
-    point_index = _positive_int(filename_metadata.get("point_index"))
-    return (
-        _text(filename_metadata.get("date_token")),
-        _text(filename_metadata.get("time_token")),
-        point_index or 0,
-        _text(item.get("relative_path") or item.get("key")),
-    )
 
 
 __all__ = ["build_split_candidate_plan"]

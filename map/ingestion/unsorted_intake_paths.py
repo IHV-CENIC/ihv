@@ -7,11 +7,11 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.dataset_contracts import normalize_source
-from scripts.ihv_sorter.dji_capture_keys import groupable_dji_capture_key
+from map.ingestion.filename_metadata import filename_metadata_date
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.unsorted_intake_i360 import i360_group_path
-from map.ingestion.unsorted_intake_metadata import date_from_filename_metadata
+from scripts.ihv_sorter.dji_capture_keys import groupable_dji_capture_key
 
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
@@ -56,7 +56,17 @@ def capture_date_for_set(
     relative_set_path: str,
     members: list[SortedMediaObject],
 ) -> dict[str, str | None]:
-    """Infer the best capture date from path, filename, or S3 timestamps."""
+    """Infer the best capture date from path, filename, or S3 timestamps.
+
+    Args:
+        files: Unsorted report file records with parsed filename metadata.
+        relative_set_path: Grouped source path used for folder-date detection.
+        members: Scanned objects whose modification times provide the final fallback.
+
+    Returns:
+        The selected capture date and its evidence source, or two ``None`` values when no
+        usable date is available.
+    """
 
     folder_date = _date_from_path(relative_set_path)
     if folder_date:
@@ -64,7 +74,7 @@ def capture_date_for_set(
     filename_dates = [
         date_value
         for item in files
-        for date_value in [date_from_filename_metadata(item["filename_metadata"])]
+        for date_value in [filename_metadata_date(item["filename_metadata"])]
         if item["filename_metadata"].get("date_token") and date_value is not None
     ]
     if filename_dates:

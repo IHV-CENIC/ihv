@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from typing import Any as _Any, Mapping as _Mapping, cast as _cast
 
+from map.ingestion.filename_metadata import (
+    filename_metadata_timestamp as _filename_metadata_timestamp,
+)
 from map.ingestion.report_set_duplicates import (
     duplicate_review_row_id as _duplicate_review_row_id,
 )
@@ -165,13 +168,22 @@ def _set_timestamp_cells(
     item: _Mapping[str, _Any],
     metadata: _Mapping[str, _Any],
 ) -> tuple[str, str]:
-    """Return first and last capture timestamps for primary media in a set."""
+    """Return first and last capture timestamps for primary media in a set.
+
+    Args:
+        item: Intake-set record containing its file records.
+        metadata: Extracted set metadata containing the capture-date fallback.
+
+    Returns:
+        The earliest and latest filename timestamps, or the set capture date twice when no
+        primary filename exposes a valid date.
+    """
 
     timestamps = sorted(
         timestamp
         for file_record in item.get("files") or []
         if isinstance(file_record, _Mapping) and _is_primary_media_file(file_record)
-        for timestamp in [_filename_timestamp(file_record.get("filename_metadata"))]
+        for timestamp in [_filename_metadata_timestamp(file_record.get("filename_metadata"))]
         if timestamp
     )
     if timestamps:
@@ -186,21 +198,6 @@ def _is_primary_media_file(file_record: _Mapping[str, _Any]) -> bool:
     if str(file_record.get("role") or "") == "sidecar":
         return False
     return str(file_record.get("media_kind") or "") in {"image", "raster", "video"}
-
-
-def _filename_timestamp(metadata: _Any) -> str:
-    """Return an ISO-like timestamp from filename metadata tokens."""
-
-    if not isinstance(metadata, _Mapping):
-        return ""
-    date_token = str(metadata.get("date_token") or "")
-    if len(date_token) != 8 or not date_token.isdigit():
-        return ""
-    date_text = f"{date_token[:4]}-{date_token[4:6]}-{date_token[6:8]}"
-    time_token = str(metadata.get("time_token") or "")
-    if len(time_token) != 6 or not time_token.isdigit():
-        return date_text
-    return f"{date_text}T{time_token[:2]}:{time_token[2:4]}:{time_token[4:6]}"
 
 
 def _average_altitude_cell(altitude: _Mapping[str, _Any]) -> str:

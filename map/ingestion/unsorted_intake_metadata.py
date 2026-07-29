@@ -80,15 +80,6 @@ def classification(source: str, files: Sequence[Mapping[str, Any]]) -> dict[str,
     }
 
 
-def date_from_filename_metadata(metadata: Mapping[str, Any]) -> str | None:
-    """Convert a filename metadata date token into ``YYYY-MM-DD`` format."""
-    token = metadata.get("date_token")
-    if token is None:
-        return None
-    text = str(token)
-    return f"{text[:4]}-{text[4:6]}-{text[6:8]}"
-
-
 def file_role(extension: str) -> str:
     """Classify an extension as media, sidecar, or other."""
     if extension.lower() == ".lrv":

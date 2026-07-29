@@ -94,6 +94,19 @@
 
 ## Maintenance
 
+- [x] Consolidate filename metadata parsing, timestamp rendering, and ordering in one ingestion
+      owner.
+  - [x] Move date/time token parsing, date/timestamp formatting, and file ordering to a
+        documented direct owner.
+  - [x] Route report, review-table, split-evidence, and split-plan consumers through it and
+        cover the retired local helpers.
+
+- [ ] Reconcile repository-wide Prettier and Ruff drift outside the filename-metadata slice.
+  - [ ] `npm run format:check` reports `CHANGELOG.md`, `map/README.md`, `map/SCHEMA.md`, and
+        `map/TODO.md`.
+  - [ ] The documented broad Ruff command reports ten E501 violations across seven untouched
+        source and test files.
+
 - [x] Consolidate YOLO26 checkpoint digest computation across provenance generation and runtime
       validation.
   - [x] Move streaming SHA-256 calculation to one documented artifact owner and route both the

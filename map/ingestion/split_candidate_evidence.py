@@ -8,9 +8,12 @@ from pathlib import Path
 import re
 from typing import Any
 
+from map.ingestion.filename_metadata import (
+    file_order_key as _filename_file_order_key,
+    filename_metadata_timestamp as _filename_metadata_timestamp,
+)
 from map.ingestion.spatial_kml import Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_point
-from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
 
 MEDIA_KINDS_WITH_SPLIT_FILES = frozenset({"image", "raster", "video"})
 SEQUENCE_RE = re.compile(r"_(?P<sequence>\d{4})(?:_|$)")
@@ -35,7 +38,14 @@ class CaptureGroup:
 
 
 def ordered_gps_evidence(files: Sequence[Mapping[str, Any]]) -> list[GpsEvidence]:
-    """Return ordered GPS points, preferring sidecar metadata over embedded metadata."""
+    """Return ordered GPS points, preferring sidecar metadata over embedded metadata.
+
+    Args:
+        files: Report files containing parsed filename and optional GPS metadata.
+
+    Returns:
+        Valid GPS evidence in canonical filename order from the preferred available source.
+    """
 
     sidecar = _metadata_gps_evidence(files, "sidecar_gps_metadata", "sidecar_gps")
     if sidecar:
@@ -47,7 +57,15 @@ def capture_groups_by_evidence_index(
     files: Sequence[Mapping[str, Any]],
     evidence_count: int,
 ) -> dict[int, CaptureGroup]:
-    """Return capture groups keyed by GPS evidence index when counts align exactly."""
+    """Return capture groups keyed by GPS evidence index when counts align exactly.
+
+    Args:
+        files: Report files to group into primary media captures.
+        evidence_count: Number of ordered GPS samples that must match the capture count.
+
+    Returns:
+        Capture groups keyed by evidence index, or an empty mapping when the counts differ.
+    """
 
     groups = _ordered_capture_groups(files)
     if len(groups) != evidence_count:
@@ -60,10 +78,19 @@ def _metadata_gps_evidence(
     metadata_key: str,
     source: str,
 ) -> list[GpsEvidence]:
-    """Collect valid GPS points from one metadata payload field."""
+    """Collect valid GPS points from one metadata payload field.
+
+    Args:
+        files: Report files to traverse in canonical filename order.
+        metadata_key: File-record field containing GPS metadata.
+        source: Evidence-source label recorded on each accepted point.
+
+    Returns:
+        Valid ordered GPS evidence from the selected metadata field.
+    """
 
     evidence: list[GpsEvidence] = []
-    for item in sorted(files, key=_file_order_key):
+    for item in sorted(files, key=_filename_file_order_key):
         metadata = item.get(metadata_key)
         if not isinstance(metadata, Mapping):
             continue
@@ -73,20 +100,6 @@ def _metadata_gps_evidence(
             if parsed is not None:
                 evidence.append(GpsEvidence(parsed, relative_path, source))
     return evidence
-
-
-def _file_order_key(item: Mapping[str, Any]) -> tuple[str, str, int, str]:
-    """Return stable ordering keys from filename metadata and source path."""
-
-    filename_metadata = item.get("filename_metadata")
-    metadata = filename_metadata if isinstance(filename_metadata, Mapping) else {}
-    point_index = _positive_int(metadata.get("point_index"))
-    return (
-        str(metadata.get("date_token") or ""),
-        str(metadata.get("time_token") or ""),
-        point_index if point_index > 0 else 0,
-        str(item.get("relative_path") or item.get("key") or ""),
-    )
 
 
 def _coerce_point(value: Any) -> Coordinate | None:
@@ -101,7 +114,14 @@ def _coerce_point(value: Any) -> Coordinate | None:
 
 
 def _ordered_capture_groups(files: Sequence[Mapping[str, Any]]) -> list[CaptureGroup]:
-    """Return primary media capture groups in filename order."""
+    """Return primary media capture groups in filename order.
+
+    Args:
+        files: Report files containing media role, kind, path, and filename metadata.
+
+    Returns:
+        Primary capture records with sibling counts in canonical filename order.
+    """
 
     grouped: dict[str, list[Mapping[str, Any]]] = {}
     for item in files:
@@ -114,14 +134,16 @@ def _ordered_capture_groups(files: Sequence[Mapping[str, Any]]) -> list[CaptureG
 
     capture_groups = []
     for group in grouped.values():
-        ordered = sorted(group, key=_file_order_key)
+        ordered = sorted(group, key=_filename_file_order_key)
         primary = _primary_media_record(ordered)
         capture_groups.append(
             (
-                _file_order_key(primary),
+                _filename_file_order_key(primary),
                 CaptureGroup(
                     primary_relative_path=str(primary.get("relative_path") or ""),
-                    primary_timestamp=_filename_timestamp(primary.get("filename_metadata")),
+                    primary_timestamp=_filename_metadata_timestamp(
+                        primary.get("filename_metadata")
+                    ),
                     media_file_count=len(ordered),
                 ),
             )
@@ -153,21 +175,6 @@ def _primary_media_record(files: Sequence[Mapping[str, Any]]) -> Mapping[str, An
         if str(item.get("media_kind") or "") == "image":
             return item
     return files[0]
-
-
-def _filename_timestamp(metadata: Any) -> str:
-    """Render capture filename date/time metadata as an ISO-like timestamp."""
-
-    if not isinstance(metadata, Mapping):
-        return ""
-    date_token = str(metadata.get("date_token") or "")
-    if len(date_token) != 8 or not date_token.isdigit():
-        return ""
-    date_text = f"{date_token[:4]}-{date_token[4:6]}-{date_token[6:8]}"
-    time_token = str(metadata.get("time_token") or "")
-    if len(time_token) != 6 or not time_token.isdigit():
-        return date_text
-    return f"{date_text}T{time_token[:2]}:{time_token[2:4]}:{time_token[4:6]}"
 
 
 __all__ = [
