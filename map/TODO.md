@@ -290,6 +290,15 @@
       the public Scout listing returns `200 {"events":[]}`. CILogon callback registration is
       the remaining external deployment blocker.
 
+- [x] Split derivative product policy and I360 output contracts from report orchestration into
+      a direct owner.
+  - `derivative_products` now owns the supported asset-class rule catalog, deterministic
+    planned-job rows, and the I360 MediaSDK output and processing contracts.
+    `derivative_planning` retains report/set orchestration, canonical source extraction, and
+    summary updates without re-exporting product policy.
+  - Focused boundary and integration coverage protects the unchanged derivative report schema;
+    the affected architecture documentation and changelog are synchronized.
+
 ## Frontend maintenance
 
 ## Phase 0: Define Data Contracts

@@ -2,6 +2,12 @@
 
 ## 2026-07-30
 
+- Split derivative product policy from derivative-report orchestration. The new direct product
+  owner now defines supported asset-class rules, deterministic planned Job rows, and I360
+  MediaSDK output and processing contracts, while the report planner retains set eligibility,
+  source extraction, metadata updates, events, and summaries without changing the CLI or
+  generated report schema.
+
 - Split Dagster run-pod freshness classification from pod/event health analysis. The shell
   transport now invokes separate documented policy owners for schedule/token trust and
   Kubernetes health diagnostics, while manifest coverage is isolated from shell integration

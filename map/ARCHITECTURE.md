@@ -514,10 +514,14 @@ its specific owner documentation when it does not change the cross-stack contrac
 
 `kubernetes_job_support.py` owns shared Job manifests, rclone envelopes, and stage labels.
 Direct-ODM and I360 renderers retain only their pipeline-specific stages and resource choices.
-`value_helpers.py` owns neutral value normalization shared by sorted metadata merging, I360
-grouping, split planning, mismatch artifacts, split-candidate reports, and spatial analysis.
-Its mapping, false-like text, non-negative integer, zero-clamping positive-count, and guarded
-one-decimal percentage contracts keep malformed payload handling and report rounding consistent
-without changing those owners' report or review behavior. `filename_metadata.py` owns
-capture-token parsing, date/timestamp rendering, and stable report-file ordering for scanners,
-review tables, and split-candidate planning.
+`derivative_products.py` owns the supported asset-class product catalog, deterministic planned
+Job rows, and the I360 MediaSDK output and processing contracts. `derivative_planning.py`
+retains set eligibility, canonical source extraction, report metadata, events, and summaries
+without re-exporting the product-policy surface. `value_helpers.py` owns neutral value
+normalization shared by sorted metadata merging, I360 grouping, split planning, mismatch
+artifacts, split-candidate reports, and spatial analysis. Its mapping, false-like text,
+non-negative integer, zero-clamping positive-count, and guarded one-decimal percentage
+contracts keep malformed payload handling and report rounding consistent without changing those
+owners' report or review behavior. `filename_metadata.py` owns capture-token parsing,
+date/timestamp rendering, and stable report-file ordering for scanners, review tables, and
+split-candidate planning.
