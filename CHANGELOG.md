@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-07-30
+
+- Split the multi-year GDD tenant renderer assets from widget payload assembly. HTML, CSS, and
+  JavaScript now live in one documented direct owner, while the widget owner retains the fixed
+  timewindow, default configuration, widget-type descriptor, and dashboard-instance assembly
+  without changing generated ThingsBoard payloads.
+
+- Extracted Dagster run-pod health policy from the Kubernetes shell wrapper. A documented
+  standard-library Python owner now classifies projected tokens, evaluates pod and Warning
+  event payloads, and renders diagnostics, while the smaller Bash owner retains in-cluster
+  kubeconfig, bounded kubectl retries, and temporary files. Deployment instructions now mount
+  both owners without changing alert thresholds or output.
+
+- Split Field Capture account handling from the authenticated workspace shell. Native and
+  CILogon sign-in, registration, verification, password recovery/reset, and account messages
+  now live in a direct account-card owner, while the workspace retains the session gate,
+  guarded sign-out, and Scout capture composition without changing the field-workspace UI.
+
+- Split Weather Station chart-series policy from widget composition. Typed series and axis
+  specifications, imperial conversion scripts, cloned data-key construction, and rainfall
+  semantics now live in one documented direct owner, while the widget owner retains stable IDs,
+  titles, live-template composition, and the unchanged generated dashboard contract.
+
+- Split GDD chart-series policy from widget and layout assembly. Post-processing scripts,
+  telemetry data-key construction, and axis configuration now live in one documented direct
+  owner, while the widget owner retains IDs, datasource binding, chart payloads, and layout
+  cells without changing the generated dashboard.
+
+- Split the mixed Weather.gov collector into direct observation-source and ThingsBoard
+  device-token sink owners. The rolling collector is now a thin package command, the
+  provisioner and historical KSTS backfill import their direct owners, and the ConfigMap stages
+  the complete namespace package for the unchanged hourly collection contract.
+
 ## 2026-07-29
 
 - Fixed false `map-dagster-run-pod-health` authentication alerts from delayed terminating pods.
@@ -19,6 +52,12 @@
   and STT runtime now share one strict bounded-integer parser while retaining their
   subsystem-specific configuration exceptions, and boundary coverage prevents the retired
   ingestion module or four local parser copies from returning.
+
+- Split the mixed Field Capture `scout_records` persistence surface into direct `scout_events`
+  and `scout_routes` owners, and moved public playback storage authorization to the existing
+  `media_records` owner. API and media callers now select the owner matching the operation,
+  while focused boundary coverage keeps the retired module absent and preserves the
+  private-owner and explicit-public visibility predicates.
 
 - Split Weather Station widget construction from dashboard export composition. Imperial
   conversion functions, telemetry-series policy, axes, rainfall accumulation, and widget

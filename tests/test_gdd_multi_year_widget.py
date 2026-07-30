@@ -5,10 +5,17 @@ from __future__ import annotations
 import json
 import subprocess
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from dashboard.thingsboard.gdd_multi_year_widget import (
+import dashboard.thingsboard.gdd_multi_year_renderer as renderer
+import dashboard.thingsboard.gdd_multi_year_widget as widget_owner
+from dashboard.thingsboard.gdd_multi_year_renderer import (
     CONTROLLER_SCRIPT,
+    TEMPLATE_CSS,
+    TEMPLATE_HTML,
+)
+from dashboard.thingsboard.gdd_multi_year_widget import (
     END_YEAR,
     START_YEAR,
     WIDGET_FQN,
@@ -41,6 +48,9 @@ def test_widget_type_and_dashboard_instance_use_a_fixed_timeseries_subscription(
     payload = widget_type_payload()
     assert payload["fqn"] == WIDGET_FQN
     assert payload["descriptor"]["type"] == "timeseries"
+    assert payload["descriptor"]["templateHtml"] == TEMPLATE_HTML
+    assert payload["descriptor"]["templateCss"] == TEMPLATE_CSS
+    assert payload["descriptor"]["controllerScript"] == CONTROLLER_SCRIPT
 
     datasources = [{"name": "KSTS"}, {"name": "ATMOS 41"}]
     widget = dashboard_widget(widget_id="comparison", datasources=datasources)
@@ -49,6 +59,17 @@ def test_widget_type_and_dashboard_instance_use_a_fixed_timeseries_subscription(
     assert widget["config"]["datasources"] == datasources
     assert widget["config"]["useDashboardTimewindow"] is False
     assert widget["config"]["settings"]["atmosYears"] == [2026]
+
+
+def test_widget_owner_consumes_renderer_assets_without_reexporting_them() -> None:
+    """Keep renderer content behind its direct asset owner."""
+
+    source = Path(widget_owner.__file__).read_text(encoding="utf-8")
+
+    assert "gdd_multi_year_renderer import" in source
+    assert "self.renderComparison" not in source
+    for asset_name in renderer.__all__:
+        assert asset_name not in widget_owner.__dict__
 
 
 def test_controller_overlays_each_ksts_year_and_only_available_atmos_years() -> None:

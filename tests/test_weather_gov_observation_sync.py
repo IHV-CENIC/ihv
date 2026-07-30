@@ -1,9 +1,13 @@
-"""Regression coverage for the Weather.gov reference-station archive."""
+"""Regression coverage for Weather.gov collector composition and deployment."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 
 import pytest
 import yaml
@@ -13,132 +17,62 @@ from dashboard.thingsboard import weather_gov_observation_sync as sync
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 
 
-def test_nearest_station_is_ranked_by_vineyard_distance() -> None:
-    """Do not rely on Weather.gov collection order when selecting the station."""
+def test_collector_cli_preserves_dry_run_report_contract(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Compose source records into the existing dry-run report without writing."""
 
-    point_url = (
-        f"{sync.WEATHER_GOV_BASE_URL}/points/"
-        f"{sync.VINEYARD_LATITUDE:.4f},{sync.VINEYARD_LONGITUDE:.4f}"
-    )
-    stations_url = "https://api.weather.gov/gridpoints/MTR/74,139/stations"
-    payloads = {
-        point_url: {"properties": {"observationStations": stations_url}},
-        stations_url: {
-            "features": [
-                {
-                    "geometry": {"coordinates": [-123.3, 38.7]},
-                    "properties": {
-                        "stationIdentifier": "FAR",
-                        "name": "Far station",
-                    },
-                },
-                {
-                    "geometry": {"coordinates": [-122.81667, 38.5]},
-                    "properties": {
-                        "stationIdentifier": "KSTS",
-                        "name": sync.REFERENCE_STATION_NAME,
-                    },
-                },
-            ]
-        },
-    }
-
-    station = sync.resolve_nearest_station(fetch_json=payloads.__getitem__)
-
-    assert station.station_id == "KSTS"
-    assert station.name == sync.REFERENCE_STATION_NAME
-    assert station.distance_km == pytest.approx(8.738, abs=0.001)
-
-
-def test_observations_paginate_deduplicate_and_keep_finite_temperatures() -> None:
-    """Preserve original timestamps and omit null or malformed temperature values."""
-
-    start = datetime(2026, 7, 22, tzinfo=timezone.utc)
-    end = datetime(2026, 7, 29, tzinfo=timezone.utc)
-    first_url = sync.station_observations_url("KSTS", start=start, end=end)
-    second_url = "https://api.weather.gov/stations/KSTS/observations?cursor=next"
-    payloads = {
-        first_url: {
-            "features": [
-                {
-                    "properties": {
-                        "timestamp": "2026-07-22T17:00:00+00:00",
-                        "temperature": {"value": 21.0},
-                    }
-                },
-                {
-                    "properties": {
-                        "timestamp": "2026-07-22T18:00:00+00:00",
-                        "temperature": {"value": None},
-                    }
-                },
-            ],
-            "pagination": {"next": second_url},
-        },
-        second_url: {
-            "features": [
-                {
-                    "properties": {
-                        "timestamp": "2026-07-22T17:00:00+00:00",
-                        "temperature": {"value": 21.5},
-                    }
-                },
-                {
-                    "properties": {
-                        "timestamp": "2026-07-22T19:00:00+00:00",
-                        "temperature": {"value": 23.0},
-                    }
-                },
-            ],
-        },
-    }
-
-    observations = sync.fetch_station_observations(
-        "KSTS",
-        start=start,
-        end=end,
-        fetch_json=payloads.__getitem__,
-    )
-    records = sync.observation_telemetry_records(observations)
-
-    assert len(observations) == 3
-    assert records == [
+    records = [
         {
             "ts": 1784739600000,
-            "values": {sync.TEMPERATURE_KEY: 21.5},
-        },
-        {
-            "ts": 1784746800000,
-            "values": {sync.TEMPERATURE_KEY: 23.0},
-        },
+            "values": {
+                "airTemperature": 21.5,
+                "relativeHumidity": 55.0,
+            },
+        }
     ]
-
-
-def test_upload_uses_device_scoped_timestamped_batches() -> None:
-    """Archive observations through the least-privilege ThingsBoard HTTP device API."""
-
-    calls: list[tuple[str, object]] = []
-    records = [
-        {"ts": index, "values": {sync.TEMPERATURE_KEY: float(index)}} for index in range(3)
-    ]
-
-    written = sync.upload_telemetry(
-        thingsboard_url="http://thingsboard.example",
-        access_token="token/with spaces",
-        records=records,
-        batch_size=2,
-        post=lambda url, payload: calls.append((url, payload)),
+    monkeypatch.setattr(
+        sync,
+        "_fetch_station_observations",
+        lambda *_args, **_kwargs: [{"timestamp": "source-row"}],
+    )
+    monkeypatch.setattr(sync, "_observation_telemetry_records", lambda _rows: records)
+    monkeypatch.setattr(
+        sync,
+        "_upload_telemetry",
+        lambda **_kwargs: pytest.fail("dry-run must not write telemetry"),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "weather_gov_observation_sync",
+            "--station",
+            "KSTS",
+            "--start",
+            "2026-07-22T00:00:00Z",
+            "--end",
+            "2026-07-23T00:00:00Z",
+            "--dry-run",
+        ],
     )
 
-    assert written == 3
-    assert [len(payload) for _, payload in calls] == [2, 1]
-    assert {url for url, _ in calls} == {
-        "http://thingsboard.example/api/v1/token%2Fwith%20spaces/telemetry"
+    assert sync.main() == 0
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["stationId"] == "KSTS"
+    assert report["telemetryRecords"] == 1
+    assert report["fieldCounts"] == {
+        "airTemperature": 1,
+        "relativeHumidity": 1,
     }
+    assert report["written"] == 0
+    assert report["dryRun"] is True
 
 
-def test_hourly_sync_manifest_mounts_code_and_secret_read_only() -> None:
-    """Keep the deployed collector bounded, non-root, and device-token scoped."""
+def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> None:
+    """Keep the deployed collector bounded, non-root, and package-complete."""
 
     manifest_path = Path("dashboard/thingsboard/k8s/weather-gov-observation-sync.yaml")
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
@@ -151,6 +85,12 @@ def test_hourly_sync_manifest_mounts_code_and_secret_read_only() -> None:
     assert pod_spec["securityContext"]["runAsNonRoot"] is True
     container = pod_spec["containers"][0]
     assert container["image"] == "python:3.12.13-alpine3.22"
+    assert container["workingDir"] == "/app"
+    assert container["command"] == [
+        "python",
+        "-m",
+        "dashboard.thingsboard.weather_gov_observation_sync",
+    ]
     assert container["args"] == ["--station", "KSTS", "--lookback-days", "8"]
     assert container["securityContext"]["readOnlyRootFilesystem"] is True
     token_env = next(
@@ -160,7 +100,122 @@ def test_hourly_sync_manifest_mounts_code_and_secret_read_only() -> None:
         "name": "ihv-weather-gov-reference",
         "key": "thingsboard-device-token",
     }
-    assert pod_spec["volumes"][0]["configMap"]["name"] == ("ihv-weather-gov-observation-sync")
+    volume = pod_spec["volumes"][0]
+    assert volume["configMap"]["name"] == "ihv-weather-gov-observation-sync"
+    assert volume["configMap"]["items"] == [
+        {
+            "key": "weather_gov_observation_sync.py",
+            "path": "dashboard/thingsboard/weather_gov_observation_sync.py",
+        },
+        {
+            "key": "weather_gov_observations.py",
+            "path": "dashboard/thingsboard/weather_gov_observations.py",
+        },
+        {
+            "key": "thingsboard_device_telemetry.py",
+            "path": "dashboard/thingsboard/thingsboard_device_telemetry.py",
+        },
+    ]
+
+
+def test_provisioner_stages_every_collector_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Build the source ConfigMap with the CLI and both direct owners."""
+
+    calls: list[tuple[list[str], str | None]] = []
+    applied: list[str] = []
+
+    def fake_run(args: list[str], *, input_text: str | None = None) -> str:
+        calls.append((args, input_text))
+        if "configmap" in args:
+            return "configmap-manifest"
+        if "secret" in args:
+            return "secret-manifest"
+        return ""
+
+    monkeypatch.setattr(provision, "_run_kubectl", fake_run)
+    monkeypatch.setattr(provision, "_apply_rendered_manifest", applied.append)
+
+    provision.deploy_sync(token="device-token", namespace="test-namespace")
+
+    config_args = calls[0][0]
+    assert f"--from-file=weather_gov_observation_sync.py={provision.SYNC_SCRIPT_PATH}" in (
+        config_args
+    )
+    assert f"--from-file=weather_gov_observations.py={provision.OBSERVATION_SOURCE_PATH}" in (
+        config_args
+    )
+    assert (
+        f"--from-file=thingsboard_device_telemetry.py={provision.DEVICE_TELEMETRY_SOURCE_PATH}"
+    ) in config_args
+    assert applied == ["configmap-manifest", "secret-manifest"]
+    assert calls[-1][0] == [
+        "apply",
+        "-f",
+        str(provision.CRONJOB_MANIFEST_PATH),
+    ]
+
+
+def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) -> None:
+    """Prove the ConfigMap file layout supports the manifest's module command."""
+
+    package_dir = tmp_path / "dashboard" / "thingsboard"
+    package_dir.mkdir(parents=True)
+    for source in (
+        provision.SYNC_SCRIPT_PATH,
+        provision.OBSERVATION_SOURCE_PATH,
+        provision.DEVICE_TELEMETRY_SOURCE_PATH,
+    ):
+        shutil.copy(source, package_dir / source.name)
+    environment = dict(os.environ)
+    environment.pop("PYTHONPATH", None)
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "dashboard.thingsboard.weather_gov_observation_sync",
+            "--help",
+        ],
+        cwd=tmp_path,
+        env=environment,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    assert "--lookback-days" in result.stdout
+
+
+def test_collector_cli_does_not_reexport_source_or_sink_contracts() -> None:
+    """Keep other commands on direct owners instead of rebuilding a CLI facade."""
+
+    for retired_name in (
+        "WeatherStation",
+        "batches",
+        "fetch_station_observations",
+        "get_json",
+        "haversine_distance_km",
+        "observation_telemetry_records",
+        "post_json",
+        "request_json",
+        "resolve_nearest_station",
+        "station_observations_url",
+        "upload_telemetry",
+    ):
+        assert retired_name not in sync.__dict__
+
+    provision_source = Path(
+        "dashboard/thingsboard/provision_weather_gov_reference.py"
+    ).read_text(encoding="utf-8")
+    backfill_source = Path("dashboard/thingsboard/backfill_ksts_historical.py").read_text(
+        encoding="utf-8"
+    )
+    assert "from dashboard.thingsboard.weather_gov_observations import" in provision_source
+    assert "from dashboard.thingsboard.thingsboard_device_telemetry import" in backfill_source
+    assert "weather_gov_observation_sync import" not in provision_source
+    assert "weather_gov_observation_sync import" not in backfill_source
 
 
 def test_public_reference_assignment_is_explicit_and_idempotent(

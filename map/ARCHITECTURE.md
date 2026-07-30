@@ -71,13 +71,17 @@ records do not become STAC items.
 Within `map/field_capture/`, the aggregate repository owns only connection recovery and schema
 composition. `api` owns configuration, authentication, middleware, and lifecycle assembly, then
 delegates versioned HTTP binding to `api_routes`. Those route handlers call the
-connection-bound `capture_records` and `scout_records` owners directly, so request-model
-adaptation and display-safe Scout serialization stay at the HTTP boundary instead of passing
-through a forwarding service. `media_service` owns only workflows that cross PostGIS, S3
-presigning, and the durable queue; it uses `media_records` for private upload identity and
-parent authorization, `media_jobs` for atomic queue transitions, and `scout_records` for public
-playback authorization. `persistence` owns the shared not-found, ownership-predicate, and
-psycopg JSON contracts used by those direct owners.
+connection-bound `capture_records`, `scout_events`, and `scout_routes` owners directly, so
+request-model adaptation and display-safe Scout serialization stay at the HTTP boundary instead
+of passing through a forwarding service. `scout_events` keeps owner-scoped and public event
+queries plus visibility changes together, while `scout_routes` independently rechecks session
+ownership or public-event visibility before reading a bounded route window. `media_service`
+owns only workflows that cross PostGIS, S3 presigning, and the durable queue; it uses
+`media_records` for upload identity, parent authorization, and both private-owner and
+public-event playback authorization, and `media_jobs` for atomic queue transitions.
+`persistence` owns the shared not-found, ownership-predicate, and psycopg JSON contracts used
+by those direct owners. The retired mixed `scout_records` module is not a compatibility
+surface.
 
 ## Data domains and durable locations
 
@@ -279,6 +283,12 @@ service validates the token against the broker's issuer, audience, and JWKS befo
 route. Owner checks constrain session, event, media, playback, route, and visibility operations
 to the JWT subject.
 
+Within the frontend, `FieldCaptureAccountCard` owns native and CILogon sign-in, registration,
+email-verification state, password recovery/reset, and their account-scoped messages.
+`FieldCaptureWorkspace` owns the session gate, guarded sign-out, capture-session creation, and
+composition of the authenticated Scout tools. The workspace consumes the account card directly
+and refreshes its session only after a successful native sign-in.
+
 The API generates S3 keys under `IHV/SCOUT/` and issues short-lived PUT URLs. After the browser
 uploads the declared bytes, the API uses `HeadObject` to confirm the expected size before it
 queues processing. A media row moves from `awaiting_upload` to queued/processing and eventually
@@ -454,7 +464,11 @@ Use the smallest read-only check that establishes the relevant layer of the syst
 The run-pod health CronJob replaces a still-active prior check at the next ten-minute tick and
 trusts a projected service-account token for at most its five-minute Job deadline. A pod that
 starts after termination has begun can therefore neither block later checks nor misreport its
-revoked bound token as an RBAC regression.
+revoked bound token as an RBAC regression. `check_dagster_run_pods.sh` owns service-account
+kubeconfig setup, bounded Kubernetes reads, and temporary JSON payloads. It invokes the
+colocated `dagster_run_pod_health.py` owner for projected-token classification, pod/event
+evaluation, and deterministic diagnostics; both files are required in the
+`map-dagster-health-scripts` ConfigMap.
 
 Do not treat a healthy TiTiler, a successful STAC search, or a completed intake report as proof
 that a browser-visible layer is useful. Verify the named map surface after a deployment, and
@@ -476,16 +490,16 @@ use the report/manifest for a data-processing claim.
 
 ## Source ownership and change map
 
-| Change area                                   | Primary owner                                                       | Related contracts                                                          |
-| --------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Public map composition and UI state           | `map/frontend/src/MapApp.tsx`, `uiState.ts`                         | [WEBAPP.md](WEBAPP.md) and current frontend tests.                         |
-| Catalog requests and MapLibre synchronization | `frontend/src/catalog/`, `frontend/src/hooks/`, `mapConfig.ts`      | Same-origin source paths and STAC/TiTiler contracts.                       |
-| Public Scout controls and layer               | `ScoutPublicMapControls.tsx`, `useScoutPublicMapLayer.ts`           | Public visibility-gated field-capture API.                                 |
-| Private workspace and capture client          | `FieldCaptureWorkspace.tsx`, `fieldCaptureApi.ts`, `field_capture/` | Better Auth JWT and PostGIS/S3 media contract.                             |
-| Ingestion and registration                    | `map/ingestion/`                                                    | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions. |
-| Kubernetes stack                              | `map/k8s/`                                                          | Secrets, ServiceAccounts, immutable image policy, and namespace resources. |
-| Image/deployment helpers                      | `map/scripts/`                                                      | In-cluster build and digest rollout contract.                              |
-| Local access                                  | `map/macos/`                                                        | Per-user launchd configuration and rclone report mount.                    |
+| Change area                                   | Primary owner                                                                                      | Related contracts                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Public map composition and UI state           | `map/frontend/src/MapApp.tsx`, `uiState.ts`                                                        | [WEBAPP.md](WEBAPP.md) and current frontend tests.                         |
+| Catalog requests and MapLibre synchronization | `frontend/src/catalog/`, `frontend/src/hooks/`, `mapConfig.ts`                                     | Same-origin source paths and STAC/TiTiler contracts.                       |
+| Public Scout controls and layer               | `ScoutPublicMapControls.tsx`, `useScoutPublicMapLayer.ts`                                          | Public visibility-gated field-capture API.                                 |
+| Private workspace and capture client          | `FieldCaptureAccountCard.tsx`, `FieldCaptureWorkspace.tsx`, `fieldCaptureApi.ts`, `field_capture/` | Better Auth JWT and PostGIS/S3 media contract.                             |
+| Ingestion and registration                    | `map/ingestion/`                                                                                   | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions. |
+| Kubernetes stack                              | `map/k8s/`                                                                                         | Secrets, ServiceAccounts, immutable image policy, and namespace resources. |
+| Image/deployment helpers                      | `map/scripts/`                                                                                     | In-cluster build and digest rollout contract.                              |
+| Local access                                  | `map/macos/`                                                                                       | Per-user launchd configuration and rclone report mount.                    |
 
 Keep this guide synchronized whenever a public route, storage authority, Dagster trigger,
 component owner, secret boundary, or operator command changes. Keep implementation detail in

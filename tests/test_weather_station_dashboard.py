@@ -14,17 +14,19 @@ from dashboard.thingsboard import (
 from dashboard.thingsboard.weather_station_dashboard_generation import (
     build_weather_station_dashboard,
 )
-from dashboard.thingsboard.weather_station_dashboard_widgets import (
+from dashboard.thingsboard.weather_station_chart_policy import (
     CELSIUS_TO_FAHRENHEIT_POST_FUNC,
     KILOMETERS_TO_MILES_POST_FUNC,
     KILOPASCALS_TO_INHG_POST_FUNC,
     METERS_PER_SECOND_TO_MPH_POST_FUNC,
     MILLIMETERS_TO_INCHES_POST_FUNC,
+    SELECTED_WINDOW_CUMULATIVE_POST_FUNC,
+)
+from dashboard.thingsboard.weather_station_dashboard_widgets import (
     ORIENTATION_WIDGET_ID,
     PRESSURE_HUMIDITY_WIDGET_ID,
     RAINFALL_WIDGET_ID,
     RAIN_LIGHTNING_WIDGET_ID,
-    SELECTED_WINDOW_CUMULATIVE_POST_FUNC,
     WEATHER_WIDGET_ID,
     WIND_COMPONENTS_WIDGET_ID,
     WIND_WIDGET_ID,

@@ -1,11 +1,21 @@
-"""Build the widgets and layout cells for the Growing Degree Days dashboard."""
+"""Build widgets and layout cells for the Growing Degree Days dashboard.
+
+Chart-series keys, post-processing, and axis policy live in
+:mod:`dashboard.thingsboard.gdd_dashboard_series`.
+"""
 
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass
 from typing import Any
 
+from dashboard.thingsboard.gdd_dashboard_series import (
+    ATMOS_AVAILABLE_YEAR_POST_FUNC as _ATMOS_AVAILABLE_YEAR_POST_FUNC,
+    SEASON_TEMPERATURE_POST_FUNC as _SEASON_TEMPERATURE_POST_FUNC,
+    build_gdd_data_key as _build_gdd_data_key,
+    build_post_processed_temperature_key as _build_temperature_data_key,
+    configure_gdd_axes as _configure_gdd_axes,
+)
 from dashboard.thingsboard.gdd_multi_year_widget import (
     dashboard_widget as multi_year_dashboard_widget,
 )
@@ -16,9 +26,7 @@ from dashboard.thingsboard.hybrid_gdd_backfill import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.thingsboard_dashboard_templates import required_mapping
 from dashboard.thingsboard.thingsboard_datasource_helpers import (
-    build_data_key,
     clone_layout_cell,
     clone_timeseries_widget_shell,
     retarget_datasource,
@@ -41,53 +49,6 @@ SEASON_START_MONTH = 1
 SEASON_END_MONTH = 9
 TIMEZONE = "America/Los_Angeles"
 
-SEASON_MONTH_JAVASCRIPT = """var timestamp = Number(time);
-if (!isFinite(timestamp)) {
-  return null;
-}
-var monthParts = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/Los_Angeles",
-  month: "numeric"
-}).formatToParts(new Date(timestamp));
-var month = null;
-for (var index = 0; index < monthParts.length; index += 1) {
-  if (monthParts[index].type === "month") {
-    month = Number(monthParts[index].value);
-    break;
-  }
-}
-if (!isFinite(month) || month < 1 || month > 9) {
-  return null;
-}"""
-
-ATMOS_AVAILABLE_YEAR_POST_FUNC = """var timestamp = Number(time);
-if (!isFinite(timestamp)) {
-  return null;
-}
-var yearParts = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/Los_Angeles",
-  year: "numeric"
-}).formatToParts(new Date(timestamp));
-var year = null;
-for (var index = 0; index < yearParts.length; index += 1) {
-  if (yearParts[index].type === "year") {
-    year = Number(yearParts[index].value);
-    break;
-  }
-}
-if (year !== 2026) {
-  return null;
-}
-var numericValue = Number(value);
-return isFinite(numericValue) ? numericValue : null;"""
-
-SEASON_TEMPERATURE_POST_FUNC = (
-    SEASON_MONTH_JAVASCRIPT
-    + """
-var temperatureC = Number(value);
-return isFinite(temperatureC) ? temperatureC : null;"""
-)
-
 
 @dataclass(frozen=True)
 class GddDashboardContent:
@@ -100,159 +61,6 @@ class GddDashboardContent:
 
     widgets: dict[str, Any]
     layouts: dict[str, Any]
-
-
-def _post_processed_key(
-    template: dict[str, Any],
-    *,
-    label: str,
-    color: str,
-    units: str,
-    post_func_body: str,
-    axis_id: str,
-    chart_type: str,
-) -> dict[str, Any]:
-    """Build one post-processed daily temperature series.
-
-    Args:
-        template: ThingsBoard data-key payload to clone.
-        label: Series label rendered in the chart.
-        color: Series color.
-        units: Unit label rendered for values.
-        post_func_body: ThingsBoard JavaScript post-processing body.
-        axis_id: Chart axis assigned to the series.
-        chart_type: ThingsBoard chart type, such as ``"line"``.
-
-    Returns:
-        A cloned and configured ``airTemperature`` data key.
-
-    Raises:
-        ValueError: If the cloned data key has no object-shaped settings payload.
-    """
-    data_key = build_data_key(
-        template,
-        key_name="airTemperature",
-        label=label,
-        color=color,
-        units=units,
-        decimals=1,
-    )
-    data_key["usePostProcessing"] = True
-    data_key["postFuncBody"] = post_func_body
-    settings = required_mapping(
-        data_key,
-        "settings",
-        "GDD data-key template has no settings",
-    )
-    settings["yAxisId"] = axis_id
-    settings["type"] = chart_type
-    return data_key
-
-
-def _direct_gdd_key(
-    template: dict[str, Any],
-    *,
-    key_name: str,
-    label: str,
-    color: str,
-    axis_id: str,
-    chart_type: str,
-    post_func_body: str | None = None,
-) -> dict[str, Any]:
-    """Build one materialized GDD telemetry series.
-
-    Args:
-        template: ThingsBoard data-key payload to clone.
-        key_name: Materialized telemetry key to read.
-        label: Series label rendered in the chart.
-        color: Series color.
-        axis_id: Chart axis assigned to the series.
-        chart_type: ThingsBoard chart type, such as ``"bar"`` or ``"line"``.
-        post_func_body: Optional ThingsBoard JavaScript post-processing body.
-
-    Returns:
-        A cloned GDD data key configured for direct or post-processed reads.
-
-    Raises:
-        ValueError: If the cloned data key has no object-shaped settings payload.
-    """
-    data_key = build_data_key(
-        template,
-        key_name=key_name,
-        label=label,
-        color=color,
-        units="°F-day",
-        decimals=1,
-    )
-    data_key["usePostProcessing"] = post_func_body is not None
-    if post_func_body is None:
-        data_key.pop("postFuncBody", None)
-    else:
-        data_key["postFuncBody"] = post_func_body
-    settings = required_mapping(
-        data_key,
-        "settings",
-        "GDD data-key template has no settings",
-    )
-    settings["yAxisId"] = axis_id
-    settings["type"] = chart_type
-    return data_key
-
-
-def _configure_gdd_axes(config: dict[str, Any]) -> None:
-    """Give daily bars and cumulative curves independent readable scales.
-
-    Args:
-        config: Mutable ThingsBoard chart configuration.
-
-    Returns:
-        ``None``. The chart settings are updated in place.
-
-    Raises:
-        ValueError: If the chart has no object-shaped settings or default Y axis.
-    """
-    settings = required_mapping(
-        config,
-        "settings",
-        "GDD chart template has no settings",
-    )
-    axes = required_mapping(
-        settings,
-        "yAxes",
-        "GDD chart template has no Y axes",
-    )
-    default_axis = axes.get("default")
-    if not isinstance(default_axis, dict):
-        raise ValueError("GDD chart template has no default Y axis")
-    settings["yAxes"] = {
-        "dailyGdd": {
-            **copy.deepcopy(default_axis),
-            "id": "dailyGdd",
-            "label": "Daily GDD",
-            "position": "left",
-            "units": "°F-day",
-            "decimals": 1,
-        },
-        "seasonalGdd": {
-            **copy.deepcopy(default_axis),
-            "id": "seasonalGdd",
-            "label": "Cumulative GDD",
-            "position": "right",
-            "units": "°F-day",
-            "decimals": 1,
-        },
-    }
-    legend = settings.get("legendConfig")
-    if isinstance(legend, dict):
-        legend.update(
-            {
-                "showMin": False,
-                "showMax": True,
-                "showAvg": False,
-                "showTotal": False,
-                "showLatest": True,
-            }
-        )
 
 
 def _gdd_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
@@ -274,25 +82,25 @@ def _gdd_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
     )
     parts.config["title"] = "Growing Degree Days — base 50 °F (Jan 1–Sep 30)"
     parts.config["useDashboardTimewindow"] = True
-    corrected_atmos = _direct_gdd_key(
+    corrected_atmos = _build_gdd_data_key(
         template.datakey,
         key_name=CUMULATIVE_GDD_KEY,
         label="Corrected ATMOS cumulative GDD",
         color="#2e7d32",
         axis_id="seasonalGdd",
         chart_type="line",
-        post_func_body=ATMOS_AVAILABLE_YEAR_POST_FUNC,
+        post_func_body=_ATMOS_AVAILABLE_YEAR_POST_FUNC,
     )
-    corrected_atmos_daily = _direct_gdd_key(
+    corrected_atmos_daily = _build_gdd_data_key(
         template.datakey,
         key_name=DAILY_GDD_KEY,
         label="Corrected ATMOS daily GDD",
         color="#f9a825",
         axis_id="dailyGdd",
         chart_type="bar",
-        post_func_body=ATMOS_AVAILABLE_YEAR_POST_FUNC,
+        post_func_body=_ATMOS_AVAILABLE_YEAR_POST_FUNC,
     )
-    ksts_cumulative = _direct_gdd_key(
+    ksts_cumulative = _build_gdd_data_key(
         template.datakey,
         key_name=KSTS_CUMULATIVE_GDD_KEY,
         label="KSTS cumulative GDD",
@@ -300,7 +108,7 @@ def _gdd_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
         axis_id="seasonalGdd",
         chart_type="line",
     )
-    ksts_daily = _direct_gdd_key(
+    ksts_daily = _build_gdd_data_key(
         template.datakey,
         key_name=KSTS_DAILY_GDD_KEY,
         label="KSTS daily GDD",
@@ -345,21 +153,21 @@ def _temperature_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
     )
     parts.config["title"] = "Daily Mean Air Temperature (GDD input)"
     parts.config["useDashboardTimewindow"] = True
-    temperature = _post_processed_key(
+    temperature = _build_temperature_data_key(
         template.datakey,
         label="Daily mean air temperature",
         color="#ef5350",
         units="°C",
-        post_func_body=SEASON_TEMPERATURE_POST_FUNC,
+        post_func_body=_SEASON_TEMPERATURE_POST_FUNC,
         axis_id="default",
         chart_type="line",
     )
-    nws_temperature = _post_processed_key(
+    nws_temperature = _build_temperature_data_key(
         template.datakey,
         label="KSTS daily mean (5.43 mi)",
         color="#1565c0",
         units="°C",
-        post_func_body=SEASON_TEMPERATURE_POST_FUNC,
+        post_func_body=_SEASON_TEMPERATURE_POST_FUNC,
         axis_id="default",
         chart_type="line",
     )
@@ -389,7 +197,7 @@ def _multi_year_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
     Returns:
         A configured tenant-owned multi-year comparison widget.
     """
-    ksts_cumulative = _direct_gdd_key(
+    ksts_cumulative = _build_gdd_data_key(
         template.datakey,
         key_name=KSTS_CUMULATIVE_GDD_KEY,
         label="KSTS cumulative GDD",
@@ -397,7 +205,7 @@ def _multi_year_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
         axis_id="default",
         chart_type="line",
     )
-    corrected_atmos = _direct_gdd_key(
+    corrected_atmos = _build_gdd_data_key(
         template.datakey,
         key_name=CUMULATIVE_GDD_KEY,
         label="Corrected ATMOS cumulative GDD",
@@ -480,7 +288,6 @@ def build_gdd_dashboard_content(
 
 
 __all__ = [
-    "ATMOS_AVAILABLE_YEAR_POST_FUNC",
     "DAY_MS",
     "GDD_WIDGET_ID",
     "GddDashboardContent",
@@ -488,7 +295,6 @@ __all__ = [
     "NWS_REFERENCE_DEVICE_ID",
     "SEASON_END_MONTH",
     "SEASON_START_MONTH",
-    "SEASON_TEMPERATURE_POST_FUNC",
     "SEASON_YEAR",
     "TEMPERATURE_WIDGET_ID",
     "TIMEZONE",

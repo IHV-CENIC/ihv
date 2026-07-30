@@ -13,6 +13,8 @@ from map.field_capture.capture_records import CaptureRecordRepository
 from map.field_capture.media_records import MediaRecordRepository
 from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.scout_events import ScoutEventRepository
+from map.field_capture.scout_routes import ScoutRouteRepository
 
 
 class _Cursor:
@@ -76,13 +78,21 @@ def test_repository_binds_direct_record_owners_without_forwarding_methods() -> N
 
     assert repository.capture_records == CaptureRecordRepository(connection, "gis")
     assert repository.media_records == MediaRecordRepository(connection, "gis")
+    assert repository.scout_events == ScoutEventRepository(connection, "gis")
+    assert repository.scout_routes == ScoutRouteRepository(connection, "gis")
     for method_name in (
         "create_session",
         "add_track_point",
         "create_event",
         "create_pending_media",
         "media_storage",
+        "public_media_storage",
         "require_owned_media_parent",
+        "list_scout_events",
+        "list_public_scout_events",
+        "set_event_visibility",
+        "list_track_points",
+        "list_public_track_points",
     ):
         assert method_name not in FieldCaptureRepository.__dict__
 
@@ -98,6 +108,7 @@ def test_repository_binds_direct_record_owners_without_forwarding_methods() -> N
     assert ".capture_records.create_event" in route_source
     assert ".media_records.create_pending_media" in media_service_source
     assert ".media_records.media_storage" in media_service_source
+    assert ".media_records.public_media_storage" in media_service_source
 
 
 def test_capture_record_owner_preserves_session_track_and_event_writes(
@@ -150,10 +161,10 @@ def test_capture_record_owner_preserves_session_track_and_event_writes(
     assert isinstance(connection.queries[4][1][8], json_type)  # type: ignore[index]
 
 
-def test_media_record_owner_preserves_parent_checks_and_private_storage_lookup(
+def test_media_record_owner_preserves_parent_checks_and_playback_storage_lookups(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Authorize both parent types before persisting and reading private media."""
+    """Authorize upload parents plus private and public playback storage reads."""
 
     json_type = _install_json_adapter(monkeypatch)
     session_id = uuid4()
@@ -195,7 +206,32 @@ def test_media_record_owner_preserves_parent_checks_and_private_storage_lookup(
     assert "from gis.field_capture_media" in queries[3]
     assert isinstance(connection.queries[2][1][9], json_type)  # type: ignore[index]
 
+    public_connection = _Connection(
+        rows=[
+            (
+                "ihv-cenic",
+                "IHV/SCOUT/public/media.wav",
+                43,
+                "processed",
+                "audio/wav",
+            )
+        ]
+    )
+    assert MediaRecordRepository(public_connection, "gis").public_media_storage(media_id) == {
+        "bucket": "ihv-cenic",
+        "object_key": "IHV/SCOUT/public/media.wav",
+        "content_length": 43,
+        "processing_status": "processed",
+        "content_type": "audio/wav",
+    }
+    public_query, public_parameters = public_connection.queries[0]
+    assert "join gis.field_capture_events as event" in public_query
+    assert "event.visibility = 'public'" in public_query
+    assert public_parameters == (media_id,)
+
     with pytest.raises(FieldCaptureNotFoundError, match=str(media_id)):
         MediaRecordRepository(_Connection(rows=[None]), "gis").media_storage(
             media_id, "user_123"
         )
+    with pytest.raises(FieldCaptureNotFoundError, match=str(media_id)):
+        MediaRecordRepository(_Connection(rows=[None]), "gis").public_media_storage(media_id)

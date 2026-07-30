@@ -613,3 +613,57 @@ credentials)
         exception-aware bounded-integer mapping contract.
   - [x] Route the upload watcher, Field Capture API, worker, and STT runtime through the direct
         owner; remove four duplicate helpers; protect the boundary; and document it.
+
+- [x] Split Scout event, route, and public-media persistence into direct owners while retiring
+      the mixed `ScoutRecordRepository` surface.
+  - [x] Move public/private event queries and visibility updates to a Scout-event owner, route
+        windows to a Scout-route owner, and public playback storage lookup to the existing
+        media-record owner.
+  - [x] Update direct callers and focused boundary coverage, remove the mixed module, and
+        document the unchanged Field Capture authorization boundary.
+
+- [x] Split Weather.gov observation reads and ThingsBoard device-token writes from the
+      collector CLI.
+  - [x] Move station discovery, paginated observation normalization, and device-scoped
+        telemetry batching into documented direct owners.
+  - [x] Route the provisioner, rolling collector, historical backfill, tests, and ConfigMap
+        packaging through those owners without changing the hourly command or telemetry
+        contract; 16 focused tests and the 1,363-passed, 12-skipped full suite are green.
+
+- [x] Split GDD chart-series policy from widget and layout assembly.
+  - [x] Move post-processing scripts, data-key construction, and axis configuration into one
+        documented direct owner.
+  - [x] Keep generated dashboard payloads stable, update direct imports and focused boundary
+        coverage, and document the resulting ownership split; 14 focused tests and the
+        1,368-passed, 12-skipped full suite are green.
+
+- [x] Split Weather Station chart-series policy from widget assembly.
+  - [x] Move conversion scripts, series specifications, data-key construction, axis policy, and
+        rainfall semantics into one documented direct owner.
+  - [x] Keep the checked-in dashboard stable, update direct imports and focused boundary
+        coverage, and document the resulting ownership split; 15 focused tests and the
+        1,374-passed, 12-skipped full suite are green.
+
+- [x] Split Field Capture account flows from the authenticated workspace shell.
+  - [x] Move native and CILogon sign-in, registration, verification, recovery/reset, and
+        account-message state into one direct account-card owner.
+  - [x] Keep the workspace focused on the session gate, sign-out, and capture composition;
+        update focused ownership coverage and architecture documentation without changing the
+        field-workspace UI; frontend typecheck/build, 13 focused tests, and the 1,375-passed,
+        12-skipped full suite are green.
+
+- [x] Extract Dagster run-pod health analysis from the Kubernetes shell wrapper.
+  - [x] Move projected-token classification, pod/event parsing, threshold evaluation, and
+        diagnostic rendering into one documented Python owner with a package-free CLI.
+  - [x] Keep the shell wrapper focused on in-cluster kubeconfig, bounded kubectl retries, and
+        temporary payload files; update ConfigMap packaging, focused boundary coverage, and
+        operator documentation without changing alert behavior; 13 focused tests and the
+        1,379-passed, 12-skipped full suite are green.
+
+- [x] Split the multi-year GDD renderer assets from widget payload assembly.
+  - [x] Move the tenant widget HTML, CSS, and JavaScript rendering lifecycle into one
+        documented direct asset owner.
+  - [x] Keep timewindow, default configuration, widget-type payload, and dashboard-instance
+        assembly in the widget owner; update direct imports, focused boundary coverage, and
+        dashboard documentation without changing generated payloads; 13 focused tests and the
+        1,380-passed, 12-skipped full suite are green.

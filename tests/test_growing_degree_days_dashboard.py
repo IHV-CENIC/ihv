@@ -9,13 +9,15 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import dashboard.thingsboard.growing_degree_days_dashboard_generation as generation
-from dashboard.thingsboard.gdd_dashboard_widgets import (
+from dashboard.thingsboard.gdd_dashboard_series import (
     ATMOS_AVAILABLE_YEAR_POST_FUNC,
+    SEASON_TEMPERATURE_POST_FUNC,
+)
+from dashboard.thingsboard.gdd_dashboard_widgets import (
     DAY_MS,
     GDD_WIDGET_ID,
     MULTI_YEAR_WIDGET_ID,
     NWS_REFERENCE_DEVICE_ID,
-    SEASON_TEMPERATURE_POST_FUNC,
     SEASON_YEAR,
     TEMPERATURE_WIDGET_ID,
     TIMEZONE,

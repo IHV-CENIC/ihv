@@ -18,7 +18,7 @@ from dashboard.thingsboard.thingsboard_api import (
     load_authenticated_session,
     session_request,
 )
-from dashboard.thingsboard.weather_gov_observation_sync import (
+from dashboard.thingsboard.weather_gov_observations import (
     REFERENCE_STATION_ID,
     VINEYARD_LATITUDE,
     VINEYARD_LONGITUDE,
@@ -35,6 +35,8 @@ CONFIG_MAP_NAME = "ihv-weather-gov-observation-sync"
 SECRET_NAME = "ihv-weather-gov-reference"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SYNC_SCRIPT_PATH = Path(__file__).with_name("weather_gov_observation_sync.py")
+OBSERVATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_observations.py")
+DEVICE_TELEMETRY_SOURCE_PATH = Path(__file__).with_name("thingsboard_device_telemetry.py")
 CRONJOB_MANIFEST_PATH = Path(__file__).with_name("k8s") / "weather-gov-observation-sync.yaml"
 
 
@@ -192,7 +194,12 @@ def _apply_rendered_manifest(manifest: str) -> None:
 
 
 def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
-    """Deploy source ConfigMap, device-token Secret, and hourly CronJob."""
+    """Deploy package sources, device-token Secret, and hourly CronJob.
+
+    Args:
+        token: Dedicated ThingsBoard device access token written only to the Secret.
+        namespace: Kubernetes namespace receiving the collector resources.
+    """
 
     config_map = _run_kubectl(
         [
@@ -202,6 +209,8 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             "configmap",
             CONFIG_MAP_NAME,
             f"--from-file=weather_gov_observation_sync.py={SYNC_SCRIPT_PATH}",
+            f"--from-file=weather_gov_observations.py={OBSERVATION_SOURCE_PATH}",
+            (f"--from-file=thingsboard_device_telemetry.py={DEVICE_TELEMETRY_SOURCE_PATH}"),
             "--dry-run=client",
             "-o",
             "yaml",

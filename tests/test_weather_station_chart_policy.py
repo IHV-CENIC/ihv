@@ -1,0 +1,180 @@
+"""Unit and ownership-boundary coverage for Weather Station chart policy."""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+import pytest
+
+import dashboard.thingsboard.weather_station_chart_policy as policy
+import dashboard.thingsboard.weather_station_dashboard_widgets as widgets
+
+
+def _data_key_template() -> dict[str, object]:
+    """Return a representative exported ThingsBoard data-key payload."""
+    return {
+        "name": "template",
+        "label": "Template",
+        "units": "metric",
+        "decimals": 2,
+        "color": "#000000",
+        "usePostProcessing": True,
+        "postFuncBody": "return value;",
+        "settings": {
+            "yAxisId": "default",
+            "type": "line",
+        },
+    }
+
+
+def test_build_line_data_keys_clones_and_applies_typed_series_specs() -> None:
+    """Keep cloned visual defaults while replacing the telemetry data contract."""
+    template = _data_key_template()
+    original = copy.deepcopy(template)
+
+    data_keys = policy.build_line_data_keys(template, policy.WEATHER_SERIES_SPECS)
+
+    assert template == original
+    solar, temperature = data_keys
+    assert solar["name"] == "Solar"
+    assert solar["units"] == "W/m²"
+    assert solar["decimals"] == 0
+    assert solar["usePostProcessing"] is False
+    assert "postFuncBody" not in solar
+    assert temperature["name"] == "airTemperature"
+    assert temperature["units"] == "°F"
+    assert temperature["decimals"] == 1
+    assert temperature["usePostProcessing"] is True
+    assert temperature["postFuncBody"] == policy.CELSIUS_TO_FAHRENHEIT_POST_FUNC
+
+
+def test_data_key_template_requires_one_direct_datasource_with_a_key() -> None:
+    """Preserve the exported-template validation boundary."""
+    data_key = _data_key_template()
+    widget = {"config": {"datasources": [{"dataKeys": [data_key]}]}}
+
+    assert policy.data_key_template(widget) is data_key
+    with pytest.raises(
+        ValueError,
+        match="Weather widget must have exactly one direct-device datasource",
+    ):
+        policy.data_key_template({"config": {"datasources": []}})
+    with pytest.raises(ValueError, match="Weather widget has no data-key template"):
+        policy.data_key_template({"config": {"datasources": [{"dataKeys": []}]}})
+
+
+def test_configure_y_axes_clones_axis_policy_and_assigns_matching_series() -> None:
+    """Keep axis templates detached and assign only explicitly mapped telemetry."""
+    default_axis = {
+        "id": "default",
+        "label": "Template",
+        "units": "metric",
+        "ticks": {"show": True},
+    }
+    widget = {
+        "config": {
+            "settings": {"yAxes": {"default": default_axis}},
+            "datasources": [
+                {
+                    "dataKeys": [
+                        {"name": "Strikes", "settings": {"yAxisId": "default"}},
+                        {"name": "StrikeDistance", "settings": {"yAxisId": "default"}},
+                    ]
+                }
+            ],
+        }
+    }
+
+    policy.configure_y_axes(
+        widget,
+        policy.LIGHTNING_AXIS_SPECS,
+        policy.LIGHTNING_KEY_AXES,
+    )
+
+    axes = widget["config"]["settings"]["yAxes"]
+    assert default_axis["id"] == "default"
+    assert axes["strikes"] == {
+        **default_axis,
+        "id": "strikes",
+        "label": "Strikes",
+        "position": "left",
+        "units": "count",
+        "decimals": 0,
+    }
+    assert axes["distance"] == {
+        **default_axis,
+        "id": "distance",
+        "label": "Distance",
+        "position": "right",
+        "units": "mi",
+        "decimals": 1,
+    }
+    data_keys = widget["config"]["datasources"][0]["dataKeys"]
+    assert [key["settings"]["yAxisId"] for key in data_keys] == ["strikes", "distance"]
+
+
+def test_rainfall_policy_updates_axes_accumulation_and_legend() -> None:
+    """Keep interval and selected-window rainfall semantics in one direct owner."""
+    data_keys = policy.build_line_data_keys(
+        _data_key_template(),
+        policy.RAINFALL_SERIES_SPECS,
+    )
+    rainfall = {
+        "config": {
+            "settings": {
+                "yAxes": {"default": {"id": "default"}},
+                "legendConfig": {},
+            },
+            "datasources": [{"dataKeys": data_keys}],
+        }
+    }
+
+    policy.configure_rainfall_legend(rainfall)
+    policy.configure_y_axes(rainfall, policy.RAINFALL_AXIS_SPECS, {})
+    policy.configure_selected_window_cumulative_rainfall(rainfall)
+
+    interval, cumulative = data_keys
+    assert interval["settings"]["yAxisId"] == "rainfallInterval"
+    assert cumulative["settings"]["yAxisId"] == "rainfallCumulative"
+    assert cumulative["postFuncBody"] == policy.SELECTED_WINDOW_CUMULATIVE_POST_FUNC
+    assert rainfall["config"]["settings"]["legendConfig"] == {
+        "showMin": False,
+        "showMax": True,
+        "showAvg": False,
+        "showTotal": False,
+        "showLatest": True,
+    }
+
+
+def test_wind_speed_policy_changes_only_the_speed_series() -> None:
+    """Preserve the direction key while converting the wind-card speed display."""
+    direction = {"name": "windDirection", "units": "°"}
+    speed = {"name": "windSpeed", "units": "m/s", "decimals": 2}
+    widget = {"config": {"datasources": [{"dataKeys": [direction, speed]}]}}
+
+    policy.configure_wind_speed_series(widget)
+
+    assert direction == {"name": "windDirection", "units": "°"}
+    assert speed == {
+        "name": "windSpeed",
+        "units": "mph",
+        "decimals": 1,
+        "usePostProcessing": True,
+        "postFuncBody": policy.METERS_PER_SECOND_TO_MPH_POST_FUNC,
+    }
+
+
+def test_widget_owner_consumes_chart_policy_without_reexporting_it() -> None:
+    """Keep widget composition dependent on, but distinct from, chart policy."""
+    source = Path(widgets.__file__).read_text(encoding="utf-8")
+
+    assert "weather_station_chart_policy import" in source
+    assert "_build_line_data_keys(" in source
+    assert "_configure_y_axes(" in source
+    assert "_configure_cumulative_rainfall(" in source
+    assert "LineSeriesSpec(" not in source
+    assert "def _line_data_keys(" not in source
+    assert "_configure_selected_window_cumulative_rainfall" not in source
+    for policy_name in policy.__all__:
+        assert policy_name not in widgets.__dict__

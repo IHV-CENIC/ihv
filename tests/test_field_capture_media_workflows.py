@@ -14,7 +14,7 @@ from map.field_capture.contracts import PresignUploadRequest
 from map.field_capture.media_jobs import MediaProcessingJob
 from map.field_capture.media_service import FieldCaptureMediaService
 from map.field_capture.persistence import FieldCaptureNotFoundError
-from map.field_capture.scout_records import ScoutEvent
+from map.field_capture.scout_events import ScoutEvent
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
 from map.field_capture.worker import MediaWorker, MediaWorkerSettings
@@ -136,8 +136,14 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
             return self
 
         @property
-        def scout_records(self) -> "RecordingRepository":
-            """Expose this focused test double through the aggregate composition boundary."""
+        def scout_events(self) -> "RecordingRepository":
+            """Expose the Scout-event test double through the composition boundary."""
+
+            return self
+
+        @property
+        def scout_routes(self) -> "RecordingRepository":
+            """Expose the Scout-route test double through the composition boundary."""
 
             return self
 
@@ -249,7 +255,7 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
 
     records = [
         event.to_api_record()
-        for event in repository.scout_records.list_scout_events(
+        for event in repository.scout_events.list_scout_events(
             "user_123",
             date_from=None,
             date_to=None,
@@ -293,17 +299,17 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
             ],
         }
     ]
-    assert repository.scout_records.list_track_points(session_id, "user_123", observed_at) == [
+    assert repository.scout_routes.list_track_points(session_id, "user_123", observed_at) == [
         {"latitude": 38.5, "longitude": -122.4}
     ]
     assert media_service.presign_media_download(media_id, "user_123").endswith("playback-url")
     assert (
-        repository.scout_records.set_event_visibility(event_id, "user_123", "public")
+        repository.scout_events.set_event_visibility(event_id, "user_123", "public")
         == "public"
     )
     assert [
         event.to_api_record()
-        for event in repository.scout_records.list_public_scout_events(
+        for event in repository.scout_events.list_public_scout_events(
             date_from=None,
             date_to=None,
             event_type="scout_observation",
@@ -327,13 +333,15 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
             "media": [],
         }
     ]
-    assert repository.scout_records.list_public_track_points(event_id) == [
+    assert repository.scout_routes.list_public_track_points(event_id) == [
         {"latitude": 38.5, "longitude": -122.4}
     ]
     assert media_service.presign_public_media_download(media_id).endswith("playback-url")
 
     repository_source = Path("map/field_capture/repository.py").read_text()
-    scout_records_source = Path("map/field_capture/scout_records.py").read_text()
+    scout_events_source = Path("map/field_capture/scout_events.py").read_text()
+    scout_routes_source = Path("map/field_capture/scout_routes.py").read_text()
+    media_records_source = Path("map/field_capture/media_records.py").read_text()
     media_service_source = Path("map/field_capture/media_service.py").read_text()
     api_source = Path("map/field_capture/api.py").read_text()
     route_source = Path("map/field_capture/api_routes.py").read_text()
@@ -343,13 +351,18 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
         "map/frontend/src/components/ScoutPublicMapControls.tsx"
     ).read_text()
     public_layer = Path("map/frontend/src/hooks/useScoutPublicMapLayer.ts").read_text()
-    assert "event.owner_id = %s" in scout_records_source
-    assert "event.visibility = 'public'" in scout_records_source
+    assert "event.owner_id = %s" in scout_events_source
+    assert "event.visibility = 'public'" in scout_events_source
+    assert "visibility = 'public'" in scout_routes_source
+    assert "visibility = 'public'" in media_records_source
     assert "def list_scout_events" not in repository_source
     assert "def public_media_storage" not in repository_source
+    assert not Path("map/field_capture/scout_records.py").exists()
     assert "def list_scout_events" not in media_service_source
     assert ".media_records.media_storage" in media_service_source
-    assert ".scout_records.list_scout_events" in route_source
+    assert ".media_records.public_media_storage" in media_service_source
+    assert ".scout_events.list_scout_events" in route_source
+    assert ".scout_routes.list_track_points" in route_source
     assert "event.to_api_record()" in route_source
     assert "from map.field_capture.service" not in api_source
     assert "from map.field_capture.service" not in route_source

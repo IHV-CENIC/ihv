@@ -147,7 +147,7 @@ class FieldCaptureMediaService:
             UploadValidationError: If the upload has not been completed.
         """
 
-        media = self.repository.scout_records.public_media_storage(media_id)
+        media = self.repository.media_records.public_media_storage(media_id)
         if media["processing_status"] == "awaiting_upload":
             raise _UploadValidationError("media upload is not complete")
         return self.presigner.create_download(str(media["bucket"]), str(media["object_key"]))

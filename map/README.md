@@ -167,10 +167,13 @@ Dagster-started media worker claims those `queued` jobs, reads the private objec
 calls the internal STT endpoint, and updates the media status/transcript. The aggregate
 persistence repository owns only connection recovery and schema composition. API routes use its
 connection-bound `capture_records` owner for session, track-point, and event writes and
-`scout_records` for visibility-gated reads. The media service and worker use `media_records`
-for private upload identity and parent authorization and `media_jobs` for queue transitions, so
-business persistence methods do not return to the aggregate facade. `persistence` owns the
-shared not-found, ownership-predicate, and psycopg JSON contracts used by those direct owners.
+`scout_events` for visibility-gated event reads/updates and `scout_routes` for independently
+authorized route windows. The media service and worker use `media_records` for upload identity,
+parent authorization, and private/public playback checks and `media_jobs` for queue
+transitions, so business persistence methods do not return to the aggregate facade. The former
+mixed `scout_records` module is retired rather than retained as an alias. `persistence` owns
+the shared not-found, ownership-predicate, and psycopg JSON contracts used by those direct
+owners.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
@@ -1434,6 +1437,7 @@ kubectl -n ihv-cenic create configmap map-dagster-scripts \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
   --from-file=map/scripts/check_dagster_run_pods.sh \
+  --from-file=map/scripts/dagster_run_pod_health.py \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-ihv-shared \
   --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
@@ -1472,6 +1476,10 @@ failure-logging wrapper, which persists S3 diagnostics and sends the optional SM
 while a real checker exit still fails once without duplicate alerts. The probe excludes
 terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster
 history does not turn the health check into a large completed-pod scan.
+`check_dagster_run_pods.sh` owns service-account kubeconfig, bounded `kubectl` retries, and
+temporary payload files; `dagster_run_pod_health.py` owns token-age classification plus
+pod/event analysis and diagnostic rendering. Mount both files from
+`map-dagster-health-scripts`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
 node cannot block every later ten-minute check. Before configuring `kubectl`, the checker also

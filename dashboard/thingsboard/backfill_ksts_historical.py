@@ -14,7 +14,7 @@ from dashboard.thingsboard.ksts_historical_import import (
 )
 from dashboard.thingsboard.provision_weather_gov_reference import access_token
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
-from dashboard.thingsboard.weather_gov_observation_sync import upload_telemetry
+from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
 from scripts.json_helpers import write_json
 
 

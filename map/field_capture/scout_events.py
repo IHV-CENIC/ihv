@@ -1,19 +1,19 @@
-"""Persist Field Capture Scout visibility, record, and route-query boundaries.
+"""Persist display-safe Field Capture Scout event reads and visibility changes.
 
-This owner reads only display-safe Scout records and updates the explicit event visibility
-flag. The aggregate repository supplies its reconnect-aware connection, while direct
-capture-record, media-record, and media-job owners retain their write boundaries.
+Private and public queries establish distinct access predicates before sharing the optional
+filter and projection helpers. Route-window reads and media storage identities remain with
+their focused persistence owners.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 import json
 from typing import Any
 from uuid import UUID
 
-from map.field_capture.persistence import FieldCaptureNotFoundError, require_owned_session
+from map.field_capture.persistence import FieldCaptureNotFoundError
 
 
 @dataclass(frozen=True)
@@ -72,8 +72,8 @@ class ScoutEvent:
 
 
 @dataclass(frozen=True)
-class ScoutRecordRepository:
-    """Run Scout visibility and route queries through one live PostGIS connection.
+class ScoutEventRepository:
+    """Query Scout events and update their explicit visibility through PostGIS.
 
     The aggregate Field Capture repository constructs this value per operation. Private and
     public entry points add their own access predicate before sharing display projection and
@@ -194,101 +194,6 @@ class ScoutRecordRepository:
             raise FieldCaptureNotFoundError(str(event_id))
         return str(row[0])
 
-    def public_media_storage(self, media_id: UUID) -> dict[str, object]:
-        """Return storage details only when the media belongs to a public Scout event.
-
-        Args:
-            media_id: Requested media identifier.
-
-        Returns:
-            Private storage identity and media state for a deliberately public attachment.
-
-        Raises:
-            FieldCaptureNotFoundError: If the media is absent or its event is not public.
-        """
-
-        with self.connection, self.connection.cursor() as cursor:
-            cursor.execute(
-                f"""
-                select media.bucket, media.object_key, media.content_length,
-                       media.processing_status, media.content_type
-                from {self.schema}.field_capture_media as media
-                join {self.schema}.field_capture_events as event
-                  on event.event_id = media.event_id
-                where media.media_id = %s and event.visibility = 'public'
-                """,
-                (media_id,),
-            )
-            row = cursor.fetchone()
-        if row is None:
-            raise FieldCaptureNotFoundError(str(media_id))
-        return {
-            "bucket": str(row[0]),
-            "object_key": str(row[1]),
-            "content_length": int(row[2]),
-            "processing_status": str(row[3]),
-            "content_type": str(row[4]),
-        }
-
-    def list_public_track_points(
-        self, event_id: UUID, window_minutes: int = 15
-    ) -> list[dict[str, object]]:
-        """Return route context only for the public observation that owns the time window.
-
-        Args:
-            event_id: Public Scout event around which route context is requested.
-            window_minutes: Inclusive route window before and after the observation time.
-
-        Returns:
-            Ordered WGS84 route points, or an empty list for an event without a session.
-
-        Raises:
-            FieldCaptureNotFoundError: If the event is absent or is not public.
-        """
-
-        with self.connection, self.connection.cursor() as cursor:
-            cursor.execute(
-                f"""
-                select session_id, owner_id, observed_at
-                from {self.schema}.field_capture_events
-                where event_id = %s and visibility = 'public'
-                """,
-                (event_id,),
-            )
-            row = cursor.fetchone()
-        if row is None:
-            raise FieldCaptureNotFoundError(str(event_id))
-        if row[0] is None:
-            return []
-        return self._list_track_points(
-            UUID(str(row[0])), str(row[1]), row[2], window_minutes=window_minutes
-        )
-
-    def list_track_points(
-        self,
-        session_id: UUID,
-        owner_id: str,
-        observed_at: datetime,
-        window_minutes: int = 15,
-    ) -> list[dict[str, object]]:
-        """Return an owned session's ordered route context around one Scout observation.
-
-        Args:
-            session_id: Session that owns the route points.
-            owner_id: Verified Better Auth subject that scopes the session lookup.
-            observed_at: Observation time at the center of the route window.
-            window_minutes: Inclusive route window before and after ``observed_at``.
-
-        Returns:
-            Ordered WGS84 route points inside the requested time window.
-
-        Raises:
-            FieldCaptureNotFoundError: If the session is absent or belongs to another owner.
-        """
-
-        require_owned_session(self.connection, self.schema, session_id, owner_id)
-        return self._list_track_points(session_id, owner_id, observed_at, window_minutes)
-
     def _list_scout_events(
         self, conditions: list[str], parameters: list[object]
     ) -> list[ScoutEvent]:
@@ -351,48 +256,6 @@ class ScoutRecordRepository:
             for row in rows
         ]
 
-    def _list_track_points(
-        self,
-        session_id: UUID,
-        owner_id: str,
-        observed_at: datetime,
-        window_minutes: int,
-    ) -> list[dict[str, object]]:
-        """Read one authorized session's ordered route points without repeating its guard.
-
-        Args:
-            session_id: Session that owns the route points.
-            owner_id: Event/session owner selected by an already-authorized caller.
-            observed_at: Observation time at the center of the route window.
-            window_minutes: Inclusive route window before and after ``observed_at``.
-
-        Returns:
-            Ordered WGS84 route points inside the requested time window.
-        """
-
-        delta = timedelta(minutes=window_minutes)
-        with self.connection, self.connection.cursor() as cursor:
-            cursor.execute(
-                f"""
-                select observed_at, st_x(geom), st_y(geom), accuracy_meters
-                from {self.schema}.field_capture_track_points
-                where session_id = %s and owner_id = %s
-                  and observed_at between %s and %s
-                order by observed_at
-                """,
-                (session_id, owner_id, observed_at - delta, observed_at + delta),
-            )
-            rows = cursor.fetchall()
-        return [
-            {
-                "observed_at": row[0].isoformat(),
-                "longitude": float(row[1]),
-                "latitude": float(row[2]),
-                "accuracy_meters": float(row[3]) if row[3] is not None else None,
-            }
-            for row in rows
-        ]
-
 
 def _media_records(value: object) -> list[dict[str, object]]:
     """Normalize psycopg's JSON return shape without widening Scout query callers.
@@ -452,4 +315,4 @@ def _scout_event_filter_terms(
     return conditions, parameters
 
 
-__all__ = ["ScoutEvent", "ScoutRecordRepository"]
+__all__ = ["ScoutEvent", "ScoutEventRepository"]

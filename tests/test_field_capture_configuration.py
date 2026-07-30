@@ -36,6 +36,7 @@ def test_field_capture_regressions_remain_split_by_direct_owner() -> None:
         Path("tests/test_field_capture_media_workflows.py"),
         Path("tests/test_field_capture_persistence.py"),
         Path("tests/test_field_capture_record_owners.py"),
+        Path("tests/test_field_capture_scout_route_owner.py"),
     )
 
     assert not Path("tests/test_field_capture_service.py").exists()

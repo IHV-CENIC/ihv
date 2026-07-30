@@ -12,6 +12,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     """Keep private authentication failures isolated from public map loading."""
     entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
     workspace = (ROOT / "map/frontend/src/FieldCaptureWorkspace.tsx").read_text()
+    account_card = (
+        ROOT / "map/frontend/src/components/FieldCaptureAccountCard.tsx"
+    ).read_text()
     submission = (
         ROOT / "map/frontend/src/components/FieldCaptureSubmissionForm.tsx"
     ).read_text()
@@ -30,20 +33,21 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert 'window.location.pathname === "/field-capture"' in entrypoint
     assert 'fetch("/api/auth/token", { credentials: "include" })' in auth_client
     assert "createCaptureSession" in workspace
-    assert "authClient.signIn.oauth2" in workspace
-    assert "authClient.signUp.email" in workspace
-    assert "authClient.signIn.email" in workspace
-    assert "authClient.requestPasswordReset" in workspace
-    assert "authClient.resetPassword" in workspace
-    assert "Forgot password?" in workspace
-    assert '"/field-capture?registration=pending"' in workspace
-    assert 'get("registration") === "pending"' in workspace
-    assert "EMAIL_VERIFICATION_PENDING_PATH" in workspace
-    assert 'setAccountMode("verify-email")' in workspace
-    assert "Confirm your email" in workspace
-    assert "Check your inbox" in workspace
-    assert "Create field account" in workspace
-    assert "minLength={8}" in workspace
+    assert "FieldCaptureAccountCard" in workspace
+    assert "authClient.signIn.oauth2" in account_card
+    assert "authClient.signUp.email" in account_card
+    assert "authClient.signIn.email" in account_card
+    assert "authClient.requestPasswordReset" in account_card
+    assert "authClient.resetPassword" in account_card
+    assert "Forgot password?" in account_card
+    assert '"/field-capture?registration=pending"' in account_card
+    assert 'get("registration") === "pending"' in account_card
+    assert "EMAIL_VERIFICATION_PENDING_PATH" in account_card
+    assert 'setAccountMode("verify-email")' in account_card
+    assert "Confirm your email" in account_card
+    assert "Check your inbox" in account_card
+    assert "Create field account" in account_card
+    assert "minLength={8}" in account_card
     assert 'credentials: "omit"' in catalog_requests
     assert "location /field-capture-api/" in nginx_conf
     assert 'proxy_set_header Cookie "";' in nginx_conf
@@ -89,3 +93,27 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert 'data: "/boundaries.geojson"' in coordinate_picker
     assert 'data: "/sensors.geojson"' in coordinate_picker
     assert "No catalog imagery is active here" in coordinate_picker
+
+
+def test_field_workspace_delegates_account_lifecycle_to_direct_owner() -> None:
+    """Keep account actions out of the authenticated capture-composition shell."""
+    workspace = (ROOT / "map/frontend/src/FieldCaptureWorkspace.tsx").read_text()
+    account_card = (
+        ROOT / "map/frontend/src/components/FieldCaptureAccountCard.tsx"
+    ).read_text()
+
+    assert 'from "./components/FieldCaptureAccountCard"' in workspace
+    assert "<FieldCaptureAccountCard onAuthenticated={refreshSession} />" in workspace
+    assert "authClient.useSession()" in workspace
+    assert "authClient.signOut()" in workspace
+    for account_action in (
+        "requestPasswordReset",
+        "resetPassword",
+        "signIn.email",
+        "signIn.oauth2",
+        "signUp.email",
+        "AccountMode",
+        "EMAIL_VERIFICATION_PENDING_PATH",
+    ):
+        assert account_action not in workspace
+        assert account_action in account_card

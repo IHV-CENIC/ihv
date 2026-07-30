@@ -43,14 +43,18 @@ credentials.
   cumulative lines in 2026
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
   export metadata, timewindow policy, and package-command JSON I/O
-- `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD data-key policy,
+- `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing
+  scripts, telemetry data-key construction, and chart-axis policy
+- `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable widget IDs,
   datasource binding, chart construction, and matching layout cells
 - `dashboard/thingsboard/gdd_year_selector_widget.py`: the tenant widget definition and exact
   vineyard-local year windows used by the GDD season dropdown
 - `dashboard/thingsboard/provision_gdd_year_selector.py`: the idempotent GDD selector widget
   provisioner
-- `dashboard/thingsboard/gdd_multi_year_widget.py`: the dependency-free SVG comparison widget
-  that overlays cumulative GDD seasons by month and day
+- `dashboard/thingsboard/gdd_multi_year_renderer.py`: the tenant-owned HTML, CSS, and
+  dependency-free SVG rendering lifecycle that overlays cumulative GDD seasons by month and day
+- `dashboard/thingsboard/gdd_multi_year_widget.py`: the fixed comparison timewindow, default
+  configuration, widget-type descriptor, and generated dashboard-instance payload
 - `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the idempotent multi-year widget
   provisioner
 - `dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-format.patch`: the upstream
@@ -64,9 +68,14 @@ credentials.
   logic for corrected ATMOS and KSTS-only GDD telemetry
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
   command for the ATMOS and KSTS devices
-- `dashboard/thingsboard/weather_gov_observation_sync.py`: the standard-library collector that
-  archives KSTS observations at their original timestamps before Weather.gov's rolling recent
-  window expires
+- `dashboard/thingsboard/weather_gov_observations.py`: the direct Weather.gov source owner for
+  station distance ranking, bounded pagination, deduplication, and finite temperature/humidity
+  normalization
+- `dashboard/thingsboard/thingsboard_device_telemetry.py`: the least-privilege ThingsBoard
+  device-token sink shared by rolling collection and the authenticated historical backfill
+- `dashboard/thingsboard/weather_gov_observation_sync.py`: the thin package command that
+  selects the rolling KSTS window, composes the source and sink owners, and prints the run
+  report
 - `dashboard/thingsboard/provision_weather_gov_reference.py`: the idempotent provisioning owner
   for the dedicated ThingsBoard reference device, server-side provenance attributes, scoped
   device-token Secret, source ConfigMap, and hourly Kubernetes collector
@@ -92,9 +101,12 @@ credentials.
   bounded correction writes, durable progress, and inverse-record recovery ownership
 - `dashboard/thingsboard/correct_atmos41_temperature.py`: dry-run, apply, and rollback CLI for
   the uniquely mapped temperature correction set
+- `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for ATMOS telemetry
+  series specifications, imperial conversion scripts, chart axes, and rainfall accumulation
+  policy
 - `dashboard/thingsboard/weather_station_dashboard_widgets.py`: direct owner for ATMOS
-  conditions, wind, pressure/humidity, rainfall/lightning, and orientation widget content,
-  including imperial conversion functions, axes, and rainfall accumulation policy
+  conditions, wind, pressure/humidity, rainfall/lightning, and orientation widget composition
+  from the chart-policy and live-template contracts
 - `dashboard/thingsboard/weather_station_dashboard_generation.py`: export-composition owner
   that validates the live weather templates, applies the unaggregated global time window,
   preserves the user-owned layout, and writes the generated dashboard JSON
@@ -743,14 +755,18 @@ and uses its own fixed 2020–2026 history subscription. It normalizes each time
 January 1–September 30 month/day axis, draws one solid KSTS line per year, and adds a dashed
 corrected-ATMOS line only where in-season vineyard coverage exists. That currently means seven
 KSTS lines and one 2026 ATMOS line. The renderer is a tenant-owned SVG widget with no CDN or
-external chart-library dependency.
+external chart-library dependency. Internally, `gdd_multi_year_renderer.py` owns that widget's
+HTML, CSS, and JavaScript rendering lifecycle. `gdd_multi_year_widget.py` consumes those assets
+directly and owns the fixed subscription, default configuration, widget-type descriptor, and
+dashboard-instance payload without re-exporting the renderer surface.
 
-Internally, `gdd_dashboard_widgets.py` owns the stable widget IDs, post-processing scripts,
-data-key and axis policy, datasource targets, chart payloads, and matching layout cells.
-`growing_degree_days_dashboard_generation.py` remains the composition root for export metadata,
-the selected-year timewindow, server-assigned field cleanup, and command-line JSON I/O. The
-generator consumes the widget owner's typed widget/layout bundle without re-exporting the
-retired chart-construction surface.
+Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetry data-key
+construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py` consumes that
+owner directly and retains stable widget IDs, datasource targets, chart payloads, and matching
+layout cells. `growing_degree_days_dashboard_generation.py` remains the composition root for
+export metadata, the selected-year timewindow, server-assigned field cleanup, and command-line
+JSON I/O. The generator consumes the widget owner's typed widget/layout bundle without
+re-exporting either lower-level construction surface.
 
 Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
 `airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through July 28, all
@@ -800,7 +816,10 @@ python -m dashboard.thingsboard.backfill_hybrid_gdd \
 range. The dedicated collector therefore re-fetches the last eight days hourly and writes
 timestamped batches through the reference device's scoped HTTP token. Its verification Job
 archived 2,166 observations with valid Celsius temperature and relative humidity. The hourly
-IHV archive preserves that rolling window forward.
+IHV archive preserves that rolling window forward. `weather_gov_observations` owns public
+source reads and normalization, while `thingsboard_device_telemetry` owns device-scoped batch
+writes and is also consumed directly by the historical archive backfill. The collector CLI
+retains only time-window selection and report composition.
 
 Provision or refresh the device-scoped collector with:
 
@@ -811,11 +830,11 @@ python -m dashboard.thingsboard.provision_weather_gov_reference \
 ```
 
 The command never checks the access token into the repository. It stores it in the
-`ihv-weather-gov-reference` Kubernetes Secret, mounts the tracked collector from the
-`ihv-weather-gov-observation-sync` ConfigMap, and applies the hourly CronJob. The live
-reference device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit `--make-public`
-flag keeps this public NOAA source visible on the already-public comparison dashboard; omit it
-for a private dashboard.
+`ihv-weather-gov-reference` Kubernetes Secret, stages the collector CLI plus both direct owners
+in the `ihv-weather-gov-observation-sync` ConfigMap, and applies the hourly package-module
+CronJob. The live reference device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit
+`--make-public` flag keeps this public NOAA source visible on the already-public comparison
+dashboard; omit it for a private dashboard.
 
 Regenerate the dashboard from the tracked Weather Station schema with:
 

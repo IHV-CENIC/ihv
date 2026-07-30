@@ -1,4 +1,4 @@
-"""Persist private Field Capture media identity and upload-parent ownership.
+"""Persist Field Capture media identity, parent ownership, and playback authorization.
 
 This owner contains the PostGIS side of media presigning and playback. Cross-system S3 and
 queue coordination remains in ``media_service``, while queue state transitions remain in
@@ -21,7 +21,7 @@ from map.field_capture.persistence import (
 
 @dataclass(frozen=True)
 class MediaRecordRepository:
-    """Operate on private media records through one live PostGIS connection.
+    """Authorize private and deliberately public media reads through PostGIS.
 
     Attributes:
         connection: Open psycopg2-compatible connection for the current operation.
@@ -110,6 +110,42 @@ class MediaRecordRepository:
                 where media_id = %s and owner_id = %s
                 """,
                 (media_id, owner_id),
+            )
+            row = cursor.fetchone()
+        if row is None:
+            raise FieldCaptureNotFoundError(str(media_id))
+        return {
+            "bucket": str(row[0]),
+            "object_key": str(row[1]),
+            "content_length": int(row[2]),
+            "processing_status": str(row[3]),
+            "content_type": str(row[4]),
+        }
+
+    def public_media_storage(self, media_id: UUID) -> dict[str, object]:
+        """Return storage details only when media belongs to a public Scout event.
+
+        Args:
+            media_id: Requested media identifier.
+
+        Returns:
+            Private storage identity and media state for a deliberately public attachment.
+
+        Raises:
+            FieldCaptureNotFoundError: If the media is absent or its event is not public.
+        """
+
+        with self.connection, self.connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                select media.bucket, media.object_key, media.content_length,
+                       media.processing_status, media.content_type
+                from {self.schema}.field_capture_media as media
+                join {self.schema}.field_capture_events as event
+                  on event.event_id = media.event_id
+                where media.media_id = %s and event.visibility = 'public'
+                """,
+                (media_id,),
             )
             row = cursor.fetchone()
         if row is None:

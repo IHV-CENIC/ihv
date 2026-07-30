@@ -34,9 +34,11 @@ spec:
             - name: sync
               image: python:3.12.13-alpine3.22
               imagePullPolicy: IfNotPresent
+              workingDir: /app
               command:
                 - python
-                - /app/weather_gov_observation_sync.py
+                - -m
+                - dashboard.thingsboard.weather_gov_observation_sync
               args:
                 - --station
                 - KSTS
@@ -71,3 +73,10 @@ spec:
             - name: sync-code
               configMap:
                 name: ihv-weather-gov-observation-sync
+                items:
+                  - key: weather_gov_observation_sync.py
+                    path: dashboard/thingsboard/weather_gov_observation_sync.py
+                  - key: weather_gov_observations.py
+                    path: dashboard/thingsboard/weather_gov_observations.py
+                  - key: thingsboard_device_telemetry.py
+                    path: dashboard/thingsboard/thingsboard_device_telemetry.py

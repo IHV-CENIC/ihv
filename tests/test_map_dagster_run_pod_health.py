@@ -382,7 +382,10 @@ def test_dagster_run_pod_health_reports_kubectl_auth_failure_with_date(
 
 def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     """Keep launcher recovery bounds and health-check alert wiring in the manifest."""
-    documents = [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
+    manifest_text = MANIFEST.read_text()
+    assert "--from-file=map/scripts/check_dagster_run_pods.sh" in manifest_text
+    assert "--from-file=map/scripts/dagster_run_pod_health.py" in manifest_text
+    documents = [document for document in yaml.safe_load_all(manifest_text) if document]
     instance = next(
         item
         for item in documents

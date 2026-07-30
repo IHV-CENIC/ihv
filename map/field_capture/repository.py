@@ -1,8 +1,8 @@
 """Compose Field Capture's connection-aware persistence owners.
 
 This aggregate owns reconnection and schema setup. It supplies the current live connection to
-focused capture-record, media-record, Scout-record, and media-job owners without re-exporting
-their persistence methods.
+focused capture-record, media-record, media-job, Scout-event, and Scout-route owners without
+re-exporting their persistence methods.
 """
 
 from __future__ import annotations
@@ -15,7 +15,8 @@ from map.field_capture.capture_records import CaptureRecordRepository
 from map.field_capture.media_jobs import MediaJobRepository
 from map.field_capture.media_records import MediaRecordRepository
 from map.field_capture.schema import initialize_field_capture_schema
-from map.field_capture.scout_records import ScoutRecordRepository
+from map.field_capture.scout_events import ScoutEventRepository
+from map.field_capture.scout_routes import ScoutRouteRepository
 from map.field_capture.settings import PostgresSettings
 
 
@@ -151,11 +152,21 @@ class FieldCaptureRepository:
         return MediaJobRepository(connection=self.connection, schema=self.schema)
 
     @property
-    def scout_records(self) -> ScoutRecordRepository:
-        """Return the focused Scout persistence owner bound to this repository's connection.
+    def scout_events(self) -> ScoutEventRepository:
+        """Bind Scout event reads and visibility changes to the current connection.
 
         Returns:
-            A Scout record owner that observes reconnects before every operation.
+            Scout-event owner for the caller's immediate operation.
         """
 
-        return ScoutRecordRepository(connection=self.connection, schema=self.schema)
+        return ScoutEventRepository(connection=self.connection, schema=self.schema)
+
+    @property
+    def scout_routes(self) -> ScoutRouteRepository:
+        """Bind private and public Scout route reads to the current connection.
+
+        Returns:
+            Scout-route owner for the caller's immediate operation.
+        """
+
+        return ScoutRouteRepository(connection=self.connection, schema=self.schema)

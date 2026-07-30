@@ -14,7 +14,8 @@ from field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.media_jobs import MediaJobRepository, MediaProcessingJob
 from map.field_capture.persistence import FieldCaptureNotFoundError, json_adapter
 from map.field_capture.repository import FieldCaptureRepository
-from map.field_capture.scout_records import ScoutRecordRepository, _scout_event_filter_terms
+from map.field_capture.scout_events import ScoutEventRepository, _scout_event_filter_terms
+from map.field_capture.scout_routes import ScoutRouteRepository
 from map.field_capture.settings import FieldCaptureSettings
 
 
@@ -83,7 +84,7 @@ def test_shared_ownership_predicates_preserve_private_authorization_contracts() 
     }
     assert "_require_owned_session" not in FieldCaptureRepository.__dict__
     assert "_require_owned_parent" not in FieldCaptureRepository.__dict__
-    assert "_require_owned_session" not in ScoutRecordRepository.__dict__
+    assert "_require_owned_session" not in ScoutRouteRepository.__dict__
 
 
 def test_repository_connection_registers_psycopg_uuid_adaptation(
@@ -202,7 +203,7 @@ def test_public_scout_queries_complete_their_database_transaction() -> None:
     connection = Connection()
     repository = FieldCaptureRepository(connection)
 
-    assert repository.scout_records.list_public_scout_events() == []
+    assert repository.scout_events.list_public_scout_events() == []
     assert connection.transaction_exits == 1
 
 
@@ -269,15 +270,16 @@ def test_scout_event_queries_prepend_their_own_access_scope() -> None:
 
     repository = FieldCaptureRepository(Connection())
 
-    assert isinstance(repository.scout_records, ScoutRecordRepository)
+    assert isinstance(repository.scout_events, ScoutEventRepository)
+    assert isinstance(repository.scout_routes, ScoutRouteRepository)
     assert (
-        repository.scout_records.list_scout_events(
+        repository.scout_events.list_scout_events(
             "owner_123", date_from=date_from, event_type="scout_observation"
         )
         == []
     )
     assert (
-        repository.scout_records.list_public_scout_events(
+        repository.scout_events.list_public_scout_events(
             date_from=date_from, event_type="scout_observation", user="public_scout"
         )
         == []

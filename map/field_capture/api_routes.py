@@ -99,7 +99,7 @@ def register_session_event_routes(
         """Change public visibility only when the event belongs to the caller."""
 
         try:
-            visibility = repository.scout_records.set_event_visibility(
+            visibility = repository.scout_events.set_event_visibility(
                 event_id, identity.user_id, request.visibility
             )
         except FieldCaptureNotFoundError as exc:
@@ -135,7 +135,7 @@ def register_public_scout_routes(
         return {
             "events": [
                 event.to_api_record()
-                for event in repository.scout_records.list_public_scout_events(
+                for event in repository.scout_events.list_public_scout_events(
                     date_from=date_from,
                     date_to=date_to,
                     event_type=event_type,
@@ -151,7 +151,7 @@ def register_public_scout_routes(
         """Return the selected public event's bounded route context."""
 
         try:
-            points = repository.scout_records.list_public_track_points(event_id)
+            points = repository.scout_routes.list_public_track_points(event_id)
         except FieldCaptureNotFoundError as exc:
             raise _not_found() from exc
         return {"track_points": points}
@@ -200,7 +200,7 @@ def register_private_scout_routes(
         return {
             "events": [
                 event.to_api_record()
-                for event in repository.scout_records.list_scout_events(
+                for event in repository.scout_events.list_scout_events(
                     identity.user_id,
                     date_from=date_from,
                     date_to=date_to,
@@ -220,7 +220,7 @@ def register_private_scout_routes(
         """Return route context without exposing another user's private observation."""
 
         try:
-            points = repository.scout_records.list_track_points(
+            points = repository.scout_routes.list_track_points(
                 session_id, identity.user_id, observed_at
             )
         except FieldCaptureNotFoundError as exc:

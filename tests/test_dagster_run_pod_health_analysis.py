@@ -1,0 +1,144 @@
+"""Direct-owner coverage for Dagster run-pod health analysis."""
+
+from __future__ import annotations
+
+import base64
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from map.scripts import dagster_run_pod_health as health
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SHELL_WRAPPER = REPO_ROOT / "map" / "scripts" / "check_dagster_run_pods.sh"
+
+
+def _unsigned_jwt(claims: dict[str, object]) -> str:
+    """Return a JWT-shaped token carrying the supplied claims."""
+
+    def encode(value: dict[str, object]) -> str:
+        payload = json.dumps(value, separators=(",", ":")).encode()
+        return base64.urlsafe_b64encode(payload).decode().rstrip("=")
+
+    return f"{encode({'alg': 'none'})}.{encode(claims)}."
+
+
+def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
+    tmp_path: Path,
+) -> None:
+    """Keep delayed-health-pod token decisions deterministic and local."""
+    token_path = tmp_path / "token"
+    now_epoch = 1_700_000_000
+
+    token_path.write_text(
+        _unsigned_jwt({"iat": now_epoch - 100, "exp": now_epoch + 3_600}),
+        encoding="utf-8",
+    )
+    assert (
+        health.projected_token_state(
+            token_path,
+            max_age_seconds=300,
+            now_epoch=now_epoch,
+        )
+        == "current"
+    )
+
+    token_path.write_text(
+        _unsigned_jwt({"iat": now_epoch - 1_000, "exp": now_epoch + 3_600}),
+        encoding="utf-8",
+    )
+    assert (
+        health.projected_token_state(
+            token_path,
+            max_age_seconds=300,
+            now_epoch=now_epoch,
+        )
+        == "too-old"
+    )
+
+    token_path.write_text(
+        _unsigned_jwt({"iat": now_epoch - 100, "exp": now_epoch}),
+        encoding="utf-8",
+    )
+    assert (
+        health.projected_token_state(
+            token_path,
+            max_age_seconds=300,
+            now_epoch=now_epoch,
+        )
+        == "expired"
+    )
+
+    token_path.write_text("opaque-service-account-token", encoding="utf-8")
+    assert (
+        health.projected_token_state(
+            token_path,
+            max_age_seconds=300,
+            now_epoch=now_epoch,
+        )
+        == "opaque"
+    )
+
+
+def test_health_problems_ignores_terminating_pods_and_reports_unknown_phase() -> None:
+    """Preserve replacement-concurrency handling and unknown-phase diagnostics."""
+    now = datetime.fromtimestamp(1_700_000_000, timezone.utc)
+    pods = [
+        {
+            "metadata": {
+                "name": "terminating-run",
+                "deletionTimestamp": "2023-11-14T22:13:00Z",
+            },
+            "status": {"phase": "Unknown"},
+        },
+        {
+            "metadata": {"name": "unknown-run"},
+            "status": {"phase": "Unknown"},
+        },
+    ]
+
+    assert health.health_problems(
+        pods,
+        events=[],
+        now=now,
+        max_pending_seconds=900,
+    ) == ["pod/unknown-run phase=Unknown"]
+
+
+def test_token_state_cli_preserves_shell_facing_output(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Expose the token classifier through the package-free command line."""
+    token_path = tmp_path / "token"
+    token_path.write_text(
+        _unsigned_jwt({"iat": 1_699_999_900, "exp": 1_700_003_600}),
+        encoding="utf-8",
+    )
+
+    assert health.main(["token-state", str(token_path), "300", "1700000000"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "current\n"
+    assert captured.err == ""
+
+
+def test_shell_wrapper_delegates_analysis_without_embedded_python() -> None:
+    """Keep Kubernetes transport in Bash and health policy in the Python owner."""
+    source = SHELL_WRAPPER.read_text(encoding="utf-8")
+
+    assert "dagster_run_pod_health.py" in source
+    assert '"${health_analyzer}"' in source
+    assert "token-state" in source
+    assert "check" in source
+    assert "<<'PY'" not in source
+    assert "def health_problems" not in source
+    assert "from __future__ import annotations" not in source
+    assert health.__all__ == [
+        "build_argument_parser",
+        "health_problems",
+        "main",
+        "projected_token_state",
+    ]
