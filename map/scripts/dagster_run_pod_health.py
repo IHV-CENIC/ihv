@@ -2,8 +2,9 @@
 
 The companion :mod:`check_dagster_run_pods.sh` wrapper owns in-cluster
 kubeconfig setup, bounded ``kubectl`` retries, and temporary payload files. This
-module owns projected-token age classification plus deterministic pod/event
-analysis and exposes both operations through a dependency-free command line.
+module owns scheduled-run and projected-token age classification plus
+deterministic pod/event analysis and exposes those operations through a
+dependency-free command line.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import re
 import sys
 import time
 from collections.abc import Mapping, Sequence
@@ -29,6 +31,39 @@ BAD_WAITING_REASONS = {
     "RunContainerError",
 }
 TRANSIENT_IMAGE_PULL_REASONS = {"ErrImagePull", "ImagePullBackOff"}
+SCHEDULED_JOB_SUFFIX = re.compile(r"-(?P<epoch_minutes>[0-9]{6,})(?:-[a-z0-9]{5})?$")
+
+
+def scheduled_job_state(
+    workload_name: str,
+    *,
+    max_age_seconds: int,
+    now_epoch: int | None = None,
+) -> str:
+    """Classify a CronJob-owned Job or Pod name by its scheduled time.
+
+    Kubernetes CronJob Job names end with the scheduled Unix time in minutes.
+    Job-owned pod names add one random five-character suffix. Inspecting that
+    controller-owned name catches obsolete pods even when Kubernetes has just
+    projected a fresh token whose pod binding is already being revoked.
+
+    Args:
+        workload_name: Controller-assigned Job name or Job-owned Pod name.
+        max_age_seconds: Maximum trusted age since the scheduled time.
+        now_epoch: Optional Unix timestamp used instead of the current time.
+
+    Returns:
+        ``"unknown"`` when the name has no schedule suffix, ``"too-old"`` when
+        its schedule exceeds the age bound, or ``"current"`` otherwise.
+    """
+    match = SCHEDULED_JOB_SUFFIX.search(workload_name)
+    if match is None:
+        return "unknown"
+    scheduled_epoch = int(match.group("epoch_minutes")) * 60
+    now = now_epoch if now_epoch is not None else int(time.time())
+    if now - scheduled_epoch > max_age_seconds:
+        return "too-old"
+    return "current"
 
 
 def projected_token_state(
@@ -356,6 +391,18 @@ def _token_state_command(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _schedule_state_command(arguments: argparse.Namespace) -> int:
+    """Print scheduled Job age state for the shell wrapper."""
+    raw_now_epoch = str(arguments.now_epoch)
+    state = scheduled_job_state(
+        str(arguments.workload_name),
+        max_age_seconds=int(arguments.max_age_seconds),
+        now_epoch=int(raw_now_epoch) if raw_now_epoch else None,
+    )
+    print(state)
+    return 0
+
+
 def _check_command(arguments: argparse.Namespace) -> int:
     """Evaluate pod and event payload files and render the probe result."""
     raw_now_epoch = str(arguments.now_epoch)
@@ -408,6 +455,15 @@ def build_argument_parser() -> argparse.ArgumentParser:
     token_parser.add_argument("now_epoch", nargs="?", default="")
     token_parser.set_defaults(handler=_token_state_command)
 
+    schedule_parser = commands.add_parser(
+        "schedule-state",
+        help="classify a CronJob-owned Job or Pod by scheduled age",
+    )
+    schedule_parser.add_argument("workload_name")
+    schedule_parser.add_argument("max_age_seconds")
+    schedule_parser.add_argument("now_epoch", nargs="?", default="")
+    schedule_parser.set_defaults(handler=_schedule_state_command)
+
     check_parser = commands.add_parser(
         "check",
         help="evaluate Kubernetes pod and Warning-event JSON files",
@@ -440,6 +496,7 @@ __all__ = [
     "health_problems",
     "main",
     "projected_token_state",
+    "scheduled_job_state",
 ]
 
 

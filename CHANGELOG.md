@@ -2,6 +2,13 @@
 
 ## 2026-07-30
 
+- Hardened `map-dagster-run-pod-health` against obsolete pods whose newly projected
+  service-account token is already revoked. The checker now derives the CronJob schedule from
+  the controller-assigned Job label and skips runs more than one cadence old before Kubernetes
+  access, while current-run credential failures remain alertable. Live proof covered both an
+  obsolete invocation that skipped before API access and a current invocation that completed
+  the authenticated pod list with no launcher issues.
+
 - Consolidated the two GDD widget-type provisioners into one documented persistence and CLI
   owner. The year-selector and multi-year package commands now supply only their distinct
   payload factories while sharing authentication, idempotent save-response validation, and
@@ -40,12 +47,12 @@
 
 ## 2026-07-29
 
-- Fixed false `map-dagster-run-pod-health` authentication alerts from delayed terminating pods.
-  The checker now skips API access when its projected bound token is older than the five-minute
-  Job deadline, and replacement concurrency prevents an unreachable-node pod from blocking
-  every later ten-minute check. The narrow ConfigMap/CronJob update is live; automatic catch-up
-  Job `map-dagster-run-pod-health-29756550` and the next regular 06:40 UTC run both completed
-  successfully.
+- Added the first guard against false `map-dagster-run-pod-health` authentication alerts from
+  delayed terminating pods. The checker skips API access when its projected bound token is
+  older than the five-minute Job deadline, and replacement concurrency prevents an
+  unreachable-node pod from blocking every later ten-minute check. The narrow ConfigMap/CronJob
+  update went live; automatic catch-up Job `map-dagster-run-pod-health-29756550` and the next
+  regular 06:40 UTC run both completed successfully.
 
 - Rechecked the blocked InfluxDB side of the ATMOS 41 audit. The authenticated inventory probe
   and independent health, ping, and sign-in requests all return HTTP 503 before authentication,

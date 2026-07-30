@@ -1477,17 +1477,20 @@ while a real checker exit still fails once without duplicate alerts. The probe e
 terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster
 history does not turn the health check into a large completed-pod scan.
 `check_dagster_run_pods.sh` owns service-account kubeconfig, bounded `kubectl` retries, and
-temporary payload files; `dagster_run_pod_health.py` owns token-age classification plus
-pod/event analysis and diagnostic rendering. Mount both files from
+temporary payload files; `dagster_run_pod_health.py` owns scheduled-run and token-age
+classification plus pod/event analysis and diagnostic rendering. Mount both files from
 `map-dagster-health-scripts`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
-node cannot block every later ten-minute check. Before configuring `kubectl`, the checker also
-decodes the projected service-account token and skips API access when that token is expired or
-more than five minutes old. This specifically covers a delayed container that starts after its
-Job deadline, when Kubernetes has already revoked the terminating pod's bound credentials; that
-condition is a skipped stale probe rather than a misleading RBAC failure alert, and the next
-scheduled replacement performs the real check.
+node cannot block every later ten-minute check. Before configuring `kubectl`, the checker first
+reads the controller-assigned Job name from the pod label and skips invocations more than one
+ten-minute schedule behind. It then decodes the projected service-account token and skips API
+access when that token is expired or more than five minutes old. The schedule guard is the
+authoritative check for a delayed terminating pod because Kubernetes can project a newly issued
+token whose binding is already revoked; token issue time alone cannot identify that state.
+Obsolete invocations are skipped rather than reported as RBAC failures, the next scheduled
+replacement performs the real check, and credential failures from a current invocation remain
+actionable.
 
 Dagster run monitoring polls every 60 seconds and uses a 43,500-second start timeout, slightly
 longer than the launcher Job's 43,200-second active deadline. This reconciles a terminated or

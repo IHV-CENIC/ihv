@@ -350,6 +350,12 @@ spec:
                   value: "3"
                 - name: MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS
                   value: "2"
+                - name: MAP_DAGSTER_RUN_POD_SCHEDULE_MAX_AGE_SECONDS
+                  value: "600"
+                - name: MAP_DAGSTER_RUN_POD_JOB_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/job-name']
                 - name: MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS
                   value: "300"
                 - name: POD_NAME

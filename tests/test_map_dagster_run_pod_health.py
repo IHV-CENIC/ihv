@@ -365,6 +365,43 @@ def test_dagster_run_pod_health_skips_a_stale_projected_token(
     assert not (tmp_path / "kubectl.log").exists()
 
 
+def test_dagster_run_pod_health_skips_an_obsolete_scheduled_job(
+    tmp_path: Path,
+) -> None:
+    """A deleted Job's late pod must stop before using its revoked bound token."""
+    proc = _run_health_script(
+        tmp_path,
+        {"items": []},
+        extra_env={
+            "KUBECTL_FAIL_GET": "1",
+            "MAP_DAGSTER_RUN_POD_JOB_NAME": "map-dagster-run-pod-health-28333320",
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert "skipping obsolete scheduled invocation" in proc.stderr
+    assert "map-dagster-run-pod-health-28333320" in proc.stderr
+    assert not (tmp_path / "kubectl.log").exists()
+
+
+def test_dagster_run_pod_health_keeps_current_job_auth_failures_actionable(
+    tmp_path: Path,
+) -> None:
+    """Do not suppress a real credential failure from the current schedule."""
+    proc = _run_health_script(
+        tmp_path,
+        {"items": []},
+        extra_env={
+            "KUBECTL_FAIL_GET": "1",
+            "MAP_DAGSTER_RUN_POD_JOB_NAME": "map-dagster-run-pod-health-28333333",
+        },
+    )
+
+    assert proc.returncode == 1
+    assert "skipping obsolete scheduled invocation" not in proc.stderr
+    assert "server has asked for the client to provide credentials" in proc.stderr
+
+
 def test_dagster_run_pod_health_reports_kubectl_auth_failure_with_date(
     tmp_path: Path,
 ) -> None:
@@ -458,6 +495,10 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert env["MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS"]["value"] == "900"
     assert env["MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT"]["value"] == "30s"
     assert env["MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS"]["value"] == "3"
+    assert env["MAP_DAGSTER_RUN_POD_SCHEDULE_MAX_AGE_SECONDS"]["value"] == "600"
+    assert env["MAP_DAGSTER_RUN_POD_JOB_NAME"]["valueFrom"]["fieldRef"]["fieldPath"] == (
+        "metadata.labels['batch.kubernetes.io/job-name']"
+    )
     assert env["MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS"]["value"] == "300"
     assert env["RESOURCE_TYPE"]["value"] == "pod"
     assert volume_names["failure-logging-scripts"]["configMap"]["name"] == (

@@ -83,6 +83,36 @@ def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
     )
 
 
+def test_scheduled_job_state_classifies_job_and_pod_schedule_suffixes() -> None:
+    """Identify obsolete CronJob invocations independently of token issue time."""
+    now_epoch = 1_700_000_000
+
+    assert (
+        health.scheduled_job_state(
+            "map-dagster-run-pod-health-28333333",
+            max_age_seconds=600,
+            now_epoch=now_epoch,
+        )
+        == "current"
+    )
+    assert (
+        health.scheduled_job_state(
+            "map-dagster-run-pod-health-28333320-krkmf",
+            max_age_seconds=600,
+            now_epoch=now_epoch,
+        )
+        == "too-old"
+    )
+    assert (
+        health.scheduled_job_state(
+            "map-dagster-run-pod-health-manual",
+            max_age_seconds=600,
+            now_epoch=now_epoch,
+        )
+        == "unknown"
+    )
+
+
 def test_health_problems_ignores_terminating_pods_and_reports_unknown_phase() -> None:
     """Preserve replacement-concurrency handling and unknown-phase diagnostics."""
     now = datetime.fromtimestamp(1_700_000_000, timezone.utc)
@@ -125,12 +155,33 @@ def test_token_state_cli_preserves_shell_facing_output(
     assert captured.err == ""
 
 
+def test_schedule_state_cli_preserves_shell_facing_output(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Expose the scheduled-run classifier through the package-free command line."""
+    assert (
+        health.main(
+            [
+                "schedule-state",
+                "map-dagster-run-pod-health-28333320-krkmf",
+                "600",
+                "1700000000",
+            ]
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+    assert captured.out == "too-old\n"
+    assert captured.err == ""
+
+
 def test_shell_wrapper_delegates_analysis_without_embedded_python() -> None:
     """Keep Kubernetes transport in Bash and health policy in the Python owner."""
     source = SHELL_WRAPPER.read_text(encoding="utf-8")
 
     assert "dagster_run_pod_health.py" in source
     assert '"${health_analyzer}"' in source
+    assert "schedule-state" in source
     assert "token-state" in source
     assert "check" in source
     assert "<<'PY'" not in source
@@ -141,4 +192,5 @@ def test_shell_wrapper_delegates_analysis_without_embedded_python() -> None:
         "health_problems",
         "main",
         "projected_token_state",
+        "scheduled_job_state",
     ]
