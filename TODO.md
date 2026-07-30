@@ -133,6 +133,14 @@ credentials)
 
 ## Maintenance
 
+- [x] Split GDD chart/widget construction from dashboard generation.
+  - [x] Move post-processing data-key policy, axes, datasource binding, and widget/layout
+        assembly into a documented typed direct owner.
+  - [x] Keep the generator on export, timewindow, and CLI composition; migrate tests to the
+        direct owner, protect the retired aggregate exports, and validate the unchanged
+        checked-in dashboard with 12 focused passing tests and a 1,349-passed, 12-skipped full
+        suite.
+
 - [x] Decompose the ATMOS 41 replay hotspot into direct planning, temperature-audit, and shared
       telemetry-write owners.
   - [x] Move pure packet decoding/reconciliation, temperature-audit policy, and generic bounded

@@ -42,7 +42,9 @@ credentials.
   dashboard, with a 2020–2026 year dropdown, a January 1–September 30 visible range, and two
   cumulative lines in 2026
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
-  corrected ATMOS and independent KSTS cumulative GDD lines plus their temperature audit chart
+  export metadata, timewindow policy, and package-command JSON I/O
+- `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD data-key policy,
+  datasource binding, chart construction, and matching layout cells
 - `dashboard/thingsboard/gdd_year_selector_widget.py`: the tenant widget definition and exact
   vineyard-local year windows used by the GDD season dropdown
 - `dashboard/thingsboard/provision_gdd_year_selector.py`: the idempotent GDD selector widget
@@ -733,6 +735,13 @@ January 1–September 30 month/day axis, draws one solid KSTS line per year, and
 corrected-ATMOS line only where in-season vineyard coverage exists. That currently means seven
 KSTS lines and one 2026 ATMOS line. The renderer is a tenant-owned SVG widget with no CDN or
 external chart-library dependency.
+
+Internally, `gdd_dashboard_widgets.py` owns the stable widget IDs, post-processing scripts,
+data-key and axis policy, datasource targets, chart payloads, and matching layout cells.
+`growing_degree_days_dashboard_generation.py` remains the composition root for export metadata,
+the selected-year timewindow, server-assigned field cleanup, and command-line JSON I/O. The
+generator consumes the widget owner's typed widget/layout bundle without re-exporting the
+retired chart-construction surface.
 
 Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
 `airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through July 28, all

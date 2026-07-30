@@ -8,18 +8,21 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from dashboard.thingsboard.growing_degree_days_dashboard_generation import (
+import dashboard.thingsboard.growing_degree_days_dashboard_generation as generation
+from dashboard.thingsboard.gdd_dashboard_widgets import (
     ATMOS_AVAILABLE_YEAR_POST_FUNC,
     DAY_MS,
     GDD_WIDGET_ID,
     MULTI_YEAR_WIDGET_ID,
     NWS_REFERENCE_DEVICE_ID,
-    SEASON_YEAR,
     SEASON_TEMPERATURE_POST_FUNC,
+    SEASON_YEAR,
     TEMPERATURE_WIDGET_ID,
     TIMEZONE,
     WEATHER_STATION_DEVICE_ID,
     YEAR_SELECTOR_WIDGET_ID,
+)
+from dashboard.thingsboard.growing_degree_days_dashboard_generation import (
     build_growing_degree_days_dashboard,
 )
 from dashboard.thingsboard.hybrid_gdd_backfill import (
@@ -115,6 +118,27 @@ def test_tracked_gdd_dashboard_is_safe_as_its_own_generation_source() -> None:
     source = load_json_object(GDD_DASHBOARD_PATH)
 
     assert build_growing_degree_days_dashboard(source) == source
+
+
+def test_gdd_generator_uses_the_direct_widget_owner_without_reexports() -> None:
+    """Keep chart policy and widget assembly out of the export composition root."""
+
+    source = Path(generation.__file__).read_text(encoding="utf-8")
+
+    assert "_build_gdd_dashboard_content(" in source
+    assert "clone_timeseries_widget_shell" not in source
+    assert "retarget_datasource" not in source
+    for retired_export in (
+        "ATMOS_AVAILABLE_YEAR_POST_FUNC",
+        "GDD_WIDGET_ID",
+        "MULTI_YEAR_WIDGET_ID",
+        "SEASON_TEMPERATURE_POST_FUNC",
+        "TEMPERATURE_WIDGET_ID",
+        "WEATHER_STATION_DEVICE_ID",
+        "YEAR_SELECTOR_WIDGET_ID",
+        "build_gdd_dashboard_content",
+    ):
+        assert not hasattr(generation, retired_export)
 
 
 def test_gdd_dashboard_uses_locked_daily_january_through_september_aggregation() -> None:
