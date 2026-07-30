@@ -2,6 +2,18 @@
 
 ## 2026-07-29
 
+- Fixed false `map-dagster-run-pod-health` authentication alerts from delayed terminating pods.
+  The checker now skips API access when its projected bound token is older than the five-minute
+  Job deadline, and replacement concurrency prevents an unreachable-node pod from blocking
+  every later ten-minute check. The narrow ConfigMap/CronJob update is live; automatic catch-up
+  Job `map-dagster-run-pod-health-29756550` and the next regular 06:40 UTC run both completed
+  successfully.
+
+- Rechecked the blocked InfluxDB side of the ATMOS 41 audit. The authenticated inventory probe
+  and independent health, ping, and sign-in requests all return HTTP 503 before authentication,
+  confirming that deployment recovery—not a repository credential or query change—is required
+  before the live series can be verified.
+
 - Promoted process-environment normalization from the ingestion package to the map-wide
   `map.environment` owner. The upload watcher, Field Capture service settings, media worker,
   and STT runtime now share one strict bounded-integer parser while retaining their

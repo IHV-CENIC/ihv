@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
@@ -17,6 +18,16 @@ from shell_script_test_support import write_executable
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "map" / "scripts" / "check_dagster_run_pods.sh"
 MANIFEST = REPO_ROOT / "map" / "k8s" / "dagster.yaml"
+
+
+def _unsigned_jwt(claims: dict[str, object]) -> str:
+    """Return a JWT-shaped test token carrying the supplied claims."""
+
+    def encode(value: dict[str, object]) -> str:
+        payload = json.dumps(value, separators=(",", ":")).encode()
+        return base64.urlsafe_b64encode(payload).decode().rstrip("=")
+
+    return f"{encode({'alg': 'none'})}.{encode(claims)}."
 
 
 def _timestamp(epoch_seconds: int) -> str:
@@ -330,6 +341,30 @@ def test_dagster_run_pod_health_ignores_a_default_context_in_cluster(
     assert "config set-credentials map-dagster-incluster --token=token-value" in kubectl_log
 
 
+def test_dagster_run_pod_health_skips_a_stale_projected_token(
+    tmp_path: Path,
+) -> None:
+    """Do not alert when a delayed pod starts with already stale credentials."""
+    service_account_dir = tmp_path / "serviceaccount"
+    service_account_dir.mkdir()
+    token = _unsigned_jwt({"iat": 1699999000, "exp": 1700003600})
+    (service_account_dir / "token").write_text(token, encoding="utf-8")
+    (service_account_dir / "ca.crt").write_text("ca-value\n", encoding="utf-8")
+
+    proc = _run_health_script(
+        tmp_path,
+        {"items": []},
+        extra_env={
+            "KUBERNETES_SERVICEACCOUNT_DIR": str(service_account_dir),
+            "KUBERNETES_SERVICE_HOST": "10.0.0.1",
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert "skipping stale projected service account token (too-old)" in proc.stderr
+    assert not (tmp_path / "kubectl.log").exists()
+
+
 def test_dagster_run_pod_health_reports_kubectl_auth_failure_with_date(
     tmp_path: Path,
 ) -> None:
@@ -381,7 +416,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     env = {item["name"]: item for item in container["env"]}
 
     assert cronjob["spec"]["schedule"] == "*/10 * * * *"
-    assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
+    assert cronjob["spec"]["concurrencyPolicy"] == "Replace"
     job_spec = cronjob["spec"]["jobTemplate"]["spec"]
     assert job_spec["backoffLimit"] == 0
     assert job_spec["podFailurePolicy"] == {
@@ -420,6 +455,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert env["MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS"]["value"] == "900"
     assert env["MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT"]["value"] == "30s"
     assert env["MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS"]["value"] == "3"
+    assert env["MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS"]["value"] == "300"
     assert env["RESOURCE_TYPE"]["value"] == "pod"
     assert volume_names["failure-logging-scripts"]["configMap"]["name"] == (
         "k8s-failure-logging-scripts"

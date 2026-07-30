@@ -294,7 +294,7 @@ metadata:
     app: map-dagster-run-pod-health
 spec:
   schedule: "*/10 * * * *"
-  concurrencyPolicy: Forbid
+  concurrencyPolicy: Replace
   startingDeadlineSeconds: 600
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
@@ -348,6 +348,8 @@ spec:
                   value: "3"
                 - name: MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS
                   value: "2"
+                - name: MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS
+                  value: "300"
                 - name: POD_NAME
                   valueFrom:
                     fieldRef:

@@ -1,3 +1,5 @@
+<!-- working-on: audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and confirm that it's consistent with the documentation (s3 'ihv-cenic/IHV_UPLOAD/sensor reference/ATMOS 41 weather station'); the values in the thingboard dashboard don't seem right, particularly for rainfall -->
+
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -35,7 +37,7 @@
 
 ## Pending Tasks
 
-- [ ] investigate what is causing these errors and fix it: Namespace: ihv-cenic Target:
+- [x] investigate what is causing these errors and fix it: Namespace: ihv-cenic Target:
       pod/map-dagster-run-pod-health-29756280-lhks8 Status: failing Observed at:
       2026-07-30T03:05:33Z Exit code: 1 Pod: map-dagster-run-pod-health-29756280-lhks8
 
@@ -54,6 +56,17 @@ asked for the client to provide credentials E0730 03:05:32.669426 125 memcache.g
 get current server API group list: the server has asked for the client to provide credentials
 error: You must be logged in to the server (the server has asked for the client to provide
 credentials)
+
+- The Job was scheduled at 02:00 UTC and entered `DeadlineExceeded` at 02:05, but its delayed
+  pod did not run the checker until 03:05. Kubernetes had already revoked that terminating
+  pod's bound token; the same `map-dagster` service account still has pod-list permission, and
+  the 03:50 check succeeded unchanged, so this was not an RBAC regression.
+- The checker now skips projected tokens older than its five-minute Job deadline, and the
+  CronJob uses replacement concurrency so a terminating pod cannot block future checks. The
+  live ConfigMap/CronJob update replaced the stuck 04:00 Job, and automatic catch-up Job
+  `map-dagster-run-pod-health-29756550` plus the regular 06:40 UTC run completed with no
+  launcher-pod issues. Nine focused tests and the full 1,354-passed, 12-skipped suite are
+  green.
 
 - [x] add a 'growth degree days' dashboard to thingsboard
 
@@ -108,6 +121,10 @@ credentials)
         bundle, but could not authenticate to InfluxDB.
     - Blocked as of 2026-07-29: the fresh authenticated inventory probe still receives HTTP 503
       during session bootstrap, so it cannot safely inspect or backfill the series.
+    - Rechecked at 2026-07-30T06:44:57Z: the authenticated inventory probe and independent
+      `/health`, `/ping`, and `/api/v2/signin` requests all return HTTP 503. The failure is
+      service-wide and occurs before authentication; recovery requires the InfluxDB deployment
+      owner rather than a credential, query, or repository change.
 
 - [/] there are gaps in thingsboard sensor values due to chirpstack outages; did the sensors
   eventually transmit those missing packets when chirpstack went back online? if so, can we

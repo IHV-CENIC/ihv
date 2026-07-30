@@ -451,6 +451,11 @@ Use the smallest read-only check that establishes the relevant layer of the syst
 | Is private media draining?        | Queue state in `gis.field_capture_media_jobs` and worker/STT Deployment scale state. |
 | Are run pods healthy?             | The scheduled `map-dagster-run-pod-health` results and targeted pod logs.            |
 
+The run-pod health CronJob replaces a still-active prior check at the next ten-minute tick and
+trusts a projected service-account token for at most its five-minute Job deadline. A pod that
+starts after termination has begun can therefore neither block later checks nor misreport its
+revoked bound token as an RBAC regression.
+
 Do not treat a healthy TiTiler, a successful STAC search, or a completed intake report as proof
 that a browser-visible layer is useful. Verify the named map surface after a deployment, and
 use the report/manifest for a data-processing claim.

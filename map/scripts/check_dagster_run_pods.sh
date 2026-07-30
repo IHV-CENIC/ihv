@@ -13,6 +13,7 @@ max_pending_seconds="${MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS:-900}"
 kubectl_request_timeout="${MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT:-30s}"
 kubectl_attempts="${MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS:-3}"
 kubectl_retry_delay_seconds="${MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS:-2}"
+projected_token_max_age_seconds="${MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS:-300}"
 now_epoch="${MAP_DAGSTER_RUN_POD_HEALTH_NOW_EPOCH:-}"
 python_bin="${PYTHON:-python3}"
 check_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -21,6 +22,40 @@ tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.json")"
 tmp_events_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-events.XXXXXX.json")"
 kubectl_stderr="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.stderr")"
 trap 'rm -f "${tmp_json}" "${tmp_events_json}" "${kubectl_stderr}"' EXIT
+
+projected_token_state() {
+    "${python_bin}" - "${token_path}" "${projected_token_max_age_seconds}" "${now_epoch}" <<'PY'
+from __future__ import annotations
+
+import base64
+import json
+import sys
+import time
+from pathlib import Path
+
+
+token_path = Path(sys.argv[1])
+max_age_seconds = int(sys.argv[2])
+now_epoch = int(sys.argv[3]) if sys.argv[3] else int(time.time())
+token = token_path.read_text(encoding="utf-8").strip()
+
+try:
+    payload_segment = token.split(".")[1]
+    payload_segment += "=" * (-len(payload_segment) % 4)
+    claims = json.loads(base64.urlsafe_b64decode(payload_segment))
+    issued_at = int(claims["iat"])
+    expires_at = int(claims["exp"])
+except (IndexError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+    print("opaque")
+else:
+    if expires_at <= now_epoch:
+        print("expired")
+    elif now_epoch - issued_at > max_age_seconds:
+        print("too-old")
+    else:
+        print("current")
+PY
+}
 
 configure_kubectl_incluster() {
     if [[ -z "${KUBERNETES_SERVICE_HOST:-}" ]]; then
@@ -34,6 +69,12 @@ configure_kubectl_incluster() {
     if [[ ! -r "${token_path}" || ! -r "${ca_path}" ]]; then
         echo "Dagster run pod health check at ${check_timestamp}: service account token or CA is not readable under ${service_account_dir}" >&2
         return 1
+    fi
+
+    token_state="$(projected_token_state)"
+    if [[ "${token_state}" == "expired" || "${token_state}" == "too-old" ]]; then
+        echo "Dagster run pod health check at ${check_timestamp}: skipping stale projected service account token (${token_state}); the pod started too late for a trustworthy API check" >&2
+        return 75
     fi
 
     kube_host="${KUBERNETES_SERVICE_HOST:-kubernetes.default.svc}"
@@ -60,7 +101,18 @@ configure_kubectl_incluster() {
     kubectl config use-context map-dagster-incluster >/dev/null
 }
 
-if ! configure_kubectl_incluster; then
+if ! [[ "${projected_token_max_age_seconds}" =~ ^[1-9][0-9]*$ ]]; then
+    echo "MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS must be a positive integer: ${projected_token_max_age_seconds}" >&2
+    exit 2
+fi
+
+if configure_kubectl_incluster; then
+    :
+else
+    configure_status=$?
+    if ((configure_status == 75)); then
+        exit 0
+    fi
     exit 1
 fi
 

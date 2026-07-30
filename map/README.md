@@ -1473,6 +1473,14 @@ while a real checker exit still fails once without duplicate alerts. The probe e
 terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster
 history does not turn the health check into a large completed-pod scan.
 
+The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
+node cannot block every later ten-minute check. Before configuring `kubectl`, the checker also
+decodes the projected service-account token and skips API access when that token is expired or
+more than five minutes old. This specifically covers a delayed container that starts after its
+Job deadline, when Kubernetes has already revoked the terminating pod's bound credentials; that
+condition is a skipped stale probe rather than a misleading RBAC failure alert, and the next
+scheduled replacement performs the real check.
+
 Dagster run monitoring polls every 60 seconds and uses a 43,500-second start timeout, slightly
 longer than the launcher Job's 43,200-second active deadline. This reconciles a terminated or
 expired Kubernetes Job into a terminal Dagster run instead of leaving a stale `STARTING`
