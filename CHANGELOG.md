@@ -2,6 +2,12 @@
 
 ## 2026-07-29
 
+- Split Weather Station widget construction from dashboard export composition. Imperial
+  conversion functions, telemetry-series policy, axes, rainfall accumulation, and widget
+  assembly now live in a documented direct owner, while the smaller generator retains source
+  validation, the unaggregated time window, saved-layout preservation, and CLI output without
+  changing the generated dashboard contract.
+
 - Split the oversized Growing Degree Days dashboard generator into direct widget-content and
   export-composition owners. GDD data-key policy, datasource binding, axes, chart payloads, and
   layout cells now live behind one typed widget/layout bundle, while the package command

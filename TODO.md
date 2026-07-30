@@ -133,6 +133,12 @@ credentials)
 
 ## Maintenance
 
+- [x] Split Weather Station widget construction from dashboard export composition.
+  - [x] Move conversion data-key policy, axes, rainfall semantics, and widget assembly into a
+        documented direct owner.
+  - [x] Keep the generator on source validation, timewindow, layout preservation, and CLI
+        output; migrate tests to the direct owner and protect retired aggregate exports.
+
 - [x] Split GDD chart/widget construction from dashboard generation.
   - [x] Move post-processing data-key policy, axes, datasource binding, and widget/layout
         assembly into a documented typed direct owner.

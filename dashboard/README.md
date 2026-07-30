@@ -92,9 +92,12 @@ credentials.
   bounded correction writes, durable progress, and inverse-record recovery ownership
 - `dashboard/thingsboard/correct_atmos41_temperature.py`: dry-run, apply, and rollback CLI for
   the uniquely mapped temperature correction set
-- `dashboard/thingsboard/weather_station_dashboard_generation.py`: generator that expands the
-  live weather export into the full ATMOS conditions, wind, pressure/humidity, rain/lightning,
-  and orientation dashboard layout
+- `dashboard/thingsboard/weather_station_dashboard_widgets.py`: direct owner for ATMOS
+  conditions, wind, pressure/humidity, rainfall/lightning, and orientation widget content,
+  including imperial conversion functions, axes, and rainfall accumulation policy
+- `dashboard/thingsboard/weather_station_dashboard_generation.py`: export-composition owner
+  that validates the live weather templates, applies the unaggregated global time window,
+  preserves the user-owned layout, and writes the generated dashboard JSON
 - `dashboard/thingsboard/thingsboard_inventory.json`: the last redacted live auth/dashboard
   inventory snapshot from the current ThingsBoard tenant
 - `dashboard/thingsboard/thingsboard_variables.json`: the last redacted live widget-key and

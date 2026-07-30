@@ -8,7 +8,13 @@ from pathlib import Path
 
 import pytest
 
+from dashboard.thingsboard import (
+    weather_station_dashboard_generation as weather_dashboard_generation,
+)
 from dashboard.thingsboard.weather_station_dashboard_generation import (
+    build_weather_station_dashboard,
+)
+from dashboard.thingsboard.weather_station_dashboard_widgets import (
     CELSIUS_TO_FAHRENHEIT_POST_FUNC,
     KILOMETERS_TO_MILES_POST_FUNC,
     KILOPASCALS_TO_INHG_POST_FUNC,
@@ -22,7 +28,7 @@ from dashboard.thingsboard.weather_station_dashboard_generation import (
     WEATHER_WIDGET_ID,
     WIND_COMPONENTS_WIDGET_ID,
     WIND_WIDGET_ID,
-    build_weather_station_dashboard,
+    build_weather_station_widgets,
 )
 from scripts.json_helpers import load_json_object
 
@@ -31,7 +37,19 @@ WEATHER_STATION_DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
 
 
 def dashboard_widget_by_title(payload: dict[str, object], title: str) -> dict[str, object]:
-    """Return one exported widget selected by its stable dashboard title."""
+    """Return one exported widget selected by its stable dashboard title.
+
+    Args:
+        payload: ThingsBoard dashboard export to inspect.
+        title: Exact configured widget title.
+
+    Returns:
+        The matching object-shaped widget payload.
+
+    Raises:
+        AssertionError: If the dashboard has no matching widget.
+    """
+
     configuration = payload["configuration"]
     assert isinstance(configuration, dict)
     widgets = configuration["widgets"]
@@ -224,6 +242,61 @@ def test_weather_dashboard_generator_replaces_stale_widgets_without_changing_the
         assert widget["id"] == widget_id
         datasource = widget["config"]["datasources"][0]
         assert datasource["deviceId"] == WEATHER_STATION_DEVICE_ID
+
+
+def test_weather_dashboard_generator_is_idempotent_for_the_tracked_export() -> None:
+    """Keep the complete checked-in dashboard payload stable across regeneration."""
+
+    source = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+
+    assert build_weather_station_dashboard(source) == source
+
+
+def test_weather_widget_owner_builds_the_complete_device_bound_widget_set() -> None:
+    """Build weather content through its direct owner without export composition."""
+
+    source = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
+    source_widgets = source["configuration"]["widgets"]
+
+    widgets = build_weather_station_widgets(
+        source_widgets[WEATHER_WIDGET_ID],
+        source_widgets[WIND_WIDGET_ID],
+    )
+
+    assert list(widgets) == [
+        WEATHER_WIDGET_ID,
+        WIND_WIDGET_ID,
+        WIND_COMPONENTS_WIDGET_ID,
+        PRESSURE_HUMIDITY_WIDGET_ID,
+        RAINFALL_WIDGET_ID,
+        RAIN_LIGHTNING_WIDGET_ID,
+        ORIENTATION_WIDGET_ID,
+    ]
+    assert all(
+        widget["config"]["datasources"][0]["deviceId"] == WEATHER_STATION_DEVICE_ID
+        for widget in widgets.values()
+    )
+
+
+def test_weather_dashboard_generator_does_not_reexport_widget_owner_contract() -> None:
+    """Keep widget construction and constants off the export-composition surface."""
+
+    retired_generator_names = {
+        "CELSIUS_TO_FAHRENHEIT_POST_FUNC",
+        "SELECTED_WINDOW_CUMULATIVE_POST_FUNC",
+        "WEATHER_WIDGET_ID",
+        "build_weather_station_widgets",
+        "_configure_line_widget",
+        "_configure_rainfall_legend",
+        "_configure_selected_window_cumulative_rainfall",
+        "_configure_y_axes",
+        "_data_key_template",
+        "_line_data_keys",
+    }
+
+    assert all(
+        not hasattr(weather_dashboard_generation, name) for name in retired_generator_names
+    )
 
 
 def test_weather_dashboard_generator_preserves_saved_widget_layout() -> None:
