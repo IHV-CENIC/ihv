@@ -1,20 +1,16 @@
-"""Evaluate Dagster run-pod health from Kubernetes JSON payloads.
+"""Evaluate Dagster run-pod health from Kubernetes pod and event payloads.
 
 The companion :mod:`check_dagster_run_pods.sh` wrapper owns in-cluster
-kubeconfig setup, bounded ``kubectl`` retries, and temporary payload files. This
-module owns scheduled-run and projected-token age classification plus
-deterministic pod/event analysis and exposes those operations through a
-dependency-free command line.
+kubeconfig setup, bounded ``kubectl`` retries, and temporary payload files.
+:mod:`dagster_run_pod_freshness` owns preflight schedule and token decisions;
+this module owns deterministic pod/event analysis and diagnostic rendering.
 """
 
 from __future__ import annotations
 
 import argparse
-import base64
 import json
-import re
 import sys
-import time
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,75 +27,6 @@ BAD_WAITING_REASONS = {
     "RunContainerError",
 }
 TRANSIENT_IMAGE_PULL_REASONS = {"ErrImagePull", "ImagePullBackOff"}
-SCHEDULED_JOB_SUFFIX = re.compile(r"-(?P<epoch_minutes>[0-9]{6,})(?:-[a-z0-9]{5})?$")
-
-
-def scheduled_job_state(
-    workload_name: str,
-    *,
-    max_age_seconds: int,
-    now_epoch: int | None = None,
-) -> str:
-    """Classify a CronJob-owned Job or Pod name by its scheduled time.
-
-    Kubernetes CronJob Job names end with the scheduled Unix time in minutes.
-    Job-owned pod names add one random five-character suffix. Inspecting that
-    controller-owned name catches obsolete pods even when Kubernetes has just
-    projected a fresh token whose pod binding is already being revoked.
-
-    Args:
-        workload_name: Controller-assigned Job name or Job-owned Pod name.
-        max_age_seconds: Maximum trusted age since the scheduled time.
-        now_epoch: Optional Unix timestamp used instead of the current time.
-
-    Returns:
-        ``"unknown"`` when the name has no schedule suffix, ``"too-old"`` when
-        its schedule exceeds the age bound, or ``"current"`` otherwise.
-    """
-    match = SCHEDULED_JOB_SUFFIX.search(workload_name)
-    if match is None:
-        return "unknown"
-    scheduled_epoch = int(match.group("epoch_minutes")) * 60
-    now = now_epoch if now_epoch is not None else int(time.time())
-    if now - scheduled_epoch > max_age_seconds:
-        return "too-old"
-    return "current"
-
-
-def projected_token_state(
-    token_path: Path,
-    *,
-    max_age_seconds: int,
-    now_epoch: int | None = None,
-) -> str:
-    """Classify a projected Kubernetes token by its JWT issue and expiry times.
-
-    Opaque or malformed tokens remain usable because Kubernetes may provide a
-    non-JWT token whose age cannot be inspected locally.
-
-    Args:
-        token_path: Projected service-account token file.
-        max_age_seconds: Maximum trusted age since the token's ``iat`` claim.
-        now_epoch: Optional Unix timestamp used instead of the current time.
-
-    Returns:
-        One of ``"opaque"``, ``"expired"``, ``"too-old"``, or ``"current"``.
-    """
-    now = now_epoch if now_epoch is not None else int(time.time())
-    token = token_path.read_text(encoding="utf-8").strip()
-    try:
-        payload_segment = token.split(".")[1]
-        payload_segment += "=" * (-len(payload_segment) % 4)
-        claims = json.loads(base64.urlsafe_b64decode(payload_segment))
-        issued_at = int(claims["iat"])
-        expires_at = int(claims["exp"])
-    except (IndexError, KeyError, TypeError, ValueError, json.JSONDecodeError):
-        return "opaque"
-    if expires_at <= now:
-        return "expired"
-    if now - issued_at > max_age_seconds:
-        return "too-old"
-    return "current"
 
 
 def parse_timestamp(value: str | None) -> datetime | None:
@@ -379,32 +306,15 @@ def _mapping_items(path: Path) -> list[Mapping[str, Any]]:
     return [item for item in items if isinstance(item, Mapping)]
 
 
-def _token_state_command(arguments: argparse.Namespace) -> int:
-    """Print projected-token state for the shell wrapper."""
-    raw_now_epoch = str(arguments.now_epoch)
-    state = projected_token_state(
-        arguments.token_path,
-        max_age_seconds=int(arguments.max_age_seconds),
-        now_epoch=int(raw_now_epoch) if raw_now_epoch else None,
-    )
-    print(state)
-    return 0
+def _check(arguments: argparse.Namespace) -> int:
+    """Evaluate pod and event payload files and render the probe result.
 
+    Args:
+        arguments: Parsed payload paths, pending-age bound, and timestamps.
 
-def _schedule_state_command(arguments: argparse.Namespace) -> int:
-    """Print scheduled Job age state for the shell wrapper."""
-    raw_now_epoch = str(arguments.now_epoch)
-    state = scheduled_job_state(
-        str(arguments.workload_name),
-        max_age_seconds=int(arguments.max_age_seconds),
-        now_epoch=int(raw_now_epoch) if raw_now_epoch else None,
-    )
-    print(state)
-    return 0
-
-
-def _check_command(arguments: argparse.Namespace) -> int:
-    """Evaluate pod and event payload files and render the probe result."""
+    Returns:
+        Zero when no problems are found, or one after rendering problems.
+    """
     raw_now_epoch = str(arguments.now_epoch)
     if raw_now_epoch:
         now = datetime.fromtimestamp(int(raw_now_epoch), tz=timezone.utc)
@@ -437,66 +347,38 @@ def _check_command(arguments: argparse.Namespace) -> int:
     return 0
 
 
-def build_argument_parser() -> argparse.ArgumentParser:
+def _build_argument_parser() -> argparse.ArgumentParser:
     """Build the dependency-free run-pod health command-line parser.
 
     Returns:
-        Parser with ``token-state`` and ``check`` subcommands.
+        Parser for the pod payload, event payload, age bound, and timestamps.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-
-    token_parser = commands.add_parser(
-        "token-state",
-        help="classify a projected service-account token",
-    )
-    token_parser.add_argument("token_path", type=Path)
-    token_parser.add_argument("max_age_seconds")
-    token_parser.add_argument("now_epoch", nargs="?", default="")
-    token_parser.set_defaults(handler=_token_state_command)
-
-    schedule_parser = commands.add_parser(
-        "schedule-state",
-        help="classify a CronJob-owned Job or Pod by scheduled age",
-    )
-    schedule_parser.add_argument("workload_name")
-    schedule_parser.add_argument("max_age_seconds")
-    schedule_parser.add_argument("now_epoch", nargs="?", default="")
-    schedule_parser.set_defaults(handler=_schedule_state_command)
-
-    check_parser = commands.add_parser(
-        "check",
-        help="evaluate Kubernetes pod and Warning-event JSON files",
-    )
-    check_parser.add_argument("pods_path", type=Path)
-    check_parser.add_argument("events_path", type=Path)
-    check_parser.add_argument("max_pending_seconds")
-    check_parser.add_argument("now_epoch")
-    check_parser.add_argument("check_timestamp")
-    check_parser.set_defaults(handler=_check_command)
+    parser.add_argument("pods_path", type=Path)
+    parser.add_argument("events_path", type=Path)
+    parser.add_argument("max_pending_seconds")
+    parser.add_argument("now_epoch")
+    parser.add_argument("check_timestamp")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run one projected-token or pod-health command.
+    """Evaluate Kubernetes pod and Warning-event payload files.
 
     Args:
         argv: Optional command arguments excluding the executable name.
 
     Returns:
-        Process exit status: zero for a usable token or healthy pod set, one
-        when health problems are found, and argparse's status for invalid input.
+        Process exit status: zero for a healthy pod set, one when health
+        problems are found, and argparse's status for invalid input.
     """
-    arguments = build_argument_parser().parse_args(argv)
-    return int(arguments.handler(arguments))
+    arguments = _build_argument_parser().parse_args(argv)
+    return _check(arguments)
 
 
 __all__ = [
-    "build_argument_parser",
     "health_problems",
     "main",
-    "projected_token_state",
-    "scheduled_job_state",
 ]
 
 

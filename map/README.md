@@ -227,13 +227,13 @@ python3 map/scripts/verify_cilogon_callback.py
 The stack deployment helper runs the same check after verifying all three immutable image
 digests and exits nonzero when CILogon returns its HTTP-200 invalid-redirect error page.
 Override `MAP_PUBLIC_URL` only when deploying an alternate HTTPS map origin. Better Auth
-requires `BETTER_AUTH_URL`, a high-entropy `BETTER_AUTH_SECRET`,
-the CILogon client ID, trusted map origin, and allowed CILogon email domains (defaulting to the
-existing Sonoma State, UC San Diego, and UC Riverside domains). Native field-workspace accounts
-must verify their email before they can sign in. The broker sends a new verification link on an
-unverified sign-in attempt, normalizes duplicate `/api/auth` action prefixes, and serves
-password-reset links through `/api/auth/` before returning the browser to `/field-capture`;
-reset requests retain Better Auth's non-enumerating response. The field API requires
+requires `BETTER_AUTH_URL`, a high-entropy `BETTER_AUTH_SECRET`, the CILogon client ID, trusted
+map origin, and allowed CILogon email domains (defaulting to the existing Sonoma State, UC San
+Diego, and UC Riverside domains). Native field-workspace accounts must verify their email
+before they can sign in. The broker sends a new verification link on an unverified sign-in
+attempt, normalizes duplicate `/api/auth` action prefixes, and serves password-reset links
+through `/api/auth/` before returning the browser to `/field-capture`; reset requests retain
+Better Auth's non-enumerating response. The field API requires
 `FIELD_CAPTURE_BETTER_AUTH_ISSUER`, `FIELD_CAPTURE_BETTER_AUTH_JWKS_URL`,
 `FIELD_CAPTURE_BETTER_AUTH_AUDIENCE`, `FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`,
 and `FIELD_CAPTURE_STT_MODEL`. `FIELD_CAPTURE_STT_API_KEY` is optional and is only needed when
@@ -1449,6 +1449,7 @@ kubectl -n ihv-cenic create configmap map-dagster-scripts \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
   --from-file=map/scripts/check_dagster_run_pods.sh \
+  --from-file=map/scripts/dagster_run_pod_freshness.py \
   --from-file=map/scripts/dagster_run_pod_health.py \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-ihv-shared \
@@ -1489,9 +1490,9 @@ while a real checker exit still fails once without duplicate alerts. The probe e
 terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster
 history does not turn the health check into a large completed-pod scan.
 `check_dagster_run_pods.sh` owns service-account kubeconfig, bounded `kubectl` retries, and
-temporary payload files; `dagster_run_pod_health.py` owns scheduled-run and token-age
-classification plus pod/event analysis and diagnostic rendering. Mount both files from
-`map-dagster-health-scripts`.
+temporary payload files; `dagster_run_pod_freshness.py` owns scheduled-run and token-age
+classification; and `dagster_run_pod_health.py` owns pod/event analysis and diagnostic
+rendering. Mount all three files from `map-dagster-health-scripts`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
 node cannot block every later ten-minute check. Before configuring `kubectl`, the checker first

@@ -1,5 +1,3 @@
-<!-- working-on: audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and confirm that it's consistent with the documentation (s3 'ihv-cenic/IHV_UPLOAD/sensor reference/ATMOS 41 weather station'); the values in the thingboard dashboard don't seem right, particularly for rainfall -->
-
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -116,3 +114,11 @@
       query still returns HTTP 503.
 
 ## Maintenance
+
+- [x] Split Dagster run-pod freshness policy from pod/event health analysis and separate
+      manifest coverage from shell integration tests.
+  - [x] Move schedule and projected-token trust decisions into a documented direct owner,
+        keeping pod/event evaluation and rendering in the health analyzer.
+  - [x] Mount both analyzers with the shell transport and split manifest assertions from the
+        shell integration test module.
+  - [x] Complete focused, repository-wide, formatting, and documentation validation.

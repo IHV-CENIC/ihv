@@ -220,8 +220,9 @@
   presigned media uploads, PostGIS writes, and async media/STT processing.
   - [/] Deploy the Better Auth/CILogon broker and private field workspace to `ihv-cenic`.
     - [x] Add a deployment-time live CILogon callback verifier. It derives the exact
-      `redirect_uri` from Better Auth, validates the CILogon authorization target, and fails on
-      CILogon's HTTP-200 invalid-redirect page instead of treating the rollout as complete.
+          `redirect_uri` from Better Auth, validates the CILogon authorization target, and
+          fails on CILogon's HTTP-200 invalid-redirect page instead of treating the rollout as
+          complete.
     - Deployed the immutable Better Auth, field-capture API, and frontend images with the
       shared `cilogon-oauth` client-secret Secret. The live public map, Better Auth JWKS, and
       field API health routes return `200`; native email/password sign-up is live; and a

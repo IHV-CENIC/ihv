@@ -10,14 +10,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
-
 from shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "map" / "scripts" / "check_dagster_run_pods.sh"
-MANIFEST = REPO_ROOT / "map" / "k8s" / "dagster.yaml"
 
 
 def _unsigned_jwt(claims: dict[str, object]) -> str:
@@ -415,95 +412,3 @@ def test_dagster_run_pod_health_reports_kubectl_auth_failure_with_date(
     assert proc.returncode == 1
     assert "Dagster run pod health check failed at " in proc.stderr
     assert "server has asked for the client to provide credentials" in proc.stderr
-
-
-def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
-    """Keep launcher recovery bounds and health-check alert wiring in the manifest."""
-    manifest_text = MANIFEST.read_text()
-    assert "--from-file=map/scripts/check_dagster_run_pods.sh" in manifest_text
-    assert "--from-file=map/scripts/dagster_run_pod_health.py" in manifest_text
-    documents = [document for document in yaml.safe_load_all(manifest_text) if document]
-    instance = next(
-        item
-        for item in documents
-        if item.get("kind") == "ConfigMap"
-        and item["metadata"]["name"] == "map-dagster-instance"
-    )
-    instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
-    run_monitoring_config = instance_config["run_monitoring"]
-    job_spec_config = instance_config["run_launcher"]["config"]["run_k8s_config"][
-        "job_spec_config"
-    ]
-
-    assert run_monitoring_config == {
-        "enabled": True,
-        "poll_interval_seconds": 60,
-        "start_timeout_seconds": 43500,
-    }
-    assert job_spec_config["backoff_limit"] == 2
-    assert job_spec_config["active_deadline_seconds"] == 43200
-    assert job_spec_config["ttl_seconds_after_finished"] == 86400
-
-    cronjob = next(
-        item
-        for item in documents
-        if item.get("kind") == "CronJob"
-        and item["metadata"]["name"] == "map-dagster-run-pod-health"
-    )
-    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    container = pod_spec["containers"][0]
-    volume_names = {volume["name"]: volume for volume in pod_spec["volumes"]}
-    env = {item["name"]: item for item in container["env"]}
-
-    assert cronjob["spec"]["schedule"] == "*/10 * * * *"
-    assert cronjob["spec"]["concurrencyPolicy"] == "Replace"
-    job_spec = cronjob["spec"]["jobTemplate"]["spec"]
-    assert job_spec["backoffLimit"] == 0
-    assert job_spec["podFailurePolicy"] == {
-        "rules": [
-            {
-                "action": "Ignore",
-                "onExitCodes": {
-                    "containerName": "run-pod-health",
-                    "operator": "In",
-                    "values": [255],
-                },
-            },
-            {
-                "action": "Ignore",
-                "onPodConditions": [
-                    {
-                        "type": "DisruptionTarget",
-                        "status": "True",
-                    }
-                ],
-            },
-        ]
-    }
-    assert pod_spec["serviceAccountName"] == "map-dagster"
-    assert pod_spec["automountServiceAccountToken"] is True
-    assert container["command"] == [
-        "python3",
-        "/scripts/run_with_python_failure_logging.py",
-        "--",
-        "/map-health/check_dagster_run_pods.sh",
-    ]
-    assert env["MAP_DAGSTER_RUN_POD_SELECTOR"]["value"] == "app=map-dagster-run"
-    assert env["MAP_DAGSTER_RUN_POD_FIELD_SELECTOR"]["value"] == (
-        "status.phase!=Succeeded,status.phase!=Failed"
-    )
-    assert env["MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS"]["value"] == "900"
-    assert env["MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT"]["value"] == "30s"
-    assert env["MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS"]["value"] == "3"
-    assert env["MAP_DAGSTER_RUN_POD_SCHEDULE_MAX_AGE_SECONDS"]["value"] == "600"
-    assert env["MAP_DAGSTER_RUN_POD_JOB_NAME"]["valueFrom"]["fieldRef"]["fieldPath"] == (
-        "metadata.labels['batch.kubernetes.io/job-name']"
-    )
-    assert env["MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS"]["value"] == "300"
-    assert env["RESOURCE_TYPE"]["value"] == "pod"
-    assert volume_names["failure-logging-scripts"]["configMap"]["name"] == (
-        "k8s-failure-logging-scripts"
-    )
-    assert volume_names["health-scripts"]["configMap"]["name"] == (
-        "map-dagster-health-scripts"
-    )

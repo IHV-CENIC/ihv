@@ -1,4 +1,4 @@
-"""Direct-owner coverage for Dagster run-pod health analysis."""
+"""Direct-owner coverage for Dagster run-pod freshness and health policy."""
 
 from __future__ import annotations
 
@@ -9,11 +9,14 @@ from pathlib import Path
 
 import pytest
 
+from map.scripts import dagster_run_pod_freshness as freshness
 from map.scripts import dagster_run_pod_health as health
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SHELL_WRAPPER = REPO_ROOT / "map" / "scripts" / "check_dagster_run_pods.sh"
+FRESHNESS_ANALYZER = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_freshness.py"
+HEALTH_ANALYZER = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_health.py"
 
 
 def _unsigned_jwt(claims: dict[str, object]) -> str:
@@ -38,7 +41,7 @@ def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
         encoding="utf-8",
     )
     assert (
-        health.projected_token_state(
+        freshness.projected_token_state(
             token_path,
             max_age_seconds=300,
             now_epoch=now_epoch,
@@ -51,7 +54,7 @@ def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
         encoding="utf-8",
     )
     assert (
-        health.projected_token_state(
+        freshness.projected_token_state(
             token_path,
             max_age_seconds=300,
             now_epoch=now_epoch,
@@ -64,7 +67,7 @@ def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
         encoding="utf-8",
     )
     assert (
-        health.projected_token_state(
+        freshness.projected_token_state(
             token_path,
             max_age_seconds=300,
             now_epoch=now_epoch,
@@ -74,7 +77,7 @@ def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
 
     token_path.write_text("opaque-service-account-token", encoding="utf-8")
     assert (
-        health.projected_token_state(
+        freshness.projected_token_state(
             token_path,
             max_age_seconds=300,
             now_epoch=now_epoch,
@@ -88,7 +91,7 @@ def test_scheduled_job_state_classifies_job_and_pod_schedule_suffixes() -> None:
     now_epoch = 1_700_000_000
 
     assert (
-        health.scheduled_job_state(
+        freshness.scheduled_job_state(
             "map-dagster-run-pod-health-28333333",
             max_age_seconds=600,
             now_epoch=now_epoch,
@@ -96,7 +99,7 @@ def test_scheduled_job_state_classifies_job_and_pod_schedule_suffixes() -> None:
         == "current"
     )
     assert (
-        health.scheduled_job_state(
+        freshness.scheduled_job_state(
             "map-dagster-run-pod-health-28333320-krkmf",
             max_age_seconds=600,
             now_epoch=now_epoch,
@@ -104,7 +107,7 @@ def test_scheduled_job_state_classifies_job_and_pod_schedule_suffixes() -> None:
         == "too-old"
     )
     assert (
-        health.scheduled_job_state(
+        freshness.scheduled_job_state(
             "map-dagster-run-pod-health-manual",
             max_age_seconds=600,
             now_epoch=now_epoch,
@@ -149,7 +152,7 @@ def test_token_state_cli_preserves_shell_facing_output(
         encoding="utf-8",
     )
 
-    assert health.main(["token-state", str(token_path), "300", "1700000000"]) == 0
+    assert freshness.main(["token-state", str(token_path), "300", "1700000000"]) == 0
     captured = capsys.readouterr()
     assert captured.out == "current\n"
     assert captured.err == ""
@@ -160,7 +163,7 @@ def test_schedule_state_cli_preserves_shell_facing_output(
 ) -> None:
     """Expose the scheduled-run classifier through the package-free command line."""
     assert (
-        health.main(
+        freshness.main(
             [
                 "schedule-state",
                 "map-dagster-run-pod-health-28333320-krkmf",
@@ -175,21 +178,30 @@ def test_schedule_state_cli_preserves_shell_facing_output(
     assert captured.err == ""
 
 
-def test_shell_wrapper_delegates_analysis_without_embedded_python() -> None:
-    """Keep Kubernetes transport in Bash and health policy in the Python owner."""
+def test_shell_wrapper_delegates_to_direct_policy_owners() -> None:
+    """Keep Kubernetes transport, freshness policy, and health policy separate."""
     source = SHELL_WRAPPER.read_text(encoding="utf-8")
+    freshness_source = FRESHNESS_ANALYZER.read_text(encoding="utf-8")
+    health_source = HEALTH_ANALYZER.read_text(encoding="utf-8")
 
     assert "dagster_run_pod_health.py" in source
+    assert "dagster_run_pod_freshness.py" in source
     assert '"${health_analyzer}"' in source
+    assert '"${freshness_analyzer}"' in source
     assert "schedule-state" in source
     assert "token-state" in source
-    assert "check" in source
     assert "<<'PY'" not in source
     assert "def health_problems" not in source
     assert "from __future__ import annotations" not in source
+    assert "def projected_token_state" in freshness_source
+    assert "def scheduled_job_state" in freshness_source
+    assert "def projected_token_state" not in health_source
+    assert "def scheduled_job_state" not in health_source
     assert health.__all__ == [
-        "build_argument_parser",
         "health_problems",
+        "main",
+    ]
+    assert freshness.__all__ == [
         "main",
         "projected_token_state",
         "scheduled_job_state",

@@ -465,15 +465,16 @@ Use the smallest read-only check that establishes the relevant layer of the syst
 | Is private media draining?        | Queue state in `gis.field_capture_media_jobs` and worker/STT Deployment scale state. |
 | Are run pods healthy?             | The scheduled `map-dagster-run-pod-health` results and targeted pod logs.            |
 
-The run-pod health CronJob replaces a still-active prior check at the next ten-minute tick. Each
-pod receives its controller-assigned Job name through the Downward API; the checker rejects a
-run more than one schedule old before Kubernetes access, then trusts a projected service-account
-token for at most its five-minute Job deadline. This two-part gate handles newly issued tokens
-whose already-terminating pod binding has been revoked, so a delayed pod can neither block later
-checks nor misreport its credentials as an RBAC regression. `check_dagster_run_pods.sh` owns the
-preflight, service-account kubeconfig setup, bounded Kubernetes reads, and temporary JSON
-payloads. It invokes the colocated `dagster_run_pod_health.py` owner for scheduled-run and
-projected-token classification, pod/event evaluation, and deterministic diagnostics; both
+The run-pod health CronJob replaces a still-active prior check at the next ten-minute tick.
+Each pod receives its controller-assigned Job name through the Downward API; the checker
+rejects a run more than one schedule old before Kubernetes access, then trusts a projected
+service-account token for at most its five-minute Job deadline. This two-part gate handles
+newly issued tokens whose already-terminating pod binding has been revoked, so a delayed pod
+can neither block later checks nor misreport its credentials as an RBAC regression.
+`check_dagster_run_pods.sh` owns the preflight, service-account kubeconfig setup, bounded
+Kubernetes reads, and temporary JSON payloads. It invokes the colocated
+`dagster_run_pod_freshness.py` owner for scheduled-run and projected-token classification, then
+`dagster_run_pod_health.py` for pod/event evaluation and deterministic diagnostics; all three
 files are required in the `map-dagster-health-scripts` ConfigMap.
 
 Do not treat a healthy TiTiler, a successful STAC search, or a completed intake report as proof

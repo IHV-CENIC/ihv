@@ -4,8 +4,8 @@ set -euo pipefail
 # Purpose: Check Dagster run-launcher pods for scheduling and image-pull failures.
 # Usage: ./map/scripts/check_dagster_run_pods.sh
 # Environment: MAP_DAGSTER_RUN_POD_* values select pods and bound retries, pending age,
-#              request timeouts, scheduled-run age, and projected-token age; POD_NAMESPACE
-#              selects the namespace.
+#              request timeouts, scheduled-run age, projected-token age, and analyzer paths;
+#              POD_NAMESPACE selects the namespace.
 # Inputs: Reads pod and Warning-event JSON through kubectl and the mounted service-account token.
 # Outputs: Prints a healthy summary or issue list for the shared failure-logging wrapper.
 # Exit: 0 when healthy or intentionally skipped as obsolete, 1 for health/API failures,
@@ -26,6 +26,7 @@ python_bin="${PYTHON:-python3}"
 check_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 health_analyzer="${MAP_DAGSTER_RUN_POD_HEALTH_ANALYZER:-${script_dir}/dagster_run_pod_health.py}"
+freshness_analyzer="${MAP_DAGSTER_RUN_POD_FRESHNESS_ANALYZER:-${script_dir}/dagster_run_pod_freshness.py}"
 
 tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.json")"
 tmp_events_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-events.XXXXXX.json")"
@@ -33,7 +34,7 @@ kubectl_stderr="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.stderr")"
 trap 'rm -f "${tmp_json}" "${tmp_events_json}" "${kubectl_stderr}"' EXIT
 
 projected_token_state() {
-    "${python_bin}" "${health_analyzer}" \
+    "${python_bin}" "${freshness_analyzer}" \
         token-state \
         "${token_path}" \
         "${projected_token_max_age_seconds}" \
@@ -41,7 +42,7 @@ projected_token_state() {
 }
 
 scheduled_job_state() {
-    "${python_bin}" "${health_analyzer}" \
+    "${python_bin}" "${freshness_analyzer}" \
         schedule-state \
         "${scheduled_job_name}" \
         "${scheduled_job_max_age_seconds}" \
@@ -162,7 +163,6 @@ if ! kubectl \
 fi
 
 "${python_bin}" "${health_analyzer}" \
-    check \
     "${tmp_json}" \
     "${tmp_events_json}" \
     "${max_pending_seconds}" \

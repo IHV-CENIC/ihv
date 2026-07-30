@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split Dagster run-pod freshness classification from pod/event health analysis. The shell
+  transport now invokes separate documented policy owners for schedule/token trust and
+  Kubernetes health diagnostics, while manifest coverage is isolated from shell integration
+  tests and every maintained production Python module remains below 500 lines.
+
 - Added a live CILogon callback verifier to the protected Field Capture deployment. The stack
   deployer now derives the exact redirect from Better Auth and fails when CILogon returns its
   HTTP-200 invalid-redirect page, while the operator guide records that the active JupyterHub
