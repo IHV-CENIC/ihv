@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split I360 Kubernetes Job rendering into direct stage owners. Low-resource source download
+  and verified publication now share a transfer owner, the GPU-scheduled Media SDK processor
+  has an independent owner, and the manifest composes both through a narrow invariant module
+  without the former aggregate renderer or any change to generated Jobs and CLI behavior.
+
 - Split full-resolution COG Job rendering from direct-ODM workspace execution. The new direct
   COG owner now renders orthophoto download, bounded GDAL conversion, and verified upload
   containers, while direct-ODM Job rendering retains source transfer, processing, and workspace

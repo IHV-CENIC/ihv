@@ -6,7 +6,7 @@ import argparse
 import os
 
 from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE, DEFAULT_BOUNDARY_TYPE
-from map.ingestion.i360_stitch_jobs import I360_STITCH_SCRATCH_CLAIM
+from map.ingestion.i360_stitch_job_support import I360_STITCH_SCRATCH_CLAIM
 from map.ingestion.prefixes import DEFAULT_ROOT
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI
 from map.ingestion.sensors import DEFAULT_SENSOR_SOURCE

@@ -82,13 +82,16 @@ external-tool execution over every object.
   `map.ingestion.derivative_generator` owns JSON report loading and writing.
 - `map.ingestion.kubernetes_job_support` owns the shared `batch/v1` Job envelope, resource
   requirements, rclone bootstrap, volume mounts, and bounded identity mechanics used by the
-  direct-ODM and I360 renderers. Those renderers retain their pipeline-specific containers,
-  resource-profile choices, PVC contracts, and execution stages.
-- `map.ingestion.i360_stitch_manifest`, `map.ingestion.i360_stitch_jobs`, and
-  `map.ingestion.i360_stitch_runner` render and optionally submit Media-SDK-backed I360
-  panorama derivative Jobs. The runner creates and waits for raw-source download, GPU-scheduled
-  SDK stitching, and stitched-output publication in that order on the shared CephFS workspace,
-  so the GPU allocation does not idle during transfers.
+  direct-ODM, full-resolution COG, and I360 stage renderers. Those renderers retain their
+  pipeline-specific containers, resource-profile choices, PVC contracts, and execution stages.
+- `map.ingestion.i360_stitch_transfer_jobs` owns raw-source download and verified
+  stitched-output publication, while `map.ingestion.i360_stitch_process_job` owns the
+  GPU-scheduled Media SDK stage. `map.ingestion.i360_stitch_job_support` owns only their shared
+  derivative validation, batch workspace identity, PVC contract, and bounded names.
+  `map.ingestion.i360_stitch_manifest` composes those direct owners in stage order, and
+  `map.ingestion.i360_stitch_runner` optionally creates and waits for the Jobs serially so the
+  GPU allocation does not idle during transfers. The retired aggregate `i360_stitch_jobs`
+  module is not a compatibility surface.
 - `map.ingestion.i360_stitch_process_scripts` owns the processor script contract for the
   `ihv-i360-media-sdk-stitch` adapter. The adapter wraps Insta360's Desktop MediaSDK C++ APIs
   for `.insv` to 2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding, and
@@ -230,7 +233,9 @@ external-tool execution over every object.
 - [map/ingestion/derivative_planning.py](ingestion/derivative_planning.py)
 - [map/ingestion/derivative_generator.py](ingestion/derivative_generator.py)
 - [map/ingestion/i360_stitch_manifest.py](ingestion/i360_stitch_manifest.py)
-- [map/ingestion/i360_stitch_jobs.py](ingestion/i360_stitch_jobs.py)
+- [map/ingestion/i360_stitch_job_support.py](ingestion/i360_stitch_job_support.py)
+- [map/ingestion/i360_stitch_process_job.py](ingestion/i360_stitch_process_job.py)
+- [map/ingestion/i360_stitch_transfer_jobs.py](ingestion/i360_stitch_transfer_jobs.py)
 - [map/ingestion/i360_stitch_runner.py](ingestion/i360_stitch_runner.py)
 - [map/ingestion/i360_stitch_process_scripts.py](ingestion/i360_stitch_process_scripts.py)
 - [map/ingestion/storage_locations.py](ingestion/storage_locations.py)

@@ -19,7 +19,8 @@ from map.ingestion.direct_odm_batch_jobs import (
 )
 import map.ingestion.direct_odm_batch_jobs as direct_odm_batch_jobs
 import map.ingestion.fullres_cog_jobs as fullres_cog_jobs
-import map.ingestion.i360_stitch_jobs as i360_stitch_jobs
+import map.ingestion.i360_stitch_process_job as i360_stitch_process_job
+import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
 import map.ingestion.kubernetes_job_support as kubernetes_job_support
 from map.ingestion.direct_odm_batch_process_scripts import _MESH_TILE_SCRIPT
 
@@ -299,10 +300,16 @@ def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() 
 
     direct_odm_source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
     fullres_cog_source = Path(fullres_cog_jobs.__file__).read_text(encoding="utf-8")
-    i360_source = Path(i360_stitch_jobs.__file__).read_text(encoding="utf-8")
+    i360_process_source = Path(i360_stitch_process_job.__file__).read_text(encoding="utf-8")
+    i360_transfer_source = Path(i360_stitch_transfer_jobs.__file__).read_text(encoding="utf-8")
     support_source = Path(kubernetes_job_support.__file__).read_text(encoding="utf-8")
 
-    for source in (direct_odm_source, fullres_cog_source, i360_source):
+    for source in (
+        direct_odm_source,
+        fullres_cog_source,
+        i360_process_source,
+        i360_transfer_source,
+    ):
         assert "def _job_manifest" not in source
         assert "def _rclone_config_script" not in source
         assert '"image": "docker.io/rclone/rclone:1"' not in source

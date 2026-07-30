@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split I360 stage Job rendering into direct transfer and Media SDK process owners.
+  - [x] Move source download/publication and GPU process manifest rendering out of the
+        aggregate `i360_stitch_jobs` module.
+  - [x] Compose the ordered stage set in the manifest owner and protect the direct module
+        boundaries.
+  - [x] Update extraction/architecture docs and complete focused, repository-wide, formatting,
+        and documentation validation.
+
 - [x] Split full-resolution COG Job rendering from direct-ODM workspace Job ownership.
   - [x] Move COG manifest and container construction into a documented direct owner, and point
         publication transitions at that owner without changing rendered Jobs.

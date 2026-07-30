@@ -7,14 +7,25 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.i360_stitch_jobs import build_i360_stitch_job_set
-from map.ingestion.i360_stitch_jobs import I360_STITCH_SCRATCH_CLAIM
+from map.ingestion.i360_stitch_job_support import I360_STITCH_SCRATCH_CLAIM
+from map.ingestion.i360_stitch_process_job import build_i360_stitch_process_job
+from map.ingestion.i360_stitch_transfer_jobs import (
+    build_i360_stitch_download_job,
+    build_i360_stitch_publish_job,
+)
 from map.ingestion.summary_helpers import sorted_string_counts
 from scripts.json_helpers import write_json
 
 
 def i360_stitch_derivative_jobs(report: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Return planned I360 panorama derivative jobs from a derivative report."""
+    """Return planned I360 panorama rows from a derivative report.
+
+    Args:
+        report: Derivative-planning report containing zero or more product rows.
+
+    Returns:
+        Copied Media SDK panorama rows whose status is ``planned``.
+    """
 
     return [
         dict(job)
@@ -35,20 +46,47 @@ def build_i360_stitch_kubernetes_list(
     transfer_node: str | None = None,
     scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> dict[str, Any]:
-    """Build a Kubernetes ``List`` containing all I360 stitch stage Jobs."""
+    """Build an ordered Kubernetes ``List`` for planned I360 stitches.
+
+    Args:
+        report: Derivative-planning report containing I360 panorama rows.
+        batch_id: Execution identity shared by the three stages for each dataset.
+        process_image: Immutable image containing the Media SDK adapter.
+        transfer_node: Optional Kubernetes hostname for source and publication transfers.
+        scratch_claim: Existing ReadWriteMany PVC shared by all three stages.
+
+    Returns:
+        Kubernetes ``List`` with download, process, and publish Jobs per dataset.
+
+    Raises:
+        ValueError: If the process image, derivative row, or scratch claim is invalid.
+    """
 
     if not process_image:
         raise ValueError("process_image is required for I360 stitch Jobs")
     items: list[dict[str, Any]] = []
     for job in i360_stitch_derivative_jobs(report):
         items.extend(
-            build_i360_stitch_job_set(
-                job,
-                batch_id=batch_id,
-                process_image=process_image,
-                transfer_node=transfer_node,
-                scratch_claim=scratch_claim,
-            )
+            [
+                build_i360_stitch_download_job(
+                    job,
+                    batch_id=batch_id,
+                    transfer_node=transfer_node,
+                    scratch_claim=scratch_claim,
+                ),
+                build_i360_stitch_process_job(
+                    job,
+                    batch_id=batch_id,
+                    process_image=process_image,
+                    scratch_claim=scratch_claim,
+                ),
+                build_i360_stitch_publish_job(
+                    job,
+                    batch_id=batch_id,
+                    transfer_node=transfer_node,
+                    scratch_claim=scratch_claim,
+                ),
+            ]
         )
     return {"apiVersion": "v1", "kind": "List", "items": items}
 
@@ -56,7 +94,14 @@ def build_i360_stitch_kubernetes_list(
 def summarize_i360_stitch_kubernetes_list(
     manifest: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Return stable counts for a generated I360 stitching manifest list."""
+    """Return stable counts for an I360 stitching manifest.
+
+    Args:
+        manifest: Kubernetes ``List`` produced by the I360 manifest owner.
+
+    Returns:
+        Job, dataset, and per-stage counts suitable for CLI JSON output.
+    """
 
     items = [item for item in manifest.get("items", []) if isinstance(item, Mapping)]
     stages = [
@@ -83,7 +128,22 @@ def write_i360_stitch_kubernetes_list(
     transfer_node: str | None = None,
     scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
 ) -> dict[str, Any]:
-    """Read a derivative report and write a Kubernetes List for I360 stitching."""
+    """Read a derivative report and write its I360 Kubernetes manifest.
+
+    Args:
+        report_path: JSON derivative report to read.
+        output_path: Destination for the rendered Kubernetes ``List``.
+        batch_id: Execution identity shared by the three stages for each dataset.
+        process_image: Immutable image containing the Media SDK adapter.
+        transfer_node: Optional Kubernetes hostname for source and publication transfers.
+        scratch_claim: Existing ReadWriteMany PVC shared by all three stages.
+
+    Returns:
+        Output path and stable manifest summary for CLI reporting.
+
+    Raises:
+        ValueError: If the process image, derivative row, or scratch claim is invalid.
+    """
 
     report_file = Path(report_path)
     output_file = Path(output_path)

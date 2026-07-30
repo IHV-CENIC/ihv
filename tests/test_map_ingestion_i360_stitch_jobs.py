@@ -3,18 +3,26 @@
 from __future__ import annotations
 
 import json
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
 
-import map.ingestion.i360_stitch_jobs as i360_stitch_jobs
+import map.ingestion.i360_stitch_manifest as i360_stitch_manifest
+import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
 from map.ingestion.cli import main as ingestion_main
-from map.ingestion.i360_stitch_jobs import (
+from map.ingestion.i360_stitch_job_support import (
     I360_STITCH_JOB_NAMESPACE,
     I360_STITCH_SCRATCH_CLAIM,
-    build_i360_stitch_job_set,
-    i360_stitch_download_job_name,
+)
+from map.ingestion.i360_stitch_process_job import (
+    build_i360_stitch_process_job,
     i360_stitch_process_job_name,
+)
+from map.ingestion.i360_stitch_transfer_jobs import (
+    build_i360_stitch_download_job,
+    build_i360_stitch_publish_job,
+    i360_stitch_download_job_name,
     i360_stitch_publish_job_name,
 )
 from map.ingestion.i360_stitch_manifest import build_i360_stitch_kubernetes_list
@@ -30,7 +38,7 @@ PROCESS_IMAGE = (
 def test_i360_stitch_jobs_split_transfers_from_media_sdk_processing() -> None:
     """Only the Media SDK stage reserves heavy resources; transfers stay small."""
 
-    jobs = build_i360_stitch_job_set(
+    jobs = _render_direct_stage_jobs(
         _i360_job(),
         batch_id="20260726-i360-stitch",
         process_image=PROCESS_IMAGE,
@@ -111,7 +119,7 @@ def test_i360_stitch_jobs_split_transfers_from_media_sdk_processing() -> None:
 def test_i360_stitch_process_script_uses_media_sdk_contract_and_validates_metadata() -> None:
     """The process script maps to MediaSDK APIs and rejects unvalidated output."""
 
-    process = build_i360_stitch_job_set(
+    process = _render_direct_stage_jobs(
         _i360_job(),
         batch_id="sdk-contract",
         process_image=PROCESS_IMAGE,
@@ -158,12 +166,12 @@ def test_i360_stitch_jobs_use_batch_isolated_names_and_selected_sources() -> Non
     """A retry gets a fresh workspace and can limit the source transfer to one INSV."""
 
     entry = _i360_job() | {"source_files": ["VID_20250926_115010_00_004.insv"]}
-    first = build_i360_stitch_job_set(
+    first = _render_direct_stage_jobs(
         entry,
         batch_id="i360-proof-one",
         process_image=PROCESS_IMAGE,
     )
-    second = build_i360_stitch_job_set(
+    second = _render_direct_stage_jobs(
         entry,
         batch_id="i360-proof-two",
         process_image=PROCESS_IMAGE,
@@ -177,12 +185,12 @@ def test_i360_stitch_jobs_use_batch_isolated_names_and_selected_sources() -> Non
     assert "--filter '+ *.insv'" not in first_download_script
 
 
-def test_i360_stitch_jobs_keep_selected_filters_in_the_source_script_owner() -> None:
+def test_i360_stitch_jobs_keep_selected_filters_in_the_transfer_owner() -> None:
     """Avoid restoring a second container renderer solely for selected source filters."""
 
-    source = Path(i360_stitch_jobs.__file__).read_text(encoding="utf-8")
+    source = Path(i360_stitch_transfer_jobs.__file__).read_text(encoding="utf-8")
 
-    assert not hasattr(i360_stitch_jobs, "_selected_download_container")
+    assert not hasattr(i360_stitch_transfer_jobs, "_selected_download_container")
     assert "def _selected_download_container" not in source
     assert "def _download_script" in source
 
@@ -190,7 +198,7 @@ def test_i360_stitch_jobs_keep_selected_filters_in_the_source_script_owner() -> 
 def test_i360_stitch_jobs_can_pin_transfer_stages_without_constraining_gpu() -> None:
     """A temporary CephFS node issue can avoid only the non-GPU stages."""
 
-    jobs = build_i360_stitch_job_set(
+    jobs = _render_direct_stage_jobs(
         _i360_job(),
         batch_id="transfer-node",
         process_image=PROCESS_IMAGE,
@@ -214,7 +222,7 @@ def test_i360_stitch_jobs_can_pin_transfer_stages_without_constraining_gpu() -> 
 def test_i360_stitch_jobs_can_use_an_isolated_scratch_claim() -> None:
     """A single proof can bypass a separately unhealthy workspace volume."""
 
-    jobs = build_i360_stitch_job_set(
+    jobs = _render_direct_stage_jobs(
         _i360_job(),
         batch_id="isolated-scratch",
         process_image=PROCESS_IMAGE,
@@ -285,6 +293,49 @@ def test_i360_stitch_manifest_ignores_non_i360_derivatives() -> None:
     assert len(manifest["items"]) == 3
 
 
+def test_i360_stitch_manifest_composes_direct_stage_owners() -> None:
+    """Keep the retired aggregate renderer absent from production and imports."""
+
+    source = Path(i360_stitch_manifest.__file__).read_text(encoding="utf-8")
+
+    assert find_spec("map.ingestion.i360_stitch_jobs") is None
+    assert "from map.ingestion.i360_stitch_process_job import" in source
+    assert "from map.ingestion.i360_stitch_transfer_jobs import" in source
+    assert "i360_stitch_jobs import" not in source
+
+
+def _render_direct_stage_jobs(
+    entry: dict[str, object],
+    *,
+    batch_id: str,
+    process_image: str,
+    transfer_node: str | None = None,
+    scratch_claim: str = I360_STITCH_SCRATCH_CLAIM,
+) -> list[dict[str, object]]:
+    """Build direct stage manifests for assertions that span the full pipeline."""
+
+    return [
+        build_i360_stitch_download_job(
+            entry,
+            batch_id=batch_id,
+            transfer_node=transfer_node,
+            scratch_claim=scratch_claim,
+        ),
+        build_i360_stitch_process_job(
+            entry,
+            batch_id=batch_id,
+            process_image=process_image,
+            scratch_claim=scratch_claim,
+        ),
+        build_i360_stitch_publish_job(
+            entry,
+            batch_id=batch_id,
+            transfer_node=transfer_node,
+            scratch_claim=scratch_claim,
+        ),
+    ]
+
+
 def _derivative_report() -> dict[str, object]:
     return {
         "schema_version": 1,
@@ -309,7 +360,7 @@ def _derivative_report() -> dict[str, object]:
     }
 
 
-def _i360_job() -> dict[str, str]:
+def _i360_job() -> dict[str, object]:
     return {
         "destination_prefix": (
             "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022/derivatives/panorama/"
