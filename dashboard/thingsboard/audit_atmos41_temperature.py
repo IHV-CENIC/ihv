@@ -70,12 +70,15 @@ def main() -> int:
     report["generatedAt"] = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     report["correctionProposal"] = {
         "applied": False,
-        "candidateRows": report["provenLegacySplitDefects"],
-        "excludedUnresolvedRows": report["unresolvedNearbyDisagreements"],
+        "candidateRows": report["uniquelyMappedDisagreements"],
+        "legacySplitRows": report["provenLegacySplitDefects"],
+        "residualRows": report["unresolvedNearbyDisagreements"],
+        "residualsMatchingOtherRawValues": report["residualsMatchingOtherRawValues"],
+        "excludedAmbiguousRows": report["ambiguousTimestampDisagreements"],
         "strategy": (
-            "After explicit apply authorization, overwrite airTemperature at each proven "
-            "row's stored timestamp with its decoded expected value; retain this snapshot "
-            "and do not mutate unresolved nearby disagreements."
+            "After explicit apply authorization, overwrite airTemperature only when the "
+            "stored timestamp maps uniquely to one retained raw packet; retain this snapshot "
+            "and do not mutate ambiguous timestamp mappings."
         ),
     }
     write_json(args.report, report, create_parents=True)

@@ -78,6 +78,12 @@ credentials.
   calculated-field owner
 - `dashboard/thingsboard/atmos41_calculated_fields.py`: exact predecessor decoder definitions
   plus the guarded calculated-field audit and deletion owner used by the normalizer CLI
+- `dashboard/thingsboard/audit_atmos41_temperature.py`: checkpointed comparison of retained raw
+  packets with nearby stored `airTemperature` history
+- `dashboard/thingsboard/atmos41_temperature_correction.py`: strict snapshot validation,
+  bounded correction writes, durable progress, and inverse-record recovery ownership
+- `dashboard/thingsboard/correct_atmos41_temperature.py`: dry-run, apply, and rollback CLI for
+  the uniquely mapped temperature correction set
 - `dashboard/thingsboard/weather_station_dashboard_generation.py`: generator that expands the
   live weather export into the full ATMOS conditions, wind, pressure/humidity, rain/lightning,
   and orientation dashboard layout
@@ -652,13 +658,33 @@ python -m dashboard.thingsboard.audit_atmos41_temperature \
   --report dashboard/thingsboard/reconciliation/atmos41_air_temperature_disagreements.json
 ```
 
-The 2026-07-29 full-range audit compared 608,858 decoded temperatures, found 605,034 exact
-nearby values, and snapshotted all 3,468 disagreements. Of those, 3,414 stored values exactly
-equal the same raw packet's vapor pressure when air temperature was non-positive, proving the
-legacy plus-split defect. The remaining 54 nearby disagreements are small but timing-ambiguous
-and are deliberately excluded from correction. The tracked report proposes, but does not apply,
-overwriting only the 3,414 proven rows at their existing stored timestamps. No temperature
-history was changed by the audit.
+The final 2026-07-29 preflight compared 608,938 decoded temperatures and snapshotted all 3,468
+nearby-value disagreements. Of those, 3,414 stored values exactly equal the same raw packet's
+vapor pressure when air temperature was non-positive, proving the legacy plus-split defect.
+Investigation of the other 54 found that every stored timestamp has exactly one raw-packet
+candidate inside the retired calculated field's 10-second write window; each stored value also
+appears in a different raw packet within ten minutes, consistent with a stale or raced
+cross-packet value. No timestamp mapping remained ambiguous.
+
+The correction command validates those proofs and the audit's internal counts before planning
+any write. Its default is a dry run:
+
+```bash
+python -m dashboard.thingsboard.correct_atmos41_temperature \
+  --snapshot dashboard/thingsboard/reconciliation/atmos41_air_temperature_disagreements.json \
+  --report dashboard/thingsboard/reconciliation/atmos41_air_temperature_correction_dry_run.json
+```
+
+The authorized `--apply` run overwrote only `airTemperature` at the 3,468 existing stored
+timestamps. Seven batches completed with zero retries or failures. The durable apply report at
+`dashboard/thingsboard/reconciliation/atmos41_air_temperature_correction_apply.json` is bound
+to the applied source bytes and the semantically identical, Prettier-normalized tracked
+snapshot by separate SHA-256 values; it also contains an inverse record for every corrected
+row. A fresh full-history audit at
+`dashboard/thingsboard/reconciliation/atmos41_air_temperature_post_correction.json` found zero
+remaining nearby-value disagreements. If recovery is required, use the same pre-correction
+snapshot with `--rollback` and a new report path; rollback writes the preserved original values
+through the same bounded, checkpointed path.
 
 The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
 silently averaged into a fractional interval. The dedicated `Rainfall` widget fetches the clean

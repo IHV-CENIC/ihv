@@ -76,10 +76,12 @@
         retries. A fresh pass over all 608,615 decodable packets found zero missing values
         across all 17 replay keys.
   - [x] Audit existing `airTemperature` points that disagree with the nearby retained raw
-        packet. A read-only full-range pass found 3,468 disagreements: 3,414 proven plus-split
-        defects stored the same packet's vapor pressure when temperature was non-positive, and
-        54 timing-ambiguous residuals remain excluded. The tracked snapshot proposes—but does
-        not apply—overwriting only the 3,414 proven rows at their existing timestamps.
+        packet, investigate the 54 residuals, and correct the verified set. The fresh preflight
+        proved one raw packet within the 10-second write window for all 3,468 rows: 3,414
+        plus-split defects stored vapor pressure when temperature was non-positive, while all
+        54 residual values also occur in other nearby raw packets. Seven snapshot-bound batches
+        wrote all corrected values with zero retries; the rollback report preserves every
+        original value, and a full post-apply audit found zero disagreements.
   - [ ] Recheck the live InfluxDB ATMOS 41 series after
         `https://nrp-thingsboard-influxdb.nrp-nautilus.io/api/v2/signin` stops returning HTTP
         503; the 2026-07-27 audit could verify ThingsBoard and the local ATMOS reference

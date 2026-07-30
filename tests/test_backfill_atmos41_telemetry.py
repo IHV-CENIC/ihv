@@ -118,18 +118,18 @@ def test_air_temperature_audit_snapshots_only_disagreeing_nearby_values() -> Non
     unavailable_response = RAW_R0.replace("+26.2", "-9999")
     result = audit_air_temperature_rows(
         [
-            {"ts": 1000, "value": RAW_R0},
-            {"ts": 2000, "value": colder_response},
-            {"ts": 3000, "value": RAW_R0},
-            {"ts": 4000, "value": unavailable_response},
-            {"ts": 5000, "value": "broken"},
+            {"ts": 10_000, "value": RAW_R0},
+            {"ts": 40_000, "value": colder_response},
+            {"ts": 70_000, "value": RAW_R0},
+            {"ts": 100_000, "value": unavailable_response},
+            {"ts": 130_000, "value": "broken"},
         ],
         [
-            {"ts": 1007, "value": "26.2"},
-            {"ts": 2005, "value": "99.0"},
+            {"ts": 10_007, "value": "26.2"},
+            {"ts": 40_005, "value": "99.0"},
         ],
-        start_ts=1000,
-        end_ts=5000,
+        start_ts=10_000,
+        end_ts=130_000,
     )
 
     assert result == {
@@ -142,18 +142,24 @@ def test_air_temperature_audit_snapshots_only_disagreeing_nearby_values() -> Non
         "disagreeingValues": 1,
         "provenLegacySplitDefects": 0,
         "unresolvedNearbyDisagreements": 1,
+        "uniquelyMappedDisagreements": 1,
+        "ambiguousTimestampDisagreements": 0,
+        "residualsMatchingOtherRawValues": 0,
         "missingNearbyRows": 1,
         "affectedRows": [
             {
-                "rawTs": 2000,
-                "storedTs": 2005,
+                "rawTs": 40_000,
+                "storedTs": 40_005,
                 "timestampDeltaMs": 5,
                 "rawPacket": colder_response,
                 "expectedAirTemperature": 20.1,
                 "storedAirTemperature": 99.0,
                 "rawVaporPressure": 1.89,
-                "classification": "unresolved-nearby-disagreement",
-                "proposedCorrection": None,
+                "classification": "unique-timestamp-unexplained-value",
+                "nearbyRawCandidateTimestamps": [40_000],
+                "uniqueTimestampMapping": True,
+                "storedValueSourceRawTimestampsWithinTenMinutes": [],
+                "proposedCorrection": {"ts": 40_005, "value": 20.1},
             }
         ],
     }
@@ -196,6 +202,56 @@ def test_air_temperature_audit_proposes_only_the_proven_plus_split_defect() -> N
         "ts": 1100,
         "value": -0.1,
     }
+
+
+def test_air_temperature_audit_identifies_a_stale_or_raced_residual() -> None:
+    """Link a wrong value to another raw packet without weakening timestamp ownership."""
+
+    current_response = RAW_R0.replace("+26.2", "+20.2")
+    result = audit_air_temperature_rows(
+        [
+            {"ts": 10_000, "value": RAW_R0},
+            {"ts": 40_000, "value": current_response},
+        ],
+        [{"ts": 40_100, "value": "26.2"}],
+        start_ts=10_000,
+        end_ts=50_000,
+    )
+
+    assert result["unresolvedNearbyDisagreements"] == 1
+    assert result["uniquelyMappedDisagreements"] == 1
+    assert result["residualsMatchingOtherRawValues"] == 1
+    assert result["affectedRows"][0]["classification"] == (
+        "unique-timestamp-stale-or-raced-value"
+    )
+    assert result["affectedRows"][0]["storedValueSourceRawTimestampsWithinTenMinutes"] == [
+        10_000
+    ]
+    assert result["affectedRows"][0]["proposedCorrection"] == {
+        "ts": 40_100,
+        "value": 20.2,
+    }
+
+
+def test_air_temperature_audit_excludes_an_ambiguous_timestamp_mapping() -> None:
+    """Refuse a correction when one stored timestamp is near multiple raw packets."""
+
+    second_response = RAW_R0.replace("+26.2", "+20.2")
+    result = audit_air_temperature_rows(
+        [
+            {"ts": 10_000, "value": RAW_R0},
+            {"ts": 15_000, "value": second_response},
+        ],
+        [{"ts": 12_000, "value": "99.0"}],
+        start_ts=10_000,
+        end_ts=20_000,
+    )
+
+    assert result["uniquelyMappedDisagreements"] == 0
+    assert result["ambiguousTimestampDisagreements"] == 1
+    assert result["affectedRows"][0]["classification"] == ("ambiguous-timestamp-disagreement")
+    assert result["affectedRows"][0]["nearbyRawCandidateTimestamps"] == [10_000, 15_000]
+    assert result["affectedRows"][0]["proposedCorrection"] is None
 
 
 def test_air_temperature_history_audit_aggregates_a_read_only_checkpoint(

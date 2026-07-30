@@ -7,12 +7,12 @@
   without semantic changes, while the YOLO26 vineyard workflow now documents the single
   repository-local import that must follow its mounted-path injection.
 
-- Added a read-only, checkpointed audit of existing ATMOS 41 `airTemperature` history. The
-  full-range run compared 608,858 decoded temperatures and snapshotted 3,468 nearby
-  disagreements. Of those, 3,414 exactly stored the same packet's vapor pressure when
-  temperature was non-positive, proving the retired plus-only splitter defect; 54
-  timing-ambiguous residuals are excluded. The tracked proposal would overwrite only the proven
-  rows at their existing timestamps, but this audit made no telemetry changes.
+- Corrected all 3,468 existing ATMOS 41 `airTemperature` disagreements against their uniquely
+  mapped retained raw packets. The set includes 3,414 proven retired plus-only splitter defects
+  and 54 investigated cross-packet values that each have exactly one source packet within the
+  10-second calculated-field write window. Seven snapshot-bound batches completed without a
+  retry or failure, every original value remains in the rollback report, and a fresh
+  full-history audit found zero remaining nearby-value disagreements.
 
 - Revalidated the ChirpStack outage-gap recovery boundary. The tenant API still authenticates
   and all 11 applications retain InfluxDB, ThingsBoard, and global MQTT integrations, but its

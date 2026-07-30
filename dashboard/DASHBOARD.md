@@ -63,8 +63,10 @@ database.
         July 19, and stop before the current July 20–21 handoff gap between the lagging LCD
         file and rolling Weather.gov window.
   - [x] Audited existing ATMOS `airTemperature` history against retained signed raw packets.
-        The snapshot identifies 3,414 proven legacy plus-split defects and excludes 54
-        timing-ambiguous disagreements; the proposed narrow correction remains unapplied.
+        Corrected all 3,414 proven legacy plus-split defects plus 54 investigated cross-packet
+        values after proving a unique source packet inside the 10-second write window for every
+        row. Seven snapshot-bound batches completed without retries, every old value remains
+        recoverable, and the full post-apply audit found zero disagreements.
     - [x] Create a new dashboard with live battery, uplink RSSI/SNR, and device-health metrics
           in `dashboard/thingsboard/device_health.json`
     - [x] Generate the new dashboard from the live `Soil Sensors` schema captured at

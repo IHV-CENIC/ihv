@@ -263,6 +263,10 @@ def audit_air_temperature_rows(
             continue
         expected_rows.append((timestamp, air_temperature, raw_response))
     expected_rows.sort()
+    expected_timestamps = [timestamp for timestamp, _value, _raw in expected_rows]
+    expected_by_value: dict[float, list[int]] = {}
+    for timestamp, value, _raw in expected_rows:
+        expected_by_value.setdefault(value, []).append(timestamp)
 
     stored_rows: list[tuple[int, float]] = []
     for row in existing_rows:
@@ -283,6 +287,9 @@ def audit_air_temperature_rows(
     disagreeing_values = 0
     proven_legacy_split_defects = 0
     unresolved_nearby_disagreements = 0
+    uniquely_mapped_disagreements = 0
+    ambiguous_timestamp_disagreements = 0
+    residuals_matching_other_raw_values = 0
     affected_rows: list[dict[str, Any]] = []
     for raw_timestamp, expected_value, raw_response in expected_rows:
         lower = bisect_left(
@@ -328,16 +335,54 @@ def audit_air_temperature_rows(
                 abs_tol=1e-9,
             )
         )
+        raw_candidate_lower = bisect_left(
+            expected_timestamps,
+            stored_timestamp - LEGACY_NEAR_TOLERANCE_MS,
+        )
+        raw_candidate_upper = bisect_right(
+            expected_timestamps,
+            stored_timestamp + LEGACY_NEAR_TOLERANCE_MS,
+        )
+        raw_candidate_timestamps = expected_timestamps[raw_candidate_lower:raw_candidate_upper]
+        unique_timestamp_mapping = raw_candidate_timestamps == [raw_timestamp]
+        if unique_timestamp_mapping:
+            uniquely_mapped_disagreements += 1
+        else:
+            ambiguous_timestamp_disagreements += 1
+
+        stored_value_source_timestamps = expected_by_value.get(stored_value, [])
+        source_lower = bisect_left(
+            stored_value_source_timestamps,
+            stored_timestamp - LEGACY_DELAY_TOLERANCE_MS,
+        )
+        source_upper = bisect_right(
+            stored_value_source_timestamps,
+            stored_timestamp + LEGACY_DELAY_TOLERANCE_MS,
+        )
+        stored_value_source_timestamps = stored_value_source_timestamps[
+            source_lower:source_upper
+        ]
+        matches_other_raw_value = any(
+            timestamp != raw_timestamp for timestamp in stored_value_source_timestamps
+        )
         if is_legacy_split_defect:
             proven_legacy_split_defects += 1
             classification = "legacy-plus-split-vapor-pressure"
-            proposed_correction: dict[str, Any] | None = {
+        else:
+            unresolved_nearby_disagreements += 1
+            if matches_other_raw_value:
+                residuals_matching_other_raw_values += 1
+                classification = "unique-timestamp-stale-or-raced-value"
+            else:
+                classification = "unique-timestamp-unexplained-value"
+        proposed_correction: dict[str, Any] | None
+        if unique_timestamp_mapping:
+            proposed_correction = {
                 "ts": stored_timestamp,
                 "value": expected_value,
             }
         else:
-            unresolved_nearby_disagreements += 1
-            classification = "unresolved-nearby-disagreement"
+            classification = "ambiguous-timestamp-disagreement"
             proposed_correction = None
         affected_rows.append(
             {
@@ -349,6 +394,11 @@ def audit_air_temperature_rows(
                 "storedAirTemperature": stored_value,
                 "rawVaporPressure": vapor_pressure,
                 "classification": classification,
+                "nearbyRawCandidateTimestamps": raw_candidate_timestamps,
+                "uniqueTimestampMapping": unique_timestamp_mapping,
+                "storedValueSourceRawTimestampsWithinTenMinutes": (
+                    stored_value_source_timestamps
+                ),
                 "proposedCorrection": proposed_correction,
             }
         )
@@ -363,6 +413,9 @@ def audit_air_temperature_rows(
         "disagreeingValues": disagreeing_values,
         "provenLegacySplitDefects": proven_legacy_split_defects,
         "unresolvedNearbyDisagreements": unresolved_nearby_disagreements,
+        "uniquelyMappedDisagreements": uniquely_mapped_disagreements,
+        "ambiguousTimestampDisagreements": ambiguous_timestamp_disagreements,
+        "residualsMatchingOtherRawValues": residuals_matching_other_raw_values,
         "missingNearbyRows": expected_temperature_rows - nearby_existing_rows,
         "affectedRows": affected_rows,
     }
@@ -667,6 +720,9 @@ def audit_air_temperature_history(
         "disagreeingValues": 0,
         "provenLegacySplitDefects": 0,
         "unresolvedNearbyDisagreements": 0,
+        "uniquelyMappedDisagreements": 0,
+        "ambiguousTimestampDisagreements": 0,
+        "residualsMatchingOtherRawValues": 0,
         "missingNearbyRows": 0,
         "affectedRows": [],
         "lastProcessedTs": start_ts - 1,
@@ -678,8 +734,8 @@ def audit_air_temperature_history(
 
     for chunk_start, chunk_end in chunk_ranges(start_ts, end_ts, chunk_ms):
         try:
-            padded_start = max(1, chunk_start - LEGACY_NEAR_TOLERANCE_MS)
-            padded_end = chunk_end + LEGACY_NEAR_TOLERANCE_MS
+            padded_start = max(1, chunk_start - LEGACY_DELAY_TOLERANCE_MS)
+            padded_end = chunk_end + LEGACY_DELAY_TOLERANCE_MS
             payload = fetch_timeseries(
                 session,
                 keys=(RAW_KEY, "airTemperature"),
@@ -712,6 +768,9 @@ def audit_air_temperature_history(
             "disagreeingValues",
             "provenLegacySplitDefects",
             "unresolvedNearbyDisagreements",
+            "uniquelyMappedDisagreements",
+            "ambiguousTimestampDisagreements",
+            "residualsMatchingOtherRawValues",
             "missingNearbyRows",
         ):
             report[key] += chunk_report[key]
