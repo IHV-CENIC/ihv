@@ -12,17 +12,19 @@ import math
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from dashboard.thingsboard.atmos41_backfill import (
-    DEVICE_ID,
-    LEGACY_NEAR_TOLERANCE_MS,
-    batches,
-    write_batch_with_retries,
+from dashboard.thingsboard.atmos41_replay_planning import (
+    DEVICE_ID as _DEVICE_ID,
+    LEGACY_NEAR_TOLERANCE_MS as _LEGACY_NEAR_TOLERANCE_MS,
+)
+from dashboard.thingsboard.thingsboard_telemetry_writes import (
+    batches as _batches,
+    write_batch_with_retries as _write_batch_with_retries,
 )
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 
 
 TARGET_KEY = "airTemperature"
-TARGET_PATH = f"/api/plugins/telemetry/DEVICE/{DEVICE_ID}/timeseries/ANY"
+TARGET_PATH = f"/api/plugins/telemetry/DEVICE/{_DEVICE_ID}/timeseries/ANY"
 
 
 def _finite_number(value: object, *, field: str, row_number: int) -> float:
@@ -55,7 +57,7 @@ def build_temperature_correction_plan(
         ValueError: If the audit is incomplete, inconsistent, or contains an unsafe proposal.
     """
 
-    if audit.get("deviceId") != DEVICE_ID:
+    if audit.get("deviceId") != _DEVICE_ID:
         raise ValueError("audit deviceId does not match the ATMOS 41 device")
     if audit.get("targetKey") != TARGET_KEY:
         raise ValueError("audit targetKey is not airTemperature")
@@ -91,7 +93,7 @@ def build_temperature_correction_plan(
             raise ValueError(f"row {row_number} has invalid rawTs or storedTs")
         if proposal_timestamp != stored_timestamp:
             raise ValueError(f"row {row_number} proposal timestamp does not match storedTs")
-        if abs(stored_timestamp - raw_timestamp) > LEGACY_NEAR_TOLERANCE_MS:
+        if abs(stored_timestamp - raw_timestamp) > _LEGACY_NEAR_TOLERANCE_MS:
             raise ValueError(f"row {row_number} exceeds the timestamp tolerance")
         candidates = row.get("nearbyRawCandidateTimestamps")
         if candidates != [raw_timestamp]:
@@ -143,7 +145,7 @@ def build_temperature_correction_plan(
         raise ValueError("audit ambiguous-disagreement count does not match exclusions")
 
     return {
-        "deviceId": DEVICE_ID,
+        "deviceId": _DEVICE_ID,
         "targetKey": TARGET_KEY,
         "rollback": rollback,
         "candidateRows": len(records),
@@ -193,7 +195,7 @@ def execute_temperature_correction_plan(
         raise ValueError("write_retry_delay_seconds must not be negative")
 
     report: dict[str, Any] = {
-        "deviceId": DEVICE_ID,
+        "deviceId": _DEVICE_ID,
         "targetKey": TARGET_KEY,
         "apply": apply,
         "rollback": plan.get("rollback") is True,
@@ -216,8 +218,8 @@ def execute_temperature_correction_plan(
             report_callback(report)
         return report
 
-    for batch in batches(records, write_batch_size):
-        retries, failure = write_batch_with_retries(
+    for batch in _batches(records, write_batch_size):
+        retries, failure = _write_batch_with_retries(
             session,
             path=TARGET_PATH,
             batch=batch,

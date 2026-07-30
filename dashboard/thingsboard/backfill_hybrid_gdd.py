@@ -1,4 +1,8 @@
-"""Backfill 2026 ATMOS GDD, using KSTS only when ATMOS temperature is missing."""
+"""Backfill 2026 ATMOS GDD, using KSTS only when ATMOS temperature is missing.
+
+The command composes pure hybrid-GDD planning with the shared ThingsBoard telemetry-write
+owner, then persists an optional audit report for dry-run or applied execution.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,6 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.atmos41_backfill import write_batch_with_retries
 from dashboard.thingsboard.hybrid_gdd_backfill import (
     ATMOS41_DEVICE_ID,
     CUMULATIVE_GDD_KEY,
@@ -25,6 +28,9 @@ from dashboard.thingsboard.hybrid_gdd_backfill import (
     collect_hybrid_temperatures,
 )
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.thingsboard_telemetry_writes import (
+    write_batch_with_retries as _write_batch_with_retries,
+)
 from scripts.json_helpers import write_json
 
 
@@ -121,7 +127,7 @@ def main() -> int:
         "kstsWritten": 0,
     }
     if args.apply and records:
-        retries, failure = write_batch_with_retries(
+        retries, failure = _write_batch_with_retries(
             session,
             path=ATMOS_WRITE_PATH,
             batch=records,
@@ -133,7 +139,7 @@ def main() -> int:
             raise RuntimeError(f"hybrid GDD telemetry write failed: {failure}")
         report["written"] = len(records)
     if args.apply and ksts_records and not args.skip_ksts_write:
-        retries, failure = write_batch_with_retries(
+        retries, failure = _write_batch_with_retries(
             session,
             path=KSTS_WRITE_PATH,
             batch=ksts_records,

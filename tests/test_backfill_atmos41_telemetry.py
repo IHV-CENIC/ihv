@@ -8,15 +8,27 @@ from urllib.error import HTTPError
 
 import pytest
 
-from dashboard.thingsboard import atmos41_backfill, backfill_atmos41_telemetry
-from dashboard.thingsboard.atmos41_backfill import (
+from dashboard.thingsboard import (
+    atmos41_backfill,
+    atmos41_replay_planning,
+    atmos41_temperature_audit,
+    atmos41_temperature_correction,
+    backfill_atmos41_telemetry,
+    backfill_hybrid_gdd,
+    thingsboard_telemetry_writes,
+)
+from dashboard.thingsboard.atmos41_backfill import chunk_ranges
+from dashboard.thingsboard.atmos41_replay_planning import (
     BACKFILL_KEYS,
-    audit_air_temperature_history,
-    audit_air_temperature_rows,
-    chunk_ranges,
     matched_legacy_timestamps,
     missing_backfill_records,
     parse_atmos41_r0,
+)
+from dashboard.thingsboard.atmos41_temperature_audit import (
+    audit_air_temperature_history,
+    audit_air_temperature_rows,
+)
+from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries,
 )
 
@@ -262,8 +274,8 @@ def test_air_temperature_history_audit_aggregates_a_read_only_checkpoint(
     freezing_response = RAW_R0.replace("+26.2", "-0.1").replace("+1.89", "+0.61")
     callbacks: list[dict[str, object]] = []
     monkeypatch.setattr(
-        atmos41_backfill,
-        "fetch_timeseries",
+        atmos41_temperature_audit,
+        "_fetch_timeseries",
         lambda *_args, **_kwargs: {
             "data_data_sum": [{"ts": 1000, "value": freezing_response}],
             "airTemperature": [{"ts": 1100, "value": "0.61"}],
@@ -310,7 +322,7 @@ def test_write_batch_retries_a_transient_http_failure(
         if attempts == 1:
             raise HTTPError("https://thingsboard.invalid", 500, "error", {}, None)
 
-    monkeypatch.setattr(atmos41_backfill, "session_request", fake_request)
+    monkeypatch.setattr(thingsboard_telemetry_writes, "_session_request", fake_request)
 
     retries, failure = write_batch_with_retries(
         object(),
@@ -333,8 +345,8 @@ def test_write_batch_reports_the_terminal_failure(
     """Preserve the final write error after the configured retry bound is exhausted."""
 
     monkeypatch.setattr(
-        atmos41_backfill,
-        "session_request",
+        thingsboard_telemetry_writes,
+        "_session_request",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(
             HTTPError("https://thingsboard.invalid", 503, "unavailable", {}, None)
         ),
@@ -440,3 +452,40 @@ def test_cli_keeps_replay_implementation_out_of_the_entrypoint() -> None:
     assert not hasattr(backfill_atmos41_telemetry, "write_batch_with_retries")
     assert "session_request" not in cli_source
     assert "def backfill_atmos41(" not in cli_source
+
+
+def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
+    """Prevent pure planning, audit policy, or shared writes from returning as exports."""
+
+    assert atmos41_backfill.__all__ == [
+        "backfill_atmos41",
+        "chunk_ranges",
+        "fetch_timeseries",
+        "first_raw_timestamp",
+        "timeseries_path",
+    ]
+    for retired_export in (
+        "BACKFILL_KEYS",
+        "DEVICE_ID",
+        "audit_air_temperature_history",
+        "audit_air_temperature_rows",
+        "batches",
+        "existing_timestamps",
+        "matched_legacy_timestamps",
+        "missing_backfill_records",
+        "parse_atmos41_r0",
+        "write_batch_with_retries",
+    ):
+        assert not hasattr(atmos41_backfill, retired_export)
+
+    assert "parse_atmos41_r0" in atmos41_replay_planning.__all__
+    assert atmos41_temperature_audit.__all__ == [
+        "audit_air_temperature_history",
+        "audit_air_temperature_rows",
+    ]
+    assert thingsboard_telemetry_writes.__all__ == [
+        "batches",
+        "write_batch_with_retries",
+    ]
+    assert not hasattr(atmos41_temperature_correction, "write_batch_with_retries")
+    assert not hasattr(backfill_hybrid_gdd, "write_batch_with_retries")

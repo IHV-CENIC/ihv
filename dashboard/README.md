@@ -78,6 +78,12 @@ credentials.
   calculated-field owner
 - `dashboard/thingsboard/atmos41_calculated_fields.py`: exact predecessor decoder definitions
   plus the guarded calculated-field audit and deletion owner used by the normalizer CLI
+- `dashboard/thingsboard/atmos41_replay_planning.py`: pure signed-packet decoding, exact
+  timestamp indexing, legacy shifted-value reconciliation, and missing-only replay planning
+- `dashboard/thingsboard/atmos41_backfill.py`: bounded ATMOS read windows, replay progress, and
+  optional write orchestration
+- `dashboard/thingsboard/atmos41_temperature_audit.py`: read-only one-to-one temperature
+  matching, disagreement classification, and checkpoint aggregation
 - `dashboard/thingsboard/audit_atmos41_temperature.py`: checkpointed comparison of retained raw
   packets with nearby stored `airTemperature` history
 - `dashboard/thingsboard/atmos41_temperature_correction.py`: strict snapshot validation,
@@ -97,6 +103,8 @@ credentials.
   checked-in ThingsBoard dashboard exports, with create-or-replace-by-title behavior
 - `dashboard/thingsboard/thingsboard_api.py`: the shared authenticated-session, REST transport,
   and entity-ID owner for ThingsBoard scripts
+- `dashboard/thingsboard/thingsboard_telemetry_writes.py`: shared timestamped-record batching
+  and bounded exponential write retries used by replay, correction, and GDD workflows
 - `dashboard/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
   canonical node and missing-connection insertion primitives used by the ATMOS normalizer and
   telemetry sanitizer while each keeps its branch-specific update policy
@@ -818,8 +826,13 @@ read-only chart. The public link must include the Public customer ID:
 Before adding a later season, extend the selector windows, materialize the new January 1-based
 GDD telemetry, then rerun the generator and tests.
 
-`dashboard/thingsboard/atmos41_backfill.py` owns raw-packet decoding, existing-value
-reconciliation, chunk progress, and bounded ThingsBoard write retries.
+`dashboard/thingsboard/atmos41_replay_planning.py` owns raw-packet decoding and existing-value
+reconciliation without network or progress side effects.
+`dashboard/thingsboard/atmos41_backfill.py` owns bounded reads and chunk-level replay progress,
+while `dashboard/thingsboard/atmos41_temperature_audit.py` owns the read-only disagreement
+snapshot. Timestamped-record batching and retry policy are shared through
+`dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS, temperature-correction, and GDD
+modules import that owner directly instead of routing writes through the replay module.
 `dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
 authentication, argument validation, durable report persistence, and exit status. The replay
 writes only absent derived values at their original raw-packet timestamps. Applied runs require

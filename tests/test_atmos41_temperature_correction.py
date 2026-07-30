@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from dashboard.thingsboard import atmos41_temperature_correction as correction
-from dashboard.thingsboard.atmos41_backfill import DEVICE_ID
+from dashboard.thingsboard.atmos41_replay_planning import DEVICE_ID
 
 
 def _audit() -> dict[str, Any]:
@@ -109,7 +109,7 @@ def test_execute_dry_run_persists_inverse_records_without_writing(
 
     monkeypatch.setattr(
         correction,
-        "write_batch_with_retries",
+        "_write_batch_with_retries",
         lambda *_args, **_kwargs: pytest.fail("dry run attempted a write"),
     )
     callbacks: list[dict[str, Any]] = []
@@ -185,7 +185,7 @@ def test_execute_tracks_batches_retries_and_terminal_failure(
         calls += 1
         return (1, None) if calls == 1 else (2, "HTTPError: unavailable")
 
-    monkeypatch.setattr(correction, "write_batch_with_retries", fake_write)
+    monkeypatch.setattr(correction, "_write_batch_with_retries", fake_write)
     plan = correction.build_temperature_correction_plan(audit)
 
     report = correction.execute_temperature_correction_plan(

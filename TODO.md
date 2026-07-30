@@ -35,6 +35,26 @@
 
 ## Pending Tasks
 
+- [ ] investigate what is causing these errors and fix it: Namespace: ihv-cenic Target:
+      pod/map-dagster-run-pod-health-29756280-lhks8 Status: failing Observed at:
+      2026-07-30T03:05:33Z Exit code: 1 Pod: map-dagster-run-pod-health-29756280-lhks8
+
+wrapped command failed with exit code 1
+
+Dagster run pod health check at 2026-07-30T03:05:27Z: kubectl list attempt 1/3 failed; retrying
+Dagster run pod health check at 2026-07-30T03:05:27Z: kubectl list attempt 2/3 failed; retrying
+Dagster run pod health check failed at 2026-07-30T03:05:27Z: kubectl could not list pods in
+namespace ihv-cenic E0730 03:05:32.652301 125 memcache.go:265] couldn't get current server API
+group list: the server has asked for the client to provide credentials E0730 03:05:32.656167
+125 memcache.go:265] couldn't get current server API group list: the server has asked for the
+client to provide credentials E0730 03:05:32.659741 125 memcache.go:265] couldn't get current
+server API group list: the server has asked for the client to provide credentials E0730
+03:05:32.665638 125 memcache.go:265] couldn't get current server API group list: the server has
+asked for the client to provide credentials E0730 03:05:32.669426 125 memcache.go:265] couldn't
+get current server API group list: the server has asked for the client to provide credentials
+error: You must be logged in to the server (the server has asked for the client to provide
+credentials)
+
 - [x] add a 'growth degree days' dashboard to thingsboard
 
 - [/] audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and
@@ -112,6 +132,14 @@
       query still returns HTTP 503.
 
 ## Maintenance
+
+- [x] Decompose the ATMOS 41 replay hotspot into direct planning, temperature-audit, and shared
+      telemetry-write owners.
+  - [x] Move pure packet decoding/reconciliation, temperature-audit policy, and generic bounded
+        writes out of `atmos41_backfill`.
+  - [x] Route replay, correction, audit, and GDD consumers through direct owners; protect the
+        retired aggregate exports; document the boundary; and validate the slice with 36
+        focused passing tests and a 1,348-passed, 12-skipped full suite.
 
 - [x] Split ATMOS 41 replay planning and ThingsBoard transport from CLI wiring.
   - [x] Move raw decoding, missing-field reconciliation, chunking, fetch/write retry policy,

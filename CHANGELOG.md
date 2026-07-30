@@ -2,6 +2,12 @@
 
 ## 2026-07-29
 
+- Decomposed the 950-line mixed ATMOS replay implementation into direct replay-planning,
+  temperature-audit, replay-orchestration, and shared telemetry-write owners, all below the
+  500-line hotspot threshold. Temperature correction and hybrid GDD now use the shared bounded
+  write owner directly, and boundary coverage prevents the retired aggregate exports from
+  returning without changing any package command.
+
 - Reconciled the current repository-wide formatting baseline across all 24 Prettier findings
   and the remaining notebook Ruff finding. Dashboard exports and documentation were formatted
   without semantic changes, while the YOLO26 vineyard workflow now documents the single

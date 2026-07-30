@@ -14,7 +14,8 @@ from pathlib import Path
 import time
 from typing import Any
 
-from dashboard.thingsboard import atmos41_backfill
+from dashboard.thingsboard import atmos41_backfill as _atmos41_backfill
+from dashboard.thingsboard import atmos41_temperature_audit as _atmos41_temperature_audit
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from scripts.json_helpers import write_json
 
@@ -51,7 +52,7 @@ def main() -> int:
     start_ts = (
         args.start_ts
         if args.start_ts is not None
-        else atmos41_backfill.first_raw_timestamp(session)
+        else _atmos41_backfill.first_raw_timestamp(session)
     )
     end_ts = args.end_ts if args.end_ts is not None else int(time.time() * 1000)
 
@@ -60,7 +61,7 @@ def main() -> int:
 
         write_json(args.report, report, create_parents=True)
 
-    report = atmos41_backfill.audit_air_temperature_history(
+    report = _atmos41_temperature_audit.audit_air_temperature_history(
         session,
         start_ts=start_ts,
         end_ts=end_ts,
