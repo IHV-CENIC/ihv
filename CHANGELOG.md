@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Consolidated the two GDD widget-type provisioners into one documented persistence and CLI
+  owner. The year-selector and multi-year package commands now supply only their distinct
+  payload factories while sharing authentication, idempotent save-response validation, and
+  durable report behavior without changing either command.
+
 - Split the multi-year GDD tenant renderer assets from widget payload assembly. HTML, CSS, and
   JavaScript now live in one documented direct owner, while the widget owner retains the fixed
   timewindow, default configuration, widget-type descriptor, and dashboard-instance assembly

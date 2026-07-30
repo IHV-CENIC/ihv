@@ -49,14 +49,16 @@ credentials.
   datasource binding, chart construction, and matching layout cells
 - `dashboard/thingsboard/gdd_year_selector_widget.py`: the tenant widget definition and exact
   vineyard-local year windows used by the GDD season dropdown
-- `dashboard/thingsboard/provision_gdd_year_selector.py`: the idempotent GDD selector widget
-  provisioner
+- `dashboard/thingsboard/provision_gdd_year_selector.py`: the payload-specific GDD selector
+  package command
 - `dashboard/thingsboard/gdd_multi_year_renderer.py`: the tenant-owned HTML, CSS, and
   dependency-free SVG rendering lifecycle that overlays cumulative GDD seasons by month and day
 - `dashboard/thingsboard/gdd_multi_year_widget.py`: the fixed comparison timewindow, default
   configuration, widget-type descriptor, and generated dashboard-instance payload
-- `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the idempotent multi-year widget
-  provisioner
+- `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the payload-specific multi-year
+  widget package command
+- `dashboard/thingsboard/widget_type_provisioning.py`: the shared authenticated widget-type
+  persistence, save-response validation, CLI argument, and durable report owner
 - `dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-format.patch`: the upstream
   ThingsBoard v4.2.1 frontend patch that retains the native time-window picker while changing
   its input locale and fixed-range label to U.S. month/day/year formatting
@@ -854,6 +856,11 @@ python -m dashboard.thingsboard.provision_gdd_multi_year_widget \
   --apply \
   --report dashboard/thingsboard/reconciliation/gdd_multi_year_widget.json
 ```
+
+Both package commands keep their widget-specific payload factories while
+`widget_type_provisioning.py` owns the shared authentication, idempotent save endpoint,
+returned widget-ID validation, and report contract. This keeps the operational commands
+unchanged without duplicating tenant-write policy.
 
 The live dashboard ID is `7268efb0-8b6a-11f1-8f07-39f8212df08f`. It was initially tenant-only,
 then was explicitly assigned to the built-in `Public` customer and Iron Horse Vineyards. Both

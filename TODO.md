@@ -667,3 +667,10 @@ credentials)
         assembly in the widget owner; update direct imports, focused boundary coverage, and
         dashboard documentation without changing generated payloads; 13 focused tests and the
         1,380-passed, 12-skipped full suite are green.
+
+- [x] Consolidate duplicate GDD widget-type provisioning into one direct owner.
+  - [x] Move authenticated widget-type persistence, response validation, CLI argument handling,
+        and durable report output into a documented shared owner.
+  - [x] Keep both package commands as thin payload-specific entrypoints, protect the retired
+        duplicate functions, and document the unchanged provisioning commands; 19 focused tests
+        and the 1,392-passed, 12-skipped full suite are green.
