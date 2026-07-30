@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Added a live CILogon callback verifier to the protected Field Capture deployment. The stack
+  deployer now derives the exact redirect from Better Auth and fails when CILogon returns its
+  HTTP-200 invalid-redirect page, while the operator guide records that the active JupyterHub
+  callback must be preserved when support adds the map callback.
+
 - Hardened `map-dagster-run-pod-health` against obsolete pods whose newly projected
   service-account token is already revoked. The checker now derives the CronJob schedule from
   the controller-assigned Job label and skips runs more than one cadence old before Kubernetes

@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import MagicMock, patch
+from urllib.parse import urlencode
 
+import pytest
 import yaml
 
 from map.field_capture.stt_runtime import CANARY_QWEN_MODEL
+from map.scripts.verify_cilogon_callback import (
+    CallbackVerificationError,
+    verify_cilogon_callback,
+)
 
 
 def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
@@ -146,6 +153,94 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     assert "create schema if not exists auth" in migration
     assert "BetterAuthTokenVerifier" in verifier
     assert 'algorithms=["EdDSA"]' in verifier
+
+
+def _callback_probe_responses(
+    authorization_url: str, authorization_html: str
+) -> list[MagicMock]:
+    """Return context-manager responses for Better Auth and CILogon callback probes."""
+
+    responses = []
+    for payload in (
+        json.dumps({"url": authorization_url}).encode(),
+        authorization_html.encode(),
+    ):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = payload
+        responses.append(response)
+    return responses
+
+
+def test_cilogon_callback_probe_verifies_better_auth_and_upstream_registration() -> None:
+    """The deployment probe derives the redirect from Better Auth before checking CILogon."""
+
+    base_url = "https://map.example.test"
+    callback_url = f"{base_url}/api/auth/oauth2/callback/cilogon"
+    authorization_url = "https://cilogon.org/authorize?" + urlencode(
+        {
+            "client_id": "cilogon:/client_id/example",
+            "redirect_uri": callback_url,
+            "response_type": "code",
+        }
+    )
+    responses = _callback_probe_responses(
+        authorization_url,
+        "<h4>Select an Identity Provider</h4>",
+    )
+
+    with patch(
+        "map.scripts.verify_cilogon_callback.urllib.request.urlopen",
+        side_effect=responses,
+    ) as urlopen:
+        assert verify_cilogon_callback(base_url) == callback_url
+
+    request = urlopen.call_args_list[0].args[0]
+    assert request.full_url == f"{base_url}/api/auth/sign-in/oauth2"
+    assert json.loads(request.data) == {
+        "providerId": "cilogon",
+        "callbackURL": "/field-capture",
+        "errorCallbackURL": "/field-capture",
+    }
+    assert urlopen.call_args_list[1].args == (authorization_url,)
+
+
+def test_cilogon_callback_probe_reports_unregistered_redirect() -> None:
+    """CILogon's HTTP-200 invalid-redirect page remains a deployment failure."""
+
+    base_url = "https://map.example.test"
+    callback_url = f"{base_url}/api/auth/oauth2/callback/cilogon"
+    authorization_url = "https://cilogon.org/authorize?" + urlencode(
+        {
+            "client_id": "cilogon:/client_id/example",
+            "redirect_uri": callback_url,
+        }
+    )
+    responses = _callback_probe_responses(
+        authorization_url,
+        "Failed to initialize OIDC flow. The given redirect_uri is not valid for this client.",
+    )
+
+    with (
+        patch(
+            "map.scripts.verify_cilogon_callback.urllib.request.urlopen",
+            side_effect=responses,
+        ),
+        pytest.raises(CallbackVerificationError, match="has not registered"),
+    ):
+        verify_cilogon_callback(base_url)
+
+
+def test_stack_deployment_runs_live_cilogon_callback_verification() -> None:
+    """A healthy rollout is incomplete until CILogon accepts Better Auth's callback."""
+
+    deploy = Path("map/scripts/deploy_map_stack.sh").read_text()
+
+    assert 'python3 "$repo_root/map/scripts/verify_cilogon_callback.py"' in deploy
+    assert '--base-url "${MAP_PUBLIC_URL:-https://map-ihv-cenic.nrp-nautilus.io}"' in deploy
+    assert deploy.index("verify_cilogon_callback.py") > deploy.index(
+        "map-field-capture-api rollout did not retain requested image digest"
+    )
 
 
 def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:

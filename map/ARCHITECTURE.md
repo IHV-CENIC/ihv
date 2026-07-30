@@ -346,7 +346,11 @@ The build helpers create minimal contexts, use in-cluster Kaniko to produce an i
 push through the namespace registry secret with a Skopeo sidecar, and resolve an immutable
 manifest digest. `deploy_map_stack.sh` rejects mutable image tags. Build and deploy the
 frontend, Better Auth, and field-capture API together when their same-origin proxy contract
-changes.
+changes. After all rollouts retain their requested digests, the deployer asks the live Better
+Auth broker for its CILogon authorization URL and verifies that CILogon accepts the exact
+callback. This upstream check intentionally recognizes CILogon's HTTP-200 invalid-redirect page
+as a deployment failure; the existing JupyterHub callback must remain registered when the map
+callback is added.
 
 Use the checked-in helpers rather than a local Docker build or a direct Kaniko registry push:
 

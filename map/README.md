@@ -215,7 +215,19 @@ SMTP credential outside the repository. Better Auth reads the CILogon client sec
 from the JupyterHub-owned `cilogon-oauth` Secret's `client-secret` key, so do not copy it into
 a second Secret. Register
 `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` with the existing
-CILogon client. Better Auth requires `BETTER_AUTH_URL`, a high-entropy `BETTER_AUTH_SECRET`,
+CILogon client. Basic-tier approved clients cannot be edited through the new-client
+registration form: ask `help@cilogon.org` to add the map callback while preserving the active
+`https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback` JupyterHub callback. Verify the accepted
+registration from the live Better Auth-generated authorization request:
+
+```bash
+python3 map/scripts/verify_cilogon_callback.py
+```
+
+The stack deployment helper runs the same check after verifying all three immutable image
+digests and exits nonzero when CILogon returns its HTTP-200 invalid-redirect error page.
+Override `MAP_PUBLIC_URL` only when deploying an alternate HTTPS map origin. Better Auth
+requires `BETTER_AUTH_URL`, a high-entropy `BETTER_AUTH_SECRET`,
 the CILogon client ID, trusted map origin, and allowed CILogon email domains (defaulting to the
 existing Sonoma State, UC San Diego, and UC Riverside domains). Native field-workspace accounts
 must verify their email before they can sign in. The broker sends a new verification link on an

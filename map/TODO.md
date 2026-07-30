@@ -219,6 +219,9 @@
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
   - [/] Deploy the Better Auth/CILogon broker and private field workspace to `ihv-cenic`.
+    - [x] Add a deployment-time live CILogon callback verifier. It derives the exact
+      `redirect_uri` from Better Auth, validates the CILogon authorization target, and fails on
+      CILogon's HTTP-200 invalid-redirect page instead of treating the rollout as complete.
     - Deployed the immutable Better Auth, field-capture API, and frontend images with the
       shared `cilogon-oauth` client-secret Secret. The live public map, Better Auth JWKS, and
       field API health routes return `200`; native email/password sign-up is live; and a
@@ -235,6 +238,11 @@
       read-only repository calls to complete their PostgreSQL transactions. The proxy health
       route returns `200`, the public map loads Scout data, and PostGIS showed no idle-in-
       transaction session after that public read.
+    - On 2026-07-30, the live broker again emitted the intended
+      `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` redirect, and
+      CILogon returned `The given redirect_uri is not valid for this client.` The shared client
+      still accepts the active `https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback`, so
+      CILogon support must add the map callback without replacing the JupyterHub callback.
   - [x] implement stt with NVIDIA NeMo Canary
     - On 2026-07-20, the in-cluster build Job
       `build-ihv-map-field-capture-stt-20260720-1445-field-capture-stt` completed and published

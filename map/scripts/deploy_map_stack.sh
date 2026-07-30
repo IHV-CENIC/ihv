@@ -74,3 +74,6 @@ if [[ "$deployed_field_capture_image" != "$MAP_FIELD_CAPTURE_IMAGE" ]]; then
   echo "map-field-capture-api rollout did not retain requested image digest: $deployed_field_capture_image" >&2
   exit 1
 fi
+
+python3 "$repo_root/map/scripts/verify_cilogon_callback.py" \
+  --base-url "${MAP_PUBLIC_URL:-https://map-ihv-cenic.nrp-nautilus.io}"
