@@ -13,7 +13,10 @@ import pytest
 import yaml
 
 from dashboard.thingsboard import provision_weather_gov_reference as provision
+from dashboard.thingsboard import weather_gov_observations as observations
 from dashboard.thingsboard import weather_gov_observation_sync as sync
+from dashboard.thingsboard import weather_gov_station as station_policy
+from dashboard.thingsboard import weather_gov_telemetry as telemetry
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 
 
@@ -112,6 +115,14 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
             "path": "dashboard/thingsboard/weather_gov_observations.py",
         },
         {
+            "key": "weather_gov_station.py",
+            "path": "dashboard/thingsboard/weather_gov_station.py",
+        },
+        {
+            "key": "weather_gov_telemetry.py",
+            "path": "dashboard/thingsboard/weather_gov_telemetry.py",
+        },
+        {
             "key": "thingsboard_device_telemetry.py",
             "path": "dashboard/thingsboard/thingsboard_device_telemetry.py",
         },
@@ -146,6 +157,11 @@ def test_provisioner_stages_every_collector_owner(
     assert f"--from-file=weather_gov_observations.py={provision.OBSERVATION_SOURCE_PATH}" in (
         config_args
     )
+    assert f"--from-file=weather_gov_station.py={provision.STATION_SOURCE_PATH}" in config_args
+    assert (
+        f"--from-file=weather_gov_telemetry.py={provision.TELEMETRY_ADAPTER_SOURCE_PATH}"
+        in config_args
+    )
     assert (
         f"--from-file=thingsboard_device_telemetry.py={provision.DEVICE_TELEMETRY_SOURCE_PATH}"
     ) in config_args
@@ -165,6 +181,8 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
     for source in (
         provision.SYNC_SCRIPT_PATH,
         provision.OBSERVATION_SOURCE_PATH,
+        provision.STATION_SOURCE_PATH,
+        provision.TELEMETRY_ADAPTER_SOURCE_PATH,
         provision.DEVICE_TELEMETRY_SOURCE_PATH,
     ):
         shutil.copy(source, package_dir / source.name)
@@ -212,10 +230,28 @@ def test_collector_cli_does_not_reexport_source_or_sink_contracts() -> None:
     backfill_source = Path("dashboard/thingsboard/backfill_ksts_historical.py").read_text(
         encoding="utf-8"
     )
-    assert "from dashboard.thingsboard.weather_gov_observations import" in provision_source
+    assert "from dashboard.thingsboard.weather_gov_station import" in provision_source
     assert "from dashboard.thingsboard.thingsboard_device_telemetry import" in backfill_source
     assert "weather_gov_observation_sync import" not in provision_source
     assert "weather_gov_observation_sync import" not in backfill_source
+
+
+def test_weather_gov_owners_do_not_reexport_sibling_contracts() -> None:
+    """Keep station, source, and telemetry consumers on their direct owners."""
+
+    for name in (
+        "WeatherStation",
+        "haversine_distance_km",
+        "resolve_nearest_station",
+        "observation_telemetry_records",
+        "TEMPERATURE_KEY",
+        "HUMIDITY_KEY",
+    ):
+        assert name not in observations.__dict__
+    assert "fetch_station_observations" not in station_policy.__dict__
+    assert "get_json" not in station_policy.__dict__
+    assert "fetch_station_observations" not in telemetry.__dict__
+    assert "resolve_nearest_station" not in telemetry.__dict__
 
 
 def test_public_reference_assignment_is_explicit_and_idempotent(

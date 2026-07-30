@@ -115,6 +115,15 @@
 
 ## Maintenance
 
+- [x] Split Weather.gov station discovery and telemetry adaptation from observation HTTP
+      ownership.
+  - [x] Move station identity, distance ranking, and nearest-station resolution into a
+        documented direct owner.
+  - [x] Move finite temperature/humidity telemetry normalization into a documented direct owner
+        and stage it with the hourly collector.
+  - [x] Update direct-boundary coverage and dashboard architecture documentation, then complete
+        focused and repository-wide validation.
+
 - [x] Split I360 stage Job rendering into direct transfer and Media SDK process owners.
   - [x] Move source download/publication and GPU process manifest rendering out of the
         aggregate `i360_stitch_jobs` module.

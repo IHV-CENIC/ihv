@@ -78,5 +78,9 @@ spec:
                     path: dashboard/thingsboard/weather_gov_observation_sync.py
                   - key: weather_gov_observations.py
                     path: dashboard/thingsboard/weather_gov_observations.py
+                  - key: weather_gov_station.py
+                    path: dashboard/thingsboard/weather_gov_station.py
+                  - key: weather_gov_telemetry.py
+                    path: dashboard/thingsboard/weather_gov_telemetry.py
                   - key: thingsboard_device_telemetry.py
                     path: dashboard/thingsboard/thingsboard_device_telemetry.py

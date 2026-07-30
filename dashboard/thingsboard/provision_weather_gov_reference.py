@@ -18,7 +18,7 @@ from dashboard.thingsboard.thingsboard_api import (
     load_authenticated_session,
     session_request,
 )
-from dashboard.thingsboard.weather_gov_observations import (
+from dashboard.thingsboard.weather_gov_station import (
     REFERENCE_STATION_ID,
     VINEYARD_LATITUDE,
     VINEYARD_LONGITUDE,
@@ -36,6 +36,8 @@ SECRET_NAME = "ihv-weather-gov-reference"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SYNC_SCRIPT_PATH = Path(__file__).with_name("weather_gov_observation_sync.py")
 OBSERVATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_observations.py")
+STATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_station.py")
+TELEMETRY_ADAPTER_SOURCE_PATH = Path(__file__).with_name("weather_gov_telemetry.py")
 DEVICE_TELEMETRY_SOURCE_PATH = Path(__file__).with_name("thingsboard_device_telemetry.py")
 CRONJOB_MANIFEST_PATH = Path(__file__).with_name("k8s") / "weather-gov-observation-sync.yaml"
 
@@ -210,6 +212,8 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             CONFIG_MAP_NAME,
             f"--from-file=weather_gov_observation_sync.py={SYNC_SCRIPT_PATH}",
             f"--from-file=weather_gov_observations.py={OBSERVATION_SOURCE_PATH}",
+            f"--from-file=weather_gov_station.py={STATION_SOURCE_PATH}",
+            f"--from-file=weather_gov_telemetry.py={TELEMETRY_ADAPTER_SOURCE_PATH}",
             (f"--from-file=thingsboard_device_telemetry.py={DEVICE_TELEMETRY_SOURCE_PATH}"),
             "--dry-run=client",
             "-o",

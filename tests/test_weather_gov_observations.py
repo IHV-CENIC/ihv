@@ -1,4 +1,4 @@
-"""Regression coverage for the direct Weather.gov observation owner."""
+"""Regression coverage for the direct Weather.gov source, station, and telemetry owners."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 import pytest
 
 from dashboard.thingsboard import weather_gov_observations as observations
+from dashboard.thingsboard import weather_gov_station as station_policy
+from dashboard.thingsboard import weather_gov_telemetry as telemetry
 
 
 def test_nearest_station_is_ranked_by_vineyard_distance() -> None:
@@ -14,7 +16,7 @@ def test_nearest_station_is_ranked_by_vineyard_distance() -> None:
 
     point_url = (
         f"{observations.WEATHER_GOV_BASE_URL}/points/"
-        f"{observations.VINEYARD_LATITUDE:.4f},{observations.VINEYARD_LONGITUDE:.4f}"
+        f"{station_policy.VINEYARD_LATITUDE:.4f},{station_policy.VINEYARD_LONGITUDE:.4f}"
     )
     stations_url = "https://api.weather.gov/gridpoints/MTR/74,139/stations"
     payloads = {
@@ -32,17 +34,17 @@ def test_nearest_station_is_ranked_by_vineyard_distance() -> None:
                     "geometry": {"coordinates": [-122.81667, 38.5]},
                     "properties": {
                         "stationIdentifier": "KSTS",
-                        "name": observations.REFERENCE_STATION_NAME,
+                        "name": station_policy.REFERENCE_STATION_NAME,
                     },
                 },
             ]
         },
     }
 
-    station = observations.resolve_nearest_station(fetch_json=payloads.__getitem__)
+    station = station_policy.resolve_nearest_station(fetch_json=payloads.__getitem__)
 
     assert station.station_id == "KSTS"
-    assert station.name == observations.REFERENCE_STATION_NAME
+    assert station.name == station_policy.REFERENCE_STATION_NAME
     assert station.distance_km == pytest.approx(8.738, abs=0.001)
 
 
@@ -95,17 +97,17 @@ def test_observations_paginate_deduplicate_and_keep_finite_temperatures() -> Non
         end=end,
         fetch_json=payloads.__getitem__,
     )
-    records = observations.observation_telemetry_records(source_rows)
+    records = telemetry.observation_telemetry_records(source_rows)
 
     assert len(source_rows) == 3
     assert records == [
         {
             "ts": 1784739600000,
-            "values": {observations.TEMPERATURE_KEY: 21.5},
+            "values": {telemetry.TEMPERATURE_KEY: 21.5},
         },
         {
             "ts": 1784746800000,
-            "values": {observations.TEMPERATURE_KEY: 23.0},
+            "values": {telemetry.TEMPERATURE_KEY: 23.0},
         },
     ]
 
@@ -119,3 +121,29 @@ def test_observation_windows_require_timezone_aware_bounds() -> None:
             start=datetime(2026, 7, 22),
             end=datetime(2026, 7, 23, tzinfo=timezone.utc),
         )
+
+
+def test_telemetry_adapter_rejects_nonfinite_and_out_of_range_measurements() -> None:
+    """Keep invalid public-source measurements out of device telemetry batches."""
+
+    records = telemetry.observation_telemetry_records(
+        [
+            {
+                "timestamp": "2026-07-22T17:00:00+00:00",
+                "temperature": {"value": True},
+                "relativeHumidity": {"value": 55},
+            },
+            {
+                "timestamp": "2026-07-22T18:00:00+00:00",
+                "temperature": {"value": float("nan")},
+                "relativeHumidity": {"value": 101},
+            },
+        ]
+    )
+
+    assert records == [
+        {
+            "ts": 1784739600000,
+            "values": {telemetry.HUMIDITY_KEY: 55.0},
+        }
+    ]

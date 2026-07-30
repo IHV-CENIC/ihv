@@ -70,9 +70,12 @@ credentials.
   logic for corrected ATMOS and KSTS-only GDD telemetry
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
   command for the ATMOS and KSTS devices
-- `dashboard/thingsboard/weather_gov_observations.py`: the direct Weather.gov source owner for
-  station distance ranking, bounded pagination, deduplication, and finite temperature/humidity
-  normalization
+- `dashboard/thingsboard/weather_gov_station.py`: the station identity, GeoJSON adaptation,
+  vineyard-distance ranking, and nearest-station owner
+- `dashboard/thingsboard/weather_gov_observations.py`: the direct Weather.gov HTTP,
+  observation-window, bounded pagination, and timestamp-deduplication owner
+- `dashboard/thingsboard/weather_gov_telemetry.py`: the finite temperature/humidity bounds and
+  ThingsBoard telemetry-record adaptation owner
 - `dashboard/thingsboard/thingsboard_device_telemetry.py`: the least-privilege ThingsBoard
   device-token sink shared by rolling collection and the authenticated historical backfill
 - `dashboard/thingsboard/weather_gov_observation_sync.py`: the thin package command that
@@ -819,9 +822,11 @@ range. The dedicated collector therefore re-fetches the last eight days hourly a
 timestamped batches through the reference device's scoped HTTP token. Its verification Job
 archived 2,166 observations with valid Celsius temperature and relative humidity. The hourly
 IHV archive preserves that rolling window forward. `weather_gov_observations` owns public
-source reads and normalization, while `thingsboard_device_telemetry` owns device-scoped batch
-writes and is also consumed directly by the historical archive backfill. The collector CLI
-retains only time-window selection and report composition.
+source reads, `weather_gov_telemetry` owns finite measurement normalization, and
+`thingsboard_device_telemetry` owns device-scoped batch writes and is also consumed directly by
+the historical archive backfill. Station discovery and vineyard-distance ranking remain in
+`weather_gov_station`. The collector CLI retains only time-window selection and report
+composition.
 
 Provision or refresh the device-scoped collector with:
 
@@ -832,9 +837,10 @@ python -m dashboard.thingsboard.provision_weather_gov_reference \
 ```
 
 The command never checks the access token into the repository. It stores it in the
-`ihv-weather-gov-reference` Kubernetes Secret, stages the collector CLI plus both direct owners
-in the `ihv-weather-gov-observation-sync` ConfigMap, and applies the hourly package-module
-CronJob. The live reference device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit
+`ihv-weather-gov-reference` Kubernetes Secret, stages the collector CLI and its station,
+observation, telemetry-adaptation, and device-write owners in the
+`ihv-weather-gov-observation-sync` ConfigMap, and applies the hourly package-module CronJob.
+The live reference device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit
 `--make-public` flag keeps this public NOAA source visible on the already-public comparison
 dashboard; omit it for a private dashboard.
 

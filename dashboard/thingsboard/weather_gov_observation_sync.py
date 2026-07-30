@@ -16,21 +16,21 @@ from dashboard.thingsboard.thingsboard_device_telemetry import (
     upload_telemetry as _upload_telemetry,
 )
 from dashboard.thingsboard.weather_gov_observations import (
-    HUMIDITY_KEY as _HUMIDITY_KEY,
-)
-from dashboard.thingsboard.weather_gov_observations import (
-    REFERENCE_STATION_ID as _REFERENCE_STATION_ID,
-)
-from dashboard.thingsboard.weather_gov_observations import (
-    TEMPERATURE_KEY as _TEMPERATURE_KEY,
-)
-from dashboard.thingsboard.weather_gov_observations import (
     fetch_station_observations as _fetch_station_observations,
 )
 from dashboard.thingsboard.weather_gov_observations import (
     format_utc_timestamp as _format_utc_timestamp,
 )
-from dashboard.thingsboard.weather_gov_observations import (
+from dashboard.thingsboard.weather_gov_station import (
+    REFERENCE_STATION_ID as _REFERENCE_STATION_ID,
+)
+from dashboard.thingsboard.weather_gov_telemetry import (
+    HUMIDITY_KEY as _HUMIDITY_KEY,
+)
+from dashboard.thingsboard.weather_gov_telemetry import (
+    TEMPERATURE_KEY as _TEMPERATURE_KEY,
+)
+from dashboard.thingsboard.weather_gov_telemetry import (
     observation_telemetry_records as _observation_telemetry_records,
 )
 

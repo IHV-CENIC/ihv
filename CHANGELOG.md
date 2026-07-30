@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split Weather.gov station discovery and telemetry adaptation from observation HTTP ownership.
+  The hourly collector now composes direct station, bounded source, finite measurement, and
+  device-write owners staged in its ConfigMap without changing its CLI, telemetry keys, or
+  report contract.
+
 - Split I360 Kubernetes Job rendering into direct stage owners. Low-resource source download
   and verified publication now share a transfer owner, the GPU-scheduled Media SDK processor
   has an independent owner, and the manifest composes both through a narrow invariant module
