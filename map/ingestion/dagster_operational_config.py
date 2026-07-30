@@ -8,7 +8,7 @@ from typing import Any as _Any
 from map.ingestion.dagster_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
-from map.ingestion.environment import int_env as _int_env
+from map.environment import int_env as _int_env
 
 
 def map_validation_reports_defaults() -> dict[str, _Any]:

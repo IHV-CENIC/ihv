@@ -2,6 +2,12 @@
 
 ## 2026-07-29
 
+- Promoted process-environment normalization from the ingestion package to the map-wide
+  `map.environment` owner. The upload watcher, Field Capture service settings, media worker,
+  and STT runtime now share one strict bounded-integer parser while retaining their
+  subsystem-specific configuration exceptions, and boundary coverage prevents the retired
+  ingestion module or four local parser copies from returning.
+
 - Split Weather Station widget construction from dashboard export composition. Imperial
   conversion functions, telemetry-series policy, axes, rainfall accumulation, and widget
   assembly now live in a documented direct owner, while the smaller generator retains source

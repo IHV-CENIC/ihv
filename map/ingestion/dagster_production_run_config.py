@@ -9,7 +9,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
-from map.ingestion.environment import bool_env as _bool_env, int_env as _int_env
+from map.environment import bool_env as _bool_env, int_env as _int_env
 from map.ingestion.dagster_production_config import (
     MAP_PRODUCTION_INGESTION_DEFAULTS as _MAP_PRODUCTION_INGESTION_DEFAULTS,
     production_report_path as _production_report_path,

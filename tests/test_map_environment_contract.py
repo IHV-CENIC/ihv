@@ -1,4 +1,4 @@
-"""Boundary tests for canonical map-ingestion runtime environment settings."""
+"""Boundary tests for canonical map runtime environment settings."""
 
 from __future__ import annotations
 
@@ -9,7 +9,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from map.ingestion import environment
+from field_capture_settings_test_support import field_capture_settings_values
+from map import environment
+from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
+from map.field_capture.stt_runtime import CanarySettings, SttConfigurationError
+from map.field_capture.worker import MediaWorkerError, MediaWorkerSettings
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -60,28 +64,77 @@ def test_positive_int_env_falls_back_for_unsafe_overrides(
     assert environment.positive_int_env("MAP_TEST_POSITIVE_INTEGER", 7) == 7
 
 
-def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> None:
-    """Keep environment parsing in one owner without restoring the Dagster facade."""
+def test_bounded_int_preserves_runtime_specific_configuration_errors(tmp_path: Path) -> None:
+    """Share strict bounded parsing without erasing each runtime's public exception."""
 
+    assert (
+        environment.bounded_int(
+            {},
+            "MAP_TEST_BOUND",
+            default=4,
+            minimum=1,
+            maximum=5,
+        )
+        == 4
+    )
+
+    field_values = field_capture_settings_values()
+    field_values["FIELD_CAPTURE_POSTGRES_PORT"] = "invalid"
+    with pytest.raises(
+        ConfigurationError, match="FIELD_CAPTURE_POSTGRES_PORT must be an integer"
+    ):
+        FieldCaptureSettings.from_env(field_values)
+
+    with pytest.raises(
+        MediaWorkerError,
+        match="FIELD_CAPTURE_WORKER_POLL_SECONDS must be between 1 and 60",
+    ):
+        MediaWorkerSettings.from_env({"FIELD_CAPTURE_WORKER_POLL_SECONDS": "0"})
+
+    with pytest.raises(
+        SttConfigurationError,
+        match="FIELD_CAPTURE_STT_SEGMENT_SECONDS must be between 1 and 40",
+    ):
+        CanarySettings.from_env(
+            {
+                "FIELD_CAPTURE_STT_WORK_DIR": str(tmp_path),
+                "FIELD_CAPTURE_STT_SEGMENT_SECONDS": "41",
+            }
+        )
+
+
+def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> None:
+    """Keep environment parsing in one map-wide owner without local facades."""
+
+    map_root = REPO_ROOT / "map"
     ingestion_root = REPO_ROOT / "map/ingestion"
 
     assert set(environment.__all__) == {
         "bool_env",
+        "bounded_int",
         "int_env",
         "positive_int_env",
         "store_root_default",
     }
+    assert not (ingestion_root / "environment.py").exists()
     assert not (ingestion_root / "dagster_env.py").exists()
     assert all(
         "map.ingestion.dagster_env" not in path.read_text(encoding="utf-8")
         for path in ingestion_root.glob("*.py")
     )
+    assert all(
+        "map.ingestion.environment" not in path.read_text(encoding="utf-8")
+        for path in map_root.rglob("*.py")
+    )
     for relative_path in (
-        "map/ingestion/review_action_s3_config.py",
-        "map/ingestion/unsorted_embedded_gps_cache.py",
+        "map/field_capture/settings.py",
+        "map/field_capture/stt_runtime.py",
+        "map/field_capture/worker.py",
+        "map/ingestion/dagster_upload_watcher_core.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "def _positive_int_env" not in source
+        assert "from map.environment import bounded_int" in source
+        assert "def _bounded_int" not in source
 
 
 def test_live_catalog_uses_only_canonical_postgres_settings(monkeypatch) -> None:

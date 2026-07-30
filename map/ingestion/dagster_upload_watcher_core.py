@@ -14,6 +14,7 @@ import json
 import os
 from typing import Any, Mapping
 
+from map.environment import bounded_int
 from map.ingestion.dagster_upload_watcher_scaling import (
     MediaQueueCounts,
     ScaleDecision,
@@ -84,28 +85,28 @@ class UploadWatcherSettings:
         return cls(
             bucket=bucket,
             prefix=prefix,
-            max_objects=_bounded_int(
+            max_objects=bounded_int(
                 values,
                 "MAP_UPLOAD_WATCHER_MAX_OBJECTS",
                 default=_DEFAULT_MAX_OBJECTS,
                 minimum=1,
                 maximum=50_000,
             ),
-            settle_seconds=_bounded_int(
+            settle_seconds=bounded_int(
                 values,
                 "MAP_UPLOAD_WATCHER_SETTLE_SECONDS",
                 default=_DEFAULT_SETTLE_SECONDS,
                 minimum=0,
                 maximum=3_600,
             ),
-            poll_seconds=_bounded_int(
+            poll_seconds=bounded_int(
                 values,
                 "MAP_UPLOAD_WATCHER_POLL_SECONDS",
                 default=_DEFAULT_POLL_SECONDS,
                 minimum=5,
                 maximum=300,
             ),
-            cooldown_seconds=_bounded_int(
+            cooldown_seconds=bounded_int(
                 values,
                 "MAP_UPLOAD_WATCHER_COOLDOWN_SECONDS",
                 default=_DEFAULT_COOLDOWN_SECONDS,
@@ -243,40 +244,6 @@ def next_watcher_state(
         ),
         uploads_changed,
     )
-
-
-def _bounded_int(
-    values: Mapping[str, str],
-    name: str,
-    *,
-    default: int,
-    minimum: int,
-    maximum: int,
-) -> int:
-    """Read one integer setting and reject values outside its deployment-owned bound.
-
-    Args:
-        values: Environment-like mapping that supplies the raw setting.
-        name: Environment variable name used in errors.
-        default: Value used when the setting is absent.
-        minimum: Inclusive minimum accepted value.
-        maximum: Inclusive maximum accepted value.
-
-    Returns:
-        Validated integer setting.
-
-    Raises:
-        ValueError: If the value is not an integer within the inclusive range.
-    """
-
-    raw = values.get(name, str(default)).strip()
-    try:
-        value = int(raw)
-    except ValueError as exc:
-        raise ValueError(f"{name} must be an integer") from exc
-    if not minimum <= value <= maximum:
-        raise ValueError(f"{name} must be between {minimum} and {maximum}")
-    return value
 
 
 def _optional_text(value: Any) -> str | None:

@@ -84,7 +84,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_direct_odm_batch_lifecycle.py`        | approval, download, and processing advancement       |
 | `test_map_ingestion_direct_odm_batch_retries.py`          | publication and operator-selected retry behavior     |
 | `test_map_ingestion_direct_odm_batch_boundaries.py`       | runner ownership and publication verification        |
-| `test_map_ingestion_environment_contract.py`              | direct environment readers and canonical aliases     |
+| `test_map_environment_contract.py`                        | map-wide environment readers and canonical aliases   |
 | `test_map_ingestion_dagster_module_surfaces.py`           | Dagster module export boundaries                     |
 | `test_map_ingestion_dagster_definitions.py`               | optional definitions, schedules, and assets          |
 | `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and human-readable previews    |

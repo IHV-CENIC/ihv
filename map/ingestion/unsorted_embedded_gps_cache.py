@@ -16,7 +16,7 @@ from map.ingestion.dagster_artifact_io import (
     read_json_report as _read_json_report,
     write_json_report as _write_json_report,
 )
-from map.ingestion.environment import positive_int_env as _positive_int_env
+from map.environment import positive_int_env as _positive_int_env
 from map.ingestion.s3_paths import is_s3_uri as _is_s3_uri
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 

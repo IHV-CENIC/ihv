@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Mapping
 
+from map.environment import bounded_int
+
 
 CANARY_QWEN_MODEL = "nvidia/canary-qwen-2.5b"
 
@@ -51,33 +53,37 @@ class CanarySettings:
             )
         return cls(
             model=model,
-            max_upload_bytes=_bounded_int(
+            max_upload_bytes=bounded_int(
                 values,
                 "FIELD_CAPTURE_STT_MAX_UPLOAD_BYTES",
                 default=512 * 1024 * 1024,
                 minimum=1,
                 maximum=2 * 1024 * 1024 * 1024,
+                error_type=SttConfigurationError,
             ),
-            max_duration_seconds=_bounded_int(
+            max_duration_seconds=bounded_int(
                 values,
                 "FIELD_CAPTURE_STT_MAX_DURATION_SECONDS",
                 default=3600,
                 minimum=1,
                 maximum=4 * 3600,
+                error_type=SttConfigurationError,
             ),
-            segment_seconds=_bounded_int(
+            segment_seconds=bounded_int(
                 values,
                 "FIELD_CAPTURE_STT_SEGMENT_SECONDS",
                 default=35,
                 minimum=1,
                 maximum=40,
+                error_type=SttConfigurationError,
             ),
-            max_new_tokens=_bounded_int(
+            max_new_tokens=bounded_int(
                 values,
                 "FIELD_CAPTURE_STT_MAX_NEW_TOKENS",
                 default=256,
                 minimum=1,
                 maximum=1024,
+                error_type=SttConfigurationError,
             ),
             work_dir=work_dir,
         )
@@ -228,16 +234,3 @@ def _run_media_tool(command: list[str]) -> subprocess.CompletedProcess[str]:
         )
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
         raise SttInputError("file could not be prepared for transcription") from exc
-
-
-def _bounded_int(
-    values: Mapping[str, str], name: str, *, default: int, minimum: int, maximum: int
-) -> int:
-    raw = values.get(name, str(default))
-    try:
-        value = int(raw)
-    except ValueError as exc:
-        raise SttConfigurationError(f"{name} must be an integer") from exc
-    if not minimum <= value <= maximum:
-        raise SttConfigurationError(f"{name} must be between {minimum} and {maximum}")
-    return value

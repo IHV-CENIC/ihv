@@ -107,11 +107,14 @@ independent sources of truth.
 
 ## Ingestion and publication pipeline
 
-`map.ingestion.environment` is the direct owner for process-environment normalization shared by
-Dagster configuration, standalone previews, and guarded S3 clients. Boolean and general integer
-readers retain strict run-config behavior, while the positive-integer reader restores bounded
-defaults for malformed timeout, retry, and connection-pool overrides. Runtime consumers import
-that owner directly; there is no Dagster-specific environment facade or per-client parser copy.
+`map.environment` is the direct owner for process-environment normalization shared by Dagster
+configuration, standalone previews, guarded S3 clients, and Field Capture runtime settings.
+Boolean and general integer readers retain strict run-config behavior, while the
+positive-integer reader restores bounded defaults for malformed timeout, retry, and
+connection-pool overrides. The strict mapping reader enforces deployment-owned integer ranges
+while retaining each consumer's public configuration exception. Runtime consumers import that
+map-wide owner directly; there is no ingestion-specific environment facade, Dagster-specific
+facade, or per-runtime bounded parser copy.
 
 ### Intake trigger and safety boundary
 

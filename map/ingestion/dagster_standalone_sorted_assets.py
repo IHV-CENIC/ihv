@@ -17,7 +17,7 @@ from map.ingestion.dagster_config import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
 )
-from map.ingestion.environment import store_root_default as _store_root_default
+from map.environment import store_root_default as _store_root_default
 from map.ingestion.dagster_operator_schemas import (
     SORTED_MEDIA_METADATA_CONFIG_SCHEMA as _SORTED_MEDIA_METADATA_CONFIG_SCHEMA,
     SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA as _SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA,

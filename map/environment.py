@@ -1,12 +1,18 @@
-"""Read process-environment settings shared by map-ingestion runtime owners.
+"""Read process-environment settings shared by map runtime owners.
 
-Dagster run configuration, guarded S3 clients, and standalone previews consume these
-normalizers directly so parsing policy does not drift between runtime entrypoints.
+Dagster configuration, guarded S3 clients, Field Capture services, and standalone previews
+consume these normalizers directly so parsing policy does not drift between runtime
+entrypoints.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import os
+from typing import TypeVar
+
+
+_ErrorT = TypeVar("_ErrorT", bound=Exception)
 
 
 def store_root_default() -> str:
@@ -78,4 +84,46 @@ def positive_int_env(name: str, default: int) -> int:
     return value if value > 0 else default
 
 
-__all__ = ["bool_env", "int_env", "positive_int_env", "store_root_default"]
+def bounded_int(
+    values: Mapping[str, str],
+    name: str,
+    *,
+    default: int,
+    minimum: int,
+    maximum: int,
+    error_type: type[_ErrorT] = ValueError,
+) -> int:
+    """Read one integer setting and reject values outside an inclusive bound.
+
+    Invalid values raise ``error_type`` with stable messages so runtime owners can share the
+    parsing policy while retaining their public configuration exception.
+
+    Args:
+        values: Environment-like mapping that supplies the raw setting.
+        name: Environment variable name used in errors.
+        default: Value used when the setting is absent.
+        minimum: Inclusive minimum accepted value.
+        maximum: Inclusive maximum accepted value.
+        error_type: Exception class raised when parsing or range validation fails.
+
+    Returns:
+        Validated integer setting.
+    """
+
+    raw = values.get(name, str(default)).strip()
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise error_type(f"{name} must be an integer") from exc
+    if not minimum <= value <= maximum:
+        raise error_type(f"{name} must be between {minimum} and {maximum}")
+    return value
+
+
+__all__ = [
+    "bool_env",
+    "bounded_int",
+    "int_env",
+    "positive_int_env",
+    "store_root_default",
+]

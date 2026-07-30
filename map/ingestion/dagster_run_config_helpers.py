@@ -12,7 +12,7 @@ from map.ingestion.dagster_config import (
     SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
     UNSORTED_MEDIA_INTAKE_DEFAULTS as _UNSORTED_MEDIA_INTAKE_DEFAULTS,
 )
-from map.ingestion.environment import int_env as _int_env
+from map.environment import int_env as _int_env
 
 
 def ops_run_config(ops: _Mapping[str, _Mapping[str, _Any]]) -> dict[str, _Any]:

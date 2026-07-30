@@ -589,3 +589,10 @@ credentials)
   - [x] Move the exact duplicate payload parser to the direct map-ingestion value owner, and
         retire the local helpers without changing malformed, zero, or negative-value handling.
   - [x] Add focused parser and source-boundary coverage, then document the ownership boundary.
+
+- [x] Consolidate strict bounded-integer environment parsing across map ingestion and Field
+      Capture.
+  - [x] Promote the existing ingestion environment readers to one map-wide owner and add an
+        exception-aware bounded-integer mapping contract.
+  - [x] Route the upload watcher, Field Capture API, worker, and STT runtime through the direct
+        owner; remove four duplicate helpers; protect the boundary; and document it.

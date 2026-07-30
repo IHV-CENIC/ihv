@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass as _dataclass
 import os as _os
 
-from map.ingestion.environment import int_env as _int_env
+from map.environment import int_env as _int_env
 
 _SORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_SORTED_MEDIA_STEP_AVOID_NODES"
 _UNSORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES"

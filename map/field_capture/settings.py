@@ -6,6 +6,8 @@ import os
 from dataclasses import dataclass
 from typing import Mapping
 
+from map.environment import bounded_int
+
 
 class ConfigurationError(ValueError):
     """Raised when a required field-capture runtime setting is absent or invalid."""
@@ -87,29 +89,32 @@ class FieldCaptureSettings:
             upload_prefix=_upload_prefix(
                 values.get("FIELD_CAPTURE_UPLOAD_PREFIX", "IHV/SCOUT")
             ),
-            presign_ttl_seconds=_bounded_int(
+            presign_ttl_seconds=bounded_int(
                 values,
                 "FIELD_CAPTURE_PRESIGN_TTL_SECONDS",
                 default=900,
                 minimum=60,
                 maximum=3600,
+                error_type=ConfigurationError,
             ),
-            max_upload_bytes=_bounded_int(
+            max_upload_bytes=bounded_int(
                 values,
                 "FIELD_CAPTURE_MAX_UPLOAD_BYTES",
                 default=512 * 1024 * 1024,
                 minimum=1,
                 maximum=20 * 1024 * 1024 * 1024,
+                error_type=ConfigurationError,
             ),
         )
         postgres = PostgresSettings(
             host=_required(values, "FIELD_CAPTURE_POSTGRES_HOST"),
-            port=_bounded_int(
+            port=bounded_int(
                 values,
                 "FIELD_CAPTURE_POSTGRES_PORT",
                 default=5432,
                 minimum=1,
                 maximum=65535,
+                error_type=ConfigurationError,
             ),
             database=_required(values, "FIELD_CAPTURE_POSTGRES_DATABASE"),
             user=_required(values, "FIELD_CAPTURE_POSTGRES_USER"),
@@ -119,12 +124,13 @@ class FieldCaptureSettings:
             url=_required(values, "FIELD_CAPTURE_STT_URL").rstrip("/"),
             api_key=_optional(values, "FIELD_CAPTURE_STT_API_KEY"),
             model=_required(values, "FIELD_CAPTURE_STT_MODEL"),
-            timeout_seconds=_bounded_int(
+            timeout_seconds=bounded_int(
                 values,
                 "FIELD_CAPTURE_STT_TIMEOUT_SECONDS",
                 default=120,
                 minimum=1,
                 maximum=900,
+                error_type=ConfigurationError,
             ),
         )
         origins = tuple(
@@ -151,19 +157,6 @@ def _required(values: Mapping[str, str], name: str) -> str:
 def _optional(values: Mapping[str, str], name: str) -> str | None:
     value = values.get(name, "").strip()
     return value or None
-
-
-def _bounded_int(
-    values: Mapping[str, str], name: str, *, default: int, minimum: int, maximum: int
-) -> int:
-    raw = values.get(name, str(default))
-    try:
-        value = int(raw)
-    except ValueError as exc:
-        raise ConfigurationError(f"{name} must be an integer") from exc
-    if not minimum <= value <= maximum:
-        raise ConfigurationError(f"{name} must be between {minimum} and {maximum}")
-    return value
 
 
 def _upload_prefix(value: str) -> str:

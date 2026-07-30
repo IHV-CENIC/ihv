@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from map.ingestion.environment import store_root_default as _store_root_default
+from map.environment import store_root_default as _store_root_default
 from map.ingestion.report_sets import report_source as _report_source
 from map.ingestion.sorting_candidates import (
     sorting_candidate as _sorting_candidate,

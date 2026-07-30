@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from map.ingestion.environment import positive_int_env as _positive_int_env
+from map.environment import positive_int_env as _positive_int_env
 
 if TYPE_CHECKING:
     from botocore.config import Config

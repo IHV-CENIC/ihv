@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
+from map.environment import bounded_int
 from map.field_capture.media_jobs import MediaProcessingJob
 from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
@@ -33,26 +34,29 @@ class MediaWorkerSettings:
 
         values = os.environ if environ is None else environ
         return cls(
-            poll_seconds=_bounded_int(
+            poll_seconds=bounded_int(
                 values,
                 "FIELD_CAPTURE_WORKER_POLL_SECONDS",
                 default=5,
                 minimum=1,
                 maximum=60,
+                error_type=MediaWorkerError,
             ),
-            lease_seconds=_bounded_int(
+            lease_seconds=bounded_int(
                 values,
                 "FIELD_CAPTURE_WORKER_LEASE_SECONDS",
                 default=900,
                 minimum=60,
                 maximum=4 * 3600,
+                error_type=MediaWorkerError,
             ),
-            stt_ready_timeout_seconds=_bounded_int(
+            stt_ready_timeout_seconds=bounded_int(
                 values,
                 "FIELD_CAPTURE_STT_READY_TIMEOUT_SECONDS",
                 default=600,
                 minimum=30,
                 maximum=1800,
+                error_type=MediaWorkerError,
             ),
         )
 
@@ -163,19 +167,6 @@ def main() -> None:
         ).run_forever()
     finally:
         repository.close()
-
-
-def _bounded_int(
-    values: Mapping[str, str], name: str, *, default: int, minimum: int, maximum: int
-) -> int:
-    raw = values.get(name, str(default))
-    try:
-        value = int(raw)
-    except ValueError as exc:
-        raise MediaWorkerError(f"{name} must be an integer") from exc
-    if not minimum <= value <= maximum:
-        raise MediaWorkerError(f"{name} must be between {minimum} and {maximum}")
-    return value
 
 
 def _safe_error(error: Exception) -> str:
