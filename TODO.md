@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split Weather.gov reference-device provisioning from Kubernetes collector deployment.
+  - [x] Move ThingsBoard device lifecycle and secret-bearing Kubernetes resource application
+        into documented direct owners while retaining the package command as composition root.
+  - [x] Point the historical backfill and focused tests at those direct owners, and protect the
+        command from becoming an aggregate facade again.
+  - [x] Update affected dashboard/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split Weather.gov station discovery and telemetry adaptation from observation HTTP
       ownership.
   - [x] Move station identity, distance ranking, and nearest-station resolution into a

@@ -19,6 +19,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_probe_influxdb.py`                        | InfluxDB dashboard probe helper coverage             |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard dashboard probe helper coverage          |
+| `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries   |
+| `test_weather_gov_provisioning.py`                        | device provisioning and Kubernetes deployment        |
 | `test_thingsboard_dashboard_readers.py`                   | ThingsBoard reader/template ownership boundary       |
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
@@ -127,6 +129,10 @@ rebuilding them inline.
 
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
+
+Weather.gov regressions separate rolling collector composition from reference-device and
+Kubernetes provisioning. The provisioning suite imports both direct owners and prevents the
+package command from rebuilding their former aggregate helper surface.
 
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract

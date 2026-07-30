@@ -81,9 +81,12 @@ credentials.
 - `dashboard/thingsboard/weather_gov_observation_sync.py`: the thin package command that
   selects the rolling KSTS window, composes the source and sink owners, and prints the run
   report
-- `dashboard/thingsboard/provision_weather_gov_reference.py`: the idempotent provisioning owner
-  for the dedicated ThingsBoard reference device, server-side provenance attributes, scoped
-  device-token Secret, source ConfigMap, and hourly Kubernetes collector
+- `dashboard/thingsboard/weather_gov_reference_device.py`: the dedicated ThingsBoard device
+  lifecycle, provenance attributes, public assignment, and device-token retrieval owner
+- `dashboard/thingsboard/weather_gov_sync_deployment.py`: the scoped device-token Secret,
+  package-source ConfigMap, and hourly Kubernetes collector deployment owner
+- `dashboard/thingsboard/provision_weather_gov_reference.py`: the thin package command that
+  composes station resolution, reference-device provisioning, and collector deployment
 - `dashboard/thingsboard/k8s/weather-gov-observation-sync.yaml`: the bounded, non-root hourly
   KSTS archive CronJob deployed in `ihv-cenic`
 - `dashboard/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`
@@ -840,9 +843,11 @@ The command never checks the access token into the repository. It stores it in t
 `ihv-weather-gov-reference` Kubernetes Secret, stages the collector CLI and its station,
 observation, telemetry-adaptation, and device-write owners in the
 `ihv-weather-gov-observation-sync` ConfigMap, and applies the hourly package-module CronJob.
-The live reference device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit
-`--make-public` flag keeps this public NOAA source visible on the already-public comparison
-dashboard; omit it for a private dashboard.
+`weather_gov_reference_device` owns the ThingsBoard lifecycle and is also used directly by the
+historical backfill, while `weather_gov_sync_deployment` alone handles the secret-bearing
+kubectl flow. The live reference device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The
+explicit `--make-public` flag keeps this public NOAA source visible on the already-public
+comparison dashboard; omit it for a private dashboard.
 
 Regenerate the dashboard from the tracked Weather Station schema with:
 

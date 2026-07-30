@@ -12,9 +12,9 @@ from dashboard.thingsboard.ksts_historical_import import (
     archive_report,
     fetch_archive_range,
 )
-from dashboard.thingsboard.provision_weather_gov_reference import access_token
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
+from dashboard.thingsboard.weather_gov_reference_device import access_token
 from scripts.json_helpers import write_json
 
 
@@ -23,7 +23,11 @@ DEFAULT_START_YEAR = 2020
 
 
 def main() -> int:
-    """Download the official archive and optionally write it idempotently."""
+    """Download the official archive and optionally write it idempotently.
+
+    Returns:
+        Process-style success code after printing and optionally persisting the report.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start-year", type=int, default=DEFAULT_START_YEAR)

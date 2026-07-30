@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split Weather.gov reference-device lifecycle from Kubernetes collector deployment. The
+  package command now composes direct ThingsBoard and secret-bearing kubectl owners, while the
+  historical KSTS backfill reads its scoped token from the device owner without routing through
+  the provisioner; the CLI, device, and generated cluster-resource contracts remain unchanged.
+
 - Split Weather.gov station discovery and telemetry adaptation from observation HTTP ownership.
   The hourly collector now composes direct station, bounded source, finite measurement, and
   device-write owners staged in its ConfigMap without changing its CLI, telemetry keys, or
