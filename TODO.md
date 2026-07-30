@@ -115,6 +115,12 @@
 
 ## Maintenance
 
+- [x] Split full-resolution COG Job rendering from direct-ODM workspace Job ownership.
+  - [x] Move COG manifest and container construction into a documented direct owner, and point
+        publication transitions at that owner without changing rendered Jobs.
+  - [x] Separate COG rendering regression coverage and guard against mixed ownership returning.
+  - [x] Complete focused, repository-wide, formatting, and documentation validation.
+
 - [x] Split Dagster run-pod freshness policy from pod/event health analysis and separate
       manifest coverage from shell integration tests.
   - [x] Move schedule and projected-token trust decisions into a documented direct owner,

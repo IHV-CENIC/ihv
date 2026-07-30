@@ -21,7 +21,6 @@ from map.ingestion.direct_odm_batch_jobs import build_direct_odm_job as _build_d
 from map.ingestion.direct_odm_batch_jobs import (
     build_direct_odm_workspace_upload_job as _build_workspace_upload_job,
 )
-from map.ingestion.direct_odm_batch_jobs import build_fullres_cog_job as _build_cog_job
 from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_download_job_name as _download_job_name,
 )
@@ -29,7 +28,8 @@ from map.ingestion.direct_odm_batch_jobs import direct_odm_job_name as _direct_j
 from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_workspace_upload_job_name as _workspace_upload_job_name,
 )
-from map.ingestion.direct_odm_batch_jobs import fullres_cog_job_name as _cog_job_name
+from map.ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job
+from map.ingestion.fullres_cog_jobs import fullres_cog_job_name as _cog_job_name
 from map.ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )

@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split full-resolution COG Job rendering from direct-ODM workspace execution. The new direct
+  COG owner now renders orthophoto download, bounded GDAL conversion, and verified upload
+  containers, while direct-ODM Job rendering retains source transfer, processing, and workspace
+  publication without changing generated manifests or scheduler behavior.
+
 - Split derivative product policy from derivative-report orchestration. The new direct product
   owner now defines supported asset-class rules, deterministic planned Job rows, and I360
   MediaSDK output and processing contracts, while the report planner retains set eligibility,

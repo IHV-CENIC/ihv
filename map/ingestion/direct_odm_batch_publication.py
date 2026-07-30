@@ -18,10 +18,10 @@ from map.ingestion.catalog_backends import catalog_store_from_settings as _catal
 from map.ingestion.direct_odm_batch_jobs import (
     build_direct_odm_workspace_upload_job as _build_workspace_upload_job,
 )
-from map.ingestion.direct_odm_batch_jobs import build_fullres_cog_job as _build_cog_job
 from map.ingestion.direct_odm_batch_kubernetes import create_job as _create_job
 from map.ingestion.direct_odm_batch_kubernetes import delete_job as _delete_job
 from map.ingestion.direct_odm_batch_kubernetes import job_state as _job_state
+from map.ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job
 from map.ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
