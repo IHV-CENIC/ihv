@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Consolidated ThingsBoard telemetry partitioning in one pure direct owner. Authenticated
+  replay/correction and device-token Weather.gov uploads now share positive-size validation and
+  order-preserving slicing, while their HTTP transports retain only their distinct
+  authentication and retry behavior.
+
 - Split Weather Station telemetry-series specifications from mutable chart payload policy.
   Immutable series, imperial conversion, and axis contracts now live in a documented direct
   owner, while exported-template validation and widget mutation remain in a focused policy

@@ -16,8 +16,10 @@ from dashboard.thingsboard.atmos41_replay_planning import (
     DEVICE_ID as _DEVICE_ID,
     LEGACY_NEAR_TOLERANCE_MS as _LEGACY_NEAR_TOLERANCE_MS,
 )
+from dashboard.thingsboard.thingsboard_telemetry_batches import (
+    iter_telemetry_batches as _iter_telemetry_batches,
+)
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
-    batches as _batches,
     write_batch_with_retries as _write_batch_with_retries,
 )
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
@@ -218,7 +220,7 @@ def execute_temperature_correction_plan(
             report_callback(report)
         return report
 
-    for batch in _batches(records, write_batch_size):
+    for batch in _iter_telemetry_batches(records, write_batch_size):
         retries, failure = _write_batch_with_retries(
             session,
             path=TARGET_PATH,

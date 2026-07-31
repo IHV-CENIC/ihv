@@ -84,8 +84,11 @@ credentials.
   observation-window, bounded pagination, and timestamp-deduplication owner
 - `dashboard/thingsboard/weather_gov_telemetry.py`: the finite temperature/humidity bounds and
   ThingsBoard telemetry-record adaptation owner
+- `dashboard/thingsboard/thingsboard_telemetry_batches.py`: pure positive-size validation and
+  order-preserving telemetry partitioning shared by tenant-authenticated and device-token write
+  workflows
 - `dashboard/thingsboard/thingsboard_device_telemetry.py`: the least-privilege ThingsBoard
-  device-token sink shared by rolling collection and the authenticated historical backfill
+  device-token HTTP sink shared by rolling collection and the authenticated historical backfill
 - `dashboard/thingsboard/weather_gov_observation_sync.py`: the thin package command that
   selects the rolling KSTS window, composes the source and sink owners, and prints the run
   report
@@ -142,8 +145,8 @@ credentials.
 - `dashboard/thingsboard/thingsboard_telemetry_reads.py`: shared inclusive read windows,
   device-timeseries query construction, authenticated dispatch, and row normalization used by
   ATMOS replay/audit and GDD aggregation
-- `dashboard/thingsboard/thingsboard_telemetry_writes.py`: shared timestamped-record batching
-  and bounded exponential write retries used by replay, correction, and GDD workflows
+- `dashboard/thingsboard/thingsboard_telemetry_writes.py`: bounded exponential retry transport
+  for authenticated replay, correction, and GDD batch writes
 - `dashboard/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
   canonical node and missing-connection insertion primitives used by the ATMOS normalizer and
   telemetry sanitizer while each keeps its branch-specific update policy
@@ -849,10 +852,11 @@ timestamped batches through the reference device's scoped HTTP token. Its verifi
 archived 2,166 observations with valid Celsius temperature and relative humidity. The hourly
 IHV archive preserves that rolling window forward. `weather_gov_observations` owns public
 source reads, `weather_gov_telemetry` owns finite measurement normalization, and
-`thingsboard_device_telemetry` owns device-scoped batch writes and is also consumed directly by
-the historical archive backfill. Station discovery and vineyard-distance ranking remain in
-`weather_gov_station`. The collector CLI retains only time-window selection and report
-composition.
+`thingsboard_telemetry_batches` owns positive-size validation and order-preserving request
+partitioning. `thingsboard_device_telemetry` owns device-scoped HTTP writes and is also
+consumed directly by the historical archive backfill. Station discovery and vineyard-distance
+ranking remain in `weather_gov_station`. The collector CLI retains only time-window selection
+and report composition.
 
 Provision or refresh the device-scoped collector with:
 
@@ -865,12 +869,13 @@ python -m dashboard.thingsboard.provision_weather_gov_reference \
 The command never checks the access token into the repository. It stores it in the
 `ihv-weather-gov-reference` Kubernetes Secret, stages the collector CLI and its station,
 observation, telemetry-adaptation, and device-write owners in the
-`ihv-weather-gov-observation-sync` ConfigMap, and applies the hourly package-module CronJob.
-`weather_gov_reference_device` owns the ThingsBoard lifecycle and is also used directly by the
-historical backfill, while `weather_gov_sync_deployment` alone handles the secret-bearing
-kubectl flow. The live reference device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The
-explicit `--make-public` flag keeps this public NOAA source visible on the already-public
-comparison dashboard; omit it for a private dashboard.
+`ihv-weather-gov-observation-sync` ConfigMap, including the pure telemetry-batch dependency,
+and applies the hourly package-module CronJob. `weather_gov_reference_device` owns the
+ThingsBoard lifecycle and is also used directly by the historical backfill, while
+`weather_gov_sync_deployment` alone handles the secret-bearing kubectl flow. The live reference
+device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit `--make-public` flag keeps
+this public NOAA source visible on the already-public comparison dashboard; omit it for a
+private dashboard.
 
 Regenerate the dashboard from the tracked Weather Station schema with:
 
@@ -913,10 +918,11 @@ through another domain workflow. `dashboard/thingsboard/atmos41_backfill.py` own
 replay progress, while `dashboard/thingsboard/atmos41_temperature_matching.py` owns pure
 one-to-one temperature matching and disagreement evidence.
 `dashboard/thingsboard/atmos41_temperature_audit.py` composes those direct owners with
-checkpoint aggregation. Timestamped-record batching and retry policy are shared through
-`dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS, temperature-correction, and GDD
-modules import that owner directly instead of routing writes through the replay module.
-`dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
+checkpoint aggregation. Timestamped-record partitioning is shared through
+`dashboard/thingsboard/thingsboard_telemetry_batches.py`, while authenticated retry transport
+remains in `dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS, correction, and GDD
+modules import their matching owner directly instead of routing writes through the replay
+module. `dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
 authentication, argument validation, durable report persistence, and exit status. The replay
 writes only absent derived values at their original raw-packet timestamps. Applied runs require
 a report path; every completed chunk, bounded write retry, and terminal failure is persisted

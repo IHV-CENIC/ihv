@@ -1,13 +1,13 @@
-"""Write bounded ThingsBoard telemetry batches with shared retry policy.
+"""Write ThingsBoard telemetry batches with shared retry policy.
 
-Dashboard replay and correction workflows use this owner for timestamped telemetry writes so
-domain-specific modules do not import transport helpers from one another.
+Dashboard replay and correction workflows use this authenticated transport owner after the
+pure batching policy has partitioned their timestamped records.
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any
 from urllib.error import HTTPError, URLError
 
@@ -15,29 +15,6 @@ from dashboard.thingsboard.thingsboard_api import (
     ThingsBoardSession as _ThingsBoardSession,
     session_request as _session_request,
 )
-
-
-def batches(
-    records: list[dict[str, Any]],
-    batch_size: int,
-) -> Iterator[list[dict[str, Any]]]:
-    """Yield bounded batches of timestamped write records.
-
-    Args:
-        records: Timestamped ThingsBoard write records.
-        batch_size: Maximum records per batch.
-
-    Yields:
-        Consecutive batches that preserve input order.
-
-    Raises:
-        ValueError: If ``batch_size`` is not positive.
-    """
-
-    if batch_size < 1:
-        raise ValueError("batch_size must be positive")
-    for offset in range(0, len(records), batch_size):
-        yield records[offset : offset + batch_size]
 
 
 def write_batch_with_retries(
@@ -83,4 +60,4 @@ def write_batch_with_retries(
     raise AssertionError("write retry loop exited unexpectedly")
 
 
-__all__ = ["batches", "write_batch_with_retries"]
+__all__ = ["write_batch_with_retries"]

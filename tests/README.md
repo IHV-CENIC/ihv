@@ -22,6 +22,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard dashboard probe helper coverage          |
 | `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries   |
 | `test_weather_gov_provisioning.py`                        | device provisioning and Kubernetes deployment        |
+| `test_thingsboard_device_telemetry.py`                    | device-token telemetry transport contract            |
+| `test_thingsboard_telemetry_batches.py`                   | shared pure telemetry partitioning boundary          |
 | `test_thingsboard_dashboard_readers.py`                   | ThingsBoard reader/template ownership boundary       |
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_thingsboard_telemetry_reads.py`                     | authenticated timeseries read owner contract         |

@@ -70,6 +70,10 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
             "path": "dashboard/thingsboard/weather_gov_telemetry.py",
         },
         {
+            "key": "thingsboard_telemetry_batches.py",
+            "path": "dashboard/thingsboard/thingsboard_telemetry_batches.py",
+        },
+        {
             "key": "thingsboard_device_telemetry.py",
             "path": "dashboard/thingsboard/thingsboard_device_telemetry.py",
         },
@@ -114,6 +118,10 @@ def test_deployment_stages_every_collector_owner(
         f"--from-file=weather_gov_telemetry.py={sync_deployment.TELEMETRY_ADAPTER_SOURCE_PATH}"
     ) in config_args
     assert (
+        "--from-file=thingsboard_telemetry_batches.py="
+        f"{sync_deployment.TELEMETRY_BATCH_SOURCE_PATH}"
+    ) in config_args
+    assert (
         "--from-file=thingsboard_device_telemetry.py="
         f"{sync_deployment.DEVICE_TELEMETRY_SOURCE_PATH}"
     ) in config_args
@@ -135,6 +143,7 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
         sync_deployment.OBSERVATION_SOURCE_PATH,
         sync_deployment.STATION_SOURCE_PATH,
         sync_deployment.TELEMETRY_ADAPTER_SOURCE_PATH,
+        sync_deployment.TELEMETRY_BATCH_SOURCE_PATH,
         sync_deployment.DEVICE_TELEMETRY_SOURCE_PATH,
     ):
         shutil.copy(source, package_dir / source.name)

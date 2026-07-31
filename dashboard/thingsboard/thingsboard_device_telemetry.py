@@ -1,17 +1,21 @@
 """Write timestamped telemetry through a ThingsBoard device-scoped access token.
 
 The Weather.gov rolling collector and the historical KSTS backfill share this least-privilege
-sink. Tenant authentication and server-side telemetry mutation remain with their existing
-ThingsBoard API owners.
+sink. Pure batch partitioning, tenant authentication, and server-side telemetry mutation
+remain with their direct ThingsBoard owners.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 import json
 from typing import Any
 from urllib.parse import quote
 from urllib.request import Request, urlopen
+
+from dashboard.thingsboard.thingsboard_telemetry_batches import (
+    iter_telemetry_batches as _iter_telemetry_batches,
+)
 
 
 JsonPoster = Callable[[str, object], object]
@@ -45,26 +49,6 @@ def _post_json(url: str, payload: object) -> object:
     return json.loads(body) if body else None
 
 
-def batches(records: list[dict[str, Any]], batch_size: int) -> Iterator[list[dict[str, Any]]]:
-    """Yield bounded telemetry batches while preserving record order.
-
-    Args:
-        records: Timestamped ThingsBoard telemetry records.
-        batch_size: Positive maximum records per request.
-
-    Yields:
-        Consecutive record batches in input order.
-
-    Raises:
-        ValueError: If ``batch_size`` is not positive.
-    """
-
-    if batch_size < 1:
-        raise ValueError("batch_size must be positive")
-    for offset in range(0, len(records), batch_size):
-        yield records[offset : offset + batch_size]
-
-
 def upload_telemetry(
     *,
     thingsboard_url: str,
@@ -95,10 +79,10 @@ def upload_telemetry(
         raise ValueError("ThingsBoard device access token is required")
     endpoint = f"{thingsboard_url.rstrip('/')}/api/v1/{quote(access_token, safe='')}/telemetry"
     written = 0
-    for batch in batches(records, batch_size):
+    for batch in _iter_telemetry_batches(records, batch_size):
         post(endpoint, batch)
         written += len(batch)
     return written
 
 
-__all__ = ["batches", "upload_telemetry"]
+__all__ = ["upload_telemetry"]

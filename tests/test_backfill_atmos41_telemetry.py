@@ -474,10 +474,8 @@ def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
     assert atmos41_temperature_audit.__all__ == ["audit_air_temperature_history"]
     assert not hasattr(atmos41_temperature_audit, "audit_air_temperature_rows")
     assert atmos41_temperature_matching.__all__ == ["audit_air_temperature_rows"]
-    assert thingsboard_telemetry_writes.__all__ == [
-        "batches",
-        "write_batch_with_retries",
-    ]
+    assert thingsboard_telemetry_writes.__all__ == ["write_batch_with_retries"]
+    assert not hasattr(thingsboard_telemetry_writes, "batches")
     assert not hasattr(atmos41_temperature_correction, "write_batch_with_retries")
     assert not hasattr(backfill_hybrid_gdd, "write_batch_with_retries")
 

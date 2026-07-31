@@ -1,8 +1,8 @@
 """Orchestrate missing-only ATMOS 41 telemetry replay.
 
 The pure packet and reconciliation contract lives in
-:mod:`dashboard.thingsboard.atmos41_replay_planning`; shared bounded writes live in
-:mod:`dashboard.thingsboard.thingsboard_telemetry_writes`, and authenticated reads live in
+:mod:`dashboard.thingsboard.atmos41_replay_planning`; batching and authenticated writes live in
+their direct ThingsBoard owners, and authenticated reads live in
 :mod:`dashboard.thingsboard.thingsboard_telemetry_reads`. This owner coordinates ATMOS-specific
 durable progress and optional replay without taking CLI, transport, or temperature-audit
 responsibility.
@@ -24,12 +24,14 @@ from dashboard.thingsboard.atmos41_replay_planning import (
     missing_backfill_records as _missing_backfill_records,
 )
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession as _ThingsBoardSession
+from dashboard.thingsboard.thingsboard_telemetry_batches import (
+    iter_telemetry_batches as _iter_telemetry_batches,
+)
 from dashboard.thingsboard.thingsboard_telemetry_reads import (
     fetch_timeseries_rows as _fetch_timeseries_rows,
     inclusive_time_ranges as _inclusive_time_ranges,
 )
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
-    batches as _batches,
     write_batch_with_retries as _write_batch_with_retries,
 )
 
@@ -171,7 +173,7 @@ def backfill_atmos41(
                 for key in record["values"]:
                     report["values_needing_backfill_by_key"][key] += 1
             if apply:
-                for batch in _batches(records, write_batch_size):
+                for batch in _iter_telemetry_batches(records, write_batch_size):
                     retries, failure = _write_batch_with_retries(
                         session,
                         path=target_path,

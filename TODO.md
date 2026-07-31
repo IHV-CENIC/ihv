@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Consolidate ThingsBoard telemetry batching in one pure direct owner.
+  - [x] Move positive-size validation and order-preserving record slicing out of the
+        authenticated and device-token write transports.
+  - [x] Stage the pure batch owner with the Weather.gov collector and protect both transport
+        modules from restoring duplicate batching implementations.
+  - [x] Update affected dashboard/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split Weather Station telemetry-series specifications from chart-mutation policy.
   - [x] Move the typed series/axis catalog and conversion post-processors into a documented
         direct owner.

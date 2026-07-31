@@ -20,6 +20,7 @@ SYNC_SCRIPT_PATH = Path(__file__).with_name("weather_gov_observation_sync.py")
 OBSERVATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_observations.py")
 STATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_station.py")
 TELEMETRY_ADAPTER_SOURCE_PATH = Path(__file__).with_name("weather_gov_telemetry.py")
+TELEMETRY_BATCH_SOURCE_PATH = Path(__file__).with_name("thingsboard_telemetry_batches.py")
 DEVICE_TELEMETRY_SOURCE_PATH = Path(__file__).with_name("thingsboard_device_telemetry.py")
 CRONJOB_MANIFEST_PATH = Path(__file__).with_name("k8s") / "weather-gov-observation-sync.yaml"
 
@@ -84,6 +85,7 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             f"--from-file=weather_gov_observations.py={OBSERVATION_SOURCE_PATH}",
             f"--from-file=weather_gov_station.py={STATION_SOURCE_PATH}",
             f"--from-file=weather_gov_telemetry.py={TELEMETRY_ADAPTER_SOURCE_PATH}",
+            f"--from-file=thingsboard_telemetry_batches.py={TELEMETRY_BATCH_SOURCE_PATH}",
             f"--from-file=thingsboard_device_telemetry.py={DEVICE_TELEMETRY_SOURCE_PATH}",
             "--dry-run=client",
             "-o",
@@ -135,5 +137,6 @@ __all__ = [
     "STATION_SOURCE_PATH",
     "SYNC_SCRIPT_PATH",
     "TELEMETRY_ADAPTER_SOURCE_PATH",
+    "TELEMETRY_BATCH_SOURCE_PATH",
     "deploy_sync",
 ]
