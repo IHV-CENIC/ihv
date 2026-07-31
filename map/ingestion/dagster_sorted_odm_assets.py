@@ -1,14 +1,14 @@
 """Declare Dagster assets for one selected sorted M3M set's ODM-to-STAC flow.
 
-Each stage owns its planning, submission, or registration side effect while the shared schema
-owner maps the environment-backed defaults and Dagster field types for every asset decorator.
+The plan records expected direct-ODM and publication products; the registration stage consumes
+that plan directly and writes only publicly verified products to the selected catalog.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from dagster import Bool, MetadataValue, Output, String, asset  # type: ignore[import-not-found]
+from dagster import MetadataValue, Output, String, asset  # type: ignore[import-not-found]
 
 from map.ingestion.catalog_backends import catalog_store_from_settings as _catalog_store
 from map.ingestion.dagster_report_writers import write_configured_report as _write_report
@@ -17,9 +17,6 @@ from map.ingestion.dagster_sorted_odm_config import (
 )
 from map.ingestion.dagster_schema import (
     config_schema_from_defaults as _config_schema_from_defaults,
-)
-from map.ingestion.scaleodm_submission import (
-    write_scaleodm_submission_report as _write_scaleodm_submission_report,
 )
 from map.ingestion.sorted_odm_planning import (
     build_sorted_odm_pipeline_report_from_path as _build_plan,
@@ -32,7 +29,7 @@ from map.ingestion.sorted_odm_registration import (
 @asset(
     group_name="sorted_odm_pipeline",
     description=(
-        "STAGE 1/3: select one ready sorted M3M set and plan ODM plus COG publication."
+        "STAGE 1/2: select one ready sorted M3M set and plan ODM plus COG publication."
     ),
     config_schema=_config_schema_from_defaults(
         _SORTED_ODM_PIPELINE_DEFAULTS,
@@ -69,47 +66,7 @@ def map_sorted_odm_01_plan(context) -> Any:
 
 @asset(
     group_name="sorted_odm_pipeline",
-    description="STAGE 2/3: write or explicitly submit the selected ScaleODM task.",
-    config_schema=_config_schema_from_defaults(
-        _SORTED_ODM_PIPELINE_DEFAULTS,
-        {
-            "apply_scaleodm": Bool,
-            "scaleodm_submission_output_path": String,
-            "scaleodm_url": String,
-        },
-    ),
-)
-def map_sorted_odm_02_scaleodm_submission(
-    context,
-    map_sorted_odm_01_plan: dict[str, Any],
-) -> Any:
-    """Write the ScaleODM plan by default; submit only with explicit apply config.
-
-    Args:
-        context: Dagster execution context providing optional stage configuration overrides.
-        map_sorted_odm_01_plan: Output from the planning stage containing the plan path.
-
-    Yields:
-        One Dagster output with the submission-report path and summary.
-    """
-
-    config = {**_SORTED_ODM_PIPELINE_DEFAULTS, **dict(context.op_config)}
-    report = _write_scaleodm_submission_report(
-        map_sorted_odm_01_plan["output_path"],
-        config["scaleodm_submission_output_path"],
-        scaleodm_url=config["scaleodm_url"] or None,
-        apply=bool(config["apply_scaleodm"]),
-    )
-    path = str(config["scaleodm_submission_output_path"])
-    yield Output(
-        {"output_path": path, "summary": dict(report.get("summary") or {})},
-        metadata={"report_path": MetadataValue.path(path)},
-    )
-
-
-@asset(
-    group_name="sorted_odm_pipeline",
-    description="STAGE 3/3: register the source and only publicly verified ODM COG products.",
+    description="STAGE 2/2: register the source and only publicly verified ODM COG products.",
     config_schema=_config_schema_from_defaults(
         _SORTED_ODM_PIPELINE_DEFAULTS,
         {
@@ -119,15 +76,15 @@ def map_sorted_odm_02_scaleodm_submission(
         },
     ),
 )
-def map_sorted_odm_03_stac_registration(
+def map_sorted_odm_02_stac_registration(
     context,
-    map_sorted_odm_02_scaleodm_submission: dict[str, Any],
+    map_sorted_odm_01_plan: dict[str, Any],
 ) -> Any:
     """Register source and public orthomosaic records without cataloging missing COGs.
 
     Args:
         context: Dagster execution context providing optional stage configuration overrides.
-        map_sorted_odm_02_scaleodm_submission: Output containing the submission-report path.
+        map_sorted_odm_01_plan: Output containing the canonical derivative-plan path.
 
     Yields:
         One Dagster output with the registration-report path and summary.
@@ -138,7 +95,7 @@ def map_sorted_odm_03_stac_registration(
         store_kind=config["store_kind"],
         store_root=config["store_root"],
     )
-    report = _register_products(map_sorted_odm_02_scaleodm_submission["output_path"], store)
+    report = _register_products(map_sorted_odm_01_plan["output_path"], store)
     path, _ = _write_report(config, "stac_registration_output_path", report)
     yield Output(
         {"output_path": str(path), "summary": dict(report.get("summary") or {})},
@@ -148,8 +105,7 @@ def map_sorted_odm_03_stac_registration(
 
 SORTED_ODM_PIPELINE_ASSETS = (
     map_sorted_odm_01_plan,
-    map_sorted_odm_02_scaleodm_submission,
-    map_sorted_odm_03_stac_registration,
+    map_sorted_odm_02_stac_registration,
 )
 
 __all__ = ["SORTED_ODM_PIPELINE_ASSETS"]

@@ -17,11 +17,11 @@ from map.ingestion.dagster_run_config_helpers import (
 
 
 def map_sorted_odm_pipeline_run_config() -> dict[str, _Any]:
-    """Return the selected-set ODM run config with safe no-submission defaults.
+    """Return the selected-set ODM plan and verified-registration run config.
 
     Returns:
-        Dagster config for planning, optional ScaleODM submission, and STAC
-        registration. Submission remains disabled until an operator override.
+        Dagster config for planning expected products and registering only publicly
+        verified COGs.
     """
 
     defaults = _SORTED_ODM_PIPELINE_DEFAULTS
@@ -36,15 +36,7 @@ def map_sorted_odm_pipeline_run_config() -> dict[str, _Any]:
                     "selected_set_id",
                 )
             },
-            "map_sorted_odm_02_scaleodm_submission": {
-                key: defaults[key]
-                for key in (
-                    "apply_scaleodm",
-                    "scaleodm_submission_output_path",
-                    "scaleodm_url",
-                )
-            },
-            "map_sorted_odm_03_stac_registration": {
+            "map_sorted_odm_02_stac_registration": {
                 key: defaults[key]
                 for key in (
                     "stac_registration_output_path",

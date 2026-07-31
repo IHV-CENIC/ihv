@@ -115,6 +115,13 @@
 
 ## Maintenance
 
+- [x] Retire the inactive ScaleODM API submission seam from selected-set ODM planning.
+  - [x] Remove the unused HTTP client, report adapter, and `scaleodm-submit` CLI surface.
+  - [x] Wire verified STAC registration directly to the canonical derivative plan and remove
+        retired Dagster config.
+  - [x] Protect the direct two-stage boundary and reconcile affected map/testing documentation.
+  - [x] Complete focused, repository-wide, formatting, and documentation validation.
+
 - [x] Split sensor-sheet row enrichment policy from CSV orchestration ownership.
   - [x] Move header normalization, coordinate parsing, and row-level evidence application into
         a documented direct owner.

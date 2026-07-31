@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import map.ingestion.sorted_odm_planning as sorted_odm_planning
 import map.ingestion.sorted_odm_contracts as sorted_odm_contracts
 import map.ingestion.sorted_odm_publication as sorted_odm_publication
@@ -241,15 +243,19 @@ def test_catalog_registration_uses_verified_cog_footprint_when_source_gps_is_mis
     assert derived.data["bbox"] == [-122.899, 38.454, -122.897, 38.456]
 
 
-def test_sorted_odm_dagster_config_requires_selection_and_defaults_to_no_apply() -> None:
-    """The deployed job cannot submit a ScaleODM task until an operator opts in."""
+def test_sorted_odm_dagster_config_uses_the_direct_two_stage_graph() -> None:
+    """Planning feeds verified registration without a retired submission handoff."""
 
     config = map_sorted_odm_pipeline_run_config()
     plan = config["ops"]["map_sorted_odm_01_plan"]["config"]
-    submission = config["ops"]["map_sorted_odm_02_scaleodm_submission"]["config"]
 
     assert plan["selected_set_id"] == ""
-    assert submission["apply_scaleodm"] is False
+    assert set(config["ops"]) == {
+        "map_sorted_odm_01_plan",
+        "map_sorted_odm_02_stac_registration",
+    }
+    assert not Path("map/ingestion/scaleodm_client.py").exists()
+    assert not Path("map/ingestion/scaleodm_submission.py").exists()
 
 
 def _metadata_report() -> dict[str, object]:

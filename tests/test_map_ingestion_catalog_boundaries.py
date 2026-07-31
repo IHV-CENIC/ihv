@@ -97,7 +97,6 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
         "publish",
         "publish-report",
         "register",
-        "scaleodm-submit",
         "scan-s3",
         "search",
         "sorting-approval-plan",
@@ -137,7 +136,7 @@ def test_command_dispatch_preserves_catalog_initialization_boundaries(
     )
     monkeypatch.setitem(
         cli_commands._EARLY_COMMANDS,
-        "scaleodm-submit",
+        "i360-stitch-jobs",
         lambda _args: {"phase": "early"},
     )
     monkeypatch.setitem(
@@ -154,7 +153,9 @@ def test_command_dispatch_preserves_catalog_initialization_boundaries(
         },
     )
 
-    assert cli_commands.run_command(Namespace(command="scaleodm-submit")) == {"phase": "early"}
+    assert cli_commands.run_command(Namespace(command="i360-stitch-jobs")) == {
+        "phase": "early"
+    }
     assert catalog_selections == []
     assert cli_commands.run_command(
         Namespace(command="scan-s3", store_kind="local", store_root=tmp_path)

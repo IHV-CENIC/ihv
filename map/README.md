@@ -480,8 +480,8 @@ the intended end-to-end flow is:
 9. Derivative jobs create COGs, NDVI or other vegetation-index rasters, thumbnails, proxy
    videos, and ODM outputs. The direct ODM Job is the canonical production route for a selected
    M3M set; it produces the calibrated orthophoto before COG publication and public-COG-gated
-   STAC registration. `scaleodm-submit` and its API integration remain a paused audit reference
-   only, not an execution route; see [SCALEODM.md](SCALEODM.md).
+   STAC registration. Historical ScaleODM deployment resources remain audit evidence only; map
+   ingestion has no API submission route; see [SCALEODM.md](SCALEODM.md).
 10. Registrar writes STAC items to pgSTAC and spatial geometry to PostGIS.
 11. stac-fastapi, TiTiler, and the frontend expose datasets by block, time, modality, and
     layer.
@@ -731,7 +731,7 @@ and memory allocation as soon as the run exits (the completed Job record remains
 configured 24-hour TTL).
 
 For the explicitly approved M3M orthomosaic backlog, use `map_direct_odm_batch_job` instead of
-the selected-set ScaleODM reference job. Its first launch writes
+the selected-set planning and registration job. Its first launch writes
 `direct-odm-batch-approval.json` from the current sorted metadata report, queues every ready
 `drone_multispectral` and `drone_rgb_image` M3M set, and explicitly excludes ready
 `drone_rgb_video` source sets. The job has no operator-defined concurrency cap: it creates one
@@ -1217,8 +1217,8 @@ The Dagster UI intentionally exposes a small operator surface:
 - `map_ingestion_production_pipeline_job`: run the ordered production asset sequence from
   unsorted intake through publish decision and final summary.
 - `map_sorted_odm_pipeline_job`: select one ready sorted M3M RGB or multispectral set, write
-  its ODM/COG plan and paused ScaleODM audit record, then register only a publicly verified
-  COG. Direct ODM execution is an explicit operator-led Kubernetes Job.
+  its canonical ODM/COG plan, then register only a publicly verified COG directly from that
+  plan. Direct ODM execution is an explicit operator-led Kubernetes Job.
 - `map_sorted_extractor_job`: select one source-only sorted set, then explicitly run bounded
   ExifTool/ffprobe/GDAL/Rasterio extraction through temporary S3 downloads.
 - `map_direct_odm_batch_job`: persist an explicit M3M still-image approval manifest, submit all

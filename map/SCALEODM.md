@@ -4,10 +4,11 @@ The direct GPU OpenDroneMap (ODM) Jobs are the canonical production path for map
 and downstream vegetation-index products. That path completed the selected H4, Ca, and F M3M
 datasets through full-resolution COG publication, STAC registration, and TiTiler verification.
 
-The separate ScaleODM API/Argo integration is retained as a documented reference, not an active
-production route. Do not submit ScaleODM API jobs or change its Helm release, RBAC, or Secrets
-from this repository unless an explicit future decision reopens that work. The API must remain
-private because the upstream service does not provide authentication.
+The separate ScaleODM API/Argo deployment is retained only as historical operational evidence,
+not as a map-ingestion integration or production route. The repository no longer exposes a
+ScaleODM HTTP client, submission CLI, or Dagster submission stage. Do not change its Helm
+release, RBAC, or Secrets from this repository unless an explicit future decision reopens that
+work. The API must remain private because the upstream service does not provide authentication.
 
 ## Paused ScaleODM state
 
@@ -30,9 +31,8 @@ consume the legacy Secret names.
 The namespace uses `scaleodm-s3-creds` for worker credentials and the in-cluster Ceph endpoint.
 Keep credential values out of reports and source control. The checked-in
 `scaleodm-workflowtaskresults-rbac.yaml` records the missing minimum Argo executor permission;
-it must not be applied as part of normal map work. The retained map plan sends only its task
-name, S3 prefixes, and processing options. Endpoint and region configuration remain
-deployment-owned; map jobs do not accept `MAP_SCALEODM_S3_*` task overrides.
+it must not be applied as part of normal map work. Endpoint and region configuration remain
+deployment-owned; current map jobs do not submit tasks or accept `MAP_SCALEODM_S3_*` overrides.
 
 The ScaleODM API path is paused because its `argo-odm` service account cannot create or patch
 `workflowtaskresults`, its worker S3 credentials previously failed with `InvalidAccessKeyId`,
@@ -88,25 +88,20 @@ catalog registration.
 
 ## Map report flow
 
-`derivative-plan` continues to be report-only. `scaleodm-submit` remains as a report-only
-record of the paused API contract; do not invoke it with `--apply`. It operates only on planned
-jobs with `product_name=odm` and `required_tool=opendronemap`:
+`derivative-plan` continues to be report-only. It records the products expected from an
+approved execution path without contacting ScaleODM:
 
 ```bash
 ./.venv/bin/python -m map.ingestion.cli derivative-plan \
   --report organized-report.json --output derivative-report.json
-
-./.venv/bin/python -m map.ingestion.cli scaleodm-submit \
-  --report derivative-report.json --output scaleodm-plan.json
 ```
 
-The report records the proposed request payload. Historic reports may also contain a ScaleODM
-task UUID; the API URL, S3 paths, and task options remain audit data, while credentials never
-enter a report.
+Historic reports may contain a ScaleODM request payload or task UUID. Those records remain
+audit data, but there is no current command that replays or submits them.
 
 ### Selected sorted-set Dagster flow
 
-`map_sorted_odm_pipeline_job` provides the corresponding three-stage flow for exactly one
+`map_sorted_odm_pipeline_job` provides the corresponding two-stage flow for exactly one
 already-sorted M3M RGB or multispectral set:
 
 The code keeps the boundaries explicit: `sorted_odm_contracts` owns ready-M3M validation plus
@@ -119,24 +114,21 @@ planner.
 1. `map_sorted_odm_01_plan` reads the current sorted-media metadata report, requires an
    explicit `selected_set_id` (a relative set path or source dataset ID), and writes the ODM
    request plus the expected raw orthophoto and published COG locations.
-2. `map_sorted_odm_02_scaleodm_submission` writes an auditable ScaleODM plan for future
-   reference. Keep `apply_scaleodm=false`; API execution is paused.
-3. `map_sorted_odm_03_stac_registration` registers the source set and probes the expected
-   public COG URL before it registers the derived raster. A missing COG is reported as
-   `published_cog_not_found`, never as a map-visible product.
+2. `map_sorted_odm_02_stac_registration` consumes that canonical plan, registers the source
+   set, and probes the expected public COG URL before it registers the derived raster. A
+   missing COG is reported as `published_cog_not_found`, never as a map-visible product.
 
-The job defaults to no selected set, no ScaleODM submission, and a report-local catalog. Select
-a set through `MAP_SORTED_ODM_SET_ID` or the stage-one run config. Direct ODM execution remains
-an explicit operator-led Kubernetes Job; after its COG is public, set the stage-three
-`store_kind=live` for a live STAC write. The output COG is still required first.
+The job defaults to no selected set and a report-local catalog. Select a set through
+`MAP_SORTED_ODM_SET_ID` or the stage-one run config. Direct ODM execution remains an explicit
+operator-led Kubernetes Job; after its COG is public, set the stage-two `store_kind=live` for a
+live STAC write. The output COG is still required first.
 
-The retained ScaleODM request adapter uses `fast-orthophoto` for RGB and ODM
-`radiometric-calibration=camera` plus the configured `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION` for
-multispectral imagery. The canonical direct Job uses the same calibrated-multiband intent. The
-default `0.1` request keeps source imagery at full size while ODM's GSD cap selects the
-physical output resolution; set it to `5` (or another positive value) for a future
-lower-resolution direct run. ODM itself does not calculate NDVI; the existing `ndvi-cog` GDAL
-derivative remains a separate planned product sourced from the multispectral output.
+The canonical direct Job uses calibrated multispectral processing with
+`radiometric-calibration=camera`. `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION` is retained as the
+direct processor's established environment name; its default `0.1` keeps source imagery at full
+size while ODM's GSD cap selects the physical output resolution. ODM itself does not calculate
+NDVI; the existing `ndvi-cog` GDAL derivative remains a separate planned product sourced from
+the multispectral output.
 
 TiTiler can also calculate display-only vegetation indices directly from the published COG with
 `expression`, `rescale`, and `colormap_name`; the selected M3M product reports bands 1/2/3/4 as

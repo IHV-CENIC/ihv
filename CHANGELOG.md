@@ -2,6 +2,12 @@
 
 ## 2026-07-30
 
+- Retired the inactive ScaleODM API submission seam from map ingestion. The public CLI no
+  longer exposes `scaleodm-submit`, and the selected-set ODM Dagster job now connects its
+  canonical plan directly to public-COG-gated STAC registration in a two-stage graph. Obsolete
+  HTTP/report owners and submission config are removed while historical deployment manifests
+  remain documented operational evidence.
+
 - Split sensor-sheet row enrichment policy from authenticated source and CSV orchestration.
   Header normalization, ThingsBoard coordinate formatting, and application of KMZ, fix-quality,
   and block evidence now live in a documented direct owner, while the package command retains

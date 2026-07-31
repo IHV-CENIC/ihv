@@ -61,6 +61,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_split_candidate_policy.py`            | split threshold and context filtering policy         |
 | `test_map_ingestion_split_candidates.py`                  | report-level split candidate payload behavior        |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows         |
+| `test_map_ingestion_sorted_odm_pipeline.py`               | direct ODM plan and verified registration boundary   |
 | `test_map_ingestion_sorted_metadata_report.py`            | sorted-media metadata-report CLI output              |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership    |
 | `test_map_ingestion_sorted_scan.py`                       | sorted-media S3 scanning and path parsing            |

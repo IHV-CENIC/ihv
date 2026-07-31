@@ -179,7 +179,6 @@ def _run_ingest_sorted_s3_command(
 
 _EARLY_COMMANDS: dict[str, _CommandHandler] = {
     "i360-stitch-jobs": _cli_report_commands.run_i360_stitch_jobs_command,
-    "scaleodm-submit": _cli_report_commands.run_scaleodm_submit_command,
 }
 
 _LIVE_SOURCE_COMMANDS: dict[str, _CommandHandler] = {

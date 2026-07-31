@@ -61,9 +61,9 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
         "group": "sorted_odm_pipeline",
         "job": "map_sorted_odm_pipeline_job",
         "label": "Selected sorted ODM set",
-        "purpose": "Plan or explicitly submit one M3M ODM task, then register verified COGs.",
-        "when": "Process one reviewed sorted M3M RGB or multispectral set.",
-        "writes": "ODM/COG/STAC reports; ScaleODM submission requires an explicit apply flag.",
+        "purpose": "Plan one M3M direct-ODM product set, then register verified COGs.",
+        "when": "Plan or register one reviewed sorted M3M RGB or multispectral set.",
+        "writes": "ODM/COG plan and verified STAC registration reports.",
     },
     {
         "group": "sorted_extractor",

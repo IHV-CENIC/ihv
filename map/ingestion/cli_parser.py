@@ -151,25 +151,6 @@ def build_parser() -> argparse.ArgumentParser:
     derivative_plan.add_argument("--report", required=True)
     derivative_plan.add_argument("--output")
 
-    scaleodm_submit = subcommands.add_parser(
-        "scaleodm-submit",
-        help="Plan or submit planned OpenDroneMap jobs to the internal ScaleODM service.",
-    )
-    scaleodm_submit.add_argument("--report", required=True)
-    scaleodm_submit.add_argument("--output", required=True)
-    scaleodm_submit.add_argument(
-        "--scaleodm-url",
-        default=os.environ.get("MAP_SCALEODM_URL"),
-        help="ScaleODM base URL; required with --apply (or set MAP_SCALEODM_URL).",
-    )
-    scaleodm_submit.add_argument(
-        "--apply",
-        action="store_true",
-        help=(
-            "Submit tasks; without this flag only a no-side-effect execution plan is written."
-        ),
-    )
-
     i360_stitch_jobs = subcommands.add_parser(
         "i360-stitch-jobs",
         help="Render Kubernetes Jobs for planned I360 Media SDK stitching derivatives.",

@@ -161,16 +161,7 @@ def test_specialized_assets_keep_their_dagster_schema_contracts_without_dagster(
             },
         )
         _assert_asset_schema(
-            sorted_odm_assets.map_sorted_odm_02_scaleodm_submission,
-            sorted_odm_assets._SORTED_ODM_PIPELINE_DEFAULTS,
-            {
-                "apply_scaleodm": "Bool",
-                "scaleodm_submission_output_path": "String",
-                "scaleodm_url": "String",
-            },
-        )
-        _assert_asset_schema(
-            sorted_odm_assets.map_sorted_odm_03_stac_registration,
+            sorted_odm_assets.map_sorted_odm_02_stac_registration,
             sorted_odm_assets._SORTED_ODM_PIPELINE_DEFAULTS,
             {
                 "stac_registration_output_path": "String",
