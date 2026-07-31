@@ -118,6 +118,19 @@
 
 ## Maintenance
 
+- [x] Split public-map dataset metadata from raster rendering ownership.
+  - [x] Move STAC metadata interpretation, asset eligibility, and stable dataset naming into a
+        documented direct owner; move labels, selectable render modes, vegetation guidance, and
+        TiTiler URL policy into a separate rendering owner.
+  - [x] Point catalog assembly, persisted-state recovery, imagery browsing, and controls at
+        their direct owners, then retire the mixed `mapCatalogDatasets` module.
+  - [x] Protect the direct boundaries, update affected map/testing documentation, and complete
+        focused, repository-wide, formatting, and documentation validation.
+  - Validation passed for 11 focused and 1,442 repository-wide warning-strict tests, frontend
+    type checking and production build, Python compilation, repository Ruff lint/format,
+    Markdown lint, focused Prettier, and diff checks. The repository-wide Prettier check still
+    reports only the unchanged `map/SCALEODM.md` baseline drift tracked below.
+
 - [x] Retire the aggregate MCP retrieval runtime in favor of direct search and fetch ownership.
   - [x] Move shared retrieval settings and cached hybrid search into documented direct owners,
         then compose parent-aware fetch resolution directly in the MCP server.

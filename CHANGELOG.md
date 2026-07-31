@@ -2,6 +2,12 @@
 
 ## 2026-07-31
 
+- Split public-map dataset interpretation from raster rendering policy. STAC metadata, asset
+  eligibility, stable naming, and render capabilities now live in a direct metadata owner,
+  while labels, selectable indices, vegetation guidance, and TiTiler URL construction live in a
+  direct rendering owner; catalog, state, browsing, and controls no longer import the retired
+  mixed dataset module, without changing public routes, stored state, labels, or tile requests.
+
 - Retired the aggregate MCP retrieval runtime. Shared settings now live in a direct config
   contract, cached dense/BM25 fusion and reranking live in a focused hybrid-search owner, and
   the MCP server composes search with parent-aware fetch directly. The former search/fetch

@@ -19,27 +19,28 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     index = (ROOT / "map/frontend/index.html").read_text()
     public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
-    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    dataset_metadata = (ROOT / "map/frontend/src/mapDatasetMetadata.ts").read_text()
+    raster_rendering = (ROOT / "map/frontend/src/mapRasterRendering.ts").read_text()
     catalog_raster = (ROOT / "map/frontend/src/mapCatalogRaster.ts").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
 
     assert 'export const STAC_SEARCH_URL = "/stac/search";' in public_sources
     assert 'export const TITILER_URL = "/titiler";' in public_sources
-    assert "Object.values(feature.assets || {}).find(assetIsRaster)" in catalog_datasets
-    assert "/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?" in catalog_datasets
-    assert 'ndvi: "(b3-b1)/(b3+b1)"' in catalog_datasets
-    assert 'params.set("nodata", "0")' in catalog_datasets
-    assert 'params.set("colormap_name", "rdylgn")' in catalog_datasets
+    assert "Object.values(feature.assets || {}).find(assetIsRaster)" in dataset_metadata
+    assert "/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?" in raster_rendering
+    assert 'ndvi: "(b3-b1)/(b3+b1)"' in raster_rendering
+    assert 'params.set("nodata", "0")' in raster_rendering
+    assert 'params.set("colormap_name", "rdylgn")' in raster_rendering
     assert "catalogRasterSource" in layer_sync
     assert "catalogRasterLayer" in layer_sync
     assert "bounds: dataset.feature.bbox" in catalog_raster
     assert "MAX_CATALOG_RASTER_ZOOM = 24" in catalog_raster
     assert "maxzoom: MAX_CATALOG_RASTER_ZOOM" in catalog_raster
     assert "maxZoom: MAX_CATALOG_RASTER_ZOOM" in runtime
-    assert "MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50" in catalog_datasets
-    assert "isTinyOrthomosaicCog" in catalog_datasets
-    assert "widthMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in catalog_datasets
-    assert "heightMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in catalog_datasets
+    assert "MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50" in dataset_metadata
+    assert "isTinyOrthomosaicCog" in dataset_metadata
+    assert "widthMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in dataset_metadata
+    assert "heightMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in dataset_metadata
     assert "isTinyOrthomosaicCog(feature, asset)" in catalog_records
     assert "function catalogRasterSource" in catalog_raster
     assert "function catalogRasterLayer" in catalog_raster
@@ -178,12 +179,20 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     reference_layers = (ROOT / "map/frontend/src/mapReferenceLayers.ts").read_text()
     scout_layers = (ROOT / "map/frontend/src/mapScoutLayers.ts").read_text()
     public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
-    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    dataset_metadata = (ROOT / "map/frontend/src/mapDatasetMetadata.ts").read_text()
+    raster_rendering = (ROOT / "map/frontend/src/mapRasterRendering.ts").read_text()
     feature_state = (ROOT / "map/frontend/src/mapFeatureState.ts").read_text()
     sensor_presentation = (ROOT / "map/frontend/src/mapSensorPresentation.ts").read_text()
     dataset_ordering = (ROOT / "map/frontend/src/mapDatasetOrdering.ts").read_text()
     catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
+    dataset_browsing = (ROOT / "map/frontend/src/mapDatasetBrowsing.ts").read_text()
+    dataset_controls = (
+        ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
+    ).read_text()
+    index_help = (
+        ROOT / "map/frontend/src/components/VegetationIndexHelpDialog.tsx"
+    ).read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     ui_state = (ROOT / "map/frontend/src/uiState.ts").read_text()
 
@@ -195,12 +204,20 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     assert "boundaryLayers" in reference_layers
     assert "scoutPublicPointLayer" in scout_layers
     assert "STAC_SEARCH_URL" in public_sources
-    assert "datasetKind" in catalog_datasets
+    assert not (ROOT / "map/frontend/src/mapCatalogDatasets.ts").exists()
+    assert "datasetKind" in dataset_metadata
+    assert "tileUrl" in raster_rendering
     assert "featureStateId" in feature_state
     assert "sensorLabelsVisibleAtScale" in sensor_presentation
     assert "reorderedDatasetItems" in dataset_ordering
     assert 'from "../mapPublicSources"' in catalog_requests
-    assert 'from "../mapCatalogDatasets"' in catalog_records
+    assert 'from "../mapDatasetMetadata"' in catalog_records
+    assert 'from "../mapRasterRendering"' in catalog_records
+    assert 'from "./mapDatasetMetadata"' in dataset_browsing
+    assert 'from "./mapRasterRendering"' in dataset_browsing
+    assert 'from "../mapDatasetMetadata"' in dataset_controls
+    assert 'from "../mapRasterRendering"' in dataset_controls
+    assert 'from "../mapRasterRendering"' in index_help
     assert 'from "../mapFeatureState"' in catalog_records
     assert 'from "../mapSensorPresentation"' in catalog_records
     assert 'from "../mapFeatureState"' in layer_sync
@@ -209,7 +226,8 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     assert 'from "../mapFeatureSources"' in layer_sync
     assert 'from "../mapReferenceLayers"' in layer_sync
     assert "mapConfig" not in layer_sync
-    assert 'from "./mapCatalogDatasets"' in ui_state
+    assert 'from "./mapDatasetMetadata"' in ui_state
+    assert 'from "./mapRasterRendering"' in ui_state
     assert 'from "./mapFeatureState"' in ui_state
 
 

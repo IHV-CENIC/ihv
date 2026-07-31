@@ -92,7 +92,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     state = (ROOT / "map/frontend/src/uiState.ts").read_text()
-    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    raster_rendering = (ROOT / "map/frontend/src/mapRasterRendering.ts").read_text()
     dataset_ordering = (ROOT / "map/frontend/src/mapDatasetOrdering.ts").read_text()
     presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
@@ -160,8 +160,8 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "updateGroupEnabled" in dataset_selection_list
     assert 'dataset.kind === "multispectral"' in dataset_selection_list
     assert 'className="dataset-index-select"' in dataset_selection_list
-    assert 'ndre: "(b3-b4)/(b3+b4)"' in catalog_datasets
-    assert 'gndvi: "(b3-b2)/(b3+b2)"' in catalog_datasets
+    assert 'ndre: "(b3-b4)/(b3+b4)"' in raster_rendering
+    assert 'gndvi: "(b3-b2)/(b3+b2)"' in raster_rendering
     assert '"C High PG boundary": "Ca"' in presentation
     assert ".dataset-index-select" in styles
     assert ".layer-group-heading" in styles
@@ -179,7 +179,7 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
     ).read_text()
     browsing = (ROOT / "map/frontend/src/mapDatasetBrowsing.ts").read_text()
-    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    dataset_metadata = (ROOT / "map/frontend/src/mapDatasetMetadata.ts").read_text()
     state = (ROOT / "map/frontend/src/uiState.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
@@ -204,7 +204,7 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     assert 'value: "type"' in browsing
     assert 'value: "block"' in browsing
     assert 'value: "date"' in browsing
-    assert "datasetBlock" in catalog_datasets
+    assert "datasetBlock" in dataset_metadata
     assert "datasetGrouping(value.imageryGrouping)" in state
     assert "datasetSort(value.imagerySort)" in state
     assert "datasetSortDirection(value.imagerySortDirection)" in state
@@ -220,7 +220,8 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     vegetation_scale = (
         ROOT / "map/frontend/src/hooks/useMapVegetationScaleControl.ts"
     ).read_text()
-    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    dataset_metadata = (ROOT / "map/frontend/src/mapDatasetMetadata.ts").read_text()
+    raster_rendering = (ROOT / "map/frontend/src/mapRasterRendering.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
     index_help = (
         ROOT / "map/frontend/src/components/VegetationIndexHelpDialog.tsx"
@@ -232,14 +233,14 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     state = (ROOT / "map/frontend/src/uiState.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
-    assert 'msavi: "MSAVI"' in catalog_datasets
-    assert 'evi: "EVI"' in catalog_datasets
-    assert 'ndwi: "NDWI"' in catalog_datasets
-    assert 'msavi: "(2*b3+1-sqrt((2*b3+1)*(2*b3+1)-8*(b3-b1)))/2"' in catalog_datasets
-    assert 'evi: "2.5*(b3-b1)/(b3+6*b1-7.5*b2+1)"' in catalog_datasets
-    assert 'ndwi: "(b2-b3)/(b2+b3)"' in catalog_datasets
-    assert 'const VARI_EXPRESSION = "(b2-b1)/(b2+b1-b3)"' in catalog_datasets
-    assert "supportsRgbVari" in catalog_datasets
+    assert 'msavi: "MSAVI"' in raster_rendering
+    assert 'evi: "EVI"' in raster_rendering
+    assert 'ndwi: "NDWI"' in raster_rendering
+    assert 'msavi: "(2*b3+1-sqrt((2*b3+1)*(2*b3+1)-8*(b3-b1)))/2"' in raster_rendering
+    assert 'evi: "2.5*(b3-b1)/(b3+6*b1-7.5*b2+1)"' in raster_rendering
+    assert 'ndwi: "(b2-b3)/(b2+b3)"' in raster_rendering
+    assert 'const VARI_EXPRESSION = "(b2-b1)/(b2+b1-b3)"' in raster_rendering
+    assert "supportsRgbVari" in dataset_metadata
     assert "RGB_RENDERING_OPTIONS" in selection_list
     assert (
         "aria-label={`RGB rendering for ${formatDatasetName(dataset.feature)}`}"
@@ -257,8 +258,8 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     assert 'aria-controls", "vegetation-index-help"' in vegetation_scale
     assert 'this.helpButton.addEventListener("click", onOpenHelp)' in vegetation_scale
     assert "map-vegetation-scale-help-trigger" in vegetation_scale
-    assert "VEGETATION_INDEX_HELP_ITEMS" in catalog_datasets
-    assert "VARI" in catalog_datasets
+    assert "VEGETATION_INDEX_HELP_ITEMS" in raster_rendering
+    assert "VARI" in raster_rendering
     assert "<dialog" in index_help
     assert "showModal" in index_help
     assert "vegetation-index-help-trigger" not in styles

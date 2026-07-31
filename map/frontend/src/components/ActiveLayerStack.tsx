@@ -5,13 +5,9 @@ import { useState, type Dispatch, type DragEvent, type SetStateAction } from "re
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import {
-  DATASET_LABELS,
-  VEGETATION_INDEX_LABELS,
-  formatCaptureTimestamp,
-  formatDatasetName,
-} from "../mapCatalogDatasets";
+import { formatCaptureTimestamp, formatDatasetName } from "../mapDatasetMetadata";
 import { reorderedDatasetItems } from "../mapDatasetOrdering";
+import { DATASET_LABELS, VEGETATION_INDEX_LABELS } from "../mapRasterRendering";
 import type { Dataset } from "../types";
 
 type ActiveLayerStackProps = {

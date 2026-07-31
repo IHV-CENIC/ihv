@@ -155,9 +155,9 @@ package command from rebuilding their former aggregate helper surface.
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract
 directly; catalog coverage also keeps basemap, catalog raster, GeoJSON source, reference-layer,
-and public Scout specifications in their direct owners while preventing the retired mixed
-`mapConfig.ts` facade from returning. There is no aggregate frontend test-support facade or
-mixed stack suite.
+public Scout, dataset-metadata, and raster-rendering specifications in their direct owners
+while preventing the retired mixed `mapConfig.ts` and `mapCatalogDatasets.ts` modules from
+returning. There is no aggregate frontend test-support facade or mixed stack suite.
 
 Field Capture configuration coverage composes the capture, Scout, and media route registrars
 directly, verifies the complete stable URL/authentication contract, and keeps the retired mixed

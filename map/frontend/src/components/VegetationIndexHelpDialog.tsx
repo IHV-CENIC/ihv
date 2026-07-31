@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { VEGETATION_INDEX_HELP_ITEMS } from "../mapCatalogDatasets";
+import { VEGETATION_INDEX_HELP_ITEMS } from "../mapRasterRendering";
 
 type VegetationIndexHelpDialogProps = {
   onOpenChange: (open: boolean) => void;

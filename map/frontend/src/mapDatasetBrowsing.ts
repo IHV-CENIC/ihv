@@ -1,11 +1,7 @@
 /** Derive the public imagery browser's grouping and stable catalog sort order. */
 
-import {
-  DATASET_LABELS,
-  datasetBlock,
-  datasetDate,
-  formatDatasetName,
-} from "./mapCatalogDatasets";
+import { datasetBlock, datasetDate, formatDatasetName } from "./mapDatasetMetadata";
+import { DATASET_LABELS } from "./mapRasterRendering";
 import type { Dataset, DatasetGrouping, DatasetSort, DatasetSortDirection } from "./types";
 
 export const DATASET_GROUPING_OPTIONS: ReadonlyArray<{

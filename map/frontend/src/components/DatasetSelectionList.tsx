@@ -11,16 +11,15 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
+import { formatCaptureTimestamp, formatDatasetName } from "../mapDatasetMetadata";
 import {
   DATASET_LABELS,
   RGB_RENDERING_OPTIONS,
   VEGETATION_INDEX_LABELS,
   VEGETATION_INDEX_OPTIONS,
-  formatCaptureTimestamp,
-  formatDatasetName,
   tileUrl,
   usesVegetationScale,
-} from "../mapCatalogDatasets";
+} from "../mapRasterRendering";
 import { browserDatasetGroups } from "../mapDatasetBrowsing";
 import type {
   Dataset,

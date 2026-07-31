@@ -7,11 +7,10 @@ import {
   findRasterAsset,
   isTinyOrthomosaicCog,
   supportsRgbVari,
-  tileUrl,
-  usesVegetationScale,
   vegetationIndexFromFeature,
-} from "../mapCatalogDatasets";
+} from "../mapDatasetMetadata";
 import { safeLayerId } from "../mapFeatureState";
+import { tileUrl, usesVegetationScale } from "../mapRasterRendering";
 import { sensorName } from "../mapSensorPresentation";
 import type { Boundary, Dataset, MapFeature, PersistedUiState, Sensor } from "../types";
 import {

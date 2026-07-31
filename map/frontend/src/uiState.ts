@@ -13,8 +13,9 @@ import type {
   VegetationIndex,
   Viewport,
 } from "./types";
-import { isRgbRendering, isVegetationIndex } from "./mapCatalogDatasets";
+import { isVegetationIndex } from "./mapDatasetMetadata";
 import { featureStateId } from "./mapFeatureState";
+import { isRgbRendering } from "./mapRasterRendering";
 
 export const UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2";
 const UI_STATE_VERSION = 2;
