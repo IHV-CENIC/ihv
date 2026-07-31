@@ -140,6 +140,18 @@
 
 ## Maintenance
 
+- [x] Split ThingsBoard device-block planning from authenticated mutation execution.
+  - [x] Replace the string-keyed update worklist with a documented typed plan and move targeted
+        live-device selection into the planning owner.
+  - [x] Move ordered `SERVER_SCOPE` cleanup/write and entity-label mutation into a direct
+        authenticated execution owner, keeping the command focused on CLI composition and
+        preview output.
+  - [x] Point focused coverage at the direct owners, update affected dashboard/testing
+        documentation, and complete repository-wide validation.
+  - Validation passed for 14 focused and 1,442 repository-wide warning-strict tests (12
+    skipped), Python compilation, repository Ruff lint/format, touched-production docstrings,
+    Markdown lint, Prettier, CLI help, direct-owner, and diff checks.
+
 - [x] Retire the mixed sorter runtime module in favor of direct CLI, discovery, inventory,
       run-setup, and GPS settings owners.
   - [x] Move CLI construction and default-path policy into a documented direct owner, and move

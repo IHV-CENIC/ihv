@@ -5,16 +5,17 @@ from __future__ import annotations
 import pytest
 
 from dashboard.thingsboard import sync_thingsboard_device_blocks
+from dashboard.thingsboard import thingsboard_device_block_sync_execution as sync_execution
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
+    DeviceBlockUpdate,
+    MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS,
+    STALE_SERVER_SCOPE_ATTRIBUTE_KEYS,
     build_attribute_payload,
     build_attribute_delete_keys,
-    build_device_entity_payload,
     collect_updates,
-    STALE_SERVER_SCOPE_ATTRIBUTE_KEYS,
-    MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS,
+    select_devices_by_name,
 )
-from dashboard.thingsboard.sync_thingsboard_device_blocks import select_devices_by_name
 from tests.thingsboard_test_support import patch_function_globals
 
 
@@ -38,28 +39,6 @@ def test_build_attribute_payload_uses_expected_keys() -> None:
         "latitude": 38.46250203,
         "longitude": -122.894459648,
         "location_source": "GIS/IHV-2026-06-24.kmz",
-    }
-
-
-def test_build_device_entity_payload_sets_label_field() -> None:
-    """Preserve the existing device entity fields while replacing the label."""
-    payload = build_device_entity_payload(
-        {
-            "id": {"entityType": "DEVICE", "id": "device-1"},
-            "name": "SE01-LS-1",
-            "type": "default",
-            "label": "",
-            "version": 3,
-        },
-        "Soil Sensor - Cc",
-    )
-
-    assert payload == {
-        "id": {"entityType": "DEVICE", "id": "device-1"},
-        "name": "SE01-LS-1",
-        "type": "default",
-        "label": "Soil Sensor - Cc",
-        "version": 3,
     }
 
 
@@ -109,19 +88,19 @@ def test_collect_updates_matches_mapped_devices_and_reports_unmatched() -> None:
 
     assert unmatched == ["EM300-DI"]
     assert updates == [
-        {
-            "device_id": "device-1",
-            "device_name": "SE01-LS-1",
-            "entity_label": "Soil Sensor - Cc",
-            "attributes": {
+        DeviceBlockUpdate(
+            device_id="device-1",
+            device_name="SE01-LS-1",
+            entity_label="Soil Sensor - Cc",
+            attributes={
                 "block": "Cc",
                 "slope": "downslope",
                 "latitude": 38.459496464,
                 "longitude": -122.892227802,
                 "location_source": "GIS/IHV-2026-06-24.kmz",
             },
-            "attribute_delete_keys": list(STALE_SERVER_SCOPE_ATTRIBUTE_KEYS),
-        }
+            attribute_delete_keys=STALE_SERVER_SCOPE_ATTRIBUTE_KEYS,
+        )
     ]
 
 
@@ -175,35 +154,24 @@ def test_device_block_sync_uses_the_authenticated_session_transport(
     )
     patch_function_globals(
         monkeypatch,
-        sync_thingsboard_device_blocks.write_attributes,
-        {"session_request": fake_session_request},
+        sync_execution.apply_device_block_updates,
+        {"_session_request": fake_session_request},
     )
 
-    sync_thingsboard_device_blocks.write_attributes(
-        session=session,
-        current_device_id="device-1",
-        payload={"block": "Cc"},
-    )
-    sync_thingsboard_device_blocks.delete_attributes(
-        session=session,
-        current_device_id="device-1",
-        attribute_keys=("block", "latitude"),
-    )
-    sync_thingsboard_device_blocks.write_device_entity_label(
-        session=session,
-        current_device_id="device-1",
-        label="Soil Sensor - Cc",
+    sync_execution.apply_device_block_updates(
+        session,
+        [
+            DeviceBlockUpdate(
+                device_id="device-1",
+                device_name="SE01-LS-1",
+                entity_label="Soil Sensor - Cc",
+                attributes={"block": "Cc"},
+                attribute_delete_keys=("block", "latitude"),
+            )
+        ],
     )
 
     assert calls == [
-        (
-            session,
-            {
-                "path": "/api/plugins/telemetry/DEVICE/device-1/attributes/SERVER_SCOPE",
-                "method": "POST",
-                "payload": {"block": "Cc"},
-            },
-        ),
         (
             session,
             {
@@ -211,6 +179,14 @@ def test_device_block_sync_uses_the_authenticated_session_transport(
                     "/api/plugins/telemetry/DEVICE/device-1/SERVER_SCOPE?keys=block,latitude"
                 ),
                 "method": "DELETE",
+            },
+        ),
+        (
+            session,
+            {
+                "path": "/api/plugins/telemetry/DEVICE/device-1/attributes/SERVER_SCOPE",
+                "method": "POST",
+                "payload": {"block": "Cc"},
             },
         ),
         (session, {"path": "/api/device/device-1", "method": "GET"}),
@@ -229,3 +205,7 @@ def test_device_block_sync_uses_the_authenticated_session_transport(
             },
         ),
     ]
+    assert not hasattr(sync_thingsboard_device_blocks, "session_request")
+    assert not hasattr(sync_thingsboard_device_blocks, "write_attributes")
+    assert not hasattr(sync_thingsboard_device_blocks, "delete_attributes")
+    assert not hasattr(sync_thingsboard_device_blocks, "write_device_entity_label")

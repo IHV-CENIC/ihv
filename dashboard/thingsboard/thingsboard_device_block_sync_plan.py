@@ -1,7 +1,12 @@
-"""Pure planning helpers for syncing normalized block metadata into ThingsBoard."""
+"""Plan normalized vineyard block updates for ThingsBoard devices.
+
+This module owns target selection and the typed worklist derived from the checked-in GIS
+mapping. Authenticated reads and writes stay outside this pure planning boundary.
+"""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -25,8 +30,64 @@ MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS = (
 )
 
 
+@dataclass(frozen=True)
+class DeviceBlockUpdate:
+    """Describe the complete managed-metadata update for one ThingsBoard device.
+
+    Attributes:
+        device_id: ThingsBoard identifier for the target device.
+        device_name: Tenant display name used in operator previews.
+        entity_label: Desired device entity label, or ``None`` to clear it.
+        attributes: GIS-backed ``SERVER_SCOPE`` values to write.
+        attribute_delete_keys: Stale or omitted managed keys to remove before the write.
+    """
+
+    device_id: str
+    device_name: str
+    entity_label: str | None
+    attributes: dict[str, Any]
+    attribute_delete_keys: tuple[str, ...]
+
+
+def select_devices_by_name(
+    live_devices: list[dict[str, str]],
+    requested_names: list[str],
+) -> list[dict[str, str]]:
+    """Select exact live-device targets for a preview or write.
+
+    Args:
+        live_devices: Current tenant devices with canonical IDs and display names.
+        requested_names: Optional exact names supplied through repeated CLI flags.
+
+    Returns:
+        Every live device when no names are requested, otherwise requested devices in tenant
+        order.
+
+    Raises:
+        ValueError: If any requested device name is absent from the tenant snapshot.
+    """
+    if not requested_names:
+        return live_devices
+
+    requested = set(requested_names)
+    available = {device["name"] for device in live_devices}
+    unknown = sorted(requested - available)
+    if unknown:
+        raise ValueError(
+            "Requested ThingsBoard device names were not found: " + ", ".join(unknown)
+        )
+    return [device for device in live_devices if device["name"] in requested]
+
+
 def build_attribute_payload(device_record: dict[str, Any]) -> dict[str, Any]:
-    """Project one mapping record into the managed SERVER_SCOPE attribute payload."""
+    """Project one mapping record into managed ``SERVER_SCOPE`` attributes.
+
+    Args:
+        device_record: Normalized GIS mapping row for one device.
+
+    Returns:
+        Present block, slope, and paired coordinate values with their location provenance.
+    """
     payload: dict[str, Any] = {}
     block = device_record.get("block")
     if block is not None:
@@ -43,18 +104,15 @@ def build_attribute_payload(device_record: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def build_device_entity_payload(
-    device_entity: dict[str, Any],
-    label: str | None,
-) -> dict[str, Any]:
-    """Clone a device entity payload while replacing its label value."""
-    payload = dict(device_entity)
-    payload["label"] = label or ""
-    return payload
-
-
 def build_attribute_delete_keys(payload: dict[str, Any]) -> list[str]:
-    """List stale removed keys and omitted managed keys that should be deleted first."""
+    """List attribute keys that must be deleted before a managed write.
+
+    Args:
+        payload: Managed attributes that will remain after the update.
+
+    Returns:
+        Stale predecessor keys followed by managed keys omitted from ``payload``.
+    """
     delete_keys = list(STALE_SERVER_SCOPE_ATTRIBUTE_KEYS)
     delete_keys.extend(
         key for key in MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS if key not in payload
@@ -65,13 +123,24 @@ def build_attribute_delete_keys(payload: dict[str, Any]) -> list[str]:
 def collect_updates(
     mapping: dict[str, Any],
     live_devices: list[dict[str, str]],
-) -> tuple[list[dict[str, Any]], list[str]]:
-    """Match live devices to mapping rows and prepare the sync worklist."""
+) -> tuple[list[DeviceBlockUpdate], list[str]]:
+    """Match live devices to GIS mapping rows and build the typed sync worklist.
+
+    Args:
+        mapping: Checked-in device block map containing a ``by_device_name`` object.
+        live_devices: Selected tenant devices with canonical ``id`` and ``name`` fields.
+
+    Returns:
+        Typed updates for mapped devices and the names of devices absent from the mapping.
+
+    Raises:
+        ValueError: If the mapping lacks an object-shaped ``by_device_name`` index.
+    """
     by_device_name = mapping.get("by_device_name")
     if not isinstance(by_device_name, dict):
         raise ValueError("Mapping file is missing by_device_name")
 
-    updates: list[dict[str, Any]] = []
+    updates: list[DeviceBlockUpdate] = []
     unmatched_devices: list[str] = []
     for device in sorted(live_devices, key=lambda item: item["name"]):
         mapped = by_device_name.get(device["name"])
@@ -80,22 +149,23 @@ def collect_updates(
             continue
         attributes = build_attribute_payload(mapped)
         updates.append(
-            {
-                "device_id": device["id"],
-                "device_name": device["name"],
-                "entity_label": mapped.get("label"),
-                "attributes": attributes,
-                "attribute_delete_keys": build_attribute_delete_keys(attributes),
-            }
+            DeviceBlockUpdate(
+                device_id=device["id"],
+                device_name=device["name"],
+                entity_label=mapped.get("label"),
+                attributes=attributes,
+                attribute_delete_keys=tuple(build_attribute_delete_keys(attributes)),
+            )
         )
     return updates, unmatched_devices
 
 
 __all__ = [
+    "DeviceBlockUpdate",
     "MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS",
     "STALE_SERVER_SCOPE_ATTRIBUTE_KEYS",
     "build_attribute_delete_keys",
     "build_attribute_payload",
-    "build_device_entity_payload",
     "collect_updates",
+    "select_devices_by_name",
 ]

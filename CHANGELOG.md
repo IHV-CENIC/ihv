@@ -2,6 +2,12 @@
 
 ## 2026-07-31
 
+- Split ThingsBoard device-block synchronization into typed planning and authenticated
+  execution owners. Target selection, GIS-backed update construction, ordered attribute
+  cleanup/write, and conditional entity-label mutation no longer live in the CLI command or
+  cross a string-keyed worklist, without changing flags, preview output, endpoint order, or
+  live mutation behavior.
+
 - Retired the mixed unsorted-media sorter runtime module. CLI construction and local defaults
   now have a direct owner, while source normalization, path validation, inventory timestamps,
   and ExifTool selection live with their discovery, run-setup, inventory, and GPS-settings
