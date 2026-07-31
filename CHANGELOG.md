@@ -2,6 +2,11 @@
 
 ## 2026-07-31
 
+- Consolidated duplicated Scout record browsing across the authenticated workspace and public
+  map. Source inventory, filter fields, record summaries, media actions, transcripts, and
+  playback now have one documented presentational owner, while each surface retains its
+  distinct authentication, selection, route, and visibility policy.
+
 - Split field-capture schedule policy from cached-payload orchestration. Drone calibration,
   block ranking, priority-tier aggregation, and weekly cadence scenarios now live in a
   documented pure owner; the command retains checked-in source loading and JSON persistence,

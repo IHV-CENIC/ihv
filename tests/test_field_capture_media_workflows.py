@@ -352,6 +352,8 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     public_controls = Path(
         "map/frontend/src/components/ScoutPublicMapControls.tsx"
     ).read_text()
+    private_controls = Path("map/frontend/src/components/ScoutRecordsPanel.tsx").read_text()
+    shared_browser = Path("map/frontend/src/components/ScoutRecordBrowser.tsx").read_text()
     public_layer = Path("map/frontend/src/hooks/useScoutPublicMapLayer.ts").read_text()
     assert "event.owner_id = %s" in scout_events_source
     assert "event.visibility = 'public'" in scout_events_source
@@ -382,4 +384,10 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     assert "listPublicScoutRecords" in public_controls
     assert "publicScoutMediaDownload" in public_controls
     assert "publicScoutRouteContext" in public_controls
+    assert "ScoutRecordFilterFields" in public_controls
+    assert "ScoutRecordFilterFields" in private_controls
+    assert 'className="scout-record-filters"' in shared_browser
+    assert 'className="scout-record-list"' in shared_browser
+    assert "listPublicScoutRecords" not in shared_browser
+    assert "listScoutRecords" not in shared_browser
     assert "SCOUT_PUBLIC_POINT_LAYER_ID" in public_layer

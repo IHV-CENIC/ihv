@@ -33,6 +33,13 @@ import {
 } from "../fieldCaptureApi";
 import { useScoutPublicMapLayer } from "../hooks/useScoutPublicMapLayer";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
+import {
+  ScoutRecordFilterFields,
+  ScoutRecordList,
+  ScoutRecordMedia,
+  scoutRecordSources,
+  type ScoutPlayback,
+} from "./ScoutRecordBrowser";
 import { ScoutRouteContext } from "./ScoutRouteContext";
 
 type ScoutPublicMapControlsProps = {
@@ -42,7 +49,6 @@ type ScoutPublicMapControlsProps = {
   setDisclosures: Dispatch<SetStateAction<Record<string, boolean>>>;
   styleRevision: number;
 };
-type Playback = { media: ScoutMedia; url: string } | null;
 
 const EMPTY_FILTERS: ScoutRecordFilters = {
   dateFrom: "",
@@ -70,7 +76,7 @@ export function ScoutPublicMapControls({
   const [records, setRecords] = useState<ScoutRecord[]>([]);
   const [selected, setSelected] = useState<ScoutRecord | null>(null);
   const [route, setRoute] = useState<ScoutTrackPoint[] | null>(null);
-  const [playback, setPlayback] = useState<Playback>(null);
+  const [playback, setPlayback] = useState<ScoutPlayback>(null);
   const [visible, setVisible] = useState(true);
   const [status, setStatus] = useState("Loading public Scout records…");
   const [error, setError] = useState<string | null>(null);
@@ -107,48 +113,34 @@ export function ScoutPublicMapControls({
     };
   }, [filters]);
 
-  const sources = useMemo(
-    () =>
-      [
-        ...new Set(
-          records
-            .map((record) => record.source)
-            .filter((source): source is string => Boolean(source)),
-        ),
-      ].sort(),
-    [records],
-  );
+  const sources = useMemo(() => scoutRecordSources(records), [records]);
 
-  const selectRecord = useCallback(
-    async (eventId: string) => {
-      const record = records.find((event) => event.event_id === eventId);
-      if (!record) return;
-      const selection = selectionVersion.current + 1;
-      selectionVersion.current = selection;
-      setSelected(record);
-      setPlayback(null);
-      setRoute(null);
-      setError(null);
-      try {
-        const points = await publicScoutRouteContext(record.event_id);
-        if (selectionVersion.current === selection) setRoute(points);
-      } catch (requestError) {
-        if (selectionVersion.current !== selection) return;
-        setError(
-          requestError instanceof Error
-            ? requestError.message
-            : "Could not load route context.",
-        );
-      }
-    },
-    [records],
-  );
+  const selectRecord = useCallback(async (record: ScoutRecord) => {
+    const selection = selectionVersion.current + 1;
+    selectionVersion.current = selection;
+    setSelected(record);
+    setPlayback(null);
+    setRoute(null);
+    setError(null);
+    try {
+      const points = await publicScoutRouteContext(record.event_id);
+      if (selectionVersion.current === selection) setRoute(points);
+    } catch (requestError) {
+      if (selectionVersion.current !== selection) return;
+      setError(
+        requestError instanceof Error ? requestError.message : "Could not load route context.",
+      );
+    }
+  }, []);
 
   useScoutPublicMapLayer({
     events: records,
     mapReady,
     mapRef,
-    onSelect: (eventId) => void selectRecord(eventId),
+    onSelect: (eventId) => {
+      const record = records.find((event) => event.event_id === eventId);
+      if (record) void selectRecord(record);
+    },
     route,
     styleRevision,
     visible,
@@ -225,84 +217,22 @@ export function ScoutPublicMapControls({
                   Clear filters
                 </Button>
               </div>
-              <div className="scout-record-filters">
-                <label className="auth-field">
-                  <span>From date</span>
-                  <input
-                    onChange={(event) => updateFilter("dateFrom", event.target.value)}
-                    type="date"
-                    value={filters.dateFrom}
-                  />
-                </label>
-                <label className="auth-field">
-                  <span>To date</span>
-                  <input
-                    onChange={(event) => updateFilter("dateTo", event.target.value)}
-                    type="date"
-                    value={filters.dateTo}
-                  />
-                </label>
-                <label className="auth-field">
-                  <span>Public user ID</span>
-                  <input
-                    onChange={(event) => updateFilter("userId", event.target.value)}
-                    placeholder="Owner ID"
-                    type="text"
-                    value={filters.userId}
-                  />
-                </label>
-                <label className="auth-field">
-                  <span>Source</span>
-                  <select
-                    onChange={(event) => updateFilter("source", event.target.value)}
-                    value={filters.source}
-                  >
-                    <option value="">All sources</option>
-                    {sources.map((source) => (
-                      <option key={source} value={source}>
-                        {source}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="auth-field">
-                  <span>Event type</span>
-                  <select
-                    onChange={(event) =>
-                      updateFilter(
-                        "eventType",
-                        event.target.value as ScoutRecordFilters["eventType"],
-                      )
-                    }
-                    value={filters.eventType}
-                  >
-                    <option value="">All event types</option>
-                    <option value="note">Note</option>
-                    <option value="scout_observation">Scout observation</option>
-                  </select>
-                </label>
-                <label className="auth-field">
-                  <span>Severity</span>
-                  <select
-                    onChange={(event) =>
-                      updateFilter(
-                        "severity",
-                        event.target.value as ScoutRecordFilters["severity"],
-                      )
-                    }
-                    value={filters.severity}
-                  >
-                    <option value="">All severities</option>
-                    {(["info", "low", "medium", "high", "critical"] as const).map(
-                      (severity) => (
-                        <option key={severity} value={severity}>
-                          {severity}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
-              </div>
+              <ScoutRecordFilterFields
+                filters={filters}
+                onFilterChange={updateFilter}
+                sources={sources}
+                userFilter={
+                  <label className="auth-field">
+                    <span>Public user ID</span>
+                    <input
+                      onChange={(event) => updateFilter("userId", event.target.value)}
+                      placeholder="Owner ID"
+                      type="text"
+                      value={filters.userId}
+                    />
+                  </label>
+                }
+              />
             </AccordionContent>
           </AccordionItem>
         </Accordion>
@@ -311,23 +241,11 @@ export function ScoutPublicMapControls({
         </p>
         {error ? <p className="auth-error">{error}</p> : null}
         <div className="scout-record-layout">
-          <div className="scout-record-list" role="list">
-            {records.map((record) => (
-              <button
-                className="scout-record-item"
-                data-selected={selected?.event_id === record.event_id}
-                key={record.event_id}
-                onClick={() => void selectRecord(record.event_id)}
-                type="button"
-              >
-                <strong>{record.event_type.replaceAll("_", " ")}</strong>
-                <span>{new Date(record.observed_at).toLocaleString()}</span>
-                <span>
-                  {record.source || "No source"} · {record.severity}
-                </span>
-              </button>
-            ))}
-          </div>
+          <ScoutRecordList
+            onSelect={(record) => void selectRecord(record)}
+            records={records}
+            selectedEventId={selected?.event_id || null}
+          />
           {selected ? (
             <article className="scout-record-detail">
               <h4>{selected.event_type.replaceAll("_", " ")}</h4>
@@ -338,33 +256,11 @@ export function ScoutPublicMapControls({
               </p>
               <p className="workspace-status">{publicScoutUserLabel(selected.owner_id)}</p>
               {route ? <ScoutRouteContext event={selected} points={route} /> : null}
-              <div className="scout-record-actions">
-                {selected.media.map((media) => (
-                  <Button
-                    disabled={media.processing_status === "awaiting_upload"}
-                    key={media.media_id}
-                    onClick={() => void showPlayback(media)}
-                    type="button"
-                    variant="outline"
-                  >
-                    Play {media.filename || media.media_kind}
-                  </Button>
-                ))}
-              </div>
-              {selected.media.map((media) =>
-                media.transcript ? (
-                  <p key={`${media.media_id}-transcript`}>{media.transcript}</p>
-                ) : null,
-              )}
-              {playback?.media.media_kind === "photo" ? (
-                <img alt={playback.media.filename || "Scout photo"} src={playback.url} />
-              ) : null}
-              {playback?.media.media_kind === "audio" ? (
-                <audio controls src={playback.url} />
-              ) : null}
-              {playback?.media.media_kind === "video" ? (
-                <video controls src={playback.url} />
-              ) : null}
+              <ScoutRecordMedia
+                onShowPlayback={(media) => void showPlayback(media)}
+                playback={playback}
+                record={selected}
+              />
             </article>
           ) : null}
         </div>

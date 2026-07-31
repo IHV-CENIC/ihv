@@ -160,7 +160,9 @@ mixed stack suite.
 Field Capture configuration coverage composes the capture, Scout, and media route registrars
 directly, verifies the complete stable URL/authentication contract, and keeps the retired mixed
 `api_routes` module absent. Each registrar imports the shared HTTP response contract without
-re-exporting another route owner.
+re-exporting another route owner. The media-workflow boundary also requires both private and
+public Scout browsers to use the direct shared filter/list/media presentation owner while
+keeping authenticated and unauthenticated request orchestration outside it.
 
 Direct-ODM batch-runner regressions are separated by lifecycle, publication/operator retry, and
 owner-boundary coverage. Their focused `direct_odm_batch_runner_test_support.py` owner provides

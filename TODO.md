@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Consolidate shared Scout record browsing across public and private surfaces.
+  - [x] Move shared filter fields, source inventory, record list, and media playback into a
+        documented presentational owner.
+  - [x] Point the public map and authenticated workspace at the shared owner while retaining
+        their distinct API, visibility, selection, and route semantics.
+  - [x] Protect the direct shared boundary, update affected map/testing documentation, and
+        complete focused, repository-wide, formatting, and documentation validation.
+
 - [x] Split field-capture schedule policy from cached-payload orchestration.
   - [x] Move block ranking, priority-tier aggregation, and cadence scenario construction into a
         documented pure owner.
