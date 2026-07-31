@@ -3,6 +3,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type * as MapLibre from "maplibre-gl";
 
+import { catalogRasterLayer, catalogRasterSource } from "../mapCatalogRaster";
+import { featureCollection, mapFeatureSource } from "../mapFeatureSources";
 import { ugcsLabelFeatures } from "../mapUgcsLabels";
 import {
   BOUNDARY_SOURCE_ID,
@@ -11,12 +13,8 @@ import {
   UGCS_LABEL_SOURCE_ID,
   addUgcsStipplePattern,
   boundaryLayers,
-  catalogRasterLayer,
-  catalogRasterSource,
-  featureCollection,
-  mapFeatureSource,
   sensorLayers,
-} from "../mapConfig";
+} from "../mapReferenceLayers";
 import { featureBounds } from "../mapFeatureState";
 import { sensorLabelsVisibleAtScale } from "../mapSensorPresentation";
 import type { Boundary, Dataset, Sensor, Viewport } from "../types";

@@ -1,34 +1,20 @@
-/** Shared MapLibre source, basemap, and display configuration for the public map. */
+/** Own boundary and sensor MapLibre specifications that remain above catalog imagery. */
 
-import type { FeatureCollection } from "geojson";
 import type * as MapLibre from "maplibre-gl";
 import type {
   CircleLayerSpecification,
   FillLayerSpecification,
-  GeoJSONSourceSpecification,
   LayerSpecification,
   LineLayerSpecification,
-  RasterLayerSpecification,
-  RasterSourceSpecification,
   SymbolLayerSpecification,
 } from "maplibre-gl";
 
-import type { Basemap, Dataset, MapFeature } from "./types";
+import { SCOUT_PUBLIC_POINT_LAYER_ID, SCOUT_PUBLIC_ROUTE_LAYER_ID } from "./mapScoutLayers";
 
-export const DEFAULT_CENTER: [number, number] = [-122.9, 38.45];
-export const DEFAULT_ZOOM = 12;
-/** Continue requesting native TiTiler imagery beyond MapLibre's default source zoom of 22. */
-export const MAX_CATALOG_RASTER_ZOOM = 24;
-export const BASEMAP_SOURCE_ID = "ihv-basemap";
-export const BASEMAP_LAYER_ID = "ihv-basemap";
 export const BOUNDARY_SOURCE_ID = "ihv-boundaries";
 export const SENSOR_SOURCE_ID = "ihv-sensors";
 export const UGCS_LABEL_SOURCE_ID = "ihv-ugcs-labels";
 export const UGCS_STIPPLE_PATTERN_IMAGE_ID = "ihv-ugcs-stipple-pattern";
-export const SCOUT_PUBLIC_SOURCE_ID = "ihv-public-scout-events";
-export const SCOUT_PUBLIC_ROUTE_SOURCE_ID = "ihv-public-scout-route";
-export const SCOUT_PUBLIC_POINT_LAYER_ID = "ihv-public-scout-points";
-export const SCOUT_PUBLIC_ROUTE_LAYER_ID = "ihv-public-scout-route";
 
 /** Layers that must remain visually above catalog raster imagery. */
 export const REFERENCE_LAYER_IDS = [
@@ -44,82 +30,6 @@ export const REFERENCE_LAYER_IDS = [
   SCOUT_PUBLIC_ROUTE_LAYER_ID,
   SCOUT_PUBLIC_POINT_LAYER_ID,
 ];
-
-/** Public raster tile choices and their required attribution. */
-export const BASEMAPS: Record<
-  Basemap,
-  { attribution: string; label: string; tiles: string[] }
-> = {
-  street: {
-    attribution: "© OpenStreetMap contributors",
-    label: "Street",
-    tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-  },
-  topo: {
-    attribution: "© OpenTopoMap (CC-BY-SA) · © OpenStreetMap contributors",
-    label: "Topo",
-    tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],
-  },
-  satellite: {
-    attribution: "Satellite tiles © Esri",
-    label: "Satellite",
-    tiles: [
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    ],
-  },
-};
-
-/** Build a MapLibre style containing only the selected basemap raster source. */
-export function basemapStyle(basemap: Basemap): MapLibre.StyleSpecification {
-  const definition = BASEMAPS[basemap];
-  return {
-    version: 8,
-    sources: {
-      [BASEMAP_SOURCE_ID]: {
-        type: "raster",
-        tiles: definition.tiles,
-        tileSize: 256,
-        attribution: definition.attribution,
-      },
-    },
-    layers: [{ id: BASEMAP_LAYER_ID, type: "raster", source: BASEMAP_SOURCE_ID }],
-  };
-}
-
-/** Convert map feature arrays into the GeoJSON collection shape MapLibre sources require. */
-export function featureCollection(features: MapFeature[]): FeatureCollection {
-  return { type: "FeatureCollection" as const, features };
-}
-
-/** Build the raster source for one TiTiler-backed catalog dataset. */
-export function catalogRasterSource(dataset: Dataset): RasterSourceSpecification {
-  return {
-    type: "raster",
-    tiles: [dataset.tileUrl],
-    tileSize: 256,
-    maxzoom: MAX_CATALOG_RASTER_ZOOM,
-    attribution: "IHV imagery · TiTiler",
-    ...(Array.isArray(dataset.feature.bbox) ? { bounds: dataset.feature.bbox } : {}),
-  };
-}
-
-/** Build the raster layer that renders every visible catalog dataset fully opaque. */
-export function catalogRasterLayer(dataset: Dataset): RasterLayerSpecification {
-  return {
-    id: dataset.layerId,
-    type: "raster",
-    source: dataset.layerId,
-    paint: {
-      "raster-opacity": 1,
-      "raster-fade-duration": 0,
-    },
-  };
-}
-
-/** Build a typed GeoJSON source for boundary, label, or sensor feature collections. */
-export function mapFeatureSource(features: MapFeature[]): GeoJSONSourceSpecification {
-  return { type: "geojson", data: featureCollection(features) };
-}
 
 /** Return the reference boundary layers in their required visual stack order. */
 export function boundaryLayers(): LayerSpecification[] {
@@ -254,50 +164,8 @@ export function sensorLayers(): [CircleLayerSpecification, SymbolLayerSpecificat
   ];
 }
 
-/** Render public scout points with severity colors that remain legible over imagery. */
-export function scoutPublicPointLayer(): CircleLayerSpecification {
-  return {
-    id: SCOUT_PUBLIC_POINT_LAYER_ID,
-    type: "circle",
-    source: SCOUT_PUBLIC_SOURCE_ID,
-    paint: {
-      "circle-color": [
-        "match",
-        ["get", "severity"],
-        "critical",
-        "#df6464",
-        "high",
-        "#f2a65a",
-        "medium",
-        "#f6c453",
-        "low",
-        "#79b9d6",
-        "#a8d9b2",
-      ],
-      "circle-opacity": 0.94,
-      "circle-radius": 7,
-      "circle-stroke-color": "#10231f",
-      "circle-stroke-width": 2,
-    },
-  };
-}
-
-/** Render the selected public event's bounded route context above raster imagery. */
-export function scoutPublicRouteLayer(): LineLayerSpecification {
-  return {
-    id: SCOUT_PUBLIC_ROUTE_LAYER_ID,
-    type: "line",
-    source: SCOUT_PUBLIC_ROUTE_SOURCE_ID,
-    paint: {
-      "line-color": "#a8d9b2",
-      "line-opacity": 0.9,
-      "line-width": 3,
-    },
-  };
-}
-
 /** Add the sparse white stipple used to distinguish UGCS boundary fills. */
-export function addUgcsStipplePattern(map: MapLibre.Map) {
+export function addUgcsStipplePattern(map: MapLibre.Map): void {
   if (map.hasImage(UGCS_STIPPLE_PATTERN_IMAGE_ID)) return;
   const size = 12;
   const data = new Uint8Array(size * size * 4);

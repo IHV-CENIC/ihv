@@ -10,7 +10,8 @@ import {
 } from "react";
 import type * as MapLibre from "maplibre-gl";
 
-import { MAX_CATALOG_RASTER_ZOOM, basemapStyle } from "../mapConfig";
+import { basemapStyle } from "../mapBasemap";
+import { MAX_CATALOG_RASTER_ZOOM } from "../mapCatalogRaster";
 import type { Basemap, Viewport } from "../types";
 
 declare global {

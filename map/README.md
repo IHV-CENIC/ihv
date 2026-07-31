@@ -306,9 +306,12 @@ turns STAC feature metadata into validated raster choices, labels, and TiTiler U
 `mapDatasetOrdering.ts` owns the persisted Active Layers reorder operation, while
 `mapDatasetBrowsing.ts` owns the imagery menu's grouping and catalog sort rules. This keeps
 catalog, MapLibre, persistence, sensor, drag-control, and imagery-browser consumers from
-importing a mixed utility module. `mapConfig.ts` owns the typed MapLibre raster, GeoJSON
-source, boundary, sensor, and public-Scout layer specifications; the synchronization hooks only
-decide when those established specifications are created, updated, shown, or reordered.
+importing a mixed utility module. `mapBasemap.ts` owns viewport defaults and basemap styles;
+`mapCatalogRaster.ts` owns TiTiler-backed catalog specifications; `mapFeatureSources.ts` owns
+typed GeoJSON source construction; `mapReferenceLayers.ts` owns boundary, sensor, and
+above-raster draw-order specifications; and `mapScoutLayers.ts` owns the deliberately public
+Scout source and layer IDs. The synchronization hooks import these owners directly and decide
+only when their established specifications are created, updated, shown, or reordered.
 `components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog
 browser. `MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own movable map
 overlay. `FeatureSelectionActions.tsx` owns the shared All/None/Invert control chrome while

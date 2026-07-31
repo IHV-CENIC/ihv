@@ -3,16 +3,15 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type * as MapLibre from "maplibre-gl";
 
+import { featureCollection, mapFeatureSource } from "../mapFeatureSources";
 import {
   SCOUT_PUBLIC_POINT_LAYER_ID,
   SCOUT_PUBLIC_ROUTE_LAYER_ID,
   SCOUT_PUBLIC_ROUTE_SOURCE_ID,
   SCOUT_PUBLIC_SOURCE_ID,
-  featureCollection,
-  mapFeatureSource,
   scoutPublicPointLayer,
   scoutPublicRouteLayer,
-} from "../mapConfig";
+} from "../mapScoutLayers";
 import type { ScoutRecord, ScoutTrackPoint } from "../fieldCaptureApi";
 import type { MapFeature } from "../types";
 

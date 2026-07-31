@@ -20,7 +20,7 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     index = (ROOT / "map/frontend/index.html").read_text()
     public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
     catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
-    config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
+    catalog_raster = (ROOT / "map/frontend/src/mapCatalogRaster.ts").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
 
     assert 'export const STAC_SEARCH_URL = "/stac/search";' in public_sources
@@ -32,18 +32,18 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert 'params.set("colormap_name", "rdylgn")' in catalog_datasets
     assert "catalogRasterSource" in layer_sync
     assert "catalogRasterLayer" in layer_sync
-    assert "bounds: dataset.feature.bbox" in config
-    assert "MAX_CATALOG_RASTER_ZOOM = 24" in config
-    assert "maxzoom: MAX_CATALOG_RASTER_ZOOM" in config
+    assert "bounds: dataset.feature.bbox" in catalog_raster
+    assert "MAX_CATALOG_RASTER_ZOOM = 24" in catalog_raster
+    assert "maxzoom: MAX_CATALOG_RASTER_ZOOM" in catalog_raster
     assert "maxZoom: MAX_CATALOG_RASTER_ZOOM" in runtime
     assert "MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50" in catalog_datasets
     assert "isTinyOrthomosaicCog" in catalog_datasets
     assert "widthMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in catalog_datasets
     assert "heightMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in catalog_datasets
     assert "isTinyOrthomosaicCog(feature, asset)" in catalog_records
-    assert "function catalogRasterSource" in config
-    assert "function catalogRasterLayer" in config
-    assert '"raster-opacity": 1' in config
+    assert "function catalogRasterSource" in catalog_raster
+    assert "function catalogRasterLayer" in catalog_raster
+    assert '"raster-opacity": 1' in catalog_raster
     assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync
     assert 'credentials: "omit"' in catalog_requests
     assert "Promise.allSettled" in catalog_requests
@@ -69,17 +69,17 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     ugcs_labels = (ROOT / "map/frontend/src/mapUgcsLabels.ts").read_text()
     controls = (ROOT / "map/frontend/src/components/BoundaryControls.tsx").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
-    config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
+    reference_layers = (ROOT / "map/frontend/src/mapReferenceLayers.ts").read_text()
 
     assert "displayBoundaryFeatures" in catalog_records
     assert "ugcsLabelFeatures" in layer_sync
     assert "getSource(BOUNDARY_SOURCE_ID)" in layer_sync
     assert "boundaryLayers" in layer_sync
     assert "sensorLayers" in layer_sync
-    assert 'id: "ihv-boundary-fill"' in config
-    assert 'id: "ihv-boundary-labels"' in config
-    assert 'id: "ihv-sensor-points"' in config
-    assert 'id: "ihv-sensor-labels"' in config
+    assert 'id: "ihv-boundary-fill"' in reference_layers
+    assert 'id: "ihv-boundary-labels"' in reference_layers
+    assert 'id: "ihv-sensor-points"' in reference_layers
+    assert 'id: "ihv-sensor-labels"' in reference_layers
     assert "sensorLabelsVisibleAtScale" in layer_sync
     assert 'from "../mapBoundaryPresentation"' in catalog_records
     assert 'from "../mapBoundaryPresentation"' in controls
@@ -88,10 +88,10 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert "geometryContainsPoint" in boundary_geometry
     assert "exteriorBoundaryLabelPoint" in ugcs_labels
     assert not (ROOT / "map/frontend/src/mapGeometry.ts").exists()
-    assert '"text-offset": ["get", "display_text_offset"]' in config
-    assert '"text-allow-overlap": true' in config
-    assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in config
-    assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in config
+    assert '"text-offset": ["get", "display_text_offset"]' in reference_layers
+    assert '"text-allow-overlap": true' in reference_layers
+    assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in reference_layers
+    assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in reference_layers
     assert "as any" not in layer_sync
     assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in runtime
     assert "useMapVegetationScaleControl" in app
@@ -172,6 +172,11 @@ console.log(JSON.stringify({
 
 def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     """Prevent the retired mixed utility module from returning as a frontend facade."""
+    basemap = (ROOT / "map/frontend/src/mapBasemap.ts").read_text()
+    catalog_raster = (ROOT / "map/frontend/src/mapCatalogRaster.ts").read_text()
+    feature_sources = (ROOT / "map/frontend/src/mapFeatureSources.ts").read_text()
+    reference_layers = (ROOT / "map/frontend/src/mapReferenceLayers.ts").read_text()
+    scout_layers = (ROOT / "map/frontend/src/mapScoutLayers.ts").read_text()
     public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
     catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
     feature_state = (ROOT / "map/frontend/src/mapFeatureState.ts").read_text()
@@ -182,7 +187,13 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     ui_state = (ROOT / "map/frontend/src/uiState.ts").read_text()
 
+    assert not (ROOT / "map/frontend/src/mapConfig.ts").exists()
     assert not (ROOT / "map/frontend/src/mapUtils.ts").exists()
+    assert "basemapStyle" in basemap
+    assert "catalogRasterSource" in catalog_raster
+    assert "featureCollection" in feature_sources
+    assert "boundaryLayers" in reference_layers
+    assert "scoutPublicPointLayer" in scout_layers
     assert "STAC_SEARCH_URL" in public_sources
     assert "datasetKind" in catalog_datasets
     assert "featureStateId" in feature_state
@@ -194,6 +205,10 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     assert 'from "../mapSensorPresentation"' in catalog_records
     assert 'from "../mapFeatureState"' in layer_sync
     assert 'from "../mapSensorPresentation"' in layer_sync
+    assert 'from "../mapCatalogRaster"' in layer_sync
+    assert 'from "../mapFeatureSources"' in layer_sync
+    assert 'from "../mapReferenceLayers"' in layer_sync
+    assert "mapConfig" not in layer_sync
     assert 'from "./mapCatalogDatasets"' in ui_state
     assert 'from "./mapFeatureState"' in ui_state
 

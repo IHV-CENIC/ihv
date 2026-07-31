@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type * as MapLibre from "maplibre-gl";
 
-import { basemapStyle, DEFAULT_CENTER, DEFAULT_ZOOM } from "../mapConfig";
+import { DEFAULT_CENTER, DEFAULT_ZOOM, basemapStyle } from "../mapBasemap";
 
 type Coordinate = { latitude: number; longitude: number };
 

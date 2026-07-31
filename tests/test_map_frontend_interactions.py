@@ -88,7 +88,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
         ROOT / "map/frontend/src/components/FeatureSelectionActions.tsx"
     ).read_text()
     sensor_controls = (ROOT / "map/frontend/src/components/SensorControls.tsx").read_text()
-    config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
+    basemap = (ROOT / "map/frontend/src/mapBasemap.ts").read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     state = (ROOT / "map/frontend/src/uiState.ts").read_text()
@@ -144,9 +144,9 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "map.setStyle(basemapStyle(basemap))" in runtime
     assert "setStyleRevision((revision) => revision + 1)" in runtime
     assert 'aria-label="Choose basemap"' in app
-    assert "Street" in config
-    assert "Topo" in config
-    assert "Satellite" in config
+    assert "Street" in basemap
+    assert "Topo" in basemap
+    assert "Satellite" in basemap
     assert (
         "const activeDatasets = datasets.filter(({ enabled }) => enabled);"
         in active_layer_stack

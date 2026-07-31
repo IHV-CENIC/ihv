@@ -14,11 +14,11 @@ import { ScoutPublicMapControls } from "./components/ScoutPublicMapControls";
 import { SensorControls } from "./components/SensorControls";
 import { TimelineControl } from "./components/TimelineControl";
 import { VegetationIndexHelpDialog } from "./components/VegetationIndexHelpDialog";
-import { DEFAULT_CENTER, DEFAULT_ZOOM, BASEMAPS } from "./mapConfig";
 import { useMapCatalogData } from "./hooks/useMapCatalogData";
 import { useMapLayerSync } from "./hooks/useMapLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
 import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleControl";
+import { BASEMAPS, DEFAULT_CENTER, DEFAULT_ZOOM } from "./mapBasemap";
 import type {
   Basemap,
   DatasetGrouping,

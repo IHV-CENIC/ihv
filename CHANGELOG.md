@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split the public map's aggregate MapLibre configuration into direct basemap, catalog-raster,
+  GeoJSON-source, reference-layer, and public-Scout specification owners. Runtime and
+  synchronization consumers now import only their matching contract, while source IDs, layer
+  styles, draw order, and public behavior remain unchanged.
+
 - Consolidated MCP artifact indexer configuration behind immutable typed requests. Code, image,
   paper, and video entrypoints now receive one shared source/Qdrant/execution settings object;
   artifact extraction and chunking options remain in focused requests without changing CLI

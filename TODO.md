@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split public MapLibre basemap, reference-layer, and Scout-layer specification ownership.
+  - [x] Move basemap/runtime constants, catalog/reference layers, and public Scout layers into
+        documented direct owners; retire the mixed `mapConfig` module.
+  - [x] Point each frontend composition hook and component at its matching specification owner
+        without changing source IDs, visual ordering, or rendered styles.
+  - [x] Protect the direct boundaries, update affected map/testing documentation, and complete
+        focused, repository-wide, formatting, and documentation validation.
+
 - [x] Consolidate MCP indexer run configuration across typed entrypoints.
   - [x] Add documented shared run settings and artifact-specific request objects so code,
         image, paper, and video indexers no longer expose 9-18 parameter entrypoints.
