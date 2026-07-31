@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
+import scripts.dev.check_k8s_resource_ratio as ratio_command
 from scripts.dev.check_k8s_resource_ratio import (
     DEFAULT_MANIFEST_DIRS,
     DEFAULT_ROOT,
-    find_ratio_violations,
     main,
+)
+from scripts.dev.k8s_resource_ratio import (
+    find_ratio_violations,
     parse_cpu_to_millicores,
     parse_mem_to_mib,
 )
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_resource_quantity_normalizers_use_common_units() -> None:
@@ -130,7 +134,7 @@ def test_field_capture_manifests_satisfy_resource_ratio_policy() -> None:
 
 
 def test_manifest_path_scan_and_advisory_mode_support_staged_commit_checks(
-    tmp_path: Path, monkeypatch, capsys
+    tmp_path: Path, capsys
 ) -> None:
     """Check an individual staged manifest and allow nonblocking backlog reports."""
 
@@ -157,18 +161,35 @@ spec:
         "pod.yaml:8: cpu 500m->1 ratio=2.00"
     ]
 
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "check_k8s_resource_ratio.py",
-            "--root",
-            str(tmp_path),
-            "--manifest-path",
-            "pod.yaml",
-            "--advisory",
-        ],
+    assert (
+        main(
+            [
+                "--root",
+                str(tmp_path),
+                "--manifest-path",
+                "pod.yaml",
+                "--advisory",
+            ]
+        )
+        == 0
     )
 
-    assert main() == 0
     assert "advisory only" in capsys.readouterr().out
+
+
+def test_command_keeps_scanner_policy_on_its_direct_owner() -> None:
+    """Prevent the package command from rebuilding an aggregate policy facade."""
+
+    assert not hasattr(ratio_command, "find_ratio_violations")
+    assert not hasattr(ratio_command, "parse_cpu_to_millicores")
+    assert not hasattr(ratio_command, "parse_mem_to_mib")
+
+
+def test_repo_entrypoints_use_the_package_command() -> None:
+    """Keep Make and staged-manifest checks on the import-safe module entrypoint."""
+
+    command = "-m scripts.dev.check_k8s_resource_ratio"
+    for relative_path in ("Makefile", ".githooks/pre-commit"):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert command in source
+        assert "scripts/dev/check_k8s_resource_ratio.py" not in source

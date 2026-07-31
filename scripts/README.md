@@ -73,7 +73,9 @@ marker for resources older than the configured threshold.
 Use `make k8s-resource-ratio-advisory` to report CPU and memory limit/request ratios above the
 cluster policy threshold across maintained deployment manifests. Use `make k8s-resource-ratio`
 for a strict full-repository gate, or repeat `--manifest-dir` and `--manifest-path` with
-`scripts/dev/check_k8s_resource_ratio.py` for a narrower scan.
+`python3 -m scripts.dev.check_k8s_resource_ratio` for a narrower scan. The package command owns
+arguments and terminal reporting; `scripts.dev.k8s_resource_ratio` directly owns manifest
+discovery, resource-block interpretation, and quantity normalization.
 
 Run `make install-git-hooks` once per clone. Its pre-commit hook strictly checks every staged
 YAML manifest, so a new or edited resource block cannot add an out-of-policy ratio.

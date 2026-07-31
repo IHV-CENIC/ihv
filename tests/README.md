@@ -26,7 +26,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_thingsboard_telemetry_reads.py`                     | authenticated timeseries read owner contract         |
 | `test_backfill_atmos41_telemetry.py`                      | ATMOS replay and temperature-audit boundaries        |
-| `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation       |
+| `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation      |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |
@@ -125,6 +125,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_wrap_k8s_job_with_logging.py`                       | Kubernetes wrapper failure bundle and alerts         |
 | `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest             |
 | `test_send_k8s_failure_alert.py`                          | SMTP alert sender transition behavior                |
+| `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary   |
 | `test_subprocess_helpers.py`                              | shared subprocess helper behavior                    |
 
 `conftest.py` adds `mcp/src` and the repo root to `sys.path` so repository tests can import
@@ -168,6 +169,10 @@ ATMOS replay and hybrid-GDD regressions exercise the authenticated timeseries re
 directly. Boundary checks keep chunk planning, query construction, and row normalization out of
 the replay and GDD domain modules while preserving their checkpoint and source-selection
 contracts.
+
+Kubernetes resource-ratio regressions import manifest discovery and policy from their direct
+owner. They also keep the package command limited to argument/output composition and require
+the Make target and staged-manifest hook to invoke that import-safe command.
 
 The metric-dashboard generator test also checks its three direct grouped-layout owners: source
 reading tolerates optional existing exports, ordering preserves matched layout sequence before

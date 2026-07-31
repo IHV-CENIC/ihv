@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split Kubernetes resource-ratio manifest policy from its developer CLI.
+  - [x] Move manifest discovery, resource-block evaluation, and quantity normalization into a
+        documented direct owner.
+  - [x] Keep argument parsing and terminal reporting in the package command; point the Make
+        target, pre-commit hook, and focused tests at the direct boundaries.
+  - [x] Update affected scripts/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split authenticated ThingsBoard timeseries reads from replay and GDD domain ownership.
   - [x] Move inclusive window planning, query construction, and response normalization into a
         documented direct owner.

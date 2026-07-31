@@ -8,6 +8,7 @@ from pathlib import Path
 
 DEV_MODULES_WITH_RETIRED_BOOTSTRAP = (
     "scripts.dev.audit_cluster",
+    "scripts.dev.check_k8s_resource_ratio",
     "scripts.dev.check_registry_access",
     "scripts.dev.gitlab_registry_diagnose",
     "scripts.dev.gitlab_registry_v2_probe",

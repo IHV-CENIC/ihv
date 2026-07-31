@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split Kubernetes resource-ratio manifest policy from its developer CLI. Recursive maintained
+  manifest discovery, resource-block evaluation, and quantity normalization now live in a
+  documented direct owner; the package command retains only arguments and terminal reporting,
+  and both Make and the staged-manifest hook use its import-safe module entrypoint.
+
 - Split authenticated ThingsBoard timeseries reads from ATMOS replay and hybrid-GDD domain
   ownership. Inclusive window planning, device query construction, HTTP dispatch, and row
   normalization now live in one documented direct owner; replay, read-only temperature audit,

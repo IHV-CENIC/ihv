@@ -5,7 +5,7 @@ S3_UNMOUNT_SCRIPT = ./storage/scripts/unmount_s3_local.sh
 S3_BUCKET ?= ihv-s3
 S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount_paths.sh)
 PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
-K8S_RESOURCE_RATIO_CHECK = $(PYTHON) scripts/dev/check_k8s_resource_ratio.py
+K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m scripts.dev.check_k8s_resource_ratio
 .DEFAULT_GOAL := help
 
 .PHONY: help s3-mount s3-unmount k8s-resource-ratio \
