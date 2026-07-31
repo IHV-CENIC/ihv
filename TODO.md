@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split Weather Station telemetry-series specifications from chart-mutation policy.
+  - [x] Move the typed series/axis catalog and conversion post-processors into a documented
+        direct owner.
+  - [x] Point dashboard composition and tests at the direct specification and policy owners,
+        and guard against an aggregate facade returning.
+  - [x] Update affected dashboard/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Consolidate COLMAP and Nerfstudio runtime S3 upload policy in the shared pipeline helper.
   - [x] Move upload enablement, destination resolution, endpoint handling, retries, and timing
         into the documented shared runtime owner.

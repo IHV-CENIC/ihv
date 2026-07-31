@@ -1,8 +1,9 @@
 """Compose ATMOS 41 widgets from live ThingsBoard chart templates.
 
-Series selection, imperial conversion, axes, and rainfall semantics live in
-:mod:`dashboard.thingsboard.weather_station_chart_policy`. Dashboard export preparation,
-time-window policy, saved-layout preservation, and command-line output remain in
+Series and axis definitions live in
+:mod:`dashboard.thingsboard.weather_station_chart_specs`, while exported-payload mutation
+lives in :mod:`dashboard.thingsboard.weather_station_chart_policy`. Dashboard export
+preparation, time-window policy, saved-layout preservation, and command-line output remain in
 :mod:`dashboard.thingsboard.weather_station_dashboard_generation`.
 """
 
@@ -12,6 +13,14 @@ import copy
 from typing import Any
 
 from dashboard.thingsboard.weather_station_chart_policy import (
+    build_line_data_keys as _build_line_data_keys,
+    configure_rainfall_legend as _configure_rainfall_legend,
+    configure_selected_window_cumulative_rainfall as _configure_cumulative_rainfall,
+    configure_wind_speed_series as _configure_wind_speed_series,
+    configure_y_axes as _configure_y_axes,
+    data_key_template as _data_key_template,
+)
+from dashboard.thingsboard.weather_station_chart_specs import (
     LIGHTNING_AXIS_SPECS as _LIGHTNING_AXIS_SPECS,
     LIGHTNING_KEY_AXES as _LIGHTNING_KEY_AXES,
     LIGHTNING_SERIES_SPECS as _LIGHTNING_SERIES_SPECS,
@@ -21,12 +30,6 @@ from dashboard.thingsboard.weather_station_chart_policy import (
     RAINFALL_SERIES_SPECS as _RAINFALL_SERIES_SPECS,
     WEATHER_SERIES_SPECS as _WEATHER_SERIES_SPECS,
     WIND_COMPONENT_SERIES_SPECS as _WIND_COMPONENT_SERIES_SPECS,
-    build_line_data_keys as _build_line_data_keys,
-    configure_rainfall_legend as _configure_rainfall_legend,
-    configure_selected_window_cumulative_rainfall as _configure_cumulative_rainfall,
-    configure_wind_speed_series as _configure_wind_speed_series,
-    configure_y_axes as _configure_y_axes,
-    data_key_template as _data_key_template,
 )
 
 WEATHER_WIDGET_ID = "7fae6ca0-1414-97b8-48d3-bb8d8bc0bb25"

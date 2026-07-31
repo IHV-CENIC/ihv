@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import dashboard.thingsboard.weather_station_chart_policy as policy
+import dashboard.thingsboard.weather_station_chart_specs as specs
 import dashboard.thingsboard.weather_station_dashboard_widgets as widgets
 
 
@@ -33,7 +34,7 @@ def test_build_line_data_keys_clones_and_applies_typed_series_specs() -> None:
     template = _data_key_template()
     original = copy.deepcopy(template)
 
-    data_keys = policy.build_line_data_keys(template, policy.WEATHER_SERIES_SPECS)
+    data_keys = policy.build_line_data_keys(template, specs.WEATHER_SERIES_SPECS)
 
     assert template == original
     solar, temperature = data_keys
@@ -46,7 +47,7 @@ def test_build_line_data_keys_clones_and_applies_typed_series_specs() -> None:
     assert temperature["units"] == "°F"
     assert temperature["decimals"] == 1
     assert temperature["usePostProcessing"] is True
-    assert temperature["postFuncBody"] == policy.CELSIUS_TO_FAHRENHEIT_POST_FUNC
+    assert temperature["postFuncBody"] == specs.CELSIUS_TO_FAHRENHEIT_POST_FUNC
 
 
 def test_data_key_template_requires_one_direct_datasource_with_a_key() -> None:
@@ -88,8 +89,8 @@ def test_configure_y_axes_clones_axis_policy_and_assigns_matching_series() -> No
 
     policy.configure_y_axes(
         widget,
-        policy.LIGHTNING_AXIS_SPECS,
-        policy.LIGHTNING_KEY_AXES,
+        specs.LIGHTNING_AXIS_SPECS,
+        specs.LIGHTNING_KEY_AXES,
     )
 
     axes = widget["config"]["settings"]["yAxes"]
@@ -118,7 +119,7 @@ def test_rainfall_policy_updates_axes_accumulation_and_legend() -> None:
     """Keep interval and selected-window rainfall semantics in one direct owner."""
     data_keys = policy.build_line_data_keys(
         _data_key_template(),
-        policy.RAINFALL_SERIES_SPECS,
+        specs.RAINFALL_SERIES_SPECS,
     )
     rainfall = {
         "config": {
@@ -131,13 +132,13 @@ def test_rainfall_policy_updates_axes_accumulation_and_legend() -> None:
     }
 
     policy.configure_rainfall_legend(rainfall)
-    policy.configure_y_axes(rainfall, policy.RAINFALL_AXIS_SPECS, {})
+    policy.configure_y_axes(rainfall, specs.RAINFALL_AXIS_SPECS, {})
     policy.configure_selected_window_cumulative_rainfall(rainfall)
 
     interval, cumulative = data_keys
     assert interval["settings"]["yAxisId"] == "rainfallInterval"
     assert cumulative["settings"]["yAxisId"] == "rainfallCumulative"
-    assert cumulative["postFuncBody"] == policy.SELECTED_WINDOW_CUMULATIVE_POST_FUNC
+    assert cumulative["postFuncBody"] == specs.SELECTED_WINDOW_CUMULATIVE_POST_FUNC
     assert rainfall["config"]["settings"]["legendConfig"] == {
         "showMin": False,
         "showMax": True,
@@ -161,15 +162,16 @@ def test_wind_speed_policy_changes_only_the_speed_series() -> None:
         "units": "mph",
         "decimals": 1,
         "usePostProcessing": True,
-        "postFuncBody": policy.METERS_PER_SECOND_TO_MPH_POST_FUNC,
+        "postFuncBody": specs.METERS_PER_SECOND_TO_MPH_POST_FUNC,
     }
 
 
-def test_widget_owner_consumes_chart_policy_without_reexporting_it() -> None:
-    """Keep widget composition dependent on, but distinct from, chart policy."""
+def test_widget_owner_consumes_direct_chart_owners_without_reexporting_them() -> None:
+    """Keep widget composition dependent on, but distinct from, both chart owners."""
     source = Path(widgets.__file__).read_text(encoding="utf-8")
 
     assert "weather_station_chart_policy import" in source
+    assert "weather_station_chart_specs import" in source
     assert "_build_line_data_keys(" in source
     assert "_configure_y_axes(" in source
     assert "_configure_cumulative_rainfall(" in source
@@ -178,3 +180,5 @@ def test_widget_owner_consumes_chart_policy_without_reexporting_it() -> None:
     assert "_configure_selected_window_cumulative_rainfall" not in source
     for policy_name in policy.__all__:
         assert policy_name not in widgets.__dict__
+    for spec_name in specs.__all__:
+        assert spec_name not in widgets.__dict__

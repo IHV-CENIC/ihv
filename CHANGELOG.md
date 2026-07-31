@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split Weather Station telemetry-series specifications from mutable chart payload policy.
+  Immutable series, imperial conversion, and axis contracts now live in a documented direct
+  owner, while exported-template validation and widget mutation remain in a focused policy
+  module without an aggregate re-export surface.
+
 - Consolidated COLMAP and Nerfstudio runtime S3 upload policy in their shared pipeline helper.
   Upload enablement, destination construction, endpoint-aware retry dispatch, failure
   propagation, and successful-transfer timing now have one documented owner, while each stage

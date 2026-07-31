@@ -116,12 +116,14 @@ credentials.
   bounded correction writes, durable progress, and inverse-record recovery ownership
 - `dashboard/thingsboard/correct_atmos41_temperature.py`: dry-run, apply, and rollback CLI for
   the uniquely mapped temperature correction set
-- `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for ATMOS telemetry
-  series specifications, imperial conversion scripts, chart axes, and rainfall accumulation
-  policy
+- `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
+  series, imperial conversion scripts, and stable chart-axis assignments
+- `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported chart
+  template validation, data-key cloning, axis mutation, legend settings, and rainfall
+  accumulation behavior
 - `dashboard/thingsboard/weather_station_dashboard_widgets.py`: direct owner for ATMOS
   conditions, wind, pressure/humidity, rainfall/lightning, and orientation widget composition
-  from the chart-policy and live-template contracts
+  from the specification, chart-policy, and live-template contracts
 - `dashboard/thingsboard/weather_station_dashboard_generation.py`: export-composition owner
   that validates the live weather templates, applies the unaggregated global time window,
   preserves the user-owned layout, and writes the generated dashboard JSON

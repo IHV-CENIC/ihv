@@ -14,7 +14,7 @@ from dashboard.thingsboard import (
 from dashboard.thingsboard.weather_station_dashboard_generation import (
     build_weather_station_dashboard,
 )
-from dashboard.thingsboard.weather_station_chart_policy import (
+from dashboard.thingsboard.weather_station_chart_specs import (
     CELSIUS_TO_FAHRENHEIT_POST_FUNC,
     KILOMETERS_TO_MILES_POST_FUNC,
     KILOPASCALS_TO_INHG_POST_FUNC,
