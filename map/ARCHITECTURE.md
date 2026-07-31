@@ -70,18 +70,22 @@ records do not become STAC items.
 
 Within `map/field_capture/`, the aggregate repository owns only connection recovery and schema
 composition. `api` owns configuration, authentication, middleware, and lifecycle assembly, then
-delegates versioned HTTP binding to `api_routes`. Those route handlers call the
-connection-bound `capture_records`, `scout_events`, and `scout_routes` owners directly, so
-request-model adaptation and display-safe Scout serialization stay at the HTTP boundary instead
-of passing through a forwarding service. `scout_events` keeps owner-scoped and public event
-queries plus visibility changes together, while `scout_routes` independently rechecks session
-ownership or public-event visibility before reading a bounded route window. `media_service`
-owns only workflows that cross PostGIS, S3 presigning, and the durable queue; it uses
-`media_records` for upload identity, parent authorization, and both private-owner and
+composes three versioned HTTP owners. `api_capture_routes` adapts authenticated session,
+track-point, event, and visibility writes; `api_scout_routes` owns public and owner-scoped
+Scout reads; and `api_media_routes` owns public playback plus authenticated upload, completion,
+and playback workflows. They share only the identity-dependency type and non-enumerating 404
+contract from `api_http`. The capture and Scout route handlers call the connection-bound
+`capture_records`, `scout_events`, and `scout_routes` owners directly, so request-model
+adaptation and display-safe Scout serialization stay at the matching HTTP boundary instead of
+passing through an aggregate route or service facade. `scout_events` keeps owner-scoped and
+public event queries plus visibility changes together, while `scout_routes` independently
+rechecks session ownership or public-event visibility before reading a bounded route window.
+`media_service` owns only workflows that cross PostGIS, S3 presigning, and the durable queue;
+it uses `media_records` for upload identity, parent authorization, and both private-owner and
 public-event playback authorization, and `media_jobs` for atomic queue transitions.
-`persistence` owns the shared not-found, ownership-predicate, and psycopg JSON contracts used
-by those direct owners. The retired mixed `scout_records` module is not a compatibility
-surface.
+`persistence` owns the shared ownership-predicate and psycopg JSON contracts used by those
+direct persistence owners. The retired mixed `api_routes` and `scout_records` modules are not
+compatibility surfaces.
 
 ## Data domains and durable locations
 

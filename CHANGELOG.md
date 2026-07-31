@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split the mixed Field Capture versioned-route module into direct capture, Scout, and media
+  HTTP owners. The FastAPI composition root now registers each domain explicitly, shared HTTP
+  policy is limited to the identity-dependency and non-enumerating 404 contracts, and the
+  retired aggregate route module cannot return without a boundary-test failure.
+
 - Split dashboard import payload policy from authenticated endpoint ownership. Create/update
   merging and Weather Station layout preservation now live in a pure direct owner, while
   dashboard title lookup and saves use the shared dashboard API owner; import, rename/replace,

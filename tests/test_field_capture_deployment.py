@@ -313,7 +313,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
 
     dockerfile = Path("map/k8s/Dockerfile.field-capture").read_text()
     api = Path("map/field_capture/api.py").read_text()
-    api_routes = Path("map/field_capture/api_routes.py").read_text()
+    media_routes = Path("map/field_capture/api_media_routes.py").read_text()
 
     assert '"fastapi>=0.115.0,<1"' in dockerfile
     assert '"PyJWT[crypto]>=2.10.0,<3"' in dockerfile
@@ -321,8 +321,8 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert '"boto3>=1.34.0,<2"' in dockerfile
     assert '"requests>=2.32.0,<3"' in dockerfile
     assert '"uvicorn[standard]>=0.30.0,<1"' in dockerfile
-    assert 'app.post("/v1/media/presign"' in api_routes
-    assert 'app.post("/v1/media/{media_id}/complete"' in api_routes
+    assert 'app.post("/v1/media/presign"' in media_routes
+    assert 'app.post("/v1/media/{media_id}/complete"' in media_routes
     assert 'app.get("/healthz"' in api
     assert "openapi_url=None" in api
 

@@ -1,8 +1,7 @@
 """Assemble the Better Auth-protected Field Capture FastAPI application.
 
-This module owns environment-backed dependency construction, authentication, middleware, and
-repository lifecycle. Versioned request handlers are registered by
-:mod:`map.field_capture.api_routes`.
+This module owns environment-backed dependency construction, authentication, middleware,
+repository lifecycle, and composition of the direct capture, Scout, and media route owners.
 """
 
 from __future__ import annotations
@@ -12,12 +11,9 @@ from typing import Annotated
 from fastapi import FastAPI, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from map.field_capture.api_routes import (
-    register_media_routes,
-    register_private_scout_routes,
-    register_public_scout_routes,
-    register_session_event_routes,
-)
+from map.field_capture.api_capture_routes import register_capture_routes
+from map.field_capture.api_media_routes import register_media_routes
+from map.field_capture.api_scout_routes import register_scout_routes
 from map.field_capture.auth import (
     AuthenticationError,
     BetterAuthIdentity,
@@ -82,17 +78,12 @@ def create_app() -> FastAPI:
 
         return {"status": "ok"}
 
-    register_session_event_routes(
+    register_capture_routes(
         app,
         repository=repository,
         current_identity=current_identity,
     )
-    register_public_scout_routes(
-        app,
-        repository=repository,
-        media_service=media_service,
-    )
-    register_private_scout_routes(
+    register_scout_routes(
         app,
         repository=repository,
         current_identity=current_identity,

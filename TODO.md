@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split Field Capture versioned routes by capture, Scout, and media HTTP ownership.
+  - [x] Move session/event writes, scoped Scout reads, and media workflows into documented
+        direct route owners; retire the mixed `api_routes` module.
+  - [x] Compose the direct registrars from `api`, and protect their boundaries without changing
+        route, authentication, or error contracts.
+  - [x] Update affected architecture/testing documentation and complete focused,
+        repository-wide, formatting, and documentation validation.
+
 - [x] Split dashboard import payload policy from authenticated transport ownership.
   - [x] Move dashboard create/update merging and Weather Station layout preservation into a
         documented pure owner.

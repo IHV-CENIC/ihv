@@ -8,16 +8,16 @@ from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI
 
-import map.field_capture.api_routes as field_capture_api_routes
+import map.field_capture.api_capture_routes as field_capture_api_capture_routes
+import map.field_capture.api_http as field_capture_api_http
+import map.field_capture.api_media_routes as field_capture_api_media_routes
+import map.field_capture.api_scout_routes as field_capture_api_scout_routes
 import map.field_capture.media_service as field_capture_media_service
 from field_capture_settings_test_support import field_capture_settings_values
+from map.field_capture.api_capture_routes import register_capture_routes
+from map.field_capture.api_media_routes import register_media_routes
+from map.field_capture.api_scout_routes import register_scout_routes
 from map.field_capture.auth import BetterAuthIdentity, BetterAuthTokenVerifier
-from map.field_capture.api_routes import (
-    register_media_routes,
-    register_private_scout_routes,
-    register_public_scout_routes,
-    register_session_event_routes,
-)
 from map.field_capture.media_service import FieldCaptureMediaService
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
 from map.field_capture.stt_runtime import (
@@ -67,8 +67,8 @@ def test_media_service_exposes_only_cross_boundary_orchestration() -> None:
     assert not Path("map/field_capture/service.py").exists()
 
 
-def test_api_composition_delegates_every_versioned_route_to_the_http_owner() -> None:
-    """Keep application assembly separate from the complete versioned route contract."""
+def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> None:
+    """Keep application assembly separate from capture, Scout, and media route contracts."""
 
     app = FastAPI()
     repository = SimpleNamespace()
@@ -79,17 +79,12 @@ def test_api_composition_delegates_every_versioned_route_to_the_http_owner() -> 
 
         return BetterAuthIdentity(user_id="user_123", claims={})
 
-    register_session_event_routes(
+    register_capture_routes(
         app,
         repository=repository,  # type: ignore[arg-type]
         current_identity=current_identity,
     )
-    register_public_scout_routes(
-        app,
-        repository=repository,  # type: ignore[arg-type]
-        media_service=media_service,  # type: ignore[arg-type]
-    )
-    register_private_scout_routes(
+    register_scout_routes(
         app,
         repository=repository,  # type: ignore[arg-type]
         current_identity=current_identity,
@@ -122,23 +117,29 @@ def test_api_composition_delegates_every_versioned_route_to_the_http_owner() -> 
         ("/v1/sessions/{session_id}/track-points", frozenset({"GET"})): (200, 1),
         ("/v1/sessions/{session_id}/track-points", frozenset({"POST"})): (201, 1),
     }
-    assert field_capture_api_routes.__all__ == [
-        "register_media_routes",
-        "register_private_scout_routes",
-        "register_public_scout_routes",
-        "register_session_event_routes",
-    ]
+    assert field_capture_api_capture_routes.__all__ == ["register_capture_routes"]
+    assert field_capture_api_scout_routes.__all__ == ["register_scout_routes"]
+    assert field_capture_api_media_routes.__all__ == ["register_media_routes"]
+    assert field_capture_api_http.__all__ == ["IdentityDependency", "not_found"]
 
     composition_source = Path("map/field_capture/api.py").read_text(encoding="utf-8")
-    route_source = Path("map/field_capture/api_routes.py").read_text(encoding="utf-8")
+    route_paths = (
+        Path("map/field_capture/api_capture_routes.py"),
+        Path("map/field_capture/api_scout_routes.py"),
+        Path("map/field_capture/api_media_routes.py"),
+    )
+    route_source = "\n".join(path.read_text(encoding="utf-8") for path in route_paths)
     assert '@app.post("/v1/' not in composition_source
     assert '@app.get("/v1/' not in composition_source
-    assert "register_session_event_routes(" in composition_source
-    assert "register_public_scout_routes(" in composition_source
-    assert "register_private_scout_routes(" in composition_source
+    assert "register_capture_routes(" in composition_source
+    assert "register_scout_routes(" in composition_source
     assert "register_media_routes(" in composition_source
     assert "Depends(current_identity)" in route_source
     assert "FieldCaptureSettings.from_env" not in route_source
+    assert not Path("map/field_capture/api_routes.py").exists()
+    assert all(
+        len(path.read_text(encoding="utf-8").splitlines()) < 180 for path in route_paths
+    )
 
 
 def test_settings_require_explicit_better_auth_s3_postgis_and_stt_contracts() -> None:

@@ -42,6 +42,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_image_extract.py`                                   | optional image backend and OCR fallback contract     |
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment        |
 | `test_map_frontend_field_capture.py`                      | private workspace and same-origin auth boundary      |
+| `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |
 | `test_field_capture_record_owners.py`                     | direct capture and private-media persistence owners  |
 | `test_map_frontend_interactions.py`                       | public controls, persistence, and imagery state      |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
@@ -138,6 +139,11 @@ package command from rebuilding their former aggregate helper surface.
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract
 directly; there is no aggregate frontend test-support facade or mixed stack suite.
+
+Field Capture configuration coverage composes the capture, Scout, and media route registrars
+directly, verifies the complete stable URL/authentication contract, and keeps the retired mixed
+`api_routes` module absent. Each registrar imports the shared HTTP response contract without
+re-exporting another route owner.
 
 Direct-ODM batch-runner regressions are separated by lifecycle, publication/operator retry, and
 owner-boundary coverage. Their focused `direct_odm_batch_runner_test_support.py` owner provides

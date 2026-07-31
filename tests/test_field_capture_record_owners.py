@@ -97,7 +97,7 @@ def test_repository_binds_direct_record_owners_without_forwarding_methods() -> N
         assert method_name not in FieldCaptureRepository.__dict__
 
     repository_source = Path("map/field_capture/repository.py").read_text(encoding="utf-8")
-    route_source = Path("map/field_capture/api_routes.py").read_text(encoding="utf-8")
+    route_source = Path("map/field_capture/api_capture_routes.py").read_text(encoding="utf-8")
     media_service_source = Path("map/field_capture/media_service.py").read_text(
         encoding="utf-8"
     )
