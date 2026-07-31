@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import dagster_artifact_io
 from map.ingestion.dagster_asset_payloads import (
     sorted_metadata_report_output,
     unsorted_intake_report_output,
@@ -22,46 +21,6 @@ from map.ingestion.dagster_previews import (
     sorted_media_registration_preview,
     unsorted_media_intake_preview,
 )
-
-
-def test_publish_local_artifacts_to_s3_copies_finished_reports(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Final local reports should be uploaded to the configured S3 reports root."""
-
-    report = tmp_path / "unsorted-media-review-table.csv"
-    report.write_text("set_id\nexample\n", encoding="utf-8")
-    calls: list[list[str]] = []
-
-    monkeypatch.setenv("MAP_AWS_CLI", "aws")
-    monkeypatch.setattr(
-        dagster_artifact_io,
-        "_run_aws",
-        lambda command, **_kwargs: calls.append(command),
-    )
-
-    published = dagster_artifact_io.publish_local_artifacts_to_s3(
-        {"review_csv": report},
-        "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports",
-    )
-
-    assert published == {
-        "review_csv": (
-            "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/"
-            "unsorted-media-review-table.csv"
-        )
-    }
-    assert calls == [
-        [
-            "aws",
-            "s3",
-            "cp",
-            str(report),
-            published["review_csv"],
-            "--only-show-errors",
-        ]
-    ]
 
 
 def test_asset_payload_report_helpers_write_json(

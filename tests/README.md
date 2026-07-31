@@ -104,6 +104,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_dagster_module_surfaces.py`           | Dagster module export boundaries                     |
 | `test_map_ingestion_dagster_definitions.py`               | optional definitions, schedules, and assets          |
 | `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and human-readable previews    |
+| `test_map_ingestion_dagster_artifact_s3.py`               | direct S3 artifact transport and retry policy        |
 | `test_map_ingestion_dagster_k8s.py`                       | Kubernetes runtime manifest and RBAC contract        |
 | `test_map_ingestion_dagster_config_defaults.py`           | configuration defaults and module boundaries         |
 | `test_map_ingestion_dagster_step_run_config.py`           | sorted/unsorted fan-out and step-pod settings        |
@@ -234,10 +235,11 @@ asserts orchestration and installed-agent wiring; direct owners retain their own
 contracts without test-only compatibility imports.
 
 Map-ingestion Dagster regressions are separated by module surface, optional-definition
-assembly, file-backed artifact/preview, Kubernetes runtime, production pipeline wiring, and
-payload execution ownership. Definition and run-config suites share optional-definition loading
-plus run-config op-name and op-config access through `map_ingestion_dagster_test_support.py`,
-so assertions focus on behavior instead of nested Dagster config dictionary plumbing.
+assembly, generic artifact dispatch, direct S3 artifact transport, file-backed previews,
+Kubernetes runtime, production pipeline wiring, and payload execution ownership. Definition and
+run-config suites share optional-definition loading plus run-config op-name and op-config
+access through `map_ingestion_dagster_test_support.py`, so assertions focus on behavior instead
+of nested Dagster config dictionary plumbing.
 
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their

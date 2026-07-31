@@ -33,9 +33,11 @@ from map.ingestion.dagster_previews import (
     sorted_media_metadata_preview as _sorted_media_metadata_preview,
 )
 from map.ingestion.dagster_artifact_io import (
-    publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
     read_json_reports as _read_json_reports,
     write_json_report as _write_json_report,
+)
+from map.ingestion.dagster_artifact_s3 import (
+    publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
 )
 from map.ingestion.dagster_report_writers import (
     partial_report_artifact_path as _partial_report_artifact_path,

@@ -1,8 +1,8 @@
 """Coordinate Dagster report configuration, partial paths, and mapping keys.
 
-Local and S3 artifact transport belongs to :mod:`map.ingestion.dagster_artifact_io`.
-This module keeps only workflow-facing report configuration and stable per-set
-partial-report naming.
+Generic artifact dispatch belongs to :mod:`map.ingestion.dagster_artifact_io`, while S3
+transport belongs to :mod:`map.ingestion.dagster_artifact_s3`. This module keeps only
+workflow-facing report configuration and stable per-set partial-report naming.
 """
 
 from __future__ import annotations

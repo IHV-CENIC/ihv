@@ -2,6 +2,12 @@
 
 ## 2026-07-31
 
+- Split Dagster artifact S3 transport from generic location dispatch. JSON upload/download,
+  same-parent batch reads, final report publication, endpoint handling, and bounded AWS retries
+  now live in one direct transport owner; local JSON paths, remote dispatch, and best-effort
+  cache behavior remain in the format-neutral artifact IO owner without changing artifact
+  paths, payloads, or operator configuration.
+
 - Split sorter media discovery into direct filesystem traversal, S3 key traversal, and shared
   source-to-set policy owners. Source filtering now happens before lazy media loading, and
   I360, Mini, M3M, generic routing, and run-wide set limits no longer have duplicated local/S3

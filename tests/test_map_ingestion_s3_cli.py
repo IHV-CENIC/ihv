@@ -11,6 +11,7 @@ import pytest
 
 from map.ingestion import (
     dagster_artifact_io,
+    dagster_artifact_s3,
     dagster_report_writers,
     embedded_gps_s3,
     extractor_s3_materialization,
@@ -35,6 +36,7 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
         extractor_s3_materialization,
         embedded_gps_s3,
         dagster_artifact_io,
+        dagster_artifact_s3,
         dagster_report_writers,
     ):
         assert "subprocess" not in module.__dict__

@@ -9,6 +9,7 @@ import pytest
 
 from map.ingestion import (
     dagster_artifact_io,
+    dagster_artifact_s3,
     dagster_asset_payloads,
     dagster_previews,
     dagster_report_writers,
@@ -16,7 +17,7 @@ from map.ingestion import (
 
 
 def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() -> None:
-    """Keep artifact transport separate from Dagster report coordination."""
+    """Keep generic dispatch, S3 transport, and report coordination separate."""
 
     for name in (
         "ArtifactLocation",
@@ -38,13 +39,25 @@ def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() ->
     assert dagster_artifact_io.__all__ == [
         "ArtifactLocation",
         "join_artifact_uri",
-        "publish_local_artifacts_to_s3",
         "read_json_report",
         "read_json_reports",
         "read_optional_json_report",
         "write_json_report",
         "write_optional_json_report",
     ]
+    assert dagster_artifact_s3.__all__ == [
+        "publish_local_artifacts_to_s3",
+        "read_json_report",
+        "read_json_reports",
+        "write_json_report",
+    ]
+    for name in (
+        "AWS_CLI_RETRY_ATTEMPTS",
+        "AWS_CLI_RETRY_DELAY_SECONDS",
+        "publish_local_artifacts_to_s3",
+        "time",
+    ):
+        assert name not in dagster_artifact_io.__dict__
 
 
 def test_dagster_asset_payloads_exposes_only_payload_operations() -> None:

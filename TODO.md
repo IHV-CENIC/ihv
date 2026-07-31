@@ -118,6 +118,22 @@
 
 ## Maintenance
 
+- [x] Split Dagster local artifact dispatch from S3 transport ownership.
+  - [x] Move S3 JSON transfer, same-parent batch reads, final artifact publication, endpoint
+        handling, and bounded AWS retries into a documented direct transport owner.
+  - [x] Keep local/S3 location dispatch and best-effort cache behavior in the artifact IO
+        owner, and migrate publication callers and transport coverage without compatibility
+        exports.
+  - [x] Update affected map/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+  - Validation passed for the full warning-strict test suite, repository Ruff and Python
+    formatting, Markdown lint, and every changed Markdown file. The repository-wide Prettier
+    check still reports only the unchanged `map/SCALEODM.md` baseline drift.
+
+- [ ] Normalize the existing Prettier drift in `map/SCALEODM.md`.
+  - The repository-wide formatting gate currently reports only this unchanged document; keep
+    that docs-only cleanup separate from production ownership refactors.
+
 - [x] Split local and S3 sorter traversal from shared media-set routing ownership.
   - [x] Move filesystem and S3 inventory traversal into documented direct owners, with one
         typed policy for source filtering, source-specific set construction, and set limits.
