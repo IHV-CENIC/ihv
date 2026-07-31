@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
-import sys
 from pathlib import Path
 
 from map.ingestion.direct_odm_batch_jobs import (
@@ -18,11 +16,12 @@ from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_workspace_upload_job_name,
 )
 import map.ingestion.direct_odm_batch_jobs as direct_odm_batch_jobs
+import map.ingestion.direct_odm_batch_process_scripts as direct_odm_batch_process_scripts
+import map.ingestion.direct_odm_orthophoto_recovery as direct_odm_orthophoto_recovery
 import map.ingestion.fullres_cog_jobs as fullres_cog_jobs
 import map.ingestion.i360_stitch_process_job as i360_stitch_process_job
 import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
 import map.ingestion.kubernetes_job_support as kubernetes_job_support
-from map.ingestion.direct_odm_batch_process_scripts import _MESH_TILE_SCRIPT
 
 
 def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
@@ -179,8 +178,8 @@ def test_direct_odm_maximum_memory_recovery_profile_uses_the_per_pod_ceiling() -
     }
 
 
-def test_direct_odm_sequential_band_recovery_avoids_four_band_renderer_memory() -> None:
-    """Measured aligned mesh bounds can preserve resolution without a four-band renderer."""
+def test_direct_odm_job_dispatches_selected_orthophoto_recovery() -> None:
+    """The processor Job embeds a selected recovery script instead of ordinary ODM."""
 
     entry = _entry() | {
         "odm_resource_profile": "maximum-memory",
@@ -197,102 +196,28 @@ def test_direct_odm_sequential_band_recovery_avoids_four_band_renderer_memory() 
     ]["spec"]["containers"][0]
     script = process["args"][0]
 
-    assert script.count("/code/SuperBuild/install/bin/odm_orthophoto") == 1
     assert "render_band Red" in script
-    assert "render_band Green" in script
-    assert "render_band NIR" in script
     assert "render_band RedEdge" in script
-    assert "gdalbuildvrt -separate" in script
-    assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in script
-    assert "gdal_translate -of GTiff" in script
     assert "python3 run.py" not in script
 
 
-def test_direct_odm_spatially_tiled_band_recovery_preserves_odm_mesh_layout(tmp_path) -> None:
-    """A tile retains the source face sequence but collapses nonlocal faces to its anchor."""
+def test_direct_odm_modules_keep_standard_and_recovery_scripts_on_their_owners() -> None:
+    """Keep profile, standard-process, and recovery script ownership separate."""
 
-    source = tmp_path / "source.obj"
-    source.write_text(
-        "\n".join(
-            (
-                "mtllib source.mtl",
-                "v 0 0 0",
-                "v 1 0 0",
-                "v 0 1 0",
-                "v 3 0 0",
-                "v 4 0 0",
-                "v 3 1 0",
-                "v 0 3 0",
-                "v 1 3 0",
-                "v 0 4 0",
-                "v 3 3 0",
-                "v 4 3 0",
-                "v 3 4 0",
-                "usemtl material0000",
-                "f 1 2 3",
-                "f 4 5 6",
-                "f 7 8 9",
-                "f 10 11 12",
-            )
-        )
-        + "\n"
+    job_source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
+    process_source = Path(direct_odm_batch_process_scripts.__file__).read_text(
+        encoding="utf-8"
     )
-    (tmp_path / "source.mtl").write_text("newmtl material0000\n")
-    tiles = tmp_path / "tiles"
-
-    subprocess.run(
-        [sys.executable, "-c", _MESH_TILE_SCRIPT, str(source), str(tiles), "2", "2"],
-        check=True,
-    )
-
-    rendered_tiles = sorted(tiles.glob("*.obj"))
-    assert len(rendered_tiles) == 4
-    material_reference = "mtllib " + str((tmp_path / "source.mtl").resolve())
-    assert all(material_reference in path.read_text() for path in rendered_tiles)
-    for path in rendered_tiles:
-        lines = path.read_text().splitlines()
-        faces = [line.split()[1:] for line in lines if line.startswith("f ")]
-        assert len(faces) == 4
-        assert sum(len(set(face)) == 3 for face in faces) == 1
-
-
-def test_direct_odm_spatially_tiled_recovery_renders_tiles_before_bands() -> None:
-    """The renderer bounds each band before streaming the canonical four-band TIFF."""
-
-    entry = _entry() | {
-        "odm_resource_profile": "maximum-memory",
-        "odm_orthophoto_strategy": "spatially-tiled-bands",
-        "odm_orthophoto_settings": {
-            "pixels_per_meter": 439.7740374032467,
-            "utm_north_offset": 4256337,
-            "utm_east_offset": 508934,
-            "a_srs": "+proj=utm +zone=10 +datum=WGS84 +units=m +no_defs +type=crs",
-            "tile_columns": 2,
-            "tile_rows": 2,
-        },
-    }
-    script = build_direct_odm_job(entry, batch_id="spatial-tile-recovery")["spec"]["template"][
-        "spec"
-    ]["containers"][0]["args"][0]
-
-    assert "odm_mesh_tiles.py" in script
-    assert "render_band_tiles Red red" in script
-    assert "render_band_tiles RedEdge rededge" in script
-    assert 'ln -s "$texture"' in script
-    assert 'gdalbuildvrt "$output_dir' not in script
-    assert "gdalbuildvrt -separate" in script
-    assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in script
-    assert "python3 run.py" not in script
-
-
-def test_direct_odm_job_module_keeps_profiles_and_processor_scripts_on_their_owners() -> None:
-    """Keep profile selection and processor-script generation out of manifest rendering."""
-
-    source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
+    recovery_source = Path(direct_odm_orthophoto_recovery.__file__).read_text(encoding="utf-8")
 
     assert not hasattr(direct_odm_batch_jobs, "_MESH_TILE_SCRIPT")
-    assert "def _direct_odm_resource_profile" not in source
-    assert "def _standard_process_script" not in source
+    assert "def _direct_odm_resource_profile" not in job_source
+    assert "def _standard_process_script" not in job_source
+    assert "_MESH_TILE_SCRIPT" not in process_source
+    assert "def _sequential_band_orthophoto_process_script" not in process_source
+    assert "def _spatially_tiled_band_orthophoto_process_script" not in process_source
+    assert "def build_recovery_process_script" in recovery_source
+    assert "_MESH_TILE_SCRIPT" in recovery_source
 
 
 def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() -> None:

@@ -115,6 +115,15 @@
 
 ## Maintenance
 
+- [x] Split direct-ODM standard processing from orthophoto recovery script ownership.
+  - [x] Keep normal ODM invocation and strategy dispatch in the batch process owner; move
+        recovery validation, rendering, and mesh-tiler source into a documented direct owner
+        without changing rendered scripts.
+  - [x] Point recovery coverage directly at its owner and guard against mixed ownership
+        returning.
+  - [x] Update affected architecture documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split ThingsBoard device endpoint queries, attribute records, and telemetry inventory
       ownership.
   - [x] Move authenticated device reads and snapshot loading into a documented direct query

@@ -2,6 +2,12 @@
 
 ## 2026-07-30
 
+- Split ordinary direct-ODM processor-script ownership from exceptional orthophoto recovery
+  rendering. The batch process owner now retains only the standard full-workspace invocation
+  and strategy dispatch, while a documented direct recovery owner validates measured settings,
+  renders sequential or spatially tiled bands, and owns the embedded OBJ mesh tiler without
+  changing generated Kubernetes Job scripts.
+
 - Split the mixed ThingsBoard device inventory runtime into direct endpoint-query, normalized
   attribute-record, and telemetry-report owners. GIS loaders, device-block sync, and the
   telemetry-key command now import only their matching owner, and the aggregate module is

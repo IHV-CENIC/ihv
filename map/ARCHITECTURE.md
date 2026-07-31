@@ -514,8 +514,12 @@ its specific owner documentation when it does not change the cross-stack contrac
 
 `kubernetes_job_support.py` owns shared Job manifests, rclone envelopes, and stage labels.
 `direct_odm_batch_jobs.py` owns direct-ODM source transfer, processing, and workspace
-publication, while `fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion,
-and verified COG upload. I360 source download and verified publication belong to
+publication. `direct_odm_batch_process_scripts.py` owns the ordinary full-workspace processor
+invocation and dispatches explicitly selected recovery strategies;
+`direct_odm_orthophoto_recovery.py` owns measured recovery-setting validation, sequential and
+spatially tiled band rendering, the embedded OBJ mesh tiler, and the shared GDAL capability
+preflight. `fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and
+verified COG upload. I360 source download and verified publication belong to
 `i360_stitch_transfer_jobs.py`; the GPU-scheduled Media SDK stage belongs to
 `i360_stitch_process_job.py`; and `i360_stitch_job_support.py` owns only their shared
 derivative validation, workspace, PVC, and naming contracts. `i360_stitch_manifest.py` composes
