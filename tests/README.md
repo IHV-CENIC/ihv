@@ -24,6 +24,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_gov_provisioning.py`                        | device provisioning and Kubernetes deployment        |
 | `test_thingsboard_dashboard_readers.py`                   | ThingsBoard reader/template ownership boundary       |
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
+| `test_thingsboard_telemetry_reads.py`                     | authenticated timeseries read owner contract         |
+| `test_backfill_atmos41_telemetry.py`                      | ATMOS replay and temperature-audit boundaries        |
+| `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation       |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |
@@ -160,6 +163,11 @@ template-validation exports.
 Dashboard import regressions exercise pure create/update payload policy and authenticated
 dashboard endpoint operations through their direct owners. Boundary coverage keeps the import,
 rename/replace, and comparison commands from re-exporting those owners as an aggregate facade.
+
+ATMOS replay and hybrid-GDD regressions exercise the authenticated timeseries read owner
+directly. Boundary checks keep chunk planning, query construction, and row normalization out of
+the replay and GDD domain modules while preserving their checkpoint and source-selection
+contracts.
 
 The metric-dashboard generator test also checks its three direct grouped-layout owners: source
 reading tolerates optional existing exports, ordering preserves matched layout sequence before

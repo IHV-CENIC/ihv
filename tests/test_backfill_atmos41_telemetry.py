@@ -18,7 +18,6 @@ from dashboard.thingsboard import (
     backfill_hybrid_gdd,
     thingsboard_telemetry_writes,
 )
-from dashboard.thingsboard.atmos41_backfill import chunk_ranges
 from dashboard.thingsboard.atmos41_replay_planning import (
     BACKFILL_KEYS,
     matched_legacy_timestamps,
@@ -301,12 +300,6 @@ def test_air_temperature_history_audit_aggregates_a_read_only_checkpoint(
     assert callbacks[-1]["complete"] is True
 
 
-def test_chunk_ranges_are_complete_and_non_overlapping() -> None:
-    """Keep resumable read windows inclusive without duplicate boundary timestamps."""
-
-    assert list(chunk_ranges(10, 20, 4)) == [(10, 13), (14, 17), (18, 20)]
-
-
 def test_write_batch_retries_a_transient_http_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -454,14 +447,11 @@ def test_cli_keeps_replay_implementation_out_of_the_entrypoint() -> None:
 
 
 def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
-    """Prevent pure planning, matching policy, or shared writes from returning as exports."""
+    """Prevent planning, transport, matching, or shared writes from returning as exports."""
 
     assert atmos41_backfill.__all__ == [
         "backfill_atmos41",
-        "chunk_ranges",
-        "fetch_timeseries",
         "first_raw_timestamp",
-        "timeseries_path",
     ]
     for retired_export in (
         "BACKFILL_KEYS",
@@ -469,10 +459,13 @@ def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
         "audit_air_temperature_history",
         "audit_air_temperature_rows",
         "batches",
+        "chunk_ranges",
         "existing_timestamps",
+        "fetch_timeseries",
         "matched_legacy_timestamps",
         "missing_backfill_records",
         "parse_atmos41_r0",
+        "timeseries_path",
         "write_batch_with_retries",
     ):
         assert not hasattr(atmos41_backfill, retired_export)
@@ -487,3 +480,6 @@ def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
     ]
     assert not hasattr(atmos41_temperature_correction, "write_batch_with_retries")
     assert not hasattr(backfill_hybrid_gdd, "write_batch_with_retries")
+
+    audit_source = Path(atmos41_temperature_audit.__file__).read_text(encoding="utf-8")
+    assert "from dashboard.thingsboard.atmos41_backfill import" not in audit_source

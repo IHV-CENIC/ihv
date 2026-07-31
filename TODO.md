@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split authenticated ThingsBoard timeseries reads from replay and GDD domain ownership.
+  - [x] Move inclusive window planning, query construction, and response normalization into a
+        documented direct owner.
+  - [x] Point ATMOS replay, temperature audit, and daily GDD aggregation at the read owner;
+        retire their transport exports and duplicate query builder.
+  - [x] Protect the direct boundary, update affected dashboard/testing documentation, and
+        complete focused, repository-wide, formatting, and documentation validation.
+
 - [x] Retire the inactive ScaleODM API submission seam from selected-set ODM planning.
   - [x] Remove the unused HTTP client, report adapter, and `scaleodm-submit` CLI surface.
   - [x] Wire verified STAC registration directly to the canonical derivative plan and remove

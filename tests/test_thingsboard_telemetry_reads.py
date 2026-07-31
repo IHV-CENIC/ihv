@@ -1,0 +1,116 @@
+"""Regression coverage for authenticated ThingsBoard timeseries read ownership."""
+
+from __future__ import annotations
+
+import pytest
+
+from dashboard.thingsboard import thingsboard_telemetry_reads
+from dashboard.thingsboard.thingsboard_telemetry_reads import (
+    inclusive_time_ranges,
+    timeseries_path,
+)
+
+
+def test_timeseries_read_windows_are_complete_and_non_overlapping() -> None:
+    """Keep resumable read windows inclusive without duplicate boundary timestamps."""
+
+    assert list(inclusive_time_ranges(10, 20, 4)) == [
+        (10, 13),
+        (14, 17),
+        (18, 20),
+    ]
+    assert list(inclusive_time_ranges(20, 10, 4)) == []
+    with pytest.raises(ValueError, match="max_window_ms must be positive"):
+        list(inclusive_time_ranges(10, 20, 0))
+
+
+def test_timeseries_path_supports_raw_and_aggregated_queries() -> None:
+    """Keep device identity and optional aggregation fields in the direct query owner."""
+
+    raw_path = timeseries_path(
+        device_id="device-1",
+        keys=("raw", "temperature"),
+        start_ts=10,
+        end_ts=20,
+        limit=25,
+    )
+    aggregate_path = timeseries_path(
+        device_id="device-2",
+        keys=("temperature",),
+        start_ts=100,
+        end_ts=200,
+        interval_ms=101,
+        limit=1,
+        aggregation="AVG",
+    )
+
+    assert "DEVICE/device-1/values/timeseries" in raw_path
+    assert "keys=raw%2Ctemperature" in raw_path
+    assert "agg=NONE" in raw_path
+    assert "interval=" not in raw_path
+    assert "DEVICE/device-2/values/timeseries" in aggregate_path
+    assert "interval=101" in aggregate_path
+    assert "agg=AVG" in aggregate_path
+
+
+def test_timeseries_read_owner_normalizes_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Dispatch the GET request and discard malformed response collections."""
+
+    requests: list[dict[str, object]] = []
+
+    def fake_request(*_args: object, **kwargs: object) -> object:
+        requests.append(kwargs)
+        return {
+            "raw": [{"ts": 10, "value": "packet"}, "invalid"],
+            "temperature": "not-a-row-list",
+        }
+
+    monkeypatch.setattr(thingsboard_telemetry_reads, "_session_request", fake_request)
+
+    rows = thingsboard_telemetry_reads.fetch_timeseries_rows(
+        object(),
+        device_id="device-1",
+        keys=("raw", "temperature"),
+        start_ts=10,
+        end_ts=20,
+        limit=25,
+    )
+
+    assert rows == {"raw": [{"ts": 10, "value": "packet"}]}
+    assert requests[0]["method"] == "GET"
+    assert "DEVICE/device-1/values/timeseries" in str(requests[0]["path"])
+
+
+def test_timeseries_row_reader_rejects_a_non_object_response(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Fail explicitly when a row-oriented workflow receives no response object."""
+
+    monkeypatch.setattr(
+        thingsboard_telemetry_reads,
+        "_session_request",
+        lambda *_args, **_kwargs: None,
+    )
+
+    with pytest.raises(ValueError, match="timeseries response is not an object"):
+        thingsboard_telemetry_reads.fetch_timeseries_rows(
+            object(),
+            device_id="device-1",
+            keys=("raw",),
+            start_ts=10,
+            end_ts=20,
+            limit=25,
+        )
+
+
+def test_timeseries_read_owner_exports_only_its_direct_contract() -> None:
+    """Prevent replay or domain-specific policy from joining the transport surface."""
+
+    assert thingsboard_telemetry_reads.__all__ == [
+        "fetch_timeseries",
+        "fetch_timeseries_rows",
+        "inclusive_time_ranges",
+        "timeseries_path",
+    ]

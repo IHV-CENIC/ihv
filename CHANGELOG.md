@@ -2,6 +2,12 @@
 
 ## 2026-07-30
 
+- Split authenticated ThingsBoard timeseries reads from ATMOS replay and hybrid-GDD domain
+  ownership. Inclusive window planning, device query construction, HTTP dispatch, and row
+  normalization now live in one documented direct owner; replay, read-only temperature audit,
+  and daily GDD aggregation no longer import transport through another workflow or maintain a
+  duplicate aggregate-query builder.
+
 - Retired the inactive ScaleODM API submission seam from map ingestion. The public CLI no
   longer exposes `scaleodm-submit`, and the selected-set ODM Dagster job now connects its
   canonical plan directly to public-COG-gated STAC registration in a two-stage graph. Obsolete

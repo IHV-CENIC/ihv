@@ -1,17 +1,18 @@
-"""Read ATMOS 41 telemetry and orchestrate missing-only replay.
+"""Orchestrate missing-only ATMOS 41 telemetry replay.
 
 The pure packet and reconciliation contract lives in
 :mod:`dashboard.thingsboard.atmos41_replay_planning`; shared bounded writes live in
-:mod:`dashboard.thingsboard.thingsboard_telemetry_writes`. This owner coordinates read windows,
-durable progress, and optional replay without taking CLI or temperature-audit responsibility.
+:mod:`dashboard.thingsboard.thingsboard_telemetry_writes`, and authenticated reads live in
+:mod:`dashboard.thingsboard.thingsboard_telemetry_reads`. This owner coordinates ATMOS-specific
+durable progress and optional replay without taking CLI, transport, or temperature-audit
+responsibility.
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable
 from typing import Any
-from urllib.parse import urlencode
 
 from dashboard.thingsboard.atmos41_replay_planning import (
     BACKFILL_KEYS as _BACKFILL_KEYS,
@@ -22,111 +23,15 @@ from dashboard.thingsboard.atmos41_replay_planning import (
     matched_legacy_timestamps as _matched_legacy_timestamps,
     missing_backfill_records as _missing_backfill_records,
 )
-from dashboard.thingsboard.thingsboard_api import (
-    ThingsBoardSession as _ThingsBoardSession,
-    session_request as _session_request,
+from dashboard.thingsboard.thingsboard_api import ThingsBoardSession as _ThingsBoardSession
+from dashboard.thingsboard.thingsboard_telemetry_reads import (
+    fetch_timeseries_rows as _fetch_timeseries_rows,
+    inclusive_time_ranges as _inclusive_time_ranges,
 )
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     batches as _batches,
     write_batch_with_retries as _write_batch_with_retries,
 )
-
-
-def chunk_ranges(start_ts: int, end_ts: int, chunk_ms: int) -> Iterator[tuple[int, int]]:
-    """Yield inclusive, non-overlapping ranges covering one requested interval.
-
-    Args:
-        start_ts: First timestamp to include, in Unix milliseconds.
-        end_ts: Final timestamp to include, in Unix milliseconds.
-        chunk_ms: Maximum inclusive range width in milliseconds.
-
-    Yields:
-        Inclusive ``(start, end)`` ranges in ascending order.
-    """
-
-    if start_ts > end_ts:
-        return
-    cursor = start_ts
-    while cursor <= end_ts:
-        chunk_end = min(cursor + chunk_ms - 1, end_ts)
-        yield cursor, chunk_end
-        cursor = chunk_end + 1
-
-
-def timeseries_path(
-    *,
-    keys: Iterable[str],
-    start_ts: int,
-    end_ts: int,
-    limit: int,
-) -> str:
-    """Build a bounded raw-timeseries request for the configured ATMOS device.
-
-    Args:
-        keys: Telemetry keys to request.
-        start_ts: Inclusive lower timestamp in Unix milliseconds.
-        end_ts: Inclusive upper timestamp in Unix milliseconds.
-        limit: Maximum records returned per key.
-
-    Returns:
-        ThingsBoard API path with an unaggregated, ascending range query.
-    """
-
-    query = urlencode(
-        {
-            "keys": ",".join(keys),
-            "startTs": start_ts,
-            "endTs": end_ts,
-            "limit": limit,
-            "agg": "NONE",
-            "orderBy": "ASC",
-        }
-    )
-    return f"/api/plugins/telemetry/DEVICE/{_DEVICE_ID}/values/timeseries?{query}"
-
-
-def fetch_timeseries(
-    session: _ThingsBoardSession,
-    *,
-    keys: Iterable[str],
-    start_ts: int,
-    end_ts: int,
-    limit: int,
-) -> dict[str, list[dict[str, Any]]]:
-    """Fetch one bounded telemetry range and normalize its row collections.
-
-    Args:
-        session: Authenticated ThingsBoard session.
-        keys: Telemetry keys to request.
-        start_ts: Inclusive lower timestamp in Unix milliseconds.
-        end_ts: Inclusive upper timestamp in Unix milliseconds.
-        limit: Maximum records returned per key.
-
-    Returns:
-        String-keyed telemetry rows; malformed keys and non-list collections are omitted.
-
-    Raises:
-        ValueError: If the tenant response is not an object.
-    """
-
-    payload = _session_request(
-        session,
-        path=timeseries_path(
-            keys=keys,
-            start_ts=start_ts,
-            end_ts=end_ts,
-            limit=limit,
-        ),
-        method="GET",
-    )
-    if not isinstance(payload, dict):
-        raise ValueError("ThingsBoard timeseries response is not an object")
-    result: dict[str, list[dict[str, Any]]] = {}
-    for key, rows in payload.items():
-        if not isinstance(key, str) or not isinstance(rows, list):
-            continue
-        result[key] = [row for row in rows if isinstance(row, dict)]
-    return result
 
 
 def first_raw_timestamp(session: _ThingsBoardSession) -> int:
@@ -143,8 +48,9 @@ def first_raw_timestamp(session: _ThingsBoardSession) -> int:
     """
 
     now_ms = int(time.time() * 1000)
-    payload = fetch_timeseries(
+    payload = _fetch_timeseries_rows(
         session,
+        device_id=_DEVICE_ID,
         keys=(_RAW_KEY,),
         start_ts=1,
         end_ts=now_ms,
@@ -220,12 +126,13 @@ def backfill_atmos41(
     }
     target_path = f"/api/plugins/telemetry/DEVICE/{_DEVICE_ID}/timeseries/ANY"
 
-    for chunk_start, chunk_end in chunk_ranges(start_ts, end_ts, chunk_ms):
+    for chunk_start, chunk_end in _inclusive_time_ranges(start_ts, end_ts, chunk_ms):
         try:
             padded_start = max(1, chunk_start - _LEGACY_DELAY_TOLERANCE_MS)
             padded_end = chunk_end + _LEGACY_DELAY_TOLERANCE_MS
-            raw_payload = fetch_timeseries(
+            raw_payload = _fetch_timeseries_rows(
                 session,
+                device_id=_DEVICE_ID,
                 keys=(_RAW_KEY,),
                 start_ts=padded_start,
                 end_ts=padded_end,
@@ -237,8 +144,9 @@ def backfill_atmos41(
                 for row in padded_raw_rows
                 if isinstance(row.get("ts"), int) and chunk_start <= row["ts"] <= chunk_end
             ]
-            existing_payload = fetch_timeseries(
+            existing_payload = _fetch_timeseries_rows(
                 session,
+                device_id=_DEVICE_ID,
                 keys=_BACKFILL_KEYS,
                 start_ts=padded_start,
                 end_ts=padded_end,
@@ -302,8 +210,5 @@ def backfill_atmos41(
 
 __all__ = [
     "backfill_atmos41",
-    "chunk_ranges",
-    "fetch_timeseries",
     "first_raw_timestamp",
-    "timeseries_path",
 ]

@@ -9,10 +9,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from dashboard.thingsboard.atmos41_backfill import (
-    chunk_ranges as _chunk_ranges,
-    fetch_timeseries as _fetch_timeseries,
-)
 from dashboard.thingsboard.atmos41_replay_planning import (
     DEVICE_ID as _DEVICE_ID,
     LEGACY_DELAY_TOLERANCE_MS as _LEGACY_DELAY_TOLERANCE_MS,
@@ -23,6 +19,10 @@ from dashboard.thingsboard.atmos41_temperature_matching import (
     audit_air_temperature_rows as _audit_air_temperature_rows,
 )
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_telemetry_reads import (
+    fetch_timeseries_rows as _fetch_timeseries,
+    inclusive_time_ranges as _inclusive_time_ranges,
+)
 
 
 def audit_air_temperature_history(
@@ -81,12 +81,13 @@ def audit_air_temperature_history(
         "complete": False,
     }
 
-    for chunk_start, chunk_end in _chunk_ranges(start_ts, end_ts, chunk_ms):
+    for chunk_start, chunk_end in _inclusive_time_ranges(start_ts, end_ts, chunk_ms):
         try:
             padded_start = max(1, chunk_start - _LEGACY_DELAY_TOLERANCE_MS)
             padded_end = chunk_end + _LEGACY_DELAY_TOLERANCE_MS
             payload = _fetch_timeseries(
                 session,
+                device_id=_DEVICE_ID,
                 keys=(_RAW_KEY, "airTemperature"),
                 start_ts=padded_start,
                 end_ts=padded_end,

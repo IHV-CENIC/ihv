@@ -7,7 +7,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+import dashboard.thingsboard.hybrid_gdd_backfill as hybrid_gdd_backfill
 from dashboard.thingsboard.hybrid_gdd_backfill import (
+    AIR_TEMPERATURE_KEY,
     ATMOS41_DEVICE_ID,
     ATMOS_SOURCE,
     CUMULATIVE_GDD_KEY,
@@ -19,7 +21,6 @@ from dashboard.thingsboard.hybrid_gdd_backfill import (
     build_hybrid_records,
     build_ksts_gdd_records,
     collect_hybrid_temperatures,
-    daily_average_path,
     local_day_bounds,
     parse_daily_average,
 )
@@ -27,6 +28,7 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
+from dashboard.thingsboard.thingsboard_telemetry_reads import timeseries_path
 
 
 def test_local_day_bounds_and_query_follow_daylight_saving_time() -> None:
@@ -36,7 +38,15 @@ def test_local_day_bounds_and_query_follow_daylight_saving_time() -> None:
     spring_start, spring_end = local_day_bounds(date(2026, 3, 8))
     assert winter_end - winter_start + 1 == 24 * 60 * 60 * 1000
     assert spring_end - spring_start + 1 == 23 * 60 * 60 * 1000
-    path = daily_average_path(ATMOS41_DEVICE_ID, date(2026, 3, 8))
+    path = timeseries_path(
+        device_id=ATMOS41_DEVICE_ID,
+        keys=(AIR_TEMPERATURE_KEY,),
+        start_ts=spring_start,
+        end_ts=spring_end,
+        interval_ms=spring_end - spring_start + 1,
+        limit=1,
+        aggregation="AVG",
+    )
     assert f"startTs={spring_start}" in path
     assert f"endTs={spring_end}" in path
     assert "agg=AVG" in path
@@ -59,6 +69,41 @@ def test_parse_daily_average_rejects_missing_and_nonfinite_values(
     """Only finite ThingsBoard aggregates qualify as a daily input."""
 
     assert parse_daily_average(payload) == expected
+
+
+def test_daily_average_fetch_uses_the_direct_timeseries_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep authenticated query construction outside the GDD domain policy."""
+
+    request: dict[str, object] = {}
+
+    def fake_fetch(_session: object, **kwargs: object) -> object:
+        request.update(kwargs)
+        return {AIR_TEMPERATURE_KEY: [{"value": "12.5"}]}
+
+    monkeypatch.setattr(hybrid_gdd_backfill, "_fetch_timeseries", fake_fetch)
+
+    assert (
+        hybrid_gdd_backfill.fetch_daily_average(
+            object(),
+            device_id=ATMOS41_DEVICE_ID,
+            day=date(2026, 3, 8),
+        )
+        == 12.5
+    )
+    start_ts, end_ts = local_day_bounds(date(2026, 3, 8))
+    assert request == {
+        "device_id": ATMOS41_DEVICE_ID,
+        "keys": (AIR_TEMPERATURE_KEY,),
+        "start_ts": start_ts,
+        "end_ts": end_ts,
+        "interval_ms": end_ts - start_ts + 1,
+        "limit": 1,
+        "aggregation": "AVG",
+    }
+    assert not hasattr(hybrid_gdd_backfill, "daily_average_path")
+    assert not hasattr(hybrid_gdd_backfill, "session_request")
 
 
 def test_hybrid_records_prefer_atmos_and_mark_ksts_substitutions() -> None:

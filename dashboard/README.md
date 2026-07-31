@@ -74,8 +74,8 @@ credentials.
   download, inclusive year-range orchestration, and normalized coverage reporting
 - `dashboard/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
   archive backfill command and durable report owner
-- `dashboard/thingsboard/hybrid_gdd_backfill.py`: local-day aggregation and source-selection
-  logic for corrected ATMOS and KSTS-only GDD telemetry
+- `dashboard/thingsboard/hybrid_gdd_backfill.py`: vineyard-local day boundaries, finite
+  aggregate adaptation, source selection, and corrected ATMOS/KSTS GDD record policy
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
   command for the ATMOS and KSTS devices
 - `dashboard/thingsboard/weather_gov_station.py`: the station identity, GeoJSON adaptation,
@@ -104,8 +104,8 @@ credentials.
   `SDI-12-LS-US915-3` normalization branch
 - `dashboard/thingsboard/atmos41_replay_planning.py`: pure signed-packet decoding, exact
   timestamp indexing, legacy shifted-value reconciliation, and missing-only replay planning
-- `dashboard/thingsboard/atmos41_backfill.py`: bounded ATMOS read windows, replay progress, and
-  optional write orchestration
+- `dashboard/thingsboard/atmos41_backfill.py`: ATMOS-specific replay progress and optional
+  missing-value write orchestration
 - `dashboard/thingsboard/atmos41_temperature_matching.py`: pure one-to-one stored-temperature
   matching, disagreement classification, and correction evidence
 - `dashboard/thingsboard/atmos41_temperature_audit.py`: authenticated read-only temperature
@@ -137,6 +137,9 @@ credentials.
   checked-in ThingsBoard dashboard exports, with create-or-replace-by-title behavior
 - `dashboard/thingsboard/thingsboard_api.py`: the shared authenticated-session, REST transport,
   and entity-ID owner for ThingsBoard scripts
+- `dashboard/thingsboard/thingsboard_telemetry_reads.py`: shared inclusive read windows,
+  device-timeseries query construction, authenticated dispatch, and row normalization used by
+  ATMOS replay/audit and GDD aggregation
 - `dashboard/thingsboard/thingsboard_telemetry_writes.py`: shared timestamped-record batching
   and bounded exponential write retries used by replay, correction, and GDD workflows
 - `dashboard/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
@@ -901,11 +904,15 @@ GDD telemetry, then rerun the generator and tests.
 
 `dashboard/thingsboard/atmos41_replay_planning.py` owns raw-packet decoding and existing-value
 reconciliation without network or progress side effects.
-`dashboard/thingsboard/atmos41_backfill.py` owns bounded reads and chunk-level replay progress,
-while `dashboard/thingsboard/atmos41_temperature_matching.py` owns pure one-to-one temperature
+Authenticated timeseries construction, inclusive read windows, and response normalization are
+shared through `dashboard/thingsboard/thingsboard_telemetry_reads.py`; ATMOS replay, the
+read-only temperature audit, and daily GDD aggregation import that owner directly instead of
+routing transport through another domain workflow. `dashboard/thingsboard/atmos41_backfill.py`
+owns chunk-level replay progress, while
+`dashboard/thingsboard/atmos41_temperature_matching.py` owns pure one-to-one temperature
 matching and disagreement evidence. `dashboard/thingsboard/atmos41_temperature_audit.py`
-composes that policy with authenticated bounded reads and checkpoint aggregation.
-Timestamped-record batching and retry policy are shared through
+composes those direct owners with checkpoint aggregation. Timestamped-record batching and
+retry policy are shared through
 `dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS, temperature-correction, and GDD
 modules import that owner directly instead of routing writes through the replay module.
 `dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
