@@ -1,8 +1,8 @@
-"""Advance planned direct-ODM entries through their execution-state registry.
+"""Advance direct-ODM entries through source-download and processor states.
 
 The per-entry owner builds and persists a deterministic processing plan before delegating here.
-This module owns Kubernetes stage observation/submission, bounded publication retries, and
-final registration dispatch without taking ownership of the manifest or aggregate batch report.
+This module owns ordinary Kubernetes execution and routes later durable states directly to the
+publication owner without taking ownership of its retries, COG evidence, or registration.
 """
 
 from __future__ import annotations
@@ -25,18 +25,23 @@ from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_download_job_name as _download_job_name,
 )
 from map.ingestion.direct_odm_batch_jobs import direct_odm_job_name as _direct_job_name
-from map.ingestion.direct_odm_batch_jobs import (
-    direct_odm_workspace_upload_job_name as _workspace_upload_job_name,
-)
-from map.ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job
-from map.ingestion.fullres_cog_jobs import fullres_cog_job_name as _cog_job_name
 from map.ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )
 
 
 class _TransitionContext(Protocol):
-    """Expose the immutable batch values required by execution transitions."""
+    """Expose immutable batch values used while advancing an approved entry.
+
+    Attributes:
+        report_directory: Root for plan, verification, and registration artifacts.
+        batch_id: Stable identifier embedded in rendered Kubernetes Job labels.
+        submit: Whether the current tick may create Kubernetes Jobs.
+        store_kind: Catalog backend selected for final registration.
+        store_root: Catalog backend root or connection location.
+        titiler_url: TiTiler origin used for public COG inspection.
+        batch_api: Kubernetes BatchV1 API-compatible client.
+    """
 
     report_directory: Path
     batch_id: str
@@ -49,7 +54,15 @@ class _TransitionContext(Protocol):
 
 @dataclass(frozen=True)
 class _Transition:
-    """Bundle one planned entry and its immutable execution dependencies."""
+    """Bundle one planned entry and its immutable execution dependencies.
+
+    Attributes:
+        entry: Mutable approval-manifest candidate being advanced.
+        execution: Mutable durable execution record owned by ``entry``.
+        plan: Deterministic sorted-ODM plan persisted for the candidate.
+        product: First planned orthomosaic product selected for publication.
+        context: Immutable batch configuration and Kubernetes transport.
+    """
 
     entry: dict[str, Any]
     execution: dict[str, Any]
@@ -89,7 +102,7 @@ def advance_execution_state(
     *,
     context: _TransitionContext,
 ) -> dict[str, str]:
-    """Advance one planned entry through its registered durable state.
+    """Advance one planned entry through its directly owned durable state.
 
     Args:
         entry: Mutable approval-manifest candidate being advanced.
@@ -110,6 +123,8 @@ def advance_execution_state(
         context=context,
     )
     state = transition.state
+    if state in _publication.PUBLICATION_STATES:
+        return _publication.advance_publication_state(transition)
     handler = _STATE_HANDLERS.get(state)
     if handler is None:
         execution["reason"] = f"unknown_execution_state:{state}"
@@ -118,25 +133,12 @@ def advance_execution_state(
     return handler(transition)
 
 
-def _resume_publication_retry(transition: _Transition) -> dict[str, str]:
-    """Resume one previously queued workspace-upload or COG retry."""
-
-    return _publication.resume_publication_retry(
-        transition.entry,
-        transition.execution,
-        transition.product,
-        batch_id=transition.context.batch_id,
-        submit=transition.context.submit,
-        batch_api=transition.context.batch_api,
-        state=transition.state,
-    )
-
-
 def _advance_queued(transition: _Transition) -> dict[str, str]:
     """Register an existing public COG or submit the source-download Job."""
 
     if _public_asset_is_available(str(transition.product["public_asset_uri"])):
-        return _register_entry(transition)
+        transition.execution["state"] = "awaiting_public_cog"
+        return _publication.advance_publication_state(transition)
     if transition.context.submit:
         download_job = _build_download_job(
             transition.entry,
@@ -215,106 +217,10 @@ def _advance_odm_submitted(transition: _Transition) -> dict[str, str]:
     return transition.result()
 
 
-def _advance_workspace_upload_submitted(transition: _Transition) -> dict[str, str]:
-    """Observe workspace upload, queue a bounded retry, or submit COG publication."""
-
-    job_name = str(
-        transition.execution.get("workspace_upload_job_name")
-        or _workspace_upload_job_name(transition.dataset_id)
-    )
-    job_namespace = _kubernetes.job_namespace(
-        transition.execution,
-        "workspace_upload_job_namespace",
-    )
-    job_state = _kubernetes.job_state(
-        transition.context.batch_api,
-        job_name,
-        namespace=job_namespace,
-    )
-    if job_state in {"failed", "missing"}:
-        return _publication.queue_publication_retry(
-            transition.entry,
-            transition.execution,
-            stage="workspace_upload",
-            failure_reason=(
-                "workspace_upload_job_failed"
-                if job_state == "failed"
-                else "workspace_upload_job_missing"
-            ),
-            job_name=job_name,
-            job_namespace=job_namespace,
-            batch_api=transition.context.batch_api,
-        )
-    if job_state == "succeeded" and transition.context.submit:
-        cog_job = _build_cog_job(
-            transition.entry,
-            transition.product,
-            batch_id=transition.context.batch_id,
-        )
-        _kubernetes.create_job(transition.context.batch_api, cog_job)
-        transition.execution["cog_job_name"] = str(cog_job["metadata"]["name"])
-        transition.execution["cog_job_namespace"] = str(cog_job["metadata"]["namespace"])
-        transition.execution["state"] = "cog_submitted"
-    return transition.result()
-
-
-def _advance_cog_submitted(transition: _Transition) -> dict[str, str]:
-    """Observe COG publication, queue a bounded retry, or await public visibility."""
-
-    job_name = str(
-        transition.execution.get("cog_job_name") or _cog_job_name(transition.dataset_id)
-    )
-    job_namespace = _kubernetes.job_namespace(
-        transition.execution,
-        "cog_job_namespace",
-    )
-    job_state = _kubernetes.job_state(
-        transition.context.batch_api,
-        job_name,
-        namespace=job_namespace,
-    )
-    if job_state in {"failed", "missing"}:
-        return _publication.queue_publication_retry(
-            transition.entry,
-            transition.execution,
-            stage="cog",
-            failure_reason=(
-                "fullres_cog_job_failed"
-                if job_state == "failed"
-                else "fullres_cog_job_missing"
-            ),
-            job_name=job_name,
-            job_namespace=job_namespace,
-            batch_api=transition.context.batch_api,
-        )
-    if job_state == "succeeded":
-        transition.execution["state"] = "awaiting_public_cog"
-    return transition.result()
-
-
-def _register_entry(transition: _Transition) -> dict[str, str]:
-    """Verify and register the transition's planned public COG."""
-
-    return _publication.register_entry(
-        transition.entry,
-        transition.plan,
-        transition.product,
-        store_kind=transition.context.store_kind,
-        store_root=transition.context.store_root,
-        titiler_url=transition.context.titiler_url,
-        report_directory=transition.context.report_directory,
-    )
-
-
 _STATE_HANDLERS: dict[str, _StateHandler] = {
-    "awaiting_public_cog": _register_entry,
-    "cog_retry_queued": _resume_publication_retry,
-    "cog_submitted": _advance_cog_submitted,
     "odm_download_submitted": _advance_download_submitted,
     "odm_submitted": _advance_odm_submitted,
     "queued": _advance_queued,
-    "workspace_upload_retry_queued": _resume_publication_retry,
-    "workspace_upload_submitted": _advance_workspace_upload_submitted,
 }
 
 

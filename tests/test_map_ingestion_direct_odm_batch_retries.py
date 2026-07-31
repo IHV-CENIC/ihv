@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -252,21 +253,14 @@ def test_missing_cog_job_reenters_the_durable_publication_retry_queue(
     assert execution["publication_retry_attempts"] == {"cog": 1}
 
 
-def test_publication_retry_rejects_unknown_state_before_rendering_a_job() -> None:
-    """A malformed manifest state must not silently create a COG replacement Job."""
+def test_publication_owner_rejects_unknown_state_before_rendering_a_job() -> None:
+    """A malformed direct call cannot silently create a publication Job."""
 
     api = BatchApiDouble()
+    transition = SimpleNamespace(state="unexpected_publication_state")
 
-    with pytest.raises(ValueError, match="unsupported direct-ODM publication retry state"):
-        direct_odm_batch_publication.resume_publication_retry(
-            {"dataset_id": "invalid-retry-state"},
-            {},
-            {},
-            batch_id="invalid-retry-state",
-            submit=False,
-            batch_api=api,
-            state="unexpected_retry_state",
-        )
+    with pytest.raises(ValueError, match="unsupported direct-ODM publication state"):
+        direct_odm_batch_publication.advance_publication_state(transition)
 
     assert api.created == []
     assert api.deleted == []

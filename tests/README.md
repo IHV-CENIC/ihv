@@ -167,7 +167,9 @@ keeping authenticated and unauthenticated request orchestration outside it.
 Direct-ODM batch-runner regressions are separated by lifecycle, publication/operator retry, and
 owner-boundary coverage. Their focused `direct_odm_batch_runner_test_support.py` owner provides
 only the shared Kubernetes API double and ready-report builder; a boundary regression keeps the
-retired mixed suite absent and every focused module below 500 lines.
+retired mixed suite absent, verifies that processing and publication states stay with their
+direct owners through the shared typed transition contract, and keeps every focused module
+below 500 lines.
 
 ThingsBoard dashboard readers tolerate missing existing-layout data, while generated-dashboard
 template extractors require complete widget, layout, datasource, and data-key payloads. Their

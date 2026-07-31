@@ -13,6 +13,7 @@ import json
 import subprocess
 from collections.abc import Callable, Mapping
 from typing import Any
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from map.ingestion.value_helpers import stripped_text
@@ -77,6 +78,100 @@ def public_cog_spatial_metadata(uri: str) -> dict[str, Any] | None:
     return {"bbox": [min(xs), min(ys), max(xs), max(ys)], "footprint": geometry}
 
 
+def verify_public_cog(public_uri: str, titiler_url: str) -> dict[str, Any]:
+    """Return public range, spatial, and TiTiler verification evidence for one COG.
+
+    Args:
+        public_uri: Public orthomosaic object URL.
+        titiler_url: TiTiler origin used for COG metadata inspection.
+
+    Returns:
+        Stable verification evidence with ``verified`` or ``pending`` status.
+    """
+
+    range_read = _range_read(public_uri)
+    if not range_read["ok"]:
+        return {
+            "public_asset_uri": public_uri,
+            "range_read": range_read,
+            "reason": "public_cog_range_read_failed",
+            "status": "pending",
+        }
+    titiler_info = _titiler_cog_info(public_uri, titiler_url)
+    if titiler_info is None:
+        return {
+            "public_asset_uri": public_uri,
+            "range_read": range_read,
+            "reason": "titiler_cog_info_failed",
+            "status": "pending",
+        }
+    spatial_metadata = public_cog_spatial_metadata(public_uri)
+    if spatial_metadata is None:
+        return {
+            "public_asset_uri": public_uri,
+            "range_read": range_read,
+            "reason": "public_cog_spatial_inspection_failed",
+            "status": "pending",
+            "titiler_info": titiler_info,
+        }
+    return {
+        "public_asset_uri": public_uri,
+        "range_read": range_read,
+        "spatial_metadata": dict(spatial_metadata),
+        "status": "verified",
+        "titiler_info": titiler_info,
+    }
+
+
+def _range_read(public_uri: str) -> dict[str, Any]:
+    """Read the first COG bytes through HTTP range semantics without a full download.
+
+    Args:
+        public_uri: Public orthomosaic object URL.
+
+    Returns:
+        HTTP status, range header, byte count, and range-read success flag.
+    """
+
+    request = Request(public_uri, headers={"Range": "bytes=0-16383"}, method="GET")
+    try:
+        with urlopen(request, timeout=60) as response:
+            body = response.read(16384)
+            content_range = response.headers.get("Content-Range", "")
+            is_range_response = response.status == 206 and bool(content_range)
+            return {
+                "bytes_read": len(body),
+                "content_range": content_range,
+                "http_status": response.status,
+                "ok": is_range_response and bool(body),
+            }
+    except OSError as exc:
+        return {"error": type(exc).__name__, "ok": False}
+
+
+def _titiler_cog_info(public_uri: str, titiler_url: str) -> dict[str, Any] | None:
+    """Return TiTiler COG metadata when the published asset is inspectable.
+
+    Args:
+        public_uri: Public orthomosaic object URL.
+        titiler_url: TiTiler origin used for COG metadata inspection.
+
+    Returns:
+        Parsed metadata object, or ``None`` when TiTiler cannot inspect the asset.
+    """
+
+    query = urlencode({"url": public_uri})
+    request = Request(f"{titiler_url.rstrip('/')}/cog/info?{query}", method="GET")
+    try:
+        with urlopen(request, timeout=60) as response:
+            if not 200 <= response.status < 300:
+                return None
+            payload = json.loads(response.read().decode("utf-8"))
+            return dict(payload) if isinstance(payload, Mapping) else None
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+
+
 def hydrate_missing_spatial_metadata(
     report: dict[str, Any],
     probe: PublicAssetProbe,
@@ -130,4 +225,5 @@ __all__ = [
     "hydrate_missing_spatial_metadata",
     "public_asset_is_available",
     "public_cog_spatial_metadata",
+    "verify_public_cog",
 ]

@@ -2,6 +2,13 @@
 
 ## 2026-07-31
 
+- Consolidated the direct-ODM publication lifecycle under one documented state owner.
+  Workspace-upload and COG observation, bounded automatic retries, public evidence, and catalog
+  registration no longer live partly in the ordinary download/processor transition registry;
+  both owners share one typed transition contract, while reusable range/TiTiler/spatial COG
+  verification now stays with the existing sorted-ODM publication policy owner. Durable states
+  and rendered Jobs remain unchanged.
+
 - Split filesystem and live catalog persistence into typed dataset, related-record, STAC, and
   audit components. Shared ingestion flows now call those direct owners, the local and live
   roots retain only composition/lifecycle responsibilities, and the former aggregate store

@@ -82,9 +82,11 @@ This is intentionally not an automatic direct-ODM retry: expensive processors mu
 operator-selected root cause and remedy. The normal batch tick observes the replacement Job and
 then advances it to workspace upload, COG publication, and registration after success.
 `direct_odm_batch_entry` owns terminal-state handling plus deterministic plan persistence;
-`direct_odm_batch_transitions` owns the queued, Kubernetes-stage, retry, and registration state
-registry; and `direct_odm_batch_publication` retains bounded retry policy, public evidence, and
-catalog registration.
+`direct_odm_batch_transitions` owns the typed transition view plus queued, source-download, and
+ODM processor advancement; and `direct_odm_batch_publication` consumes that structural contract
+while owning workspace-upload and COG observation, bounded retries, evidence gating, and catalog
+registration. Shared HTTP range, TiTiler, and spatial COG evidence comes directly from
+`sorted_odm_publication`.
 
 ## Map report flow
 

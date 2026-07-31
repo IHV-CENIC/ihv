@@ -49,6 +49,7 @@ def test_sorted_odm_owners_keep_contracts_planning_and_publication_separate() ->
         "hydrate_missing_spatial_metadata",
         "public_asset_is_available",
         "public_cog_spatial_metadata",
+        "verify_public_cog",
     ]
 
 

@@ -35,6 +35,9 @@
 
 ## Pending Tasks
 
+- [ ] roll out code updates to cluster and verify functionality; audit configmaps and integrate
+      code into images where possible
+
 - [/] audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and
   confirm that it's consistent with the documentation (s3 'ihv-cenic/IHV_UPLOAD/sensor
   reference/ATMOS 41 weather station'); the values in the thingboard dashboard don't seem
@@ -114,6 +117,14 @@
       query still returns HTTP 503.
 
 ## Maintenance
+
+- [x] Split direct-ODM processing transitions from publication lifecycle ownership.
+  - [x] Move workspace-upload, COG, bounded-retry, and registration state dispatch into the
+        documented publication owner without changing durable state names or rendered Jobs.
+  - [x] Keep source-download and ODM processor observation in the transition owner, and protect
+        the direct boundary across lifecycle and retry coverage.
+  - [x] Update affected map/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
 
 - [x] Split catalog persistence into direct dataset, related-record, STAC, and audit owners.
   - [x] Add typed component contracts and point the local and live composition roots at their

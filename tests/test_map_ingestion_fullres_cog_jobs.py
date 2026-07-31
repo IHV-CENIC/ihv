@@ -94,7 +94,7 @@ def test_fullres_cog_rendering_stays_on_its_direct_owner() -> None:
     assert "def build_fullres_cog_job" not in direct_source
     assert "def _cog_container" not in direct_source
     assert "from map.ingestion.fullres_cog_jobs import" in publication_source
-    assert "from map.ingestion.fullres_cog_jobs import" in transition_source
+    assert "from map.ingestion.fullres_cog_jobs import" not in transition_source
 
 
 def _entry() -> dict[str, str]:
