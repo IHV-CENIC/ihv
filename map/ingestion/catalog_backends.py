@@ -1,17 +1,97 @@
-"""Select the local or live catalog backend for map-ingestion workflows.
+"""Define catalog component contracts and select local or live implementations.
 
-The filesystem-backed :class:`CatalogStore` remains owned by ``map.ingestion.store``. This
-module owns backend selection and live-only store contracts so CLI and Dagster configuration
-paths do not make the local store module responsible for importing the optional PostGIS/pgSTAC
-implementation.
+Both composition roots expose explicit dataset, related-record, STAC, and audit owners. Live
+spatial loaders remain separate because boundaries and sensors are not supported by the
+report-local filesystem backend.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Mapping, Protocol
+from typing import Any, Mapping, Protocol, Sequence
 
+from map.ingestion.dataset_contracts import DatasetRecord
 from map.ingestion.store import CatalogStore as _CatalogStore
+
+
+class DatasetCatalog(Protocol):
+    """Dataset lifecycle operations shared by local and live backends."""
+
+    def save(self, record: DatasetRecord) -> str | Path:
+        """Persist a registered dataset."""
+
+    def update(self, record: DatasetRecord) -> str | Path:
+        """Persist an updated dataset."""
+
+    def load(self, dataset_id: str) -> DatasetRecord:
+        """Load one validated dataset."""
+
+    def list(self) -> list[DatasetRecord]:
+        """Load all datasets in stable identifier order."""
+
+
+class RelatedRecordCatalog(Protocol):
+    """Asset and processed-product operations shared by both backends."""
+
+    def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str | Path:
+        """Persist one dataset asset."""
+
+    def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
+        """Load all assets associated with one dataset."""
+
+    def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str | Path:
+        """Persist one processed product."""
+
+    def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
+        """Load all products associated with one dataset."""
+
+
+class StacCatalog(Protocol):
+    """STAC snapshot operations shared by filesystem and pgSTAC backends."""
+
+    def save_collections(
+        self, collections: Sequence[Mapping[str, Any]]
+    ) -> Sequence[str | Path]:
+        """Persist STAC collections in input order."""
+
+    def save_item(self, item: Mapping[str, Any]) -> str | Path:
+        """Persist one STAC item."""
+
+
+class CatalogAudit(Protocol):
+    """Catalog mutation history operations shared by both backends."""
+
+    def write_event(
+        self,
+        event_type: str,
+        dataset_id: str,
+        payload: Mapping[str, Any],
+        *,
+        previous_state: Mapping[str, Any] | None = None,
+        record_type: str = "dataset",
+        record_id: str | None = None,
+    ) -> None:
+        """Persist one catalog lifecycle event."""
+
+
+class CatalogBackend(Protocol):
+    """Composition boundary used by catalog-agnostic ingestion workflows."""
+
+    @property
+    def datasets(self) -> DatasetCatalog:
+        """Return the dataset lifecycle component."""
+
+    @property
+    def related_records(self) -> RelatedRecordCatalog:
+        """Return the asset and processed-product component."""
+
+    @property
+    def stac(self) -> StacCatalog:
+        """Return the STAC persistence component."""
+
+    @property
+    def audit(self) -> CatalogAudit:
+        """Return the mutation audit component."""
 
 
 class _LiveSpatialCatalogStore(Protocol):
@@ -24,10 +104,14 @@ class _LiveSpatialCatalogStore(Protocol):
         """Persist one parsed sensor and return its live location."""
 
 
+class _LiveCatalogBackend(CatalogBackend, _LiveSpatialCatalogStore, Protocol):
+    """Combined component and spatial contract implemented by the live root."""
+
+
 def live_catalog_store_from_settings(
     *,
     store_kind: str | None,
-) -> _LiveSpatialCatalogStore:
+) -> _LiveCatalogBackend:
     """Build the live PostGIS/pgSTAC catalog backend for live-only operations.
 
     Args:
@@ -54,7 +138,7 @@ def catalog_store_from_settings(
     *,
     store_kind: str | None,
     store_root: str | Path,
-) -> Any:
+) -> CatalogBackend:
     """Build the configured catalog backend from simple runtime settings.
 
     Args:
@@ -78,7 +162,7 @@ def catalog_store_from_settings(
 def catalog_store_from_config(
     config: Mapping[str, Any],
     default_root: str | Path,
-) -> Any:
+) -> CatalogBackend:
     """Build the configured catalog backend from a Dagster-style mapping.
 
     Args:
@@ -96,6 +180,7 @@ def catalog_store_from_config(
 
 
 __all__ = [
+    "CatalogBackend",
     "catalog_store_from_config",
     "catalog_store_from_settings",
     "live_catalog_store_from_settings",

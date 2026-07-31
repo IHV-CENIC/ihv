@@ -536,16 +536,20 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
   Operational intake and sorted scans continue to use `IHV_UPLOAD/_unsorted/` and
   `IHV/SORTED/BLOCKS/`; published COGs currently use the explicit `IHV/PUBLISHED/COG/` delivery
   prefix.
-- Local JSON catalog, asset, product, event-log, and review-queue writes for development.
+- Local JSON persistence for development, split into direct dataset/review, asset/product,
+  STAC, and event/audit owners. `map.ingestion.store.CatalogStore` composes those owners
+  through `datasets`, `related_records`, `stac`, and `audit` properties rather than forwarding
+  an aggregate save/load API.
 - Local catalog audit history under `logs/catalog_audit.jsonl` and
   `catalog/history/<record_type>/<record_id>.jsonl`, including previous and new state for each
   record mutation.
 - Local STAC collection/item JSON and a search command that mirrors the planned stac-fastapi
   query contract.
-- An opt-in live catalog backend, `map.ingestion.live_catalog.LiveCatalogStore`, that writes
-  dataset rows into PostGIS, mirrors dataset `capture_path` and `footprint` GeoJSON into
-  dedicated spatial tables, upserts STAC collections/items through pgSTAC, and writes the same
-  append-only audit payloads into `gis.map_catalog_audit`.
+- An opt-in live catalog backend, `map.ingestion.live_catalog.LiveCatalogStore`, that exposes
+  the same four typed components, writes dataset rows into PostGIS, mirrors dataset
+  `capture_path` and `footprint` GeoJSON into dedicated spatial tables, upserts STAC
+  collections/items through pgSTAC, and writes the same append-only audit payloads into
+  `gis.map_catalog_audit`.
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
 - Optional Dagster assets, jobs, and schedules in `map.ingestion.dagster_defs`, with
   zero-config ingestion defaults in `map.ingestion.dagster_config`, validation/review/smoke
@@ -937,8 +941,8 @@ python -m map.ingestion.cli --store-kind live stac-register \
 
 The registrar skips non-ready sets, converts ready sets into validated dataset records, carries
 capture geometry, route IDs, and planned derivative job metadata forward, then reuses the
-existing catalog writer. With `--store-kind live`, that writer upserts the dataset, spatial
-tables, STAC collections, and STAC items through PostGIS/pgSTAC.
+selected catalog components. With `--store-kind live`, the dataset and STAC owners upsert
+spatial tables, STAC collections, and STAC items through PostGIS/pgSTAC.
 
 After registration, apply the publish decision for the report. The default mode marks the
 registered dataset IDs as `published`, refreshes their STAC items, and makes them visible to

@@ -134,6 +134,7 @@ def test_live_catalog_related_record_writer_exposes_only_its_operations() -> Non
     module = import_module("map.ingestion.live_catalog_related_records")
 
     assert module.__all__ == [
+        "LiveRelatedRecordCatalog",
         "load_live_assets",
         "load_live_products",
         "save_live_asset",
@@ -148,7 +149,7 @@ def test_live_catalog_dataset_writer_exposes_only_its_owner() -> None:
 
     module = import_module("map.ingestion.live_catalog_datasets")
 
-    assert module.__all__ == ["save_live_dataset"]
+    assert module.__all__ == ["LiveDatasetCatalog", "save_live_dataset"]
     for name in (
         "DatasetRecord",
         "previous_dataset_geometry",
@@ -169,6 +170,7 @@ def test_live_catalog_stac_writer_exposes_only_its_operations() -> None:
     module = import_module("map.ingestion.live_catalog_stac")
 
     assert module.__all__ == [
+        "LiveStacCatalog",
         "pgstac_collection",
         "pgstac_item",
         "upsert_stac_collections",
@@ -255,7 +257,7 @@ def test_live_catalog_save_dataset_upserts_record_and_audit_row() -> None:
     connection = FakeConnection()
     record = validate_dataset_record(load_metadata(FIXTURES / "i360_h4_20260107.json"))
 
-    path = LiveCatalogStore(connection).save_dataset(record)
+    path = LiveCatalogStore(connection).datasets.save(record)
 
     queries = _queries(connection)
     assert path.endswith("/i360-20260107-h4-vid-022")
@@ -274,7 +276,7 @@ def test_live_catalog_review_needed_dataset_writes_review_queue() -> None:
         load_metadata(FIXTURES / "needs_review_unknown_block.json")
     )
 
-    LiveCatalogStore(connection).save_dataset(record)
+    LiveCatalogStore(connection).datasets.save(record)
 
     queries = _queries(connection)
     assert "insert into gis.map_catalog_review_queue" in queries
@@ -288,13 +290,46 @@ def test_live_catalog_save_stac_item_uses_pgstac_upsert_and_audit() -> None:
     record = validate_dataset_record(load_metadata(FIXTURES / "i360_h4_20260107.json"))
     item = dataset_to_stac_item(record)
 
-    path = LiveCatalogStore(connection).save_stac_item(item)
+    path = LiveCatalogStore(connection).stac.save_item(item)
 
     queries = _queries(connection)
     assert path == "pgstac.items/ihv-i360-row-video/i360-20260107-h4-vid-022"
     assert "select pgstac.get_item" in queries
     assert "select pgstac.upsert_item" in queries
     assert _has_audit_action(connection, "stac_item_saved")
+
+
+def test_live_catalog_stac_component_creates_and_updates_collections() -> None:
+    """Collection writes select the matching pgSTAC operation and retain stable locations."""
+
+    connection = FakeConnection()
+    connection.fetchone_results.extend(
+        [None, ({"id": "existing-collection", "type": "Collection"},)]
+    )
+    collections = [
+        {"id": "new-collection", "type": "Collection"},
+        {"id": "existing-collection", "type": "Collection"},
+    ]
+
+    paths = LiveCatalogStore(connection).stac.save_collections(collections)
+
+    queries = _queries(connection)
+    assert paths == [
+        "pgstac.collections/new-collection",
+        "pgstac.collections/existing-collection",
+    ]
+    assert "select pgstac.create_collection" in queries
+    assert "select pgstac.update_collection" in queries
+    assert (
+        sum(
+            1
+            for _query, params in connection.executed
+            if isinstance(params, tuple)
+            and len(params) > 2
+            and params[2] == "stac_collection_saved"
+        )
+        == 2
+    )
 
 
 def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> None:
@@ -313,14 +348,14 @@ def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> 
         "asset_uri": "s3://ihv-cenic/products/i360.tif",
     }
 
-    asset_uri = store.save_asset(dataset_id, asset)
-    product_uri = store.save_product(dataset_id, product)
+    asset_uri = store.related_records.save_asset(dataset_id, asset)
+    product_uri = store.related_records.save_product(dataset_id, product)
     connection.fetchall_results.extend([[(asset,)], [(product,)]])
 
     assert asset_uri.endswith(f"/{dataset_id}/preview")
     assert product_uri.endswith(f"/{dataset_id}/orthomosaic")
-    assert store.load_assets(dataset_id) == [asset]
-    assert store.load_products(dataset_id) == [product]
+    assert store.related_records.load_assets(dataset_id) == [asset]
+    assert store.related_records.load_products(dataset_id) == [product]
     queries = _queries(connection)
     assert "insert into gis.map_catalog_assets" in queries
     assert "insert into gis.map_catalog_products" in queries
@@ -337,8 +372,8 @@ def test_live_catalog_load_and_list_datasets_validate_records() -> None:
     connection.fetchall_results.append([(payload,)])
     store = LiveCatalogStore(connection)
 
-    loaded = store.load_dataset("i360-20260107-h4-vid-022")
-    listed = store.list_datasets()
+    loaded = store.datasets.load("i360-20260107-h4-vid-022")
+    listed = store.datasets.list()
 
     assert loaded.dataset_id == "i360-20260107-h4-vid-022"
     assert [record.dataset_id for record in listed] == ["i360-20260107-h4-vid-022"]
@@ -371,7 +406,7 @@ def test_live_catalog_geojson_params_keep_spatial_geometries() -> None:
     record = validate_dataset_record(payload)
     connection = FakeConnection()
 
-    LiveCatalogStore(connection).save_dataset(record)
+    LiveCatalogStore(connection).datasets.save(record)
 
     queries = _queries(connection)
     dataset_params = next(

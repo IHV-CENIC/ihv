@@ -2,6 +2,12 @@
 
 ## 2026-07-31
 
+- Split filesystem and live catalog persistence into typed dataset, related-record, STAC, and
+  audit components. Shared ingestion flows now call those direct owners, the local and live
+  roots retain only composition/lifecycle responsibilities, and the former aggregate store
+  methods and mixed local support module are retired without changing CLI or persisted record
+  formats.
+
 - Consolidated duplicated Scout record browsing across the authenticated workspace and public
   map. Source inventory, filter fields, record summaries, media actions, transcripts, and
   playback now have one documented presentational owner, while each surface retains its

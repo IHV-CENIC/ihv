@@ -1,14 +1,20 @@
-"""Own dataset persistence for the live map catalog store.
+"""Own dataset lifecycle and review persistence for the live map catalog.
 
-``save_live_dataset`` is the public writer; SQL, geometry-parameter, JSON, and review helpers
-remain owned by their focused modules and are private implementation dependencies here.
+``LiveDatasetCatalog`` is the backend component used by ingestion workflows;
+``save_live_dataset`` retains the transactional PostGIS implementation. SQL,
+geometry-parameter, JSON, and review policy remain direct dependencies rather than exports.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Mapping
 
-from map.ingestion.dataset_contracts import DatasetRecord as _DatasetRecord
+from map.ingestion.dataset_contracts import (
+    DatasetRecord as _DatasetRecord,
+    dataset_review_reasons as _dataset_review_reasons,
+    validate_dataset_record as _validate_dataset_record,
+)
 from map.ingestion.live_catalog_sql import (
     previous_dataset_geometry as _previous_dataset_geometry,
     previous_record as _previous_record,
@@ -20,7 +26,80 @@ from map.ingestion.live_catalog_sql_params import (
     geojson_text as _geojson_text,
     json_adapter as _json_adapter,
 )
-from map.ingestion.store_support import review_reasons as _review_reasons
+
+
+@dataclass(frozen=True)
+class LiveDatasetCatalog:
+    """Persist and load dataset lifecycle records through PostGIS.
+
+    Attributes:
+        connection: Open psycopg2-compatible connection.
+        schema: Trusted live catalog schema name.
+    """
+
+    connection: Any
+    schema: str
+
+    def save(self, record: _DatasetRecord) -> str:
+        """Upsert a registered dataset and its derived review and geometry records.
+
+        Args:
+            record: Validated dataset to persist.
+
+        Returns:
+            Stable Postgres-style dataset URI.
+        """
+
+        return save_live_dataset(self.connection, self.schema, record)
+
+    def update(self, record: _DatasetRecord) -> str:
+        """Persist an updated dataset using the same audited upsert.
+
+        Args:
+            record: Validated dataset state replacing the prior record.
+
+        Returns:
+            Stable Postgres-style dataset URI.
+        """
+
+        return save_live_dataset(self.connection, self.schema, record)
+
+    def load(self, dataset_id: str) -> _DatasetRecord:
+        """Load one validated dataset from the live catalog.
+
+        Args:
+            dataset_id: Stable dataset identifier.
+
+        Returns:
+            Validated persisted dataset.
+
+        Raises:
+            FileNotFoundError: If no matching live dataset exists.
+        """
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                f"select record from {self.schema}.map_catalog_datasets where dataset_id = %s",
+                (dataset_id,),
+            )
+            row = cursor.fetchone()
+        if row is None:
+            raise FileNotFoundError(dataset_id)
+        return _validate_dataset_record(row[0])
+
+    def list(self) -> list[_DatasetRecord]:
+        """Load every live dataset in stable dataset-ID order.
+
+        Returns:
+            Validated live catalog datasets.
+        """
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                f"select record from {self.schema}.map_catalog_datasets order by dataset_id"
+            )
+            rows = cursor.fetchall()
+        return [_validate_dataset_record(row[0]) for row in rows]
 
 
 def save_live_dataset(connection: Any, schema: str, record: _DatasetRecord) -> str:
@@ -97,7 +176,7 @@ def save_live_dataset(connection: Any, schema: str, record: _DatasetRecord) -> s
             record_type="dataset_footprint",
             action="dataset_footprint_saved",
         )
-        reasons = _review_reasons(record)
+        reasons = _dataset_review_reasons(record)
         if reasons:
             _upsert_review(cursor, schema, record, reasons)
     return f"postgresql://{schema}.map_catalog_datasets/{record.dataset_id}"
@@ -206,4 +285,4 @@ def _upsert_review(
     )
 
 
-__all__ = ["save_live_dataset"]
+__all__ = ["LiveDatasetCatalog", "save_live_dataset"]

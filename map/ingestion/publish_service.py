@@ -13,6 +13,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.catalog_backends import CatalogBackend
 from map.ingestion.pipeline import publish_dataset
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import stripped_text
@@ -20,7 +21,7 @@ from map.ingestion.value_helpers import stripped_text
 
 def apply_publish_report(
     report: Mapping[str, Any],
-    store: Any,
+    store: CatalogBackend,
     *,
     dataset_ids: Sequence[str] = (),
     catalog_only: bool = False,
@@ -67,11 +68,11 @@ def apply_publish_report(
     for dataset_id in selected:
         if catalog_only:
             try:
-                record = store.load_dataset(dataset_id)
+                record = store.datasets.load(dataset_id)
             except FileNotFoundError:
                 skipped.append(_skipped_dataset(dataset_id, "dataset_not_found"))
                 continue
-            store.write_event(
+            store.audit.write_event(
                 "dataset_catalog_only",
                 dataset_id,
                 {
@@ -112,7 +113,7 @@ def apply_publish_report(
 
 def apply_publish_report_from_path(
     report_path: str | Path,
-    store: Any,
+    store: CatalogBackend,
     *,
     dataset_ids: Sequence[str] = (),
     catalog_only: bool = False,

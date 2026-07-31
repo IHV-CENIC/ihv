@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, cast
 
+from map.ingestion.catalog_backends import CatalogBackend
 from map.ingestion.dataset_contracts import DatasetRecord, validate_dataset_record
 from map.ingestion.prefixes import dataset_storage_prefix
 from map.ingestion.stac import search_feature_collection
@@ -16,7 +17,6 @@ from map.ingestion.stac_serialization import (
     initial_stac_collections,
     stac_collection_id,
 )
-from map.ingestion.store import CatalogStore
 
 
 def load_metadata(path: str | Path) -> dict[str, Any]:
@@ -26,7 +26,7 @@ def load_metadata(path: str | Path) -> dict[str, Any]:
         return dict(json.load(handle))
 
 
-def register_dataset(metadata: Mapping[str, Any], store: CatalogStore) -> DatasetRecord:
+def register_dataset(metadata: Mapping[str, Any], store: CatalogBackend) -> DatasetRecord:
     """Validate and register a dataset in the local catalog store."""
 
     record = validate_dataset_record(metadata)
@@ -35,13 +35,13 @@ def register_dataset(metadata: Mapping[str, Any], store: CatalogStore) -> Datase
     enriched.setdefault("stac_collection_id", stac_collection_id(record))
     enriched.setdefault("stac_item_id", record.dataset_id)
     saved_record = validate_dataset_record(enriched)
-    store.save_dataset(saved_record)
+    store.datasets.save(saved_record)
     _write_stac_snapshot(store, saved_record)
     return saved_record
 
 
 def attach_asset(
-    store: CatalogStore,
+    store: CatalogBackend,
     dataset_id: str,
     *,
     asset_uri: str,
@@ -50,7 +50,7 @@ def attach_asset(
 ) -> dict[str, Any]:
     """Attach source or derived asset metadata to a registered dataset."""
 
-    record = store.load_dataset(dataset_id)
+    record = store.datasets.load(dataset_id)
     asset = {
         "asset_id": asset_id or _asset_id(role, asset_uri),
         "dataset_id": dataset_id,
@@ -58,13 +58,13 @@ def attach_asset(
         "asset_uri": asset_uri,
         "created_at": utc_timestamp(),
     }
-    store.save_asset(record.dataset_id, asset)
+    store.related_records.save_asset(record.dataset_id, asset)
     _write_stac_snapshot(store, record)
     return asset
 
 
 def process_dataset(
-    store: CatalogStore,
+    store: CatalogBackend,
     dataset_id: str,
     *,
     product_name: str,
@@ -72,38 +72,38 @@ def process_dataset(
 ) -> dict[str, Any]:
     """Record a processed product and move the dataset to `derived` state."""
 
-    record = store.load_dataset(dataset_id)
+    record = store.datasets.load(dataset_id)
     product = {
         "dataset_id": dataset_id,
         "product_name": product_name,
         "asset_uri": asset_uri or dataset_storage_prefix(record, product_name=product_name),
         "created_at": utc_timestamp(),
     }
-    store.save_product(dataset_id, product)
+    store.related_records.save_product(dataset_id, product)
     updated = dict(record.to_dict())
     updated["processing_state"] = "derived"
     processed_at = utc_timestamp()
     updated["updated_at"] = processed_at
     updated["processed_date"] = processed_at
     updated_record = validate_dataset_record(updated)
-    store.update_dataset(updated_record)
+    store.datasets.update(updated_record)
     _write_stac_snapshot(store, updated_record)
     return product
 
 
-def publish_dataset(store: CatalogStore, dataset_id: str) -> DatasetRecord:
+def publish_dataset(store: CatalogBackend, dataset_id: str) -> DatasetRecord:
     """Mark a registered dataset as published for frontend discovery."""
 
-    record = store.load_dataset(dataset_id)
+    record = store.datasets.load(dataset_id)
     updated = dict(record.to_dict())
     updated["processing_state"] = "published"
     processed_at = utc_timestamp()
     updated["updated_at"] = processed_at
     updated["processed_date"] = processed_at
     published = validate_dataset_record(updated)
-    store.update_dataset(published)
+    store.datasets.update(published)
     _write_stac_snapshot(store, published)
-    store.write_event(
+    store.audit.write_event(
         "dataset_published",
         dataset_id,
         published.to_dict(),
@@ -115,15 +115,15 @@ def publish_dataset(store: CatalogStore, dataset_id: str) -> DatasetRecord:
 
 
 def search_datasets(
-    store: CatalogStore,
+    store: CatalogBackend,
     query: CatalogSearchQuery | Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Search registered datasets and return a STAC FeatureCollection."""
 
-    return search_feature_collection(store.list_datasets(), query)
+    return search_feature_collection(store.datasets.list(), query)
 
 
-def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:
+def _write_stac_snapshot(store: CatalogBackend, record: DatasetRecord) -> None:
     """Refresh the local STAC snapshot for a dataset record.
 
     Args:
@@ -132,12 +132,12 @@ def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:
     """
 
     collections = cast(list[Mapping[str, Any]], initial_stac_collections())
-    store.save_stac_collections(collections)
-    store.save_stac_item(
+    store.stac.save_collections(collections)
+    store.stac.save_item(
         dataset_to_stac_item(
             record,
-            attached_assets=store.load_assets(record.dataset_id),
-            products=store.load_products(record.dataset_id),
+            attached_assets=store.related_records.load_assets(record.dataset_id),
+            products=store.related_records.load_products(record.dataset_id),
         )
     )
 

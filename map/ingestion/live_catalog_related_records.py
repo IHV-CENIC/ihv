@@ -1,8 +1,7 @@
 """Persist related asset and product records for the live map catalog.
 
-``LiveCatalogStore`` exposes these operations through the shared catalog-store
-protocol. This module owns their PostGIS upserts, related-record reads, and
-matching audit entries.
+``LiveRelatedRecordCatalog`` implements the shared component contract. This module owns its
+PostGIS upserts, related-record reads, and matching audit entries.
 """
 
 from __future__ import annotations
@@ -16,6 +15,69 @@ from map.ingestion.live_catalog_sql import (
     write_audit as _write_audit,
 )
 from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
+
+
+@dataclass(frozen=True)
+class LiveRelatedRecordCatalog:
+    """Persist and load live asset and processed-product records.
+
+    Attributes:
+        connection: Open psycopg2-compatible connection.
+        schema: Trusted live catalog schema name.
+    """
+
+    connection: Any
+    schema: str
+
+    def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str:
+        """Upsert one dataset asset and its audit record.
+
+        Args:
+            dataset_id: Dataset that owns the asset.
+            asset: Asset payload containing its stable identifier and URI.
+
+        Returns:
+            Stable Postgres-style asset URI.
+        """
+
+        return save_live_asset(self.connection, self.schema, dataset_id, asset)
+
+    def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
+        """Load every asset associated with one dataset.
+
+        Args:
+            dataset_id: Dataset whose assets should be loaded.
+
+        Returns:
+            Asset payloads in stable database order.
+        """
+
+        return load_live_assets(self.connection, self.schema, dataset_id)
+
+    def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str:
+        """Upsert one processed product and its audit record.
+
+        Args:
+            dataset_id: Dataset that owns the product.
+            product: Product payload containing its stable name and URI.
+
+        Returns:
+            Stable Postgres-style product URI.
+        """
+
+        return save_live_product(self.connection, self.schema, dataset_id, product)
+
+    def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
+        """Load every processed product associated with one dataset.
+
+        Args:
+            dataset_id: Dataset whose products should be loaded.
+
+        Returns:
+            Product payloads in stable database order.
+        """
+
+        return load_live_products(self.connection, self.schema, dataset_id)
 
 
 @dataclass(frozen=True)
@@ -197,6 +259,7 @@ def _save_live_related_record(
 
 
 __all__ = [
+    "LiveRelatedRecordCatalog",
     "load_live_assets",
     "load_live_products",
     "save_live_asset",

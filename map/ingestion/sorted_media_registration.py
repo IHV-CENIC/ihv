@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from map.ingestion.catalog_backends import CatalogBackend
 from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.dataset_contracts import DatasetRecord
 from map.ingestion.pipeline import register_dataset
@@ -18,11 +19,10 @@ from map.ingestion.s3_scanner import (
     scan_sorted_media,
 )
 from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
-from map.ingestion.store import CatalogStore
 
 
 def register_sorted_media_scan(
-    store: CatalogStore,
+    store: CatalogBackend,
     *,
     uri: str = DEFAULT_SORTED_MEDIA_URI,
     endpoint_url: str | None = None,
@@ -66,7 +66,7 @@ def register_sorted_media_scan(
         existing = existing_by_source_path.get(source_identity)
         if existing is not None:
             duplicate_skipped.append(existing.dataset_id)
-            store.write_event(
+            store.audit.write_event(
                 "dataset_duplicate_skipped",
                 existing.dataset_id,
                 {
@@ -101,12 +101,12 @@ def register_sorted_media_scan(
     }
 
 
-def _existing_datasets_by_source_path(store: CatalogStore) -> dict[str, DatasetRecord]:
+def _existing_datasets_by_source_path(store: CatalogBackend) -> dict[str, DatasetRecord]:
     """Index already registered datasets by source path for duplicate detection."""
 
     return {
         source_identity: record
-        for record in store.list_datasets()
+        for record in store.datasets.list()
         for source_identity in [_source_identity(record.data)]
         if source_identity
     }

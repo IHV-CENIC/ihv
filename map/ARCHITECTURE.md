@@ -276,6 +276,17 @@ authoritative write API. The registrar writes PostGIS spatial records and pgSTAC
 explicit steps so a failed processing or catalog action can be retried without silently
 changing unrelated storage.
 
+Catalog-agnostic ingestion code depends on the typed component boundary in
+`catalog_backends.py`: `datasets` owns dataset lifecycle and derived review records,
+`related_records` owns assets and processed products, `stac` owns collection/item persistence,
+and `audit` owns explicit lifecycle events. `store.py` and `live_catalog.py` are composition
+roots for the filesystem and PostGIS/pgSTAC implementations; neither forwards the former
+aggregate save/load method surface. Local JSON persistence lives in `local_catalog_records.py`,
+`local_catalog_stac.py`, and `catalog_audit.py`, while the existing live dataset,
+related-record, STAC, and SQL owners implement the same components. Boundary and sensor writes
+remain live-only spatial operations rather than pretending the report-local backend supports
+them.
+
 InfluxDB remains the time-series authority. The current sensor loader joins location inventory
 to Influx device identifiers/tags where available, but it does not make the frontend a direct
 Influx client. A future map-facing sensor-query service must keep credentials and query policy

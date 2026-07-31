@@ -1,42 +1,38 @@
-"""Expose the PostGIS and pgSTAC-backed catalog store for live map ingestion.
+"""Compose focused PostGIS and pgSTAC persistence owners for live ingestion.
 
-``LiveCatalogStore`` is the public adapter; SQL, schema, dataset, related-record, and pgSTAC
-helpers remain owned by focused modules and are private implementation dependencies here.
+The root adapter owns connection lifecycle, schema initialization, and live-only spatial
+records. Dataset lifecycle, related records, STAC persistence, and audit writes are exposed
+through their direct component owners.
 """
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
-from map.ingestion.dataset_contracts import (
-    DatasetRecord as _DatasetRecord,
-    validate_dataset_record as _validate_dataset_record,
-)
-from map.ingestion.live_catalog_datasets import save_live_dataset as _save_live_dataset
-from map.ingestion.live_catalog_related_records import (
-    load_live_assets as _load_live_assets,
-    load_live_products as _load_live_products,
-    save_live_asset as _save_live_asset,
-    save_live_product as _save_live_product,
-)
+from map.ingestion.live_catalog_datasets import LiveDatasetCatalog
+from map.ingestion.live_catalog_related_records import LiveRelatedRecordCatalog
 from map.ingestion.live_catalog_schema import (
     initialize_live_catalog_schema as _initialize_live_catalog_schema,
 )
 from map.ingestion.live_catalog_sql import (
+    LiveCatalogAudit,
     upsert_boundary as _upsert_boundary,
     upsert_sensor as _upsert_sensor,
-    write_audit as _write_audit,
 )
-from map.ingestion.live_catalog_stac import (
-    upsert_stac_collections as _upsert_stac_collections,
-    upsert_stac_item as _upsert_stac_item,
-)
+from map.ingestion.live_catalog_stac import LiveStacCatalog
 
 
 def _connect(**kwargs: Any) -> Any:
-    """Open a psycopg2 connection, importing psycopg only for live store usage."""
+    """Open a psycopg2 connection only when live persistence is selected.
+
+    Args:
+        **kwargs: Connection settings forwarded to ``psycopg2.connect``.
+
+    Returns:
+        Open psycopg2-compatible connection.
+    """
 
     import psycopg2
 
@@ -45,11 +41,11 @@ def _connect(**kwargs: Any) -> Any:
 
 @dataclass(frozen=True)
 class LiveCatalogStore:
-    """Catalog writer backed by PostGIS spatial tables and pgSTAC.
+    """Compose connection-bound live catalog persistence components.
 
-    The public methods mirror :class:`map.ingestion.store.CatalogStore` so the ingestion
-    pipeline can switch from report-local JSON storage to live catalog persistence without
-    changing registration code.
+    Attributes:
+        connection: Open psycopg2-compatible catalog connection.
+        schema: Trusted PostGIS schema containing map catalog tables.
     """
 
     connection: Any
@@ -57,7 +53,11 @@ class LiveCatalogStore:
 
     @classmethod
     def from_env(cls) -> "LiveCatalogStore":
-        """Create a live catalog store from the canonical IHV ``POSTGRES_*`` settings."""
+        """Create a live catalog root from canonical ``POSTGRES_*`` settings.
+
+        Returns:
+            Connected live catalog composition root.
+        """
 
         return cls(
             _connect(
@@ -70,135 +70,79 @@ class LiveCatalogStore:
         )
 
     def close(self) -> None:
-        """Close the underlying database connection."""
+        """Close the process-owned database connection."""
 
         self.connection.close()
 
     def initialize(self) -> None:
-        """Create live catalog tables and indexes if they do not already exist."""
+        """Create live catalog tables and indexes when absent."""
 
         with self.connection, self.connection.cursor() as cursor:
             _initialize_live_catalog_schema(cursor, self.schema)
 
-    def save_dataset(self, record: _DatasetRecord) -> str:
-        """Upsert a dataset row, spatial geometries, review row, and audit entry."""
+    @property
+    def audit(self) -> LiveCatalogAudit:
+        """Bind live catalog audit persistence to this connection.
 
-        return _save_live_dataset(self.connection, self.schema, record)
+        Returns:
+            Live audit component for the caller's immediate operation.
+        """
 
-    def update_dataset(self, record: _DatasetRecord) -> str:
-        """Update a dataset row while preserving the same audit semantics."""
+        return LiveCatalogAudit(self.connection, self.schema)
 
-        return self.save_dataset(record)
+    @property
+    def datasets(self) -> LiveDatasetCatalog:
+        """Bind live dataset lifecycle persistence to this connection.
 
-    def load_dataset(self, dataset_id: str) -> _DatasetRecord:
-        """Load a dataset from the live catalog table."""
+        Returns:
+            Live dataset component for the caller's immediate operation.
+        """
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(
-                f"select record from {self.schema}.map_catalog_datasets where dataset_id = %s",
-                (dataset_id,),
-            )
-            row = cursor.fetchone()
-        if row is None:
-            raise FileNotFoundError(dataset_id)
-        return _validate_dataset_record(row[0])
+        return LiveDatasetCatalog(self.connection, self.schema)
 
-    def list_datasets(self) -> list[_DatasetRecord]:
-        """List live catalog datasets in stable dataset-ID order."""
+    @property
+    def related_records(self) -> LiveRelatedRecordCatalog:
+        """Bind live asset and product persistence to this connection.
 
-        with self.connection.cursor() as cursor:
-            cursor.execute(
-                f"select record from {self.schema}.map_catalog_datasets order by dataset_id"
-            )
-            rows = cursor.fetchall()
-        return [_validate_dataset_record(row[0]) for row in rows]
+        Returns:
+            Live related-record component for the caller's immediate operation.
+        """
 
-    def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str:
-        """Upsert asset metadata and append an audit entry."""
+        return LiveRelatedRecordCatalog(self.connection, self.schema)
 
-        return _save_live_asset(self.connection, self.schema, dataset_id, asset)
+    @property
+    def stac(self) -> LiveStacCatalog:
+        """Bind pgSTAC persistence to this connection.
 
-    def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load asset metadata for one dataset."""
+        Returns:
+            Live STAC component for the caller's immediate operation.
+        """
 
-        return _load_live_assets(self.connection, self.schema, dataset_id)
-
-    def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str:
-        """Upsert processed-product metadata and append an audit entry."""
-
-        return _save_live_product(self.connection, self.schema, dataset_id, product)
-
-    def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load processed products for one dataset."""
-
-        return _load_live_products(self.connection, self.schema, dataset_id)
+        return LiveStacCatalog(self.connection, self.schema)
 
     def save_boundary(self, boundary: Mapping[str, Any]) -> str:
-        """Upsert a vineyard boundary geometry and append an audit entry."""
+        """Upsert one live vineyard boundary and its audit record.
+
+        Args:
+            boundary: Parsed boundary payload containing a stable identifier and geometry.
+
+        Returns:
+            Stable Postgres-style boundary URI.
+        """
 
         return _upsert_boundary(self.connection, self.schema, boundary)
 
     def save_sensor(self, sensor: Mapping[str, Any]) -> str:
-        """Upsert a sensor point location and append an audit entry."""
+        """Upsert one live sensor location and its audit record.
+
+        Args:
+            sensor: Parsed sensor payload containing a stable identifier and point geometry.
+
+        Returns:
+            Stable Postgres-style sensor URI.
+        """
 
         return _upsert_sensor(self.connection, self.schema, sensor)
-
-    def save_stac_collections(self, collections: Sequence[Mapping[str, Any]]) -> list[str]:
-        """Upsert STAC collections through pgSTAC and audit each collection write."""
-
-        return _upsert_stac_collections(self.connection, self.schema, list(collections))
-
-    def save_stac_item(self, item: Mapping[str, Any]) -> str:
-        """Upsert a STAC item through pgSTAC and append a matching audit entry."""
-
-        return _upsert_stac_item(self.connection, self.schema, item)
-
-    def write_event(
-        self,
-        event_type: str,
-        dataset_id: str,
-        payload: Mapping[str, Any],
-        *,
-        previous_state: Mapping[str, Any] | None = None,
-        record_type: str = "dataset",
-        record_id: str | None = None,
-    ) -> None:
-        """Append the event as a live catalog audit row."""
-
-        with self.connection, self.connection.cursor() as cursor:
-            _write_audit(
-                cursor,
-                self.schema,
-                record_type,
-                record_id or dataset_id,
-                event_type,
-                dict(payload),
-                previous_state,
-            )
-
-    def write_audit_record(
-        self,
-        record_type: str,
-        record_id: str,
-        action: str,
-        new_state: Mapping[str, Any],
-        *,
-        previous_state: Mapping[str, Any] | None = None,
-        created_at: str | None = None,
-    ) -> None:
-        """Append one live catalog audit row."""
-
-        with self.connection, self.connection.cursor() as cursor:
-            _write_audit(
-                cursor,
-                self.schema,
-                record_type,
-                record_id,
-                action,
-                dict(new_state),
-                previous_state,
-                created_at=created_at,
-            )
 
 
 __all__ = ["LiveCatalogStore"]

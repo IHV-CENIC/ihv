@@ -8,10 +8,12 @@ from pathlib import Path
 import pytest
 
 from map.ingestion import catalog_backends
+from map.ingestion import catalog_audit, local_catalog_records, local_catalog_stac
 from map.ingestion import cli as ingestion_cli
 from map.ingestion import cli_commands
 from map.ingestion import contract_validation, dataset_contracts, note_contracts, validation
 from map.ingestion import store as catalog_store_module
+from map.ingestion.live_catalog import LiveCatalogStore
 from map.ingestion.store import CatalogStore
 
 
@@ -175,6 +177,7 @@ def test_catalog_backend_selection_has_a_dedicated_owner(tmp_path: Path) -> None
     for name in ("CatalogStore", "LiveCatalogStore"):
         assert name not in catalog_backends.__dict__
     assert set(catalog_backends.__all__) == {
+        "CatalogBackend",
         "catalog_store_from_config",
         "catalog_store_from_settings",
         "live_catalog_store_from_settings",
@@ -192,6 +195,37 @@ def test_catalog_backend_selection_has_a_dedicated_owner(tmp_path: Path) -> None
     assert store.root == tmp_path
     with pytest.raises(ValueError, match="requires --store-kind live"):
         catalog_backends.live_catalog_store_from_settings(store_kind="local")
+
+
+def test_catalog_composition_roots_expose_only_direct_persistence_components() -> None:
+    """Prevent the retired aggregate catalog method surface from returning."""
+
+    aggregate_methods = {
+        "save_dataset",
+        "update_dataset",
+        "load_dataset",
+        "list_datasets",
+        "save_asset",
+        "load_assets",
+        "save_product",
+        "load_products",
+        "save_stac_collections",
+        "save_stac_item",
+        "write_event",
+        "write_audit_record",
+    }
+    assert aggregate_methods.isdisjoint(CatalogStore.__dict__)
+    assert aggregate_methods.isdisjoint(LiveCatalogStore.__dict__)
+    assert set(local_catalog_records.__all__) == {
+        "LocalDatasetCatalog",
+        "LocalRelatedRecordCatalog",
+    }
+    assert local_catalog_stac.__all__ == ["LocalStacCatalog"]
+    assert set(catalog_audit.__all__) == {
+        "LocalCatalogAudit",
+        "catalog_change_source",
+    }
+    assert not Path("map/ingestion/store_support.py").exists()
 
 
 def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
@@ -293,6 +327,7 @@ def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
         "ALLOWED_ASSET_CLASSES",
         "ALLOWED_PROCESSING_STATES",
         "DatasetRecord",
+        "dataset_review_reasons",
         "normalize_source",
         "validate_dataset_record",
     }

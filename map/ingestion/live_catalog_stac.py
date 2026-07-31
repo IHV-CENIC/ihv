@@ -1,15 +1,53 @@
-"""Own pgSTAC operations for the live map catalog store.
+"""Own the live STAC component and its pgSTAC persistence operations.
 
-The four pgSTAC operations are public here; shared audit and JSON serialization helpers remain
-owned by their focused modules and are private implementation dependencies.
+``LiveStacCatalog`` implements the shared component contract. Low-level collection/item reads
+and upserts remain public for focused SQL coverage, while audit and JSON helpers stay private.
 """
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from dataclasses import dataclass
+from typing import Any, Mapping, Sequence
 
 from map.ingestion.live_catalog_sql import write_audit as _write_audit
 from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
+
+
+@dataclass(frozen=True)
+class LiveStacCatalog:
+    """Persist STAC collections and items through pgSTAC.
+
+    Attributes:
+        connection: Open psycopg2-compatible connection.
+        schema: Trusted live catalog schema name used for audit rows.
+    """
+
+    connection: Any
+    schema: str
+
+    def save_collections(self, collections: Sequence[Mapping[str, Any]]) -> list[str]:
+        """Upsert STAC collections and audit each mutation.
+
+        Args:
+            collections: Collection payloads in desired write order.
+
+        Returns:
+            Stable pgSTAC collection locations in input order.
+        """
+
+        return upsert_stac_collections(self.connection, self.schema, list(collections))
+
+    def save_item(self, item: Mapping[str, Any]) -> str:
+        """Upsert one STAC item and append its audit record.
+
+        Args:
+            item: STAC item payload containing ``id`` and ``collection``.
+
+        Returns:
+            Stable pgSTAC item location.
+        """
+
+        return upsert_stac_item(self.connection, self.schema, item)
 
 
 def upsert_stac_collections(
@@ -88,6 +126,7 @@ def pgstac_item(
 
 
 __all__ = [
+    "LiveStacCatalog",
     "pgstac_collection",
     "pgstac_item",
     "upsert_stac_collections",

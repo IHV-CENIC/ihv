@@ -46,6 +46,7 @@ def test_live_catalog_sql_does_not_reexport_parameter_helpers() -> None:
     module = import_module("map.ingestion.live_catalog_sql")
 
     assert module.__all__ == [
+        "LiveCatalogAudit",
         "load_related",
         "previous_dataset_geometry",
         "previous_record",

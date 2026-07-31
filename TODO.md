@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split catalog persistence into direct dataset, related-record, STAC, and audit owners.
+  - [x] Add typed component contracts and point the local and live composition roots at their
+        focused persistence owners.
+  - [x] Migrate pipeline, sorted-registration, and publish-service callers off the aggregate
+        store method surface, then retire the mixed local support module.
+  - [x] Protect the direct boundaries, update affected map/testing documentation, and complete
+        focused, repository-wide, formatting, and documentation validation.
+
 - [x] Consolidate shared Scout record browsing across public and private surfaces.
   - [x] Move shared filter fields, source inventory, record list, and media playback into a
         documented presentational owner.
