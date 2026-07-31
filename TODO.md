@@ -35,8 +35,22 @@
 
 ## Pending Tasks
 
-- [ ] roll out code updates to cluster and verify functionality; audit configmaps and integrate
+- [x] roll out code updates to cluster and verify functionality; audit configmaps and integrate
       code into images where possible
+  - [x] Audit live code-bearing ConfigMaps and image drift. Dagster still combined one pinned
+        image with seven independently mutable source/fixture mounts, and the nightly sorter
+        reconstructed its package from a 77-file source ConfigMap; both bundles contained
+        retired modules and lacked current direct owners.
+  - [x] Bake the complete Dagster and sorter runtime source into their immutable images, remove
+        those source mounts and staging paths, and retain only runtime configuration plus the
+        intentionally shared failure/health logging bundles as ConfigMaps.
+  - [x] Build and deploy current Dagster, sorter, and public-frontend images, remove
+        unreferenced source ConfigMaps, and verify live image identity, imports, health, and
+        scheduled-job behavior.
+  - Live validation passed for both Dagster Deployments, the nightly sorter CronJob and an
+    image-only smoke pod, the public frontend health and GeoJSON routes, and a scheduled
+    direct-ODM run. All three workloads use immutable digests, and 28 unreferenced source
+    ConfigMaps were removed after a controller, active-Job, and live-Pod reference audit.
 
 - [/] audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and
   confirm that it's consistent with the documentation (s3 'ihv-cenic/IHV_UPLOAD/sensor
@@ -93,6 +107,11 @@
       `/health`, `/ping`, and `/api/v2/signin` requests all return HTTP 503. The failure is
       service-wide and occurs before authentication; recovery requires the InfluxDB deployment
       owner rather than a credential, query, or repository change.
+    - Rechecked on 2026-07-31: `/health` now returns HTTP 200, `/ping` returns 204, and signin
+      reaches authentication instead of the former service-wide 503. The saved operator
+      credentials and the token currently returned by the live ChirpStack InfluxDB v2
+      integration both return HTTP 401, so series inspection is now blocked on refreshed
+      InfluxDB read credentials rather than service recovery.
 
 - [/] there are gaps in thingsboard sensor values due to chirpstack outages; did the sensors
   eventually transmit those missing packets when chirpstack went back online? if so, can we
@@ -115,8 +134,19 @@
       those three integrations, and the only frame/event API methods are live streams whose
       requests contain a device EUI but no history or time-range fields. The configured Influx
       query still returns HTTP 503.
+    - Reverified on 2026-07-31: the tenant key still resolves the ATMOS device and its current
+      InfluxDB v2 integration, but that integration's configured token receives HTTP 401 from
+      the recovered service. No retained uplink history source is exposed by the tenant API.
 
 ## Maintenance
+
+- [x] Refresh the vulnerable transitive dependencies in the public-frontend build toolchain and
+      redeploy the immutable static image.
+  - Updated four lockfile-only transitive packages, reducing `npm audit` from two high and two
+    moderate findings to zero. Type checking and the production build pass; the replacement
+    Nginx image is live at immutable digest
+    `sha256:b47cc22b177eb10721fada0f84dfdb0885df2fd5f00ee456a2902192828a1a00` with the
+    unchanged browser bundle and healthy public route.
 
 - [x] Split map-ingestion CLI command ownership by catalog, intake, and derivative workflow.
   - [x] Move each subcommand's argument specification and thin execution adapter into a
@@ -169,9 +199,10 @@
     formatting, Markdown lint, and every changed Markdown file. The repository-wide Prettier
     check still reports only the unchanged `map/SCALEODM.md` baseline drift.
 
-- [ ] Normalize the existing Prettier drift in `map/SCALEODM.md`.
+- [x] Normalize the existing Prettier drift in `map/SCALEODM.md`.
   - The repository-wide formatting gate currently reports only this unchanged document; keep
     that docs-only cleanup separate from production ownership refactors.
+  - Prettier and the repository-scoped Markdown lint gate pass after the docs-only rewrite.
 
 - [x] Split local and S3 sorter traversal from shared media-set routing ownership.
   - [x] Move filesystem and S3 inventory traversal into documented direct owners, with one
@@ -213,10 +244,14 @@
   - [x] Protect the direct boundary, update affected GIS/testing documentation, and complete
         focused, repository-wide, formatting, and documentation validation.
 
-- [ ] Reconcile the checked-in field-capture planning cache with the current sensor source.
+- [x] Reconcile the checked-in field-capture planning cache with the current sensor source.
   - A canonical package refresh currently drops the unassigned sensor group and changes the
     SDI-12 assignments from `Cc=3` / `I=2` to `Cc=2` / `I=3`; confirm those source-of-truth
     changes before accepting and formatting a refreshed cache.
+  - Confirmed against the canonical GIS sensor CSV, the device inventory map, and a live
+    ChirpStack lookup for the ATMOS device. The refreshed cache now excludes the non-block
+    group, assigns the soil-matric `SDI-12-LS-US915-2` to Cc, and assigns Weather Station
+    `SDI-12-LS-US915-3` to I; focused schedule/configuration tests and Prettier pass.
 
 - [x] Split i360 calibration evidence normalization from report assembly.
   - [x] Move duration-dump and manual-observation normalization plus acreage eligibility into a

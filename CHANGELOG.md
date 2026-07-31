@@ -2,6 +2,24 @@
 
 ## 2026-07-31
 
+- Normalized the previously tracked Prettier drift in `map/SCALEODM.md`, restoring the
+  repository-wide documentation formatting gate.
+
+- Refreshed four vulnerable transitive dependencies in the public-frontend build lockfile. The
+  build toolchain now passes `npm audit` with zero findings, and its replacement immutable
+  static image is deployed without changing the browser bundle.
+
+- Refreshed the field-capture planning cache from its canonical GIS sensor source after
+  confirming the SDI-12 Cc/Weather Station assignments against the device inventory and live
+  ChirpStack metadata; unassigned devices no longer appear as a vineyard block.
+
+- Moved Dagster and nightly-sorter product source out of mutable Kubernetes ConfigMaps and into
+  their immutable runtime images. Dagster now carries ingestion, shared MCP helpers, sorter/GIS
+  packages, and fixtures in one artifact; sorter Jobs no longer reconstruct Python packages at
+  startup. Both in-cluster builders resolve pushed tags to registry digests before rollout. The
+  current Dagster, sorter, and public frontend artifacts were deployed by immutable digest, and
+  28 unreferenced historical source ConfigMaps were removed after a live workload audit.
+
 - Split map-ingestion CLI command ownership into direct catalog, intake, and derivative owners.
   Argument specifications and thin request adapters now live together by workflow, parser and
   dispatcher modules only compose their registries, and shared JSON result shaping has one

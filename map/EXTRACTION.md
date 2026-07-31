@@ -145,8 +145,9 @@ external-tool execution over every object.
   for sorted reports and preserves embedded-GPS cache status before validation runs.
 - `map.ingestion.sorted_metadata_report_adaptation` adds sorted-path metadata, sidecar links,
   sidecar content evidence, and coordinate summaries to those set records.
-- `map/k8s/Dockerfile.dagster` packages the cluster runtime tools used by extractor-capable
-  Dagster jobs.
+- `map/k8s/Dockerfile.dagster` packages the cluster runtime tools, product Python packages, and
+  immutable fixtures used by extractor-capable Dagster jobs; run pods do not overlay source
+  from ConfigMaps.
 - `map/k8s/Dockerfile.i360-media-sdk` and `map/scripts/build_i360_media_sdk_image_in_k8s.sh`
   package the Linux Insta360 MediaSDK runtime, compile the packaged sample stitcher, and
   publish the immutable processor image used by generated I360 stitching Jobs.

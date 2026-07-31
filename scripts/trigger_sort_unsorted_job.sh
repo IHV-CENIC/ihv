@@ -5,17 +5,15 @@
 # Usage:
 #   scripts/trigger_sort_unsorted_job.sh
 #
-# This script packages the current local sorter script and helper modules into a temporary
-# ConfigMap, creates a one-off Job from `mcp/k8s/sort-unsorted-job.yaml`, streams logs, and
-# leaves the Job for inspection. The Job reads block geometry from PostGIS and publishes the
-# dated text report plus the persistent JSON state snapshot under the configured S3 output prefix,
-# making it the manual counterpart to the recurring sorter automation.
+# This script creates a one-off Job from `mcp/k8s/sort-unsorted-job.yaml` with the requested
+# immutable sorter image, streams logs, and leaves the Job for inspection. The Job reads block
+# geometry from PostGIS and publishes the dated text report plus the persistent JSON state
+# snapshot under the configured S3 output prefix, making it the manual counterpart to the
+# recurring sorter automation.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=mcp/scripts/sort_unsorted_common.sh
 source "${HERE}/../mcp/scripts/sort_unsorted_common.sh"
-# shellcheck source=mcp/scripts/sort_unsorted_asset_configmap.sh
-source "${HERE}/../mcp/scripts/sort_unsorted_asset_configmap.sh"
 # shellcheck source=mcp/scripts/sort_unsorted_manifest.sh
 source "${HERE}/../mcp/scripts/sort_unsorted_manifest.sh"
 
@@ -23,33 +21,16 @@ sort_unsorted_load_common_env_defaults
 sort_unsorted_require_cmd kubectl || exit 1
 sort_unsorted_resolve_repo_paths "mcp/k8s/sort-unsorted-job.yaml"
 
-# Use one UTC stamp for both the Job and ConfigMap names so the temporary assets are easy to pair
-# during manual cleanup or when inspecting historical one-off runs.
 stamp="$(date -u +%Y%m%d%H%M%S)"
 job_name="ihv-sort-unsorted-${stamp}"
-configmap_name="ihv-sort-unsorted-assets-${stamp}"
-
-echo "Creating ConfigMap ${configmap_name} in namespace ${NAMESPACE}"
-sort_unsorted_stage_assets \
-  "Job" \
-  "${SORT_UNSORTED_TEMPLATE_PATH}" \
-  "${SORT_UNSORTED_SORTER_PATH}" \
-  "${SORT_UNSORTED_HELPER_DIR}" \
-  "${SORT_UNSORTED_IHV_HELPER_DIR}" \
-  "${SORT_UNSORTED_GIS_HELPER_DIR}" \
-  "${SORT_UNSORTED_MAP_INGESTION_DIR}" \
-  "${SORT_UNSORTED_GIS_KML_DIR}" \
-  "${NAMESPACE}" \
-  "${configmap_name}" \
-  "create" || exit 1
-sort_unsorted_build_template_args "${configmap_name}"
+sort_unsorted_build_template_args
 
 echo "Creating Job ${job_name}"
 sort_unsorted_apply_rendered_manifest \
 	"${NAMESPACE}" \
   "${SORT_UNSORTED_TEMPLATE_PATH}" \
 	"JOB_NAME" "${job_name}" \
-  "${SORT_UNSORTED_TEMPLATE_ARGS[@]}"
+  "${SORT_UNSORTED_TEMPLATE_ARGS[@]}" || exit 1
 
 echo "Job submitted: ${job_name}"
 echo "Waiting for pod to start..."
@@ -101,4 +82,3 @@ kubectl -n "${NAMESPACE}" get job "${job_name}" -o wide
 
 printf '\nCleanup when done reviewing:\n'
 echo "  kubectl -n ${NAMESPACE} delete job ${job_name}"
-echo "  kubectl -n ${NAMESPACE} delete configmap ${configmap_name}"

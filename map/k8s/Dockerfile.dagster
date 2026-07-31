@@ -56,10 +56,22 @@ print(boto3.__version__)
 print(rasterio.__version__)
 PY
 
-# The ingestion workspace is product code, not mutable runtime configuration. Baking it into
-# every image keeps the webserver, daemon, and K8sRunLauncher Pods on the same tested revision
-# and avoids the Kubernetes ConfigMap size limit.
+# All Python product code and immutable fixtures used by Dagster live in this image. Keeping
+# one runtime artifact prevents the webserver, daemon, and K8sRunLauncher Pods from combining
+# a pinned image with independently updated ConfigMap source trees.
 COPY map/ingestion/ /workspace/map/ingestion/
+COPY map/environment.py /workspace/map/environment.py
+COPY mcp/src/ihv/ /workspace/ihv/
+COPY scripts/__init__.py scripts/json_helpers.py scripts/s3_object_metadata.py scripts/s3_uri.py /workspace/scripts/
+COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/
+COPY GIS/scripts/ /workspace/GIS/scripts/
+COPY GIS/kmz/ /workspace/GIS/kmz/
+COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
 
 RUN test -f /workspace/map/ingestion/dagster_defs.py \
-    && test -f /workspace/map/ingestion/direct_odm_batch_runner.py
+    && test -f /workspace/map/ingestion/direct_odm_batch_runner.py \
+    && test -f /workspace/map/environment.py \
+    && test -f /workspace/ihv/subprocess_helpers.py \
+    && test -f /workspace/scripts/ihv_sorter/scan_discovery_policy.py \
+    && test -f /workspace/GIS/kmz/kml_tree_helpers.py \
+    && test -f /workspace/map/fixtures/datasets/i360_h4_20260107.json

@@ -11,10 +11,10 @@ set -euo pipefail
 # What this script builds:
 #   - Image: ${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}
 #   - Dockerfile: map/k8s/Dockerfile.dagster
-#   - Context contents: map/k8s/Dockerfile.dagster and the complete map/ingestion workspace,
-#     staged at their repository-relative paths
-#   - Runtime payload: OS/package dependencies and map.ingestion product code. Shared helpers,
-#     fixtures, and GIS assets remain mounted separately by map/k8s/dagster.yaml.
+#   - Context contents: the Dockerfile plus every checked-in Python package and immutable
+#     fixture consumed by the Dagster webserver, daemon, and launched run pods
+#   - Runtime payload: OS/package dependencies, map ingestion, shared helpers, sorter/GIS
+#     packages, and fixtures in one immutable image
 #
 # End-to-end flow:
 #   1. Validate local prerequisites and checked-in template/helper paths.
@@ -27,8 +27,8 @@ set -euo pipefail
 #   5. Render splat/k8s/jobs/build-train-image.job.yaml as a Kaniko build plus skopeo push Job.
 #      Kaniko writes an image tarball to an emptyDir, and skopeo pushes that tarball to GitLab
 #      using the registry dockerconfig Secret.
-#   6. Apply the build Job, wait for completion with scripts/wait_job.sh, and print shell
-#      exports for the pushed image and build Job name.
+#   6. Apply the build Job, wait for completion, resolve the registry digest, and print shell
+#      exports for the immutable image, mutable audit tag, and build Job name.
 #
 # Required cluster state:
 #   - kubectl points at a context with access to K8S_NAMESPACE.
@@ -141,10 +141,27 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 
-mkdir -p "${tmpdir}/context/map/k8s" "${tmpdir}/context/map"
+mkdir -p \
+    "${tmpdir}/context/GIS" \
+    "${tmpdir}/context/map/k8s" \
+    "${tmpdir}/context/map/fixtures" \
+    "${tmpdir}/context/map" \
+    "${tmpdir}/context/mcp/src" \
+    "${tmpdir}/context/scripts"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.dagster"
+cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
 cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"
-find "${tmpdir}/context/map/ingestion" -type d -name __pycache__ -prune -exec rm -rf {} +
+cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
+cp -R "${root}/mcp/src/ihv" "${tmpdir}/context/mcp/src/ihv"
+cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
+cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
+cp "${root}/scripts/s3_object_metadata.py" "${tmpdir}/context/scripts/s3_object_metadata.py"
+cp "${root}/scripts/s3_uri.py" "${tmpdir}/context/scripts/s3_uri.py"
+cp -R "${root}/scripts/ihv_sorter" "${tmpdir}/context/scripts/ihv_sorter"
+cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
+cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
+find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
+find "${tmpdir}/context" -type f -name '*.pyc' -delete
 tar -czf "${tmpdir}/map-dagster-context.tgz" -C "${tmpdir}/context" .
 
 ARCHIVE_PATH="${tmpdir}/map-dagster-context.tgz" \
@@ -181,6 +198,25 @@ render_kaniko_job_template \
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
 "${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
-echo "Built & pushed in-cluster: ${destination_image}" >&2
-echo "export MAP_DAGSTER_IMAGE=${destination_image}"
+registry_repo="${REGISTRY_REPO#*/}"
+probe_output="$(
+    PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}" python3 -m scripts.dev.gitlab_registry_v2_probe \
+        --registry-host "${REGISTRY_REPO%%/*}" \
+        --registry-repo "${registry_repo}/${IMAGE_NAME}" \
+        --tag "${TAG}" \
+        --secret-namespace "${K8S_NAMESPACE}" \
+        --secret-name "${REGISTRY_SECRET_NAME}" \
+        --layer-limit 0
+)"
+image_digest="$(awk '$1 == "MANIFEST_GET" && $3 ~ /^sha256:[0-9a-f]+$/ && length($3) == 71 { print $3; exit }' <<<"${probe_output}")"
+if [[ -z "${image_digest}" ]]; then
+    echo "Registry probe did not return a manifest digest for ${destination_image}." >&2
+    echo "${probe_output}" >&2
+    exit 1
+fi
+
+immutable_image="${REGISTRY_REPO}/${IMAGE_NAME}@${image_digest}"
+echo "Built and pushed immutable Dagster image: ${immutable_image}" >&2
+echo "export MAP_DAGSTER_IMAGE=${immutable_image}"
+echo "export MAP_DAGSTER_IMAGE_TAG=${destination_image}"
 echo "export MAP_DAGSTER_BUILD_JOB=${job_name}"

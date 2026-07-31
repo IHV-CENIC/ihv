@@ -15,6 +15,11 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     dockerfile = (repo_root / "mcp" / "Dockerfile.sort-unsorted").read_text(encoding="utf-8")
     assert "psycopg2-binary>=2.9.9,<3" in dockerfile
+    assert "COPY scripts/ihv_sorter/ /work/repo/scripts/ihv_sorter/" in dockerfile
+    assert "COPY mcp/src/ihv/ /work/repo/ihv/" in dockerfile
+    assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
+    assert "COPY map/__init__.py map/environment.py /work/repo/map/" in dockerfile
+    assert "COPY map/ingestion/ /work/repo/map/ingestion/" in dockerfile
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
         template = (repo_root / "mcp" / "k8s" / template_name).read_text(encoding="utf-8")
         assert (
@@ -27,6 +32,9 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         assert 'python "${postgis_helper}"' not in template
         assert 'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in template
         assert "python -m scripts.ihv_sorter.sort_unsorted_media_by_block" in template
+        assert "__ASSET_CONFIGMAP__" not in template
+        assert "sort-assets" not in template
+        assert "/assets" not in template
         assert (
             "python /work/repo/scripts/ihv_sorter/"
             "sort_unsorted_media_by_block.py" not in template
@@ -38,19 +46,13 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         assert "backoffLimit: 1" in template
 
 
-def test_sort_unsorted_launchers_source_direct_asset_and_manifest_owners() -> None:
-    """Prevent ConfigMap staging and manifest deployment from returning to one shared facade.
-
-    The manual Job trigger and CronJob installer must source each direct helper owner.
-    """
+def test_sort_unsorted_launchers_use_the_image_and_manifest_owner() -> None:
+    """The launchers must not restore mutable source staging beside the runtime image."""
 
     repo_root = Path(__file__).resolve().parents[1]
     common = (repo_root / "mcp" / "scripts" / "sort_unsorted_common.sh").read_text(
         encoding="utf-8"
     )
-    asset_configmap = (
-        repo_root / "mcp" / "scripts" / "sort_unsorted_asset_configmap.sh"
-    ).read_text(encoding="utf-8")
     manifest = (repo_root / "mcp" / "scripts" / "sort_unsorted_manifest.sh").read_text(
         encoding="utf-8"
     )
@@ -61,18 +63,15 @@ def test_sort_unsorted_launchers_source_direct_asset_and_manifest_owners() -> No
     ):
         text = launcher.read_text(encoding="utf-8")
         assert "sort_unsorted_common.sh" in text
-        assert "sort_unsorted_asset_configmap.sh" in text
         assert "sort_unsorted_manifest.sh" in text
-        assert "sort_unsorted_prepare_manifest_assets" not in text
-        assert "sort_unsorted_stage_assets" in text
+        assert "sort_unsorted_asset_configmap.sh" not in text
+        assert "sort_unsorted_stage_assets" not in text
         assert "sort_unsorted_build_template_args" in text
 
-    assert "sort_unsorted_stage_assets()" not in common
+    assert "ASSET_CONFIGMAP" not in common
     assert "sort_unsorted_apply_rendered_manifest()" not in common
-    assert "sort_unsorted_stage_assets()" in asset_configmap
-    assert "sort_unsorted_apply_rendered_manifest()" not in asset_configmap
     assert "sort_unsorted_build_template_args()" in manifest
-    assert "sort_unsorted_stage_configmap()" not in manifest
+    assert "ASSET_CONFIGMAP" not in manifest
 
 
 def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
@@ -110,7 +109,6 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
         {
             "PATH": f"{fake_bin}:/usr/bin:/bin",
             "CRONJOB_NAME": "demo-nightly",
-            "ASSET_CONFIGMAP": "demo-assets",
             "S3_SECRET_NAME": "demo-secret",
             "CRON_SCHEDULE": "0 6 * * *",
             "CRON_TIME_ZONE": "UTC",
@@ -136,7 +134,6 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
         f"template={temp_repo / 'mcp' / 'k8s' / 'sort-unsorted-cronjob.yaml'}",
         "CRONJOB_NAME=demo-nightly",
         "NAMESPACE=demo-ns",
-        "ASSET_CONFIGMAP=demo-assets",
         "S3_BUCKET=demo-bucket",
         "CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted",
         "S3_OUTPUT_PREFIX=_manual",
@@ -153,23 +150,6 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
         "CRON_TIME_ZONE=UTC",
     ]
     kubectl_lines = read_lines(logs_dir / "kubectl.log")
-    create_line = next(
-        line
-        for line in kubectl_lines
-        if line.startswith("-n demo-ns create configmap demo-assets ")
-    )
-    assert "--dry-run=client -o yaml" in create_line
-    assert "--from-file=sort_unsorted_media_by_block.py=" in create_line
-    assert "--from-file=ihv_sorter__dji_capture_keys.py=" in create_line
-    assert "--from-file=ihv_sorter__postgis_boundaries.py=" in create_line
-    assert "--from-file=ihv_sorter__kmz_source.py=" not in create_line
-    assert "--from-file=scripts____init__.py=" in create_line
-    assert "--from-file=scripts__s3_object_metadata.py=" in create_line
-    assert "--from-file=ihv__subprocess_helpers.py=" in create_line
-    assert "--from-file=GIS_scripts__coordinate_parsing.py=" in create_line
-    assert "--from-file=GIS_scripts__text_normalization.py=" in create_line
-    assert "--from-file=map_ingestion__dji_capture_keys.py=" not in create_line
-    assert "--from-file=map_ingestion__spatial_kml.py=" in create_line
-    assert "--from-file=GIS_kmz__kml_tree_helpers.py=" in create_line
-    assert any(line.startswith("-n demo-ns replace -f ") for line in kubectl_lines)
-    assert any(line.startswith("-n demo-ns apply -f ") for line in kubectl_lines)
+    assert kubectl_lines == [
+        next(line for line in kubectl_lines if line.startswith("-n demo-ns apply -f "))
+    ]

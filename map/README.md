@@ -1363,7 +1363,7 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use immutable image
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:850d2f5bcf53c4fe90064dbf23dfe157960243b8ffb822f88351a7b3844be390`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
@@ -1390,22 +1390,16 @@ Prerequisites for that command:
 
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
-dagster-webserver, `psycopg2-binary`, awscli, and the complete `map.ingestion` workspace. The
-live catalog requires that packaged driver for every JSON write; it does not silently send raw
-Python mappings to Postgres. The build context carries `map/k8s/Dockerfile.dagster` and
-`map/ingestion` at their repository-relative paths. Shared `ihv` helpers, GIS scripts, sorter
-helpers, and fixtures remain separately mounted Kubernetes ConfigMaps; ingestion code is not a
-ConfigMap and cannot drift from the webserver, daemon, or Kubernetes-launched run pods.
-
-If a source-contract correction must be deployed while a new image push is unavailable, use a
-separate one-file temporary overlay such as `map-dagster-odm-contract-hotfix`, and retain its
-exact source in the next immutable image. The direct-ODM batch renderer is already part of the
-immutable runtime image and must not be overlaid by a ConfigMap. These overlays must never
-become a second full ingestion-code ConfigMap.
+dagster-webserver, `psycopg2-binary`, awscli, the complete `map.ingestion` workspace, shared
+`ihv` helpers, sorter/GIS packages, and immutable dataset fixtures. The live catalog requires
+that packaged driver for every JSON write; it does not silently send raw Python mappings to
+Postgres. Product Python and fixtures must not be overlaid with ConfigMaps: the webserver,
+daemon, and Kubernetes-launched run pods all execute the exact source in one image digest.
 
 The build script performs these steps:
 
-1. Creates `map-dagster-context.tgz` with the Dockerfile and `map.ingestion` workspace.
+1. Creates `map-dagster-context.tgz` with the Dockerfile and all required runtime packages and
+   fixtures.
 2. Uploads it to `s3://ihv-cenic/buildctx/ihv-map-dagster-<tag>.tgz`.
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)
@@ -1413,7 +1407,8 @@ The build script performs these steps:
 4. Kaniko builds an image tarball from `/workspace/map/k8s/Dockerfile.dagster`; skopeo pushes
    that tarball to `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
 5. [../scripts/wait_job.sh](../scripts/wait_job.sh) waits for the build Job to complete.
-6. The script prints `MAP_DAGSTER_IMAGE` and `MAP_DAGSTER_BUILD_JOB` exports on stdout.
+6. The script verifies the pushed manifest and prints immutable `MAP_DAGSTER_IMAGE`, audit-tag
+   `MAP_DAGSTER_IMAGE_TAG`, and `MAP_DAGSTER_BUILD_JOB` exports on stdout.
 
 For a build where you want to keep the emitted variables in the current shell, run:
 
@@ -1422,12 +1417,13 @@ eval "$(TAG=20260625-exiftool-1359-cache-bump bash map/scripts/build_dagster_ima
 kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
 ```
 
-Verify the pushed tag through the registry before rolling it out:
+The builder performs the registry verification automatically. To inspect the mutable audit tag
+again before rollout:
 
 ```bash
 PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.dev.gitlab_registry_v2_probe \
   --registry-repo ihv-cenic1/ihv/ihv-map-dagster \
-  --tag "${MAP_DAGSTER_IMAGE##*:}" \
+  --tag "${MAP_DAGSTER_IMAGE_TAG##*:}" \
   --layer-limit 0
 ```
 
@@ -1448,30 +1444,15 @@ Known successful evidence:
   webserver, daemon, and Dagster run launcher, and invalidated embedded GPS/report caches for
   expanded I360 telemetry extraction.
 
-After the image exists, update [k8s/dagster.yaml](k8s/dagster.yaml) with its immutable tag,
-refresh the remaining mounted helpers and fixtures, then apply the service:
+After the image exists, update [k8s/dagster.yaml](k8s/dagster.yaml) with its immutable digest,
+refresh the operational run-pod health scripts, then apply the service:
 
 ```bash
-kubectl -n ihv-cenic create configmap map-dagster-odm-contract-hotfix \
-  --from-file=map/ingestion/sorted_odm_contracts.py \
-  --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-kubectl -n ihv-cenic create configmap map-dagster-scripts \
-  --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
-  --from-file=scripts/s3_uri.py \
-  --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
   --from-file=map/scripts/check_dagster_run_pods.sh \
   --from-file=map/scripts/dagster_run_pod_freshness.py \
   --from-file=map/scripts/dagster_run_pod_health.py \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-kubectl -n ihv-cenic create configmap map-dagster-ihv-shared \
-  --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-kubectl -n ihv-cenic create configmap map-dagster-gis-scripts \
-  --from-file=GIS/scripts --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-kubectl -n ihv-cenic create configmap map-dagster-ihv-sorter \
-  --from-file=scripts/ihv_sorter --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-kubectl -n ihv-cenic create configmap map-dagster-fixtures \
-  --from-file=map/fixtures/datasets --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon

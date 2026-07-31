@@ -513,11 +513,12 @@ The live InfluxDB reviews on 2026-05-22 and 2026-06-13 confirmed the following:
 - auth bootstrap: username/password can create a short-lived session cookie through
   `POST /api/v2/signin`
 
-These are the last successful live findings. At 2026-07-30T06:44:57Z, the authenticated
-inventory probe and independent `/health`, `/ping`, and `/api/v2/signin` requests all returned
-HTTP 503. Because even the public health endpoints fail before authentication, ATMOS 41 series
-verification remains blocked on recovery by the InfluxDB deployment owner rather than new
-credentials or a different query.
+These are the last successful authenticated live findings. On 2026-07-31, `/health` recovered
+to HTTP 200, `/ping` to 204, and `/api/v2/signin` began returning the expected unauthenticated
+401 instead of a service-wide 503. The saved operator credentials and the token exposed by the
+current ChirpStack InfluxDB v2 integration both return HTTP 401, so ATMOS 41 series
+verification is now blocked on refreshed InfluxDB read credentials rather than service
+recovery.
 
 ### Buckets And Retention
 

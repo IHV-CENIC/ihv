@@ -41,10 +41,6 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         temp_repo / "mcp" / "scripts" / "sort_unsorted_common.sh",
     )
     copy_executable(
-        REPO_ROOT / "mcp" / "scripts" / "sort_unsorted_asset_configmap.sh",
-        temp_repo / "mcp" / "scripts" / "sort_unsorted_asset_configmap.sh",
-    )
-    copy_executable(
         REPO_ROOT / "mcp" / "scripts" / "sort_unsorted_manifest.sh",
         temp_repo / "mcp" / "scripts" / "sort_unsorted_manifest.sh",
     )
@@ -206,47 +202,38 @@ def write_sort_unsorted_trigger_kubectl(
     harness: SortUnsortedHarness,
     *,
     manifest_log_env: str | None = None,
-    configmap_exit_code: int = 0,
+    apply_exit_code: int = 0,
 ) -> None:
     """Write the kubectl fake used by manual sort-unsorted trigger regressions."""
-    if configmap_exit_code:
-        after_configmap = (
-            "print(\n"
-            "    f'unexpected kubectl args after configmap failure: {args}',\n"
-            "    file=sys.stderr,\n"
-            ")\n"
-            "raise SystemExit(1)\n"
+    apply_block = f"    raise SystemExit({apply_exit_code})\n"
+    if manifest_log_env and not apply_exit_code:
+        apply_block = (
+            f"    pathlib.Path(os.environ[{manifest_log_env!r}]).write_text(\n"
+            "        pathlib.Path(args[4]).read_text(encoding='utf-8'),\n"
+            "        encoding='utf-8',\n"
+            "    )\n"
+            "    raise SystemExit(0)\n"
         )
-    else:
-        apply_block = "    raise SystemExit(0)\n"
-        if manifest_log_env:
-            apply_block = (
-                f"    pathlib.Path(os.environ[{manifest_log_env!r}]).write_text(\n"
-                "        pathlib.Path(args[4]).read_text(encoding='utf-8'),\n"
-                "        encoding='utf-8',\n"
-                "    )\n"
-                "    raise SystemExit(0)\n"
-            )
-        after_configmap = (
-            "if args[:4] == ['-n', 'demo-ns', 'apply', '-f']:\n"
-            f"{apply_block}"
-            "if args[:3] == ['-n', 'demo-ns', 'get'] and args[3] == 'pods':\n"
-            "    print('demo-pod')\n"
-            "    raise SystemExit(0)\n"
-            "if args[:5] == ['-n', 'demo-ns', 'logs', '-f', 'demo-pod']:\n"
-            "    raise SystemExit(0)\n"
-            "if args[:5] == [\n"
-            "    '-n',\n"
-            "    'demo-ns',\n"
-            "    'get',\n"
-            "    'job',\n"
-            f"    'ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID}',\n"
-            "]:\n"
-            "    print('NAME COMPLETIONS')\n"
-            "    raise SystemExit(0)\n"
-            "print(f'unhandled kubectl args: {args}', file=sys.stderr)\n"
-            "raise SystemExit(1)\n"
-        )
+    command_handlers = (
+        "if args[:4] == ['-n', 'demo-ns', 'apply', '-f']:\n"
+        f"{apply_block}"
+        "if args[:3] == ['-n', 'demo-ns', 'get'] and args[3] == 'pods':\n"
+        "    print('demo-pod')\n"
+        "    raise SystemExit(0)\n"
+        "if args[:5] == ['-n', 'demo-ns', 'logs', '-f', 'demo-pod']:\n"
+        "    raise SystemExit(0)\n"
+        "if args[:5] == [\n"
+        "    '-n',\n"
+        "    'demo-ns',\n"
+        "    'get',\n"
+        "    'job',\n"
+        f"    'ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID}',\n"
+        "]:\n"
+        "    print('NAME COMPLETIONS')\n"
+        "    raise SystemExit(0)\n"
+        "print(f'unhandled kubectl args: {args}', file=sys.stderr)\n"
+        "raise SystemExit(1)\n"
+    )
 
     write_executable(
         harness.fake_bin / "kubectl",
@@ -257,7 +244,5 @@ def write_sort_unsorted_trigger_kubectl(
         "args = sys.argv[1:]\n"
         "with open(os.environ['KUBECTL_LOG'], 'a', encoding='utf-8') as log:\n"
         "    log.write(' '.join(args) + '\\n')\n"
-        "if args[:4] == ['-n', 'demo-ns', 'create', 'configmap']:\n"
-        f"    raise SystemExit({configmap_exit_code})\n"
-        f"{after_configmap}",
+        f"{command_handlers}",
     )

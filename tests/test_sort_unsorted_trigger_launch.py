@@ -47,7 +47,6 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
         f"template={harness.temp_repo / 'mcp' / 'k8s' / 'sort-unsorted-job.yaml'}",
         f"JOB_NAME=ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID}",
         "NAMESPACE=demo-ns",
-        f"ASSET_CONFIGMAP=ihv-sort-unsorted-assets-{SORT_UNSORTED_TRIGGER_RUN_ID}",
         "S3_BUCKET=demo-bucket",
         "CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted",
         "S3_OUTPUT_PREFIX=_manual",
@@ -61,16 +60,13 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
         "NO_EXIFTOOL=1",
     ]
     kubectl_lines = read_lines(harness.logs_dir / "kubectl.log")
-    assert kubectl_lines[0].startswith(
-        f"-n demo-ns create configmap ihv-sort-unsorted-assets-{SORT_UNSORTED_TRIGGER_RUN_ID} "
-    )
-    assert kubectl_lines[1].startswith("-n demo-ns apply -f ")
-    assert kubectl_lines[2] == (
+    assert kubectl_lines[0].startswith("-n demo-ns apply -f ")
+    assert kubectl_lines[1] == (
         f"-n demo-ns get pods -l job-name=ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID} "
         "-o jsonpath={.items[0].metadata.name}"
     )
-    assert kubectl_lines[3] == "-n demo-ns logs -f demo-pod --pod-running-timeout=10m"
-    assert kubectl_lines[4] == (
+    assert kubectl_lines[2] == "-n demo-ns logs -f demo-pod --pod-running-timeout=10m"
+    assert kubectl_lines[3] == (
         f"-n demo-ns get job ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID} -o wide"
     )
 
@@ -117,16 +113,16 @@ def test_trigger_sort_unsorted_job_can_patch_node_avoidance(
     assert "k8s-haosu-23.sdsc.optiputer.net" in rendered
 
 
-def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
+def test_trigger_sort_unsorted_job_stops_when_manifest_apply_fails(
     tmp_path: Path,
 ) -> None:
-    """Stop before rendering when the shared ConfigMap staging helper fails."""
+    """Stop before pod polling when Kubernetes rejects the rendered Job."""
     harness = setup_sort_unsorted_trigger_harness(
         tmp_path,
         "failed-trigger-logs",
         "failed-trigger-bin",
     )
-    write_sort_unsorted_trigger_kubectl(harness, configmap_exit_code=9)
+    write_sort_unsorted_trigger_kubectl(harness, apply_exit_code=9)
 
     env = build_trigger_env(os.environ.copy(), harness)
 
@@ -145,54 +141,8 @@ def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
     assert proc.returncode == 1
     kubectl_lines = read_lines(harness.logs_dir / "kubectl.log")
     assert len(kubectl_lines) == 1
-    assert kubectl_lines[0].startswith(
-        f"-n demo-ns create configmap ihv-sort-unsorted-assets-{SORT_UNSORTED_TRIGGER_RUN_ID} "
-    )
-    assert (
-        "--from-file=sort_unsorted_media_by_block.py="
-        f"{harness.temp_repo / 'scripts' / 'ihv_sorter' / 'sort_unsorted_media_by_block.py'}"
-    ) in kubectl_lines[0]
-    assert (
-        "--from-file=ihv_sorter__dji_capture_keys.py="
-        f"{harness.temp_repo / 'scripts' / 'ihv_sorter' / 'dji_capture_keys.py'}"
-    ) in kubectl_lines[0]
-    assert (
-        "--from-file=ihv_sorter__postgis_boundaries.py="
-        f"{harness.temp_repo / 'scripts' / 'ihv_sorter' / 'postgis_boundaries.py'}"
-    ) in kubectl_lines[0]
-    assert (
-        "--from-file=ihv_sorter__kmz_source.py="
-        f"{harness.temp_repo / 'scripts' / 'ihv_sorter' / 'kmz_source.py'}"
-    ) not in kubectl_lines[0]
-    assert (
-        f"--from-file=scripts____init__.py={harness.temp_repo / 'scripts' / '__init__.py'}"
-    ) in kubectl_lines[0]
-    assert (
-        "--from-file=scripts__s3_object_metadata.py="
-        f"{harness.temp_repo / 'scripts' / 's3_object_metadata.py'}"
-    ) in kubectl_lines[0]
-    assert (
-        "--from-file=ihv__subprocess_helpers.py="
-        f"{harness.temp_repo / 'mcp' / 'src' / 'ihv' / 'subprocess_helpers.py'}"
-    ) in kubectl_lines[0]
-    assert (
-        "--from-file=GIS_scripts__coordinate_parsing.py="
-        f"{harness.temp_repo / 'GIS' / 'scripts' / 'coordinate_parsing.py'}"
-    ) in kubectl_lines[0]
-    assert (
-        "--from-file=GIS_scripts__text_normalization.py="
-        f"{harness.temp_repo / 'GIS' / 'scripts' / 'text_normalization.py'}"
-    ) in kubectl_lines[0]
-    assert (
-        "--from-file=map_ingestion__spatial_kml.py="
-        f"{harness.temp_repo / 'map' / 'ingestion' / 'spatial_kml.py'}"
-    ) in kubectl_lines[0]
-    assert "--from-file=map_ingestion__dji_capture_keys.py=" not in kubectl_lines[0]
-    assert (
-        "--from-file=GIS_kmz__kml_tree_helpers.py="
-        f"{harness.temp_repo / 'GIS' / 'kmz' / 'kml_tree_helpers.py'}"
-    ) in kubectl_lines[0]
-    assert not (harness.logs_dir / "render.log").exists()
+    assert kubectl_lines[0].startswith("-n demo-ns apply -f ")
+    assert (harness.logs_dir / "render.log").exists()
 
 
 def test_trigger_sort_unsorted_job_requires_kubectl(tmp_path: Path) -> None:

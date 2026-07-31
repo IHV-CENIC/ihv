@@ -81,9 +81,9 @@ segmented I360 `.insv` files resolve their capture-level `.lrv` proxy before rea
 source video; the reduced proxy is read directly on CephFS, and expanded ExifTool reads request
 only GPS tags instead of dumping the full Insta360 telemetry atom.
 
-Before the sorter runs, both templates use the staged package command
+Before the sorter runs, both templates use the image-packaged command
 `python -m scripts.ihv_sorter.postgis_boundaries export` to materialize transient KML files
-from PostGIS. Direct execution of the staged `postgis_boundaries.py` file is not supported.
+from PostGIS. Direct execution of `postgis_boundaries.py` is not supported.
 
 ## Insta360 Timed Metadata and Accelerometer Extraction
 
@@ -169,22 +169,20 @@ For ExifTool option semantics, see the official
 Build and push the sorter image only in Kubernetes:
 
 ```bash
-IMAGE_NAME=ihv-sort-unsorted \
-TAG=sorter-<tag> \
-DOCKERFILE=mcp/Dockerfile.sort-unsorted \
-bash mcp/scripts/build_mcp_image_in_k8s.sh
+eval "$(IMAGE_NAME=ihv-sort-unsorted TAG=sorter-<tag> \
+  DOCKERFILE=mcp/Dockerfile.sort-unsorted bash mcp/scripts/build_mcp_image_in_k8s.sh)"
 ```
 
-Then pass the tag when launching a Job or installing the CronJob:
+Then pass the emitted immutable digest when launching a Job or installing the CronJob:
 
 ```bash
-SORTER_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted:sorter-<tag> \
+SORTER_IMAGE="$MCP_IMAGE" \
   bash scripts/trigger_sort_unsorted_job.sh
 ```
 
 The image installs a current `Image::ExifTool` from CPAN plus `psycopg2-binary` for the PostGIS
-boundary query. The in-cluster launcher exports `PYTHONPATH=/work/repo` so the injected scripts
-can import `scripts.ihv_sorter`.
+boundary query and packages the sorter plus its shared `ihv`, GIS, and map-ingestion imports.
+`PYTHONPATH=/work/repo` selects those image-owned packages; no source ConfigMap is mounted.
 
 ## Routing Inputs
 

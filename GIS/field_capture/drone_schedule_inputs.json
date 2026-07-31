@@ -67,13 +67,6 @@
     ]
   },
   "sensor_blocks": {
-    "-": [
-      "Apogee",
-      "EM300-DI-US915 Pulse Counter",
-      "RAK12027 Earthquake Sensor",
-      "RS485-LS-US915",
-      "WT201-915M"
-    ],
     "B North": [
       "EM500-CO2-915M-3",
       "EM500-CO2-915M-5",
@@ -93,7 +86,7 @@
       "SE0X-LS-2 Sensor 3",
       "SE0X-LS-2 Sensor 4"
     ],
-    "Cc": ["EM500-CO2-915M-2", "SDI-12-LS-US915-3", "SE01-LS-1"],
+    "Cc": ["EM500-CO2-915M-2", "SDI-12-LS-US915-2", "SE01-LS-1"],
     "F": [
       "EM500-CO2-915M-4",
       "EM500-CO2-915M-7",
@@ -105,7 +98,7 @@
       "SE0X-LS-3 Sensor 3",
       "SE0X-LS-3 Sensor 4"
     ],
-    "I": ["SDI-12-LS-US915-2"],
+    "I": ["SDI-12-LS-US915-3"],
     "P": [
       "EM500-CO2-915M-1",
       "EM500-CO2-915M-8",
@@ -412,7 +405,7 @@
       "block": "Cc",
       "acres": 3.18,
       "sensor_count": 3,
-      "sensor_devices": ["EM500-CO2-915M-2", "SDI-12-LS-US915-3", "SE01-LS-1"],
+      "sensor_devices": ["EM500-CO2-915M-2", "SDI-12-LS-US915-2", "SE01-LS-1"],
       "style_class": "green-shaded",
       "priority_tier": 1,
       "priority_reason": "sensor block",
@@ -556,7 +549,7 @@
       "block": "I",
       "acres": 7.26,
       "sensor_count": 1,
-      "sensor_devices": ["SDI-12-LS-US915-2"],
+      "sensor_devices": ["SDI-12-LS-US915-3"],
       "style_class": "red-outline",
       "priority_tier": 3,
       "priority_reason": "non-bearing block despite installed sensors",

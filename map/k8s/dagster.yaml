@@ -1,30 +1,12 @@
 # Dagster webserver scaffold for the map ingestion assets.
 #
-# The map.ingestion workspace is baked into the immutable Dagster runtime image. Refresh only
-# non-Python ConfigMaps and the temporary ODM source-contract hotfix before applying this
-# manifest:
-#   kubectl -n ihv-cenic create configmap map-dagster-odm-contract-hotfix \
-#     --from-file=map/ingestion/sorted_odm_contracts.py \
-#     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-#   kubectl -n ihv-cenic create configmap map-dagster-scripts \
-#     --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
-#     --from-file=scripts/s3_object_metadata.py --from-file=scripts/s3_uri.py \
-#     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+# All product Python and immutable fixtures are baked into the Dagster runtime image. Refresh
+# only the operational health-check ConfigMap before applying this manifest:
 #   kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
 #     --from-file=map/scripts/check_dagster_run_pods.sh \
 #     --from-file=map/scripts/dagster_run_pod_freshness.py \
 #     --from-file=map/scripts/dagster_run_pod_health.py \
 #     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-#   kubectl -n ihv-cenic create configmap map-dagster-ihv-shared \
-#     --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-#   kubectl -n ihv-cenic create configmap map-dagster-gis-scripts \
-#     --from-file=GIS/scripts --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-#   kubectl -n ihv-cenic create configmap map-dagster-gis-kmz \
-#     --from-file=GIS/kmz --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-#   kubectl -n ihv-cenic create configmap map-dagster-ihv-sorter \
-#     --from-file=scripts/ihv_sorter --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-#   kubectl -n ihv-cenic create configmap map-dagster-fixtures \
-#     --from-file=map/fixtures/datasets --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 # The workspace config is embedded below so the webserver and daemon share the same
 # code-location definition.
 #
@@ -83,7 +65,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:850d2f5bcf53c4fe90064dbf23dfe157960243b8ffb822f88351a7b3844be390
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -112,28 +94,6 @@ data:
           - name: dagster-data
             mount_path: /var/lib/map-ingestion
             sub_path: map-ingestion
-          - name: odm-contract-hotfix
-            mount_path: /workspace/map/ingestion/sorted_odm_contracts.py
-            sub_path: sorted_odm_contracts.py
-            read_only: true
-          - name: scripts
-            mount_path: /workspace/scripts
-            read_only: true
-          - name: ihv-shared
-            mount_path: /workspace/ihv
-            read_only: true
-          - name: gis-scripts
-            mount_path: /workspace/GIS/scripts
-            read_only: true
-          - name: gis-kmz
-            mount_path: /workspace/GIS/kmz
-            read_only: true
-          - name: ihv-sorter
-            mount_path: /workspace/scripts/ihv_sorter
-            read_only: true
-          - name: fixtures
-            mount_path: /workspace/map/fixtures/datasets
-            read_only: true
           - name: workspace
             mount_path: /workspace/workspace.yaml
             sub_path: workspace.yaml
@@ -142,27 +102,6 @@ data:
           - name: dagster-data
             persistent_volume_claim:
               claim_name: map-dagster-data-v6
-          - name: odm-contract-hotfix
-            config_map:
-              name: map-dagster-odm-contract-hotfix
-          - name: scripts
-            config_map:
-              name: map-dagster-scripts
-          - name: ihv-shared
-            config_map:
-              name: map-dagster-ihv-shared
-          - name: gis-scripts
-            config_map:
-              name: map-dagster-gis-scripts
-          - name: gis-kmz
-            config_map:
-              name: map-dagster-gis-kmz
-          - name: ihv-sorter
-            config_map:
-              name: map-dagster-ihv-sorter
-          - name: fixtures
-            config_map:
-              name: map-dagster-fixtures
           - name: workspace
             config_map:
               name: map-dagster-workspace
@@ -459,7 +398,7 @@ spec:
                       - ren-gp-argo-01.madren.org
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:850d2f5bcf53c4fe90064dbf23dfe157960243b8ffb822f88351a7b3844be390
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -577,28 +516,6 @@ spec:
             - name: dagster-data
               mountPath: /var/lib/map-ingestion
               subPath: map-ingestion
-            - name: odm-contract-hotfix
-              mountPath: /workspace/map/ingestion/sorted_odm_contracts.py
-              subPath: sorted_odm_contracts.py
-              readOnly: true
-            - name: scripts
-              mountPath: /workspace/scripts
-              readOnly: true
-            - name: ihv-shared
-              mountPath: /workspace/ihv
-              readOnly: true
-            - name: gis-scripts
-              mountPath: /workspace/GIS/scripts
-              readOnly: true
-            - name: gis-kmz
-              mountPath: /workspace/GIS/kmz
-              readOnly: true
-            - name: ihv-sorter
-              mountPath: /workspace/scripts/ihv_sorter
-              readOnly: true
-            - name: fixtures
-              mountPath: /workspace/map/fixtures/datasets
-              readOnly: true
             - name: workspace
               mountPath: /workspace/workspace.yaml
               subPath: workspace.yaml
@@ -612,27 +529,6 @@ spec:
         - name: dagster-data
           persistentVolumeClaim:
             claimName: map-dagster-data-v6
-        - name: odm-contract-hotfix
-          configMap:
-            name: map-dagster-odm-contract-hotfix
-        - name: scripts
-          configMap:
-            name: map-dagster-scripts
-        - name: ihv-shared
-          configMap:
-            name: map-dagster-ihv-shared
-        - name: gis-scripts
-          configMap:
-            name: map-dagster-gis-scripts
-        - name: gis-kmz
-          configMap:
-            name: map-dagster-gis-kmz
-        - name: ihv-sorter
-          configMap:
-            name: map-dagster-ihv-sorter
-        - name: fixtures
-          configMap:
-            name: map-dagster-fixtures
         - name: workspace
           configMap:
             name: map-dagster-workspace
@@ -669,7 +565,7 @@ spec:
                       - ren-gp-argo-01.madren.org
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:850d2f5bcf53c4fe90064dbf23dfe157960243b8ffb822f88351a7b3844be390
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
@@ -786,28 +682,6 @@ spec:
             - name: dagster-data
               mountPath: /var/lib/map-ingestion
               subPath: map-ingestion
-            - name: odm-contract-hotfix
-              mountPath: /workspace/map/ingestion/sorted_odm_contracts.py
-              subPath: sorted_odm_contracts.py
-              readOnly: true
-            - name: scripts
-              mountPath: /workspace/scripts
-              readOnly: true
-            - name: ihv-shared
-              mountPath: /workspace/ihv
-              readOnly: true
-            - name: gis-scripts
-              mountPath: /workspace/GIS/scripts
-              readOnly: true
-            - name: gis-kmz
-              mountPath: /workspace/GIS/kmz
-              readOnly: true
-            - name: ihv-sorter
-              mountPath: /workspace/scripts/ihv_sorter
-              readOnly: true
-            - name: fixtures
-              mountPath: /workspace/map/fixtures/datasets
-              readOnly: true
             - name: workspace
               mountPath: /workspace/workspace.yaml
               subPath: workspace.yaml
@@ -821,27 +695,6 @@ spec:
         - name: dagster-data
           persistentVolumeClaim:
             claimName: map-dagster-data-v6
-        - name: odm-contract-hotfix
-          configMap:
-            name: map-dagster-odm-contract-hotfix
-        - name: scripts
-          configMap:
-            name: map-dagster-scripts
-        - name: ihv-shared
-          configMap:
-            name: map-dagster-ihv-shared
-        - name: gis-scripts
-          configMap:
-            name: map-dagster-gis-scripts
-        - name: gis-kmz
-          configMap:
-            name: map-dagster-gis-kmz
-        - name: ihv-sorter
-          configMap:
-            name: map-dagster-ihv-sorter
-        - name: fixtures
-          configMap:
-            name: map-dagster-fixtures
         - name: workspace
           configMap:
             name: map-dagster-workspace

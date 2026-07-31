@@ -7,28 +7,42 @@ from pathlib import Path
 import yaml
 
 
-def test_dagster_k8s_manifest_mounts_gis_helpers_for_cluster_imports() -> None:
-    """Cluster Dagster pods need the shared GIS helpers used by map ingestion."""
+def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> None:
+    """Cluster Dagster pods must load every product package from one image revision."""
 
     manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
+    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    build_script = Path("map/scripts/build_dagster_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
 
-    assert "--from-file=GIS/scripts" in manifest
-    assert "--from-file=GIS/kmz" in manifest
-    assert "name: map-dagster-gis-scripts" in manifest
-    assert "name: map-dagster-gis-kmz" in manifest
-    assert manifest.count("mount_path: /workspace/GIS/scripts") == 1
-    assert manifest.count("mount_path: /workspace/GIS/kmz") == 1
-    assert manifest.count("mountPath: /workspace/GIS/scripts") == 2
-    assert manifest.count("mountPath: /workspace/GIS/kmz") == 2
+    for source_configmap in (
+        "map-dagster-ingestion-code",
+        "map-dagster-odm-contract-hotfix",
+        "map-dagster-scripts",
+        "map-dagster-ihv-shared",
+        "map-dagster-gis-scripts",
+        "map-dagster-gis-kmz",
+        "map-dagster-ihv-sorter",
+        "map-dagster-fixtures",
+    ):
+        assert source_configmap not in manifest
 
-
-def test_dagster_deployment_instructions_stage_shared_s3_uri_owner() -> None:
-    """The mounted scripts package must include every shared ingestion dependency."""
-
-    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
-
-    assert "--from-file=scripts/s3_uri.py" in manifest
-    assert "--from-file=scripts/s3_object_metadata.py" in manifest
+    expected_copies = (
+        "COPY map/ingestion/ /workspace/map/ingestion/",
+        "COPY map/environment.py /workspace/map/environment.py",
+        "COPY mcp/src/ihv/ /workspace/ihv/",
+        "COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/",
+        "COPY GIS/scripts/ /workspace/GIS/scripts/",
+        "COPY GIS/kmz/ /workspace/GIS/kmz/",
+        "COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/",
+    )
+    for copy_instruction in expected_copies:
+        assert copy_instruction in dockerfile
+    assert 'cp "${root}/scripts/s3_uri.py"' in build_script
+    assert 'cp "${root}/map/environment.py"' in build_script
+    assert 'cp -R "${root}/mcp/src/ihv"' in build_script
+    assert 'cp -R "${root}/scripts/ihv_sorter"' in build_script
 
 
 def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
@@ -242,7 +256,7 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
 
 
 def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None:
-    """The shared product workspace must not exceed ConfigMap delivery limits."""
+    """The product workspace and temporary hotfixes must share one image revision."""
 
     manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
     dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
@@ -253,7 +267,7 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     assert "map-dagster-ingestion-code" not in manifest
     assert "COPY map/ingestion/ /workspace/map/ingestion/" in dockerfile
     assert 'cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"' in build_script
-    assert manifest.count("map-dagster-odm-contract-hotfix") == 4
+    assert "map-dagster-odm-contract-hotfix" not in manifest
     assert "map-dagster-direct-odm-job-hotfix" not in manifest
 
 
