@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Consolidate MCP indexer run configuration across typed entrypoints.
+  - [x] Add documented shared run settings and artifact-specific request objects so code,
+        image, paper, and video indexers no longer expose 9-18 parameter entrypoints.
+  - [x] Point the package CLI composition roots and shared discovery helper at the typed
+        request boundary without changing command flags, summaries, or persisted index config.
+  - [x] Protect the direct request boundary, update affected MCP/testing documentation, and
+        complete focused, repository-wide, formatting, and documentation validation.
+
 - [x] Split ATMOS 41 temperature-correction planning from authenticated write execution.
   - [x] Move snapshot validation and recovery-record construction into a documented pure owner.
   - [x] Move bounded write progress and retry orchestration into a documented transport owner,

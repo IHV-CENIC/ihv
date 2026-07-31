@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Consolidated MCP artifact indexer configuration behind immutable typed requests. Code, image,
+  paper, and video entrypoints now receive one shared source/Qdrant/execution settings object;
+  artifact extraction and chunking options remain in focused requests without changing CLI
+  flags, summaries, discovery, or persisted index configuration.
+
 - Split ATMOS 41 air-temperature correction planning from authenticated execution. Strict
   snapshot validation, ambiguity exclusion, and reversible record construction now live in a
   pure owner, while bounded retry writes and durable progress use a direct transport owner; the

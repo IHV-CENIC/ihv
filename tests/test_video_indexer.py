@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ihv import indexing_results, indexing_upsert, video_indexer
 from ihv.chunk_models import ChunkRecord, VideoTextSegment
+from ihv.indexer_entrypoint_helpers import IndexerRunSettings
 from ihv.qdrant_payloads import VideoPayloadFactoryRequest
 
 
@@ -170,23 +171,27 @@ def test_index_videos_uses_direct_video_extract_helpers(
     )
 
     result = video_indexer.index_videos(
-        videos_dir=tmp_path,
-        qdrant_url="http://qdrant",
-        collection="videos",
-        embedding_model="BAAI/bge-small-en",
-        state_path=tmp_path / "state.json",
-        target_tokens=123,
-        overlap_tokens=12,
-        extensions=[".mp4"],
-        whisper_model="tiny",
-        keyframe_mode="interval",
-        keyframe_interval=2.5,
-        max_keyframes=4,
-        use_ocr=False,
-        use_caption=True,
-        max_files=1,
-        force_reindex=True,
-        recreate_collection=True,
+        video_indexer.VideoIndexRequest(
+            run=IndexerRunSettings(
+                root_dir=tmp_path,
+                state_path=tmp_path / "state.json",
+                qdrant_url="http://qdrant",
+                collection="videos",
+                embedding_model="BAAI/bge-small-en",
+                extensions=[".mp4"],
+                max_files=1,
+                force_reindex=True,
+                recreate_collection=True,
+            ),
+            target_tokens=123,
+            overlap_tokens=12,
+            whisper_model="tiny",
+            keyframe_mode="interval",
+            keyframe_interval=2.5,
+            max_keyframes=4,
+            use_ocr=False,
+            use_caption=True,
+        )
     )
 
     assert result["result"] == indexing_results.IndexingPathResult(
