@@ -453,7 +453,10 @@ The COLMAP and trainer runtime entrypoints now stay thin and source helper libra
 into `/opt/splat/bin`, with shared shell runtime scaffolding in
 `splat/images/splat-trainer/pipeline_common.sh` and stage-specific helpers in
 `splat/images/colmap-runner/colmap_helpers.sh` and
-`splat/images/splat-trainer/nerfstudio_helpers.sh`.
+`splat/images/splat-trainer/nerfstudio_helpers.sh`. The shared runtime owner validates output
+upload settings, constructs the S3 destination, applies endpoint-aware AWS retries, propagates
+transfer failures, and records successful transfer timing. Each stage helper selects only its
+own output and log trees.
 
 For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/` so
 the Dockerfile path resolves from the repo root. If auto mode selects S3 build-context mode or

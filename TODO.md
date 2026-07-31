@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Consolidate COLMAP and Nerfstudio runtime S3 upload policy in the shared pipeline helper.
+  - [x] Move upload enablement, destination resolution, endpoint handling, retries, and timing
+        into the documented shared runtime owner.
+  - [x] Keep stage-specific artifact selection and log destinations in their direct helpers,
+        and protect the shared boundary with focused shell regressions.
+  - [x] Update affected splat/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split Kubernetes resource-ratio manifest policy from its developer CLI.
   - [x] Move manifest discovery, resource-block evaluation, and quantity normalization into a
         documented direct owner.

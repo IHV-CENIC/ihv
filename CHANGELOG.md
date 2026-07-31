@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Consolidated COLMAP and Nerfstudio runtime S3 upload policy in their shared pipeline helper.
+  Upload enablement, destination construction, endpoint-aware retry dispatch, failure
+  propagation, and successful-transfer timing now have one documented owner, while each stage
+  helper retains only its artifact and log tree selection.
+
 - Split Kubernetes resource-ratio manifest policy from its developer CLI. Recursive maintained
   manifest discovery, resource-block evaluation, and quantity normalization now live in a
   documented direct owner; the package command retains only arguments and terminal reporting,

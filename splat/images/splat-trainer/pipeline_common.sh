@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 
-# Shared shell runtime helpers for the splat container entrypoints.
-#
-# This file intentionally lives under `splat/images/splat-trainer/` because that path is part
-# of the trainer image build context and is still reachable from the broader `splat/` build
-# context used by the COLMAP image. Keeping one checked-in copy avoids reintroducing duplicated
-# runtime scaffolding in both long entrypoint scripts. The helpers here cover timestamped
-# logging, fail-fast env validation, AWS retry behavior, optional scratch staging, periodic
-# checkpoint scheduling, and COLMAP sparse-model selection shared by both image entrypoints.
+# Purpose: Provide shared runtime policy for the COLMAP and Nerfstudio container entrypoints.
+# Usage: Source this file before the stage-specific helper library and runner functions.
+# Environment: WORK_DIR, AWS_RETRY_*, UPLOAD_S3, S3_BUCKET, S3_PREFIX_OUT, and
+#   S3_ENDPOINT_URL configure logging, retries, and output uploads.
+# Notes: This path is copied into both runtime images; stage-specific artifact selection remains
+#   in colmap_helpers.sh and nerfstudio_helpers.sh.
 
 log() {
 	# log prints a timestamped message to stderr.
@@ -127,6 +125,51 @@ aws_retry() {
 			delay_seconds=60
 		fi
 	done
+}
+
+# resolve_s3_output_base validates shared upload policy and prints the configured destination.
+# Returns:
+#   0: uploads are enabled and the S3 output base was printed.
+#   1: uploads are disabled or the required destination settings are absent.
+resolve_s3_output_base() {
+	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
+		log "UPLOAD_S3!=1; skipping S3 upload"
+		return 1
+	fi
+
+	if [[ -z "${S3_BUCKET:-}" || -z "${S3_PREFIX_OUT:-}" ]]; then
+		log "S3_BUCKET/S3_PREFIX_OUT not set; skipping S3 upload"
+		return 1
+	fi
+
+	printf 's3://%s/%s\n' "${S3_BUCKET%/}" "${S3_PREFIX_OUT#/}"
+}
+
+# sync_s3_output_tree synchronizes one stage-owned artifact tree with shared transport policy.
+# Args:
+#   $1: local source directory.
+#   $2: complete S3 destination URI.
+#   $3: human-readable upload message.
+#   $4: optional timing event name.
+# Returns:
+#   The AWS retry result; successful timed transfers also append one timing record.
+sync_s3_output_tree() {
+	local src_dir="$1"
+	local dst_uri="$2"
+	local upload_message="$3"
+	local timing_name="${4:-}"
+	local args=(s3 sync --only-show-errors "$src_dir" "$dst_uri")
+
+	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+		args+=(--endpoint-url "$S3_ENDPOINT_URL")
+	fi
+
+	log "${upload_message}"
+	local t0=$SECONDS
+	aws_retry "${args[@]}" || return $?
+	if [[ -n "$timing_name" ]]; then
+		timing_log "$timing_name" "$((SECONDS - t0))"
+	fi
 }
 
 prepare_image_inputs() {

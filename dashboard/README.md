@@ -903,16 +903,15 @@ Before adding a later season, extend the selector windows, materialize the new J
 GDD telemetry, then rerun the generator and tests.
 
 `dashboard/thingsboard/atmos41_replay_planning.py` owns raw-packet decoding and existing-value
-reconciliation without network or progress side effects.
-Authenticated timeseries construction, inclusive read windows, and response normalization are
-shared through `dashboard/thingsboard/thingsboard_telemetry_reads.py`; ATMOS replay, the
-read-only temperature audit, and daily GDD aggregation import that owner directly instead of
-routing transport through another domain workflow. `dashboard/thingsboard/atmos41_backfill.py`
-owns chunk-level replay progress, while
-`dashboard/thingsboard/atmos41_temperature_matching.py` owns pure one-to-one temperature
-matching and disagreement evidence. `dashboard/thingsboard/atmos41_temperature_audit.py`
-composes those direct owners with checkpoint aggregation. Timestamped-record batching and
-retry policy are shared through
+reconciliation without network or progress side effects. Authenticated timeseries construction,
+inclusive read windows, and response normalization are shared through
+`dashboard/thingsboard/thingsboard_telemetry_reads.py`; ATMOS replay, the read-only temperature
+audit, and daily GDD aggregation import that owner directly instead of routing transport
+through another domain workflow. `dashboard/thingsboard/atmos41_backfill.py` owns chunk-level
+replay progress, while `dashboard/thingsboard/atmos41_temperature_matching.py` owns pure
+one-to-one temperature matching and disagreement evidence.
+`dashboard/thingsboard/atmos41_temperature_audit.py` composes those direct owners with
+checkpoint aggregation. Timestamped-record batching and retry policy are shared through
 `dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS, temperature-correction, and GDD
 modules import that owner directly instead of routing writes through the replay module.
 `dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for

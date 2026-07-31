@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 
-# COLMAP-specific runtime helpers sourced by `run_colmap.sh`.
-#
-# These helpers collect reproducibility metadata, manage periodic checkpoint uploads, and stage
-# images from S3 before the main runner executes the heavier COLMAP phases. Keeping them in a
-# sourced library lets `run_colmap.sh` stay focused on the pipeline order while the shared shell
-# behaviors live in one place.
+# Purpose: Provide COLMAP-specific metadata, artifact selection, and input preparation helpers.
+# Usage: Source pipeline_common.sh first, then source this file from run_colmap.sh.
+# Environment: COLMAP_*, IMAGES_DIR, S3_PREFIX_IN*, and RUN_UNDISTORT configure stage behavior.
+# Notes: Shared logging, retries, checkpoint scheduling, and S3 upload transport are owned by
+#   pipeline_common.sh.
 
 # write_versions_json captures the runtime versions and selected environment settings used by a
 # COLMAP run.
@@ -87,31 +86,24 @@ maybe_checkpoint_after_phase() {
 
 # maybe_upload_s3 synchronizes COLMAP outputs and logs to S3 when uploads are enabled.
 maybe_upload_s3() {
-	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
-		log "UPLOAD_S3!=1; skipping S3 upload"
+	local dst_base
+	if ! dst_base="$(resolve_s3_output_base)"; then
 		return 0
 	fi
 
-	if [[ -z "${S3_BUCKET:-}" || -z "${S3_PREFIX_OUT:-}" ]]; then
-		log "S3_BUCKET/S3_PREFIX_OUT not set; skipping S3 upload"
-		return 0
-	fi
-
-	local dst_base="s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}"
-	local args=(s3 sync --only-show-errors)
-	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-		args+=(--endpoint-url "$S3_ENDPOINT_URL")
-	fi
-
-	log "Uploading COLMAP artifacts to ${dst_base}"
-	local t0=$SECONDS
 	local colmap_root="${COLMAP_ROOT:-/work/colmap}"
-	aws_retry "${args[@]}" "${colmap_root}" "${dst_base%/}/colmap"
-	timing_log "s3_upload_colmap" "$((SECONDS - t0))"
-
-	t0=$SECONDS
-	aws_retry "${args[@]}" "/work/logs" "${dst_base%/}/logs/colmap"
-	timing_log "s3_upload_colmap_logs" "$((SECONDS - t0))"
+	local status=0
+	sync_s3_output_tree \
+		"$colmap_root" \
+		"${dst_base%/}/colmap" \
+		"Uploading COLMAP artifacts to ${dst_base}" \
+		"s3_upload_colmap" || status=$?
+	sync_s3_output_tree \
+		"/work/logs" \
+		"${dst_base%/}/logs/colmap" \
+		"Uploading COLMAP logs to ${dst_base%/}/logs/colmap" \
+		"s3_upload_colmap_logs" || status=$?
+	return "$status"
 }
 
 # s3_sync_down stages source images from S3 into the local working directory.

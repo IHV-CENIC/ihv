@@ -114,6 +114,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions         |
 | `test_common_sh_helpers.py`                               | direct splat identity/Kubernetes shell helpers       |
 | `test_splat_checkpoint_scheduler.py`                      | shared COLMAP/Nerfstudio checkpoint scheduler        |
+| `test_splat_s3_upload.py`                                 | shared splat S3 upload policy and stage boundaries   |
 | `test_k8s_image_build_common.py`                          | shared in-cluster image-build helper contracts       |
 | `test_failure_log_upload.py`                              | Python-native S3 failure-log upload helper           |
 | `test_job_failure_logging_common.py`                      | shared job failure-logging shell helpers             |
@@ -173,6 +174,10 @@ contracts.
 Kubernetes resource-ratio regressions import manifest discovery and policy from their direct
 owner. They also keep the package command limited to argument/output composition and require
 the Make target and staged-manifest hook to invoke that import-safe command.
+
+Splat runtime upload regressions exercise the shared S3 destination, endpoint, retry, failure,
+and timing policy directly. Stage-level assertions keep COLMAP and Nerfstudio responsible for
+their distinct artifact trees without duplicating transport mechanics.
 
 The metric-dashboard generator test also checks its three direct grouped-layout owners: source
 reading tolerates optional existing exports, ordering preserves matched layout sequence before

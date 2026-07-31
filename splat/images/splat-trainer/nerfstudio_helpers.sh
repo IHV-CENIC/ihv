@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 
-# Nerfstudio-specific runtime helpers sourced by `run_train.sh`.
-#
-# These helpers wrap Nerfstudio CLI entrypoints, collect runtime/build metadata for later audit,
-# and manage S3/log upload behavior around long-running training jobs. They are written as a
-# sourced library so the main entrypoint can share one place for alternate entrypoint logic and failure
-# reporting without duplicating the same shell blocks around each training stage.
+# Purpose: Provide Nerfstudio-specific entrypoints, metadata, artifact selection, and validation.
+# Usage: Source pipeline_common.sh first, then source this file from run_train.sh.
+# Environment: NS_*, TRAIN_*, CHECKPOINT_UPLOAD_DIR, and CLEANUP_INPUTS configure stage behavior.
+# Notes: Shared logging, retries, checkpoint scheduling, and S3 upload transport are owned by
+#   pipeline_common.sh.
 
 # run_nerfstudio_entrypoint executes one Nerfstudio console script or its Python module path.
 # Args:
@@ -201,25 +200,15 @@ PY
 
 # maybe_upload_logs_s3 synchronizes the active log directory to S3 when uploads are enabled.
 maybe_upload_logs_s3() {
-	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
-		log "UPLOAD_S3!=1; skipping S3 upload"
+	local dst_base
+	if ! dst_base="$(resolve_s3_output_base)"; then
 		return 0
 	fi
 
-	if [[ -z "${S3_BUCKET:-}" || -z "${S3_PREFIX_OUT:-}" ]]; then
-		log "S3_BUCKET/S3_PREFIX_OUT not set; skipping S3 upload"
-		return 0
-	fi
-
-	local dst_base="s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}"
-	log "Uploading logs to ${dst_base%/}/logs/train"
-
-	local args=(s3 sync --only-show-errors "/work/logs" "${dst_base%/}/logs/train")
-	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-		args+=(--endpoint-url "$S3_ENDPOINT_URL")
-	fi
-
-	aws_retry "${args[@]}"
+	sync_s3_output_tree \
+		"/work/logs" \
+		"${dst_base%/}/logs/train" \
+		"Uploading logs to ${dst_base%/}/logs/train"
 }
 
 # report_failure_context prints a focused failure summary and recent log tails for debugging.
@@ -261,30 +250,20 @@ maybe_upload_s3() {
 	local src_dir="$1"
 	local dst_suffix="${2:-}"
 
-	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
-		log "UPLOAD_S3!=1; skipping S3 upload"
+	local dst
+	if ! dst="$(resolve_s3_output_base)"; then
 		return 0
 	fi
 
-	if [[ -z "${S3_BUCKET:-}" || -z "${S3_PREFIX_OUT:-}" ]]; then
-		log "S3_BUCKET/S3_PREFIX_OUT not set; skipping S3 upload"
-		return 0
-	fi
-
-	local dst="s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}"
 	if [[ -n "${dst_suffix}" ]]; then
 		dst="${dst%/}/${dst_suffix#/}"
 	fi
-	log "Uploading outputs to ${dst}"
 
-	local args=(s3 sync --only-show-errors "$src_dir" "$dst")
-	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-		args+=(--endpoint-url "$S3_ENDPOINT_URL")
-	fi
-
-	local t0=$SECONDS
-	aws_retry "${args[@]}"
-	timing_log "s3_upload_train" "$((SECONDS - t0))"
+	sync_s3_output_tree \
+		"$src_dir" \
+		"$dst" \
+		"Uploading outputs to ${dst}" \
+		"s3_upload_train"
 }
 
 # cleanup_inputs removes temporary inputs only when the configured run path is safe to delete.
