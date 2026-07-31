@@ -1,4 +1,4 @@
-"""Regression tests for the MCP retrieval runtime."""
+"""Regression tests for direct MCP hybrid-search and fetch ownership."""
 
 from __future__ import annotations
 
@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ihv.retrieval_runtime import RetrievalRuntime, RetrievalRuntimeConfig
+from ihv.retrieval_config import RetrievalConfig
+from ihv.retrieval_fetch import fetch_retrieval_result
+from ihv.retrieval_search import HybridSearch
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -87,18 +89,28 @@ class FetchingQdrant:
         return self.points_by_id.get(str(kwargs["ids"][0]), [])
 
 
-def build_runtime(
+def build_config(
+    *,
+    allowed_path_prefixes: tuple[str, ...] = (),
+) -> RetrievalConfig:
+    """Build shared settings that avoid BM25 side effects in focused tests."""
+    return RetrievalConfig(
+        collection="test_chunks",
+        hybrid_enabled=False,
+        allowed_path_prefixes=allowed_path_prefixes,
+    )
+
+
+def build_search(
     qdrant: Any,
     *,
     allowed_path_prefixes: tuple[str, ...] = (),
-) -> RetrievalRuntime:
-    """Build a runtime that avoids BM25 side effects in focused tests."""
-    return RetrievalRuntime(
+) -> HybridSearch:
+    """Build the direct cached search owner with focused-test settings."""
+    return HybridSearch(
         qdrant=qdrant,
         embedder=FakeEmbedder(),
-        config=RetrievalRuntimeConfig(
-            collection="test_chunks",
-            hybrid_enabled=False,
+        config=build_config(
             allowed_path_prefixes=allowed_path_prefixes,
         ),
     )
@@ -122,7 +134,7 @@ def test_search_uses_child_filter_without_unfiltered_retry() -> None:
         )
     )
 
-    results = build_runtime(qdrant).search_results("soil", top_k=3)
+    results = build_search(qdrant).search_results("soil", top_k=3)
 
     assert results == [{"id": "chunk-1", "title": "Sensor Notes", "url": "docs/sensors.md"}]
     assert len(qdrant.query_calls) == 1
@@ -136,7 +148,7 @@ def test_search_failure_returns_empty_results_without_unfiltered_retry() -> None
     """A filtered query failure should not trigger a broader unfiltered search."""
     qdrant = FailingQdrant()
 
-    assert build_runtime(qdrant).search_results("soil", top_k=3) == []
+    assert build_search(qdrant).search_results("soil", top_k=3) == []
     assert len(qdrant.query_calls) == 1
     assert qdrant.query_calls[0]["query_filter"] is not None
 
@@ -173,7 +185,11 @@ def test_fetch_promotes_child_payload_to_its_parent() -> None:
         }
     )
 
-    result = build_runtime(qdrant).fetch_result(" child-1 ")
+    result = fetch_retrieval_result(
+        qdrant,
+        " child-1 ",
+        config=build_config(),
+    )
 
     assert result == {
         "id": "parent-1",
@@ -206,10 +222,11 @@ def test_fetch_rejects_out_of_scope_payload() -> None:
         }
     )
 
-    result = build_runtime(
+    result = fetch_retrieval_result(
         qdrant,
-        allowed_path_prefixes=("docs/",),
-    ).fetch_result("chunk-1")
+        "chunk-1",
+        config=build_config(allowed_path_prefixes=("docs/",)),
+    )
 
     assert result is None
     assert [call["ids"] for call in qdrant.retrieve_calls] == [["chunk-1"]]
@@ -219,17 +236,20 @@ def test_fetch_failure_returns_none() -> None:
     """A Qdrant retrieval failure should preserve the existing missing-result contract."""
     qdrant = FetchingQdrant({}, fails=True)
 
-    assert build_runtime(qdrant).fetch_result("chunk-1") is None
+    assert fetch_retrieval_result(qdrant, "chunk-1", config=build_config()) is None
     assert [call["ids"] for call in qdrant.retrieve_calls] == [["chunk-1"]]
 
 
-def test_runtime_fetch_remains_a_thin_direct_owner_boundary() -> None:
-    """Keep direct Qdrant fetch resolution out of the cached search runtime."""
-    runtime_source = (REPO_ROOT / "mcp/src/ihv/retrieval_runtime.py").read_text(
-        encoding="utf-8"
-    )
+def test_server_composes_direct_search_and_fetch_owners_without_facade() -> None:
+    """Keep the retired aggregate runtime from returning between the direct owners."""
+    runtime_path = REPO_ROOT / "mcp/src/ihv/retrieval_runtime.py"
+    server_source = (REPO_ROOT / "mcp/src/ihv/mcp_server.py").read_text(encoding="utf-8")
+    search_source = (REPO_ROOT / "mcp/src/ihv/retrieval_search.py").read_text(encoding="utf-8")
     fetch_source = (REPO_ROOT / "mcp/src/ihv/retrieval_fetch.py").read_text(encoding="utf-8")
 
-    assert "from ihv.retrieval_fetch import fetch_retrieval_result" in runtime_source
-    assert "self.qdrant.retrieve(" not in runtime_source
+    assert not runtime_path.exists()
+    assert "from ihv.retrieval_search import HybridSearch" in server_source
+    assert "from ihv.retrieval_fetch import fetch_retrieval_result" in server_source
+    assert "HybridSearch(" in server_source
+    assert "def fetch_retrieval_result(" not in search_source
     assert "def fetch_retrieval_result(" in fetch_source

@@ -118,6 +118,18 @@
 
 ## Maintenance
 
+- [x] Retire the aggregate MCP retrieval runtime in favor of direct search and fetch ownership.
+  - [x] Move shared retrieval settings and cached hybrid search into documented direct owners,
+        then compose parent-aware fetch resolution directly in the MCP server.
+  - [x] Point configuration, server wiring, and focused coverage at the direct owners, then
+        remove the search/fetch facade without compatibility exports.
+  - [x] Update affected MCP/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+  - Validation passed for 25 focused and 1,442 repository-wide warning-strict tests, Python
+    compilation, repository Ruff lint/format, Markdown lint, focused Prettier, complexity, and
+    diff checks. The repository-wide Prettier check still reports only the unchanged
+    `map/SCALEODM.md` baseline drift tracked below.
+
 - [x] Split Dagster local artifact dispatch from S3 transport ownership.
   - [x] Move S3 JSON transfer, same-parent batch reads, final artifact publication, endpoint
         handling, and bounded AWS retries into a documented direct transport owner.

@@ -2,6 +2,12 @@
 
 ## 2026-07-31
 
+- Retired the aggregate MCP retrieval runtime. Shared settings now live in a direct config
+  contract, cached dense/BM25 fusion and reranking live in a focused hybrid-search owner, and
+  the MCP server composes search with parent-aware fetch directly. The former search/fetch
+  facade and its compatibility surface are removed without changing tools, HTTP routes,
+  ranking, path scoping, or result payloads.
+
 - Split Dagster artifact S3 transport from generic location dispatch. JSON upload/download,
   same-parent batch reads, final report publication, endpoint handling, and bounded AWS retries
   now live in one direct transport owner; local JSON paths, remote dispatch, and best-effort

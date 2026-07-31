@@ -47,7 +47,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_video_indexer.py`                                   | video request and direct extraction handoff          |
 | `test_chunk_windowing.py`                                 | token estimates and overlapping chunk windows        |
 | `test_retrieval_ranking.py`                               | retrieval score fusion and reranking                 |
-| `test_retrieval_runtime.py`                               | hybrid search and parent-aware fetch boundary        |
+| `test_retrieval_search.py`                                | direct hybrid search and parent-aware fetch owners   |
 | `test_retrieval_support.py`                               | retrieval payload and candidate helpers              |
 | `test_video_transcription.py`                             | video audio and transcript helper contracts          |
 | `test_image_extract.py`                                   | optional image backend and OCR fallback contract     |
