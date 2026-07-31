@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split i360 calibration evidence normalization from report assembly.
+  - [x] Move duration-dump and manual-observation normalization plus acreage eligibility into a
+        documented pure owner.
+  - [x] Move per-block aggregation and the stable planner payload into a direct report owner,
+        keeping `i360_calibration.py` as the source-to-policy composition root.
+  - [x] Protect the direct boundaries, update affected GIS/testing documentation, and complete
+        focused, repository-wide, formatting, and documentation validation.
+
 - [x] Split public MapLibre basemap, reference-layer, and Scout-layer specification ownership.
   - [x] Move basemap/runtime constants, catalog/reference layers, and public Scout layers into
         documented direct owners; retire the mixed `mapConfig` module.

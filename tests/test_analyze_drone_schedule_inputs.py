@@ -11,6 +11,10 @@ from GIS.field_capture.drone_schedule_inputs_sources import (
     parse_style_color,
 )
 from GIS.field_capture import i360_calibration
+from GIS.field_capture.i360_calibration_observations import (
+    collect_i360_calibration_evidence,
+)
+from GIS.field_capture.i360_calibration_reporting import build_i360_calibration_report
 from GIS.field_capture.i360_calibration_sources import (
     parse_i360_duration_dumps,
     parse_i360_report_candidates,
@@ -94,13 +98,79 @@ def test_parse_i360_report_candidates_keeps_video_point_chunks(tmp_path: Path) -
 
 
 def test_calibration_builder_uses_direct_file_source_owner() -> None:
-    """Prevent the planner-facing calibration module from retaining source-file parsing."""
+    """Keep source, observation-policy, and report ownership outside the composition root."""
 
     calibration_source = Path(i360_calibration.__file__).read_text(encoding="utf-8")
     source_owner = Path(i360_calibration.__file__).with_name("i360_calibration_sources.py")
+    observation_owner = Path(i360_calibration.__file__).with_name(
+        "i360_calibration_observations.py"
+    )
+    report_owner = Path(i360_calibration.__file__).with_name("i360_calibration_reporting.py")
 
     assert "from GIS.field_capture.i360_calibration_sources import (" in calibration_source
     assert "def parse_i360_duration_dumps" not in calibration_source
     assert "def parse_i360_report_candidates" not in calibration_source
+    assert "def collect_i360_calibration_evidence" not in calibration_source
+    assert "def build_i360_calibration_report" not in calibration_source
     assert "def parse_i360_duration_dumps" in source_owner.read_text(encoding="utf-8")
     assert "def parse_i360_report_candidates" in source_owner.read_text(encoding="utf-8")
+    assert "def collect_i360_calibration_evidence" in observation_owner.read_text(
+        encoding="utf-8"
+    )
+    assert "def build_i360_calibration_report" in report_owner.read_text(encoding="utf-8")
+
+
+def test_i360_calibration_direct_owners_classify_and_aggregate_evidence() -> None:
+    """Use only eligible timings for acreage rate while retaining overrides and exclusions."""
+
+    evidence = collect_i360_calibration_evidence(
+        {
+            "H4": {"acres": 2.0},
+            "H5": {"acres": 4.0},
+        },
+        report_records={
+            "included.insv": {
+                "assigned_blocks": "H4",
+                "report_path": "report.txt",
+                "video_point_chunks": [{"block": "H4"}],
+            },
+            "excluded.insv": {
+                "assigned_blocks": "H5",
+                "report_path": "report.txt",
+                "video_point_chunks": [{"block": "H5"}],
+            },
+        },
+        duration_seconds_by_file={
+            "included.insv": 600.0,
+            "excluded.insv": 1200.0,
+        },
+        acreage_exclusions={"H5": "not a validated full-block pass"},
+        manual_observations={
+            "H4": (
+                {
+                    "duration_minutes": 20.0,
+                    "source": "manual validation",
+                    "use_for_calibration": False,
+                },
+            )
+        },
+    )
+
+    report = build_i360_calibration_report(
+        evidence,
+        report_candidate_names=["report.txt"],
+        duration_dump_count=2,
+        drone_minutes_per_acre=2.5,
+    )
+
+    assert report["minutes_per_acre"] == 5.0
+    assert report["relative_to_drone_rate"] == 2.0
+    assert report["calibration_observation_count"] == 1
+    assert report["manual_observation_count"] == 1
+    assert report["observed_minutes_by_block"] == {"H4": 15.0}
+    assert report["excluded_observations"] == [
+        {
+            **report["all_observations"][1],
+            "exclusion_reason": "not a validated full-block pass",
+        }
+    ]

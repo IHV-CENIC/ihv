@@ -1,8 +1,8 @@
 """Read checked-in i360 evidence files for field-capture schedule calibration.
 
-The planner-facing :mod:`GIS.field_capture.i360_calibration` module consumes these normalized
-report and ffprobe records with its manual overrides and acreage policy. This module owns only
-the file formats and the optional checked-in source locations.
+The planner-facing composition root passes these normalized report and ffprobe records to the
+direct observation-policy owner. This module owns only the file formats and the optional
+checked-in source locations.
 """
 
 from __future__ import annotations

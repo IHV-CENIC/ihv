@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split i360 schedule calibration into direct evidence-policy and reporting owners. Checked-in
+  report timings and maintained manual observations now share one typed eligibility inventory;
+  per-block overrides, exclusions, and acreage-rate aggregation are assembled separately while
+  the planner composition root and generated payload remain unchanged.
+
 - Split the public map's aggregate MapLibre configuration into direct basemap, catalog-raster,
   GeoJSON-source, reference-layer, and public-Scout specification owners. Runtime and
   synchronization consumers now import only their matching contract, while source IDs, layer
