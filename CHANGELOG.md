@@ -9,6 +9,11 @@
   build toolchain now passes `npm audit` with zero findings, and its replacement immutable
   static image is deployed without changing the browser bundle.
 
+- Removed the deprecated `@mui/base` dependency from the public map. Its sole timeline Slider
+  consumer now uses a styled native range input with the same discrete date marks, labels,
+  keyboard behavior, and accessible value updates; the audit-clean static image was rebuilt and
+  deployed by immutable digest.
+
 - Refreshed the field-capture planning cache from its canonical GIS sensor source after
   confirming the SDI-12 Cc/Weather Station assignments against the device inventory and live
   ChirpStack metadata; unassigned devices no longer appear as a vineyard block.

@@ -103,7 +103,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
     assert {"better-auth", "react", "react-dom"} <= frontend_package["dependencies"].keys()
-    assert "@mui/base" in frontend_package["dependencies"]
+    assert "@mui/base" not in frontend_package["dependencies"]
     assert {
         "vite",
         "typescript",
@@ -131,16 +131,20 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert 'from "@/components/ui/accordion"' in controls
     assert 'from "@/components/ui/button"' in app
     assert 'from "@/components/ui/checkbox"' in controls
-    assert 'from "@mui/base/Slider"' in timeline
+    assert 'type="range"' in timeline
+    assert 'aria-label="Select imagery date"' in timeline
+    assert "Number(event.currentTarget.value)" in timeline
     assert "TimelineControl" in app
     assert not (ROOT / "map/frontend/src/components/ui/slider.tsx").exists()
     assert "onValueChange" not in app
-    assert "Array.isArray(value)" in timeline
-    assert "value={Math.max(0, selectedIndex)}" in timeline
+    assert "const value = Math.max(0, selectedIndex)" in timeline
     assert "Show all dates" not in app
     assert "datasets.filter((dataset) => dataset.enabled)" in app
     assert "dates.includes(savedDate)" in app
-    assert ".base-Slider-root" in (ROOT / "map/frontend/src/styles.css").read_text()
+    assert (
+        ".timeline-slider-input::-webkit-slider-thumb"
+        in (ROOT / "map/frontend/src/styles.css").read_text()
+    )
     assert 'from "@/components/ui/switch"' in controls
     assert "TooltipProvider" in entrypoint
     assert "<details" not in app

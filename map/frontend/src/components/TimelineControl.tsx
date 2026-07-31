@@ -1,4 +1,4 @@
-import { Slider } from "@mui/base/Slider";
+import type { CSSProperties } from "react";
 
 type TimelineControlProps = {
   dates: string[];
@@ -13,7 +13,7 @@ const timestampFormatter = new Intl.DateTimeFormat("en-US", {
   year: "2-digit",
 });
 
-/** Render the enabled-capture dates as one compact, fixed MUI Slider timeline. */
+/** Render enabled-capture dates as one compact native range timeline. */
 export function TimelineControl({
   dates,
   selectedDate,
@@ -22,8 +22,14 @@ export function TimelineControl({
   const selectedIndex = selectedDate ? dates.indexOf(selectedDate) : dates.length - 1;
   const marks = dates.map((date, index) => ({
     label: timestampFormatter.format(new Date(`${date}T00:00:00Z`)),
+    position: dates.length > 1 ? (index / (dates.length - 1)) * 100 : 0,
     value: index,
   }));
+  const value = Math.max(0, selectedIndex);
+  const progress = dates.length > 1 ? (value / (dates.length - 1)) * 100 : 0;
+  const sliderStyle = {
+    "--timeline-progress": `${progress}%`,
+  } as CSSProperties;
 
   return (
     <section aria-label="Imagery timeline" className="timeline-control">
@@ -35,21 +41,35 @@ export function TimelineControl({
             : "All capture dates"}
         </output>
       </div>
-      <Slider
-        aria-label="Select imagery date"
-        className="timeline-slider"
-        getAriaValueText={(value) => dates[value] || ""}
-        marks={marks}
-        max={dates.length - 1}
-        min={0}
-        onChange={(_, value) => {
-          const index = Array.isArray(value) ? value[0] : value;
-          const date = index === undefined ? undefined : dates[index];
-          if (date) setSelectedDate(date);
-        }}
-        step={null}
-        value={Math.max(0, selectedIndex)}
-      />
+      <div className="timeline-slider" style={sliderStyle}>
+        <input
+          aria-label="Select imagery date"
+          aria-valuetext={dates[value] || ""}
+          className="timeline-slider-input"
+          disabled={dates.length <= 1}
+          max={Math.max(0, dates.length - 1)}
+          min={0}
+          onChange={(event) => {
+            const date = dates[Number(event.currentTarget.value)];
+            if (date) setSelectedDate(date);
+          }}
+          step={1}
+          type="range"
+          value={value}
+        />
+        <div aria-hidden="true" className="timeline-slider-marks">
+          {marks.map((mark) => (
+            <span
+              className="timeline-slider-mark"
+              key={mark.value}
+              style={{ left: `${mark.position}%` }}
+            >
+              <span className="timeline-slider-mark-dot" />
+              <span className="timeline-slider-mark-label">{mark.label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

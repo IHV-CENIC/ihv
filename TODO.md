@@ -143,10 +143,13 @@
 - [x] Refresh the vulnerable transitive dependencies in the public-frontend build toolchain and
       redeploy the immutable static image.
   - Updated four lockfile-only transitive packages, reducing `npm audit` from two high and two
-    moderate findings to zero. Type checking and the production build pass; the replacement
-    Nginx image is live at immutable digest
-    `sha256:b47cc22b177eb10721fada0f84dfdb0885df2fd5f00ee456a2902192828a1a00` with the
-    unchanged browser bundle and healthy public route.
+    moderate findings to zero. Type checking and the production build pass.
+  - Removed the deprecated `@mui/base` package and replaced its sole timeline Slider consumer
+    with an accessible native range control, retiring ten packages. The immutable replacement
+    is live at digest
+    `sha256:85f40c4353a7698bc55624485cca433a8d00549060e2ee34cffc91a495578247`; browser proof
+    confirmed its date labels, ArrowLeft interaction, synchronized accessible and visible
+    values, and an empty warning/error console.
 
 - [x] Split map-ingestion CLI command ownership by catalog, intake, and derivative workflow.
   - [x] Move each subcommand's argument specification and thin execution adapter into a

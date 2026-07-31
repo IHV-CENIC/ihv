@@ -92,7 +92,7 @@ for catalog search, TiTiler for raster tiles from S3-hosted COGs, and a MapLibre
 frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin work.
 
 The serving stack now includes a live TiTiler Deployment and a React/TypeScript MapLibre
-frontend built with Vite, shadcn/ui controls, and an unstyled MUI Base timeline slider. The
+frontend built with Vite, shadcn/ui controls, and a dependency-free native range timeline. The
 frontend loads the current 44-feature vineyard boundary layer from
 `map/frontend/public/boundaries.geojson`, searches the existing STAC API for HTTP(S) raster
 assets, sends their explicit COG URLs to the internal TiTiler Service, and renders the returned
