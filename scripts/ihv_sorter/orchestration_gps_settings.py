@@ -3,10 +3,40 @@
 from __future__ import annotations
 
 import argparse
+import shutil
+import sys
 
 from scripts.ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
 from scripts.ihv_sorter.models import S3Context
-from scripts.ihv_sorter.runtime import resolve_exiftool_runtime
+
+
+def _resolve_exiftool_runtime(
+    exiftool_arg: str | None,
+    *,
+    disable_exiftool: bool,
+) -> tuple[str, bool]:
+    """Resolve the ExifTool command and whether embedded extraction is enabled.
+
+    Args:
+        exiftool_arg: Explicit executable path supplied by the CLI.
+        disable_exiftool: Whether the caller requested sidecar-only operation.
+
+    Returns:
+        The command label and enabled state for GPS assignment.
+    """
+
+    exiftool_path = exiftool_arg or shutil.which("exiftool")
+    if disable_exiftool:
+        print(
+            "INFO: embedded metadata disabled via --no-exiftool; using sidecar metadata only",
+            file=sys.stderr,
+        )
+    elif exiftool_path is None:
+        print(
+            "WARN: exiftool not available in PATH; using sidecar metadata only",
+            file=sys.stderr,
+        )
+    return exiftool_path or "exiftool", (not disable_exiftool) and exiftool_path is not None
 
 
 def build_gps_assignment_settings(
@@ -27,15 +57,15 @@ def build_gps_assignment_settings(
     Returns:
         GPS assignment settings with exiftool state and sampling limits normalized.
     """
-    exiftool_runtime = resolve_exiftool_runtime(
+    exiftool_command, use_exiftool = _resolve_exiftool_runtime(
         args.exiftool,
         disable_exiftool=args.no_exiftool,
     )
     return GpsAssignmentSettings(
         s3ctx=s3ctx,
         block_polygons=block_polygons,
-        use_exiftool=exiftool_runtime.enabled,
-        exiftool_cmd=exiftool_runtime.path or "exiftool",
+        use_exiftool=use_exiftool,
+        exiftool_cmd=exiftool_command,
         sample_every=max(1, args.sample_density),
         max_points=max(0, args.max_points_per_file),
         block_bounds=block_bounds,

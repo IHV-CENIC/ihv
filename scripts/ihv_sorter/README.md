@@ -246,13 +246,14 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 ## Package Structure
 
 - `sort_unsorted_media_by_block.py` - CLI entrypoint
-- `runtime.py` - CLI parsing, source normalization, and runtime setup
+- `sorter_cli.py` - CLI parsing and repository-relative local defaults
+- `runtime_s3.py` - AWS CLI transport and S3 input-context construction
 - `orchestration_discovery.py`, `orchestration_run_setup.py`, `orchestration_gps_settings.py`,
   `orchestration_inventory.py`, `orchestration_initial_outputs.py`,
   `orchestration_final_outputs.py`, `orchestration_set_processing.py`,
   `orchestration_set_fresh.py`, and `orchestration_set_results.py` - discovery helpers, run
-  setup, GPS settings, inventory prep, initial/final output emission, per-set processing flow,
-  result appends, and progress tracking
+  setup and path validation, ExifTool/GPS settings, inventory prep, initial/final output
+  emission, per-set processing flow, result appends, and progress tracking
 - `scan_discovery_local.py`, `scan_discovery_s3.py`, `scan_discovery_policy.py`,
   `scan_discovery_media.py`, `scan_discovery_i360.py`, `scan_discovery_sources.py`,
   `scan_inventory.py`, and `scan_inventory_reports.py` - direct filesystem/S3 traversal, shared

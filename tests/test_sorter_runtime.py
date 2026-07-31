@@ -1,19 +1,22 @@
-"""Regression tests for the sorter runtime helpers."""
+"""Regression tests for the sorter CLI and S3 runtime owners."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.ihv_sorter import runtime
-from scripts.ihv_sorter.runtime import (
+from scripts.ihv_sorter import sorter_cli
+from scripts.ihv_sorter.sorter_cli import (
+    build_argument_parser,
     default_unsorted_root,
-    resolve_exiftool_runtime,
 )
 from scripts.ihv_sorter.runtime_s3 import (
     list_s3_objects,
     resolve_sorter_input_context,
 )
 from scripts.s3_uri import parse_s3_uri
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_sorter_uses_the_shared_s3_uri_parser() -> None:
@@ -31,7 +34,7 @@ def test_default_unsorted_root_uses_repo_mount_when_home_mount_missing(
 ) -> None:
     """Use the canonical repo-local mount when the home mount is unavailable."""
 
-    monkeypatch.setattr(runtime.Path, "home", lambda: tmp_path / "home")
+    monkeypatch.setattr(sorter_cli.Path, "home", lambda: tmp_path / "home")
     repo_mount = (
         tmp_path / "repo" / "splat" / "s3-mount" / "ihv-cenic" / "IHV_UPLOAD" / "_unsorted"
     )
@@ -47,7 +50,7 @@ def test_default_unsorted_root_ignores_removed_bucket_alias_mounts(
     """Ignore removed bucket-name aliases when picking the default unsorted root."""
 
     preferred_home_root = tmp_path / "home" / "mnt" / "ihv-cenic" / "IHV_UPLOAD" / "_unsorted"
-    monkeypatch.setattr(runtime.Path, "home", lambda: tmp_path / "home")
+    monkeypatch.setattr(sorter_cli.Path, "home", lambda: tmp_path / "home")
     (
         tmp_path
         / "repo"
@@ -64,30 +67,44 @@ def test_default_unsorted_root_ignores_removed_bucket_alias_mounts(
     assert default_unsorted_root(tmp_path / "repo") == preferred_home_root
 
 
-def test_resolve_exiftool_runtime_uses_path_entry(monkeypatch) -> None:
-    """Resolve the exiftool runtime from the ambient PATH when available."""
+def test_sorter_parser_preserves_operational_cli_contract() -> None:
+    """Keep repeatable sources, explicit paths, and sampling flags stable."""
 
-    monkeypatch.setattr(runtime.shutil, "which", lambda command: "/usr/local/bin/exiftool")
+    arguments = build_argument_parser().parse_args(
+        [
+            "--unsorted-root",
+            "s3://ihv-cenic/IHV_UPLOAD/_unsorted",
+            "--boundary-source",
+            "GIS/blocks.kmz",
+            "--source",
+            "I360",
+            "--source",
+            "mini",
+            "--sample-density",
+            "4",
+            "--no-exiftool",
+        ]
+    )
 
-    resolved = resolve_exiftool_runtime(None, disable_exiftool=False)
+    assert arguments.unsorted_root == "s3://ihv-cenic/IHV_UPLOAD/_unsorted"
+    assert arguments.boundary_source == Path("GIS/blocks.kmz")
+    assert arguments.source == ["I360", "mini"]
+    assert arguments.sample_density == 4
+    assert arguments.no_exiftool is True
 
-    assert resolved.path == "/usr/local/bin/exiftool"
-    assert resolved.enabled is True
 
+def test_sorter_uses_direct_runtime_owners() -> None:
+    """Prevent the retired mixed runtime module and record from returning."""
 
-def test_resolve_exiftool_runtime_uses_sidecar_mode_without_homebrew_probe(
-    monkeypatch,
-    capsys,
-) -> None:
-    """Use sidecar-only mode when exiftool is missing from PATH."""
+    assert not (REPO_ROOT / "scripts/ihv_sorter/runtime.py").exists()
+    entrypoint_source = (
+        REPO_ROOT / "scripts/ihv_sorter/sort_unsorted_media_by_block.py"
+    ).read_text(encoding="utf-8")
+    models_source = (REPO_ROOT / "scripts/ihv_sorter/models.py").read_text(encoding="utf-8")
 
-    monkeypatch.setattr(runtime.shutil, "which", lambda command: None)
-
-    resolved = resolve_exiftool_runtime(None, disable_exiftool=False)
-
-    assert resolved.path is None
-    assert resolved.enabled is False
-    assert "exiftool not available in PATH" in capsys.readouterr().err
+    assert "scripts.ihv_sorter.sorter_cli import parse_args" in entrypoint_source
+    assert "scripts.ihv_sorter.runtime import" not in entrypoint_source
+    assert "class ExiftoolRuntime" not in models_source
 
 
 def test_list_s3_objects_follows_pagination(monkeypatch) -> None:

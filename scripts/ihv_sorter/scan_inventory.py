@@ -7,6 +7,7 @@ scan diffs live in ``scan_inventory_reports``.
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 from pathlib import Path
 from typing import Any
@@ -51,17 +52,24 @@ def normalize_inventory_entry(entry: dict[str, Any]) -> dict[str, Any]:
     return normalized
 
 
-def build_local_inventory(
-    unsorted_root: Path,
-    *,
-    iso_utc_from_mtime: Any,
-) -> dict[str, dict[str, Any]]:
+def _iso_utc_from_mtime(mtime_seconds: float) -> str:
+    """Convert a filesystem modification time to an ISO-8601 UTC timestamp.
+
+    Args:
+        mtime_seconds: POSIX modification time in seconds since the epoch.
+
+    Returns:
+        The corresponding timezone-aware UTC timestamp.
+    """
+
+    return dt.datetime.fromtimestamp(mtime_seconds, tz=dt.timezone.utc).isoformat()
+
+
+def build_local_inventory(unsorted_root: Path) -> dict[str, dict[str, Any]]:
     """Build an inventory snapshot from a local directory tree.
 
     Args:
         unsorted_root: Root directory to scan.
-        iso_utc_from_mtime: Callback that converts an mtime to an ISO timestamp.
-
     Returns:
         A mapping of relative paths to normalized inventory records.
     """
@@ -80,7 +88,7 @@ def build_local_inventory(
                     "path": rel_dir,
                     "type": "directory",
                     "size": None,
-                    "modified": iso_utc_from_mtime(dir_stat.st_mtime),
+                    "modified": _iso_utc_from_mtime(dir_stat.st_mtime),
                     "etag": None,
                 }
             )
@@ -96,7 +104,7 @@ def build_local_inventory(
                     "path": rel_file,
                     "type": "file",
                     "size": file_stat.st_size,
-                    "modified": iso_utc_from_mtime(file_stat.st_mtime),
+                    "modified": _iso_utc_from_mtime(file_stat.st_mtime),
                     "etag": None,
                 }
             )

@@ -9,8 +9,30 @@ from pathlib import Path
 from scripts.ihv_sorter.models import SorterInputContext, SorterOutputPaths
 from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
 from scripts.ihv_sorter.reporting_paths import build_source_payload, resolve_output_paths
-from scripts.ihv_sorter.runtime import validate_sorter_paths
 from scripts.ihv_sorter.runtime_s3 import resolve_sorter_input_context
+
+
+def _validate_sorter_paths(
+    *,
+    unsorted_root: Path,
+    boundary_source: Path,
+    s3_mode: bool,
+) -> None:
+    """Validate the local inputs required by sorter run setup.
+
+    Args:
+        unsorted_root: Resolved unsorted-media root.
+        boundary_source: KMZ, KML, or directory containing block boundaries.
+        s3_mode: Whether the input is S3-backed and has no local root to validate.
+
+    Raises:
+        SystemExit: If a required local path is missing.
+    """
+
+    if not s3_mode and not unsorted_root.is_dir():
+        raise SystemExit(f"Unsorted root not found: {unsorted_root}")
+    if not boundary_source.exists():
+        raise SystemExit(f"Boundary source not found: {boundary_source}")
 
 
 @dataclass(frozen=True)
@@ -48,7 +70,7 @@ def resolve_sorter_run_setup(args: argparse.Namespace) -> SorterRunSetup:
     )
     unsorted_root = input_context.unsorted_root
     boundary_source = args.boundary_source.resolve()
-    validate_sorter_paths(
+    _validate_sorter_paths(
         unsorted_root=unsorted_root,
         boundary_source=boundary_source,
         s3_mode=input_context.s3_mode,

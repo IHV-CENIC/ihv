@@ -5,9 +5,25 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts.ihv_sorter.models import MediaSet, S3Context
-from scripts.ihv_sorter.runtime import resolve_sorter_sources
 from scripts.ihv_sorter.scan_discovery_local import discover_local_media_sets
 from scripts.ihv_sorter.scan_discovery_s3 import discover_s3_media_sets
+
+
+_DEFAULT_SOURCES = frozenset({"i360", "m3m", "mini"})
+
+
+def _normalize_source_filters(source_args: list[str]) -> set[str]:
+    """Normalize CLI source filters for the transport-specific discovery owners.
+
+    Args:
+        source_args: Raw repeatable ``--source`` values.
+
+    Returns:
+        Lowercase source names, defaulting to all supported camera sources.
+    """
+
+    requested = {source.strip().lower() for source in source_args if source.strip()}
+    return requested or set(_DEFAULT_SOURCES)
 
 
 def discover_media_sets_for_source(
@@ -63,7 +79,7 @@ def discover_sorter_media_sets(
         unsorted_root,
         s3ctx=s3ctx,
         max_sets=max_sets,
-        include_sources=resolve_sorter_sources(source_args),
+        include_sources=_normalize_source_filters(source_args),
     )
 
 

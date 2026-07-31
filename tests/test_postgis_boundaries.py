@@ -70,7 +70,7 @@ def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
     """Keep runtime defaults and launch templates on KMZ boundary sources."""
     repo_root = Path(__file__).resolve().parents[1]
     owners = {
-        "runtime": "scripts/ihv_sorter/runtime.py",
+        "sorter_cli": "scripts/ihv_sorter/sorter_cli.py",
         "run_setup": "scripts/ihv_sorter/orchestration_run_setup.py",
         "postgis_export": "scripts/ihv_sorter/postgis_boundaries.py",
         "ugcs_summary": "GIS/scripts/extract_ugcs_route_summaries.py",
@@ -83,7 +83,7 @@ def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
     }
 
     assert all("GIS/BLOCKS" not in source for source in sources.values())
-    assert "--kml-dir" not in sources["runtime"]
-    assert "--boundary-source" in sources["runtime"]
+    assert "--kml-dir" not in sources["sorter_cli"]
+    assert "--boundary-source" in sources["sorter_cli"]
     assert "--boundary-source" in sources["ugcs_summary"]
     assert "--output-kmz" in sources["postgis_export"]

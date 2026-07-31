@@ -116,16 +116,3 @@ class SorterInputContext:
     s3_mode: bool
     s3ctx: S3Context | None
     temp_dir_ctx: tempfile.TemporaryDirectory[str] | None
-
-
-@dataclass(frozen=True)
-class ExiftoolRuntime:
-    """Describe the exiftool executable selected for a run.
-
-    Attributes:
-        path: Resolved exiftool executable path, if one was found.
-        enabled: Whether embedded-metadata extraction is active for the run.
-    """
-
-    path: str | None
-    enabled: bool

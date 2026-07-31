@@ -140,6 +140,19 @@
 
 ## Maintenance
 
+- [x] Retire the mixed sorter runtime module in favor of direct CLI, discovery, inventory,
+      run-setup, and GPS settings owners.
+  - [x] Move CLI construction and default-path policy into a documented direct owner, and move
+        each remaining runtime helper into its existing domain owner.
+  - [x] Point production callers and focused coverage at the direct owners, then delete the
+        aggregate module and its one-use runtime record without compatibility exports.
+  - [x] Update affected sorter/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+  - Validation passed for 185 focused sorter/GPS/PostGIS tests and 1,443 repository-wide tests
+    with warnings treated as errors (12 skipped), plus Python compilation, repository Ruff
+    lint/format, touched-production docstrings, Markdown lint, Prettier, CLI help,
+    direct-owner, and diff checks.
+
 - [x] Refresh the vulnerable transitive dependencies in the public-frontend build toolchain and
       redeploy the immutable static image.
   - Updated four lockfile-only transitive packages, reducing `npm audit` from two high and two

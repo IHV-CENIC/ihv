@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
 
-from scripts.ihv_sorter.scan_inventory import normalize_inventory_entry
+from scripts.ihv_sorter.scan_inventory import build_local_inventory, normalize_inventory_entry
 from scripts.ihv_sorter.scan_inventory_reports import (
     build_inventory_tree,
     describe_inventory_change,
@@ -51,6 +52,19 @@ def test_inventory_counts_summarizes_entries_by_type() -> None:
         "directories": 1,
         "files": 1,
     }
+
+
+def test_build_local_inventory_owns_utc_mtime_normalization(tmp_path: Path) -> None:
+    """Persist local file modification times as timezone-aware UTC values."""
+
+    media_path = tmp_path / "I360" / "capture.insv"
+    media_path.parent.mkdir()
+    media_path.write_bytes(b"sample")
+    os.utime(media_path, (0, 0))
+
+    inventory = build_local_inventory(tmp_path)
+
+    assert inventory["I360/capture.insv"]["modified"] == ("1970-01-01T00:00:00+00:00")
 
 
 def test_build_inventory_tree_creates_virtual_directories_and_sorts_children() -> None:

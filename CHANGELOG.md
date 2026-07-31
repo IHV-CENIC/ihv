@@ -2,6 +2,12 @@
 
 ## 2026-07-31
 
+- Retired the mixed unsorted-media sorter runtime module. CLI construction and local defaults
+  now have a direct owner, while source normalization, path validation, inventory timestamps,
+  and ExifTool selection live with their discovery, run-setup, inventory, and GPS-settings
+  owners. The one-use runtime record and aggregate import surface are removed without changing
+  CLI flags, local/S3 routing, reports, or embedded-metadata fallback behavior.
+
 - Normalized the previously tracked Prettier drift in `map/SCALEODM.md`, restoring the
   repository-wide documentation formatting gate.
 

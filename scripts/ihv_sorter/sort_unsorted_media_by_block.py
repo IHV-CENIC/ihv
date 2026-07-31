@@ -30,7 +30,7 @@ from scripts.ihv_sorter.orchestration_set_processing import (
     build_set_processing_request,
     process_discovered_sets,
 )
-from scripts.ihv_sorter.runtime import parse_args
+from scripts.ihv_sorter.sorter_cli import parse_args
 from scripts.ihv_sorter.set_reuse import count_reused_set_reports
 
 

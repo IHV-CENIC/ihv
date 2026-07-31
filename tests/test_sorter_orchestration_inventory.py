@@ -17,13 +17,8 @@ def test_prepare_sorter_inventory_builds_local_payloads(tmp_path: Path, monkeypa
     changes = {"added": [], "changed": [], "deleted": []}
     previous_report = {"inventory": {"old.insv": {"size": 1}}}
 
-    def fake_build_local_inventory(
-        root: Path,
-        *,
-        iso_utc_from_mtime,
-    ) -> dict[str, dict[str, Any]]:
+    def fake_build_local_inventory(root: Path) -> dict[str, dict[str, Any]]:
         assert root == tmp_path
-        assert callable(iso_utc_from_mtime)
         return local_inventory
 
     def fake_build_s3_inventory(_s3ctx: object) -> dict[str, dict[str, Any]]:
@@ -93,11 +88,7 @@ def test_prepare_sorter_inventory_builds_s3_payloads(tmp_path: Path, monkeypatch
     tree = {"M3M": {"files": ["file.mp4"]}}
     changes = {"added": [{"path": "M3M/file.mp4"}], "changed": [], "deleted": []}
 
-    def fake_build_local_inventory(
-        _root: Path,
-        *,
-        iso_utc_from_mtime,
-    ) -> dict[str, dict[str, Any]]:
+    def fake_build_local_inventory(_root: Path) -> dict[str, dict[str, Any]]:
         raise AssertionError("S3 inventory path should not build a local inventory")
 
     def fake_build_s3_inventory(s3_context: object) -> dict[str, dict[str, Any]]:

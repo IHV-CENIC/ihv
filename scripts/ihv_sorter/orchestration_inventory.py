@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 from scripts.ihv_sorter.models import S3Context
-from scripts.ihv_sorter.runtime import iso_utc_from_mtime
 from scripts.ihv_sorter.s3_media_localization import s3_key_from_rel
 from scripts.ihv_sorter.scan_inventory import (
     build_local_inventory,
@@ -44,10 +43,7 @@ def prepare_sorter_inventory(
     if s3ctx is not None:
         inventory = build_s3_inventory(s3ctx)
     else:
-        inventory = build_local_inventory(
-            unsorted_root,
-            iso_utc_from_mtime=iso_utc_from_mtime,
-        )
+        inventory = build_local_inventory(unsorted_root)
 
     media_metadata = load_media_metadata_cache(
         previous_report,

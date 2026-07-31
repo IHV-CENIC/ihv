@@ -181,7 +181,7 @@ Superseded GIS assets kept for historical reference:
 ## Related
 
 - `scripts/ihv_sorter/` — pipeline that uses the current KMZ boundary source for GPS-based
-  media assignment; see `--boundary-source` in `runtime.py`.
+  media assignment; see `--boundary-source` in `scripts/ihv_sorter/sorter_cli.py`.
 - `metadata/I360_EMBEDDED.csv` — embedded camera metadata cross-referenced with GIS data.
 - `field_capture/README.md` — index of the field-capture planning helper, cached inputs,
   checked-in metadata dumps, and roundtrip validation artifacts.

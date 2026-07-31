@@ -1,28 +1,16 @@
-"""Runtime and bootstrap helpers for the unsorted-media sorter.
+"""Build the command-line contract for standalone unsorted-media sorter runs.
 
-The helpers in this module resolve repository paths, parse command-line arguments, validate
-local paths, and locate the exiftool runtime used during media analysis.
+The entrypoint consumes the parser defined here, while run setup, discovery, inventory, and
+GPS settings remain with their focused orchestration owners.
 """
 
 from __future__ import annotations
 
 import argparse
-import datetime as dt
-import shutil
-import sys
+from collections.abc import Sequence
 from pathlib import Path
 
-from .models import ExiftoolRuntime
-from .reporting_paths import current_report_date
-
-
-def repo_root_from_script() -> Path:
-    """Return the repository root relative to this script.
-
-    Returns:
-        The workspace root directory that contains the sorter scripts.
-    """
-    return Path(__file__).resolve().parents[2]
+from scripts.ihv_sorter.reporting_paths import current_report_date
 
 
 def default_unsorted_root(repo_root: Path) -> Path:
@@ -34,6 +22,7 @@ def default_unsorted_root(repo_root: Path) -> Path:
     Returns:
         The first usable unsorted-media directory, or the preferred default path.
     """
+
     candidates = [
         Path.home() / "mnt" / "ihv-cenic" / "IHV_UPLOAD" / "_unsorted",
         repo_root / "splat" / "s3-mount" / "ihv-cenic" / "IHV_UPLOAD" / "_unsorted",
@@ -44,37 +33,22 @@ def default_unsorted_root(repo_root: Path) -> Path:
     return candidates[0]
 
 
-def iso_utc_from_mtime(mtime_seconds: float) -> str:
-    """Convert a POSIX mtime to an ISO-8601 UTC timestamp.
-
-    Args:
-        mtime_seconds: File modification time in seconds since the epoch.
+def build_argument_parser() -> argparse.ArgumentParser:
+    """Build the sorter parser with repository-relative operational defaults.
 
     Returns:
-        The timestamp formatted as an ISO-8601 UTC string.
+        Parser for local or S3-backed sorter runs.
     """
-    return dt.datetime.fromtimestamp(mtime_seconds, tz=dt.timezone.utc).isoformat()
 
-
-def parse_args() -> argparse.Namespace:
-    """Parse command-line arguments for the sorter entrypoint.
-
-    The parser wires repo-relative defaults for the unsorted-media root, current boundary KMZ,
-    and report date so the CLI can run without extra flags on a typical workstation setup.
-
-    Returns:
-        Parsed CLI arguments for one sorter invocation.
-    """
-    repo_root = repo_root_from_script()
+    repo_root = Path(__file__).resolve().parents[2]
     default_root = default_unsorted_root(repo_root)
     today = current_report_date()
 
     parser = argparse.ArgumentParser(description="Sort unsorted IHV media sets by GIS block")
-    default_root_text = str(default_root)
     parser.add_argument(
         "--unsorted-root",
         type=str,
-        default=default_root_text,
+        default=str(default_root),
         help="Path to IHV_UPLOAD/_unsorted root, or s3://<bucket>/<prefix>",
     )
     parser.add_argument(
@@ -173,94 +147,31 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--exiftool",
         default=None,
-        help=("Path to exiftool binary (default: resolve from PATH)"),
+        help="Path to exiftool binary (default: resolve from PATH)",
     )
     parser.add_argument(
         "--s3-endpoint-url",
         default=None,
         help="Optional S3 endpoint URL override for s3:// mode (default: S3_ENDPOINT_URL env)",
     )
-    return parser.parse_args()
+    return parser
 
 
-def validate_sorter_paths(
-    *,
-    unsorted_root: Path,
-    boundary_source: Path,
-    s3_mode: bool,
-) -> None:
-    """Validate the sorter input and boundary source before processing.
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse command-line arguments for one sorter invocation.
 
     Args:
-        unsorted_root: Resolved unsorted-media root.
-        boundary_source: KMZ, KML, or directory source containing block boundaries.
-        s3_mode: Whether the run is operating on S3-backed input and can skip
-            the local unsorted-root directory check.
-
-    Raises:
-        SystemExit: If any required path is missing.
-    """
-    if not s3_mode and not unsorted_root.is_dir():
-        raise SystemExit(f"Unsorted root not found: {unsorted_root}")
-    if not boundary_source.exists():
-        raise SystemExit(f"Boundary source not found: {boundary_source}")
-
-
-def resolve_exiftool_runtime(
-    exiftool_arg: str | None,
-    *,
-    disable_exiftool: bool,
-) -> ExiftoolRuntime:
-    """Resolve the exiftool runtime configuration for the sorter.
-
-    Args:
-        exiftool_arg: Explicit exiftool path from the CLI.
-        disable_exiftool: Whether embedded metadata extraction is disabled.
+        argv: Optional arguments excluding the executable name.
 
     Returns:
-        Resolved exiftool runtime configuration, including whether metadata
-        extraction stays enabled for the run.
+        Parsed sorter settings with repository-relative defaults.
     """
-    exiftool_path = exiftool_arg or shutil.which("exiftool")
 
-    use_exiftool = (not disable_exiftool) and (exiftool_path is not None)
-    if disable_exiftool:
-        print(
-            (
-                "INFO: embedded metadata disabled via --no-exiftool; "
-                "using sidecar metadata only"
-            ),
-            file=sys.stderr,
-        )
-    elif exiftool_path is None:
-        print(
-            "WARN: exiftool not available in PATH; using sidecar metadata only",
-            file=sys.stderr,
-        )
-
-    return ExiftoolRuntime(path=exiftool_path, enabled=use_exiftool)
-
-
-def resolve_sorter_sources(source_args: list[str]) -> set[str]:
-    """Normalize the requested source filters for sorter runs.
-
-    Args:
-        source_args: Raw ``--source`` values from the CLI.
-
-    Returns:
-        Lowercase source names to include, defaulting to the standard drone and
-        camera sources when no filter was provided.
-    """
-    include_sources = {source.strip().lower() for source in source_args if source.strip()}
-    return include_sources or {"i360", "m3m", "mini"}
+    return build_argument_parser().parse_args(argv)
 
 
 __all__ = [
+    "build_argument_parser",
     "default_unsorted_root",
-    "iso_utc_from_mtime",
     "parse_args",
-    "repo_root_from_script",
-    "resolve_exiftool_runtime",
-    "resolve_sorter_sources",
-    "validate_sorter_paths",
 ]
