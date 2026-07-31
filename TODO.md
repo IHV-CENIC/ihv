@@ -115,11 +115,20 @@
 
 ## Maintenance
 
+- [x] Split dashboard import payload policy from authenticated transport ownership.
+  - [x] Move dashboard create/update merging and Weather Station layout preservation into a
+        documented pure owner.
+  - [x] Point import, rename/replace, and comparison consumers at direct payload and dashboard
+        endpoint owners; guard against the command facade returning.
+  - [x] Update affected dashboard/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split ATMOS 41 air-temperature matching from history audit ownership.
   - [x] Move retained-packet decoding, one-to-one stored-row matching, and disagreement
         classification into a documented direct owner without changing the audit report.
   - [x] Keep authenticated chunk reads and checkpoint aggregation in the history owner, point
-        pure-policy coverage directly at its owner, and guard against mixed ownership returning.
+        pure-policy coverage directly at its owner, and guard against mixed ownership
+        returning.
   - [x] Update affected dashboard documentation and complete focused, repository-wide,
         formatting, and documentation validation.
 

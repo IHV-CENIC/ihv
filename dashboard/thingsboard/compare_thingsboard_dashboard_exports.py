@@ -9,14 +9,23 @@ from pathlib import Path
 from typing import Any
 
 from scripts.json_helpers import load_json_object, write_json
-from dashboard.thingsboard.thingsboard_import_dashboard import REPO_CONTROLLED_FIELDS
+from dashboard.thingsboard.thingsboard_dashboard_payloads import (
+    REPO_CONTROLLED_FIELDS as _REPO_CONTROLLED_FIELDS,
+)
 
 
 def repo_controlled_view(payload: dict[str, Any]) -> dict[str, Any]:
-    """Return only the dashboard fields managed by the repository."""
+    """Return only the dashboard fields managed by the repository.
+
+    Args:
+        payload: Tracked or live ThingsBoard dashboard payload.
+
+    Returns:
+        Repository-controlled fields in stable key order.
+    """
     return {
         field: payload.get(field)
-        for field in sorted(REPO_CONTROLLED_FIELDS)
+        for field in sorted(_REPO_CONTROLLED_FIELDS)
         if field in payload
     }
 
@@ -25,7 +34,19 @@ def compare_dashboards(
     tracked_path: Path,
     live_path: Path,
 ) -> tuple[bool, dict[str, Any]]:
-    """Compare two dashboard payloads on repo-controlled fields."""
+    """Compare two dashboard files on repository-controlled fields.
+
+    Args:
+        tracked_path: Checked-in dashboard export.
+        live_path: Dashboard definition exported from ThingsBoard.
+
+    Returns:
+        Match status and a JSON-compatible comparison report.
+
+    Raises:
+        OSError: If either dashboard file cannot be read.
+        ValueError: If either file does not contain a JSON object.
+    """
     tracked = repo_controlled_view(load_json_object(tracked_path))
     live = repo_controlled_view(load_json_object(live_path))
     matches = tracked == live
@@ -36,7 +57,7 @@ def compare_dashboards(
     }
     if not matches:
         differing_fields = sorted(
-            field for field in REPO_CONTROLLED_FIELDS if tracked.get(field) != live.get(field)
+            field for field in _REPO_CONTROLLED_FIELDS if tracked.get(field) != live.get(field)
         )
         result["differing_fields"] = differing_fields
     return matches, result

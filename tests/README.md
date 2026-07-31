@@ -149,6 +149,10 @@ template extractors require complete widget, layout, datasource, and data-key pa
 focused regression imports both direct owners and prevents the reader module from retaining
 template-validation exports.
 
+Dashboard import regressions exercise pure create/update payload policy and authenticated
+dashboard endpoint operations through their direct owners. Boundary coverage keeps the import,
+rename/replace, and comparison commands from re-exporting those owners as an aggregate facade.
+
 The metric-dashboard generator test also checks its three direct grouped-layout owners: source
 reading tolerates optional existing exports, ordering preserves matched layout sequence before
 canonical fallback, and placement reuses valid coordinates before stacking unmatched groups. It

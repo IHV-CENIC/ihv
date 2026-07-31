@@ -1,4 +1,4 @@
-"""Tests for the promoted ThingsBoard dashboard import helper."""
+"""Tests for direct ThingsBoard dashboard import owners and command composition."""
 
 from __future__ import annotations
 
@@ -7,13 +7,23 @@ from types import SimpleNamespace
 
 import pytest
 
-from dashboard.thingsboard import thingsboard_import_dashboard
+from dashboard.thingsboard import (
+    compare_thingsboard_dashboard_exports,
+    replace_thingsboard_dashboard,
+    thingsboard_dashboard_payloads,
+    thingsboard_import_dashboard,
+)
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_import_dashboard import (
+from dashboard.thingsboard.thingsboard_dashboard_payloads import (
+    prepare_dashboard_payload,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
     find_dashboard_id_by_title,
+    save_dashboard,
+)
+from dashboard.thingsboard.thingsboard_import_dashboard import (
     import_dashboard,
     main,
-    prepare_dashboard_payload,
 )
 from tests.thingsboard_test_support import patch_function_globals
 
@@ -39,7 +49,7 @@ def test_find_dashboard_id_by_title_uses_full_dashboard_loader(
     patch_function_globals(
         monkeypatch,
         find_dashboard_id_by_title,
-        {"_fetch_all_dashboards": fake_fetch_all_dashboards},
+        {"fetch_all_dashboards": fake_fetch_all_dashboards},
     )
     session = ThingsBoardSession(
         base_url="https://thingsboard.example.invalid",
@@ -57,6 +67,66 @@ def test_find_dashboard_id_by_title_uses_full_dashboard_loader(
     assert dashboard_id == "dash-2"
     assert calls == [(session, 1)]
     assert "find_dashboard_id_in_page" not in thingsboard_import_dashboard.__dict__
+
+
+def test_save_dashboard_uses_direct_dashboard_endpoint_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Send dashboard saves through the direct endpoint owner."""
+    calls: list[tuple[ThingsBoardSession, str, str, dict[str, object]]] = []
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    payload = {"title": "Sensors Map", "configuration": {"widgets": {}}}
+
+    def fake_session_request(
+        current_session: ThingsBoardSession,
+        *,
+        path: str,
+        method: str,
+        payload: dict[str, object],
+    ) -> dict[str, object]:
+        """Record one direct dashboard save request."""
+        calls.append((current_session, path, method, payload))
+        return {"id": {"id": "dash-1"}}
+
+    patch_function_globals(
+        monkeypatch,
+        save_dashboard,
+        {"_session_request": fake_session_request},
+    )
+
+    saved = save_dashboard(session, payload=payload)
+
+    assert saved == {"id": {"id": "dash-1"}}
+    assert calls == [(session, "/api/dashboard", "POST", payload)]
+
+
+def test_dashboard_commands_do_not_reexport_payload_or_endpoint_owners() -> None:
+    """Keep import and replacement commands from becoming aggregate facades again."""
+    direct_owner_symbols = {
+        "LAYOUT_FIELDS",
+        "REPO_CONTROLLED_FIELDS",
+        "SYSTEM_ASSIGNED_FIELDS",
+        "WEATHER_STATION_TITLE",
+        "dashboard_title",
+        "find_dashboard_id_by_title",
+        "prepare_dashboard_payload",
+        "preserve_weather_station_layout",
+        "save_dashboard",
+    }
+    assert direct_owner_symbols.isdisjoint(compare_thingsboard_dashboard_exports.__dict__)
+    assert direct_owner_symbols.isdisjoint(thingsboard_import_dashboard.__dict__)
+    assert direct_owner_symbols.isdisjoint(replace_thingsboard_dashboard.__dict__)
+    assert thingsboard_dashboard_payloads.__all__ == [
+        "REPO_CONTROLLED_FIELDS",
+        "dashboard_title",
+        "prepare_dashboard_payload",
+    ]
 
 
 def test_prepare_dashboard_payload_strips_server_fields_for_create() -> None:
@@ -240,9 +310,9 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
         {
             "_load_authenticated_session": fake_load_authenticated_session,
             "load_json_object": fake_load_json_object,
-            "find_dashboard_id_by_title": fake_find_dashboard_id_by_title,
-            "save_dashboard": fake_save_dashboard,
-            "prepare_dashboard_payload": fake_prepare_dashboard_payload,
+            "_find_dashboard_id_by_title": fake_find_dashboard_id_by_title,
+            "_save_dashboard": fake_save_dashboard,
+            "_prepare_dashboard_payload": fake_prepare_dashboard_payload,
         },
     )
 

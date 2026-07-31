@@ -105,9 +105,65 @@ def fetch_all_dashboards(
         page += 1
 
 
+def find_dashboard_id_by_title(
+    session: _ThingsBoardSession,
+    *,
+    title: str,
+    page_size: int,
+) -> str | None:
+    """Find an existing dashboard UUID by exact title across the tenant.
+
+    Args:
+        session: Authenticated ThingsBoard connection for every dashboard read.
+        title: Exact dashboard title to find.
+        page_size: Number of dashboard summaries to request per page.
+
+    Returns:
+        Matching dashboard ID, or ``None`` when the tenant has no exact title match.
+
+    Raises:
+        ValueError: If a dashboard page does not provide a list-shaped ``data`` field.
+    """
+    for item in fetch_all_dashboards(session, page_size=page_size):
+        item_title = item.get("title")
+        if isinstance(item_title, str) and item_title == title:
+            return dashboard_id_from_item(item)
+    return None
+
+
+def save_dashboard(
+    session: _ThingsBoardSession,
+    *,
+    payload: dict[str, _Any],
+) -> dict[str, _Any]:
+    """Create or update a dashboard through the ThingsBoard dashboard endpoint.
+
+    Args:
+        session: Authenticated ThingsBoard connection for the write request.
+        payload: Create or update payload accepted by the dashboard API.
+
+    Returns:
+        Object-shaped saved dashboard payload.
+
+    Raises:
+        ValueError: If ThingsBoard does not return an object-shaped saved dashboard.
+    """
+    saved = _session_request(
+        session,
+        path="/api/dashboard",
+        method="POST",
+        payload=payload,
+    )
+    if not isinstance(saved, dict):
+        raise ValueError("ThingsBoard dashboard save did not return JSON")
+    return saved
+
+
 __all__ = [
     "dashboard_id_from_item",
     "fetch_dashboard",
     "fetch_dashboards",
     "fetch_all_dashboards",
+    "find_dashboard_id_by_title",
+    "save_dashboard",
 ]

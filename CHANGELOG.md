@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split dashboard import payload policy from authenticated endpoint ownership. Create/update
+  merging and Weather Station layout preservation now live in a pure direct owner, while
+  dashboard title lookup and saves use the shared dashboard API owner; import, rename/replace,
+  and comparison commands no longer route through an aggregate command facade.
+
 - Split ATMOS 41 air-temperature matching from authenticated history auditing. Retained-packet
   decoding, one-to-one stored-row assignment, disagreement classification, and correction
   evidence now live in a pure direct owner, while the history owner retains only bounded

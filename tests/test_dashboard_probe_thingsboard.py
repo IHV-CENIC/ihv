@@ -117,8 +117,8 @@ def test_thingsboard_summary_requires_canonical_title_and_alias_fields() -> None
     assert name_only_summary["referenced_aliases"] == []
 
 
-def test_thingsboard_clients_keep_inventory_coordination_only() -> None:
-    """Keep session, dashboard-read, and inventory-report surfaces independently owned."""
+def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
+    """Keep session, dashboard-endpoint, and inventory-report surfaces independently owned."""
 
     for name in (
         "ThingsBoardSession",
@@ -150,6 +150,8 @@ def test_thingsboard_clients_keep_inventory_coordination_only() -> None:
         "fetch_dashboard",
         "fetch_dashboards",
         "fetch_all_dashboards",
+        "find_dashboard_id_by_title",
+        "save_dashboard",
     }
 
 

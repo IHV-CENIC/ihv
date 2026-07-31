@@ -10,10 +10,11 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import load_json_object, write_json
-from dashboard.thingsboard.thingsboard_import_dashboard import (
-    find_dashboard_id_by_title,
-    prepare_dashboard_payload,
-    save_dashboard,
+from dashboard.thingsboard.thingsboard_dashboard_payloads import (
+    dashboard_title as _dashboard_title,
+)
+from dashboard.thingsboard.thingsboard_dashboard_payloads import (
+    prepare_dashboard_payload as _prepare_dashboard_payload,
 )
 from dashboard.thingsboard.thingsboard_api import (
     load_authenticated_session as _load_authenticated_session,
@@ -23,6 +24,12 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    find_dashboard_id_by_title as _find_dashboard_id_by_title,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    save_dashboard as _save_dashboard,
 )
 
 
@@ -51,7 +58,7 @@ def replace_dashboard(
     """
     session = _load_authenticated_session(config_path)
 
-    existing_id = find_dashboard_id_by_title(
+    existing_id = _find_dashboard_id_by_title(
         session,
         title=current_title,
         page_size=page_size,
@@ -64,9 +71,9 @@ def replace_dashboard(
         dashboard_id=existing_id,
     )
     dashboard = load_json_object(dashboard_path)
-    saved = save_dashboard(
+    saved = _save_dashboard(
         session,
-        payload=prepare_dashboard_payload(
+        payload=_prepare_dashboard_payload(
             dashboard,
             existing_dashboard=existing_dashboard,
             preserve_live_weather_station_layout=not replace_layout,
@@ -78,12 +85,8 @@ def replace_dashboard(
             "ThingsBoard returned a different dashboard ID after an in-place replace"
         )
 
-    title = dashboard.get("title")
-    if not isinstance(title, str) or not title.strip():
-        raise ValueError("Dashboard export is missing a non-empty title")
-
     return {
-        "title": title.strip(),
+        "title": _dashboard_title(dashboard),
         "previous_title": current_title,
         "dashboard_id": saved_id,
         "action": "updated",

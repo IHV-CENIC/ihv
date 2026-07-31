@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import copy
 import sys
 from pathlib import Path
 from typing import Any
@@ -12,9 +11,13 @@ from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import load_json_object, write_json
 from dashboard.thingsboard.thingsboard_api import (
-    ThingsBoardSession as _ThingsBoardSession,
     load_authenticated_session as _load_authenticated_session,
-    session_request as _session_request,
+)
+from dashboard.thingsboard.thingsboard_dashboard_payloads import (
+    dashboard_title as _dashboard_title,
+)
+from dashboard.thingsboard.thingsboard_dashboard_payloads import (
+    prepare_dashboard_payload as _prepare_dashboard_payload,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
     dashboard_id_from_item as _dashboard_id_from_item,
@@ -23,148 +26,11 @@ from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
-    fetch_all_dashboards as _fetch_all_dashboards,
+    find_dashboard_id_by_title as _find_dashboard_id_by_title,
 )
-
-
-SYSTEM_ASSIGNED_FIELDS = {
-    "assignedCustomers",
-    "createdTime",
-    "customerId",
-    "publicCustomerId",
-    "tenantId",
-}
-
-REPO_CONTROLLED_FIELDS = {
-    "configuration",
-    "image",
-    "mobileHide",
-    "mobileOrder",
-    "name",
-    "resources",
-    "title",
-}
-WEATHER_STATION_TITLE = "Weather Station"
-LAYOUT_FIELDS = ("sizeX", "sizeY", "mobileHeight", "row", "col")
-
-
-def dashboard_title(payload: dict[str, Any]) -> str:
-    """Return the dashboard title used for create/update matching."""
-    title = payload.get("title")
-    if not isinstance(title, str) or not title.strip():
-        raise ValueError("Dashboard payload is missing a non-empty title")
-    return title.strip()
-
-
-def find_dashboard_id_by_title(
-    session: _ThingsBoardSession,
-    *,
-    title: str,
-    page_size: int,
-) -> str | None:
-    """Find an existing dashboard UUID by exact title across the tenant.
-
-    Args:
-        session: Authenticated ThingsBoard connection for every dashboard read.
-        title: Exact dashboard title to find.
-        page_size: Number of dashboard summaries to request per page.
-
-    Returns:
-        Matching dashboard ID, or ``None`` when the tenant has no exact title match.
-
-    Raises:
-        ValueError: If a dashboard page does not provide a list-shaped ``data`` field.
-    """
-    for item in _fetch_all_dashboards(session, page_size=page_size):
-        item_title = item.get("title")
-        if isinstance(item_title, str) and item_title == title:
-            return _dashboard_id_from_item(item)
-    return None
-
-
-def preserve_weather_station_layout(
-    payload: dict[str, Any], existing_dashboard: dict[str, Any]
-) -> None:
-    """Carry live Weather Station coordinates through routine content revisions."""
-
-    configuration = payload.get("configuration")
-    live_configuration = existing_dashboard.get("configuration")
-    if not isinstance(configuration, dict) or not isinstance(live_configuration, dict):
-        return
-    try:
-        layouts = configuration["states"]["default"]["layouts"]["main"]["widgets"]
-        live_layouts = live_configuration["states"]["default"]["layouts"]["main"]["widgets"]
-    except KeyError:
-        return
-    widgets = configuration.get("widgets")
-    if not all(isinstance(value, dict) for value in (layouts, live_layouts, widgets)):
-        return
-    for widget_id, widget in widgets.items():
-        live_layout = live_layouts.get(widget_id)
-        if not isinstance(live_layout, dict):
-            continue
-        layouts[widget_id] = copy.deepcopy(live_layout)
-        for field in LAYOUT_FIELDS:
-            if field in live_layout:
-                widget[field] = copy.deepcopy(live_layout[field])
-
-
-def prepare_dashboard_payload(
-    dashboard: dict[str, Any],
-    *,
-    existing_dashboard: dict[str, Any] | None,
-    preserve_live_weather_station_layout: bool = True,
-) -> dict[str, Any]:
-    """Create or update payload while preserving live-only fields on updates."""
-    if existing_dashboard is not None:
-        payload = copy.deepcopy(existing_dashboard)
-        for field in REPO_CONTROLLED_FIELDS:
-            if field in dashboard:
-                payload[field] = copy.deepcopy(dashboard[field])
-        if (
-            preserve_live_weather_station_layout
-            and dashboard_title(dashboard) == WEATHER_STATION_TITLE
-        ):
-            preserve_weather_station_layout(payload, existing_dashboard)
-        if "name" not in payload:
-            payload["name"] = dashboard_title(dashboard)
-        return payload
-
-    payload = copy.deepcopy(dashboard)
-    for field in SYSTEM_ASSIGNED_FIELDS:
-        payload.pop(field, None)
-    payload.pop("id", None)
-    if "name" not in payload:
-        payload["name"] = dashboard_title(payload)
-    return payload
-
-
-def save_dashboard(
-    session: _ThingsBoardSession,
-    *,
-    payload: dict[str, Any],
-) -> dict[str, Any]:
-    """Create or update a dashboard via the ThingsBoard dashboard API.
-
-    Args:
-        session: Authenticated ThingsBoard connection for the write request.
-        payload: Create or update payload accepted by the dashboard API.
-
-    Returns:
-        Object-shaped saved dashboard payload.
-
-    Raises:
-        ValueError: If ThingsBoard does not return an object-shaped saved dashboard.
-    """
-    saved = _session_request(
-        session,
-        path="/api/dashboard",
-        method="POST",
-        payload=payload,
-    )
-    if not isinstance(saved, dict):
-        raise ValueError("ThingsBoard dashboard save did not return JSON")
-    return saved
+from dashboard.thingsboard.thingsboard_dashboards import (
+    save_dashboard as _save_dashboard,
+)
 
 
 def import_dashboard(
@@ -194,8 +60,8 @@ def import_dashboard(
     session = _load_authenticated_session(config_path)
 
     dashboard = load_json_object(dashboard_path)
-    title = dashboard_title(dashboard)
-    existing_id = find_dashboard_id_by_title(
+    title = _dashboard_title(dashboard)
+    existing_id = _find_dashboard_id_by_title(
         session,
         title=title,
         page_size=page_size,
@@ -209,9 +75,9 @@ def import_dashboard(
             dashboard_id=existing_id,
         )
 
-    saved = save_dashboard(
+    saved = _save_dashboard(
         session,
-        payload=prepare_dashboard_payload(
+        payload=_prepare_dashboard_payload(
             dashboard,
             existing_dashboard=existing_dashboard,
             preserve_live_weather_station_layout=not replace_layout,
