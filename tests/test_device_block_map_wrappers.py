@@ -8,10 +8,10 @@ import pytest
 
 from dashboard.thingsboard import sync_thingsboard_device_blocks, thingsboard_telemetry_keys
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_device_inventory import (
-    DeviceInventorySession,
+from dashboard.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )
+from dashboard.thingsboard.thingsboard_device_queries import DeviceSnapshot
 from GIS.scripts.coordinate_parsing import (
     parse_canonical_lon_lat_pairs,
     parse_first_canonical_coordinate_pair,
@@ -40,7 +40,7 @@ def test_telemetry_key_cli_does_not_retain_shared_inventory_runtime() -> None:
     """Keep GIS and sync consumers off the telemetry-key command module."""
     retired_names = {
         "DeviceAttributeRecord",
-        "DeviceInfoSession",
+        "DeviceSnapshot",
         "collect_inventory",
         "device_id",
         "device_name",
@@ -48,7 +48,7 @@ def test_telemetry_key_cli_does_not_retain_shared_inventory_runtime() -> None:
         "fetch_device_infos",
         "fetch_timeseries_keys",
         "load_device_attribute_records",
-        "load_device_info_session",
+        "load_device_snapshot",
     }
 
     assert not retired_names.intersection(thingsboard_telemetry_keys.__dict__)
@@ -96,14 +96,14 @@ def test_shared_attribute_record_loader_accepts_key_contracts(
             "latitude": 38.4601,
         }
 
-    def fake_load_device_inventory_session(
+    def fake_load_device_snapshot(
         config_path: Path,
         page_size: int,
-    ) -> DeviceInventorySession:
+    ) -> DeviceSnapshot:
         """Stub inventory loader with one authenticated ThingsBoard device."""
         assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
         assert page_size == 50
-        return DeviceInventorySession(
+        return DeviceSnapshot(
             session=ThingsBoardSession(
                 base_url="https://example.test",
                 ssl_context=None,
@@ -119,7 +119,7 @@ def test_shared_attribute_record_loader_accepts_key_contracts(
         load_device_attribute_records,
         {
             "fetch_device_attributes": fake_fetch_device_attributes,
-            "load_device_inventory_session": fake_load_device_inventory_session,
+            "load_device_snapshot": fake_load_device_snapshot,
         },
     )
 

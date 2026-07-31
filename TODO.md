@@ -115,6 +115,15 @@
 
 ## Maintenance
 
+- [x] Split ThingsBoard device endpoint queries, attribute records, and telemetry inventory
+      ownership.
+  - [x] Move authenticated device reads and snapshot loading into a documented direct query
+        owner.
+  - [x] Point GIS consumers at a normalized attribute-record owner and the telemetry CLI at a
+        report-specific inventory owner; retire the mixed aggregate module.
+  - [x] Protect the direct boundaries, update affected dashboard documentation, and complete
+        focused, repository-wide, formatting, and documentation validation.
+
 - [x] Split KSTS archive normalization from NOAA source and report ownership.
   - [x] Move pure LCD parsing, unit conversion, daily fallback, and telemetry-key policy into a
         documented direct owner.

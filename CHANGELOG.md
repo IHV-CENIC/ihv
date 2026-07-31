@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split the mixed ThingsBoard device inventory runtime into direct endpoint-query, normalized
+  attribute-record, and telemetry-report owners. GIS loaders, device-block sync, and the
+  telemetry-key command now import only their matching owner, and the aggregate module is
+  retired without changing package commands or live API paths.
+
 - Split the KSTS historical archive aggregate into direct source and normalization owners. NOAA
   version/URL selection, downloads, year ranges, and coverage reports are now separate from
   pure LCD parsing, unit conversion, daily fallback, and telemetry-key policy; the backfill and

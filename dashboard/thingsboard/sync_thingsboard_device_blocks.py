@@ -22,10 +22,10 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     collect_updates,
 )
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession, session_request
-from dashboard.thingsboard.thingsboard_device_inventory import (
+from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     device_name,
-    load_device_inventory_session,
+    load_device_snapshot,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -232,10 +232,10 @@ def main() -> int:
 
     try:
         mapping = load_json_object(args.mapping)
-        inventory_session = load_device_inventory_session(args.config, args.page_size)
-        session = inventory_session.session
+        snapshot = load_device_snapshot(args.config, args.page_size)
+        session = snapshot.session
         live_devices = []
-        for info in inventory_session.device_infos:
+        for info in snapshot.device_infos:
             current_device_id = device_id(info)
             current_device_name = device_name(info)
             if current_device_id and current_device_name:

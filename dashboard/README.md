@@ -36,6 +36,12 @@ credentials.
   datasource, and data-key extraction used by generated dashboard builders
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
+- `dashboard/thingsboard/thingsboard_device_queries.py`: authenticated device-info pagination,
+  telemetry-key reads, server-scope attribute reads, and shared session/snapshot ownership
+- `dashboard/thingsboard/thingsboard_device_attribute_records.py`: normalized device and
+  caller-selected attribute records consumed by the GIS device-map and sensor-sheet workflows
+- `dashboard/thingsboard/thingsboard_telemetry_inventory.py`: redacted device and global
+  telemetry-key report assembly for the telemetry inventory command
 - `dashboard/thingsboard/weather_station.json`: the checked-in `Weather Station` dashboard
   export, bound to the ATMOS 41 telemetry device and explicit about interval rainfall units
 - `dashboard/thingsboard/growing_degree_days.json`: the checked-in `Growing Degree Days`

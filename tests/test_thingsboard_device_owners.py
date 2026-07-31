@@ -1,4 +1,4 @@
-"""Regression tests for the direct ThingsBoard device-inventory runtime."""
+"""Regression tests for direct ThingsBoard device query and inventory owners."""
 
 from __future__ import annotations
 
@@ -6,7 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard import thingsboard_device_inventory
+from dashboard.thingsboard import (
+    thingsboard_device_attribute_records,
+    thingsboard_device_queries,
+    thingsboard_telemetry_inventory,
+)
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from tests.thingsboard_test_support import patch_function_globals
 
@@ -16,15 +20,15 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
 ) -> None:
     """Collect device details and a sorted global telemetry-key union from one session."""
 
-    def fake_load_device_inventory_session(
+    def fake_load_device_snapshot(
         config_path: Path,
         page_size: int,
-    ) -> thingsboard_device_inventory.DeviceInventorySession:
+    ) -> thingsboard_device_queries.DeviceSnapshot:
         """Return one session and two representative ThingsBoard device-info records."""
 
         assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
         assert page_size == 50
-        return thingsboard_device_inventory.DeviceInventorySession(
+        return thingsboard_device_queries.DeviceSnapshot(
             session=ThingsBoardSession(
                 base_url="https://thingsboard.example.test",
                 ssl_context=None,
@@ -54,14 +58,14 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
 
     patch_function_globals(
         monkeypatch,
-        thingsboard_device_inventory.collect_telemetry_inventory,
+        thingsboard_telemetry_inventory.collect_telemetry_inventory,
         {
             "fetch_timeseries_keys": fake_fetch_timeseries_keys,
-            "load_device_inventory_session": fake_load_device_inventory_session,
+            "load_device_snapshot": fake_load_device_snapshot,
         },
     )
 
-    inventory = thingsboard_device_inventory.collect_telemetry_inventory(
+    inventory = thingsboard_telemetry_inventory.collect_telemetry_inventory(
         Path("dashboard/thingsboard-credentials.secret.yaml"),
         50,
     )
@@ -89,28 +93,32 @@ def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
     }
 
 
-def test_device_inventory_runtime_exposes_the_documented_public_surface() -> None:
-    """Keep device consumers on explicit runtime functions instead of the CLI module."""
+def test_device_owners_expose_narrow_documented_public_surfaces() -> None:
+    """Keep endpoint, attribute-record, and report consumers on distinct direct owners."""
 
-    assert set(thingsboard_device_inventory.__all__) == {
-        "DeviceAttributeRecord",
-        "DeviceInventorySession",
-        "collect_telemetry_inventory",
+    assert set(thingsboard_device_queries.__all__) == {
+        "DeviceSnapshot",
         "device_id",
         "device_name",
         "fetch_device_attributes",
         "fetch_device_infos",
         "fetch_timeseries_keys",
-        "load_device_attribute_records",
-        "load_device_inventory_session",
+        "load_device_snapshot",
     }
-    assert not {"DeviceInfoSession", "load_device_info_session"}.intersection(
-        thingsboard_device_inventory.__dict__
-    )
-    assert "_api_request" not in thingsboard_device_inventory.__dict__
+    assert set(thingsboard_device_attribute_records.__all__) == {
+        "DeviceAttributeRecord",
+        "load_device_attribute_records",
+    }
+    assert thingsboard_telemetry_inventory.__all__ == ["collect_telemetry_inventory"]
+    assert not (
+        Path(__file__).parents[1]
+        / "dashboard"
+        / "thingsboard"
+        / "thingsboard_device_inventory.py"
+    ).exists()
 
 
-def test_device_inventory_requests_use_the_authenticated_session_transport(
+def test_device_queries_use_the_authenticated_session_transport(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep every inventory read on the typed session boundary and preserve API paths."""
@@ -149,21 +157,19 @@ def test_device_inventory_requests_use_the_authenticated_session_transport(
     )
     patch_function_globals(
         monkeypatch,
-        thingsboard_device_inventory.fetch_device_infos,
+        thingsboard_device_queries.fetch_device_infos,
         {"_session_request": fake_session_request},
     )
 
-    assert thingsboard_device_inventory.fetch_device_infos(session, page_size=25) == [
+    assert thingsboard_device_queries.fetch_device_infos(session, page_size=25) == [
         {"id": {"id": "device-1"}},
         {"id": {"id": "device-2"}},
     ]
-    assert thingsboard_device_inventory.fetch_timeseries_keys(
-        session, device_id="device-1"
-    ) == [
+    assert thingsboard_device_queries.fetch_timeseries_keys(session, device_id="device-1") == [
         "humidity",
         "temperature",
     ]
-    assert thingsboard_device_inventory.fetch_device_attributes(
+    assert thingsboard_device_queries.fetch_device_attributes(
         session,
         current_device_id="device-1",
         keys=("device_name", "latitude"),

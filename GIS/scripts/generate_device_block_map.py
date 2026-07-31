@@ -15,7 +15,7 @@ from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.device_block_map_payload import build_mapping_payload
 from GIS.scripts import text_normalization
 from scripts.json_helpers import write_json
-from dashboard.thingsboard.thingsboard_device_inventory import (
+from dashboard.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )
 

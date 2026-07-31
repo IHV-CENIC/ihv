@@ -39,7 +39,7 @@ from GIS.scripts.enrich_sensor_sheet_kmz import (
 )
 from GIS.scripts.enrich_sensor_sheet_kmz_points import load_kmz_points
 from GIS.scripts.text_normalization import normalize_text
-from dashboard.thingsboard.thingsboard_device_inventory import (
+from dashboard.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )
 

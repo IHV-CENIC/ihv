@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Run the ThingsBoard telemetry-key inventory command.
 
-Live device discovery and API access belong to ``thingsboard_device_inventory``. This module
-is intentionally limited to command-line parsing, output formatting, and exit behavior.
+Report assembly belongs to ``thingsboard_telemetry_inventory`` and authenticated device reads
+belong to ``thingsboard_device_queries``. This module is intentionally limited to command-line
+parsing, output formatting, and exit behavior.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import write_json
-from dashboard.thingsboard.thingsboard_device_inventory import (
+from dashboard.thingsboard.thingsboard_telemetry_inventory import (
     collect_telemetry_inventory as _collect_telemetry_inventory,
 )
 
