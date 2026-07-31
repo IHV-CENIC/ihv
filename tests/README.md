@@ -30,6 +30,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_station_chart_specs.py`                     | immutable chart specification and owner boundaries   |
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |
 | `test_backfill_atmos41_telemetry.py`                      | ATMOS replay and temperature-audit boundaries        |
+| `test_atmos41_temperature_correction.py`                  | direct correction planning and execution owners      |
 | `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation      |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
@@ -173,7 +174,9 @@ rename/replace, and comparison commands from re-exporting those owners as an agg
 ATMOS replay and hybrid-GDD regressions exercise the authenticated timeseries read owner
 directly. Boundary checks keep chunk planning, query construction, and row normalization out of
 the replay and GDD domain modules while preserving their checkpoint and source-selection
-contracts.
+contracts. Temperature-correction regressions exercise pure snapshot planning and authenticated
+write execution independently, and source-absence coverage prevents the retired mixed owner
+from returning.
 
 Kubernetes resource-ratio regressions import manifest discovery and policy from their direct
 owner. They also keep the package command limited to argument/output composition and require

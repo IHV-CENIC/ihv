@@ -115,8 +115,10 @@ credentials.
   windows and checkpoint aggregation
 - `dashboard/thingsboard/audit_atmos41_temperature.py`: checkpointed comparison of retained raw
   packets with nearby stored `airTemperature` history
-- `dashboard/thingsboard/atmos41_temperature_correction.py`: strict snapshot validation,
-  bounded correction writes, durable progress, and inverse-record recovery ownership
+- `dashboard/thingsboard/atmos41_temperature_correction_planning.py`: pure strict snapshot
+  validation, ambiguity exclusion, and reversible correction-record construction
+- `dashboard/thingsboard/atmos41_temperature_correction_execution.py`: bounded authenticated
+  correction writes, retry accounting, durable progress, and inverse-record recovery
 - `dashboard/thingsboard/correct_atmos41_temperature.py`: dry-run, apply, and rollback CLI for
   the uniquely mapped temperature correction set
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
@@ -726,7 +728,9 @@ appears in a different raw packet within ten minutes, consistent with a stale or
 cross-packet value. No timestamp mapping remained ambiguous.
 
 The correction command validates those proofs and the audit's internal counts before planning
-any write. Its default is a dry run:
+any write. Pure snapshot validation and recovery-record construction are isolated from the
+authenticated batch executor, so dry runs exercise the exact plan without acquiring transport
+ownership. Its default is a dry run:
 
 ```bash
 python -m dashboard.thingsboard.correct_atmos41_temperature \
@@ -922,7 +926,9 @@ checkpoint aggregation. Timestamped-record partitioning is shared through
 `dashboard/thingsboard/thingsboard_telemetry_batches.py`, while authenticated retry transport
 remains in `dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS, correction, and GDD
 modules import their matching owner directly instead of routing writes through the replay
-module. `dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
+module. Temperature correction likewise composes its pure snapshot-planning and authenticated
+execution owners directly, with no mixed compatibility module.
+`dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
 authentication, argument validation, durable report persistence, and exit status. The replay
 writes only absent derived values at their original raw-packet timestamps. Applied runs require
 a report path; every completed chunk, bounded write retry, and terminal failure is persisted

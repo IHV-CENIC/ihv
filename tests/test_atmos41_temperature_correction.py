@@ -1,4 +1,4 @@
-"""Tests for snapshot-verified ATMOS 41 temperature correction writes."""
+"""Tests for direct ATMOS 41 temperature-correction planning and execution owners."""
 
 from __future__ import annotations
 
@@ -7,7 +7,12 @@ from typing import Any
 
 import pytest
 
-from dashboard.thingsboard import atmos41_temperature_correction as correction
+from dashboard.thingsboard import (
+    atmos41_temperature_correction_execution as correction_execution,
+)
+from dashboard.thingsboard import (
+    atmos41_temperature_correction_planning as correction_planning,
+)
 from dashboard.thingsboard.atmos41_replay_planning import DEVICE_ID
 
 
@@ -49,7 +54,7 @@ def _audit() -> dict[str, Any]:
 def test_plan_preserves_rollback_value_and_excludes_ambiguity() -> None:
     """Keep the exact old value recoverable while omitting an ambiguous mapping."""
 
-    plan = correction.build_temperature_correction_plan(_audit())
+    plan = correction_planning.build_temperature_correction_plan(_audit())
 
     assert plan["candidateRows"] == 1
     assert plan["excludedAmbiguousRows"] == 1
@@ -60,7 +65,7 @@ def test_plan_preserves_rollback_value_and_excludes_ambiguity() -> None:
 def test_rollback_plan_swaps_decoded_and_snapshot_values() -> None:
     """Use the original stored snapshot as the rollback write source."""
 
-    plan = correction.build_temperature_correction_plan(_audit(), rollback=True)
+    plan = correction_planning.build_temperature_correction_plan(_audit(), rollback=True)
 
     assert plan["records"] == [{"ts": 1_100, "values": {"airTemperature": 0.61}}]
     assert plan["inverseRecords"] == [{"ts": 1_100, "values": {"airTemperature": -0.1}}]
@@ -99,7 +104,7 @@ def test_plan_rejects_incomplete_or_inconsistent_snapshots(
     mutation(audit)
 
     with pytest.raises(ValueError, match=message):
-        correction.build_temperature_correction_plan(audit)
+        correction_planning.build_temperature_correction_plan(audit)
 
 
 def test_execute_dry_run_persists_inverse_records_without_writing(
@@ -108,14 +113,14 @@ def test_execute_dry_run_persists_inverse_records_without_writing(
     """Finish a dry run while retaining the complete recovery payload."""
 
     monkeypatch.setattr(
-        correction,
+        correction_execution,
         "_write_batch_with_retries",
         lambda *_args, **_kwargs: pytest.fail("dry run attempted a write"),
     )
     callbacks: list[dict[str, Any]] = []
-    plan = correction.build_temperature_correction_plan(_audit())
+    plan = correction_planning.build_temperature_correction_plan(_audit())
 
-    report = correction.execute_temperature_correction_plan(
+    report = correction_execution.execute_temperature_correction_plan(
         object(),
         plan,
         apply=False,
@@ -153,9 +158,9 @@ def test_execute_rejects_invalid_write_policy_during_dry_run(
     }
 
     with pytest.raises(ValueError):
-        correction.execute_temperature_correction_plan(
+        correction_execution.execute_temperature_correction_plan(
             object(),
-            correction.build_temperature_correction_plan(_audit()),
+            correction_planning.build_temperature_correction_plan(_audit()),
             apply=False,
             **policy,
         )
@@ -185,10 +190,10 @@ def test_execute_tracks_batches_retries_and_terminal_failure(
         calls += 1
         return (1, None) if calls == 1 else (2, "HTTPError: unavailable")
 
-    monkeypatch.setattr(correction, "_write_batch_with_retries", fake_write)
-    plan = correction.build_temperature_correction_plan(audit)
+    monkeypatch.setattr(correction_execution, "_write_batch_with_retries", fake_write)
+    plan = correction_planning.build_temperature_correction_plan(audit)
 
-    report = correction.execute_temperature_correction_plan(
+    report = correction_execution.execute_temperature_correction_plan(
         object(),
         plan,
         apply=True,

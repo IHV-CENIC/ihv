@@ -115,6 +115,13 @@
 
 ## Maintenance
 
+- [x] Split ATMOS 41 temperature-correction planning from authenticated write execution.
+  - [x] Move snapshot validation and recovery-record construction into a documented pure owner.
+  - [x] Move bounded write progress and retry orchestration into a documented transport owner,
+        and retire the mixed correction module.
+  - [x] Protect the direct boundaries, update affected dashboard/testing documentation, and
+        complete focused, repository-wide, formatting, and documentation validation.
+
 - [x] Consolidate ThingsBoard telemetry batching in one pure direct owner.
   - [x] Move positive-size validation and order-preserving record slicing out of the
         authenticated and device-token write transports.

@@ -12,7 +12,8 @@ from dashboard.thingsboard import (
     atmos41_backfill,
     atmos41_replay_planning,
     atmos41_temperature_audit,
-    atmos41_temperature_correction,
+    atmos41_temperature_correction_execution,
+    atmos41_temperature_correction_planning,
     atmos41_temperature_matching,
     backfill_atmos41_telemetry,
     backfill_hybrid_gdd,
@@ -476,8 +477,32 @@ def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
     assert atmos41_temperature_matching.__all__ == ["audit_air_temperature_rows"]
     assert thingsboard_telemetry_writes.__all__ == ["write_batch_with_retries"]
     assert not hasattr(thingsboard_telemetry_writes, "batches")
-    assert not hasattr(atmos41_temperature_correction, "write_batch_with_retries")
+    assert atmos41_temperature_correction_planning.__all__ == [
+        "TARGET_KEY",
+        "build_temperature_correction_plan",
+    ]
+    assert atmos41_temperature_correction_execution.__all__ == [
+        "TARGET_PATH",
+        "execute_temperature_correction_plan",
+    ]
+    assert not hasattr(
+        atmos41_temperature_correction_planning,
+        "execute_temperature_correction_plan",
+    )
+    assert not hasattr(
+        atmos41_temperature_correction_execution,
+        "build_temperature_correction_plan",
+    )
+    assert not hasattr(
+        atmos41_temperature_correction_execution,
+        "write_batch_with_retries",
+    )
     assert not hasattr(backfill_hybrid_gdd, "write_batch_with_retries")
 
     audit_source = Path(atmos41_temperature_audit.__file__).read_text(encoding="utf-8")
     assert "from dashboard.thingsboard.atmos41_backfill import" not in audit_source
+    retired_correction = (
+        Path(__file__).resolve().parents[1]
+        / "dashboard/thingsboard/atmos41_temperature_correction.py"
+    )
+    assert not retired_correction.exists()

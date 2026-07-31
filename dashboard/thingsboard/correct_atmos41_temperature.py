@@ -9,9 +9,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.atmos41_temperature_correction import (
-    build_temperature_correction_plan,
+from dashboard.thingsboard.atmos41_temperature_correction_execution import (
     execute_temperature_correction_plan,
+)
+from dashboard.thingsboard.atmos41_temperature_correction_planning import (
+    build_temperature_correction_plan,
 )
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from scripts.json_helpers import (
@@ -21,7 +23,11 @@ from scripts.json_helpers import (
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the correction command parser."""
+    """Build the snapshot-bound correction command parser.
+
+    Returns:
+        Parser for dry-run, apply, rollback, write policy, and durable report options.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -45,7 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    """Validate the snapshot, persist recovery data, and execute the requested action."""
+    """Validate the snapshot, persist recovery data, and execute the requested action.
+
+    Returns:
+        Zero after a complete dry run or write, or one for an incomplete or failed execution.
+    """
 
     args = build_parser().parse_args()
     snapshot_bytes = args.snapshot.read_bytes()
@@ -54,7 +64,11 @@ def main() -> int:
     session = load_authenticated_session(args.config)
 
     def report_callback(report: dict[str, Any]) -> None:
-        """Bind progress and recovery records to the exact source snapshot."""
+        """Bind progress and recovery records to the exact source snapshot.
+
+        Args:
+            report: Mutable execution report to persist atomically.
+        """
 
         report["sourceSnapshot"] = str(args.snapshot)
         report["sourceSnapshotSha256"] = hashlib.sha256(snapshot_bytes).hexdigest()

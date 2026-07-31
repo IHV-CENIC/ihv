@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split ATMOS 41 air-temperature correction planning from authenticated execution. Strict
+  snapshot validation, ambiguity exclusion, and reversible record construction now live in a
+  pure owner, while bounded retry writes and durable progress use a direct transport owner; the
+  mixed correction module is retired without changing the CLI or serialized reports.
+
 - Consolidated ThingsBoard telemetry partitioning in one pure direct owner. Authenticated
   replay/correction and device-token Weather.gov uploads now share positive-size validation and
   order-preserving slicing, while their HTTP transports retain only their distinct
