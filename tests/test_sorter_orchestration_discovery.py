@@ -24,7 +24,7 @@ def test_discover_sorter_media_sets_uses_local_discovery_with_sources(
     ]
     calls: list[tuple[Path, int, set[str]]] = []
 
-    def fake_discover_sets(
+    def fake_discover_local_media_sets(
         unsorted_root: Path,
         *,
         max_sets: int,
@@ -35,8 +35,8 @@ def test_discover_sorter_media_sets_uses_local_discovery_with_sources(
 
     monkeypatch.setattr(
         orchestration_discovery,
-        "discover_sets",
-        fake_discover_sets,
+        "discover_local_media_sets",
+        fake_discover_local_media_sets,
     )
 
     result = orchestration_discovery.discover_sorter_media_sets(
@@ -66,7 +66,7 @@ def test_discover_sorter_media_sets_uses_s3_discovery(
     ]
     calls: list[tuple[object, int, set[str]]] = []
 
-    def fake_discover_sets_from_s3(
+    def fake_discover_s3_media_sets(
         s3_context: object,
         *,
         max_sets: int,
@@ -77,8 +77,8 @@ def test_discover_sorter_media_sets_uses_s3_discovery(
 
     monkeypatch.setattr(
         orchestration_discovery,
-        "discover_sets_from_s3",
-        fake_discover_sets_from_s3,
+        "discover_s3_media_sets",
+        fake_discover_s3_media_sets,
     )
 
     result = orchestration_discovery.discover_sorter_media_sets(

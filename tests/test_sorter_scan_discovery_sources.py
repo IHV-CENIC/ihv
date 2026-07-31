@@ -9,7 +9,9 @@ import pytest
 from scripts.ihv_sorter import scan_discovery_sources
 from scripts.ihv_sorter import scan_discovery_media
 from scripts.ihv_sorter.models import MediaSet, S3Context
-from scripts.ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
+from scripts.ihv_sorter.scan_discovery_local import discover_local_media_sets
+from scripts.ihv_sorter.scan_discovery_policy import discover_media_sets
+from scripts.ihv_sorter.scan_discovery_s3 import discover_s3_media_sets
 from scripts.ihv_sorter.scan_discovery_sources import (
     MEDIA_EXTS,
     MINI_TIMESTAMP_SET_MODE,
@@ -18,6 +20,30 @@ from scripts.ihv_sorter.scan_discovery_sources import (
     build_mini_timestamp_sets,
 )
 from scripts.ihv_sorter.set_report_chunks import build_destination_path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+class _FakeSourceInventory:
+    """Expose deterministic media while recording lazy policy loads."""
+
+    def __init__(self, name: str, root: Path, calls: list[str]) -> None:
+        """Initialize one fake source inventory.
+
+        Args:
+            name: Source label consumed by filtering policy.
+            root: Virtual source root used for generic folder grouping.
+            calls: Mutable load log shared by the test.
+        """
+
+        self.name = name
+        self.root = root
+        self._calls = calls
+
+    def media_files(self) -> list[Path]:
+        """Record the lazy load and return one generic media file."""
+        self._calls.append(self.name)
+        return [self.root / "set" / f"{self.name}.jpg"]
 
 
 def _media_names(media_set: MediaSet) -> list[str]:
@@ -82,7 +108,7 @@ def test_local_mini_discovery_recurses_to_nested_capture_folders(
     _touch(capture_folder / "DJI_20251214155315_0002.MP4")
     _touch(capture_folder / "DJI_20251214155315_0002_D.JPG")
 
-    sets = discover_sets(mini_root)
+    sets = discover_local_media_sets(mini_root)
 
     assert len(sets) == 1
     assert sets[0].mode == MINI_TIMESTAMP_SET_MODE
@@ -116,7 +142,7 @@ def test_s3_mini_discovery_recurses_to_nested_capture_folders(tmp_path: Path) ->
         object_map={},
     )
 
-    sets = discover_sets_from_s3(s3ctx)
+    sets = discover_s3_media_sets(s3ctx)
 
     assert len(sets) == 1
     assert sets[0].mode == MINI_TIMESTAMP_SET_MODE
@@ -139,7 +165,7 @@ def test_local_m3m_discovery_uses_direct_child_media_only(tmp_path: Path) -> Non
     _touch(capture_folder / "nested" / "IMG_0002.JPG")
     _touch(m3m_root / "loose.JPG")
 
-    sets = discover_sets(m3m_root)
+    sets = discover_local_media_sets(m3m_root)
 
     assert [(media_set.mode, media_set.set_path) for media_set in sets] == [
         ("folder-set", capture_folder),
@@ -170,7 +196,7 @@ def test_s3_m3m_discovery_uses_direct_child_media_only(tmp_path: Path) -> None:
         object_map={},
     )
 
-    sets = discover_sets_from_s3(s3ctx)
+    sets = discover_s3_media_sets(s3ctx)
 
     assert [(media_set.mode, media_set.set_path) for media_set in sets] == [
         ("folder-set", s3ctx.virtual_root / "DJI_202603251502_001"),
@@ -178,6 +204,27 @@ def test_s3_m3m_discovery_uses_direct_child_media_only(tmp_path: Path) -> None:
     ]
     assert _media_names(sets[0]) == ["DJI_0001.MP4", "IMG_0001.JPG"]
     assert _media_names(sets[1]) == ["loose.JPG"]
+
+
+def test_shared_policy_filters_before_loading_and_stops_at_run_limit() -> None:
+    """Load only an included source needed to satisfy the shared set limit."""
+    calls: list[str] = []
+    sources = [
+        _FakeSourceInventory("Skip", Path("/unsorted/Skip"), calls),
+        _FakeSourceInventory("Camera", Path("/unsorted/Camera"), calls),
+        _FakeSourceInventory("Later", Path("/unsorted/Later"), calls),
+    ]
+
+    sets = discover_media_sets(
+        sources,
+        max_sets=1,
+        include_sources={"camera", "later"},
+    )
+
+    assert calls == ["Camera"]
+    assert [(media_set.source, media_set.set_path) for media_set in sets] == [
+        ("Camera", Path("/unsorted/Camera/set")),
+    ]
 
 
 def test_mini_source_sets_reject_non_dji_media() -> None:
@@ -220,12 +267,20 @@ def test_m3m_source_sets_keep_mixed_child_media_together() -> None:
 
 
 def test_retired_generic_drone_dispatch_does_not_return() -> None:
-    """Keep Mini and M3M callers on their direct source-specific owners."""
+    """Keep discovery on direct traversal and source-specific owners."""
     for name in ("_build_folder_drone_source_sets", "build_drone_source_sets"):
         assert name not in scan_discovery_sources.__all__
         assert not hasattr(scan_discovery_sources, name)
     assert "build_drone_sets_from_groups" not in scan_discovery_media.__all__
     assert not hasattr(scan_discovery_media, "build_drone_sets_from_groups")
+    assert not (REPO_ROOT / "scripts" / "ihv_sorter" / "scan_discovery.py").exists()
+
+    orchestration_source = (
+        REPO_ROOT / "scripts" / "ihv_sorter" / "orchestration_discovery.py"
+    ).read_text(encoding="utf-8")
+    assert "scan_discovery_local import discover_local_media_sets" in orchestration_source
+    assert "scan_discovery_s3 import discover_s3_media_sets" in orchestration_source
+    assert "scan_discovery import" not in orchestration_source
 
 
 def test_mini_timestamp_set_destination_uses_logical_set_leaf() -> None:

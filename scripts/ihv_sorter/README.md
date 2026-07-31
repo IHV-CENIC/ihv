@@ -255,10 +255,12 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   `orchestration_set_fresh.py`, and `orchestration_set_results.py` - discovery helpers, run
   setup, GPS settings, inventory prep, initial/final output emission, per-set processing flow,
   result appends, and progress tracking
-- `scan_discovery.py`, `scan_discovery_media.py`, `scan_discovery_i360.py`,
-  `scan_discovery_sources.py`, `scan_inventory.py`, and `scan_inventory_reports.py` -
-  traversal, I360 capture grouping/LRV proxy naming, direct Mini timestamp and M3M folder set
-  construction, generic set construction, inventory snapshots, and inventory report payloads
+- `scan_discovery_local.py`, `scan_discovery_s3.py`, `scan_discovery_policy.py`,
+  `scan_discovery_media.py`, `scan_discovery_i360.py`, `scan_discovery_sources.py`,
+  `scan_inventory.py`, and `scan_inventory_reports.py` - direct filesystem/S3 traversal, shared
+  source filtering/routing/set limits, media grouping, I360 capture grouping/LRV proxy naming,
+  direct Mini timestamp and M3M folder set construction, generic set construction, inventory
+  snapshots, and inventory report payloads
 - `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - geometry, GPS parsing, and
   block assignment
 - `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping, metadata

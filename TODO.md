@@ -118,6 +118,14 @@
 
 ## Maintenance
 
+- [x] Split local and S3 sorter traversal from shared media-set routing ownership.
+  - [x] Move filesystem and S3 inventory traversal into documented direct owners, with one
+        typed policy for source filtering, source-specific set construction, and set limits.
+  - [x] Point sorter orchestration and coverage at the direct owners, then retire the mixed
+        aggregate discovery module without changing discovered-set order or grouping.
+  - [x] Update affected sorter/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split direct-ODM processing transitions from publication lifecycle ownership.
   - [x] Move workspace-upload, COG, bounded-retry, and registration state dispatch into the
         documented publication owner without changing durable state names or rendered Jobs.

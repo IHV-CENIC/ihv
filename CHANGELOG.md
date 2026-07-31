@@ -2,6 +2,12 @@
 
 ## 2026-07-31
 
+- Split sorter media discovery into direct filesystem traversal, S3 key traversal, and shared
+  source-to-set policy owners. Source filtering now happens before lazy media loading, and
+  I360, Mini, M3M, generic routing, and run-wide set limits no longer have duplicated local/S3
+  state machines; the mixed aggregate module is retired without changing discovered-set order
+  or grouping.
+
 - Consolidated the direct-ODM publication lifecycle under one documented state owner.
   Workspace-upload and COG observation, bounded automatic retries, public evidence, and catalog
   registration no longer live partly in the ordinary download/processor transition registry;

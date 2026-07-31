@@ -6,7 +6,8 @@ from pathlib import Path
 
 from scripts.ihv_sorter.models import MediaSet, S3Context
 from scripts.ihv_sorter.runtime import resolve_sorter_sources
-from scripts.ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
+from scripts.ihv_sorter.scan_discovery_local import discover_local_media_sets
+from scripts.ihv_sorter.scan_discovery_s3 import discover_s3_media_sets
 
 
 def discover_media_sets_for_source(
@@ -28,12 +29,12 @@ def discover_media_sets_for_source(
         Discovered media sets in scan order.
     """
     if s3ctx is not None:
-        return discover_sets_from_s3(
+        return discover_s3_media_sets(
             s3ctx,
             max_sets=max(0, max_sets),
             include_sources=include_sources,
         )
-    return discover_sets(
+    return discover_local_media_sets(
         unsorted_root,
         max_sets=max(0, max_sets),
         include_sources=include_sources,
