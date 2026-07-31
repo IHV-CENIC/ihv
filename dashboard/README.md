@@ -106,8 +106,10 @@ credentials.
   timestamp indexing, legacy shifted-value reconciliation, and missing-only replay planning
 - `dashboard/thingsboard/atmos41_backfill.py`: bounded ATMOS read windows, replay progress, and
   optional write orchestration
-- `dashboard/thingsboard/atmos41_temperature_audit.py`: read-only one-to-one temperature
-  matching, disagreement classification, and checkpoint aggregation
+- `dashboard/thingsboard/atmos41_temperature_matching.py`: pure one-to-one stored-temperature
+  matching, disagreement classification, and correction evidence
+- `dashboard/thingsboard/atmos41_temperature_audit.py`: authenticated read-only temperature
+  windows and checkpoint aggregation
 - `dashboard/thingsboard/audit_atmos41_temperature.py`: checkpointed comparison of retained raw
   packets with nearby stored `airTemperature` history
 - `dashboard/thingsboard/atmos41_temperature_correction.py`: strict snapshot validation,
@@ -898,8 +900,10 @@ GDD telemetry, then rerun the generator and tests.
 `dashboard/thingsboard/atmos41_replay_planning.py` owns raw-packet decoding and existing-value
 reconciliation without network or progress side effects.
 `dashboard/thingsboard/atmos41_backfill.py` owns bounded reads and chunk-level replay progress,
-while `dashboard/thingsboard/atmos41_temperature_audit.py` owns the read-only disagreement
-snapshot. Timestamped-record batching and retry policy are shared through
+while `dashboard/thingsboard/atmos41_temperature_matching.py` owns pure one-to-one temperature
+matching and disagreement evidence. `dashboard/thingsboard/atmos41_temperature_audit.py`
+composes that policy with authenticated bounded reads and checkpoint aggregation.
+Timestamped-record batching and retry policy are shared through
 `dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS, temperature-correction, and GDD
 modules import that owner directly instead of routing writes through the replay module.
 `dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for

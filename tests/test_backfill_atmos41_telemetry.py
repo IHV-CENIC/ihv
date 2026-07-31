@@ -13,6 +13,7 @@ from dashboard.thingsboard import (
     atmos41_replay_planning,
     atmos41_temperature_audit,
     atmos41_temperature_correction,
+    atmos41_temperature_matching,
     backfill_atmos41_telemetry,
     backfill_hybrid_gdd,
     thingsboard_telemetry_writes,
@@ -24,10 +25,8 @@ from dashboard.thingsboard.atmos41_replay_planning import (
     missing_backfill_records,
     parse_atmos41_r0,
 )
-from dashboard.thingsboard.atmos41_temperature_audit import (
-    audit_air_temperature_history,
-    audit_air_temperature_rows,
-)
+from dashboard.thingsboard.atmos41_temperature_audit import audit_air_temperature_history
+from dashboard.thingsboard.atmos41_temperature_matching import audit_air_temperature_rows
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries,
 )
@@ -455,7 +454,7 @@ def test_cli_keeps_replay_implementation_out_of_the_entrypoint() -> None:
 
 
 def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
-    """Prevent pure planning, audit policy, or shared writes from returning as exports."""
+    """Prevent pure planning, matching policy, or shared writes from returning as exports."""
 
     assert atmos41_backfill.__all__ == [
         "backfill_atmos41",
@@ -479,10 +478,9 @@ def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
         assert not hasattr(atmos41_backfill, retired_export)
 
     assert "parse_atmos41_r0" in atmos41_replay_planning.__all__
-    assert atmos41_temperature_audit.__all__ == [
-        "audit_air_temperature_history",
-        "audit_air_temperature_rows",
-    ]
+    assert atmos41_temperature_audit.__all__ == ["audit_air_temperature_history"]
+    assert not hasattr(atmos41_temperature_audit, "audit_air_temperature_rows")
+    assert atmos41_temperature_matching.__all__ == ["audit_air_temperature_rows"]
     assert thingsboard_telemetry_writes.__all__ == [
         "batches",
         "write_batch_with_retries",

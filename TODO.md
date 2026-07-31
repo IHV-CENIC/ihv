@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split ATMOS 41 air-temperature matching from history audit ownership.
+  - [x] Move retained-packet decoding, one-to-one stored-row matching, and disagreement
+        classification into a documented direct owner without changing the audit report.
+  - [x] Keep authenticated chunk reads and checkpoint aggregation in the history owner, point
+        pure-policy coverage directly at its owner, and guard against mixed ownership returning.
+  - [x] Update affected dashboard documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split direct-ODM standard processing from orthophoto recovery script ownership.
   - [x] Keep normal ODM invocation and strategy dispatch in the batch process owner; move
         recovery validation, rendering, and mesh-tiler source into a documented direct owner

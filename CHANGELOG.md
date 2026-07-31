@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split ATMOS 41 air-temperature matching from authenticated history auditing. Retained-packet
+  decoding, one-to-one stored-row assignment, disagreement classification, and correction
+  evidence now live in a pure direct owner, while the history owner retains only bounded
+  ThingsBoard reads and checkpoint aggregation without changing the CLI or serialized reports.
+
 - Split ordinary direct-ODM processor-script ownership from exceptional orthophoto recovery
   rendering. The batch process owner now retains only the standard full-workspace invocation
   and strategy dispatch, while a documented direct recovery owner validates measured settings,
