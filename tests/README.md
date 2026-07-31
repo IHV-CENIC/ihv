@@ -14,6 +14,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_gps_exiftool.py`                                    | ExifTool embedded GPS extraction helpers             |
 | `test_gps_sidecar.py`                                     | GPS sidecar parsing and alignment helpers            |
 | `test_analyze_drone_schedule_inputs.py`                   | field-capture i360 source and calibration boundary   |
+| `test_enrich_sensor_sheet.py`                             | direct sensor-sheet row enrichment policy            |
 | `test_enrich_sensor_sheet_kmz.py`                         | direct KMZ point loading and sheet matching          |
 | `test_kml_polygon_geometry.py`                            | direct KML polygon, map, and label boundaries        |
 | `test_dashboard_probe_influxdb.py`                        | InfluxDB dashboard probe helper coverage             |

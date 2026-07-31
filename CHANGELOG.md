@@ -2,6 +2,11 @@
 
 ## 2026-07-30
 
+- Split sensor-sheet row enrichment policy from authenticated source and CSV orchestration.
+  Header normalization, ThingsBoard coordinate formatting, and application of KMZ, fix-quality,
+  and block evidence now live in a documented direct owner, while the package command retains
+  source loading and file writes without compatibility exports or CLI changes.
+
 - Split the mixed Field Capture versioned-route module into direct capture, Scout, and media
   HTTP owners. The FastAPI composition root now registers each domain explicitly, shared HTTP
   policy is limited to the identity-dependency and non-enumerating 404 contracts, and the

@@ -1,4 +1,4 @@
-"""Regression tests for the sensor-sheet enrichment helper script."""
+"""Regression tests for direct sensor-sheet row enrichment policy."""
 
 from __future__ import annotations
 
@@ -8,7 +8,8 @@ from GIS.scripts.coordinate_parsing import (
     parse_first_kml_coordinate_point,
     parse_kml_coordinate_points,
 )
-from GIS.scripts.enrich_sensor_sheet import (
+from GIS.scripts import enrich_sensor_sheet
+from GIS.scripts.enrich_sensor_sheet_rows import (
     enrich_row,
     ensure_fieldnames,
     extract_thingsboard_coordinates,
@@ -57,6 +58,19 @@ SAMPLE_BLOCK_BOUNDS = {
     "B North": [(-122.8950, -122.8938, 38.4617, 38.4638)],
     "Ca": [(-122.8910, -122.8900, 38.4598, 38.4608)],
 }
+
+
+def test_command_does_not_export_row_policy_facades() -> None:
+    """Keep pure row transforms on their direct owner instead of the package command."""
+    row_policy_names = {
+        "COORDINATE_HEADERS",
+        "enrich_row",
+        "ensure_fieldnames",
+        "extract_thingsboard_coordinates",
+        "parse_float",
+    }
+
+    assert not row_policy_names.intersection(enrich_sensor_sheet.__dict__)
 
 
 def test_ensure_fieldnames_preserves_current_sensor_csv_header_contract() -> None:

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Enrich the GIS sensor sheet with workbook IDs and coordinate provenance.
+"""Compose GIS sensor-sheet source loading, enrichment policy, and CSV writes.
 
-This CLI composes inventory, ThingsBoard, normalized KMZ point, and vineyard-block owners into
-the maintained CSV. KMZ archive parsing stays in ``enrich_sensor_sheet_kmz_points`` while this
-module retains row-level enrichment and file orchestration.
+This package command loads inventory, ThingsBoard, KMZ, and vineyard-block evidence before
+delegating pure row policy to ``enrich_sensor_sheet_rows`` and writing the maintained CSV.
 """
 
 from __future__ import annotations
@@ -14,29 +13,14 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
-from typing import Any
 from urllib.error import HTTPError, URLError
 
 
-from GIS.kmz.kml_text_helpers import clean_fix_value
-from GIS.scripts.coordinate_parsing import format_coordinate_pair
-from GIS.scripts.enrich_sensor_sheet_blocks import (
-    infer_block_from_coords,
-    load_block_geometry,
-    nearest_block_for_field,
-)
-from GIS.scripts.enrich_sensor_sheet_inventory import (
-    inventory_base_name,
-    load_inventory_records,
-)
+from GIS.scripts import enrich_sensor_sheet_rows
+from GIS.scripts.enrich_sensor_sheet_blocks import load_block_geometry
+from GIS.scripts.enrich_sensor_sheet_inventory import load_inventory_records
 from GIS.scripts.enrich_sensor_sheet_inventory_matching import merge_rows_with_inventory
-from GIS.scripts.enrich_sensor_sheet_kmz import (
-    expand_se0x_sensor_rows,
-    format_kmz_points,
-    match_kmz_points,
-    se0x_parent_primary_point,
-    select_fix_quality,
-)
+from GIS.scripts.enrich_sensor_sheet_kmz import expand_se0x_sensor_rows
 from GIS.scripts.enrich_sensor_sheet_kmz_points import load_kmz_points
 from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_device_attribute_records import (
@@ -48,55 +32,12 @@ DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_INVENTORY = REPO_ROOT / "GIS" / "IHV-LoRaWAN devices.xlsx"
 DEFAULT_KMZ = REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
 DEFAULT_BLOCK_DIR = REPO_ROOT / "GIS" / "BLOCKS"
-COORDINATE_HEADERS = [
-    "IDB Device Name",
-    "euid",
-    "Thingsboard coords",
-    "kmz coords",
-    "Nearest block (thingsboard)",
-    "Nearest block (kmz)",
-]
 THINGSBOARD_ATTRIBUTE_KEYS = (
     "dev_eui",
     "device_name",
     "latitude",
     "longitude",
 )
-
-
-def parse_float(value: Any) -> float | None:
-    """Convert one scalar-like value to ``float`` when it is valid.
-
-    Args:
-        value: Integer, float, string, or arbitrary attribute value to normalize.
-
-    Returns:
-        The numeric value, or ``None`` when conversion is not possible.
-    """
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, str):
-        try:
-            return float(value.strip())
-        except ValueError:
-            return None
-    return None
-
-
-def extract_thingsboard_coordinates(attributes: dict[str, Any]) -> str:
-    """Format canonical ThingsBoard latitude and longitude attributes.
-
-    Args:
-        attributes: Device attributes returned by the shared ThingsBoard inventory loader.
-
-    Returns:
-        A canonical coordinate pair, or an empty string when either value is unavailable.
-    """
-    lat = parse_float(attributes.get("latitude"))
-    lon = parse_float(attributes.get("longitude"))
-    if lat is None or lon is None:
-        return ""
-    return format_coordinate_pair(lat=lat, lon=lon)
 
 
 def load_thingsboard_devices(
@@ -127,116 +68,14 @@ def load_thingsboard_devices(
         device_record = {
             "device_name": current_name,
             "dev_eui": dev_eui,
-            "thingsboard_coords": extract_thingsboard_coordinates(attributes),
+            "thingsboard_coords": enrich_sensor_sheet_rows.extract_thingsboard_coordinates(
+                attributes
+            ),
         }
         devices_by_name[current_name] = device_record
         if dev_eui:
             devices_by_dev_eui[dev_eui] = device_record
     return devices_by_name, devices_by_dev_eui
-
-
-def ensure_fieldnames(fieldnames: list[str]) -> list[str]:
-    """Return the sensor-sheet headers with enrichment-owned columns present.
-
-    Args:
-        fieldnames: Input CSV header order.
-
-    Returns:
-        A copied header list preserving unmanaged columns while adding fix and coordinate
-        fields.
-    """
-    updated = list(fieldnames)
-    if "Fix" not in updated:
-        insert_after = "Slope" if "Slope" in updated else "Description"
-        if insert_after in updated:
-            updated.insert(updated.index(insert_after) + 1, "Fix")
-        else:
-            updated.append("Fix")
-    for header in COORDINATE_HEADERS:
-        if header not in updated:
-            updated.append(header)
-    return updated
-
-
-def enrich_row(
-    row: dict[str, str],
-    *,
-    thingsboard_by_name: dict[str, dict[str, str]],
-    thingsboard_by_dev_eui: dict[str, dict[str, str]],
-    kmz_placemarks: list[dict[str, Any]],
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    block_bounds: dict[str, list[tuple[float, float, float, float]]],
-) -> dict[str, str]:
-    """Enrich one sensor-sheet row from inventory, ThingsBoard, KMZ, and block evidence.
-
-    Args:
-        row: Merged sensor-sheet row to refresh.
-        thingsboard_by_name: Live device records keyed by display name.
-        thingsboard_by_dev_eui: Live device records keyed by lowercase dev-eui.
-        kmz_placemarks: Normalized point records loaded from the current KMZ source.
-        block_polygons: Vineyard polygons keyed by normalized block name.
-        block_bounds: Bounding boxes paired with ``block_polygons`` for nearest-block lookup.
-
-    Returns:
-        A copied row with coordinate provenance, fix quality, and inferred block values
-        updated.
-    """
-    inventory_name = normalize_text(row.get("IDB Device Name"))
-    base_name = inventory_base_name(inventory_name)
-    dev_eui = normalize_text(row.get("euid")).lower()
-
-    thingsboard_entry = thingsboard_by_dev_eui.get(dev_eui) if dev_eui else None
-    if thingsboard_entry is None:
-        for candidate in (inventory_name, base_name, normalize_text(row.get("Device Name"))):
-            if candidate and candidate in thingsboard_by_name:
-                thingsboard_entry = thingsboard_by_name[candidate]
-                break
-
-    matched_kmz_points = match_kmz_points(row, placemarks=kmz_placemarks)
-    matched_kmz_points = se0x_parent_primary_point(
-        matched_kmz_points,
-        device_name=normalize_text(row.get("Device Name")),
-    )
-    kmz_points = matched_kmz_points
-
-    enriched = dict(row)
-    enriched["IDB Device Name"] = inventory_name
-    enriched["euid"] = dev_eui
-    enriched["Thingsboard coords"] = ""
-    if isinstance(thingsboard_entry, dict):
-        enriched["Thingsboard coords"] = thingsboard_entry.get("thingsboard_coords", "")
-    existing_fix = clean_fix_value(enriched.get("Fix"))
-    enriched["Fix"] = existing_fix or select_fix_quality(
-        matched_kmz_points,
-        preferred_name=normalize_text(row.get("Device Name")),
-    )
-    enriched["kmz coords"] = format_kmz_points(
-        kmz_points,
-        canonical_name=inventory_name or base_name,
-        gis_device_name=normalize_text(row.get("Device Name")),
-    )
-    if "Nearest block (thingsboard)" in enriched:
-        enriched["Nearest block (thingsboard)"] = nearest_block_for_field(
-            enriched,
-            field="Thingsboard coords",
-            block_polygons=block_polygons,
-            block_bounds=block_bounds,
-        )
-    if "Nearest block (kmz)" in enriched:
-        enriched["Nearest block (kmz)"] = nearest_block_for_field(
-            enriched,
-            field="kmz coords",
-            block_polygons=block_polygons,
-            block_bounds=block_bounds,
-        )
-    inferred_block = infer_block_from_coords(
-        enriched,
-        block_polygons=block_polygons,
-        block_bounds=block_bounds,
-    )
-    if inferred_block:
-        enriched["Block"] = inferred_block
-    return enriched
 
 
 def enrich_sheet(
@@ -270,7 +109,7 @@ def enrich_sheet(
         reader = csv.DictReader(handle)
         if reader.fieldnames is None:
             raise ValueError(f"CSV file {csv_path} has no header row")
-        fieldnames = ensure_fieldnames(list(reader.fieldnames))
+        fieldnames = enrich_sensor_sheet_rows.ensure_fieldnames(list(reader.fieldnames))
         allowed_fields = set(fieldnames)
 
         raw_rows = [
@@ -289,7 +128,7 @@ def enrich_sheet(
     )
     merged_rows = expand_se0x_sensor_rows(merged_rows, placemarks=kmz_placemarks)
     enriched_rows = [
-        enrich_row(
+        enrich_sensor_sheet_rows.enrich_row(
             row,
             thingsboard_by_name=thingsboard_by_name,
             thingsboard_by_dev_eui=thingsboard_by_dev_eui,

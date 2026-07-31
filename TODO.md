@@ -115,6 +115,14 @@
 
 ## Maintenance
 
+- [x] Split sensor-sheet row enrichment policy from CSV orchestration ownership.
+  - [x] Move header normalization, coordinate parsing, and row-level evidence application into
+        a documented direct owner.
+  - [x] Keep authenticated source loading and CSV reads/writes in the package command, migrate
+        pure-policy tests, and guard against facade exports returning.
+  - [x] Update affected GIS/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+
 - [x] Split Field Capture versioned routes by capture, Scout, and media HTTP ownership.
   - [x] Move session/event writes, scoped Scout reads, and media workflows into documented
         direct route owners; retire the mixed `api_routes` module.

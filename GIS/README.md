@@ -132,7 +132,11 @@ includes separate rows for each `SE0X-LS-* Sensor 1-4` placemark alongside the p
 
 Internally, `enrich_sensor_sheet_kmz_points` owns KMZ archive/XML reading and normalized point
 records. `enrich_sensor_sheet_kmz` owns only sensor-sheet matching, coordinate formatting,
-fix-quality selection, and SE0X row expansion.
+fix-quality selection, and SE0X row expansion. `enrich_sensor_sheet_rows` owns CSV header
+normalization, ThingsBoard coordinate formatting, and row-level application of coordinate,
+fix-quality, and block evidence. The `enrich_sensor_sheet` package command retains
+authenticated source loading and CSV reads/writes without re-exporting those pure row
+transforms.
 
 ### IHV-2026-06-24.kmz
 
