@@ -6,11 +6,12 @@ import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from GIS.field_capture.drone_schedule_inputs_sources import (
-    classify_style,
-    parse_style_color,
+from GIS.field_capture import analyze_drone_schedule_inputs, i360_calibration
+from GIS.field_capture.drone_schedule_inputs_sources import classify_style, parse_style_color
+from GIS.field_capture.drone_schedule_planning import (
+    build_drone_calibration,
+    build_schedule_plan,
 )
-from GIS.field_capture import i360_calibration
 from GIS.field_capture.i360_calibration_observations import (
     collect_i360_calibration_evidence,
 )
@@ -174,3 +175,49 @@ def test_i360_calibration_direct_owners_classify_and_aggregate_evidence() -> Non
             "exclusion_reason": "not a validated full-block pass",
         }
     ]
+
+
+def test_schedule_planning_direct_owner_ranks_tiers_and_cadence() -> None:
+    """Build schedule policy from supplied records without reading checked-in sources."""
+    blocks = {
+        "P": {"acres": 2.0, "style_class": "other"},
+        "I": {"acres": 0.5, "style_class": "other"},
+        "G": {"acres": 1.0, "style_class": "green-shaded"},
+    }
+    sensor_blocks = {"P": ["soil-1"], "I": ["weather-1"]}
+    calibration = build_drone_calibration(blocks)
+
+    plan = build_schedule_plan(
+        blocks=blocks,
+        sensor_blocks=sensor_blocks,
+        calibration=calibration,
+        i360_calibration={
+            "minutes_per_acre": 4.0,
+            "observed_minutes_by_block": {"G": 7.0},
+        },
+    )
+
+    assert calibration["minutes_per_acre"] == 26.0
+    assert [item["block"] for item in plan["ranked_blocks"]] == ["P", "G", "I"]
+    assert [item["priority_tier"] for item in plan["ranked_blocks"]] == [1, 2, 3]
+    assert plan["tier_summaries"][1]["cumulative_minutes"] == 47.0
+    assert plan["tier_summaries"][1]["cumulative_i360_minutes"] == 15.0
+    assert plan["cadence_scenarios"][0]["tiers"][1]["weeks_per_cycle"] == 47.0 / 480.0
+
+
+def test_schedule_input_command_keeps_only_source_and_output_orchestration() -> None:
+    """Keep schedule policy in its direct owner and execute the script entrypoint once."""
+    command_source = Path(analyze_drone_schedule_inputs.__file__).read_text(encoding="utf-8")
+    planning_path = Path(analyze_drone_schedule_inputs.__file__).with_name(
+        "drone_schedule_planning.py"
+    )
+    planning_source = planning_path.read_text(encoding="utf-8")
+
+    assert "from GIS.field_capture.drone_schedule_planning import (" in command_source
+    assert "def _build_ranked_blocks" not in command_source
+    assert "def _build_tier_summaries" not in command_source
+    assert 'if __name__ == "__main__":' in command_source
+    assert command_source.count('if __name__ == "__main__":') == 1
+    assert "def _build_ranked_blocks" in planning_source
+    assert "def _build_tier_summaries" in planning_source
+    assert "def _build_cadence_scenarios" in planning_source

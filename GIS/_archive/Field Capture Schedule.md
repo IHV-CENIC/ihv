@@ -189,12 +189,17 @@ If flights need to start now, use this order:
 
 The planning analysis helper now lives at
 [field_capture/analyze_drone_schedule_inputs.py](field_capture/analyze_drone_schedule_inputs.py).
-Run it from the repo root after updating the GIS CSV or KMZ to refresh the planning inputs in
+Run `python -m GIS.field_capture.analyze_drone_schedule_inputs` from the repo root after
+updating the GIS CSV or KMZ to refresh the planning inputs in
 [field_capture/drone_schedule_inputs.json](field_capture/drone_schedule_inputs.json). The
 checked-in [field_capture/IHV_doc.kml](field_capture/IHV_doc.kml) source, any optional local
 i360 calibration reports placed beside the helper, and the saved metadata samples under
 [field_capture/metadata_dumps](field_capture/metadata_dumps) now live together under
 [field_capture/](field_capture/).
+
+The command coordinates those checked-in sources and writes the cache;
+`field_capture/drone_schedule_planning.py` owns the drone calibration, block ranking,
+priority-tier totals, and weekly cadence calculations.
 
 The helper now refreshes both the drone and i360 planning inputs. For the i360 side, keep any
 local sorter reports beside the helper and any saved `*.ffprobe.json` dumps under

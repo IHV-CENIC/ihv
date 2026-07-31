@@ -149,6 +149,8 @@ Checked-in planning and validation assets used by
 [`Field Capture Schedule.md`](Field%20Capture%20Schedule.md):
 
 - `analyze_drone_schedule_inputs.py` — refreshes the cached field-capture planning inputs.
+- `drone_schedule_inputs_sources.py` — parses checked-in sensor and KML planning sources.
+- `drone_schedule_planning.py` — builds pure block ranking, priority-tier, and cadence records.
 - `IHV_doc.kml` — checked-in KML source for the planning helper.
 - `drone_schedule_inputs.json` — cached planning payload consumed by the field-capture notes.
 - `metadata_dumps/` — checked-in ExifTool and ffprobe samples used by the planning helper and

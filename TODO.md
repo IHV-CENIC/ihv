@@ -115,6 +115,19 @@
 
 ## Maintenance
 
+- [x] Split field-capture schedule policy from cached-payload orchestration.
+  - [x] Move block ranking, priority-tier aggregation, and cadence scenario construction into a
+        documented pure owner.
+  - [x] Keep checked-in source loading and JSON persistence in the package command, preserve
+        the generated payload, and remove the duplicate script entrypoint.
+  - [x] Protect the direct boundary, update affected GIS/testing documentation, and complete
+        focused, repository-wide, formatting, and documentation validation.
+
+- [ ] Reconcile the checked-in field-capture planning cache with the current sensor source.
+  - A canonical package refresh currently drops the unassigned sensor group and changes the
+    SDI-12 assignments from `Cc=3` / `I=2` to `Cc=2` / `I=3`; confirm those source-of-truth
+    changes before accepting and formatting a refreshed cache.
+
 - [x] Split i360 calibration evidence normalization from report assembly.
   - [x] Move duration-dump and manual-observation normalization plus acreage eligibility into a
         documented pure owner.

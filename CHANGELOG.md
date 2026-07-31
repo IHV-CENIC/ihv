@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-07-31
+
+- Split field-capture schedule policy from cached-payload orchestration. Drone calibration,
+  block ranking, priority-tier aggregation, and weekly cadence scenarios now live in a
+  documented pure owner; the command retains checked-in source loading and JSON persistence,
+  preserves the generated planning payload, and no longer executes its entrypoint twice.
+
 ## 2026-07-30
 
 - Split i360 schedule calibration into direct evidence-policy and reporting owners. Checked-in
