@@ -209,7 +209,7 @@ def test_cli_unsorted_intake_writes_output(
         return report
 
     monkeypatch.setattr(
-        "map.ingestion.cli_report_commands.build_unsorted_media_intake_report",
+        "map.ingestion.cli_intake_commands.build_unsorted_media_intake_report",
         fake_report,
     )
 

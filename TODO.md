@@ -118,6 +118,20 @@
 
 ## Maintenance
 
+- [x] Split map-ingestion CLI command ownership by catalog, intake, and derivative workflow.
+  - [x] Move each subcommand's argument specification and thin execution adapter into a
+        documented direct owner, then retire the monolithic parser and mixed report-command
+        facade without changing CLI flags, defaults, dispatch order, or JSON output.
+  - [x] Point parser and dispatcher composition at the direct owners, and protect the deleted
+        aggregate surface plus all 19 command registrations.
+  - [x] Update affected map/testing documentation and complete focused, repository-wide,
+        formatting, and documentation validation.
+  - Validation passed for 55 focused and 1,442 repository-wide warning-strict tests, Python
+    compilation, repository Ruff lint/format, touched-production docstrings, Markdown lint,
+    focused Prettier, and diff checks. The generated root and per-command help surface remains
+    byte-for-byte identical across all 19 commands. The repository-wide Prettier check still
+    reports only the unchanged `map/SCALEODM.md` baseline drift tracked below.
+
 - [x] Split public-map dataset metadata from raster rendering ownership.
   - [x] Move STAC metadata interpretation, asset eligibility, and stable dataset naming into a
         documented direct owner; move labels, selectable render modes, vegetation guidance, and

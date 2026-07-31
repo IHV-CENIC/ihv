@@ -57,7 +57,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_record_owners.py`                     | direct capture and private-media persistence owners  |
 | `test_map_frontend_interactions.py`                       | public controls, persistence, and imagery state      |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
-| `test_map_ingestion_catalog_boundaries.py`                | local/live catalog module ownership boundaries       |
+| `test_map_ingestion_catalog_boundaries.py`                | catalog and CLI command-owner boundaries             |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search         |
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options             |
@@ -205,7 +205,9 @@ guards the absence of the former mixed layout-position module.
 Map catalog regressions are separated by module ownership boundaries, dataset/note contracts,
 local persistence/STAC/search, and CLI workflows. The boundary suite keeps the retired mixed
 catalog regression absent and every focused replacement below 500 lines without introducing an
-aggregate test-support facade.
+aggregate test-support facade. It also requires the catalog, intake, and derivative parser
+registries to cover the same 19 commands exactly once as the phased dispatch registries, and
+keeps the retired mixed report-command module absent.
 
 Live-catalog regressions keep PostGIS/pgSTAC store and SQL behavior, boundary/sensor
 source-record adaptation, live-loader CLI options, and browser-loadable STAC serialization in

@@ -539,6 +539,14 @@ transfer, same-parent batch downloads, final report publication, endpoint select
 bounded AWS CLI retries; review-action, mismatch-correction, and parallel report publishers
 import that transport directly instead of routing publication through the generic IO owner.
 
+The map-ingestion CLI keeps process composition separate from command-family details.
+`cli_parser.py` preserves the stable global flags and command order while composing parser
+builders from `cli_catalog_commands.py`, `cli_intake_commands.py`, and
+`cli_derivative_commands.py`. Those same owners provide the thin request adapters consumed by
+`cli_commands.py` in its established early, live-source, catalog, and post-catalog phases.
+`cli_output.py` owns the shared full-payload versus summary-only JSON result policy. The
+retired mixed `cli_report_commands.py` module is not a compatibility surface.
+
 `kubernetes_job_support.py` owns shared Job manifests, rclone envelopes, and stage labels.
 `direct_odm_batch_jobs.py` owns direct-ODM source transfer, processing, and workspace
 publication. `direct_odm_batch_transitions.py` owns the typed transition view plus queued,

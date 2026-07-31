@@ -10,7 +10,9 @@ import pytest
 from map.ingestion import catalog_backends
 from map.ingestion import catalog_audit, local_catalog_records, local_catalog_stac
 from map.ingestion import cli as ingestion_cli
+from map.ingestion import cli_catalog_commands, cli_derivative_commands, cli_intake_commands
 from map.ingestion import cli_commands
+from map.ingestion import cli_output, cli_parser
 from map.ingestion import contract_validation, dataset_contracts, note_contracts, validation
 from map.ingestion import store as catalog_store_module
 from map.ingestion.live_catalog import LiveCatalogStore
@@ -75,7 +77,7 @@ def test_cli_exposes_only_entrypoint_operations() -> None:
 
 
 def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
-    """Protect the parser-to-dispatch boundary without restoring a conditional chain."""
+    """Protect direct parser and dispatcher ownership for every CLI command."""
 
     command_groups = (
         cli_commands._EARLY_COMMANDS,
@@ -84,8 +86,15 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
         cli_commands._POST_CATALOG_COMMANDS,
     )
     registered_commands = set().union(*(set(group) for group in command_groups))
+    parser_groups = (
+        cli_catalog_commands.COMMAND_PARSERS,
+        cli_intake_commands.COMMAND_PARSERS,
+        cli_derivative_commands.COMMAND_PARSERS,
+    )
+    parser_commands = set().union(*(set(group) for group in parser_groups))
 
     assert sum(len(group) for group in command_groups) == len(registered_commands)
+    assert sum(len(group) for group in parser_groups) == len(parser_commands)
     assert registered_commands == {
         "asset-organize",
         "assets",
@@ -107,9 +116,15 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
         "storage-locations",
         "unsorted-intake",
     }
+    assert parser_commands == registered_commands
+    assert cli_parser.__all__ == ["build_parser"]
+    assert cli_output.__all__ == ["json_command_result", "report_command_result"]
+    assert not Path("map/ingestion/cli_report_commands.py").exists()
     cli_source = Path(ingestion_cli.__file__).read_text(encoding="utf-8")
+    parser_source = Path(cli_parser.__file__).read_text(encoding="utf-8")
     assert "if args.command" not in cli_source
     assert "run_with_args" not in cli_source
+    assert "add_parser(" not in parser_source
 
 
 def test_command_dispatch_preserves_catalog_initialization_boundaries(
@@ -273,7 +288,7 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
         raise AssertionError("live-only loader selected a generic catalog backend")
 
     monkeypatch.setattr(
-        cli_commands._catalog_backends,
+        cli_catalog_commands._catalog_backends,
         "live_catalog_store_from_settings",
         live_store,
     )
@@ -283,12 +298,12 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
         unexpected_generic_store,
     )
     monkeypatch.setattr(
-        cli_commands._boundaries,
+        cli_catalog_commands._boundaries,
         "boundary_records_from_source",
         lambda source, *, boundary_type: [{"source": source, "type": boundary_type}],
     )
     monkeypatch.setattr(
-        cli_commands._sensors,
+        cli_catalog_commands._sensors,
         "sensor_records_from_csv",
         lambda source, *, influx_source: [{"source": source, "influx": influx_source}],
     )

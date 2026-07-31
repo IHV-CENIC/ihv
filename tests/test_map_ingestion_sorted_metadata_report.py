@@ -356,7 +356,7 @@ def test_cli_metadata_report_writes_output(
     }
 
     monkeypatch.setattr(
-        "map.ingestion.cli_report_commands.build_sorted_media_metadata_report",
+        "map.ingestion.cli_intake_commands.build_sorted_media_metadata_report",
         lambda _: report,
     )
 

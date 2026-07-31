@@ -2,6 +2,12 @@
 
 ## 2026-07-31
 
+- Split map-ingestion CLI command ownership into direct catalog, intake, and derivative owners.
+  Argument specifications and thin request adapters now live together by workflow, parser and
+  dispatcher modules only compose their registries, and shared JSON result shaping has one
+  focused owner. The mixed report-command facade is retired without changing the 19 command
+  names, help text, flags, defaults, catalog-initialization phases, or output payloads.
+
 - Split public-map dataset interpretation from raster rendering policy. STAC metadata, asset
   eligibility, stable naming, and render capabilities now live in a direct metadata owner,
   while labels, selectable indices, vegetation guidance, and TiTiler URL construction live in a
