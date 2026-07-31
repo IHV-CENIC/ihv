@@ -1,4 +1,9 @@
-"""Normalize NOAA KSTS Local Climatological Data into ThingsBoard telemetry."""
+"""Normalize NOAA KSTS Local Climatological Data into telemetry records.
+
+This module owns pure CSV parsing, unit conversion, daily fallback policy, and telemetry-key
+selection. Network retrieval and multi-year source reporting belong to
+``ksts_archive_source``.
+"""
 
 from __future__ import annotations
 
@@ -6,18 +11,13 @@ import csv
 import io
 import math
 from collections import defaultdict
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable
 from datetime import datetime
 from statistics import fmean
 from typing import Any
-from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 
-KSTS_LCD_V1_STATION_ID = "72495723213"
-KSTS_LCD_V2_STATION_ID = "USW00023213"
-LCD_V2_FIRST_YEAR = 2025
 TIMEZONE = "America/Los_Angeles"
 DAILY_TIMESTAMP_HOUR = 12
 DAILY_TIMESTAMP_MINUTE = 1
@@ -28,52 +28,17 @@ PRECIPITATION_TRACE_KEY = "dailyPrecipitationTrace"
 KSTS_DAILY_GDD_KEY = "dailyGddBase50F"
 KSTS_CUMULATIVE_GDD_KEY = "cumulativeGddBase50F"
 BASE_TEMPERATURE_C = 10.0
-NOAA_USER_AGENT = "IHV vineyard weather archive (https://ihv.ucdavis.edu)"
-
-TextFetcher = Callable[[str], str]
-
-
-@dataclass(frozen=True)
-class ArchiveYear:
-    """One downloaded and normalized KSTS archive year."""
-
-    year: int
-    source_version: str
-    source_url: str
-    records: list[dict[str, Any]]
-    uv_available: bool
-
-
-def archive_source(year: int) -> tuple[str, str]:
-    """Return the canonical NOAA LCD source version and URL for one year."""
-
-    if year < LCD_V2_FIRST_YEAR:
-        return (
-            "LCDv1",
-            (
-                "https://www.ncei.noaa.gov/data/local-climatological-data/"
-                f"access/{year}/{KSTS_LCD_V1_STATION_ID}.csv"
-            ),
-        )
-    return (
-        "LCDv2",
-        (
-            "https://www.ncei.noaa.gov/oa/local-climatological-data/v2/"
-            f"access/{year}/LCD_{KSTS_LCD_V2_STATION_ID}_{year}.csv"
-        ),
-    )
-
-
-def fetch_text(url: str) -> str:
-    """Download one NOAA archive file."""
-
-    request = Request(url, headers={"User-Agent": NOAA_USER_AGENT})
-    with urlopen(request, timeout=60) as response:
-        return response.read().decode("utf-8-sig")
 
 
 def _finite_number(raw_value: object) -> float | None:
-    """Parse one finite numeric station field."""
+    """Parse one finite numeric station field.
+
+    Args:
+        raw_value: Candidate NOAA CSV field.
+
+    Returns:
+        The parsed finite value, or ``None`` for blank, nonnumeric, or non-finite input.
+    """
 
     if not isinstance(raw_value, str) or not raw_value.strip():
         return None
@@ -90,7 +55,16 @@ def _bounded_number(
     minimum: float,
     maximum: float,
 ) -> float | None:
-    """Parse one finite numeric value inside an inclusive physical bound."""
+    """Parse one finite numeric value inside an inclusive physical bound.
+
+    Args:
+        raw_value: Candidate NOAA CSV field.
+        minimum: Smallest accepted value.
+        maximum: Largest accepted value.
+
+    Returns:
+        The bounded value, or ``None`` when parsing or bounds validation fails.
+    """
 
     value = _finite_number(raw_value)
     if value is None or value < minimum or value > maximum:
@@ -99,7 +73,17 @@ def _bounded_number(
 
 
 def _daily_timestamp(date_text: str) -> int:
-    """Place a daily summary safely inside its local vineyard calendar day."""
+    """Place a daily summary safely inside its local vineyard calendar day.
+
+    Args:
+        date_text: ISO-like NOAA date whose first ten characters are ``YYYY-MM-DD``.
+
+    Returns:
+        Unix timestamp in milliseconds at the stable local-noon import time.
+
+    Raises:
+        ValueError: If the date prefix is not a valid calendar date.
+    """
 
     day = datetime.strptime(date_text[:10], "%Y-%m-%d").replace(
         hour=DAILY_TIMESTAMP_HOUR,
@@ -110,7 +94,14 @@ def _daily_timestamp(date_text: str) -> int:
 
 
 def _hourly_humidity_by_day(rows: Iterable[dict[str, str]]) -> dict[str, float]:
-    """Average station humidity by hour, then average equally across each day."""
+    """Average station humidity by hour, then average equally across each day.
+
+    Args:
+        rows: NOAA archive rows containing timestamps and optional hourly humidity.
+
+    Returns:
+        Daily humidity means keyed by ISO calendar date.
+    """
 
     by_day_and_hour: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     for row in rows:
@@ -135,7 +126,15 @@ def _temperature_celsius(
     *,
     source_version: str,
 ) -> float | None:
-    """Normalize one dry-bulb temperature to Celsius."""
+    """Normalize one dry-bulb temperature to Celsius.
+
+    Args:
+        raw_value: Candidate daily or hourly dry-bulb value.
+        source_version: NOAA archive generation; ``LCDv1`` values are Fahrenheit.
+
+    Returns:
+        A physically bounded Celsius value, or ``None`` for invalid input.
+    """
 
     parsed_value = _finite_number(raw_value)
     if parsed_value is None:
@@ -149,7 +148,15 @@ def _hourly_temperature_by_day(
     *,
     source_version: str,
 ) -> dict[str, float]:
-    """Average station temperature by hour for missing daily summaries."""
+    """Average station temperature by hour for missing daily summaries.
+
+    Args:
+        rows: NOAA archive rows containing timestamps and optional hourly temperatures.
+        source_version: NOAA archive generation used for temperature conversion.
+
+    Returns:
+        Daily Celsius means keyed by ISO calendar date.
+    """
 
     by_day_and_hour: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     for row in rows:
@@ -173,7 +180,15 @@ def _precipitation_mm(
     *,
     source_version: str,
 ) -> tuple[float | None, bool]:
-    """Normalize daily liquid precipitation to millimetres and retain trace state."""
+    """Normalize daily liquid precipitation and preserve trace-rain state.
+
+    Args:
+        row: NOAA daily summary row.
+        source_version: NOAA archive generation; ``LCDv1`` values are inches.
+
+    Returns:
+        Millimetres plus a trace-rain flag, or ``(None, False)`` for invalid input.
+    """
 
     raw_value = row.get("DailyPrecipitation", "")
     if not isinstance(raw_value, str):
@@ -196,7 +211,22 @@ def normalize_archive_csv(
     year: int,
     source_version: str,
 ) -> tuple[list[dict[str, Any]], bool]:
-    """Convert one NOAA LCD CSV into one timestamped record per station day."""
+    """Convert one NOAA LCD CSV into one timestamped record per station day.
+
+    Daily summary values take precedence. Missing daily temperature and humidity values use
+    equal-weighted hourly means so duplicate special reports cannot overweight one hour.
+
+    Args:
+        csv_text: Decoded NOAA Local Climatological Data CSV.
+        year: Calendar year accepted from the archive.
+        source_version: NOAA archive generation controlling source units.
+
+    Returns:
+        Chronological telemetry records and whether the source schema exposes any UV field.
+
+    Raises:
+        ValueError: If an accepted archive date is not a valid calendar date.
+    """
 
     reader = csv.DictReader(io.StringIO(csv_text))
     fieldnames = reader.fieldnames or []
@@ -256,87 +286,12 @@ def normalize_archive_csv(
     return records, uv_available
 
 
-def fetch_archive_year(
-    year: int,
-    *,
-    fetch: TextFetcher = fetch_text,
-) -> ArchiveYear:
-    """Download and normalize one KSTS Local Climatological Data year."""
-
-    source_version, source_url = archive_source(year)
-    records, uv_available = normalize_archive_csv(
-        fetch(source_url),
-        year=year,
-        source_version=source_version,
-    )
-    return ArchiveYear(
-        year=year,
-        source_version=source_version,
-        source_url=source_url,
-        records=records,
-        uv_available=uv_available,
-    )
-
-
-def fetch_archive_range(
-    start_year: int,
-    end_year: int,
-    *,
-    fetch: TextFetcher = fetch_text,
-) -> list[ArchiveYear]:
-    """Download an inclusive sequence of KSTS archive years."""
-
-    if start_year > end_year:
-        raise ValueError("start_year must not be after end_year")
-    return [fetch_archive_year(year, fetch=fetch) for year in range(start_year, end_year + 1)]
-
-
-def archive_report(years: Iterable[ArchiveYear]) -> dict[str, Any]:
-    """Summarize source coverage and normalized field counts."""
-
-    archive_years = list(years)
-    records = [record for year in archive_years for record in year.records]
-    field_counts: dict[str, int] = defaultdict(int)
-    for record in records:
-        for key in record["values"]:
-            field_counts[key] += 1
-    return {
-        "station": "KSTS",
-        "years": [
-            {
-                "year": year.year,
-                "sourceVersion": year.source_version,
-                "sourceUrl": year.source_url,
-                "records": len(year.records),
-            }
-            for year in archive_years
-        ],
-        "records": len(records),
-        "fieldCounts": dict(sorted(field_counts.items())),
-        "oldestTs": records[0]["ts"] if records else None,
-        "newestTs": records[-1]["ts"] if records else None,
-        "uv": {
-            "available": any(year.uv_available for year in archive_years),
-            "status": (
-                "available"
-                if any(year.uv_available for year in archive_years)
-                else "not measured by the KSTS ASOS archive"
-            ),
-        },
-    }
-
-
 __all__ = [
     "AIR_TEMPERATURE_KEY",
-    "ArchiveYear",
     "DAILY_PRECIPITATION_KEY",
     "KSTS_CUMULATIVE_GDD_KEY",
     "KSTS_DAILY_GDD_KEY",
     "PRECIPITATION_TRACE_KEY",
     "RELATIVE_HUMIDITY_KEY",
-    "archive_report",
-    "archive_source",
-    "fetch_archive_range",
-    "fetch_archive_year",
     "normalize_archive_csv",
 ]

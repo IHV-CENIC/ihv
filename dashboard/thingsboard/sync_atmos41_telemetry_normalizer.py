@@ -15,7 +15,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard import atmos41_calculated_fields
 from dashboard.thingsboard.thingsboard_api import (
     ThingsBoardSession,
     load_authenticated_session,
@@ -44,78 +43,29 @@ TRANSFORM_NODE_NAME = "ATMOS 41 Gen2 R0! normalizer"
 SAVE_TIMESERIES_NODE_NAME = "Save Timeseries"
 SCRIPT_PATH = Path(__file__).with_name("atmos41_telemetry_normalizer.js")
 
-RETIRED_ROLLING_NODES = {
-    "ATMOS 41 24-hour rainfall history": (
-        "org.thingsboard.rule.engine.metadata.TbGetTelemetryNode"
-    ),
-    "ATMOS 41 24-hour rainfall total": (
-        "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
-    ),
-}
-
 
 def load_normalizer_script() -> str:
-    """Return the checked-in ThingsBoard transform script."""
+    """Load the checked-in ThingsBoard transform script.
+
+    Returns:
+        JavaScript source for the ATMOS 41 Gen2 normalizer.
+    """
 
     return SCRIPT_PATH.read_text(encoding="utf-8")
 
 
 def normalize_filter_script() -> str:
-    """Return the fail-closed routing condition for the sole ATMOS device."""
+    """Build the fail-closed routing condition for the sole ATMOS device.
+
+    Returns:
+        ThingsBoard JavaScript that accepts only nonempty raw payloads from
+        :data:`DEVICE_NAME`.
+    """
 
     return (
         f'return metadata.deviceName === "{DEVICE_NAME}" && '
         'typeof msg.data_data_sum === "string" && msg.data_data_sum.length > 0;'
     )
-
-
-def _retire_rolling_rainfall_nodes(
-    metadata: dict[str, Any],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], bool]:
-    """Remove only the obsolete persisted-rainfall branch and remap its graph indexes."""
-
-    nodes = metadata["nodes"]
-    connections = metadata["connections"]
-    retired_indexes: set[int] = set()
-    for name, expected_type in RETIRED_ROLLING_NODES.items():
-        matches = [index for index, node in enumerate(nodes) if node.get("name") == name]
-        if len(matches) > 1:
-            raise ValueError(f"Found duplicate retired rule nodes named {name!r}")
-        if matches:
-            index = matches[0]
-            if nodes[index].get("type") != expected_type:
-                raise ValueError(f"Retired rule node {name!r} has an unexpected type")
-            retired_indexes.add(index)
-
-    if not retired_indexes:
-        return nodes, connections, False
-
-    retained_nodes = [node for index, node in enumerate(nodes) if index not in retired_indexes]
-    index_map = {
-        old_index: new_index
-        for new_index, old_index in enumerate(
-            index for index in range(len(nodes)) if index not in retired_indexes
-        )
-    }
-    retained_connections: list[dict[str, Any]] = []
-    for connection in connections:
-        from_index = connection.get("fromIndex")
-        to_index = connection.get("toIndex")
-        if not isinstance(from_index, int) or not isinstance(to_index, int):
-            raise ValueError("Rule-chain connection has non-integer node indexes")
-        if from_index in retired_indexes or to_index in retired_indexes:
-            continue
-        remapped = copy.deepcopy(connection)
-        remapped["fromIndex"] = index_map[from_index]
-        remapped["toIndex"] = index_map[to_index]
-        retained_connections.append(remapped)
-
-    first_node_index = metadata.get("firstNodeIndex")
-    if isinstance(first_node_index, int):
-        if first_node_index in retired_indexes:
-            raise ValueError("The retired rainfall branch cannot be the root rule-chain entry")
-        metadata["firstNodeIndex"] = index_map[first_node_index]
-    return retained_nodes, retained_connections, True
 
 
 def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -141,9 +91,7 @@ def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any]
     if not isinstance(nodes, list) or not isinstance(connections, list):
         raise ValueError("Rule-chain metadata has no nodes/connections lists")
 
-    nodes, connections, changed = _retire_rolling_rainfall_nodes(updated)
-    updated["nodes"] = nodes
-    updated["connections"] = connections
+    changed = False
     type_switch_index = _rule_node_index(nodes, name="Message Type Switch")
     save_timeseries_index = _rule_node_index(nodes, name=SAVE_TIMESERIES_NODE_NAME)
 
@@ -249,7 +197,14 @@ def test_normalizer_script(
 
 
 def main() -> None:
-    """Print the prospective change or apply it after taking a local snapshot."""
+    """Test or install the ATMOS normalizer from command-line arguments.
+
+    Applying a rule-chain change requires a local snapshot of the prior metadata. Dry runs and
+    tenant-side JavaScript tests do not mutate the rule chain.
+
+    Raises:
+        ValueError: If an apply lacks a snapshot or the tenant rule-chain contract is invalid.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -261,16 +216,11 @@ def main() -> None:
     parser.add_argument(
         "--snapshot",
         type=Path,
-        help="Write the pre-change root-chain or calculated-field JSON before --apply.",
+        help="Write the pre-change root-chain JSON before --apply.",
     )
     parser.add_argument(
         "--test-raw",
         help="Run this raw R0! response through the live ThingsBoard JavaScript engine.",
-    )
-    parser.add_argument(
-        "--retire-legacy-calculated-fields",
-        action="store_true",
-        help="Audit and retire exact duplicate ATMOS calculated-field decoders.",
     )
     parser.add_argument(
         "--apply",
@@ -281,45 +231,8 @@ def main() -> None:
 
     session = load_authenticated_session(args.config)
     if args.test_raw is not None:
-        if args.retire_legacy_calculated_fields:
-            raise ValueError("--test-raw cannot be combined with calculated-field retirement")
         result = test_normalizer_script(session, raw_response=args.test_raw)
         print(json.dumps(result, indent=2))
-        return
-    if args.retire_legacy_calculated_fields:
-        fields = atmos41_calculated_fields.fetch_atmos41_calculated_fields(session)
-        duplicate_decoders, unrecognized_names = (
-            atmos41_calculated_fields.legacy_atmos41_calculated_fields(fields)
-        )
-        names = [field["name"] for field in duplicate_decoders]
-        if unrecognized_names:
-            raise ValueError(
-                "Refusing to retire unexpected same-named ATMOS calculated fields: "
-                f"{', '.join(unrecognized_names)}"
-            )
-        if not names:
-            print("No duplicate ATMOS calculated-field decoders remain")
-            return
-        if not args.apply:
-            print(
-                "Duplicate ATMOS calculated-field decoders ready to retire: "
-                + ", ".join(names)
-            )
-            return
-        if args.snapshot is None:
-            raise ValueError(
-                "--apply requires --snapshot so the prior calculated-field definitions "
-                "are recoverable"
-            )
-        args.snapshot.parent.mkdir(parents=True, exist_ok=True)
-        args.snapshot.write_text(json.dumps(fields, indent=2) + "\n", encoding="utf-8")
-        atmos41_calculated_fields.retire_legacy_atmos41_calculated_fields(
-            session, fields=fields
-        )
-        print(
-            "Retired duplicate ATMOS calculated-field decoders; "
-            f"prior definitions saved to {args.snapshot}"
-        )
         return
     metadata = _fetch_root_rule_chain_metadata(session)
     updated, changed = normalizer_metadata_update(metadata)

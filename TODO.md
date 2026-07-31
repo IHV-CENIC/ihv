@@ -115,6 +115,23 @@
 
 ## Maintenance
 
+- [x] Split KSTS archive normalization from NOAA source and report ownership.
+  - [x] Move pure LCD parsing, unit conversion, daily fallback, and telemetry-key policy into a
+        documented direct owner.
+  - [x] Keep URL selection, HTTP download, year-range orchestration, and coverage reporting in
+        a separate source owner; migrate every consumer off the aggregate import module.
+  - [x] Protect the direct module boundaries, update dashboard architecture documentation, and
+        complete focused, repository-wide, formatting, and documentation validation.
+
+- [x] Retire the completed ATMOS 41 one-time cleanup surfaces.
+  - [x] Remove the one-time normalizer CLI flag and delete the predecessor decoder/deletion
+        owner now that the exact calculated fields are gone.
+  - [x] Remove the obsolete persisted-rainfall branch remover now that selected-window
+        accumulation is dashboard-only.
+  - [x] Replace cleanup behavior tests with source-absence coverage and document the remaining
+        normalizer-only command contract.
+  - [x] Complete focused, repository-wide, formatting, and documentation validation.
+
 - [x] Split Weather.gov reference-device provisioning from Kubernetes collector deployment.
   - [x] Move ThingsBoard device lifecycle and secret-bearing Kubernetes resource application
         into documented direct owners while retaining the package command as composition root.

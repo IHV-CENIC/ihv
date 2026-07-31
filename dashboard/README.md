@@ -62,8 +62,10 @@ credentials.
 - `dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-format.patch`: the upstream
   ThingsBoard v4.2.1 frontend patch that retains the native time-window picker while changing
   its input locale and fixed-range label to U.S. month/day/year formatting
-- `dashboard/thingsboard/ksts_historical_import.py`: the official NOAA KSTS daily archive
-  normalizer for temperature, humidity, precipitation, and trace rain state
+- `dashboard/thingsboard/ksts_archive_normalization.py`: pure NOAA KSTS archive parsing, unit
+  conversion, daily fallback, GDD, precipitation, and telemetry-key policy
+- `dashboard/thingsboard/ksts_archive_source.py`: official LCD version/URL selection, NOAA
+  download, inclusive year-range orchestration, and normalized coverage reporting
 - `dashboard/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
   archive backfill command and durable report owner
 - `dashboard/thingsboard/hybrid_gdd_backfill.py`: local-day aggregation and source-selection
@@ -93,10 +95,7 @@ credentials.
   decoder used by the scoped ThingsBoard rule-chain branch
 - `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests
   the decoder in the tenant JavaScript engine, snapshots the root chain, and installs only the
-  `SDI-12-LS-US915-3` normalization branch; its legacy-retirement flag delegates to the focused
-  calculated-field owner
-- `dashboard/thingsboard/atmos41_calculated_fields.py`: exact predecessor decoder definitions
-  plus the guarded calculated-field audit and deletion owner used by the normalizer CLI
+  `SDI-12-LS-US915-3` normalization branch
 - `dashboard/thingsboard/atmos41_replay_planning.py`: pure signed-packet decoding, exact
   timestamp indexing, legacy shifted-value reconciliation, and missing-only replay planning
 - `dashboard/thingsboard/atmos41_backfill.py`: bounded ATMOS read windows, replay progress, and
@@ -657,9 +656,12 @@ The predecessor calculated-field decoders for `solar`, `windSpeed`, `windDirecti
 the live normalizer emits the same keys with signed-number parsing, the full documented
 contract, and error-code handling. The legacy `airTemperature` expression was not behaviorally
 exact for non-positive values: splitting only on `+` removed the signed temperature field and
-made `parts[8]` return vapor pressure. The retirement command recognizes only the exact
-historical definitions through `atmos41_calculated_fields.py`, requires a snapshot for an
-applied deletion, and never deletes telemetry history or a same-named customized field.
+made `parts[8]` return vapor pressure. That tenant cleanup is complete, so the one-time
+calculated-field definitions, deletion owner, and destructive normalizer CLI flag are retired
+from the repository. The normalizer command now owns only tenant-side script testing and
+snapshot-protected root rule-chain installation. Its one-time remover for the already-retired
+persisted rolling-rainfall branch is gone as well; selected-window accumulation remains a
+dashboard-only display calculation.
 
 The tracked dashboard surfaces every non-compatibility measurement in separate conditions,
 wind, pressure/humidity, rain/lightning, and orientation widgets. Source telemetry remains in
@@ -794,6 +796,12 @@ precipitation plus trace-rain state. The KSTS ASOS schema has no UV measurement,
 importer does not create a UV telemetry key. For a missing NOAA daily temperature summary, the
 importer uses the equal-weighted mean of that day's available hourly observations rather than
 fabricating a value.
+
+Internally, `ksts_archive_source.py` owns only the NOAA generation/URL boundary, download,
+multi-year orchestration, and coverage report. It delegates decoded CSV text directly to the
+pure `ksts_archive_normalization.py` owner. The historical backfill command consumes the source
+owner, while hybrid GDD imports its KSTS telemetry keys from the normalization owner; the
+retired aggregate import module is no longer a compatibility surface between them.
 
 The current KSTS cumulative telemetry contains 200 contiguous January 1–July 19 daily points.
 It deliberately stops there. At the time of reconciliation, the lagging LCD file ended July 17

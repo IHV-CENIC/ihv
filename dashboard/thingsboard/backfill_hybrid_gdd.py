@@ -17,8 +17,6 @@ from dashboard.thingsboard.hybrid_gdd_backfill import (
     ATMOS41_DEVICE_ID,
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
-    KSTS_CUMULATIVE_GDD_KEY,
-    KSTS_DAILY_GDD_KEY,
     KSTS_DEVICE_ID,
     MEAN_TEMPERATURE_KEY,
     TEMPERATURE_SOURCE_KEY,
@@ -26,6 +24,10 @@ from dashboard.thingsboard.hybrid_gdd_backfill import (
     build_hybrid_records,
     build_ksts_gdd_records,
     collect_hybrid_temperatures,
+)
+from dashboard.thingsboard.ksts_archive_normalization import (
+    KSTS_CUMULATIVE_GDD_KEY,
+    KSTS_DAILY_GDD_KEY,
 )
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_writes import (

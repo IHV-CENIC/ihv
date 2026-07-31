@@ -13,8 +13,6 @@ from dashboard.thingsboard.hybrid_gdd_backfill import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
     KSTS_DEVICE_ID,
-    KSTS_CUMULATIVE_GDD_KEY,
-    KSTS_DAILY_GDD_KEY,
     KSTS_SOURCE,
     MEAN_TEMPERATURE_KEY,
     TEMPERATURE_SOURCE_KEY,
@@ -24,6 +22,10 @@ from dashboard.thingsboard.hybrid_gdd_backfill import (
     daily_average_path,
     local_day_bounds,
     parse_daily_average,
+)
+from dashboard.thingsboard.ksts_archive_normalization import (
+    KSTS_CUMULATIVE_GDD_KEY,
+    KSTS_DAILY_GDD_KEY,
 )
 
 

@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.ksts_historical_import import (
+from dashboard.thingsboard.ksts_archive_source import (
     archive_report,
     fetch_archive_range,
 )

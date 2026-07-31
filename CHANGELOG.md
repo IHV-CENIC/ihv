@@ -2,6 +2,17 @@
 
 ## 2026-07-30
 
+- Split the KSTS historical archive aggregate into direct source and normalization owners. NOAA
+  version/URL selection, downloads, year ranges, and coverage reports are now separate from
+  pure LCD parsing, unit conversion, daily fallback, and telemetry-key policy; the backfill and
+  hybrid-GDD consumers no longer route through the retired mixed import module.
+
+- Retired the completed ATMOS 41 one-time cleanup surfaces. The repository no longer ships
+  predecessor decoder definitions, calculated-field deletion requests, the destructive
+  normalizer CLI flag, or the obsolete persisted-rainfall branch remover; source-absence
+  coverage protects the remaining script-test and snapshot-protected root-chain installation
+  contract.
+
 - Split Weather.gov reference-device lifecycle from Kubernetes collector deployment. The
   package command now composes direct ThingsBoard and secret-bearing kubectl owners, while the
   historical KSTS backfill reads its scoped token from the device owner without routing through

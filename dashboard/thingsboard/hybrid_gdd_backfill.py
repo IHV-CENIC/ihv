@@ -10,9 +10,9 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession, session_request
-from dashboard.thingsboard.ksts_historical_import import (
-    KSTS_CUMULATIVE_GDD_KEY,
-    KSTS_DAILY_GDD_KEY,
+from dashboard.thingsboard.ksts_archive_normalization import (
+    KSTS_CUMULATIVE_GDD_KEY as _KSTS_CUMULATIVE_GDD_KEY,
+    KSTS_DAILY_GDD_KEY as _KSTS_DAILY_GDD_KEY,
 )
 
 
@@ -166,8 +166,8 @@ def build_ksts_gdd_records(
             {
                 "ts": telemetry_timestamp(day),
                 "values": {
-                    KSTS_DAILY_GDD_KEY: round(daily_gdd, 5),
-                    KSTS_CUMULATIVE_GDD_KEY: round(cumulative_gdd, 5),
+                    _KSTS_DAILY_GDD_KEY: round(daily_gdd, 5),
+                    _KSTS_CUMULATIVE_GDD_KEY: round(cumulative_gdd, 5),
                 },
             }
         )
@@ -207,8 +207,6 @@ __all__ = [
     "CUMULATIVE_GDD_KEY",
     "DAILY_GDD_KEY",
     "KSTS_DEVICE_ID",
-    "KSTS_CUMULATIVE_GDD_KEY",
-    "KSTS_DAILY_GDD_KEY",
     "KSTS_SOURCE",
     "MEAN_TEMPERATURE_KEY",
     "TEMPERATURE_SOURCE_KEY",

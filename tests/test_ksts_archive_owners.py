@@ -1,23 +1,30 @@
-"""Regression coverage for the NOAA KSTS historical climate backfill."""
+"""Regression coverage for the direct NOAA KSTS archive owners."""
 
 from __future__ import annotations
 
 import csv
 import io
+from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard.ksts_historical_import import (
+import dashboard.thingsboard.hybrid_gdd_backfill as hybrid_gdd
+import dashboard.thingsboard.ksts_archive_normalization as ksts_normalization
+import dashboard.thingsboard.ksts_archive_source as ksts_source
+from dashboard.thingsboard.ksts_archive_normalization import (
     AIR_TEMPERATURE_KEY,
     DAILY_PRECIPITATION_KEY,
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
     PRECIPITATION_TRACE_KEY,
     RELATIVE_HUMIDITY_KEY,
+    normalize_archive_csv,
+)
+from dashboard.thingsboard.ksts_archive_source import (
     ArchiveYear,
     archive_report,
     archive_source,
-    normalize_archive_csv,
+    fetch_archive_year,
 )
 
 
@@ -34,7 +41,14 @@ FIELDNAMES = (
 
 
 def _csv_text(rows: list[dict[str, str]]) -> str:
-    """Serialize focused NOAA rows for parser tests."""
+    """Serialize focused NOAA rows for parser tests.
+
+    Args:
+        rows: Field dictionaries to write after the stable test header.
+
+    Returns:
+        In-memory CSV text accepted by the normalization owner.
+    """
 
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=FIELDNAMES)
@@ -210,3 +224,53 @@ def test_archive_sources_and_report_make_uv_absence_explicit() -> None:
         "available": False,
         "status": "not measured by the KSTS ASOS archive",
     }
+
+
+def test_archive_source_owner_composes_download_with_normalization() -> None:
+    """Keep source selection and pure CSV normalization connected through direct owners."""
+
+    source_url = archive_source(2025)[1]
+    archive_text = _csv_text(
+        [
+            {
+                "STATION": "USW00023213",
+                "DATE": "2025-01-01T00:00:00",
+                "REPORT_TYPE": "SOD",
+                "DailyAverageDryBulbTemperature": "10",
+                "DailyAverageRelativeHumidity": "50",
+                "DailyPrecipitation": "0",
+            }
+        ]
+    )
+
+    archive_year = fetch_archive_year(
+        2025,
+        fetch={source_url: archive_text}.__getitem__,
+    )
+
+    assert archive_year.source_url == source_url
+    assert archive_year.source_version == "LCDv2"
+    assert len(archive_year.records) == 1
+    assert archive_year.records[0]["values"][AIR_TEMPERATURE_KEY] == 10.0
+
+
+def test_ksts_archive_owners_do_not_restore_the_aggregate_import_surface() -> None:
+    """Protect the direct source and normalization boundaries from recombination."""
+
+    retired_owner = Path("dashboard/thingsboard/ksts_historical_import.py")
+    consumer_source = "\n".join(
+        Path(path).read_text(encoding="utf-8")
+        for path in (
+            "dashboard/thingsboard/backfill_ksts_historical.py",
+            "dashboard/thingsboard/backfill_hybrid_gdd.py",
+            "dashboard/thingsboard/gdd_dashboard_widgets.py",
+            "dashboard/thingsboard/hybrid_gdd_backfill.py",
+        )
+    )
+
+    assert not retired_owner.exists()
+    assert not hasattr(ksts_source, "normalize_archive_csv")
+    assert not hasattr(ksts_normalization, "ArchiveYear")
+    assert not hasattr(hybrid_gdd, "KSTS_CUMULATIVE_GDD_KEY")
+    assert not hasattr(hybrid_gdd, "KSTS_DAILY_GDD_KEY")
+    assert "ksts_historical_import" not in consumer_source

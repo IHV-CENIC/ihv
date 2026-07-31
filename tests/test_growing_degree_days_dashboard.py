@@ -30,6 +30,8 @@ from dashboard.thingsboard.growing_degree_days_dashboard_generation import (
 from dashboard.thingsboard.hybrid_gdd_backfill import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
+)
+from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
