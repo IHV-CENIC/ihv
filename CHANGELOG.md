@@ -2,6 +2,11 @@
 
 ## 2026-07-31
 
+- Revalidated the recovered InfluxDB service and documented its rotated authentication
+  contract. The local operator probe now targets the restored organization, while live ATMOS
+  comparison isolated a ChirpStack integration-password cutoff from the still-current
+  ThingsBoard series and records both credential owners required for recovery.
+
 - Split ThingsBoard device-block synchronization into typed planning and authenticated
   execution owners. Target selection, GIS-backed update construction, ordered attribute
   cleanup/write, and conditional entity-label mutation no longer live in the CLI command or

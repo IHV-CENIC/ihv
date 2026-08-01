@@ -237,6 +237,18 @@ If you only have a username and password, use them to create a session via
 inspection; both InfluxDB probes use the shared request-context helper to bootstrap that
 session once when `token_read` is not present.
 
+After an InfluxDB password or restored-organization rotation, update both authentication
+consumers before treating ingestion as recovered:
+
+1. In the ignored `dashboard/influxdb-credentials.secret.yaml`, update `influxdb.auth.password`
+   and the live `influxdb.org_id`. Remove or refresh `influxdb.auth.token_read` if it contains
+   an obsolete real token; token auth takes precedence over username/password session
+   bootstrap.
+2. Update the password in every ChirpStack application's InfluxDB integration. The local probe
+   credential and the ChirpStack write credential are independent configuration surfaces.
+3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
+   `/health` response proves service availability, not authenticated ingestion.
+
 Keep tokens out of git. Use environment variables, a password manager, or the team's secret
 store.
 
@@ -513,7 +525,8 @@ Treat this README as the access and discovery runbook for the next dashboard pas
 
 ## Live InfluxDB Findings
 
-The live InfluxDB reviews on 2026-05-22 and 2026-06-13 confirmed the following:
+The live InfluxDB reviews on 2026-05-22 and 2026-06-13 confirmed the following historical
+identity:
 
 - base URL: `https://nrp-thingsboard-influxdb.nrp-nautilus.io`
 - organization: `Iron Horse Vineyards`
@@ -521,12 +534,21 @@ The live InfluxDB reviews on 2026-05-22 and 2026-06-13 confirmed the following:
 - auth bootstrap: username/password can create a short-lived session cookie through
   `POST /api/v2/signin`
 
-These are the last successful authenticated live findings. On 2026-07-31, `/health` recovered
-to HTTP 200, `/ping` to 204, and `/api/v2/signin` began returning the expected unauthenticated
-401 instead of a service-wide 503. The saved operator credentials and the token exposed by the
-current ChirpStack InfluxDB v2 integration both return HTTP 401, so ATMOS 41 series
-verification is now blocked on refreshed InfluxDB read credentials rather than service
-recovery.
+After the 2026-07-31 service recovery, `/health` returns HTTP 200 and `/ping` returns 204. An
+existing authenticated browser session confirms that the current `Iron Horse Vineyards`
+organization ID is `af6e77dd17a07794`, and that its `ihv`, `ihv-lsn50`, `_monitoring`, and
+`_tasks` buckets remain available. The ignored local credentials now use the updated operator
+password and organization ID, and the canonical inventory probe authenticates by session and
+returns all four buckets. The previous `ca58d1c1f7b18b27` ID authenticated but returned an
+empty bucket inventory.
+
+The ATMOS raw series remains readable as `device_frmpayload_data_data_sum` with field `value`,
+tagged as `SDI-12-LS-US915-3` / `a8404166ab5c5efb`. Its latest row is
+`2026-07-31T16:07:43.804Z`, while ThingsBoard has both raw and decoded precipitation rows
+through `2026-07-31T22:43:40.172Z`—782 ATMOS observations after the InfluxDB cutoff in that
+probe. All 11 ChirpStack applications currently expose an InfluxDB v1 integration targeting the
+`ihv` bucket, and its configured password returns HTTP 401. Update those integration passwords
+and verify a newer InfluxDB timestamp before declaring ingestion restored.
 
 ### Buckets And Retention
 
@@ -596,12 +618,14 @@ counter jumps alone. A skipped `f_cnt` can mean an uplink was lost before integr
 backwards transition can also be a device reset; neither contains the original payload or
 observation timestamp needed for a timestamp-preserving backfill.
 
-The 2026-07-29 tenant API recheck authenticated successfully and confirmed that all 11
-applications still use InfluxDB, ThingsBoard, and `MQTT_GLOBAL` integrations. The exposed
+The 2026-07-31 tenant API recheck authenticated successfully and confirmed that all 11
+applications still use InfluxDB v1, ThingsBoard, and `MQTT_GLOBAL` integrations. The exposed
 ChirpStack frame/event methods are live streams whose request messages contain only a device
-EUI—there is no historical event, payload, start-time, or end-time field. The
-ChirpStack-configured InfluxDB v1 `SHOW MEASUREMENTS` request still returns HTTP 503, and the
-tenant integration API does not expose the global broker address or retained archive.
+EUI—there is no historical event, payload, start-time, or end-time field. The recovered
+InfluxDB endpoint now returns HTTP 401 to the stale ChirpStack integration password rather than
+the former service-wide HTTP 503; this credential repair does not expose historical frame
+retention. The tenant integration API also does not expose the global broker address or
+retained archive.
 
 Do not synthesize missing telemetry from counter gaps. A safe backfill requires an operator
 export from ChirpStack PostgreSQL/Redis frame-log retention or the original MQTT/HTTP
