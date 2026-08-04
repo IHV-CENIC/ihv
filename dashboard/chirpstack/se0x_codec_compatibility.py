@@ -15,7 +15,7 @@ import grpc
 from chirpstack_api.api import device_profile_pb2
 
 from dashboard.chirpstack.client import load_settings
-from dashboard.chirpstack.milesight_reliability import MilesightReliabilityManager
+from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from scripts.json_helpers import write_json
 
 
@@ -25,7 +25,17 @@ STRICT_DECLARATION = "\tvar value;\n\tvar type, i, j, k;\n"
 
 
 def patch_codec_script(script: str) -> str:
-    """Declare the four existing locals that sloppy JavaScript made implicit."""
+    """Declare the four existing locals that sloppy JavaScript made implicit.
+
+    Args:
+        script: Complete deployed payload-codec source.
+
+    Returns:
+        Strict-compatible source, unchanged when the declaration already exists.
+
+    Raises:
+        ValueError: If the expected declaration anchor is missing or ambiguous.
+    """
 
     if STRICT_DECLARATION in script:
         return script
@@ -41,7 +51,20 @@ def _decode(
     f_port: int,
     strict: bool,
 ) -> Any:
-    """Decode one real payload in an isolated Node context."""
+    """Decode one real payload in an isolated Node context.
+
+    Args:
+        script: Complete payload-codec source.
+        payload: Raw uplink bytes used for equivalence testing.
+        f_port: LoRaWAN application port associated with the payload.
+        strict: Whether to evaluate the codec under JavaScript strict mode.
+
+    Returns:
+        JSON-compatible result returned by ``decodeUplink``.
+
+    Raises:
+        ValueError: If Node cannot load or execute the codec.
+    """
 
     runner = """
 const vm = require('node:vm');
@@ -73,13 +96,27 @@ process.stdout.write(JSON.stringify(result));
 
 
 def prepare_codec(
-    manager: MilesightReliabilityManager,
+    manager: ChirpStackDeviceManager,
     *,
     payload: bytes,
     f_port: int,
     apply: bool,
 ) -> dict[str, Any]:
-    """Prove equivalent decoding, then optionally update one exact live profile."""
+    """Prove equivalent decoding, then optionally update one exact live profile.
+
+    Args:
+        manager: Direct ChirpStack device/profile resource owner.
+        payload: Raw uplink bytes used for behavioral equivalence testing.
+        f_port: LoRaWAN application port associated with the sample.
+        apply: Whether to persist the verified strict-compatible codec.
+
+    Returns:
+        Codec hashes, equivalence evidence, and mutation status.
+
+    Raises:
+        ValueError: If the profile is ambiguous, decoding differs, or persistence fails.
+        grpc.RpcError: If ChirpStack access or mutation fails after rollback.
+    """
 
     profiles = manager.named_profiles(PROFILE_NAME)
     if len(profiles) != 1:
@@ -133,7 +170,11 @@ def prepare_codec(
 
 
 def main() -> int:
-    """Dry-run by default and require a durable report for a live mutation."""
+    """Dry-run by default and require a durable report for a live mutation.
+
+    Returns:
+        Process exit status: zero for a successful plan or apply, one for an operation error.
+    """
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
@@ -148,7 +189,7 @@ def main() -> int:
         payload = bytes.fromhex(args.payload_hex)
         if not payload or not 1 <= args.f_port <= 255:
             raise ValueError("A non-empty payload and FPort 1-255 are required")
-        manager = MilesightReliabilityManager(load_settings(args.env_file))
+        manager = ChirpStackDeviceManager(load_settings(args.env_file))
         report = prepare_codec(
             manager,
             payload=payload,

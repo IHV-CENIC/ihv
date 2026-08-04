@@ -361,13 +361,19 @@ not add an undocumented SE0X history protocol.
 
 - `dashboard/chirpstack/client.py` owns authenticated tenant, queue, downlink, and bounded live
   event operations.
+- `dashboard/chirpstack/device_management.py` owns complete ChirpStack device/profile gRPC
+  reads and writes without embedding fleet-specific target or mutation policy.
 - `dashboard/chirpstack/history_recovery.py` owns pure vendor query encoding, Milesight history
   decoding, and timestamp-idempotent ThingsBoard planning.
 - `dashboard/chirpstack/probe_milesight_history.py` owns the guarded one-device live probe.
 - `dashboard/chirpstack/reconcile_milesight_history.py` owns dry-run-first ThingsBoard replay
   and verification.
-- `dashboard/chirpstack/milesight_reliability.py` owns the allowlisted unit-5 ADR pilot and
-  confirmed Milesight storage, retransmission, and Rejoin Mode rollout.
+- `dashboard/chirpstack/milesight_dr2_pilot.py` owns the isolated profile contract, allowlisted
+  weak-node assignment, complete verification, and partial-mutation rollback.
+- `dashboard/chirpstack/milesight_reliability_features.py` owns the exact active fleet,
+  documented setting payloads, concurrent confirmed delivery, and queue-correlated evidence.
+- `dashboard/chirpstack/milesight_reliability.py` is the thin package command that selects
+  targets and composes the direct manager with one policy owner.
 - `dashboard/chirpstack/adr_plugins/default_dr2_cap.js` preserves ChirpStack v4.19 default ADR
   behavior while clamping the selected profile's output to DR2.
 - `dashboard/chirpstack/se0x_codec_compatibility.py` owns the strict-JavaScript SE0X codec

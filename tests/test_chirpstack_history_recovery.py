@@ -9,9 +9,24 @@ from pathlib import Path
 import subprocess
 
 import pytest
-from chirpstack_api.api import application_pb2
+from chirpstack_api.api import application_pb2, device_pb2, device_profile_pb2
 
 from dashboard.chirpstack.client import ChirpStackSettings, load_settings
+from dashboard.chirpstack import milesight_reliability_features
+from dashboard.chirpstack.milesight_dr2_pilot import (
+    PILOT_ADR_ALGORITHM_ID,
+    PILOT_CANDIDATES,
+    PILOT_PROFILE_NAME,
+    PILOT_TARGET,
+    apply_dr2_pilot,
+)
+from dashboard.chirpstack.milesight_reliability_features import (
+    FEATURE_COMMANDS,
+    FEATURE_RESPONSES,
+    TARGETS,
+    apply_feature_to_device,
+    milesight_feature_downlink,
+)
 from dashboard.chirpstack.history_recovery import (
     HistoricalRecord,
     MilesightFamily,
@@ -21,17 +36,6 @@ from dashboard.chirpstack.history_recovery import (
     milesight_time_range_query,
     missing_thingsboard_records,
     parse_utc_timestamp,
-)
-from dashboard.chirpstack import milesight_reliability
-from dashboard.chirpstack.milesight_reliability import (
-    PILOT_ADR_ALGORITHM_ID,
-    PILOT_CANDIDATES,
-    PILOT_PROFILE_NAME,
-    PILOT_TARGET,
-    TARGETS,
-    apply_dr2_pilot,
-    apply_feature_to_device,
-    milesight_feature_downlink,
 )
 from dashboard.chirpstack import sync_influxdb_integration_token as influx_sync
 from dashboard.chirpstack.probe_milesight_history import (
@@ -184,7 +188,7 @@ class FakeReliabilityManager:
     pilot_profile_id = "pilot-profile"
 
     def __init__(self) -> None:
-        self.source = milesight_reliability.device_profile_pb2.DeviceProfile(
+        self.source = device_profile_pb2.DeviceProfile(
             id=self.source_profile_id,
             tenant_id="tenant",
             name="EM500-CO2 shared",
@@ -194,7 +198,7 @@ class FakeReliabilityManager:
             payload_codec_script="function decodeUplink() {}",
         )
         self.devices = {
-            target.name: milesight_reliability.device_pb2.Device(
+            target.name: device_pb2.Device(
                 dev_eui=target.dev_eui,
                 name=target.name,
                 application_id="application",
@@ -209,7 +213,7 @@ class FakeReliabilityManager:
         }
         self.profiles = {
             self.source_profile_id: self.source,
-            "pressure-profile": milesight_reliability.device_profile_pb2.DeviceProfile(
+            "pressure-profile": device_profile_pb2.DeviceProfile(
                 id="pressure-profile",
                 tenant_id="tenant",
                 name="EM500-PP",
@@ -220,12 +224,14 @@ class FakeReliabilityManager:
         self.created = 0
         self.updated: list[str] = []
 
-    def inventory(self):
-        """Return fresh protobuf copies like live reads."""
+    def inventory(self, expected_devices: dict[str, str]):
+        """Return fresh protobuf copies for the exact requested fleet."""
 
+        assert expected_devices == {target.name: target.dev_eui for target in TARGETS}
         result = {}
-        for name, device in self.devices.items():
-            cloned = milesight_reliability.device_pb2.Device()
+        for name in expected_devices:
+            cloned = device_pb2.Device()
+            device = self.devices[name]
             cloned.CopyFrom(device)
             result[name] = cloned
         return result
@@ -238,7 +244,7 @@ class FakeReliabilityManager:
     def get_profile(self, profile_id: str):
         """Return a fresh profile copy."""
 
-        cloned = milesight_reliability.device_profile_pb2.DeviceProfile()
+        cloned = device_profile_pb2.DeviceProfile()
         cloned.CopyFrom(self.profiles[profile_id])
         return cloned
 
@@ -259,7 +265,7 @@ class FakeReliabilityManager:
     def create_profile(self, profile) -> str:
         """Create the deterministic pilot profile."""
 
-        cloned = milesight_reliability.device_profile_pb2.DeviceProfile()
+        cloned = device_profile_pb2.DeviceProfile()
         cloned.CopyFrom(profile)
         cloned.id = self.pilot_profile_id
         self.profiles[self.pilot_profile_id] = cloned
@@ -269,7 +275,7 @@ class FakeReliabilityManager:
     def update_device(self, device) -> None:
         """Persist a fresh device copy."""
 
-        cloned = milesight_reliability.device_pb2.Device()
+        cloned = device_pb2.Device()
         cloned.CopyFrom(device)
         self.devices[device.name] = cloned
         self.updated.append(device.name)
@@ -277,7 +283,7 @@ class FakeReliabilityManager:
     def update_profile(self, profile) -> None:
         """Persist a fresh profile copy."""
 
-        cloned = milesight_reliability.device_profile_pb2.DeviceProfile()
+        cloned = device_profile_pb2.DeviceProfile()
         cloned.CopyFrom(profile)
         self.profiles[profile.id] = cloned
 
@@ -295,7 +301,7 @@ class FakeReliabilityClient:
                 {"queueItemId": "item", "fCntDown": 7, "acknowledged": True},
             ),
         ]
-        response = milesight_reliability.FEATURE_RESPONSES[self.feature]
+        response = FEATURE_RESPONSES[self.feature]
         payloads.append(
             FakeEvent(
                 "up",
@@ -344,10 +350,7 @@ def test_milesight_reliability_commands_match_documented_fport_85_payloads() -> 
     assert milesight_feature_downlink("data-storage").payload.hex() == "ff6801"
     assert milesight_feature_downlink("data-retransmission").payload.hex() == "ff6901"
     assert milesight_feature_downlink("rejoin-mode").payload.hex() == ("7e05090050da01017e")
-    assert {
-        milesight_feature_downlink(feature).f_port
-        for feature in milesight_reliability.FEATURE_COMMANDS
-    } == {85}
+    assert {milesight_feature_downlink(feature).f_port for feature in FEATURE_COMMANDS} == {85}
     with pytest.raises(ValueError, match="Unsupported Milesight"):
         milesight_feature_downlink("unknown")
 
@@ -510,7 +513,7 @@ def test_feature_apply_correlates_ack_and_device_response(
 
     FakeReliabilityClient.feature = feature
     monkeypatch.setattr(
-        milesight_reliability,
+        milesight_reliability_features,
         "ChirpStackClient",
         FakeReliabilityClient,
     )
@@ -884,13 +887,10 @@ def test_live_reliability_rollout_proves_every_device_setting_response() -> None
     )
 
     assert proof["fleet"] == {"active_milesight_targets": 9}
-    assert set(proof["features"]) == set(milesight_reliability.FEATURE_COMMANDS)
+    assert set(proof["features"]) == set(FEATURE_COMMANDS)
     for feature, detail in proof["features"].items():
-        assert detail["command"] == milesight_reliability.FEATURE_COMMANDS[feature].hex()
-        assert (
-            detail["expected_device_response"]
-            == milesight_reliability.FEATURE_RESPONSES[feature].hex()
-        )
+        assert detail["command"] == FEATURE_COMMANDS[feature].hex()
+        assert detail["expected_device_response"] == FEATURE_RESPONSES[feature].hex()
         assert detail["verified_targets"] == 9
         assert len(detail["results"]) == 9
         for item in detail["results"]:

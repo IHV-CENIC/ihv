@@ -122,10 +122,10 @@ credentials.
   the completed 12,983-point coarse-to-fine replay and exact dual-sink value parity
 - `dashboard/purpleair/k8s/purpleair-sync.yaml`: the bounded, non-root ten-minute PurpleAir
   collector CronJob deployed in `ihv-cenic`
-- `dashboard/chirpstack/`: the authenticated ChirpStack client, guarded Milesight history
-  probe, timestamp-preserving decoder, missing-only ThingsBoard reconciliation, allowlisted
-  Milesight reliability rollout, and strict-codec compatibility commands; see the root
-  [ChirpStack runbook](../CHIRPSTACK.md)
+- `dashboard/chirpstack/`: direct ChirpStack device/profile management, guarded Milesight
+  history probing and timestamp-preserving reconciliation, separate DR2 pilot and
+  device-feature rollout policy, thin package commands, and strict-codec maintenance; see the
+  root [ChirpStack runbook](../CHIRPSTACK.md)
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json`: redacted gateway
   transmission, confirmed device acknowledgement, ThingsBoard observation, and Milesight
   no-data response evidence for the bounded EM500-CO2 storage probe
@@ -837,12 +837,12 @@ dashboard-only display calculation.
 
 The tracked dashboard surfaces every non-compatibility ATMOS measurement in separate
 conditions, wind, pressure/humidity, rain/lightning, and orientation widgets. A full-width
-`UV-A Irradiance` history card below them reads the canonical
-`data_uv_a_irradiance_w_m2` series from the dedicated `Apogee UV` ThingsBoard device. Source
-telemetry remains in the manufacturer-defined metric units, while dashboard data-key
-post-processing converts temperatures to °F, wind to mph, pressure to inHg, rainfall to inches,
-and lightning distance to miles. Humidity, solar irradiance, UV-A irradiance, strike counts,
-wind direction, and orientation retain their native percent, W/m², count, and degree units.
+`UV-A Irradiance` history card below them reads the canonical `data_uv_a_irradiance_w_m2`
+series from the dedicated `Apogee UV` ThingsBoard device. Source telemetry remains in the
+manufacturer-defined metric units, while dashboard data-key post-processing converts
+temperatures to °F, wind to mph, pressure to inHg, rainfall to inches, and lightning distance
+to miles. Humidity, solar irradiance, UV-A irradiance, strike counts, wind direction, and
+orientation retain their native percent, W/m², count, and degree units.
 
 `Weather Station` is assigned to ThingsBoard's built-in `Public` customer. The Apogee device
 must retain that same public assignment or anonymous viewers can see the UV-A card but

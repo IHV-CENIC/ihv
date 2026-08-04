@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-08-04
+
+- Split the 639-line Milesight reliability command into direct ChirpStack device/profile
+  management, isolated DR2 pilot policy, device-feature delivery/proof capture, and thin CLI
+  coordination. Migrated the SE0X codec command away from the Milesight-specific owner and
+  moved all programmatic consumers to the canonical modules without changing commands or live
+  mutation behavior.
+
 ## 2026-08-03
 
 - Added a full-width `UV-A Irradiance` history card to the live `Weather Station` dashboard.

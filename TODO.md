@@ -37,6 +37,22 @@
 
 ## Pending Tasks
 
+- [x] Split the oversized Milesight reliability orchestrator into direct ChirpStack management,
+      DR2 pilot, and device-feature rollout owners; migrate every caller to those canonical
+      module boundaries.
+  - Selected from current code evidence: `dashboard/chirpstack/milesight_reliability.py` is a
+    639-line production hotspot that mixes gRPC resource access, device-profile mutation,
+    concurrent feature delivery, proof capture, and CLI coordination. The SE0X codec command
+    also imports its generic profile operations through that Milesight-specific owner.
+  - Implemented direct owners in `device_management.py`, `milesight_dr2_pilot.py`, and
+    `milesight_reliability_features.py`; reduced the original module to CLI composition and
+    migrated SE0X plus focused tests to canonical imports. Focused warnings-fatal validation
+    passes 30 tests.
+  - Final validation passes all 1,563 runnable tests with 12 expected skips, compileall, Ruff,
+    Prettier, Markdown lint, and `git diff --check`. The resulting production owners are 204,
+    237, 344, and 116 lines, respectively, with no production module above the 500-line
+    refactor threshold.
+
 - [ ] stale EM300-DI - audit this device and see if we can get it to transmit again; fix any
       issues with the thingsboard/influxdb integration if it is transmitting
   - [x] Audit the canonical device, its migrated ChirpStack database record, ThingsBoard
