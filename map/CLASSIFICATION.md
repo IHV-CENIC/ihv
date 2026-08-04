@@ -46,7 +46,9 @@ carry review reasons forward so they can be routed into the review queue.
   reviewable set record, inferring capture dates from folders, filename metadata, or S3
   last-modified time.
 - `map.ingestion.spatial_assignment` can load KML block polygons and intersect parsed sidecar
-  or embedded GPS points with those polygons when `block_kml_dir` is configured.
+  or embedded GPS points with those polygons when `block_kml_dir` is configured. It delegates
+  drone containment decisions to `spatial_footprint_assignment` and ordinary or single-block
+  point-vote decisions to `spatial_point_assignment`.
 - `map.ingestion.spatial_geometry` turns bounded GPS samples into GeoJSON point or `LineString`
   capture geometry, bbox footprints, and future spatial-record candidates.
 - `map.ingestion.unsorted_sorting_candidate.build_sorting_candidate` constructs the proposed

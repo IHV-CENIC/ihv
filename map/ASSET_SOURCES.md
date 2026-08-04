@@ -128,9 +128,9 @@ proven. Each ingestion step should have a clear write target:
 - The sorter/organizer uses extracted metadata to copy or tag files into
   `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`.
 - Set assembly groups sorted files into logical map datasets.
-- Block assignment uses `map.ingestion.spatial_assignment` after metadata extraction to parse
-  checked-in KML block polygons, intersect sidecar or embedded GPS points, and emit assignment
-  confidence and review evidence.
+- Block assignment uses `map.ingestion.spatial_assignment` after metadata extraction to
+  validate and intersect sidecar or embedded GPS points with checked-in KML polygons. Direct
+  footprint and point-policy owners emit the assignment confidence and review evidence.
 - Direct GPU OpenDroneMap Jobs are the canonical cluster-backed photogrammetry path for
   orthomosaics, DEMs, and point clouds. Multispectral Jobs request radiometric calibration;
   NDVI and other vegetation-index rasters remain downstream GDAL products derived from the
@@ -150,8 +150,9 @@ The standalone sorter still runs operationally, but map-domain ownership now liv
 `map.ingestion`. Treat the sorter as a source of current behavior to compare against when
 validating map outputs, not as the place for new map ingestion decisions.
 
-- `map.ingestion.spatial_assignment` parses boundary polygons, builds bounds, maps GPS points
-  to blocks, and records nearest-block evidence for no-hit samples.
+- `map.ingestion.spatial_assignment` builds bounds, maps GPS points to blocks, records
+  nearest-block evidence for no-hit samples, and dispatches the resulting evidence to
+  `spatial_footprint_assignment` or `spatial_point_assignment`.
 - `map.ingestion.unsorted_intake_sets` groups I360 videos, drone videos, and drone folder-based
   image sets before sorting-candidate generation.
 - `map.ingestion.prefixes` derives canonical map storage prefixes.

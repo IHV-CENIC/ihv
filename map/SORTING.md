@@ -376,9 +376,11 @@ The behavior in this document is distributed across these focused owners:
   and classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_capture_context.py` and `spatial_route_boundaries.py` — source-specific polygon
   scope.
-- `spatial_footprint_points.py`, `spatial_boundary_fit.py`, `spatial_assignment.py`, and
-  `spatial_best_fit.py` — discontinuity-safe segmented convex footprints, endpoint/home-point
-  filtering, smallest contained-boundary ranking, point evidence, confidence, and suggestions.
+- `spatial_footprint_points.py` and `spatial_boundary_fit.py` — discontinuity-safe segmented
+  convex footprints, endpoint/home-point filtering, and smallest contained-boundary ranking.
+- `spatial_assignment.py`, `spatial_footprint_assignment.py`, `spatial_point_assignment.py`,
+  and `spatial_best_fit.py` — shared evidence composition, containment and point-vote
+  decisions, confidence, and suggestions.
 - `spatial_set_relations.py` — time-adjacent combination candidates and composable mixed
   combination/split annotations.
 - `sorted_combination_lineage.py` — reciprocal marker presence and accepted-combination state.

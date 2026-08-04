@@ -69,7 +69,8 @@ external-tool execution over every object.
 - `map.ingestion.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to the
   GPS telemetry rows in `metadata/I360_EMBEDDED.csv`.
 - `map.ingestion.spatial_assignment` consumes parsed sidecar or embedded GPS points and KML
-  block polygons to produce assignment confidence and review evidence.
+  block polygons, collects shared point/footprint evidence, and delegates stable decisions to
+  `map.ingestion.spatial_footprint_assignment` or `map.ingestion.spatial_point_assignment`.
 - `map.ingestion.spatial_footprint_points` separates implausible GPS jumps and short
   launch/landing endpoints before hull construction. `map.ingestion.spatial_geometry` retains
   the raw capture path and derives discontinuity-safe GeoJSON footprints plus local
@@ -230,6 +231,8 @@ external-tool execution over every object.
 - [map/ingestion/single_block_source_grouping.py](ingestion/single_block_source_grouping.py)
 - [map/ingestion/sorted_single_block_source_grouping.py](ingestion/sorted_single_block_source_grouping.py)
 - [map/ingestion/spatial_boundary_fit.py](ingestion/spatial_boundary_fit.py)
+- [map/ingestion/spatial_footprint_assignment.py](ingestion/spatial_footprint_assignment.py)
+- [map/ingestion/spatial_point_assignment.py](ingestion/spatial_point_assignment.py)
 - [map/ingestion/spatial_set_relations.py](ingestion/spatial_set_relations.py)
 - [map/ingestion/metadata_set_validation.py](ingestion/metadata_set_validation.py)
 - [map/ingestion/metadata_set_validation_findings.py](ingestion/metadata_set_validation_findings.py)

@@ -520,9 +520,10 @@ Current limitations:
   `capture_path`, `footprint`, and `spatial_record_candidates` payloads; the live catalog
   writer stores dataset capture paths and footprints in dedicated PostGIS tables when those
   fields are present. `map.ingestion.spatial_assignment` owns polygon matching and delegates
-  stable assignment/review report shapes to `spatial_assignment_payload.py`. Full default media
-  extraction and multi-block split/approval logic still need to be added before broad automated
-  sorting/tagging.
+  drone containment policy to `spatial_footprint_assignment.py`, ordinary and single-block
+  point voting to `spatial_point_assignment.py`, and stable report shapes to
+  `spatial_assignment_payload.py`. Full default media extraction and multi-block split/approval
+  logic still need to be added before broad automated sorting/tagging.
 - Review is represented as structured JSON queue records, editable review-table decisions, and
   guarded approval/rollback action manifests. A richer user-facing review UI is still pending.
 

@@ -37,6 +37,20 @@
 
 ## Pending Tasks
 
+- [x] Split spatial assignment into direct footprint and point-policy owners while retaining
+      the canonical public assignment API.
+  - Selected from current code evidence: `map/ingestion/spatial_assignment.py` is a 428-line
+    production orchestrator whose complexity-13 public function mixes GPS evidence collection,
+    drone footprint-containment policy, and single-block point-vote policy.
+  - Implemented direct footprint and point-policy owners, reduced the public orchestrator to
+    190 lines, and removed its complexity violation without changing the assignment schema or
+    its two exported APIs. Updated the affected map ownership documentation.
+  - Final validation passes 1,549 runnable tests with 12 expected skips, 66 focused spatial and
+    report tests, repository Ruff, changed-module complexity and compilation checks, Markdown
+    lint, touched-file Prettier, and `git diff --check`. The repository-wide Prettier check
+    still reports only six unchanged generated dashboard/reconciliation JSON artifacts that
+    predate this slice.
+
 - [x] Split processed-unsorted pre-upload reconciliation into typed report planning and direct
       local execution owners.
   - Selected from current code evidence: `reconcile_processed_unsorted_sources` is a 220-line,

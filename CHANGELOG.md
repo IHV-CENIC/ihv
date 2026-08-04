@@ -2,6 +2,10 @@
 
 ## 2026-08-04
 
+- Split the 428-line spatial assignment orchestrator into direct drone-footprint and point-vote
+  policy owners. The public assignment API now only validates inputs, collects shared polygon
+  evidence, and dispatches decisions while preserving assignment payloads, confidence rules,
+  nearest-boundary review, route-boundary safeguards, and single-block source behavior.
 - Split processed-unsorted pre-upload reconciliation into a typed, non-mutating report planner
   and a direct local executor. Completed sorting operations and safe relative paths are now
   resolved before filesystem mutation, while the executor keeps candidate ordering, idempotent
