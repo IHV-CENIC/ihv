@@ -70,6 +70,7 @@ def apply_sorted_mismatch_corrections(
         "syncs": [],
         "backups": [],
         "copies": [],
+        "generated_objects": [],
         "deletions": [],
         "errors": [],
         "summary": {},
@@ -84,6 +85,7 @@ def apply_sorted_mismatch_corrections(
         report["source_prefixes"] = plan.source_prefixes
         planned_by_dest_key = plan.planned_by_dest_key
         planned_copy_operations = plan.copy_operations
+        planned_generated_objects = plan.generated_objects
         destination_objects = mismatch_s3.destination_objects(
             plan.destination_prefixes,
             root,
@@ -91,6 +93,15 @@ def apply_sorted_mismatch_corrections(
         )
         copy_repairs = _prepare_destination_conflicts(
             planned_by_dest_key,
+            destination_objects,
+            root=root,
+            runtime=runtime,
+            backup_prefix=backup_prefix,
+            execute=request.execute,
+            report=report,
+        )
+        _prepare_generated_object_conflicts(
+            planned_generated_objects,
             destination_objects,
             root=root,
             runtime=runtime,
@@ -150,6 +161,27 @@ def apply_sorted_mismatch_corrections(
                 root=root,
                 runtime=runtime,
             )
+            for item in planned_generated_objects:
+                mismatch_s3.put_text_object(
+                    item["destination_key"],
+                    item["content"],
+                    content_type=item["content_type"],
+                    root=root,
+                    runtime=runtime,
+                )
+                mismatch_s3.verify_text_object(
+                    item["destination_key"],
+                    item["content"],
+                    root=root,
+                    runtime=runtime,
+                )
+                report["generated_objects"].append(
+                    {
+                        "destination_key": item["destination_key"],
+                        "relation_type": item["relation_type"],
+                        "status": "written",
+                    }
+                )
             source_delete_keys = list(plan.source_delete_keys)
             deleted_sources = mismatch_s3.delete_keys(
                 source_delete_keys,
@@ -196,6 +228,7 @@ def apply_sorted_mismatch_corrections(
             "approved_rows": len(rows),
             "planned_destination_objects": len(planned_by_dest_key),
             "planned_object_copies": len(planned_copy_operations),
+            "planned_generated_objects": len(planned_generated_objects),
             "sync_count": len(report["syncs"]),
             "copy_repair_count": len(report["copies"]),
             "backed_up_objects": len(report["backups"]),
@@ -273,6 +306,38 @@ def _deleted_count(report: dict[str, Any], action: str) -> int:
         for item in report.get("deletions", [])
         if item.get("action") == action
     )
+
+
+def _prepare_generated_object_conflicts(
+    generated_objects: list[dict[str, str]],
+    destination_objects: dict[str, dict[str, Any]],
+    *,
+    root: _SortedMismatchS3Root,
+    runtime: mismatch_s3.SortedMismatchRuntime,
+    backup_prefix: str,
+    execute: bool,
+    report: dict[str, Any],
+) -> None:
+    """Back up any pre-existing key before writing a reserved lineage marker."""
+
+    for item in generated_objects:
+        destination_key = item["destination_key"]
+        existing = destination_objects.get(destination_key)
+        if existing is None:
+            continue
+        backup_key = f"{backup_prefix}/generated-marker-conflict/{destination_key}"
+        report["backups"].append(
+            {
+                "action": "backup_generated_marker_destination",
+                "key": destination_key,
+                "backup_key": backup_key,
+                "status": "dry_run",
+            }
+        )
+        if execute:
+            mismatch_s3.copy_object(destination_key, backup_key, root=root, runtime=runtime)
+            mismatch_s3.verify_key_matches(existing, backup_key, root, runtime)
+            report["backups"][-1]["status"] = "backed_up"
 
 
 def _utc_now() -> str:

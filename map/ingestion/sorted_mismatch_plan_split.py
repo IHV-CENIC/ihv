@@ -92,6 +92,31 @@ def add_split_candidate_plan(
                 keep_for_source.add(source_key)
             else:
                 state.copy_operations.append(item)
+        for marker in _lineage_markers(block_plan):
+            file_name = str(marker.get("file_name") or "").strip("/")
+            content = str(marker.get("content") or "")
+            if not file_name or "/" in file_name or not content:
+                raise ValueError(f"invalid split lineage marker for {relative_path}")
+            destination_key = f"{destination_prefix}{file_name}"
+            existing = next(
+                (
+                    item
+                    for item in state.generated_objects
+                    if item["destination_key"] == destination_key
+                ),
+                None,
+            )
+            if existing and existing["content"] != content:
+                raise RuntimeError(f"planned generated-object collision: {destination_key}")
+            if not existing:
+                state.generated_objects.append(
+                    {
+                        "content": content,
+                        "content_type": "text/plain; charset=utf-8",
+                        "destination_key": destination_key,
+                        "relation_type": str(marker.get("relation_type") or "split"),
+                    }
+                )
     if not planned_source_keys:
         raise ValueError(f"split plan has no source objects: {relative_path}")
     planned_delete_keys = planned_source_keys - keep_for_source
@@ -152,6 +177,15 @@ def _split_source_paths(block_plan: dict[str, _Any]) -> list[str]:
         if isinstance(values, list):
             paths.update(str(value).strip("/") for value in values if str(value).strip())
     return sorted(paths)
+
+
+def _lineage_markers(block_plan: dict[str, _Any]) -> list[dict[str, _Any]]:
+    """Return generated marker specifications from one split child plan."""
+
+    values = block_plan.get("lineage_marker_files")
+    if not isinstance(values, list):
+        return []
+    return [item for item in values if isinstance(item, dict)]
 
 
 def _source_key_for_relative_path(

@@ -27,8 +27,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.
-  The Bash wrapper, `check_job.sh`, and `wait_job.sh` use the colocated persistence coordinator
-  through `job_failure_logging_common.sh`; it is not configurable as a separate helper path.
+  The Bash wrapper routes a direct `kubectl` child through `run_kubectl_with_retry.sh`, which
+  refreshes the projected in-cluster credential before each bounded retry, and includes the
+  child's captured stderr in any final failure email. The Bash wrapper, `check_job.sh`, and
+  `wait_job.sh` use the colocated persistence coordinator through
+  `job_failure_logging_common.sh`; it is not configurable as a separate helper path.
 - `build_restart_tools_image_in_k8s.sh`: builds and pushes the restart-tools image inside the
   cluster from `k8s/Dockerfile.restart-tools`, using the shared Kaniko+skopeo Job template and
   the in-cluster S3 build-context upload path.

@@ -2,8 +2,72 @@
 
 from __future__ import annotations
 
+from map.ingestion.review_queue import build_unsorted_review_queue
 from map.ingestion.review_table import build_unsorted_review_table
 from test_map_ingestion_review_table_support import split_payload_report
+
+
+def test_boundary_only_split_candidate_stays_visible_without_ordered_sections() -> None:
+    """Boundary splits should stay marked even when section fan-out is unavailable."""
+
+    item = {
+        "set_id": "m3m-boundary-split",
+        "relative_set_path": "M3M/DJI_202603141434_001",
+        "classification": {"asset_class": "drone_rgb_video"},
+        "sorting_candidate": {
+            "status": "needs_review",
+            "capture_date": "2026-03-14",
+            "destination_uri": (
+                "s3://ihv-cenic/IHV/SORTED/BLOCKS/_review/2026-03-14/m3m/DJI_202603141434_001/"
+            ),
+            "reasons": ["GPS footprint contains physically nonadjacent field blocks"],
+        },
+        "files": [],
+        "extracted_metadata": {
+            "source": "m3m",
+            "spatial_assignment": {
+                "assignment_confidence": "needs_review",
+                "assignment_method": "multi_block_boundary_containment",
+                "boundary_fit": {
+                    "contained_field_blocks": ["B South", "H4"],
+                },
+            },
+            "sidecar_gps_summary": {"point_count": 20},
+            "split_candidate": {
+                "action": "split_block",
+                "blocks": ["B South", "H4"],
+                "boundary_fit_only": True,
+                "candidate": True,
+                "message": (
+                    "GPS footprint fully contains physically nonadjacent field blocks"
+                ),
+                "section_count": 0,
+                "sections": [],
+            },
+        },
+    }
+    review_queue = build_unsorted_review_queue([item])
+    table = build_unsorted_review_table(
+        {
+            "source": {"bucket": "ihv-cenic", "prefix": "IHV_UPLOAD/_unsorted"},
+            "review_queue": review_queue,
+            "sets": [item],
+        }
+    )
+
+    assert review_queue[0]["categories"] == [
+        "block_assignment_pending",
+        "split_candidate",
+    ]
+    assert review_queue[0]["suggested_actions"][-1] == (
+        "review the nonadjacent contained blocks and split them while preserving any linked "
+        "combination candidate"
+    )
+    assert table["summary"]["split_row_count"] == 0
+    assert table["rows"][0]["review_categories"] == (
+        "block_assignment_pending, split_candidate"
+    )
+    assert table["rows"][0]["contained_field_blocks"] == '["B South","H4"]'
 
 
 def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
@@ -119,6 +183,10 @@ def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
         "multi_row_source_set_count": 1,
         "split_row_count": 2,
         "split_source_set_count": 1,
+        "combination_candidate_row_count": 0,
+        "combination_candidate_source_set_count": 0,
+        "mixed_combination_split_row_count": 0,
+        "mixed_combination_split_source_set_count": 0,
         "route_boundary_best_fit_row_count": 0,
         "route_boundary_best_fit_source_set_count": 0,
         "big_route_boundary_best_fit_row_count": 0,

@@ -20,8 +20,15 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_probe_influxdb.py`                        | InfluxDB dashboard probe helper coverage             |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard dashboard probe helper coverage          |
+| `test_chirpstack_history_recovery.py`                     | history query, decode, and replay safety contracts   |
 | `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries   |
 | `test_weather_gov_provisioning.py`                        | device provisioning and Kubernetes deployment        |
+| `test_purpleair_collection.py`                            | source, A/B normalization, and dual-sink collection  |
+| `test_purpleair_provisioning.py`                          | sink identities and private environment generation   |
+| `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment        |
+| `test_purpleair_backfill.py`                              | tiered history, replay, and exact parity boundaries  |
+| `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |
+| `test_purpleair_atmos41_comparison.py`                    | aligned correction, bias, and siting assessment      |
 | `test_thingsboard_device_telemetry.py`                    | device-token telemetry transport contract            |
 | `test_thingsboard_telemetry_batches.py`                   | shared pure telemetry partitioning boundary          |
 | `test_thingsboard_dashboard_readers.py`                   | ThingsBoard reader/template ownership boundary       |

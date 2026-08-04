@@ -14,8 +14,11 @@ from typing import Any
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.unsorted_i360_segment_grouping import (
-    group_i360_video_action_sets as _group_i360_video_action_sets,
+from map.ingestion.single_block_source_grouping import (
+    group_single_block_source_sets as _group_single_block_source_sets,
+)
+from map.ingestion.spatial_set_relations import (
+    annotate_spatial_set_relations as _annotate_spatial_set_relations,
 )
 
 
@@ -41,8 +44,9 @@ def build_unsorted_intake_report_payload(
         queue records, and set records.
     """
 
-    review_queue = build_unsorted_review_queue(sets)
-    summary = summarize_intake_sets(objects, sets)
+    finalized_sets = _finalize_sets(sets)
+    review_queue = build_unsorted_review_queue(finalized_sets)
+    summary = summarize_intake_sets(objects, finalized_sets)
     summary["review_queue"] = review_queue_summary(review_queue)
     return {
         "schema_version": 1,
@@ -53,7 +57,7 @@ def build_unsorted_intake_report_payload(
         },
         "summary": summary,
         "review_queue": review_queue,
-        "sets": list(sets),
+        "sets": finalized_sets,
     }
 
 
@@ -77,7 +81,7 @@ def merge_unsorted_intake_report_payload(
     """
 
     sets_by_path = _sets_by_relative_path(reports)
-    sets = _group_i360_video_action_sets([sets_by_path[key] for key in sorted(sets_by_path)])
+    sets = _finalize_sets([sets_by_path[key] for key in sorted(sets_by_path)])
     review_queue = build_unsorted_review_queue(sets)
     summary = _summarize_merged_intake_sets(sets)
     summary["review_queue"] = review_queue_summary(review_queue)
@@ -92,6 +96,13 @@ def merge_unsorted_intake_report_payload(
         "review_queue": review_queue,
         "sets": sets,
     }
+
+
+def _finalize_sets(sets: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Apply cross-partial source grouping and spatial relation analysis."""
+
+    grouped = _group_single_block_source_sets(sets)
+    return _annotate_spatial_set_relations(grouped)
 
 
 def _sets_by_relative_path(

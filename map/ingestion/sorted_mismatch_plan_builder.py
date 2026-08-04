@@ -20,6 +20,9 @@ from map.ingestion.sorted_mismatch_contracts import (
 from map.ingestion.sorted_mismatch_plan_split import (
     add_split_candidate_plan as _add_split_candidate_plan,
 )
+from map.ingestion.sorted_mismatch_plan_lineage import (
+    add_combination_marker_plan as _add_combination_marker_plan,
+)
 
 
 @_dataclass
@@ -30,6 +33,7 @@ class _SortedMismatchPlanState:
     destination_prefixes: set[str]
     planned_by_dest_key: dict[str, dict[str, _Any]]
     copy_operations: list[dict[str, _Any]]
+    generated_objects: list[dict[str, str]]
     source_delete_keys: set[str]
     kept_source_keys: set[str]
 
@@ -58,11 +62,15 @@ def build_sorted_mismatch_correction_plan(
         destination_prefixes=set(),
         planned_by_dest_key={},
         copy_operations=[],
+        generated_objects=[],
         source_delete_keys=set(),
         kept_source_keys=set(),
     )
     for row in rows:
         category = str(row.get("finding_category") or "").strip()
+        if str(row.get("relation_type") or "").strip() == "combination":
+            _add_combination_marker_plan(row, root=root, state=state)
+            continue
         if category == "split_candidate":
             _add_split_candidate_plan(
                 row,
@@ -82,6 +90,7 @@ def build_sorted_mismatch_correction_plan(
         )
     return _SortedMismatchCorrectionPlan(
         copy_operations=state.copy_operations,
+        generated_objects=state.generated_objects,
         source_prefixes=state.source_prefixes,
         destination_prefixes=sorted(state.destination_prefixes),
         kept_source_keys=sorted(key for key in state.kept_source_keys if key),

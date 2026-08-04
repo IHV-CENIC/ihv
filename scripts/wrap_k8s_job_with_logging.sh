@@ -18,6 +18,7 @@ set -euo pipefail
 #   RESOURCE_NAME          Optional explicit target resource name.
 #   POD_NAMESPACE          Namespace override.
 #   K8S_NAMESPACE          Fallback namespace override.
+#   KUBECTL_RETRY_*         Bounds direct kubectl command retries.
 #
 # The script will:
 # 1. Run the provided command
@@ -48,6 +49,8 @@ persist_logs="${PERSIST_FAILURE_LOGS:-1}"
 persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
 resource_type="${RESOURCE_TYPE:-}"
 resource_name="${RESOURCE_NAME:-}"
+command_stderr="$(mktemp "${TMPDIR:-/tmp}/ihv-wrapped-command.XXXXXX.stderr")"
+trap 'rm -f "${command_stderr}"' EXIT
 
 if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
     IFS=$'\t' read -r default_type default_name <<<"$(resolve_failure_log_target "${namespace}" pod "${POD_NAME:-$(hostname)}")"
@@ -55,8 +58,13 @@ if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
     resource_name="${resource_name:-${default_name}}"
 fi
 
+wrapped_command=("$@")
+if [[ "${wrapped_command[0]}" == "kubectl" ]]; then
+    wrapped_command=("${HERE}/run_kubectl_with_retry.sh" "${wrapped_command[@]:1}")
+fi
+
 exit_code=0
-"$@" || exit_code=$?
+"${wrapped_command[@]}" 2> >(tee "${command_stderr}" >&2) || exit_code=$?
 
 if [[ "${exit_code}" -eq 0 ]]; then
     failure_log_record_wrapped_command_ok_if_enabled \
@@ -74,7 +82,8 @@ send_failure_alert() {
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}" \
-        "${exit_code}"
+        "${exit_code}" \
+        "${command_stderr}"
 }
 
 if [[ "${persist_logs}" == "0" ]]; then

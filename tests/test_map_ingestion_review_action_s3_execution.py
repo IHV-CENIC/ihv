@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from typing import Any
 
 import boto3
@@ -64,6 +65,7 @@ class _FakeManagedCopyClient:
 
         self.objects = {key: dict(payload) for key, payload in objects.items()}
         self.copy_calls: list[dict[str, object]] = []
+        self.put_calls: list[dict[str, object]] = []
         self.deleted_keys: list[str] = []
 
     def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
@@ -103,6 +105,36 @@ class _FakeManagedCopyClient:
         del Bucket
         self.deleted_keys.append(Key)
         self.objects.pop(Key, None)
+
+    def put_object(
+        self,
+        *,
+        Bucket: str,
+        Key: str,
+        Body: bytes,
+        ContentType: str,
+    ) -> None:
+        """Store one generated marker body and its head metadata."""
+
+        self.put_calls.append(
+            {
+                "Bucket": Bucket,
+                "Key": Key,
+                "Body": Body,
+                "ContentType": ContentType,
+            }
+        )
+        self.objects[Key] = {
+            "BodyBytes": Body,
+            "ContentLength": len(Body),
+            "ETag": '"marker-etag"',
+        }
+
+    def get_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
+        """Return a readable body for one generated marker."""
+
+        del Bucket
+        return {"Body": BytesIO(bytes(self.objects[Key].get("BodyBytes") or b""))}
 
 
 def _source_payload(
@@ -163,6 +195,45 @@ def test_copy_tagging_execution_uses_boto3_preflights(monkeypatch) -> None:
     ]
     assert client.deleted_keys == [source_key]
     assert result["operations"][0]["status"] == "moved"
+
+
+def test_split_lineage_marker_is_verified_before_media_moves(monkeypatch) -> None:
+    """Generated split markers must succeed before approved source deletion can begin."""
+
+    source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_001/image.JPG"
+    destination_key = "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/image.JPG"
+    marker_key = (
+        "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/_SPLIT SET - from set M3M__DJI_001_.txt"
+    )
+    client = _FakeManagedCopyClient({source_key: _source_payload()})
+    _use_client(monkeypatch, client)
+    approval = _single_operation_approval(source_key, destination_key)
+    approval["approval_candidates"][0]["generated_objects"] = [
+        {
+            "content": "relation: split\nsource_set: M3M/DJI_001\n",
+            "content_type": "text/plain; charset=utf-8",
+            "destination_key": marker_key,
+            "relation_type": "split",
+        }
+    ]
+
+    result = run_copy_tagging_request(
+        approval,
+        trigger_copy_tagging=True,
+        execute_copy_tagging=True,
+    )
+
+    assert result["generated_objects"] == [
+        {
+            "set_id": "m3m-2026-03-25-dji-001",
+            "destination_key": marker_key,
+            "relation_type": "split",
+            "status": "written",
+        }
+    ]
+    assert result["summary"]["written_generated_object_count"] == 1
+    assert client.put_calls[0]["Key"] == marker_key
+    assert client.deleted_keys == [source_key]
 
 
 def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:

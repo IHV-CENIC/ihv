@@ -17,6 +17,7 @@ REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
 DATE_FOLDER_RE = re.compile(r"^20\d{2}[-_]\d{1,2}[-_]\d{1,2}$")
 DJI_SET_RE = re.compile(r"^DJI_20\d{10}_\d{3}")
+INDIVIDUAL_MEDIA_SOURCE_TOKENS = frozenset({"glasses", "iphone", "phone"})
 
 
 def group_path(relative_path: str) -> str:
@@ -27,7 +28,7 @@ def group_path(relative_path: str) -> str:
         return ""
     if len(parts) == 1:
         return parts[0]
-    source = parts[0].lower()
+    source = normalize_source(parts[0])
     if source == "i360":
         i360_group = i360_group_path(relative_path)
         if i360_group is not None:
@@ -40,6 +41,8 @@ def group_path(relative_path: str) -> str:
                 f"{relative_path}"
             )
         return mini_group
+    if source in INDIVIDUAL_MEDIA_SOURCE_TOKENS:
+        return _individual_media_group_path(parts)
     if source in {"m3m", "mini"}:
         for index, part in enumerate(parts[1:], start=1):
             if DJI_SET_RE.match(part):
@@ -92,12 +95,12 @@ def source_from_path(relative_set_path: str) -> str:
     if not parts:
         return "unknown"
     first = normalize_source(parts[0])
-    if first in {"i360", "iphone", "m3m", "mini"}:
+    if first in {"glasses", "i360", "iphone", "m3m", "mini", "phone"}:
         return first
     for index, part in enumerate(parts[:-1]):
         if DATE_FOLDER_RE.match(part):
             source = normalize_source(parts[index + 1])
-            if source in {"i360", "iphone", "m3m", "mini"}:
+            if source in {"glasses", "i360", "iphone", "m3m", "mini", "phone"}:
                 return source
     return "unknown"
 
@@ -162,6 +165,14 @@ def _mini_group_path(parts: Sequence[str]) -> str | None:
     if not capture_key:
         return None
     return "/".join([*parts[:-1], capture_key])
+
+
+def _individual_media_group_path(parts: Sequence[str]) -> str:
+    """Return a per-file stem group for loose phone and glasses folders."""
+
+    path = Path(*parts)
+    stem_path = path.with_suffix("") if path.suffix else path
+    return stem_path.as_posix()
 
 
 def _segment(value: str) -> str:

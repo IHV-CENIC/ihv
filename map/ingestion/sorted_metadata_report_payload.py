@@ -6,11 +6,19 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from map.ingestion.extractor_execution import extractor_output_summary
-from map.ingestion.sorted_i360_validation_grouping import (
-    group_sorted_i360_validation_sets as _group_sorted_i360_validation_sets,
+from map.ingestion.sorted_combination_lineage import (
+    annotate_sorted_combination_lineage as _annotate_sorted_combination_lineage,
 )
-from map.ingestion.sorted_i360_validation_grouping import (
-    replace_grouped_i360_file_parents as _replace_grouped_i360_file_parents,
+from map.ingestion.sorted_single_block_source_grouping import (
+    group_sorted_single_block_source_sets as _group_sorted_single_block_source_sets,
+    replace_grouped_file_parents as _replace_grouped_file_parents,
+)
+from map.ingestion.spatial_set_relations import (
+    annotate_spatial_set_relations as _annotate_spatial_set_relations,
+    relation_findings as _relation_findings,
+)
+from map.ingestion.sorted_set_duplicate_lineage import (
+    annotate_sorted_set_duplicates as _annotate_sorted_set_duplicates,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import (
@@ -46,9 +54,13 @@ def merge_sorted_metadata_report_payloads(
         ),
         "relative_set_path",
     )
-    set_records, grouped_paths = _group_sorted_i360_validation_sets(set_records)
-    files = _replace_grouped_i360_file_parents(files, grouped_paths)
+    set_records = _annotate_spatial_set_relations(set_records)
+    set_records = _annotate_sorted_combination_lineage(set_records, files)
+    set_records = _with_relation_findings(set_records)
+    set_records, grouped_paths = _group_sorted_single_block_source_sets(set_records)
+    files = _replace_grouped_file_parents(files, grouped_paths)
     set_records = _suppress_split_findings_for_sorted_siblings(set_records)
+    set_records = _annotate_sorted_set_duplicates(set_records, files)
     set_validation = _merged_set_validation(set_records)
     return metadata_report_payload(
         bucket,
@@ -57,6 +69,34 @@ def merge_sorted_metadata_report_payloads(
         files,
         set_validation,
     )
+
+
+def _with_relation_findings(
+    set_records: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Add combination/mixed findings after cross-partial relation analysis."""
+
+    updated: list[dict[str, Any]] = []
+    for item in set_records:
+        record = dict(item)
+        findings = [
+            dict(finding)
+            for finding in record.get("findings") or []
+            if isinstance(finding, Mapping)
+        ]
+        existing = {
+            (str(finding.get("category") or ""), str(finding.get("message") or ""))
+            for finding in findings
+        }
+        for finding in _relation_findings(record):
+            identity = (finding["category"], finding["message"])
+            if identity not in existing:
+                findings.append(finding)
+                existing.add(identity)
+        record["findings"] = findings
+        record["status"] = "needs_review" if findings else "ready"
+        updated.append(record)
+    return updated
 
 
 def metadata_report_payload(
@@ -231,6 +271,8 @@ def _split_candidate_blocks(set_record: Mapping[str, Any]) -> set[str]:
     extracted = _mapping(set_record.get("extracted_metadata"))
     split_candidate = _mapping(extracted.get("split_candidate"))
     if not split_candidate.get("candidate"):
+        return set()
+    if split_candidate.get("mixed_combination_split"):
         return set()
     blocks = split_candidate.get("blocks")
     if not isinstance(blocks, Sequence) or isinstance(blocks, str):

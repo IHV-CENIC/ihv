@@ -46,28 +46,72 @@ def test_build_split_candidate_plan_assigns_media_and_duplicates_sidecars() -> N
             "candidate": True,
             "blocks": ["H5", "H4"],
             "sections": [
-                {"block_id": "H4", "start_index": 0, "end_index": 0},
-                {"block_id": "H5", "relative_paths": [sidecar]},
+                {
+                    "block_id": "H4",
+                    "start_index": 0,
+                    "end_index": 0,
+                    "route_footprint": {"target_boundary_contained": True},
+                },
+                {
+                    "block_id": "H5",
+                    "relative_paths": [sidecar],
+                    "route_footprint": {"target_boundary_contained": True},
+                },
             ],
         },
         files,
     )
 
-    assert plan == {
-        "action": "split_block",
-        "blocks": [
-            {
-                "block_id": "H4",
-                "media_relative_paths": [media_a],
-                "sidecar_relative_paths": [sidecar],
-            },
-            {
-                "block_id": "H5",
-                "media_relative_paths": [media_b],
-                "sidecar_relative_paths": [sidecar],
-            },
+    assert plan["action"] == "split_block"
+    assert plan["status"] == "ready"
+    assert plan["relative_set_path"] == "H4/2026-03-25/m3m/DJI_001"
+    assert plan["unassigned_media_relative_paths"] == []
+    assert plan["ambiguous_media_relative_paths"] == []
+    assert [item["media_relative_paths"] for item in plan["blocks"]] == [
+        [media_a],
+        [media_b],
+    ]
+    assert all(item["sidecar_relative_paths"] == [sidecar] for item in plan["blocks"])
+    assert all(item["route_footprint_verified"] for item in plan["blocks"])
+    markers = [item["lineage_marker_files"][0] for item in plan["blocks"]]
+    assert all(marker["relation_type"] == "split" for marker in markers)
+    assert all("H4__2026-03-25__m3m__DJI_001" in marker["file_name"] for marker in markers)
+
+
+def test_split_plan_never_duplicates_unassigned_media_between_children() -> None:
+    """Unresolved media must block a split instead of becoming shared child media."""
+
+    parent = "H4/2026-03-25/m3m/DJI_001"
+    assigned = f"{parent}/assigned.JPG"
+    unresolved = f"{parent}/unresolved.JPG"
+
+    plan = build_split_candidate_plan(
+        {"relative_set_path": parent},
+        {
+            "candidate": True,
+            "blocks": ["H4", "H5"],
+            "sections": [
+                {
+                    "block_id": "H4",
+                    "relative_paths": [assigned],
+                    "route_footprint": {"target_boundary_contained": True},
+                },
+                {
+                    "block_id": "H5",
+                    "relative_paths": [],
+                    "route_footprint": {"target_boundary_contained": True},
+                },
+            ],
+        },
+        [
+            {"relative_path": assigned, "role": "media", "filename_metadata": {}},
+            {"relative_path": unresolved, "role": "media", "filename_metadata": {}},
         ],
-        "relative_set_path": "H4/2026-03-25/m3m/DJI_001",
-        "shared_media_relative_paths": [],
-        "status": "ready",
-    }
+    )
+
+    assert plan["status"] == "unassigned_media_files"
+    assert plan["unassigned_media_relative_paths"] == [unresolved]
+    assert plan["shared_media_relative_paths"] == []
+    assert all(
+        unresolved not in block_plan["media_relative_paths"] for block_plan in plan["blocks"]
+    )

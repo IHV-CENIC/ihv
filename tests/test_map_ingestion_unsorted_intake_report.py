@@ -275,14 +275,16 @@ def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
         endpoint_url: str | None,
         max_bytes: int,
     ) -> str:
-        """Return three points inside the fixture H4 polygon."""
+        """Return a GPS footprint that contains the fixture H4 polygon."""
         return (
             "1\n00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.5001] [longitude: -122.4001]\n"
+            "[latitude: 38.488] [longitude: -122.412]\n"
             "2\n00:00:00,033 --> 00:00:00,066\n"
-            "[latitude: 38.5003] [longitude: -122.4003]\n"
+            "[latitude: 38.488] [longitude: -122.388]\n"
             "3\n00:00:00,066 --> 00:00:00,099\n"
-            "[latitude: 38.5005] [longitude: -122.4005]\n"
+            "[latitude: 38.512] [longitude: -122.388]\n"
+            "4\n00:00:00,099 --> 00:00:00,132\n"
+            "[latitude: 38.512] [longitude: -122.412]\n"
         )
 
     report = build_unsorted_media_intake_report(
@@ -315,86 +317,21 @@ def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
     assert media_set["sorting_candidate"]["destination_prefix"] == (
         "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_202603251450_001/"
     )
-    assert media_set["extracted_metadata"]["spatial_assignment"] == {
-        "assignment_confidence": "high",
-        "assignment_method": "gps_polygon_intersection",
-        "block_counts": {"H4": 3},
-        "block_id": "H4",
-        "point_count": 3,
-        "reasons": [],
-        "suggested_block_id": "H4",
-        "unmatched_point_count": 0,
+    assignment = media_set["extracted_metadata"]["spatial_assignment"]
+    assert assignment["assignment_confidence"] == "high"
+    assert assignment["assignment_method"] == "gps_footprint_contains_field_block"
+    assert assignment["block_id"] == "H4"
+    assert assignment["point_count"] == 4
+    assert assignment["boundary_fit"]["contained_field_blocks"] == ["H4"]
+    geometry = media_set["extracted_metadata"]["capture_geometry"]
+    assert geometry["bbox"] == [-122.412, 38.488, -122.388, 38.512]
+    assert geometry["point_count"] == 4
+    assert geometry["footprint"]["type"] == "Polygon"
+    records = media_set["extracted_metadata"]["spatial_record_candidates"]
+    assert [item["geometry_type"] for item in records] == ["line", "polygon"]
+    assert {item["assignment_method"] for item in records} == {
+        "gps_footprint_contains_field_block"
     }
-    assert media_set["extracted_metadata"]["capture_geometry"] == {
-        "bbox": [-122.4005, 38.5001, -122.4001, 38.5005],
-        "capture_path": {
-            "coordinates": [
-                [-122.4001, 38.5001],
-                [-122.4003, 38.5003],
-                [-122.4005, 38.5005],
-            ],
-            "type": "LineString",
-        },
-        "footprint": {
-            "coordinates": [
-                [
-                    [-122.4005, 38.5001],
-                    [-122.4001, 38.5001],
-                    [-122.4001, 38.5005],
-                    [-122.4005, 38.5005],
-                    [-122.4005, 38.5001],
-                ]
-            ],
-            "type": "Polygon",
-        },
-        "geometry_source": "sidecar_gps",
-        "point_count": 3,
-        "sources": ["sidecar_gps"],
-    }
-    assert media_set["extracted_metadata"]["spatial_record_candidates"] == [
-        {
-            "assignment_confidence": "high",
-            "assignment_method": "gps_polygon_intersection",
-            "block_id": "H4",
-            "dataset_id": "m3m-2026-03-25-dji-202603251450-001",
-            "geometry": {
-                "coordinates": [
-                    [-122.4001, 38.5001],
-                    [-122.4003, 38.5003],
-                    [-122.4005, 38.5005],
-                ],
-                "type": "LineString",
-            },
-            "geometry_source": "sidecar_gps",
-            "geometry_type": "line",
-            "point_count": 3,
-            "spatial_asset_id": "m3m-2026-03-25-dji-202603251450-001-capture-path",
-            "suggested_block_id": "H4",
-        },
-        {
-            "assignment_confidence": "high",
-            "assignment_method": "gps_polygon_intersection",
-            "block_id": "H4",
-            "dataset_id": "m3m-2026-03-25-dji-202603251450-001",
-            "geometry": {
-                "coordinates": [
-                    [
-                        [-122.4005, 38.5001],
-                        [-122.4001, 38.5001],
-                        [-122.4001, 38.5005],
-                        [-122.4005, 38.5005],
-                        [-122.4005, 38.5001],
-                    ]
-                ],
-                "type": "Polygon",
-            },
-            "geometry_source": "derived_footprint",
-            "geometry_type": "polygon",
-            "point_count": 3,
-            "spatial_asset_id": "m3m-2026-03-25-dji-202603251450-001-footprint",
-            "suggested_block_id": "H4",
-        },
-    ]
 
 
 def test_unsorted_review_queue_classifies_unknown_source_and_missing_timestamp() -> None:

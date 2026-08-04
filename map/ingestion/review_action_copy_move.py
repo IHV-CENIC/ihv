@@ -16,6 +16,7 @@ from map.ingestion.review_action_copy_groups import copy_move_groups
 from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
 from map.ingestion.review_action_python_s3 import (
     execute_copy_operation_python_s3,
+    execute_generated_text_object_python_s3,
     execute_source_delete_python_s3,
 )
 from map.ingestion.review_action_s3_destinations import operation_size
@@ -24,6 +25,7 @@ from scripts.s3_object_metadata import normalize_s3_etag
 
 def copy_move_report(
     operations: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
+    generated_objects: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
     *,
     trigger_copy_tagging: bool,
     execute_copy_tagging: bool,
@@ -45,8 +47,36 @@ def copy_move_report(
 
     selected = _limited_operations(operations, max_copy_operations)
     worker_count = _copy_worker_count(execute_copy_tagging)
+    selected_generated = _selected_generated_objects(
+        generated_objects,
+        operations=operations,
+        selected=selected,
+    )
+    generated_results = _generated_object_results(
+        selected_generated if trigger_copy_tagging else [],
+        execute=execute_copy_tagging,
+        endpoint_url=endpoint_url,
+    )
+    marker_failure = next(
+        (item for item in generated_results if item.get("status") == "failed"),
+        None,
+    )
     if not trigger_copy_tagging:
         results: list[dict[str, Any]] = []
+    elif marker_failure is not None:
+        results = [
+            copy_result_row(
+                index,
+                candidate,
+                operation,
+                status="failed",
+                error=(
+                    "lineage marker prerequisite failed: "
+                    f"{marker_failure.get('error') or marker_failure.get('destination_key')}"
+                ),
+            )
+            for index, (candidate, operation) in enumerate(selected)
+        ]
     elif not execute_copy_tagging:
         results = [
             copy_result_row(index, candidate, operation, status="dry_run")
@@ -59,19 +89,94 @@ def copy_move_report(
             endpoint_url=endpoint_url,
             worker_count=worker_count,
         )
+    summary = copy_move_summary(
+        operations,
+        selected,
+        results,
+        triggered=trigger_copy_tagging,
+    )
+    summary.update(
+        {
+            "approved_generated_object_count": len(generated_objects),
+            "selected_generated_object_count": (
+                len(selected_generated) if trigger_copy_tagging else 0
+            ),
+            "written_generated_object_count": sum(
+                item.get("status") in {"written", "already_present"}
+                for item in generated_results
+            ),
+            "dry_run_generated_object_count": sum(
+                item.get("status") == "dry_run" for item in generated_results
+            ),
+            "failed_generated_object_count": sum(
+                item.get("status") == "failed" for item in generated_results
+            ),
+        }
+    )
     return {
         "schema_version": 1,
         "trigger_copy_tagging": trigger_copy_tagging,
         "execute_copy_tagging": execute_copy_tagging,
         "worker_count": max(1, worker_count),
-        "summary": copy_move_summary(
-            operations,
-            selected,
-            results,
-            triggered=trigger_copy_tagging,
-        ),
+        "summary": summary,
         "operations": results,
+        "generated_objects": generated_results,
     }
+
+
+def _selected_generated_objects(
+    generated_objects: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
+    *,
+    operations: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
+    selected: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
+) -> list[tuple[Mapping[str, Any], Mapping[str, Any]]]:
+    """Select markers only when all media operations for their candidate are selected."""
+
+    all_counts: dict[str, int] = {}
+    selected_counts: dict[str, int] = {}
+    for candidate, _operation in operations:
+        set_id = str(candidate.get("set_id") or "")
+        all_counts[set_id] = all_counts.get(set_id, 0) + 1
+    for candidate, _operation in selected:
+        set_id = str(candidate.get("set_id") or "")
+        selected_counts[set_id] = selected_counts.get(set_id, 0) + 1
+    return [
+        (candidate, item)
+        for candidate, item in generated_objects
+        if all_counts.get(str(candidate.get("set_id") or ""), 0)
+        == selected_counts.get(str(candidate.get("set_id") or ""), -1)
+    ]
+
+
+def _generated_object_results(
+    items: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
+    *,
+    execute: bool,
+    endpoint_url: str | None,
+) -> list[dict[str, Any]]:
+    """Plan or write lineage markers before any source media can move."""
+
+    results = []
+    for candidate, item in items:
+        result = {
+            "set_id": candidate.get("set_id"),
+            "destination_key": item.get("destination_key"),
+            "relation_type": item.get("relation_type"),
+            "status": "dry_run",
+        }
+        if execute:
+            try:
+                result["status"] = execute_generated_text_object_python_s3(
+                    str((candidate.get("destination") or {}).get("bucket") or ""),
+                    str(item.get("destination_key") or ""),
+                    str(item.get("content") or ""),
+                    str(item.get("content_type") or "text/plain; charset=utf-8"),
+                    endpoint_url,
+                )
+            except Exception as exc:
+                result.update({"status": "failed", "error": str(exc)})
+        results.append(result)
+    return results
 
 
 def _copy_worker_count(execute_copy_tagging: bool) -> int:

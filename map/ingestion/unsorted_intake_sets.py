@@ -23,9 +23,6 @@ from map.ingestion.extractor_recording import (
 from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
-from map.ingestion.unsorted_i360_segment_grouping import (
-    group_i360_video_action_sets as _group_i360_video_action_sets,
-)
 from map.ingestion.unsorted_intake_paths import (
     group_path as _group_path,
 )
@@ -88,7 +85,8 @@ def build_set_records(
         options: Shared construction settings and bounded processing limits.
 
     Returns:
-        Complete set records, with eligible adjacent I360 videos merged into one action set.
+        Complete independently analyzed set records. Report-level grouping later
+        combines loose single-block source media across partial reports.
     """
     groups = _group_objects(objects)
     if options.max_sets is not None:
@@ -115,7 +113,7 @@ def build_set_records(
         ):
             embedded_sets_used += 1
         records.append(record)
-    return _group_i360_video_action_sets(records)
+    return records
 
 
 def _group_objects(

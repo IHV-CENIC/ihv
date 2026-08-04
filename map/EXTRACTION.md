@@ -70,9 +70,13 @@ external-tool execution over every object.
   GPS telemetry rows in `metadata/I360_EMBEDDED.csv`.
 - `map.ingestion.spatial_assignment` consumes parsed sidecar or embedded GPS points and KML
   block polygons to produce assignment confidence and review evidence.
-- `map.ingestion.spatial_geometry` derives dataset-facing GeoJSON capture paths, point
-  geometry, bbox footprints, and local spatial-record candidates from the same bounded GPS
-  samples.
+- `map.ingestion.spatial_footprint_points` separates implausible GPS jumps and short
+  launch/landing endpoints before hull construction. `map.ingestion.spatial_geometry` retains
+  the raw capture path and derives discontinuity-safe GeoJSON footprints plus local
+  spatial-record candidates from those samples.
+- `map.ingestion.split_candidates` derives ordered route sections and independently checks each
+  section footprint. `map.ingestion.sorted_split_candidate_plan` refuses unresolved or shared
+  media, duplicates complete sidecars, and emits plaintext split-lineage marker plans.
 - `map.ingestion.spatial_classifier` can re-run block and route assignment against an existing
   unsorted intake report when `capture_geometry` already exists.
 - `map.ingestion.asset_organizer` rewrites ready sorting candidates from an intake report into
@@ -195,10 +199,10 @@ external-tool execution over every object.
 - Fresh sorted-media metadata reports that do not depend on standalone sorter output, including
   set-level validation findings for sorted groups whose path metadata or classification
   confidence still need review.
-- Sorted I360 validation rows grouped into one action record only when their canonical block
-  and capture date match and their segment timestamps are adjacent within the documented
-  15-minute maximum gap; grouped file rows retain the same virtual parent and membership
-  evidence.
+- Sorted I360, iPhone, phone, and glasses validation rows grouped into exactly one action
+  record per canonical source, capture date, and field block. Grouped file rows retain the same
+  virtual parent and original membership evidence; folder boundaries and timestamp gaps do not
+  define these sets.
 
 ## What is still pending
 
@@ -223,8 +227,10 @@ external-tool execution over every object.
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
 - [map/ingestion/sorted_metadata_report_payload.py](ingestion/sorted_metadata_report_payload.py)
-- [map/ingestion/i360_timestamp_adjacency.py](ingestion/i360_timestamp_adjacency.py)
-- [map/ingestion/sorted_i360_validation_grouping.py](ingestion/sorted_i360_validation_grouping.py)
+- [map/ingestion/single_block_source_grouping.py](ingestion/single_block_source_grouping.py)
+- [map/ingestion/sorted_single_block_source_grouping.py](ingestion/sorted_single_block_source_grouping.py)
+- [map/ingestion/spatial_boundary_fit.py](ingestion/spatial_boundary_fit.py)
+- [map/ingestion/spatial_set_relations.py](ingestion/spatial_set_relations.py)
 - [map/ingestion/metadata_set_validation.py](ingestion/metadata_set_validation.py)
 - [map/ingestion/metadata_set_validation_findings.py](ingestion/metadata_set_validation_findings.py)
 - [map/ingestion/sorted_metadata_report_inventory.py](ingestion/sorted_metadata_report_inventory.py)

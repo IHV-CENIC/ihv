@@ -69,7 +69,7 @@ def classification(source: str, files: Sequence[Mapping[str, Any]]) -> dict[str,
         joined_names=" ".join(str(item["file_name"]).lower() for item in files),
         suffixes={str(item["extension"]) for item in files},
         i360_sources={"i360"},
-        known_rgb_sources={"iphone", "m3m", "mini"},
+        known_rgb_sources={"glasses", "iphone", "m3m", "mini", "phone"},
         unknown_reason="could not classify unsorted media set from source or file extensions",
     )
     return {

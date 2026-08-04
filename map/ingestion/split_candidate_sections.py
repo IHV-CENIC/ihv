@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from map.ingestion.split_candidate_evidence import CaptureGroup
+from map.ingestion.spatial_kml import Coordinate
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import (
     percentage_or_zero as _percent,
@@ -37,6 +38,7 @@ class SplitCandidatePoint:
     evidence_index: int
     relative_path: str
     source: str
+    point: Coordinate | None = None
 
 
 def block_sections(

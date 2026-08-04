@@ -1,0 +1,314 @@
+"""Regression coverage for bounded PurpleAir history download and replay."""
+
+from __future__ import annotations
+
+from urllib.error import URLError
+from urllib.parse import parse_qs, urlparse
+
+from dashboard.purpleair import (
+    backfill_historical,
+    historical_source,
+    telemetry,
+    verify_historical,
+)
+
+
+def _history_row(timestamp: int, *, value_a: float, value_b: float) -> dict[str, object]:
+    """Return one complete representative cached historical row."""
+
+    row: dict[str, object] = {
+        "time_stamp": timestamp,
+        "rssi": -65.5,
+        "uptime": 10.25,
+        "humidity": 31.5,
+        "temperature": 92.25,
+        "pressure": 1002.4,
+    }
+    for field in historical_source.HISTORICAL_FIELDS:
+        row.setdefault(field, value_b if field.endswith("_b") else value_a)
+    return row
+
+
+def _cache() -> dict[str, object]:
+    """Return a two-resolution history cache for sink tests."""
+
+    return {
+        "schemaVersion": historical_source.CACHE_SCHEMA_VERSION,
+        "sensorIndex": 286076,
+        "fields": list(historical_source.HISTORICAL_FIELDS),
+        "requests": [
+            {
+                "average_minutes": 1440,
+                "start_timestamp": 100,
+                "end_timestamp": 200,
+                "rows": [_history_row(110, value_a=1.0, value_b=9.0)],
+            },
+            {
+                "average_minutes": 10,
+                "start_timestamp": 200,
+                "end_timestamp": 300,
+                "rows": [_history_row(210, value_a=2.0, value_b=8.0)],
+            },
+        ],
+    }
+
+
+def test_history_plan_is_gapless_nonoverlapping_and_coarse_to_fine() -> None:
+    """Cover the full pre-live range with bounded daily, hourly, and ten-minute calls."""
+
+    windows = historical_source.plan_history_windows()
+
+    assert [window.average_minutes for window in windows] == [1440, 60, 60, 10, 10]
+    assert windows[0].start_timestamp == historical_source.SENSOR_CREATED_TIMESTAMP
+    assert windows[-1].end_timestamp == historical_source.FIRST_LIVE_TIMESTAMP
+    assert all(
+        current.end_timestamp == following.start_timestamp
+        for current, following in zip(windows, windows[1:], strict=False)
+    )
+
+
+def test_download_spaces_requests_and_preserves_every_returned_channel() -> None:
+    """Spend API points once per planned request without applying an A/B quality filter."""
+
+    windows = historical_source.plan_history_windows()
+    sleeps: list[float] = []
+
+    def fetch(url: str, key: str) -> object:
+        assert key == "api-key"
+        query = parse_qs(urlparse(url).query)
+        timestamp = int(query["start_timestamp"][0])
+        values = _history_row(timestamp, value_a=1.25, value_b=9.75)
+        response_fields = [
+            "time_stamp",
+            *reversed(historical_source.HISTORICAL_FIELDS),
+        ]
+        return {
+            "fields": response_fields,
+            "data": [[values[field] for field in response_fields]],
+        }
+
+    payload = historical_source.download_history(
+        api_key="api-key",
+        sensor_index=286076,
+        windows=windows,
+        fetch_json=fetch,
+        sleep=sleeps.append,
+    )
+
+    assert sleeps == [historical_source.API_REQUEST_INTERVAL_SECONDS] * 4
+    assert historical_source.cache_summary(payload)["rowCount"] == 5
+    records = backfill_historical.telemetry_records(payload)
+    assert records[0]["values"]["pm2_5Cf1A"] == 1.25
+    assert records[0]["values"]["pm2_5Cf1B"] == 9.75
+
+
+def test_download_discards_only_utc_aligned_edge_duplicates() -> None:
+    """Assign an aggregation bucket returned before a request start to the prior tier."""
+
+    window = historical_source.HistoryWindow(
+        average_minutes=60,
+        start_timestamp=3700,
+        end_timestamp=7300,
+    )
+    fields = ["time_stamp", *historical_source.HISTORICAL_FIELDS]
+    edge = _history_row(3600, value_a=1.0, value_b=2.0)
+    inside = _history_row(7200, value_a=3.0, value_b=4.0)
+
+    payload = historical_source.download_history(
+        api_key="api-key",
+        sensor_index=286076,
+        windows=[window],
+        fetch_json=lambda *_: {
+            "fields": fields,
+            "data": [[row[field] for field in fields] for row in (edge, inside)],
+        },
+    )
+
+    assert [row["time_stamp"] for row in payload["requests"][0]["rows"]] == [7200]
+
+
+def test_historical_adapter_uses_stable_numeric_types_and_resolution() -> None:
+    """Retain averaged precision without changing integer metadata field types."""
+
+    record = telemetry.historical_telemetry_record(
+        _history_row(123, value_a=1.1, value_b=9.9),
+        sensor_index=286076,
+        average_minutes=60,
+    )
+
+    assert record["ts"] == 123000
+    assert record["values"]["sensorIndex"] == "286076"
+    assert record["values"]["sampleAverageMinutes"] == 60
+    assert record["values"]["humidityPct"] == 31.5
+    assert record["values"]["wifiRssiDbm"] == -65.5
+    assert record["values"]["uptimeSeconds"] == 615
+
+
+def test_apply_backfill_batches_both_sinks_and_retries_idempotently() -> None:
+    """Replay all cached records to both sinks and account for transient retries."""
+
+    thingsboard_batches: list[list[dict[str, object]]] = []
+    influxdb_batches: list[list[dict[str, object]]] = []
+    sleep_calls: list[float] = []
+    thingsboard_attempts = 0
+
+    def write_thingsboard(**kwargs: object) -> int:
+        nonlocal thingsboard_attempts
+        thingsboard_attempts += 1
+        if thingsboard_attempts == 1:
+            raise URLError("retry")
+        records = kwargs["records"]
+        assert isinstance(records, list)
+        thingsboard_batches.append(records)
+        return len(records)
+
+    def write_influxdb(**kwargs: object) -> int:
+        assert kwargs["org"] == "Iron Horse Vineyards"
+        assert kwargs["influxdb_url"] == "http://127.0.0.1:18086"
+        records = kwargs["records"]
+        assert isinstance(records, list)
+        influxdb_batches.append(records)
+        return len(records)
+
+    report = backfill_historical.apply_backfill(
+        cache=_cache(),
+        runtime={
+            "THINGSBOARD_URL": "https://thingsboard.example.test",
+            "THINGSBOARD_DEVICE_TOKEN": "tb-token",
+            "INFLUXDB_URL": "http://cluster-influx",
+            "INFLUXDB_ORG": "Iron Horse Vineyards",
+            "INFLUXDB_BUCKET": "ihv",
+            "INFLUXDB_TOKEN": "influx-token",
+        },
+        influxdb_url="http://127.0.0.1:18086",
+        write_thingsboard=write_thingsboard,
+        write_influxdb=write_influxdb,
+        sleep=sleep_calls.append,
+    )
+
+    assert [len(batch) for batch in thingsboard_batches] == [2]
+    assert [len(batch) for batch in influxdb_batches] == [2]
+    assert sleep_calls == [backfill_historical.WRITE_RETRY_DELAY_SECONDS]
+    assert report["thingsboardWritten"] == 2
+    assert report["thingsboardRetries"] == 1
+    assert report["influxdbWritten"] == 2
+    assert report["channelPolicy"] == "preserve-all-a-b-values"
+
+
+def test_live_tail_readback_rebuilds_stable_influxdb_types() -> None:
+    """Restore exact live timestamps without reintroducing mixed numeric field types."""
+
+    records = backfill_historical.live_records_from_timeseries(
+        {
+            "sensorIndex": [{"ts": 123000, "value": "286076"}],
+            "sensorName": [{"ts": 123000, "value": "Iron Horse Vineyards"}],
+            "confidencePct": [{"ts": 123000, "value": "49"}],
+            "humidityPct": [{"ts": 123000, "value": "30.0"}],
+            "pm2_5Cf1A": [{"ts": 123000, "value": "1.33"}],
+            "pm2_5Cf1B": [{"ts": 123000, "value": "9.02"}],
+        }
+    )
+
+    assert records == [
+        {
+            "ts": 123000,
+            "values": {
+                "sensorIndex": "286076",
+                "sensorName": "Iron Horse Vineyards",
+                "confidencePct": 49,
+                "humidityPct": 30.0,
+                "pm2_5Cf1A": 1.33,
+                "pm2_5Cf1B": 9.02,
+            },
+        }
+    ]
+
+
+def test_thingsboard_verification_includes_the_exclusive_end_boundary(monkeypatch) -> None:
+    """Read the final cached point despite ThingsBoard's exclusive endTs contract."""
+
+    captured: dict[str, object] = {}
+    expected_records = [
+        {
+            "ts": 123000,
+            "values": {"sensorIndex": "286076", "humidityPct": 31.5},
+        }
+    ]
+    monkeypatch.setattr(
+        verify_historical,
+        "load_authenticated_session",
+        lambda _path: object(),
+    )
+    monkeypatch.setattr(
+        verify_historical.thingsboard_device,
+        "find_device",
+        lambda _session: object(),
+    )
+    monkeypatch.setattr(
+        verify_historical.thingsboard_device,
+        "device_id",
+        lambda _device: "device-id",
+    )
+
+    def fetch_rows(*_args: object, **kwargs: object) -> object:
+        captured.update(kwargs)
+        return {
+            "sensorIndex": [{"ts": 123000, "value": "286076"}],
+            "humidityPct": [{"ts": 123000, "value": "31.5"}],
+        }
+
+    monkeypatch.setattr(verify_historical, "fetch_timeseries_rows", fetch_rows)
+
+    assert (
+        verify_historical.verify_thingsboard(
+            expected_records=expected_records,
+            config_path=backfill_historical.DEFAULT_THINGSBOARD_CONFIG,
+        )
+        == 1
+    )
+    assert captured["end_ts"] == 123001
+
+
+def test_influx_verification_compares_mixed_field_types_without_pivot(monkeypatch) -> None:
+    """Keep integer and float series narrow while proving exact canonical values."""
+
+    captured: dict[str, object] = {}
+    expected_records = [
+        {
+            "ts": 123000,
+            "values": {
+                "sensorIndex": "286076",
+                "humidityPct": 31.5,
+                "uptimeSeconds": 615,
+            },
+        }
+    ]
+    payload = """#datatype,string,long,dateTime:RFC3339,string,double,string
+,result,table,_time,_field,_value,sensor_index
+,,0,1970-01-01T00:02:03Z,humidityPct,31.5,286076
+#datatype,string,long,dateTime:RFC3339,string,long,string
+,result,table,_time,_field,_value,sensor_index
+,,1,1970-01-01T00:02:03Z,uptimeSeconds,615,286076
+"""
+
+    def query(**kwargs: object) -> str:
+        captured.update(kwargs)
+        return payload
+
+    monkeypatch.setattr(verify_historical, "_flux_query", query)
+
+    assert (
+        verify_historical.verify_influxdb(
+            expected_records=expected_records,
+            sensor_index=286076,
+            influxdb_url="http://influx.example.test",
+            org="Iron Horse Vineyards",
+            bucket="ihv",
+            token="admin-token",
+        )
+        == 1
+    )
+    flux = captured["query"]
+    assert isinstance(flux, str)
+    assert "pivot(" not in flux
+    assert 'r.sensor_index == "286076"' in flux

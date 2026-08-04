@@ -70,6 +70,10 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
         "multi_row_source_set_count": 0,
         "split_row_count": 0,
         "split_source_set_count": 0,
+        "combination_candidate_row_count": 0,
+        "combination_candidate_source_set_count": 0,
+        "mixed_combination_split_row_count": 0,
+        "mixed_combination_split_source_set_count": 0,
         "route_boundary_best_fit_row_count": 0,
         "route_boundary_best_fit_source_set_count": 0,
         "big_route_boundary_best_fit_row_count": 0,
@@ -119,6 +123,9 @@ def test_build_unsorted_review_table_tags_duplicate_set_ids() -> None:
     assert {row["duplicate_set_count"] for row in duplicate_rows} == {2}
     assert {row["duplicate_set_same_block"] for row in duplicate_rows} == {"yes"}
     assert {row["duplicate_set_block_id"] for row in duplicate_rows} == {"H4"}
+    assert {row["duplicate_classification"] for row in duplicate_rows} == {
+        "true_duplicate_candidate"
+    }
     assert duplicate_rows[0]["review_row_id"] == "m3m-ready::path::M3M/DJI_202603251450_001"
     assert duplicate_rows[1]["review_row_id"] == "m3m-ready::path::M3M/DJI_202603251450_002"
     assert "M3M/DJI_202603251450_001" in duplicate_rows[0]["duplicate_set_paths"]

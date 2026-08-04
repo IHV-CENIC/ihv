@@ -90,6 +90,22 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             source_set_keys,
             _is_split_row,
         ),
+        "combination_candidate_row_count": sum(
+            1 for item in row_list if str(item.get("combination_candidate_blocks") or "")
+        ),
+        "combination_candidate_source_set_count": _source_set_count(
+            row_list,
+            source_set_keys,
+            lambda item: bool(str(item.get("combination_candidate_blocks") or "")),
+        ),
+        "mixed_combination_split_row_count": sum(
+            1 for item in row_list if str(item.get("mixed_split_blocks") or "")
+        ),
+        "mixed_combination_split_source_set_count": _source_set_count(
+            row_list,
+            source_set_keys,
+            lambda item: bool(str(item.get("mixed_split_blocks") or "")),
+        ),
         "route_boundary_best_fit_row_count": sum(
             1 for item in row_list if _is_route_boundary_best_fit(item)
         ),

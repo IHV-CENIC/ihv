@@ -79,7 +79,8 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert pod_spec["automountServiceAccountToken"] is True
     assert container["command"] == [
         "python3",
-        "/scripts/run_with_python_failure_logging.py",
+        "-m",
+        "scripts.run_with_python_failure_logging",
         "--",
         "/map-health/check_dagster_run_pods.sh",
     ]
@@ -90,7 +91,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert env["MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS"]["value"] == "900"
     assert env["MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT"]["value"] == "30s"
     assert env["MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS"]["value"] == "3"
-    assert env["MAP_DAGSTER_RUN_POD_SCHEDULE_MAX_AGE_SECONDS"]["value"] == "600"
+    assert env["MAP_DAGSTER_RUN_POD_SCHEDULE_MAX_AGE_SECONDS"]["value"] == "240"
     assert env["MAP_DAGSTER_RUN_POD_JOB_NAME"]["valueFrom"]["fieldRef"]["fieldPath"] == (
         "metadata.labels['batch.kubernetes.io/job-name']"
     )

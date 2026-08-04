@@ -1,5 +1,166 @@
 # Changelog
 
+## 2026-08-03
+
+- Added a full-width `UV-A Irradiance` history card to the live `Weather Station` dashboard.
+  The generated card reads the canonical backfilled `data_uv_a_irradiance_w_m2` series directly
+  from the dedicated Apogee ThingsBoard device in W/m² while preserving every existing
+  user-arranged weather widget position. Assigned that source device to the dashboard's
+  existing read-only Public customer so anonymous viewers receive telemetry; live browser proof
+  rendered the seven-day curve and current summary values with no console warnings or errors.
+- Repaired the live Apogee SU-221 decoder on its isolated ChirpStack profile. The node was
+  already transmitting, but Dragino control bytes made the old byte-3 test unreachable, so only
+  raw SDI-12 text reached the sinks. The guarded replacement preserves that text, removes the
+  one-character sensor address, and emits canonical `uv_a_irradiance_w_m2` values in the W/m²
+  units documented by Apogee. Retained positive and negative uplinks pass in JavaScript, the
+  live profile update has a complete rollback snapshot and readback proof, and a reusable
+  runtime audit correlates the canonical ChirpStack object with ThingsBoard. Re-decoded and
+  wrote all 150,210 missing historical values from 150,239 retained raw rows, preserving their
+  exact May 28–August 4 timestamps; the complete reread found zero remaining decodable gaps.
+  The 28 omitted address-only responses carry no measurement, and the current ThingsBoard
+  entity has no earlier source because it was created 47.834 seconds before its first packet.
+  The same decoded object maps to `device_frmpayload_data_uv_a_irradiance_w_m2` for InfluxDB,
+  whose write remains blocked by the previously identified fleet-wide shared-token HTTP 401.
+- Added a read-only EM300-DI delivery audit and retained its credential-redacted live result.
+  ThingsBoard has 5,770 frame-counter rows newer than the migrated ChirpStack database's stale
+  2025-12-20 last-seen value, proving the device continued through 2026-07-31 before going
+  silent. Verified that its enabled US915/OTAA server profile, keys, unique ThingsBoard token,
+  empty queue, and all three application integrations are intact; the InfluxDB HTTP 401 is the
+  existing fleet-wide shared-token failure. Documented the required Class A field recovery and
+  explicitly guarded against a latent downlink or factory reset.
+- Installed and configured the unbounded ChirpStack Python client dependency without extra
+  lower pins on its generated-stub runtime, then added a guarded Milesight history probe and
+  timestamp-idempotent ThingsBoard reconciler. A live fleet audit found no retained replay
+  packet after either outage. A controlled EM500-CO2 repeat distinguished the original
+  gateway-only `txack` from device receipt: the confirmed query produced `acknowledged=true`
+  plus the documented `fc6b02` no-data response for a known recent ThingsBoard observation.
+  Extended that proof to all eight EM500-CO2 devices and the active EM500-PP: every confirmed
+  exact point returned `fc6b02`, and every hard-limited 20-minute range returned `fc6c02` with
+  a matching device ACK and empty queue. The probe now rejects retained pre-query events and
+  any diagnostic range over 20 minutes. A frame-counter and link audit also established that
+  apparent 20-60 minute gaps are lost ten-minute uplinks concentrated on the weakest
+  single-gateway links, not different report intervals or ThingsBoard delay. Applied an
+  isolated profile to unit 5 without changing the shared profile. Live MAC-command evidence
+  proved its initial supported-rate override did not constrain default ADR, so that misleading
+  override was removed and a v4.19-default-equivalent custom algorithm is now the sole
+  per-profile DR2 ceiling. A correlated ChirpStack acknowledgement and ThingsBoard readback
+  then proved unit 5's frame-counter 3789 uplink at DR2 and started its 24-hour pilot window.
+  Also confirmed that all nine active EM500 devices accepted Data Storage, Data Retransmission,
+  and Rejoin Mode through correlated gateway transmissions, confirmed ACKs, exact device-side
+  replies, and empty queues. Added a dry-run-first InfluxDB v2 token synchronizer after the
+  upgraded server proved that all 11 applications use token authentication rather than the
+  previously assumed v1 password contract. It preflights an empty write, preserves every
+  non-token field, rolls back partial updates, and verifies all applications after apply. A
+  credential-free fleet audit also confirmed current ChirpStack and ThingsBoard delivery for
+  all 25 active devices, classified the stale EM300-DI and never-joined seismic device, and
+  proved that the shared InfluxDB v2 token and current operator Flux query both fail with HTTP
+  401; InfluxDB ingestion is therefore not restored. A user-authorized, bucket-write-only token
+  creation attempt then received HTTP 401 before token issuance, proving the configured
+  operator session lacks authorization-management permission; no ChirpStack application was
+  changed. The synchronizer now also rolls every updated application back if post-apply token
+  verification fails.
+- Corrected the non-Milesight storage audit and applied the supported Dragino future-outage
+  contract. Confirmed `SYNCMOD=1`, status activation, and `PNACKMD=1` commands on SDI-12 units
+  4-6 and SE01 units 1-4 produced device ACKs, status packets, and the documented switch to
+  confirmed uplinks. Restored all 14 active Dragino devices to a 1,200-second interval with 13
+  timer ACKs plus frame-counter-aware behavioral proof for one missed RF slot, empty queues,
+  and matching ThingsBoard delivery. SDI-12 units 1-3 remain below the datalog firmware
+  minimum; SE0X has no documented storage contract; and the SenseCAP guide's offline `0x7f`
+  examples are scoped to S2107 rather than the deployed S2103 devices. Retained the FPort 3
+  replay guard until the deployed Dragino codecs preserve embedded timestamps.
+- Upgraded the backup Mac's live ChirpStack service from 4.13.0 to 4.19.0 with a clean database
+  migration and preserved rollback image/configuration/PostgreSQL/Redis bundle. Migrated Docker
+  Desktop, its VM disk and socket, the Compose checkout, and every live bind mount from
+  `johngraham` to admin account `ihv`; seven containers, tenant API, all 11 application
+  integration contracts, all 27 devices, and fresh gateway uplinks passed after the move.
+  Configured `ihv` macOS automatic login and Docker autostart, while recording that the login
+  has not yet been reboot-tested and that FileVault is necessarily off. Patched the live SE0X
+  codec's undeclared variables before the upgrade and verified all seven active codecs under
+  strict JavaScript without changing the retained sample decode.
+- Published the read-only `PurpleAir — Iron Horse Vineyards` ThingsBoard dashboard and its
+  source devices through the tenant's Public customer. The tracked seven-chart export preserves
+  PM1.0, PM2.5, and PM10 A/B channels and compares raw PurpleAir temperature/humidity,
+  generalized estimated-ambient corrections, and proximal ATMOS 41 references over seven days.
+  The aligned 336-sample audit found that the simple corrections leave 7.052°F temperature and
+  28.394-point humidity mean absolute errors; a corrected 6.448°F overnight temperature bias
+  grows to 15.939°F at 5–7 p.m., consistent with a solar or siting effect. An anonymous browser
+  run rendered every live comparison value with no console errors or warnings.
+- Added the vineyard PurpleAir integration around cloud sensor `286076`, with direct LAN
+  discovery at `192.168.1.32`, raw A/B and confidence preservation, a dedicated ThingsBoard
+  device, a bucket-write-only InfluxDB authorization, and a non-root ten-minute Kubernetes
+  collector. Completed the user-directed, A/B-preserving historical replay with five
+  rate-spaced coarse-to-fine API calls: 12,983 unique daily, hourly, and ten-minute
+  observations from 2025-08-28 through the first live point were written to each sink with zero
+  retries. Nine pre-migration live points were restored to InfluxDB, exact timestamp/value
+  parity passed for every historical point in both sinks, and the resumed scheduled collector
+  wrote its next point successfully to both.
+- Removed three sources of noisy Kubernetes failure mail. Dagster run-pod health now exits
+  before its five-minute Job deadline can revoke a delayed pod token, ignores generic Pending
+  capacity queues without a concrete failure signal, and treats registry/network image-pull
+  errors such as HTTP 503 as recoverable. Direct kubectl restart jobs now refresh their
+  in-cluster credential across bounded retries, and a final alert includes the captured command
+  stderr instead of `No captured stderr details were provided`. Python-wrapper CronJobs now
+  launch the mounted `scripts` package as a module so regenerated ConfigMaps retain resolvable
+  package imports.
+- Applied the reviewed sorted-media decisions without overwriting the retained derivatives.
+  Deleted the versioned Cd copy of `DJI_202512161124_005` after verifying all 1,324 direct
+  objects against Ce, and deleted the versioned H5 copy of `DJI_202601081557_002` after
+  verifying all 1,724 direct objects against H4. The rejected prefixes are empty; Ce and H4
+  retain their independent derivative trees.
+- Accepted the Ce `DJI_202512161124_005` / `DJI_202512161206_006` continuation by writing and
+  verifying reciprocal plaintext markers. Sorted merge-time lineage detection now requires both
+  marker files before classifying the relation as `tracked_combination`; accepted members
+  become ready and no longer request marker creation. Immutable Dagster image
+  `0afa6a2f5bf5...530c` was built by `build-ihv-map-dagster-20260803-combo-acceptance-013630`,
+  deployed across the webserver, daemon, and launched run pods, and verified by sorted run
+  `815d987e-8ff2-41c1-b81e-ae6ff7c0d0ee`. All 125 steps succeeded; the final report has 99
+  ready sets, zero review-needed sets, zero mismatch rows, and two tracked Ce combination rows.
+
+## 2026-08-02
+
+- Hardened footprint assignment and set-relation reporting after live mismatch review. A lone
+  contained field now remains the direct target despite normal adjacent-block overlap; an
+  incomplete flight uses a strict GPS point majority instead of incomparable partial-boundary
+  ratios. Ordered multi-route evidence now builds an independent footprint per section, and a
+  split cannot execute until every media file has one destination and each partial section is
+  completed by adjacent-set combination evidence. Complete sidecars are duplicated, child sets
+  receive verified plaintext lineage markers, and split media carry source-lineage tags.
+  Combination-only findings moved out of the mismatch artifact into
+  `sorted-media-set-relations.*`, which also distinguishes tracked split/combination siblings,
+  untracked legacy splits, and exact relative-path/byte-size true duplicates. Multipart-copy
+  ETag layout differences no longer make a byte-for-byte inventory copy look like a legacy
+  split.
+- Invalidated both sorted and unsorted per-set report caches for the containment-first,
+  strict-majority, route-footprint, lineage, and duplicate-classification semantics so live
+  regeneration cannot reuse pre-refactor block suggestions.
+- Deployed the final route-footprint/lineage runtime as immutable digest `4297a1f72788...21f3`
+  from build Job `build-ihv-map-dagster-20260802-route-lineage-v3-221120`. Final sorted run
+  `bc0bcd12-6931-4d5c-8e7c-ec024eedb6b7` and unsorted run
+  `b157cff2-3e32-444f-8cb0-9e7c5b3fddc8` both succeeded. Live artifacts now keep the false-G
+  flight on F, omit combination-only Ce continuation evidence from mismatch rows, retain only
+  the true H4-majority H5 mismatch, and classify the 1,324-file Cd/Ce copy as a true duplicate
+  using paths and sizes. The unsorted report contains 18 combination candidates, 31 split
+  candidates, and 17 mixed candidates; none currently has safe ordered split sections, so no
+  actionable split rows are emitted. Single-block I360, phone, and glasses records have no
+  split candidates.
+
+- Reworked sorted and unsorted media reports around capture-footprint containment. Drone sets
+  now rank the smallest field or UgCS boundary fully contained by their GPS footprint, retain
+  partial coverage for time-adjacent combination review, mark physically nonadjacent contained
+  fields as split candidates, and preserve mixed combination-plus-split outcomes on the same
+  source set. Footprints now segment implausible GPS jumps, trim short detached and H2/H4/I
+  launch/landing endpoints, and keep substantive disconnected runs as separate hulls instead of
+  bridging them with one convex polygon. I360, iPhone, phone, and glasses media is analyzed
+  individually and then grouped into exactly one source/day/block action set; the former
+  15-minute I360 grouping owners are retired. Report caches, review queues/tables, and sorted
+  mismatch findings carry the resulting evidence consistently. The final immutable
+  `a1e6cf09189f...35e4b` Dagster image is deployed. The regenerated unsorted queue exposes 18
+  combination-candidate sets, 31 nonadjacent-boundary split candidates, and 17 mixed
+  combination-plus-split sets, with no split candidates from single-block-only sources. The
+  sorted report now suggests F instead of G for `F/2026-06-05/m3m/DJI_202606051257_004` after
+  excluding its short launch and terminal GPS segments from footprint construction while
+  preserving all 226 raw points as evidence.
+
 ## 2026-07-31
 
 - Revalidated the recovered InfluxDB service and documented its rotated authentication
@@ -327,9 +488,9 @@
 
 - Revalidated the ChirpStack outage-gap recovery boundary. The tenant API still authenticates
   and all 11 applications retain InfluxDB, ThingsBoard, and global MQTT integrations, but its
-  frame/event methods are live-only and accept no historical window. The configured InfluxDB
-  query still returns HTTP 503, so payload-preserving recovery remains blocked on an
-  operator-side frame-log or integration-archive export.
+  frame/event methods accept no selected historical window and retained nothing from the outage
+  period. The configured InfluxDB query still returns HTTP 503, so payload-preserving recovery
+  remains blocked on an operator-side frame-log or integration-archive export.
 
 - Completed the final missing-only ATMOS 41 replay for `Solar`, `windSpeed`, `windDirection`,
   and `airTemperature`. Legacy calculated-field rows were reconciled with bounded timestamp and

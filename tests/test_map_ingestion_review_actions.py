@@ -25,6 +25,51 @@ from map_ingestion_review_action_support import (
 from test_map_ingestion_sorting_approval import intake_report
 
 
+def _split_ready_intake_report() -> dict[str, object]:
+    """Return a two-media set with verified per-route split evidence."""
+
+    report = intake_report()
+    source_set = report["sets"][0]
+    files = source_set["files"]
+    first_media = files[0]
+    sidecar = files[1]
+    first_media["role"] = "media"
+    sidecar["role"] = "sidecar"
+    second_path = "M3M/DJI_202603251450_001/DJI_20260325150239_0002_D.JPG"
+    files.append(
+        {
+            "key": f"IHV_UPLOAD/_unsorted/{second_path}",
+            "uri": f"s3://ihv-cenic/IHV_UPLOAD/_unsorted/{second_path}",
+            "relative_path": second_path,
+            "file_name": "DJI_20260325150239_0002_D.JPG",
+            "role": "media",
+            "size": 21,
+            "etag": "etag-jpg-2",
+        }
+    )
+    source_set["object_count"] = 3
+    source_set["total_size"] = 51
+    source_set["extracted_metadata"] = {
+        "split_candidate": {
+            "candidate": True,
+            "blocks": ["H4", "H5"],
+            "sections": [
+                {
+                    "block_id": "H4",
+                    "relative_paths": [first_media["relative_path"]],
+                    "route_footprint": {"target_boundary_contained": True},
+                },
+                {
+                    "block_id": "H5",
+                    "relative_paths": [second_path],
+                    "route_footprint": {"target_boundary_contained": True},
+                },
+            ],
+        }
+    }
+    return report
+
+
 def test_parse_form_inputs() -> None:
     """Dagster form text fields should accept common set-id formats."""
 
@@ -240,7 +285,7 @@ def test_apply_review_actions_can_split_mixed_block_set() -> None:
     """Split review decisions should produce one ready candidate per reviewed block."""
 
     report = apply_review_actions(
-        intake_report(),
+        _split_ready_intake_report(),
         split_block_overrides={"m3m-2026-03-25-dji-001": ["H4", "H5"]},
         reviewed_by="operator@example.com",
     )
@@ -255,6 +300,11 @@ def test_apply_review_actions_can_split_mixed_block_set() -> None:
         "IHV/SORTED/BLOCKS/H5/"
     )
     assert split_sets[1]["sorting_candidate"]["operator_review"]["action"] == "split_block"
+    assert [len(item["files"]) for item in split_sets] == [2, 2]
+    assert all(
+        sum(file["role"] == "media" for file in item["files"]) == 1 for item in split_sets
+    )
+    assert all(len(item["lineage_marker_files"]) == 1 for item in split_sets)
 
 
 def test_write_review_action_workflow_writes_manifests_and_copy_report(
@@ -289,7 +339,7 @@ def test_write_review_action_workflow_can_approve_split_block_rows(
     """Split decisions should approve generated split candidates for copy/tagging."""
 
     paths = review_workflow_paths(tmp_path)
-    write_intake_report(paths.report)
+    paths.report.write_text(json.dumps(_split_ready_intake_report()), encoding="utf-8")
     write_review_sheet(
         paths.sheet,
         [
@@ -317,6 +367,23 @@ def test_write_review_action_workflow_can_approve_split_block_rows(
         "m3m-2026-03-25-dji-001-split-h5",
     ]
     assert approval["summary"]["approved_object_count"] == 4
+    assert approval["summary"]["approved_generated_object_count"] == 2
+    assert result["copy_report_summary"]["dry_run_generated_object_count"] == 2
+    assert all(
+        item["copy_tags"]["ihv:lineage-relation"] == "split"
+        for candidate in approved
+        for item in candidate["copy_operations"]
+    )
+
+
+def test_apply_review_actions_rejects_split_without_safe_media_plan() -> None:
+    """An operator block list cannot revive the legacy whole-set duplication behavior."""
+
+    with pytest.raises(ValueError, match="ready route-footprint media plan"):
+        apply_review_actions(
+            intake_report(),
+            split_block_overrides={"m3m-2026-03-25-dji-001": ["H4", "H5"]},
+        )
 
 
 def test_review_action_workflow_ignores_prior_temp_reports(tmp_path: Path) -> None:

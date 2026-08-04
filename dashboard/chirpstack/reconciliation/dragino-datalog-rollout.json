@@ -1,0 +1,2392 @@
+{
+  "recorded_at": "2026-08-04T05:46:30.130222Z",
+  "rollout_started_at": "2026-08-04T05:03:29.110550Z",
+  "scope": {
+    "datalog": "SDI-12 units 4-6 and SE01 units 1-4 only",
+    "excluded": "SDI-12 units 1-3 lack datalog firmware; SE0X has no documented datalog contract; SenseCAP S2103 has no storage control/readback command",
+    "interval": "all 14 active Dragino SDI-12, SE01, and SE0X devices"
+  },
+  "summary": {
+    "confirmed_data_target_count": 7,
+    "datalog_target_count": 7,
+    "datalog_verified_target_count": 7,
+    "device_ack_count": 34,
+    "empty_queue_count": 14,
+    "gateway_txack_count": 34,
+    "interval_verified_target_count": 14,
+    "maximum_thingsboard_lag_seconds": 0.189951,
+    "setting_count": 35,
+    "status_response_target_count": 7,
+    "target_count": 14,
+    "thingsboard_timer_uplink_count": 14,
+    "timer_setting_verified_target_count": 14,
+    "verified_setting_count": 35
+  },
+  "targets": [
+    {
+      "confirmed_data_uplink": null,
+      "datalog_supported": false,
+      "datalog_verification": null,
+      "dev_eui": "a8404111f05c5ef9",
+      "name": "SDI-12-LS-US915-1",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138352e322033302e",
+          "f_cnt": 38131,
+          "f_port": 2,
+          "time": "2026-08-04T04:49:49.757866883+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138352e312033302e",
+          "f_cnt": 38132,
+          "f_port": 2,
+          "time": "2026-08-04T04:50:49.753782591+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138352e382033302e",
+          "f_cnt": 38133,
+          "f_port": 2,
+          "time": "2026-08-04T04:51:49.739484883+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138352e352033302e",
+          "f_cnt": 38134,
+          "f_port": 2,
+          "time": "2026-08-04T04:52:49.732630966+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138332e382033302e",
+          "f_cnt": 38135,
+          "f_port": 2,
+          "time": "2026-08-04T04:53:49.719253299+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138342e332033302e",
+          "f_cnt": 38136,
+          "f_port": 2,
+          "time": "2026-08-04T04:54:49.711070091+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138352e382033302e",
+          "f_cnt": 38137,
+          "f_port": 2,
+          "time": "2026-08-04T04:55:49.688706758+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6201f10b092d3138342e382033302e",
+          "f_cnt": 38138,
+          "f_port": 2,
+          "time": "2026-08-04T04:56:49.687429008+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138342e392033302e",
+          "f_cnt": 38139,
+          "f_port": 2,
+          "time": "2026-08-04T04:57:49.687824049+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6201f10b092d3138352e312033302e",
+          "f_cnt": 38140,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:49.667724674+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6201f10b092d3138352e322033302e",
+          "f_cnt": 38141,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:49.666081508+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138352e392033302e",
+          "f_cnt": 38142,
+          "f_port": 2,
+          "time": "2026-08-04T05:00:49.655044258+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138362e302033302e",
+          "f_cnt": 38143,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:49.636274383+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6201f10b092d3138352e302033302e",
+          "f_cnt": 38144,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:49.627480591+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138352e312033302e",
+          "f_cnt": 38145,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:49.631014258+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138342e392033302e",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:23:52.547207884+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138362e312033302e",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:43:52.315360800+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:23:52.554308342+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "2b481d88-2c7c-4abf-9a4b-228c53b06bc7",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:49.771093549+00:00"
+          }
+        }
+      ],
+      "status_response": null,
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1202.776114,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138342e392033302e",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:23:52.547207884+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": false,
+          "data": "0d6801f10b092d3138352e312033302e",
+          "f_cnt": 38145,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:49.631014258+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": null,
+      "datalog_supported": false,
+      "datalog_verification": null,
+      "dev_eui": "a8404185fc5c53fe",
+      "name": "SDI-12-LS-US915-2",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437342e392032392e",
+          "f_cnt": 76276,
+          "f_port": 2,
+          "time": "2026-08-04T04:57:38.713994419+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437332e332032392e",
+          "f_cnt": 76277,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:08.722318127+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437332e312032392e",
+          "f_cnt": 76278,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:38.725161336+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437332e362032392e",
+          "f_cnt": 76279,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:08.699754586+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5c01f10b092d3437342e372032392e",
+          "f_cnt": 76280,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:38.710112711+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437332e342032392e",
+          "f_cnt": 76281,
+          "f_port": 2,
+          "time": "2026-08-04T05:00:08.689411919+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5c01f10b092d3437312e382032392e",
+          "f_cnt": 76282,
+          "f_port": 2,
+          "time": "2026-08-04T05:00:38.686003961+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437342e302032392e",
+          "f_cnt": 76283,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:08.695410169+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437332e312032392e",
+          "f_cnt": 76284,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:38.675570169+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437332e322032392e",
+          "f_cnt": 76285,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:08.674863044+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5c01f10b092d3437322e392032392e",
+          "f_cnt": 76286,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:38.675083752+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437342e372032392e",
+          "f_cnt": 76287,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:08.674655586+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437332e322032392e",
+          "f_cnt": 76288,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:38.660193627+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437352e312032392e",
+          "f_cnt": 76289,
+          "f_port": 2,
+          "time": "2026-08-04T05:23:41.585231754+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437342e322032382e",
+          "f_cnt": 76290,
+          "f_port": 2,
+          "time": "2026-08-04T05:43:41.339847253+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:23:41.592635795+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "616d2347-37e1-43cd-9ef6-b197e7918a01",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:38.796797086+00:00"
+          }
+        }
+      ],
+      "status_response": null,
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1202.788434,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437352e312032392e",
+          "f_cnt": 76289,
+          "f_port": 2,
+          "time": "2026-08-04T05:23:41.585231754+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": false,
+          "data": "0d5601f10b092d3437332e322032392e",
+          "f_cnt": 76288,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:38.660193627+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": null,
+      "datalog_supported": false,
+      "datalog_verification": null,
+      "dev_eui": "a8404166ab5c5efb",
+      "name": "SDI-12-LS-US915-3",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e37392b3137392e312b312e30322b31362e342b312e33372b3130302e30322b302e37342b31362e312d302e322d312e372b302d302e37392b302e3031",
+          "f_cnt": 76276,
+          "f_port": 2,
+          "time": "2026-08-04T04:57:57.474874511+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b312e30322b3137342e382b312e30392b31362e342b312e33372b3130302e30322b302e37342b31362e312d302e322d312e362b302d312e30322b302e3039",
+          "f_cnt": 76277,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:27.464306428+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3201f14e302b302e302b302e3030302b302b302b312e31322b3137332e312b312e32352b31362e352b312e33382b3130302e30322b302e37332b31362e312d302e322d312e362b302d312e31322b302e3133",
+          "f_cnt": 76278,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:57.455131053+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b312e31342b3137382e342b312e33372b31362e352b312e33382b3130302e30322b302e37342b31362e312d302e322d312e372b302d312e31342b302e3033",
+          "f_cnt": 76279,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:27.453432595+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b312e30342b3137362e322b312e32322b31362e342b312e33372b3130302e30322b302e37342b31362e312d302e322d312e372b302d312e30342b302e3037",
+          "f_cnt": 76280,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:57.448123386+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b312e30322b3137332e322b312e33382b31362e342b312e33372b3130302e30332b302e37342b31362e312d302e322d312e362b302d312e30322b302e3132",
+          "f_cnt": 76281,
+          "f_port": 2,
+          "time": "2026-08-04T05:00:27.456814761+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e39362b3138312e352b312e31332b31362e342b312e33372b3130302e30332b302e37342b31362e312d302e322d312e372b302d302e39362d302e3033",
+          "f_cnt": 76282,
+          "f_port": 2,
+          "time": "2026-08-04T05:00:57.439468261+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e38322b3138352e342b302e39372b31362e332b312e33372b3130302e30332b302e37342b31362e312d302e322d312e362b302d302e38312d302e3038",
+          "f_cnt": 76283,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:27.440255970+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e38392b3139302e352b312e31312b31362e322b312e33382b3130302e30332b302e37352b31362e312d302e322d312e362b302d302e38382d302e3136",
+          "f_cnt": 76284,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:57.443721428+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e39362b3136302e302b312e32392b31362e342b312e33372b3130302e30332b302e37342b31362e312d302e322d312e372b302d302e39312b302e3333",
+          "f_cnt": 76285,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:27.433807053+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e38322b3138332e392b312e30302b31362e332b312e33372b3130302e30332b302e37342b31362e302d302e322d312e372b302d302e38322d302e3036",
+          "f_cnt": 76286,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:57.423833136+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e38382b3139352e302b302e39382b31362e342b312e33372b3130302e30332b302e37342b31362e302d302e322d312e372b302d302e38352d302e3233",
+          "f_cnt": 76287,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:27.422713261+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e38322b3139352e382b312e30302b31362e342b312e33382b3130302e30332b302e37342b31362e302d302e322d312e362b302d302e37392d302e3233",
+          "f_cnt": 76288,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:57.427007886+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e36342b3139372e392b312e31362b31362e322b312e33372b3130302e30332b302e37342b31352e382d302e322d312e362b302d302e36312d302e3230",
+          "f_cnt": 76289,
+          "f_port": 2,
+          "time": "2026-08-04T05:24:00.446631096+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e33392b3136312e382b302e39362b31352e372b312e33362b3130302e30342b302e37362b31352e332d302e322d312e372b302d302e33372b302e3132",
+          "f_cnt": 76290,
+          "f_port": 2,
+          "time": "2026-08-04T05:44:00.227640012+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:24:00.454433763+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "b9d11448-ff28-45d8-9f97-f06c5e1c5bf7",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:57.563674261+00:00"
+          }
+        }
+      ],
+      "status_response": null,
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1202.882957,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e36342b3139372e392b312e31362b31362e322b312e33372b3130302e30332b302e37342b31352e382d302e322d312e362b302d302e36312d302e3230",
+          "f_cnt": 76289,
+          "f_port": 2,
+          "time": "2026-08-04T05:24:00.446631096+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": false,
+          "data": "0d3801f14e302b302e302b302e3030302b302b302b302e38322b3139352e382b312e30302b31362e342b312e33382b3130302e30332b302e37342b31362e302d302e322d312e362b302d302e37392d302e3233",
+          "f_cnt": 76288,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:57.427007886+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": {
+        "confirmed": true,
+        "data": "0d3e01f10b092d3539312e312033322e",
+        "f_cnt": 38142,
+        "f_port": 2,
+        "time": "2026-08-04T05:46:25.591721010+00:00"
+      },
+      "datalog_supported": true,
+      "datalog_verification": {
+        "activation_device_acknowledged": true,
+        "confirmed_data_after_pnack_txack": {
+          "confirmed": true,
+          "data": "0d4401f10b092d3539302e382033322e",
+          "f_cnt": 38140,
+          "f_port": 2,
+          "time": "2026-08-04T05:06:22.591711092+00:00"
+        },
+        "pnackmd_device_acknowledged": true,
+        "status_response_received": true,
+        "syncmod_device_acknowledged": true
+      },
+      "dev_eui": "a840415a365f1055",
+      "name": "SDI-12-LS-US915-4",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0d3e01f10b092d3539302e342033322e",
+          "f_cnt": 38138,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:22.605400759+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "17013202000d44",
+          "f_cnt": 38139,
+          "f_port": 5,
+          "time": "2026-08-04T05:05:23.716698468+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d4401f10b092d3539302e382033322e",
+          "f_cnt": 38140,
+          "f_port": 2,
+          "time": "2026-08-04T05:06:22.591711092+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d4401f10b092d3539322e362033322e",
+          "f_cnt": 38141,
+          "f_port": 2,
+          "time": "2026-08-04T05:26:25.883935427+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d3e01f10b092d3539312e312033322e",
+          "f_cnt": 38142,
+          "f_port": 2,
+          "time": "2026-08-04T05:46:25.591721010+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:05:22.613280301+00:00"
+          },
+          "name": "syncmod_enable",
+          "payload": "2801",
+          "queue_item_id": "f8a1ba08-ef10-453e-86fa-549b17246a13",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:22.751926092+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:05:23.724341926+00:00"
+          },
+          "name": "activate_syncmod_and_status",
+          "payload": "2601",
+          "queue_item_id": "c27de825-a1ee-4291-9fd5-74143d5e708d",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:05:22.740113259+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:06:22.600217426+00:00"
+          },
+          "name": "pnackmd_enable",
+          "payload": "3401",
+          "queue_item_id": "d674d091-136a-43c4-aaec-7ae31d760342",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:05:23.855705093+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:26:25.891388260+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "f20a4305-7daa-4144-8fe5-fd16952c4332",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:06:22.730533092+00:00"
+          }
+        }
+      ],
+      "status_response": {
+        "confirmed": false,
+        "data": "17013202000d44",
+        "f_cnt": 38139,
+        "f_port": 5,
+        "time": "2026-08-04T05:05:23.716698468+00:00"
+      },
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1203.153402,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": true,
+          "data": "0d4401f10b092d3539322e362033322e",
+          "f_cnt": 38141,
+          "f_port": 2,
+          "time": "2026-08-04T05:26:25.883935427+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": true,
+          "data": "0d4401f10b092d3539302e382033322e",
+          "f_cnt": 38140,
+          "f_port": 2,
+          "time": "2026-08-04T05:06:22.591711092+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": {
+        "confirmed": true,
+        "data": "0d5001f10a092d3632392e36203239",
+        "f_cnt": 38152,
+        "f_port": 2,
+        "time": "2026-08-04T05:45:46.425434839+00:00"
+      },
+      "datalog_supported": true,
+      "datalog_verification": {
+        "activation_device_acknowledged": true,
+        "confirmed_data_after_pnack_txack": {
+          "confirmed": true,
+          "data": "0d5001f10a092d3632392e33203239",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:43.424001921+00:00"
+        },
+        "pnackmd_device_acknowledged": true,
+        "status_response_received": true,
+        "syncmod_device_acknowledged": true
+      },
+      "dev_eui": "a840412d525f1056",
+      "name": "SDI-12-LS-US915-5",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0d5001f10a092d3633302e31203239",
+          "f_cnt": 38141,
+          "f_port": 2,
+          "time": "2026-08-04T04:57:43.543821338+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5001f10a092d3632372e33203239",
+          "f_cnt": 38142,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:43.519528796+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5001f10a092d3633302e30203239",
+          "f_cnt": 38143,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:43.493289671+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5001f10a092d3632382e39203239",
+          "f_cnt": 38144,
+          "f_port": 2,
+          "time": "2026-08-04T05:00:43.504678755+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5001f10a092d3632362e37203239",
+          "f_cnt": 38145,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:43.489333921+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5001f10a092d3632392e32203239",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:43.469909880+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5001f10a092d3633312e31203239",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:43.463743213+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5001f10a092d3632372e31203239",
+          "f_cnt": 38148,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:43.442317463+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "17013202000d50",
+          "f_cnt": 38149,
+          "f_port": 5,
+          "time": "2026-08-04T05:04:44.550948088+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d5001f10a092d3632392e33203239",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:43.424001921+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d5001f10a092d3633302e34203239",
+          "f_cnt": 38151,
+          "f_port": 2,
+          "time": "2026-08-04T05:25:46.703588214+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d5001f10a092d3632392e36203239",
+          "f_cnt": 38152,
+          "f_port": 2,
+          "time": "2026-08-04T05:45:46.425434839+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:43.449985380+00:00"
+          },
+          "name": "syncmod_enable",
+          "payload": "2801",
+          "queue_item_id": "7d20fba0-1c98-4542-916d-ea99478aaf3a",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:43.594858880+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:44.558123380+00:00"
+          },
+          "name": "activate_syncmod_and_status",
+          "payload": "2601",
+          "queue_item_id": "77b14a1d-bc92-4730-99a7-dd7657f3dfbb",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:43.584798255+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:05:43.431620755+00:00"
+          },
+          "name": "pnackmd_enable",
+          "payload": "3401",
+          "queue_item_id": "f21ee93d-1e46-425c-88c0-e8d374f87787",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:44.682105922+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:25:46.711093756+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "295abba3-f89c-4fbb-8cf9-e77fd644367d",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:05:43.557548880+00:00"
+          }
+        }
+      ],
+      "status_response": {
+        "confirmed": false,
+        "data": "17013202000d50",
+        "f_cnt": 38149,
+        "f_port": 5,
+        "time": "2026-08-04T05:04:44.550948088+00:00"
+      },
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1203.14604,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": true,
+          "data": "0d5001f10a092d3633302e34203239",
+          "f_cnt": 38151,
+          "f_port": 2,
+          "time": "2026-08-04T05:25:46.703588214+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": true,
+          "data": "0d5001f10a092d3632392e33203239",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:43.424001921+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": {
+        "confirmed": true,
+        "data": "0d6201f11230092d302e303131352035370d384c570d0a",
+        "f_cnt": 76275,
+        "f_port": 2,
+        "time": "2026-08-04T05:44:50.763100716+00:00"
+      },
+      "datalog_supported": true,
+      "datalog_verification": {
+        "activation_device_acknowledged": true,
+        "confirmed_data_after_pnack_txack": {
+          "confirmed": true,
+          "data": "0d5c01f11230092d302e303230322035370d3849660d0a",
+          "f_cnt": 76273,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:47.687876882+00:00"
+        },
+        "pnackmd_device_acknowledged": true,
+        "status_response_received": true,
+        "syncmod_device_acknowledged": true
+      },
+      "dev_eui": "a8404117585fd05d",
+      "name": "SDI-12-LS-US915-6",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0d5c01f11230092d302e303134342035370d384e380d0a",
+          "f_cnt": 76268,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:47.709070423+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5c01f1113009302e303439312035370d3826550d0a",
+          "f_cnt": 76269,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:17.694868090+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d6201f1113009302e303035382035370d3825630d0a",
+          "f_cnt": 76270,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:47.691560840+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0d5c01f1113009302e303134342035370d38215a0d0a",
+          "f_cnt": 76271,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:17.688606840+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "17013202000d62",
+          "f_cnt": 76272,
+          "f_port": 5,
+          "time": "2026-08-04T05:04:18.786428674+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d5c01f11230092d302e303230322035370d3849660d0a",
+          "f_cnt": 76273,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:47.687876882+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d5c01f1113009302e303035382035370d3825630d0a",
+          "f_cnt": 76274,
+          "f_port": 2,
+          "time": "2026-08-04T05:24:50.992060216+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0d6201f11230092d302e303131352035370d384c570d0a",
+          "f_cnt": 76275,
+          "f_port": 2,
+          "time": "2026-08-04T05:44:50.763100716+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:17.696102590+00:00"
+          },
+          "name": "syncmod_enable",
+          "payload": "2801",
+          "queue_item_id": "0c9a8241-63be-45b8-b8e0-653232b78bd8",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:47.824566715+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:18.793781716+00:00"
+          },
+          "name": "activate_syncmod_and_status",
+          "payload": "2601",
+          "queue_item_id": "002451b9-534e-45d9-b06f-ea166fb6af99",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:17.832344382+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:47.695816840+00:00"
+          },
+          "name": "pnackmd_enable",
+          "payload": "3401",
+          "queue_item_id": "81534b13-ca39-470b-9a72-bc9c9a95cc88",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:18.921558341+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:24:50.999676258+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "0056c657-c11b-485e-9f19-6c925ae534f9",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:47.822233757+00:00"
+          }
+        }
+      ],
+      "status_response": {
+        "confirmed": false,
+        "data": "17013202000d62",
+        "f_cnt": 76272,
+        "f_port": 5,
+        "time": "2026-08-04T05:04:18.786428674+00:00"
+      },
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1203.169827,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": true,
+          "data": "0d5c01f1113009302e303035382035370d3825630d0a",
+          "f_cnt": 76274,
+          "f_port": 2,
+          "time": "2026-08-04T05:24:50.992060216+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": true,
+          "data": "0d5c01f11230092d302e303230322035370d3849660d0a",
+          "f_cnt": 76273,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:47.687876882+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": {
+        "confirmed": true,
+        "data": "0fc00ccc069d0b34002310",
+        "f_cnt": 7049,
+        "f_port": 2,
+        "time": "2026-08-04T05:46:01.218059471+00:00"
+      },
+      "datalog_supported": true,
+      "datalog_verification": {
+        "activation_device_acknowledged": true,
+        "confirmed_data_after_pnack_txack": {
+          "confirmed": true,
+          "data": "0fc00ccc069b0b51002310",
+          "f_cnt": 7047,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:58.137105137+00:00"
+        },
+        "pnackmd_device_acknowledged": true,
+        "status_response_received": true,
+        "syncmod_device_acknowledged": true
+      },
+      "dev_eui": "a8404169155dcab2",
+      "name": "SE01-LS-1",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0fc00ccc069b0b54002310",
+          "f_cnt": 7042,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:58.179420678+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fc00ccc069b0b54002310",
+          "f_cnt": 7043,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:58.173396262+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fc00ccc069b0b54002310",
+          "f_cnt": 7044,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:58.174278678+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fc00ccc069b0b52002310",
+          "f_cnt": 7045,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:58.154501845+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "26013202000fc0",
+          "f_cnt": 7046,
+          "f_port": 5,
+          "time": "2026-08-04T05:04:59.260501054+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0fc00ccc069b0b51002310",
+          "f_cnt": 7047,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:58.137105137+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0fc00ccc069c0b41002310",
+          "f_cnt": 7048,
+          "f_port": 2,
+          "time": "2026-08-04T05:26:01.466837013+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0fc00ccc069d0b34002310",
+          "f_cnt": 7049,
+          "f_port": 2,
+          "time": "2026-08-04T05:46:01.218059471+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:58.161870012+00:00"
+          },
+          "name": "syncmod_enable",
+          "payload": "2801",
+          "queue_item_id": "a54feb92-d85e-4a41-baa3-d8f32f39ea5a",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:58.307236512+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:59.267823429+00:00"
+          },
+          "name": "activate_syncmod_and_status",
+          "payload": "2601",
+          "queue_item_id": "c041927f-56e2-4adc-9e79-45719764eb03",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:58.287538262+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:05:58.144213845+00:00"
+          },
+          "name": "pnackmd_enable",
+          "payload": "3401",
+          "queue_item_id": "c9b97c43-785c-43b3-a48e-e5f49ab533d2",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:59.401777804+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:26:01.475696888+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "1938ce73-76ca-43a7-a27e-ed50e462ec00",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:05:58.274603928+00:00"
+          }
+        }
+      ],
+      "status_response": {
+        "confirmed": true,
+        "data": "26013202000fc0",
+        "f_cnt": 7046,
+        "f_port": 5,
+        "time": "2026-08-04T05:04:59.260501054+00:00"
+      },
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1203.192234,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": true,
+          "data": "0fc00ccc069c0b41002310",
+          "f_cnt": 7048,
+          "f_port": 2,
+          "time": "2026-08-04T05:26:01.466837013+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": true,
+          "data": "0fc00ccc069b0b51002310",
+          "f_cnt": 7047,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:58.137105137+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": {
+        "confirmed": true,
+        "data": "0f780ccc05ab0bc1003210",
+        "f_cnt": 38154,
+        "f_port": 2,
+        "time": "2026-08-04T05:45:53.202831467+00:00"
+      },
+      "datalog_supported": true,
+      "datalog_verification": {
+        "activation_device_acknowledged": true,
+        "confirmed_data_after_pnack_txack": {
+          "confirmed": true,
+          "data": "0f780ccc05ab0bd6003210",
+          "f_cnt": 38152,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:50.128935091+00:00"
+        },
+        "pnackmd_device_acknowledged": true,
+        "status_response_received": true,
+        "syncmod_device_acknowledged": true
+      },
+      "dev_eui": "a84041d4915dcaab",
+      "name": "SE01-LS-2",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0f780ccc05ac0bd7003210",
+          "f_cnt": 38148,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:50.164155633+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f780ccc05ac0bd7003210",
+          "f_cnt": 38149,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:50.149125258+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f780ccc05ab0bd6003210",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:50.133677049+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "26013202000f78",
+          "f_cnt": 38151,
+          "f_port": 5,
+          "time": "2026-08-04T05:04:51.264093925+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0f780ccc05ab0bd6003210",
+          "f_cnt": 38152,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:50.128935091+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0f780ccc05ab0bcc003210",
+          "f_cnt": 38153,
+          "f_port": 2,
+          "time": "2026-08-04T05:25:53.458584343+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0f780ccc05ab0bc1003210",
+          "f_cnt": 38154,
+          "f_port": 2,
+          "time": "2026-08-04T05:45:53.202831467+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:50.141188633+00:00"
+          },
+          "name": "syncmod_enable",
+          "payload": "2801",
+          "queue_item_id": "98685190-d125-47b0-9813-8e902f305af1",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:50.283590341+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:51.271712175+00:00"
+          },
+          "name": "activate_syncmod_and_status",
+          "payload": "2601",
+          "queue_item_id": "b5b9e22d-daf4-4fa0-acba-e954dbd0e3c2",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:50.267682341+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:05:50.136605716+00:00"
+          },
+          "name": "pnackmd_enable",
+          "payload": "3401",
+          "queue_item_id": "120e5951-30c3-4059-94cd-399341572467",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:51.401686925+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:25:53.466540801+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "95b79ddc-dc31-4cae-b88a-5989fbe74007",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:05:50.263150091+00:00"
+          }
+        }
+      ],
+      "status_response": {
+        "confirmed": true,
+        "data": "26013202000f78",
+        "f_cnt": 38151,
+        "f_port": 5,
+        "time": "2026-08-04T05:04:51.264093925+00:00"
+      },
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1203.195434,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": true,
+          "data": "0f780ccc05ab0bcc003210",
+          "f_cnt": 38153,
+          "f_port": 2,
+          "time": "2026-08-04T05:25:53.458584343+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": true,
+          "data": "0f780ccc05ab0bd6003210",
+          "f_cnt": 38152,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:50.128935091+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": {
+        "confirmed": true,
+        "data": "0ffc0ccc04400c53001210",
+        "f_cnt": 38155,
+        "f_port": 2,
+        "time": "2026-08-04T05:45:49.714274591+00:00"
+      },
+      "datalog_supported": true,
+      "datalog_verification": {
+        "activation_device_acknowledged": true,
+        "confirmed_data_after_pnack_txack": {
+          "confirmed": true,
+          "data": "0ffc0ccc043f0c52001210",
+          "f_cnt": 38153,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:46.733644298+00:00"
+        },
+        "pnackmd_device_acknowledged": true,
+        "status_response_received": true,
+        "syncmod_device_acknowledged": true
+      },
+      "dev_eui": "a8404101e35dd92b",
+      "name": "SE01-LS-3",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0ffc0ccc043f0c51001210",
+          "f_cnt": 38151,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:46.740842256+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "26013202000ffc",
+          "f_cnt": 38152,
+          "f_port": 5,
+          "time": "2026-08-04T05:04:47.855249632+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0ffc0ccc043f0c52001210",
+          "f_cnt": 38153,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:46.733644298+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0ffc0ccc043f0c53001210",
+          "f_cnt": 38154,
+          "f_port": 2,
+          "time": "2026-08-04T05:25:50.014931383+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0ffc0ccc04400c53001210",
+          "f_cnt": 38155,
+          "f_port": 2,
+          "time": "2026-08-04T05:45:49.714274591+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:46.748064298+00:00"
+          },
+          "name": "syncmod_enable",
+          "payload": "2801",
+          "queue_item_id": "d4a6a35e-2632-4f0a-a4e3-6d81bf15c166",
+          "txack": null
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:04:47.863205423+00:00"
+          },
+          "name": "activate_syncmod_and_status",
+          "payload": "2601",
+          "queue_item_id": "44b3b48b-5f59-4dcf-9cd3-8ffbf4099996",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:46.874802715+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:05:46.739991631+00:00"
+          },
+          "name": "pnackmd_enable",
+          "payload": "3401",
+          "queue_item_id": "473b73c2-ba1d-4d63-aef5-ab6a1a374e16",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:47.994697715+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:25:50.022510758+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "6c7bfc55-330d-4f19-afba-2e1023a46fee",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:05:46.866025256+00:00"
+          }
+        }
+      ],
+      "status_response": {
+        "confirmed": true,
+        "data": "26013202000ffc",
+        "f_cnt": 38152,
+        "f_port": 5,
+        "time": "2026-08-04T05:04:47.855249632+00:00"
+      },
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1203.148906,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": true,
+          "data": "0ffc0ccc043f0c53001210",
+          "f_cnt": 38154,
+          "f_port": 2,
+          "time": "2026-08-04T05:25:50.014931383+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": true,
+          "data": "0ffc0ccc043f0c52001210",
+          "f_cnt": 38153,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:46.733644298+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": {
+        "confirmed": true,
+        "data": "0f540ccc06310aad002810",
+        "f_cnt": 38150,
+        "f_port": 2,
+        "time": "2026-08-04T05:26:31.726082888+00:00"
+      },
+      "datalog_supported": true,
+      "datalog_verification": {
+        "activation_device_acknowledged": true,
+        "confirmed_data_after_pnack_txack": {
+          "confirmed": true,
+          "data": "0f540ccc06310aa7002810",
+          "f_cnt": 38149,
+          "f_port": 2,
+          "time": "2026-08-04T05:06:28.442881345+00:00"
+        },
+        "pnackmd_device_acknowledged": true,
+        "status_response_received": true,
+        "syncmod_device_acknowledged": true
+      },
+      "dev_eui": "a840412f365dd933",
+      "name": "SE01-LS-4",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0f5a0ccc06310aa4002810",
+          "f_cnt": 38143,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:28.501037595+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f540ccc06310aa5002810",
+          "f_cnt": 38144,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:28.487497345+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f540ccc06310aa5002810",
+          "f_cnt": 38145,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:28.495786970+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f540ccc06310aa6002810",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:28.466393220+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f540ccc06310aa6002810",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:05:28.469841012+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "26013202000f54",
+          "f_cnt": 38148,
+          "f_port": 5,
+          "time": "2026-08-04T05:05:29.553818429+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0f540ccc06310aa7002810",
+          "f_cnt": 38149,
+          "f_port": 2,
+          "time": "2026-08-04T05:06:28.442881345+00:00"
+        },
+        {
+          "confirmed": true,
+          "data": "0f540ccc06310aad002810",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:26:31.726082888+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:05:28.477616637+00:00"
+          },
+          "name": "syncmod_enable",
+          "payload": "2801",
+          "queue_item_id": "6dd51dd4-983c-4e1e-b6c8-363bf71a4301",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:28.603279720+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:05:29.561450679+00:00"
+          },
+          "name": "activate_syncmod_and_status",
+          "payload": "2601",
+          "queue_item_id": "d225001c-5cb1-4a87-a5f6-79f4ab5ac3e6",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:05:28.602044887+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:06:28.451755428+00:00"
+          },
+          "name": "pnackmd_enable",
+          "payload": "3401",
+          "queue_item_id": "0d990e96-2e1f-456c-8b2b-5ee99e34a930",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:05:29.687495304+00:00"
+          }
+        },
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:26:31.733683347+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "e67caedf-102f-464c-8a47-774f46924f0b",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:06:28.584678678+00:00"
+          }
+        }
+      ],
+      "status_response": {
+        "confirmed": true,
+        "data": "26013202000f54",
+        "f_cnt": 38148,
+        "f_port": 5,
+        "time": "2026-08-04T05:05:29.553818429+00:00"
+      },
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1203.141404,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": true,
+          "data": "0f540ccc06310aad002810",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:26:31.726082888+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": true,
+          "data": "0f540ccc06310aa7002810",
+          "f_cnt": 38149,
+          "f_port": 2,
+          "time": "2026-08-04T05:06:28.442881345+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": null,
+      "datalog_supported": false,
+      "datalog_verification": null,
+      "dev_eui": "a84041d7245dcd90",
+      "name": "SE0X-LS-1",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b6a0014041b0abe001404e90b1a001907ed0b3f0039",
+          "f_cnt": 38136,
+          "f_port": 2,
+          "time": "2026-08-04T04:54:12.631321421+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b690013041b0abf001404e90b19001807ec0b3e003a",
+          "f_cnt": 38138,
+          "f_port": 2,
+          "time": "2026-08-04T04:56:12.599576171+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b690012041b0ac0001404e90b19001907ed0b3e003d",
+          "f_cnt": 38139,
+          "f_port": 2,
+          "time": "2026-08-04T04:57:12.579392963+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b690013041b0ac0001404e90b19001807ec0b3d003c",
+          "f_cnt": 38140,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:12.574974713+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b690012041b0ac0001404e90b18001907ec0b3d003b",
+          "f_cnt": 38141,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:12.577258588+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b680012041b0ac1001404e90b18001807ed0b3c003b",
+          "f_cnt": 38142,
+          "f_port": 2,
+          "time": "2026-08-04T05:00:12.551434463+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b670012041b0ac2001404e90b18001907ec0b3b0039",
+          "f_cnt": 38143,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:12.535360629+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045a0b670012041b0ac2001404e90b17001807ec0b3a003c",
+          "f_cnt": 38144,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:12.523855504+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b660013041b0ac3001404e90b17001907ec0b3a003a",
+          "f_cnt": 38145,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:12.511657171+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b650012041b0ac3001404e90b17001807ec0b39003c",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:12.508566713+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b5f0012041b0ac7001404e90b10001807eb0b34003a",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:24:17.258227256+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fde0ccc0f045a0b550013041b0ac7001404e80b10001907ea0b2a003a",
+          "f_cnt": 38148,
+          "f_port": 2,
+          "time": "2026-08-04T05:44:16.933606964+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:24:17.265545173+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "4285c072-55b7-442d-ac5c-8c2c341ffa66",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:12.646531463+00:00"
+          }
+        }
+      ],
+      "status_response": null,
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1204.611696,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b5f0012041b0ac7001404e90b10001807eb0b34003a",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:24:17.258227256+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": false,
+          "data": "0fde0ccc0f045b0b650012041b0ac3001404e90b17001807ec0b39003c",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:12.508566713+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": null,
+      "datalog_supported": false,
+      "datalog_verification": null,
+      "dev_eui": "a840418ea85dcd91",
+      "name": "SE0X-LS-2",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058a0b43001c043e0b1b001204f10b4a001704880a9a0010",
+          "f_cnt": 38138,
+          "f_port": 2,
+          "time": "2026-08-04T04:54:00.465840888+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058b0b43001c04400b1a001204f10b49001704890a9a0010",
+          "f_cnt": 38139,
+          "f_port": 2,
+          "time": "2026-08-04T04:55:00.478157388+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058a0b43001c043f0b1a001204f10b48001704880a9a0010",
+          "f_cnt": 38140,
+          "f_port": 2,
+          "time": "2026-08-04T04:56:00.451742429+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058b0b43001c043f0b1a001204f10b48001704890a9a0010",
+          "f_cnt": 38141,
+          "f_port": 2,
+          "time": "2026-08-04T04:57:00.447169346+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058a0b43001c043e0b19001204f10b48001704880a9a0010",
+          "f_cnt": 38142,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:00.442553221+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058b0b42001c043f0b19001204f10b48001704880a9a000f",
+          "f_cnt": 38143,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:00.416247013+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058b0b42001c043f0b19001204f10b48001704880a9a0010",
+          "f_cnt": 38144,
+          "f_port": 2,
+          "time": "2026-08-04T05:00:00.402930679+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058a0b3f001c043f0b19001204f10b48001704880a9a0010",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:00.398339179+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058c0b3d001c043e0b19001204f00b48001604880a9a0010",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:00.360801596+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f058b0b3b001c043f0b19001304f10b48001604880a9a0010",
+          "f_cnt": 38148,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:00.363850471+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0fba0ccc0f05860b23001c043e0b04001204f20b28001604860a850010",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:44:04.904814500+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": false,
+            "time": "2026-08-04T05:44:05.025441959+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "3ddfc2c8-1caf-42d8-b094-6bc1d36efe98",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:04:00.498764554+00:00"
+          }
+        }
+      ],
+      "status_response": null,
+      "tdc_interval_observation": {
+        "elapsed_seconds": 2404.40605,
+        "expected_slot_count": 2,
+        "first_uplink_after_txack": {
+          "confirmed": false,
+          "data": "0fba0ccc0f05860b23001c043e0b04001204f20b28001604860a850010",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:44:04.904814500+00:00"
+        },
+        "frame_counter_delta": 2,
+        "missed_uplink_count": 1,
+        "previous_uplink_before_txack": {
+          "confirmed": false,
+          "data": "0fba0ccc0f058b0b3b001c043f0b19001304f10b48001604880a9a0010",
+          "f_cnt": 38148,
+          "f_port": 2,
+          "time": "2026-08-04T05:04:00.363850471+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": false,
+        "method": "elapsed_slots_and_frame_counter",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": null,
+      "datalog_supported": false,
+      "datalog_verification": null,
+      "dev_eui": "a840417c755dd3cf",
+      "name": "SE0X-LS-3",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909bd009f0a30098b008508d809c8007107b40a08003d",
+          "f_cnt": 38135,
+          "f_port": 2,
+          "time": "2026-08-04T04:52:34.080119667+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909bd00a10a30098c008508d709c8007107b60a08003d",
+          "f_cnt": 38136,
+          "f_port": 2,
+          "time": "2026-08-04T04:53:34.061375250+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909bd009f0a30098c008508d709c8007107b60a08003d",
+          "f_cnt": 38137,
+          "f_port": 2,
+          "time": "2026-08-04T04:54:34.040006834+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0809bd00a00a31098c008508d809c8007107b60a08003d",
+          "f_cnt": 38138,
+          "f_port": 2,
+          "time": "2026-08-04T04:55:34.037293292+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f9c0ccc0f0c0a09bc00a00a30098c008508d709c8007107b40a08003d",
+          "f_cnt": 38139,
+          "f_port": 2,
+          "time": "2026-08-04T04:56:34.008206250+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0809bc009f0a31098c008508d709c8007007b70a08003d",
+          "f_cnt": 38140,
+          "f_port": 2,
+          "time": "2026-08-04T04:57:33.992602500+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909bc009f0a2f098c008508d609c8007107b60a08003d",
+          "f_cnt": 38141,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:33.993034417+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909bc00a00a2f098c008508d809c8007107b50a08003d",
+          "f_cnt": 38142,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:33.987374208+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0809bc00a00a30098d008508d709c8007107b40a08003d",
+          "f_cnt": 38144,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:33.929475375+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909bc009f0a30098d008408d709c8007107b50a08003d",
+          "f_cnt": 38145,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:33.919140583+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909bc009f0a30098d008508d709c8007107b60a08003d",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:33.912940958+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909b900a00a30098e008508d809c8007107b60a08003d",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:23:38.650805294+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:23:38.658173044+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "51bd8e05-a162-4fb2-9729-73e6a2443b8c",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:34.051395333+00:00"
+          }
+        }
+      ],
+      "status_response": null,
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1204.59941,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909b900a00a30098e008508d809c8007107b60a08003d",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:23:38.650805294+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": false,
+          "data": "0f960ccc0f0c0909bc009f0a30098d008508d709c8007107b60a08003d",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:33.912940958+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    },
+    {
+      "confirmed_data_uplink": null,
+      "datalog_supported": false,
+      "datalog_verification": null,
+      "dev_eui": "a84041d8ec5dcd94",
+      "name": "SE0X-LS-4",
+      "queue_count": 0,
+      "retained_uplinks": [
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b21003309a20afd005107590a46003409080aea004a",
+          "f_cnt": 38136,
+          "f_port": 2,
+          "time": "2026-08-04T04:51:40.973802795+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b21003309a20afd0052075b0a46003409080aea0049",
+          "f_cnt": 38137,
+          "f_port": 2,
+          "time": "2026-08-04T04:52:40.945309879+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b21003309a20afc0054075a0a46003609090aea0049",
+          "f_cnt": 38138,
+          "f_port": 2,
+          "time": "2026-08-04T04:53:40.934206962+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b21003309a20afc0053075b0a46003609090aea0049",
+          "f_cnt": 38139,
+          "f_port": 2,
+          "time": "2026-08-04T04:54:40.933608837+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b21003309a20afc0053075b0a46003609070aea0049",
+          "f_cnt": 38140,
+          "f_port": 2,
+          "time": "2026-08-04T04:55:40.925458212+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b20003309a20afb0055075a0a47003609090aea0049",
+          "f_cnt": 38142,
+          "f_port": 2,
+          "time": "2026-08-04T04:57:40.911100628+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b20003309a20afb0052075b0a48003509090aea0049",
+          "f_cnt": 38143,
+          "f_port": 2,
+          "time": "2026-08-04T04:58:40.898235503+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b20003309a20afb0055075b0a48003509060aea0049",
+          "f_cnt": 38144,
+          "f_port": 2,
+          "time": "2026-08-04T04:59:40.882437378+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b20003309a30afa0055075a0a48003709060aea0049",
+          "f_cnt": 38146,
+          "f_port": 2,
+          "time": "2026-08-04T05:01:40.873820462+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b1f003309a20af90053075a0a48003409090aea0049",
+          "f_cnt": 38147,
+          "f_port": 2,
+          "time": "2026-08-04T05:02:40.845555045+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b1f003309a20af90054075b0a48003609060aea004a",
+          "f_cnt": 38148,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:40.847880378+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075e0b19003309a10af30051075a0a4a003409070aea004a",
+          "f_cnt": 38149,
+          "f_port": 2,
+          "time": "2026-08-04T05:23:45.658009964+00:00"
+        },
+        {
+          "confirmed": false,
+          "data": "10080ccc0f075e0b19003309a10aea0055075b0a48003409060ae90049",
+          "f_cnt": 38150,
+          "f_port": 2,
+          "time": "2026-08-04T05:43:45.398138255+00:00"
+        }
+      ],
+      "settings": [
+        {
+          "ack": {
+            "acknowledged": true,
+            "time": "2026-08-04T05:23:45.664983964+00:00"
+          },
+          "name": "tdc_1200_seconds",
+          "payload": "010004b0",
+          "queue_item_id": "f8178d57-68ea-4421-afe1-b19d326106f2",
+          "txack": {
+            "acknowledged": null,
+            "time": "2026-08-04T05:03:40.985383628+00:00"
+          }
+        }
+      ],
+      "status_response": null,
+      "tdc_interval_observation": {
+        "elapsed_seconds": 1204.672626,
+        "expected_slot_count": 1,
+        "first_uplink_after_txack": {
+          "confirmed": false,
+          "data": "10080ccc0f075e0b19003309a10af30051075a0a4a003409070aea004a",
+          "f_cnt": 38149,
+          "f_port": 2,
+          "time": "2026-08-04T05:23:45.658009964+00:00"
+        },
+        "frame_counter_delta": 1,
+        "missed_uplink_count": 0,
+        "previous_uplink_before_txack": {
+          "confirmed": false,
+          "data": "10080ccc0f075d0b1f003309a20af90054075b0a48003609060aea004a",
+          "f_cnt": 38148,
+          "f_port": 2,
+          "time": "2026-08-04T05:03:40.847880378+00:00"
+        },
+        "verified_1200_seconds": true
+      },
+      "tdc_setting_verification": {
+        "behaviorally_verified_1200_seconds": true,
+        "device_acknowledged": true,
+        "method": "confirmed_device_ack",
+        "payload": "010004b0",
+        "queue_empty": true,
+        "verified": true
+      }
+    }
+  ],
+  "thingsboard_delivery": {
+    "chirpstack_current_count": 14,
+    "devices": [
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:43:52.315049Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:23:52.547207884+00:00",
+        "lag_seconds": 0.189951,
+        "name": "SDI-12-LS-US915-1",
+        "thingsboard_latest_at": "2026-08-04T05:43:52.505000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:43:41.339511Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:23:41.585231754+00:00",
+        "lag_seconds": 0.184489,
+        "name": "SDI-12-LS-US915-2",
+        "thingsboard_latest_at": "2026-08-04T05:43:41.524000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:44:00.227372Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:24:00.446631096+00:00",
+        "lag_seconds": 0.043628,
+        "name": "SDI-12-LS-US915-3",
+        "thingsboard_latest_at": "2026-08-04T05:44:00.271000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:26:25.883606Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:26:25.883935427+00:00",
+        "lag_seconds": 0.144394,
+        "name": "SDI-12-LS-US915-4",
+        "thingsboard_latest_at": "2026-08-04T05:26:26.028000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:45:46.425153Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:25:46.703588214+00:00",
+        "lag_seconds": 0.149847,
+        "name": "SDI-12-LS-US915-5",
+        "thingsboard_latest_at": "2026-08-04T05:45:46.575000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:44:50.762799Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:24:50.992060216+00:00",
+        "lag_seconds": 0.044201,
+        "name": "SDI-12-LS-US915-6",
+        "thingsboard_latest_at": "2026-08-04T05:44:50.807000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:46:01.217768Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:26:01.466837013+00:00",
+        "lag_seconds": 0.044232,
+        "name": "SE01-LS-1",
+        "thingsboard_latest_at": "2026-08-04T05:46:01.262000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:45:53.202602Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:25:53.458584343+00:00",
+        "lag_seconds": 0.043398,
+        "name": "SE01-LS-2",
+        "thingsboard_latest_at": "2026-08-04T05:45:53.246000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:45:49.713973Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:25:50.014931383+00:00",
+        "lag_seconds": 0.042027,
+        "name": "SE01-LS-3",
+        "thingsboard_latest_at": "2026-08-04T05:45:49.756000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:26:31.725768Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:26:31.726082888+00:00",
+        "lag_seconds": 0.047232,
+        "name": "SE01-LS-4",
+        "thingsboard_latest_at": "2026-08-04T05:26:31.773000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:44:16.933317Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:24:17.258227256+00:00",
+        "lag_seconds": 0.043683,
+        "name": "SE0X-LS-1",
+        "thingsboard_latest_at": "2026-08-04T05:44:16.977000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:44:04.904576Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:44:04.904814500+00:00",
+        "lag_seconds": 0.042424,
+        "name": "SE0X-LS-2",
+        "thingsboard_latest_at": "2026-08-04T05:44:04.947000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:23:38.650517Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:23:38.650805294+00:00",
+        "lag_seconds": 0.031483,
+        "name": "SE0X-LS-3",
+        "thingsboard_latest_at": "2026-08-04T05:23:38.682000Z",
+        "thingsboard_received_timer_uplink": true
+      },
+      {
+        "chirpstack_last_seen_at": "2026-08-04T05:43:45.397832Z",
+        "first_uplink_after_timer_at": "2026-08-04T05:23:45.658009964+00:00",
+        "lag_seconds": 0.044168,
+        "name": "SE0X-LS-4",
+        "thingsboard_latest_at": "2026-08-04T05:43:45.442000Z",
+        "thingsboard_received_timer_uplink": true
+      }
+    ],
+    "maximum_lag_seconds": 0.189951,
+    "recorded_at": "2026-08-04T05:46:09.232355Z",
+    "target_count": 14,
+    "thingsboard_timer_uplink_count": 14
+  }
+}

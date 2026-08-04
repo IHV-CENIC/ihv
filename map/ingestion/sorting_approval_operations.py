@@ -83,11 +83,17 @@ def build_rollback_operations(
 ) -> list[dict[str, Any]]:
     """Return rollback operations for approved copy/tagging candidates."""
 
-    return [
+    copy_rollbacks = [
         _rollback_operation(candidate, operation)
         for candidate in candidates
         for operation in candidate.get("copy_operations", [])
     ]
+    marker_rollbacks = [
+        _generated_marker_rollback_operation(candidate, marker)
+        for candidate in candidates
+        for marker in candidate.get("generated_objects", [])
+    ]
+    return [*copy_rollbacks, *marker_rollbacks]
 
 
 def _candidate_entry(
@@ -107,6 +113,7 @@ def _candidate_entry(
     destination_prefix = str(candidate.get("destination_prefix") or "")
     bucket = source_bucket or str(item.get("bucket") or "")
     status = "approved" if set_id in approved_set_ids else "pending"
+    lineage_tags = _lineage_copy_tags(item)
     return {
         "set_id": set_id,
         "relative_set_path": report_relative_set_path(item),
@@ -144,7 +151,9 @@ def _candidate_entry(
             destination_prefix,
             item.get("files", []),
             duplicate_context,
+            lineage_tags,
         ),
+        "generated_objects": _generated_lineage_objects(item, destination_prefix),
     }
 
 
@@ -154,6 +163,7 @@ def _copy_operations(
     destination_prefix: str,
     files: Sequence[Mapping[str, Any]],
     duplicate_context: Mapping[str, Any] | None,
+    lineage_tags: Mapping[str, str],
 ) -> list[dict[str, Any]]:
     """Build copy operations for every file in a ready set."""
 
@@ -169,6 +179,7 @@ def _copy_operations(
                 "ihv:sorting-status": "approved",
                 "ihv:source-key": str(item.get("key") or ""),
                 **duplicate_copy_tags(duplicate_context),
+                **lineage_tags,
             },
         }
         for item in files
@@ -176,6 +187,45 @@ def _copy_operations(
             f"{destination_prefix}{report_sorted_copy_suffix(relative_set_path, item)}"
         ]
     ]
+
+
+def _generated_lineage_objects(
+    item: Mapping[str, Any],
+    destination_prefix: str,
+) -> list[dict[str, Any]]:
+    """Return destination-bound plaintext lineage marker plans."""
+
+    generated = []
+    for marker in item.get("lineage_marker_files") or []:
+        if not isinstance(marker, Mapping):
+            continue
+        file_name = str(marker.get("file_name") or "").strip("/")
+        content = str(marker.get("content") or "")
+        if not file_name or "/" in file_name or not content:
+            continue
+        generated.append(
+            {
+                "content": content,
+                "content_type": "text/plain; charset=utf-8",
+                "destination_key": f"{destination_prefix}{file_name}",
+                "file_name": file_name,
+                "relation_type": str(marker.get("relation_type") or "split"),
+            }
+        )
+    return generated
+
+
+def _lineage_copy_tags(item: Mapping[str, Any]) -> dict[str, str]:
+    """Return object tags that distinguish intentional split media copies."""
+
+    source_set_id = str(item.get("split_from_set_id") or "")
+    if not source_set_id:
+        return {}
+    return {
+        "ihv:lineage-relation": "split",
+        "ihv:split-from-set-id": source_set_id,
+        "ihv:split-block-id": str(item.get("split_block_id") or ""),
+    }
 
 
 def _duplicate_metadata(duplicate_context: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -188,6 +238,7 @@ def _duplicate_metadata(duplicate_context: Mapping[str, Any] | None) -> dict[str
         "duplicate_set_index": duplicate_context.get("duplicate_set_index"),
         "duplicate_set_same_block": duplicate_context.get("duplicate_set_same_block"),
         "duplicate_set_block_id": duplicate_context.get("duplicate_set_block_id"),
+        "duplicate_classification": duplicate_context.get("duplicate_classification"),
         "duplicate_set_paths": list(duplicate_context.get("duplicate_set_paths") or []),
     }
 
@@ -209,6 +260,30 @@ def _rollback_operation(
         "preflight_checks": [
             "source object still exists with the recorded ETag",
             "destination object matches the approved copy destination",
+        ],
+    }
+
+
+def _generated_marker_rollback_operation(
+    candidate: Mapping[str, Any],
+    marker: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Return a guarded rollback operation for one generated lineage marker."""
+
+    first_copy = next(iter(candidate.get("copy_operations") or []), {})
+    bucket = str((candidate.get("destination") or {}).get("bucket") or "")
+    destination_key = str(marker.get("destination_key") or "")
+    return {
+        "set_id": candidate.get("set_id"),
+        "action": "delete_generated_lineage_marker",
+        "destination_uri": f"s3://{bucket}/{destination_key}",
+        "destination_key": destination_key,
+        "source_uri": first_copy.get("source_uri"),
+        "source_key": first_copy.get("source_key"),
+        "source_etag": first_copy.get("source_etag"),
+        "preflight_checks": [
+            "source object still exists with the recorded ETag",
+            "generated lineage marker destination exists",
         ],
     }
 

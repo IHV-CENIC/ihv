@@ -125,17 +125,20 @@ Each failure bundle includes:
 
 ## Environment Variables
 
-| Variable                   | Default                                 | Description                       |
-| -------------------------- | --------------------------------------- | --------------------------------- |
-| `PERSIST_FAILURE_LOGS`     | `1`                                     | Set to `0` to disable             |
-| `SEND_FAILURE_ALERTS`      | `1`                                     | Set to `0` to disable SMTP alerts |
-| `SEND_RECOVERY_ALERTS`     | `0`                                     | Set to `1` for recovery mail      |
-| `FAILURE_ALERT_STATE_FILE` | `/tmp/ihv-k8s-failure-alert-state.json` | JSON alert-dedupe state file      |
-| `LOG_S3_BUCKET`            | `ihv-cenic`                             | S3 bucket                         |
-| `LOG_S3_PREFIX`            | `_logs`                                 | S3 prefix                         |
-| `LOG_S3_ENDPOINT_URL`      | `https://s3-west.nrp-nautilus.io`       | Map from the S3 Secret key        |
-| `RESOURCE_TYPE`            | `job`/`pod`                             | Target resource type              |
-| `RESOURCE_NAME`            | (derived from pod)                      | Target resource name              |
+| Variable                      | Default                                 | Description                       |
+| ----------------------------- | --------------------------------------- | --------------------------------- |
+| `PERSIST_FAILURE_LOGS`        | `1`                                     | Set to `0` to disable             |
+| `SEND_FAILURE_ALERTS`         | `1`                                     | Set to `0` to disable SMTP alerts |
+| `SEND_RECOVERY_ALERTS`        | `0`                                     | Set to `1` for recovery mail      |
+| `FAILURE_ALERT_STATE_FILE`    | `/tmp/ihv-k8s-failure-alert-state.json` | JSON alert-dedupe state file      |
+| `LOG_S3_BUCKET`               | `ihv-cenic`                             | S3 bucket                         |
+| `LOG_S3_PREFIX`               | `_logs`                                 | S3 prefix                         |
+| `LOG_S3_ENDPOINT_URL`         | `https://s3-west.nrp-nautilus.io`       | Map from the S3 Secret key        |
+| `RESOURCE_TYPE`               | `job`/`pod`                             | Target resource type              |
+| `RESOURCE_NAME`               | (derived from pod)                      | Target resource name              |
+| `KUBECTL_RETRY_ATTEMPTS`      | `6`                                     | Direct kubectl attempt limit      |
+| `KUBECTL_RETRY_DELAY_SECONDS` | `10`                                    | Seconds between kubectl attempts  |
+| `KUBECTL_REQUEST_TIMEOUT`     | `30s`                                   | Per-attempt kubectl timeout       |
 
 ## Required Secrets
 

@@ -20,6 +20,7 @@ def test_series_catalog_preserves_dashboard_groups_and_immutable_records() -> No
         specs.RAINFALL_SERIES_SPECS,
         specs.LIGHTNING_SERIES_SPECS,
         specs.ORIENTATION_SERIES_SPECS,
+        specs.UV_SERIES_SPECS,
     )
 
     assert [[series.name for series in group] for group in groups] == [
@@ -34,6 +35,7 @@ def test_series_catalog_preserves_dashboard_groups_and_immutable_records() -> No
         ["atmos41Precipitation", "atmos41Precipitation"],
         ["Strikes", "StrikeDistance"],
         ["xOrientation", "yOrientation"],
+        ["data_uv_a_irradiance_w_m2"],
     ]
     assert all(
         isinstance(series, specs.LineSeriesSpec) for group in groups for series in group

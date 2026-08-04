@@ -279,6 +279,13 @@ def test_apply_sorted_mismatch_corrections_plans_split_candidate(
                                     f"{source_set}/DJI_20260325150238_0001_D.JPG"
                                 ],
                                 "sidecar_relative_paths": [f"{source_set}/DJI_001.MRK"],
+                                "lineage_marker_files": [
+                                    {
+                                        "content": "relation: split\nsource: H4\n",
+                                        "file_name": "_SPLIT SET - from set H4__DJI_001_.txt",
+                                        "relation_type": "split",
+                                    }
+                                ],
                             },
                             {
                                 "block_id": "H5",
@@ -286,6 +293,13 @@ def test_apply_sorted_mismatch_corrections_plans_split_candidate(
                                     f"{source_set}/DJI_20260325150239_0002_D.JPG"
                                 ],
                                 "sidecar_relative_paths": [f"{source_set}/DJI_001.MRK"],
+                                "lineage_marker_files": [
+                                    {
+                                        "content": "relation: split\nsource: H4\n",
+                                        "file_name": "_SPLIT SET - from set H4__DJI_001_.txt",
+                                        "relation_type": "split",
+                                    }
+                                ],
                             },
                         ],
                     }
@@ -309,7 +323,51 @@ def test_apply_sorted_mismatch_corrections_plans_split_candidate(
     assert report["syncs"] == []
     assert report["summary"]["planned_destination_objects"] == 4
     assert report["summary"]["planned_object_copies"] == 2
+    assert report["summary"]["planned_generated_objects"] == 2
     assert report["summary"]["remaining_source_objects"] == {source_set: 3}
+
+
+def test_combination_relation_rows_plan_plaintext_markers_without_media_moves(
+    monkeypatch: Any,
+    tmp_path: Path,
+) -> None:
+    """Reviewed combo rows should create only generated lineage-marker work."""
+
+    relative_path = "Ce/2025-12-16/m3m/DJI_006"
+    csv_path = tmp_path / "sorted-media-set-relations.csv"
+    output_path = tmp_path / "apply-report.json"
+    marker = {
+        "content": "relation: combination\ncontinues_set: Ce/2025/DJI_005\n",
+        "file_name": "_COMBINED SET - continues Ce__2025__DJI_005_.txt",
+        "relation_type": "combination",
+        "relative_set_path": relative_path,
+    }
+    monkeypatch.setattr(mismatch_s3, "list_objects", lambda *_args: [])
+    _write_rows(
+        csv_path,
+        [
+            {
+                "relative_set_path": relative_path,
+                "relation_type": "combination",
+                "review_action": "write_lineage_marker",
+                "marker_plan_json": json.dumps(marker),
+            }
+        ],
+    )
+
+    report = apply_sorted_mismatch_corrections(
+        SortedMismatchCorrectionRequest(
+            mismatch_csv_path=csv_path,
+            output_report_path=output_path,
+            root_uri="s3://ihv-cenic/IHV/SORTED/BLOCKS/",
+        )
+    )
+
+    assert report["source_prefixes"] == []
+    assert report["summary"]["planned_destination_objects"] == 0
+    assert report["summary"]["planned_object_copies"] == 0
+    assert report["summary"]["planned_generated_objects"] == 1
+    assert report["summary"]["remaining_source_objects"] == {}
 
 
 def _write_rows(path: Path, rows: list[dict[str, str]]) -> None:

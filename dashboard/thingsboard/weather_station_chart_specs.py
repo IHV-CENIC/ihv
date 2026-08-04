@@ -1,8 +1,8 @@
 """Define immutable Weather Station telemetry-series and chart-axis specifications.
 
-ThingsBoard stores ATMOS 41 telemetry in metric units. This module owns the generated series
-catalog, imperial display conversions, and stable axis assignments consumed by the widget
-composition owner. Mutable exported-widget transformation lives in
+ThingsBoard stores ATMOS 41 and Apogee UV telemetry in metric units. This module owns the
+generated series catalog, imperial display conversions, and stable axis assignments consumed
+by the widget composition owner. Mutable exported-widget transformation lives in
 :mod:`dashboard.thingsboard.weather_station_chart_policy`.
 """
 
@@ -80,6 +80,16 @@ WEATHER_SERIES_SPECS = (
         1,
         "#ef5350",
         CELSIUS_TO_FAHRENHEIT_POST_FUNC,
+    ),
+)
+
+UV_SERIES_SPECS = (
+    LineSeriesSpec(
+        "data_uv_a_irradiance_w_m2",
+        "UV-A irradiance",
+        "W/m²",
+        3,
+        "#7e57c2",
     ),
 )
 
@@ -218,6 +228,7 @@ __all__ = [
     "RAINFALL_AXIS_SPECS",
     "RAINFALL_SERIES_SPECS",
     "SELECTED_WINDOW_CUMULATIVE_POST_FUNC",
+    "UV_SERIES_SPECS",
     "WEATHER_SERIES_SPECS",
     "WIND_COMPONENT_SERIES_SPECS",
 ]

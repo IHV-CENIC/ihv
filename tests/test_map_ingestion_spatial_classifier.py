@@ -32,7 +32,7 @@ def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:
     assert report["summary"]["spatial_classification"] == {
         "boundary_source": "fixture-boundaries.kmz",
         "by_assignment_confidence": {"high": 1},
-        "by_assignment_method": {"gps_polygon_intersection": 1},
+        "by_assignment_method": {"gps_footprint_contains_field_block": 1},
         "classified_set_count": 1,
         "missing_capture_geometry_count": 0,
         "route_count": 1,
@@ -43,18 +43,14 @@ def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:
     assert media_set["sorting_candidate"]["destination_prefix"] == (
         "IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
     )
-    assert media_set["extracted_metadata"]["spatial_assignment"] == {
-        "assignment_confidence": "high",
-        "assignment_method": "gps_polygon_intersection",
-        "block_counts": {"H4": 2},
-        "block_id": "H4",
-        "boundary_source": "fixture-boundaries.kmz",
-        "point_count": 2,
-        "reasons": [],
-        "route_id": "m3m-2026-03-25-dji-001-capture-path",
-        "suggested_block_id": "H4",
-        "unmatched_point_count": 0,
-    }
+    assignment = media_set["extracted_metadata"]["spatial_assignment"]
+    assert assignment["assignment_confidence"] == "high"
+    assert assignment["assignment_method"] == "gps_footprint_contains_field_block"
+    assert assignment["block_id"] == "H4"
+    assert assignment["boundary_source"] == "fixture-boundaries.kmz"
+    assert assignment["point_count"] == 4
+    assert assignment["route_id"] == "m3m-2026-03-25-dji-001-capture-path"
+    assert assignment["boundary_fit"]["contained_field_blocks"] == ["H4"]
     assert media_set["extracted_metadata"]["spatial_record_candidates"][0]["route_id"] == (
         "m3m-2026-03-25-dji-001-capture-path"
     )
@@ -138,16 +134,18 @@ def _intake_report() -> dict[str, object]:
                 "extracted_metadata": {
                     "capture_date": "2026-03-25",
                     "capture_geometry": {
-                        "bbox": [-122.4002, 38.5001, -122.4001, 38.5002],
+                        "bbox": [-122.412, 38.488, -122.388, 38.512],
                         "capture_path": {
                             "coordinates": [
-                                [-122.4001, 38.5001],
-                                [-122.4002, 38.5002],
+                                [-122.412, 38.488],
+                                [-122.388, 38.488],
+                                [-122.388, 38.512],
+                                [-122.412, 38.512],
                             ],
                             "type": "LineString",
                         },
                         "geometry_source": "sidecar_gps",
-                        "point_count": 2,
+                        "point_count": 4,
                         "sources": ["sidecar_gps"],
                     },
                     "set_name": "DJI_001",

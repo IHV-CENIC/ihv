@@ -38,6 +38,8 @@ class BlockAssignment:
         nearest_block_distance_m: Distance in meters for ``nearest_block``.
         best_fit: Report-only best-fit evidence for overlapping field and route
             boundary matches.
+        boundary_fit: GPS-footprint containment evidence for field and route
+            boundaries.
         boundary_source: Optional KML/KMZ source path echoed into reports.
         reasons: Operator-facing review reasons.
     """
@@ -54,6 +56,7 @@ class BlockAssignment:
     nearest_block: str | None = None
     nearest_block_distance_m: float | None = None
     best_fit: Mapping[str, object] | None = None
+    boundary_fit: Mapping[str, object] | None = None
     boundary_source: str | None = None
     reasons: tuple[str, ...] = ()
 
@@ -91,6 +94,8 @@ class BlockAssignment:
             payload["nearest_block_distance_m"] = round(self.nearest_block_distance_m, 3)
         if self.best_fit:
             payload["best_fit"] = dict(self.best_fit)
+        if self.boundary_fit:
+            payload["boundary_fit"] = dict(self.boundary_fit)
         return payload
 
 
@@ -106,6 +111,7 @@ def build_review_assignment(
     suggested_block_id: str | None = None,
     nearest_block: tuple[str, float] | None = None,
     best_fit: Mapping[str, object] | None = None,
+    boundary_fit: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     """Build a common needs-review payload for GPS assignment branches.
 
@@ -121,6 +127,7 @@ def build_review_assignment(
         suggested_block_id: Optional block to show as an operator hint.
         nearest_block: Optional nearest block and distance for outside-polygon GPS.
         best_fit: Optional report-only best-fit evidence for the assignment.
+        boundary_fit: Optional GPS-footprint containment evidence.
 
     Returns:
         JSON-compatible assignment payload for review queues and reports.
@@ -141,6 +148,7 @@ def build_review_assignment(
         nearest_block=nearest_block_id,
         nearest_block_distance_m=nearest_block_distance,
         best_fit=best_fit,
+        boundary_fit=boundary_fit,
         boundary_source=boundary_source,
         reasons=(reason,),
     ).to_dict()
@@ -155,7 +163,9 @@ def build_block_assignment(
     boundary_source: str | None,
     best_fit: Mapping[str, object] | None,
     ignored_block_counts: Mapping[str, int] | None,
+    boundary_fit: Mapping[str, object] | None = None,
     assignment_method: str = "gps_polygon_intersection",
+    assignment_confidence: str | None = None,
 ) -> dict[str, object]:
     """Build a high- or medium-confidence assignment payload.
 
@@ -167,7 +177,10 @@ def build_block_assignment(
         boundary_source: Optional boundary KML/KMZ source path.
         best_fit: Optional report-only best-fit evidence.
         ignored_block_counts: Optional outlier block counts excluded from routing.
+        boundary_fit: Optional GPS-footprint containment evidence.
         assignment_method: Stable policy label for this positive assignment.
+        assignment_confidence: Optional confidence override for a positive
+            boundary-containment match.
 
     Returns:
         JSON-compatible assignment payload for sorting and review consumers.
@@ -175,7 +188,9 @@ def build_block_assignment(
     return BlockAssignment(
         block_id=block_id,
         suggested_block_id=block_id,
-        assignment_confidence="high" if unmatched_point_count == 0 else "medium",
+        assignment_confidence=(
+            assignment_confidence or ("high" if unmatched_point_count == 0 else "medium")
+        ),
         assignment_method=assignment_method,
         point_count=point_count,
         block_counts=dict(block_counts),
@@ -183,6 +198,7 @@ def build_block_assignment(
         ignored_block_counts=dict(ignored_block_counts or {}),
         ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
         best_fit=best_fit,
+        boundary_fit=boundary_fit,
         boundary_source=boundary_source,
     ).to_dict()
 

@@ -50,12 +50,16 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
     )
 
     assert seen_embedded_keys == [MINI_JPG_KEY]
-    assert report["summary"]["by_sorting_status"] == {"ready": 1}
-    assert report["summary"]["review_queue"]["review_item_count"] == 0
+    assert report["summary"]["by_sorting_status"] == {"needs_review": 1}
+    assert report["summary"]["review_queue"]["review_item_count"] == 1
     media_set = report["sets"][0]
     assert media_set["relative_set_path"] == "Mini/DCIM/DJI_001/DJI_20260325150238_0001"
-    assert media_set["sorting_candidate"]["status"] == "ready"
-    assert media_set["sorting_candidate"]["block_id"] == "H4"
+    assert media_set["sorting_candidate"]["status"] == "needs_review"
+    assert media_set["sorting_candidate"]["block_id"] is None
+    assert (
+        media_set["extracted_metadata"]["spatial_assignment"]["assignment_method"]
+        == "insufficient_gps_footprint"
+    )
     assert media_set["extracted_metadata"]["embedded_gps_summary"] == {
         "altitude_count": 1,
         "average_altitude_m": 34.25,
@@ -87,9 +91,8 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
     }
     assert media_set["extracted_metadata"]["spatial_record_candidates"] == [
         {
-            "assignment_confidence": "high",
-            "assignment_method": "gps_polygon_intersection",
-            "block_id": "H4",
+            "assignment_confidence": "needs_review",
+            "assignment_method": "insufficient_gps_footprint",
             "dataset_id": "mini-2026-03-25-dji-20260325150238-0001",
             "geometry": {"coordinates": [-122.4001, 38.5001], "type": "Point"},
             "geometry_source": "embedded_gps",
@@ -263,8 +266,8 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
     assert embedded_counts == [1, 0]
 
 
-def test_unsorted_intake_groups_adjacent_same_block_i360_videos_for_actions() -> None:
-    """Adjacent same-block I360 videos become one ready move/action set."""
+def test_unsorted_intake_groups_daily_same_block_i360_videos_for_actions() -> None:
+    """Same-day, same-block I360 videos become one ready move/action set."""
 
     second_i360_key = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120200_00_023.insv"
     second_i360_lrv_key = (
@@ -300,34 +303,24 @@ def test_unsorted_intake_groups_adjacent_same_block_i360_videos_for_actions() ->
 
     assert report["summary"]["set_count"] == 1
     media_set = report["sets"][0]
-    assert media_set["relative_set_path"] == (
-        "I360/DCIM/Camera01/20260107_120100_022--20260107_120200_023"
-    )
+    assert media_set["relative_set_path"] == "I360/2026-01-07/h4"
     assert media_set["object_count"] == 4
     assert media_set["sorting_candidate"]["status"] == "ready"
     assert media_set["sorting_candidate"]["block_id"] == "H4"
     assert media_set["sorting_candidate"]["destination_prefix"] == (
-        "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/20260107_120100_022--20260107_120200_023/"
+        "IHV/SORTED/BLOCKS/H4/2026-01-07/i360/i360-2026-01-07-h4/"
     )
 
     action_group = media_set["extracted_metadata"]["i360_action_group"]
-    assert action_group["action"] == "group_i360_videos"
-    assert action_group["grouped_for"] == "moves_and_actions"
-    assert len(action_group["segments"]) == 2
+    assert action_group["action"] == "group_source_media_by_day_and_block"
+    assert action_group["grouped_for"] == "sorting_reports_moves_and_actions"
     assert action_group["member_relative_set_paths"] == [
         "I360/DCIM/Camera01/20260107_120100_022",
         "I360/DCIM/Camera01/20260107_120200_023",
     ]
-    assert [
-        segment["spatial_assignment"]["block_id"] for segment in action_group["segments"]
-    ] == ["H4", "H4"]
-    assert [
-        segment["spatial_assignment"]["assignment_method"]
-        for segment in action_group["segments"]
-    ] == [
-        "gps_polygon_intersection",
-        "gps_polygon_intersection",
-    ]
+    spatial = media_set["extracted_metadata"]["spatial_assignment"]
+    assert spatial["assignment_method"] == "single_block_source_day_group"
+    assert spatial["member_assignment_count"] == 2
     approval = build_sorting_approval_plan(
         report,
         approved_set_ids=[media_set["set_id"]],
@@ -337,9 +330,10 @@ def test_unsorted_intake_groups_adjacent_same_block_i360_videos_for_actions() ->
         "ready_candidate_count": 1,
         "approved_candidate_count": 1,
         "pending_candidate_count": 0,
-        "skipped_set_count": 0,
-        "approved_object_count": 4,
-    }
+            "skipped_set_count": 0,
+            "approved_object_count": 4,
+            "approved_generated_object_count": 0,
+        }
     assert {
         item["source_key"] for item in approval["approval_candidates"][0]["copy_operations"]
     } == {I360_KEY, I360_LRV_KEY, second_i360_key, second_i360_lrv_key}

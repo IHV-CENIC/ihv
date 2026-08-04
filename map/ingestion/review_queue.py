@@ -128,6 +128,13 @@ def _review_categories(
         categories.append("missing_gps")
     if sorting_candidate.get("block_id") is None:
         categories.append("block_assignment_pending")
+    if extracted.get("combination_candidates"):
+        categories.append("combination_candidate")
+    split_candidate = extracted.get("split_candidate")
+    if (
+        isinstance(split_candidate, Mapping) and split_candidate.get("candidate")
+    ) or extracted.get("mixed_combination_split_candidates"):
+        categories.append("split_candidate")
     ambiguous_tokens = ("ambiguous", "tie", "multiple block", "multi-block")
     if any(token in reason_text for token in ambiguous_tokens):
         categories.append("ambiguous_block_assignment")
@@ -151,11 +158,18 @@ def _suggested_actions(categories: Iterable[str]) -> list[str]:
         "block_assignment_pending": (
             "run spatial classification or manually assign the vineyard block"
         ),
+        "combination_candidate": (
+            "review the time-adjacent set pair and combine the portions covering one block"
+        ),
         "missing_gps": (
             "extract embedded GPS or attach a sidecar before automated copy/tagging"
         ),
         "missing_timestamp": (
             "confirm capture date from metadata, folder context, or operator notes"
+        ),
+        "split_candidate": (
+            "review the nonadjacent contained blocks and split them while preserving any "
+            "linked combination candidate"
         ),
         "unknown_source_type": (
             "identify source platform and asset class before catalog registration"

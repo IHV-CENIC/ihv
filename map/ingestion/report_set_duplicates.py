@@ -31,6 +31,7 @@ def duplicate_set_contexts(
         block_ids = [_accepted_block_id(item) for _, item in ordered]
         same_block = all(block_ids) and len(set(block_ids)) == 1
         duplicate_block_id = block_ids[0] if same_block else ""
+        classification = _duplicate_classification([item for _, item in ordered])
         for duplicate_index, (item_index, _) in enumerate(ordered, start=1):
             contexts[item_index] = {
                 "duplicate_set_id": set_id,
@@ -39,6 +40,7 @@ def duplicate_set_contexts(
                 "duplicate_set_same_block": same_block,
                 "duplicate_set_block_id": duplicate_block_id,
                 "duplicate_set_paths": paths,
+                "duplicate_classification": classification,
             }
     return contexts
 
@@ -71,7 +73,48 @@ def duplicate_copy_tags(
         "ihv:duplicate-same-block": (
             "true" if duplicate_context.get("duplicate_set_same_block") else "false"
         ),
+        "ihv:duplicate-classification": str(
+            duplicate_context.get("duplicate_classification") or ""
+        ),
     }
+
+
+def _duplicate_classification(items: Sequence[Mapping[str, Any]]) -> str:
+    """Distinguish tracked relation copies from untracked duplicate candidates."""
+
+    if any(item.get("split_from_set_id") for item in items):
+        return "tracked_split"
+    for item in items:
+        metadata = item.get("extracted_metadata")
+        if not isinstance(metadata, Mapping):
+            continue
+        if metadata.get("split_from_set_id"):
+            return "tracked_split"
+        combinations = metadata.get("combination_candidates")
+        if isinstance(combinations, list) and combinations:
+            return "tracked_combination"
+    inventories = [_media_inventory(item) for item in items]
+    if inventories and all(inventory == inventories[0] for inventory in inventories[1:]):
+        return "true_duplicate_candidate"
+    return "untracked_set_id_collision"
+
+
+def _media_inventory(item: Mapping[str, Any]) -> tuple[tuple[str, int, str], ...]:
+    """Return stable name, size, and ETag evidence for one report set."""
+
+    inventory = []
+    for file_item in item.get("files") or []:
+        if not isinstance(file_item, Mapping):
+            continue
+        relative_path = str(file_item.get("relative_path") or "")
+        inventory.append(
+            (
+                relative_path.rsplit("/", 1)[-1],
+                int(file_item.get("size") or 0),
+                str(file_item.get("etag") or ""),
+            )
+        )
+    return tuple(sorted(inventory))
 
 
 def _accepted_block_id(item: Mapping[str, Any]) -> str:

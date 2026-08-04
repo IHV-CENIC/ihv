@@ -79,6 +79,7 @@ def test_sorted_tag_mismatch_rows_include_split_candidate_details() -> None:
                                     "percent": 50.0,
                                     "point_count": 2,
                                     "start_index": 0,
+                                    "route_footprint": {"target_boundary_contained": True},
                                 },
                                 {
                                     "block_id": "H5",
@@ -86,6 +87,7 @@ def test_sorted_tag_mismatch_rows_include_split_candidate_details() -> None:
                                     "percent": 50.0,
                                     "point_count": 2,
                                     "start_index": 1,
+                                    "route_footprint": {"target_boundary_contained": True},
                                 },
                             ],
                         },
@@ -123,3 +125,32 @@ def test_sorted_tag_mismatch_rows_include_split_candidate_details() -> None:
         "H4/2026-03-25/m3m/DJI_001/DJI_20260325150239_0002_D.JPG"
     ]
     assert row["finding_category"] == "split_candidate"
+
+
+def test_sorted_tag_mismatch_rows_exclude_combination_only_findings() -> None:
+    """A path-correct combo relation belongs in validation, not the mismatch report."""
+
+    report = {
+        "set_validation": {
+            "sets": [
+                {
+                    "relative_set_path": "Ce/2025-12-16/m3m/DJI_006",
+                    "path_metadata": {"block_id": "Ce"},
+                    "extracted_metadata": {
+                        "spatial_assignment": {
+                            "suggested_block_id": "Ce",
+                        }
+                    },
+                    "findings": [
+                        {
+                            "category": "combination_candidate",
+                            "priority": "medium",
+                            "message": "adjacent sets jointly cover Ce",
+                        }
+                    ],
+                }
+            ]
+        }
+    }
+
+    assert sorted_tag_mismatch_rows(report) == []

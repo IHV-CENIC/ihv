@@ -52,8 +52,15 @@ def run_copy_tagging_request(
         if (candidate.get("approval") or {}).get("status") == "approved"
         for operation in candidate.get("copy_operations", [])
     ]
+    generated_objects = [
+        (candidate, item)
+        for candidate in approval_plan.get("approval_candidates", [])
+        if (candidate.get("approval") or {}).get("status") == "approved"
+        for item in candidate.get("generated_objects", [])
+    ]
     return copy_move_report(
         operations,
+        generated_objects,
         trigger_copy_tagging=trigger_copy_tagging,
         execute_copy_tagging=execute_copy_tagging,
         max_copy_operations=max_copy_operations,

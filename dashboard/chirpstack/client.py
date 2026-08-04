@@ -1,0 +1,134 @@
+"""Own authenticated ChirpStack gRPC client setup and queue operations."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import grpc
+from chirpstack_api.api import device_pb2, device_pb2_grpc
+from chirpstack_api.api import internal_pb2, internal_pb2_grpc
+from chirpstack_api.api import tenant_pb2, tenant_pb2_grpc
+
+from dashboard.chirpstack.history_recovery import DownlinkQuery
+
+
+@dataclass(frozen=True)
+class ChirpStackSettings:
+    """Hold the three secret-backed values required by tenant gRPC calls."""
+
+    api_url: str
+    api_key: str
+    tenant_id: str
+
+    @property
+    def endpoint(self) -> str:
+        """Return the host and port accepted by ``grpc.insecure_channel``."""
+
+        endpoint = urlsplit(self.api_url).netloc
+        if not endpoint:
+            raise ValueError("CHIRPSTACK_API_URL must include a host and port")
+        return endpoint
+
+    @property
+    def metadata(self) -> tuple[tuple[str, str], ...]:
+        """Return bearer metadata without exposing it in reports."""
+
+        return (("authorization", f"Bearer {self.api_key}"),)
+
+
+def load_settings(
+    path: Path,
+    *,
+    environ: Mapping[str, str] | None = None,
+) -> ChirpStackSettings:
+    """Load ChirpStack settings from process overrides and a literal dotenv file."""
+
+    process = os.environ if environ is None else environ
+    values: dict[str, str] = {}
+    if path.is_file():
+        for raw_line in path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            name, value = line.split("=", 1)
+            values[name.strip()] = value.strip().strip("'\"")
+    required = ("CHIRPSTACK_API_URL", "CHIRPSTACK_API_KEY", "CHIRPSTACK_TENANT_ID")
+    resolved = {name: process.get(name) or values.get(name, "") for name in required}
+    missing = [name for name, value in resolved.items() if not value]
+    if missing:
+        raise ValueError(f"Missing ChirpStack settings: {', '.join(missing)}")
+    return ChirpStackSettings(
+        api_url=resolved["CHIRPSTACK_API_URL"],
+        api_key=resolved["CHIRPSTACK_API_KEY"],
+        tenant_id=resolved["CHIRPSTACK_TENANT_ID"],
+    )
+
+
+class ChirpStackClient:
+    """Expose the bounded tenant, queue, and live-event operations used for recovery."""
+
+    def __init__(self, settings: ChirpStackSettings) -> None:
+        self.settings = settings
+        self.channel = grpc.insecure_channel(settings.endpoint)
+        self.devices = device_pb2_grpc.DeviceServiceStub(self.channel)
+        self.events = internal_pb2_grpc.InternalServiceStub(self.channel)
+        self.tenants = tenant_pb2_grpc.TenantServiceStub(self.channel)
+
+    def tenant_name(self) -> str:
+        """Authenticate and return the configured tenant's display name."""
+
+        response = self.tenants.Get(
+            tenant_pb2.GetTenantRequest(id=self.settings.tenant_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+        return response.tenant.name
+
+    def queue_count(self, dev_eui: str) -> int:
+        """Return the current application-downlink queue length for one device."""
+
+        response = self.devices.GetQueue(
+            device_pb2.GetDeviceQueueItemsRequest(dev_eui=dev_eui, count_only=True),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+        return response.total_count
+
+    def enqueue(
+        self,
+        dev_eui: str,
+        query: DownlinkQuery,
+        *,
+        confirmed: bool = False,
+    ) -> str:
+        """Append one query without flushing unrelated queue state."""
+
+        response = self.devices.Enqueue(
+            device_pb2.EnqueueDeviceQueueItemRequest(
+                queue_item=device_pb2.DeviceQueueItem(
+                    dev_eui=dev_eui,
+                    confirmed=confirmed,
+                    f_port=query.f_port,
+                    data=query.payload,
+                )
+            ),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+        return response.id
+
+    def stream_device_events(self, dev_eui: str, *, timeout: float) -> object:
+        """Return ChirpStack's retained recent and live events with a deadline."""
+
+        return self.events.StreamDeviceEvents(
+            internal_pb2.StreamDeviceEventsRequest(dev_eui=dev_eui),
+            metadata=self.settings.metadata,
+            timeout=timeout,
+        )
+
+
+__all__ = ["ChirpStackClient", "ChirpStackSettings", "load_settings"]

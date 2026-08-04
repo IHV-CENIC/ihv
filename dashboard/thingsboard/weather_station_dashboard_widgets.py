@@ -28,6 +28,7 @@ from dashboard.thingsboard.weather_station_chart_specs import (
     PRESSURE_HUMIDITY_SERIES_SPECS as _PRESSURE_HUMIDITY_SERIES_SPECS,
     RAINFALL_AXIS_SPECS as _RAINFALL_AXIS_SPECS,
     RAINFALL_SERIES_SPECS as _RAINFALL_SERIES_SPECS,
+    UV_SERIES_SPECS as _UV_SERIES_SPECS,
     WEATHER_SERIES_SPECS as _WEATHER_SERIES_SPECS,
     WIND_COMPONENT_SERIES_SPECS as _WIND_COMPONENT_SERIES_SPECS,
 )
@@ -39,6 +40,8 @@ PRESSURE_HUMIDITY_WIDGET_ID = "2dceb863-7cec-4f85-8d7d-652c006f2341"
 RAIN_LIGHTNING_WIDGET_ID = "1ad15a1c-6b95-4c7f-a016-4531b4d365ac"
 ORIENTATION_WIDGET_ID = "9f438f8a-656a-48be-8274-16ff5c20ec57"
 RAINFALL_WIDGET_ID = "d7f3a0d3-1e14-42dd-b32a-c96b6e2fa0ca"
+UV_WIDGET_ID = "bc80c57a-a733-4474-9f8d-2c18efbba20b"
+APOGEE_UV_DEVICE_ID = "4fdaf9f0-5ad9-11f1-8f07-39f8212df08f"
 
 _LINE_WIDGET_SPECS = {
     WEATHER_WIDGET_ID: (
@@ -64,6 +67,10 @@ _LINE_WIDGET_SPECS = {
     ORIENTATION_WIDGET_ID: (
         "Station Orientation",
         _ORIENTATION_SERIES_SPECS,
+    ),
+    UV_WIDGET_ID: (
+        "UV-A Irradiance",
+        _UV_SERIES_SPECS,
     ),
 }
 
@@ -136,6 +143,26 @@ def _build_wind_widget(wind_template: dict[str, Any]) -> dict[str, Any]:
     return wind
 
 
+def _bind_uv_widget(widget: dict[str, Any]) -> None:
+    """Bind the UV-A chart clone to the dedicated Apogee ThingsBoard device.
+
+    Args:
+        widget: Mutable line-chart widget cloned from the weather template.
+
+    Raises:
+        ValueError: If the cloned chart does not have exactly one object-shaped datasource.
+    """
+
+    datasources = widget.get("config", {}).get("datasources")
+    if (
+        not isinstance(datasources, list)
+        or len(datasources) != 1
+        or not isinstance(datasources[0], dict)
+    ):
+        raise ValueError("UV-A widget must have exactly one direct-device datasource")
+    datasources[0]["deviceId"] = APOGEE_UV_DEVICE_ID
+
+
 def build_weather_station_widgets(
     weather_template: dict[str, Any],
     wind_template: dict[str, Any],
@@ -143,8 +170,9 @@ def build_weather_station_widgets(
     """Build the complete Weather Station widget map from two live export templates.
 
     The generic weather template supplies the visual chart and data-key schemas. The
-    specialized wind template preserves ThingsBoard's direction-card behavior. Source device
-    bindings are cloned unchanged from those templates.
+    specialized wind template preserves ThingsBoard's direction-card behavior. ATMOS source
+    bindings are cloned unchanged from those templates, while the UV-A chart is explicitly
+    rebound to the dedicated Apogee device.
 
     Args:
         weather_template: Exported line-chart widget used for conditions, component,
@@ -152,7 +180,7 @@ def build_weather_station_widgets(
         wind_template: Exported wind widget used for the speed-and-direction card.
 
     Returns:
-        Seven detached widgets keyed by their stable dashboard IDs.
+        Eight detached widgets keyed by their stable dashboard IDs.
 
     Raises:
         ValueError: If the weather template lacks the expected datasource, data-key, axis, or
@@ -174,6 +202,9 @@ def build_weather_station_widgets(
         _LIGHTNING_KEY_AXES,
     )
 
+    uv = line_widgets[UV_WIDGET_ID]
+    _bind_uv_widget(uv)
+
     return {
         WEATHER_WIDGET_ID: line_widgets[WEATHER_WIDGET_ID],
         WIND_WIDGET_ID: _build_wind_widget(wind_template),
@@ -182,14 +213,17 @@ def build_weather_station_widgets(
         RAINFALL_WIDGET_ID: rainfall,
         RAIN_LIGHTNING_WIDGET_ID: lightning,
         ORIENTATION_WIDGET_ID: line_widgets[ORIENTATION_WIDGET_ID],
+        UV_WIDGET_ID: uv,
     }
 
 
 __all__ = [
+    "APOGEE_UV_DEVICE_ID",
     "ORIENTATION_WIDGET_ID",
     "PRESSURE_HUMIDITY_WIDGET_ID",
     "RAINFALL_WIDGET_ID",
     "RAIN_LIGHTNING_WIDGET_ID",
+    "UV_WIDGET_ID",
     "WEATHER_WIDGET_ID",
     "WIND_COMPONENTS_WIDGET_ID",
     "WIND_WIDGET_ID",

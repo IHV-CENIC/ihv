@@ -211,6 +211,51 @@ def execute_source_delete_python_s3(
     return "deleted"
 
 
+def execute_generated_text_object_python_s3(
+    bucket: str,
+    destination_key: str,
+    content: str,
+    content_type: str,
+    endpoint_url: str | None,
+) -> str:
+    """Create or verify one reserved plaintext lineage marker.
+
+    Existing byte-identical markers are accepted for idempotent retries. Any
+    different object at the reserved destination blocks media movement.
+    """
+
+    from botocore.exceptions import ClientError
+
+    client = python_s3_client(endpoint_url)
+    expected = content.encode("utf-8")
+    try:
+        client.head_object(Bucket=bucket, Key=destination_key)
+    except ClientError as exc:
+        if client_error_code(exc) not in _NOT_FOUND_ERROR_CODES:
+            raise RuntimeError(
+                f"lineage marker check failed for {destination_key}: {exc}"
+            ) from exc
+    else:
+        existing = client.get_object(Bucket=bucket, Key=destination_key)
+        body = existing.get("Body")
+        actual = body.read() if body is not None else b""
+        if actual == expected:
+            return "already_present"
+        raise FileExistsError(destination_key)
+    client.put_object(
+        Bucket=bucket,
+        Key=destination_key,
+        Body=expected,
+        ContentType=content_type,
+    )
+    written = client.get_object(Bucket=bucket, Key=destination_key)
+    body = written.get("Body")
+    actual = body.read() if body is not None else b""
+    if actual != expected:
+        raise RuntimeError(f"lineage marker verification failed for {destination_key}")
+    return "written"
+
+
 def execute_rollback_operation_python_s3(
     operation: Mapping[str, object],
     endpoint_url: str | None,
@@ -280,6 +325,7 @@ def client_error_code(exc: Exception) -> str:
 __all__ = [
     "client_error_code",
     "execute_copy_operation_python_s3",
+    "execute_generated_text_object_python_s3",
     "execute_rollback_operation_python_s3",
     "execute_source_delete_python_s3",
     "python_s3_client",

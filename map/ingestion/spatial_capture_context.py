@@ -16,6 +16,7 @@ from typing import Any
 from map.ingestion.altitude_samples import coerce_altitude_m
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.spatial_route_boundaries import filter_big_route_boundaries_for_capture
+from map.ingestion.spatial_route_boundaries import SINGLE_BLOCK_SOURCE_TOKENS
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,12 @@ class SpatialCaptureContext:
             average_altitude_m=self.average_altitude_m,
             altitude_summary=self.altitude_summary,
         )
+
+    def requires_single_block(self) -> bool:
+        """Return whether this source must resolve to exactly one field block."""
+
+        source = str(self.source or "").strip().lower()
+        return self.asset_class == "i360_row_video" or source in SINGLE_BLOCK_SOURCE_TOKENS
 
 
 def _optional_text(value: object) -> str | None:

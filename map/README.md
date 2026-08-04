@@ -1128,8 +1128,9 @@ editable sheet. The table includes priority, set path, asset class, sorting stat
 categories, block evidence, GPS point count, average altitude for drone sets, geometry source,
 proposed destination, review reasons, and duplicate-set markers. When a `set_id` appears more
 than once, the CSV/JSON rows include the duplicate count, duplicate index, whether all copies
-point at the same accepted block, that block ID, and the duplicate relative paths; the Markdown
-preview shows a compact `Dupes` column such as `1/2 same block H4`.
+point at the same accepted block, that block ID, its tracked-split/tracked-combination/true-
+duplicate classification, and the duplicate relative paths; the Markdown preview shows a
+compact `Dupes` column such as `1/2 same block H4`.
 
 Use `operator_review_table_job` when you want to refresh only the unsorted intake report and
 its review table from the Dagster UI. `standalone_validation_reports_job` also writes the same
@@ -1187,8 +1188,8 @@ fields for small manual adjustments:
 - `trigger_rollback`: build a rollback execution report from the generated rollback manifest.
 
 Approval manifests and copy/move reports also carry the duplicate-set fields. Destination
-object tags include the duplicate set ID, index, count, and same-block flag so moved duplicate
-sets remain auditable after source cleanup.
+object tags include the duplicate set ID, index, count, same-block flag, and relation
+classification so moved duplicate sets remain auditable after source cleanup.
 
 - `execute_rollback`: delete approved destination copies from the rollback manifest after
   source-object preflight checks. Leave this disabled unless intentionally rolling back a prior
@@ -1203,9 +1204,10 @@ Review-action copy Jobs default to four S3 copy workers with adaptive boto3 retr
 request timeouts so large multipart-copy batches back off when Nautilus S3 returns throttling
 or temporary service errors. Override `MAP_REVIEW_ACTION_COPY_WORKERS` only for small,
 known-stable batches or after confirming the target endpoint is healthy. Mixed-block sets can
-either be kept together with `set_block` or split with `split`. Split decisions create one
-approved destination candidate per reviewed block and duplicate the same source files,
-including shared sidecars, into each block-specific destination.
+either be kept together with `set_block` or split with `split`. Split decisions now require a
+ready route-footprint plan: media files are assigned to exactly one child, complete sidecars
+are duplicated to every child, unresolved media blocks execution, and each child receives a
+plaintext `_SPLIT SET - from set ..._.txt` marker before any source media moves.
 
 The Dagster UI intentionally exposes a small operator surface:
 
@@ -1325,8 +1327,16 @@ counts, overlap percent, per-section point counts, and a `split_candidate_plan_j
 for operator review. Approved split-candidate rows can be applied through
 `operator_sorted_mismatch_corrections_job`: the guarded executor copies media into the reviewed
 destination folders, including the sibling `OFFICE` and `CREEK` roots when selected, duplicates
-sidecar files across each split destination, verifies destination objects, and deletes only
-source objects that are not supposed to remain in the original block folder.
+complete sidecar files across each split destination, writes and verifies a plaintext split
+lineage marker in every child, verifies destination objects, and deletes only source objects
+that are not supposed to remain in the original block folder.
+
+Potential sections do not become executable solely from point percentages. Each section gets an
+independent route footprint; its target boundary must be fully contained or its missing
+coverage must be proven by a time-adjacent combination candidate. Combination-only rows live in
+`sorted-media-set-relations.*`, together with reciprocal `_COMBINED SET - continues ..._.txt`
+marker plans and exact relative-path/size duplicate classifications, rather than in
+`sorted-media-tag-mismatches.*`.
 
 Repeated sorted metadata runs avoid redundant extraction work where the sorted inventory is
 unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under
@@ -1363,8 +1373,14 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use immutable image
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:850d2f5bcf53c4fe90064dbf23dfe157960243b8ffb822f88351a7b3844be390`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:0afa6a2f5bf554b1d5e1c4669799c24c9586492bed8307bf18c6347016cc530c`
 for the webserver, daemon, and Kubernetes-launched run pods.
+
+That digest was published by build Job
+`build-ihv-map-dagster-20260803-combo-acceptance-013630`. Live sorted verification completed in
+run `815d987e-8ff2-41c1-b81e-ae6ff7c0d0ee`: all 125 steps reached Dagster `SUCCESS`, all 99
+logical sets are ready, the mismatch report is empty, and the accepted Ce continuation is
+represented by two reciprocal `tracked_combination` rows with no remaining review action.
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
 package, a system package, or an extractor binary changes. The canonical path is an in-cluster
@@ -1471,8 +1487,10 @@ horizontal run isolation comes from the per-run Jobs, not daemon replicas. Run-l
 set `backoff_limit=2` and `active_deadline_seconds=43200` so Kubernetes can retry transient
 startup failures and give large S3 review-action runs enough time to finish while still
 eventually failing a pod that never completes. The `map-dagster-run-pod-health` CronJob checks
-those `app=map-dagster-run` pods every 10 minutes for image-pull, invalid-image,
-container-create, crash-loop, unknown, and old pending states. When it finds a stuck pod, it
+those `app=map-dagster-run` pods every 10 minutes for permanent image-pull, invalid-image,
+container-create, crash-loop, unknown, and concretely failed pending states. Generic capacity
+queueing and registry/network errors such as HTTP 503 remain Kubernetes retry concerns; the
+checker does not page while those conditions remain recoverable. When it finds a stuck pod, it
 bulk-reads current Kubernetes Warning events and includes the latest matching reason and
 message, so a scheduled Pod blocked before container startup reports `FailedMount` or another
 concrete kubelet cause instead of generic `Pending`. It exits nonzero through the shared
@@ -1489,14 +1507,14 @@ rendering. Mount all three files from `map-dagster-health-scripts`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
 node cannot block every later ten-minute check. Before configuring `kubectl`, the checker first
-reads the controller-assigned Job name from the pod label and skips invocations more than one
-ten-minute schedule behind. It then decodes the projected service-account token and skips API
-access when that token is expired or more than five minutes old. The schedule guard is the
-authoritative check for a delayed terminating pod because Kubernetes can project a newly issued
-token whose binding is already revoked; token issue time alone cannot identify that state.
-Obsolete invocations are skipped rather than reported as RBAC failures, the next scheduled
-replacement performs the real check, and credential failures from a current invocation remain
-actionable.
+reads the controller-assigned Job name from the pod label and skips invocations older than its
+four-minute execution cutoff. It then decodes the projected service-account token and skips API
+access when that token is expired or more than five minutes old. The schedule guard expires
+before the Job's five-minute active deadline and is the authoritative check for a delayed
+terminating pod because Kubernetes can project a newly issued token whose binding is already
+revoked; token issue time alone cannot identify that state. Obsolete invocations are skipped
+rather than reported as RBAC failures, the next scheduled replacement performs the real check,
+and credential failures from a current invocation remain actionable.
 
 Dagster run monitoring polls every 60 seconds and uses a 43,500-second start timeout, slightly
 longer than the launcher Job's 43,200-second active deadline. This reconciles a terminated or

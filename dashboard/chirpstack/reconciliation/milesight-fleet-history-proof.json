@@ -1,0 +1,651 @@
+{
+  "limits": [
+    "This proves no stored record in each queried recent 20-minute window.",
+    "It does not prove whether storage was enabled during an older outage.",
+    "It does not prove that every timestamp in every device buffer is empty."
+  ],
+  "point_queries": [
+    {
+      "application_response": {
+        "f_cnt": 3776,
+        "f_port": 85,
+        "meaning": "no-data-at-requested-time",
+        "payload": "fc6b02",
+        "time": "2026-08-04T00:16:01.292265969Z"
+      },
+      "dev_eui": "24e124126f015410",
+      "device_ack": {
+        "acknowledged": true,
+        "f_cnt_down": 1096,
+        "time": "2026-08-04T00:16:01.300240385Z"
+      },
+      "gateway_txack": {
+        "f_cnt_down": 1096,
+        "gateway_id": "647fdafffe01a382",
+        "time": "2026-08-04T00:15:59.276239634Z"
+      },
+      "name": "EM500-CO2-915M-1",
+      "query_payload": "fd6be52c716a",
+      "query_timestamp": 1785801957,
+      "queue_item_id": "1d075de3-c56c-4ad7-a102-7486bb2224c9",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "data_co2": 400,
+        "timestamp_ms": 1785801957435
+      }
+    },
+    {
+      "application_response": {
+        "data": "fc6b02",
+        "f_cnt": 3779,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T00:47:15.547663544+00:00"
+      },
+      "dev_eui": "24e124126f015418",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1175,
+        "gateway_id": null,
+        "queue_item_id": "d4fafc35-0368-4d1e-b578-f3d2ecca25ec",
+        "time": "2026-08-04T00:47:15.555575919+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1175,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "d4fafc35-0368-4d1e-b578-f3d2ecca25ec",
+        "time": "2026-08-04T00:47:13.519267168+00:00"
+      },
+      "name": "EM500-CO2-915M-2",
+      "query_payload": "fd6b3734716a",
+      "query_timestamp": 1785803831,
+      "queue_item_id": "d4fafc35-0368-4d1e-b578-f3d2ecca25ec",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "metric": "data_co2",
+        "timestamp_ms": 1785803831623,
+        "value": "386"
+      }
+    },
+    {
+      "application_response": {
+        "data": "fc6b02",
+        "f_cnt": 3780,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T00:41:23.807639382+00:00"
+      },
+      "dev_eui": "24e124126f211868",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1114,
+        "gateway_id": null,
+        "queue_item_id": "39a9f056-b935-4c88-b9a6-182b1ed9c463",
+        "time": "2026-08-04T00:41:23.816104382+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1114,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "39a9f056-b935-4c88-b9a6-182b1ed9c463",
+        "time": "2026-08-04T00:41:21.785121422+00:00"
+      },
+      "name": "EM500-CO2-915M-3",
+      "query_payload": "fd6bd732716a",
+      "query_timestamp": 1785803479,
+      "queue_item_id": "39a9f056-b935-4c88-b9a6-182b1ed9c463",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "metric": "data_co2",
+        "timestamp_ms": 1785803479913,
+        "value": "347"
+      }
+    },
+    {
+      "application_response": {
+        "data": "fc6b02",
+        "f_cnt": 3778,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T00:42:20.880528797+00:00"
+      },
+      "dev_eui": "24e124126f218775",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1099,
+        "gateway_id": null,
+        "queue_item_id": "4827dee7-2d51-45cf-99c1-16f8c9c40ff7",
+        "time": "2026-08-04T00:42:20.888575589+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1099,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "4827dee7-2d51-45cf-99c1-16f8c9c40ff7",
+        "time": "2026-08-04T00:42:18.863481088+00:00"
+      },
+      "name": "EM500-CO2-915M-4",
+      "query_payload": "fd6b1033716a",
+      "query_timestamp": 1785803536,
+      "queue_item_id": "4827dee7-2d51-45cf-99c1-16f8c9c40ff7",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "metric": "data_co2",
+        "timestamp_ms": 1785803536954,
+        "value": "308"
+      }
+    },
+    {
+      "application_response": {
+        "data": "fc6b02",
+        "f_cnt": 3765,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T00:58:33.198024011+00:00"
+      },
+      "dev_eui": "24e124126f426180",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1145,
+        "gateway_id": null,
+        "queue_item_id": "03465cc0-630a-4241-ad22-71262b42db59",
+        "time": "2026-08-04T00:58:33.206126136+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1145,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "03465cc0-630a-4241-ad22-71262b42db59",
+        "time": "2026-08-04T00:58:31.180891385+00:00"
+      },
+      "name": "EM500-CO2-915M-5",
+      "query_payload": "fd6b2932716a",
+      "query_timestamp": 1785803305,
+      "queue_item_id": "03465cc0-630a-4241-ad22-71262b42db59",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "metric": "data_co2",
+        "timestamp_ms": 1785803305636,
+        "value": "429"
+      }
+    },
+    {
+      "application_response": {
+        "data": "fc6b02",
+        "f_cnt": 3777,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T00:44:51.896101506+00:00"
+      },
+      "dev_eui": "24e124126f427032",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1220,
+        "gateway_id": null,
+        "queue_item_id": "64c19612-0c66-46e7-9dd2-d9118418de1a",
+        "time": "2026-08-04T00:44:51.904281714+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1220,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "64c19612-0c66-46e7-9dd2-d9118418de1a",
+        "time": "2026-08-04T00:44:49.854112963+00:00"
+      },
+      "name": "EM500-CO2-915M-6",
+      "query_payload": "fd6ba733716a",
+      "query_timestamp": 1785803687,
+      "queue_item_id": "64c19612-0c66-46e7-9dd2-d9118418de1a",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "metric": "data_co2",
+        "timestamp_ms": 1785803687965,
+        "value": "392"
+      }
+    },
+    {
+      "application_response": {
+        "data": "fc6b02",
+        "f_cnt": 3771,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T00:39:32.040278011+00:00"
+      },
+      "dev_eui": "24e124126f427423",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1175,
+        "gateway_id": null,
+        "queue_item_id": "49708ce8-a816-4c88-b722-4f442862fb3c",
+        "time": "2026-08-04T00:39:32.048602052+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1175,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "49708ce8-a816-4c88-b722-4f442862fb3c",
+        "time": "2026-08-04T00:39:30.031617260+00:00"
+      },
+      "name": "EM500-CO2-915M-7",
+      "query_payload": "fd6b6832716a",
+      "query_timestamp": 1785803368,
+      "queue_item_id": "49708ce8-a816-4c88-b722-4f442862fb3c",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "metric": "data_co2",
+        "timestamp_ms": 1785803368162,
+        "value": "334"
+      }
+    },
+    {
+      "application_response": {
+        "data": "fc6b02",
+        "f_cnt": 3777,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T00:42:32.317480677+00:00"
+      },
+      "dev_eui": "24e124126f427446",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1178,
+        "gateway_id": null,
+        "queue_item_id": "becda056-f188-4928-8835-505b674247e0",
+        "time": "2026-08-04T00:42:32.325711927+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1178,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "becda056-f188-4928-8835-505b674247e0",
+        "time": "2026-08-04T00:42:30.310340260+00:00"
+      },
+      "name": "EM500-CO2-915M-8",
+      "query_payload": "fd6b1c33716a",
+      "query_timestamp": 1785803548,
+      "queue_item_id": "becda056-f188-4928-8835-505b674247e0",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "metric": "data_co2",
+        "timestamp_ms": 1785803548469,
+        "value": "372"
+      }
+    },
+    {
+      "application_response": {
+        "data": "fc6b02",
+        "f_cnt": 3784,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T00:42:05.962534887+00:00"
+      },
+      "dev_eui": "24e124126e471477",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1104,
+        "gateway_id": null,
+        "queue_item_id": "aa5b523b-9b0c-4e4b-a87b-6fc4bcbee172",
+        "time": "2026-08-04T00:42:05.970104262+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1104,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "aa5b523b-9b0c-4e4b-a87b-6fc4bcbee172",
+        "time": "2026-08-04T00:42:03.933749553+00:00"
+      },
+      "name": "EM500-PP-4842",
+      "query_payload": "fd6b0333716a",
+      "query_timestamp": 1785803523,
+      "queue_item_id": "aa5b523b-9b0c-4e4b-a87b-6fc4bcbee172",
+      "result": "confirmed-no-data",
+      "thingsboard_observation": {
+        "metric": "data_pressure",
+        "timestamp_ms": 1785803523466,
+        "value": "246"
+      }
+    }
+  ],
+  "range_queries": [
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3783,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:16:12.073421167+00:00"
+      },
+      "center_timestamp": 1785801957,
+      "dev_eui": "24e124126f015410",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1098,
+        "gateway_id": null,
+        "queue_item_id": "a4479c8d-96a1-454a-b984-f1281008be5a",
+        "time": "2026-08-04T01:16:12.082051667+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1098,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "a4479c8d-96a1-454a-b984-f1281008be5a",
+        "time": "2026-08-04T01:16:10.055573500+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-CO2-915M-1",
+      "query_end": 1785802557,
+      "query_payload": "fd6c8d2a716a3d2f716a",
+      "query_start": 1785801357,
+      "queue_item_id": "a4479c8d-96a1-454a-b984-f1281008be5a",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    },
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3783,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:17:20.970075130+00:00"
+      },
+      "center_timestamp": 1785803831,
+      "dev_eui": "24e124126f015418",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1178,
+        "gateway_id": null,
+        "queue_item_id": "f9d90bb4-e850-4401-b584-2f3b26f5fc8a",
+        "time": "2026-08-04T01:17:20.978074547+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1178,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "f9d90bb4-e850-4401-b584-2f3b26f5fc8a",
+        "time": "2026-08-04T01:17:18.969667796+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-CO2-915M-2",
+      "query_end": 1785804431,
+      "query_payload": "fd6cdf31716a8f36716a",
+      "query_start": 1785803231,
+      "queue_item_id": "f9d90bb4-e850-4401-b584-2f3b26f5fc8a",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    },
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3784,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:11:29.115042176+00:00"
+      },
+      "center_timestamp": 1785803479,
+      "dev_eui": "24e124126f211868",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1115,
+        "gateway_id": null,
+        "queue_item_id": "9f008167-475b-45e9-b0ea-cac296aff4a7",
+        "time": "2026-08-04T01:11:29.119491467+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1115,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "9f008167-475b-45e9-b0ea-cac296aff4a7",
+        "time": "2026-08-04T01:11:27.106364883+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-CO2-915M-3",
+      "query_end": 1785804079,
+      "query_payload": "fd6c7f30716a2f35716a",
+      "query_start": 1785802879,
+      "queue_item_id": "9f008167-475b-45e9-b0ea-cac296aff4a7",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    },
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3782,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:12:26.293397924+00:00"
+      },
+      "center_timestamp": 1785803536,
+      "dev_eui": "24e124126f218775",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1100,
+        "gateway_id": null,
+        "queue_item_id": "e00af21a-07ae-4144-b2c7-e96d17ff789c",
+        "time": "2026-08-04T01:12:26.300866008+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1100,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "e00af21a-07ae-4144-b2c7-e96d17ff789c",
+        "time": "2026-08-04T01:12:24.266649007+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-CO2-915M-4",
+      "query_end": 1785804136,
+      "query_payload": "fd6cb830716a6835716a",
+      "query_start": 1785802936,
+      "queue_item_id": "e00af21a-07ae-4144-b2c7-e96d17ff789c",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    },
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3767,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:08:35.048208678+00:00"
+      },
+      "center_timestamp": 1785803305,
+      "dev_eui": "24e124126f426180",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1146,
+        "gateway_id": null,
+        "queue_item_id": "7c82c591-5f31-451c-81d8-79c8fa47269a",
+        "time": "2026-08-04T01:08:35.051708178+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1146,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "7c82c591-5f31-451c-81d8-79c8fa47269a",
+        "time": "2026-08-04T01:08:33.018916427+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-CO2-915M-5",
+      "query_end": 1785803905,
+      "query_payload": "fd6cd12f716a8134716a",
+      "query_start": 1785802705,
+      "queue_item_id": "7c82c591-5f31-451c-81d8-79c8fa47269a",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    },
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3781,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:14:57.386690841+00:00"
+      },
+      "center_timestamp": 1785803687,
+      "dev_eui": "24e124126f427032",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1221,
+        "gateway_id": null,
+        "queue_item_id": "b5a8187e-2344-4e39-a34a-d80e4392304e",
+        "time": "2026-08-04T01:14:57.394726800+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1221,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "b5a8187e-2344-4e39-a34a-d80e4392304e",
+        "time": "2026-08-04T01:14:55.327613257+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-CO2-915M-6",
+      "query_end": 1785804287,
+      "query_payload": "fd6c4f31716aff35716a",
+      "query_start": 1785803087,
+      "queue_item_id": "b5a8187e-2344-4e39-a34a-d80e4392304e",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    },
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3776,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:19:39.307993805+00:00"
+      },
+      "center_timestamp": 1785803368,
+      "dev_eui": "24e124126f427423",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1177,
+        "gateway_id": null,
+        "queue_item_id": "25c2d501-aa74-4224-89b0-9f69e05dd1ee",
+        "time": "2026-08-04T01:19:39.315952305+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1177,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "25c2d501-aa74-4224-89b0-9f69e05dd1ee",
+        "time": "2026-08-04T01:19:37.264334763+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-CO2-915M-7",
+      "query_end": 1785803968,
+      "query_payload": "fd6c1030716ac034716a",
+      "query_start": 1785802768,
+      "queue_item_id": "25c2d501-aa74-4224-89b0-9f69e05dd1ee",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    },
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3781,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:12:37.636363346+00:00"
+      },
+      "center_timestamp": 1785803548,
+      "dev_eui": "24e124126f427446",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1180,
+        "gateway_id": null,
+        "queue_item_id": "800a93c0-1b56-4328-8ef5-d204d30431ef",
+        "time": "2026-08-04T01:12:37.643965888+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1180,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "800a93c0-1b56-4328-8ef5-d204d30431ef",
+        "time": "2026-08-04T01:12:35.591425304+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-CO2-915M-8",
+      "query_end": 1785804148,
+      "query_payload": "fd6cc430716a7435716a",
+      "query_start": 1785802948,
+      "queue_item_id": "800a93c0-1b56-4328-8ef5-d204d30431ef",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    },
+    {
+      "application_response": {
+        "data": "fc6c02",
+        "f_cnt": 3788,
+        "f_port": 85,
+        "object": {},
+        "time": "2026-08-04T01:12:07.149468346+00:00"
+      },
+      "center_timestamp": 1785803523,
+      "dev_eui": "24e124126e471477",
+      "device_ack": {
+        "acknowledged": true,
+        "description": "ack",
+        "f_cnt_down": 1106,
+        "gateway_id": null,
+        "queue_item_id": "e52c0a5a-62e3-4cb8-9980-f44e8b603efc",
+        "time": "2026-08-04T01:12:07.156746554+00:00"
+      },
+      "gateway_txack": {
+        "acknowledged": null,
+        "description": "txack",
+        "f_cnt_down": 1106,
+        "gateway_id": "647fdafffe01a382",
+        "queue_item_id": "e52c0a5a-62e3-4cb8-9980-f44e8b603efc",
+        "time": "2026-08-04T01:12:05.095995428+00:00"
+      },
+      "maximum_possible_records": 3,
+      "name": "EM500-PP-4842",
+      "query_end": 1785804123,
+      "query_payload": "fd6cab30716a5b35716a",
+      "query_start": 1785802923,
+      "queue_item_id": "e52c0a5a-62e3-4cb8-9980-f44e8b603efc",
+      "queue_items_after_capture": 0,
+      "result": "confirmed-no-data-in-range"
+    }
+  ],
+  "result": "all-nine-confirmed-no-data-at-point-and-in-narrow-range",
+  "schema_version": 1,
+  "scope": {
+    "devices": 9,
+    "families": ["em500-co2", "em500-pp"],
+    "maximum_possible_records_per_range": 3,
+    "range_seconds": 1200
+  }
+}

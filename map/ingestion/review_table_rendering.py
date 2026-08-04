@@ -89,6 +89,12 @@ def _extra_summary_lines(summary: Mapping[str, Any]) -> list[str]:
     multi_row_source_set_count = int(summary.get("multi_row_source_set_count", 0))
     if multi_row_source_set_count:
         lines.append(f"- Multi-row source sets: {multi_row_source_set_count:,}")
+    combination_count = int(summary.get("combination_candidate_row_count", 0))
+    if combination_count:
+        lines.append(f"- Combination candidates: {combination_count:,} rows")
+    mixed_count = int(summary.get("mixed_combination_split_row_count", 0))
+    if mixed_count:
+        lines.append(f"- Mixed combination/split candidates: {mixed_count:,} rows")
     lines.extend(_route_boundary_summary_lines(summary))
     return lines
 
@@ -161,8 +167,10 @@ def _duplicate_markdown_cell(item: Mapping[str, Any]) -> str:
         return ""
     block_id = str(item.get("duplicate_set_block_id") or "")
     same_block = str(item.get("duplicate_set_same_block") or "")
+    classification = str(item.get("duplicate_classification") or "")
     suffix = f" same block {block_id}" if same_block == "yes" and block_id else ""
-    return f"{index}/{count}{suffix}"
+    relation = f" {classification}" if classification else ""
+    return f"{index}/{count}{suffix}{relation}"
 
 
 __all__ = ["render_review_table_markdown"]

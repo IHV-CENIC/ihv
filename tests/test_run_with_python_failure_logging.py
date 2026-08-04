@@ -161,3 +161,20 @@ def test_python_wrapper_keeps_helper_commands_outside_process_lifecycle_owner() 
     assert "scripts.send_k8s_failure_alert" not in source
     assert "scripts.persist_k8s_failure_logs" in commands_source
     assert "scripts.send_k8s_failure_alert" in commands_source
+
+
+def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
+    """Launch the mounted wrapper as a package so its direct imports resolve."""
+
+    repo_root = Path(__file__).resolve().parents[1]
+    manifests = [
+        repo_root / "map" / "k8s" / "dagster.yaml",
+        repo_root / "mcp" / "k8s" / "qdrant.yaml",
+        repo_root / "notebooks" / "k8s" / "failure-log-validation-python-rclone.jobs.yaml",
+        repo_root / "notebooks" / "k8s" / "jhub-hub-restart.yaml",
+        repo_root / "storage" / "k8s" / "s3-to-cephfs-cronjob.yaml",
+    ]
+    for manifest in manifests:
+        source = manifest.read_text(encoding="utf-8")
+        assert "/scripts/run_with_python_failure_logging.py" not in source
+        assert "scripts.run_with_python_failure_logging" in source

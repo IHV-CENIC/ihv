@@ -65,20 +65,25 @@ for grouping and source detection.
   `LRV_YYYYMMDD_HHMMSS_01_NNN.lrv` proxy name. The two-digit video camera token is not part of
   the set key, so the resulting group is based on date, time, and sequence. A suffix-preserving
   LRV filename is rejected instead of being treated as a compatible proxy.
+- `iphone`, `phone`, and `glasses` folders are intake containers rather than set boundaries.
+  Each video or still stem is analyzed independently so its own capture date and GPS block are
+  known before grouping. Device-labelled iPhone folders, Android phone aliases, and supported
+  Meta/Ray-Ban glasses labels normalize to their stable source token.
 - `mini` objects use a `DJI_YYYYMMDDHHMMSS[_NNN]` key when the file extension participates in
   Mini grouping: `.jpg`, `.jpeg`, `.lrf`, `.mp4`, or `.srt`. If no key is available, a `DCIM`
   child folder is used when present.
 - `m3m` objects use the first DJI capture-folder match in the path and otherwise fall back to a
   `DCIM` child folder or the parent path.
 - Other paths use their parent directory. The first path segment is normalized to the source
-  token `i360`, `m3m`, `mini`, or `unknown`.
+  token `glasses`, `i360`, `iphone`, `m3m`, `mini`, `phone`, or `unknown`.
 
-The group is the unit of classification, date inference, GPS matching, review, and eventual
-approval. I360 starts as one capture-token group so each video receives its own GPS evidence.
-Once ready, adjacent I360 videos that have the same canonical field block and capture date are
-merged into one action set when their filename timestamps are at most 15 minutes apart. That
-action set has one review/approval/move identity and one sorted destination, while retaining
-all member source files and the original member paths as audit evidence.
+Drone path groups are the unit of classification, date inference, GPS matching, review, and
+eventual approval. I360, phone, and glasses media starts as one independently analyzed capture
+or file stem. After assignment, ready members are merged into exactly one action set for each
+`<source>/<capture-date>/<field-block>` tuple. There is no folder-boundary or timestamp-gap
+merge rule. The resulting set has one review/approval/move identity and one sorted destination,
+while retaining every member source file and original member path as audit evidence. Media is
+never merged across sources, days, or blocks.
 
 ### 3. Record file evidence
 
@@ -144,8 +149,8 @@ Before point-in-polygon matching, the workflow creates a `SpatialCaptureContext`
 source, asset class, modality, and set-level altitude summary. That context filters the loaded
 KML/KMZ polygons:
 
-- I360 keeps field-block polygons only. All route-boundary polygons, including Big-number
-  routes, are excluded before matching.
+- I360, iPhone, phone, and glasses media keeps field-block polygons only. All route-boundary
+  polygons, including Big-number routes, are excluded before matching.
 - M3M and Mini keep field blocks and non-Big route boundaries. Big-number route boundaries are
   removed unless the capture passes the M3M multispectral altitude gate below.
 - Other or unknown sources also lose Big-number route boundaries. A non-Big route boundary can
@@ -166,34 +171,52 @@ often exposes `Ellh`, which satisfies the ellipsoid fallback. `HMSL`, `GPSAltitu
 `AbsoluteAltitude`, generic altitude, and mixed reference summaries do not unlock Big routes.
 I360 altitude is intentionally not used for this gate.
 
-### 7. Count polygon intersections
+### 7. Match the GPS footprint to contained boundaries
 
 Invalid coordinates and `(0, 0)` placeholders are removed. If no valid points exist, boundaries
 are missing, or the source-specific filter leaves no applicable polygons, assignment is
 `needs_review`.
 
-For the remaining points, the matcher counts every polygon hit. A small combined tail of `H2`,
-`H4`, and `I` hits is treated as launch/landing context when it is below `1%` of valid points
-and another block remains. Those counts are retained in `ignored_block_counts` for
-auditability. A single-block set is not suppressed by this rule.
+For drone sets, the matcher first segments the ordered GPS sequence at jumps greater than both
+100 metres and eight times the median step distance. It drops up to five points in a detached
+leading or trailing segment when that segment contributes no unique non-home field, and also
+trims up to five contiguous H2/H4/I endpoint points when another field is represented. Raw GPS
+points remain in the point-count evidence and capture path. Each retained substantive segment
+gets its own convex hull, so disconnected flights do not create an artificial hull bridge. The
+matcher then compares the resulting footprint polygon or multipolygon with each applicable
+field or UgCS route boundary and ranks fully contained boundaries by area. The smallest fully
+contained boundary is the best fit. `boundary_fit.point_filter` records the threshold,
+discontinuities, retained count, and excluded endpoint ranges used for the decision.
 
 The assignment branches are:
 
-- one retained winning block: `gps_polygon_intersection`; `high` confidence when no valid
-  points are unmatched, otherwise `medium`;
-- an I360 video with multiple retained field blocks but one block holding a strict majority of
-  all valid GPS points: `i360_majority_gps_polygon_intersection`, with that block as the sole
-  `high` or `medium` assignment;
-- tied top block counts: `tied_gps_block_counts`, `needs_review`;
-- more than one retained block: `multi_block_gps_intersection`, `needs_review`;
-- no polygon hit: `nearest_block_review`, `needs_review`, with a nearest-block suggestion when
-  available;
-- a weak route-boundary best fit: `weak_route_boundary_fit`, `needs_review`.
+- exactly one fully contained field, even when ordinary flight margins intersect adjacent
+  fields: `gps_footprint_contains_field_block`, a high-confidence direct match;
+- multiple fully contained fields: `multi_block_boundary_containment`, review, with the
+  smallest applicable field or a containing UgCS route retained as best-fit evidence;
+- one or more fully contained route boundaries but no contained field:
+  `gps_footprint_contains_route_boundary`; the route is high-confidence report evidence but is
+  never an automated canonical block;
+- some boundary coverage but no fully contained boundary: `partial_boundary_coverage`, review.
+  A strict majority of all GPS points supplies the incomplete-flight suggestion; partial
+  boundary percentages with different sample denominators never choose the suggestion;
+- fewer than three non-collinear coordinates: `insufficient_gps_footprint`, review;
+- no intersection or footprint relationship: `nearest_block_review`, review, with a nearest
+  field suggestion when available.
 
-The best-fit payload is explanatory evidence, not a destination override. It prefers a field
-block when its coverage is at least `75%`; otherwise a route boundary can be reported when its
-coverage is at least `75%`. A weak fit is retained for operator context and is never promoted
-to an automatic sorting block.
+Point-intersection counts remain in the payload as supporting evidence and for single-block
+sources. For I360, iPhone, phone, and glasses, one field wins directly when it is the only hit;
+when several fields have hits, a strict majority of all valid points may select exactly one
+field. A tie or no-majority result stays in review. These sources never receive a route match
+or a multi-block destination.
+
+After individual drone assignments are assembled into a report, immediate capture-time
+neighbors from the same source and day are compared. If neither footprint contains a boundary
+but their combined coverage completes it, both records receive a `combination_candidates`
+entry. If one contributing set also contains a different field, that same record receives a
+`mixed_combination_split_candidates` entry: its shared portion remains linked to the
+combination block and its other field remains a split candidate. Combination and split labels
+are therefore block-level, composable decisions rather than mutually exclusive set outcomes.
 
 ### 8. Decide whether a sorting candidate is ready
 
@@ -219,13 +242,13 @@ No candidate status means that S3 writes are authorized. Approval is a separate 
 
 ## Source-specific outcomes
 
-| Source               | What it can match automatically                                                                                       | What forces review                                                                                                   | Split behavior                                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| I360                 | One field block, including a strict majority of all valid GPS points, with high/medium confidence and a reliable date | No GPS, a tied/no-majority field result, any route boundary, missing date, or classification issue                   | Never creates split candidates or split review rows                              |
-| M3M multispectral    | One field block; eligible Big-route evidence is reported but not used as a canonical block                            | Big-route-only result, weak/multiple field evidence, failed altitude gate, missing date/GPS, or classification issue | May create a field-block split candidate when ordered evidence passes all limits |
-| M3M RGB/video        | One field block with medium/high assignment                                                                           | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
-| Mini RGB/image/video | One field block with medium/high assignment                                                                           | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
-| Unknown/other        | Only a field-block match with no remaining candidate reasons can be marked ready by the current payload logic         | Unknown-source review category, unsupported classification, missing date/GPS, route evidence, or ambiguous blocks    | Generic split policy applies when all evidence gates pass; I360 remains excluded |
+| Source                          | What it can match automatically                                                                  | What forces review                                                                                             | Split behavior                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| I360 / iPhone / phone / glasses | Exactly one field, including a strict majority of valid point hits, with a reliable capture date | No GPS, a tied/no-majority result, missing date, or classification issue                                       | Never creates split rows; ready media groups by source, day, and block       |
+| M3M multispectral               | One smallest field fully contained by the capture footprint                                      | Partial/multiple fields, route-only evidence, failed Big-route altitude gate, missing date/GPS, or class issue | Nonadjacent contained fields or qualified ordered evidence can create splits |
+| M3M RGB/video                   | One smallest field fully contained by the capture footprint                                      | Big routes are filtered; partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
+| Mini RGB/image/video            | One smallest field fully contained by the capture footprint                                      | Big routes are filtered; partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
+| Unknown/other                   | A contained field only when no remaining source/classification reason blocks it                  | Unknown source, unsupported classification, missing date/GPS, route evidence, or ambiguous footprint relations | Generic combination and split policy applies                                 |
 
 The review queue is intentionally more conservative than the candidate status: it records an
 `unknown_source_type` item whenever the extracted source is unknown or classification is
@@ -235,8 +258,9 @@ is the final authorization check.
 ## Split-candidate rules
 
 Split detection is a review aid for a genuinely mixed set. It does not copy or delete files by
-itself. The detector runs only when the assignment is a tied or multi-block review, boundaries
-and ordered GPS evidence are available, and the source is not canonical I360.
+itself. A drone footprint that fully contains fields in more than one physical adjacency
+component is immediately marked as a boundary-fit split candidate. When ordered GPS evidence is
+also available, the detector can add contiguous-section evidence using the rules below.
 
 The ordered field-section rules are:
 
@@ -244,21 +268,25 @@ The ordered field-section rules are:
    overlapping route boundary for section labeling.
 2. Exclude route-boundary points from split sections, but retain their counts as report
    evidence.
-3. Treat small `H2`, `H4`, or `I` runs as shared context using the split policy's minimum of
-   three points or `2%` of candidate points. Shared context is duplicated with each approved
-   split rather than becoming its own section.
+3. Treat small `H2`, `H4`, or `I` runs as context using the split policy's minimum of three
+   points or `2%` of candidate points. Context media must still resolve to one child before a
+   plan can execute; it is never silently duplicated across children.
 4. Require at least two field blocks, at least two points per block, and at least two ordered
    contiguous sections.
-5. Reject a dominant-field pattern when one block is strictly above `95%` of the total evidence
-   and all remaining field-block spillover is strictly below `5%`.
+5. Build a separate GPS footprint for each ordered route section. A section is executable only
+   when it fully contains its target boundary or a time-adjacent combination candidate proves
+   the missing coverage. Until then it remains potential evidence and cannot override a
+   contained primary block merely because its absolute point share is nontrivial.
 6. Reject revisits when repeated-section points exceed `25%` of candidate points. Exactly `25%`
    is allowed.
 7. Reject more than three ordered sections. Three is the maximum actionable split count.
 
-I360 is rejected before sectioning, and the review-table renderer repeats the I360,
-route-best-fit, dominant-field, and maximum-three-section guards so stale cached payloads
-cannot leak old split rows into the operator table. A split row is still a review row: it
-requires an operator `split` decision naming the target blocks.
+I360, iPhone, phone, and glasses sources are rejected before sectioning, and the review-table
+renderer repeats the single-block-source, route-best-fit, and maximum-three-section guards so
+stale cached payloads cannot leak old split rows into the operator table. A split row is still
+a review row: it requires an operator `split` decision naming the target blocks. A mixed
+combination/split marker also remains review-only and keeps the linked combination block
+visible in the JSON/CSV evidence.
 
 ## Review and write gates
 
@@ -269,6 +297,8 @@ per ordered section. Review categories include:
 - `missing_gps`
 - `block_assignment_pending`
 - `ambiguous_block_assignment`
+- `combination_candidate`
+- `split_candidate`
 - `unknown_source_type`
 
 An operator can approve one block, reject a set, set a reviewed block, or choose `split` with a
@@ -280,10 +310,12 @@ rollback manifest. Copy/tagging requires:
 3. destinations that are absent or pass the guarded existing-destination check; and
 4. both copy/tagging trigger and execution settings enabled.
 
-Normal copy/tagging keeps the source object, verifies the destination copy, and records the
-operation. Split approval creates one destination per reviewed field block and duplicates
-shared sidecars into each destination. Rollback deletes destination copies only after
-source-object and ETag preflight checks.
+Normal copy/tagging verifies the destination copy before moving the source object and records
+the operation. Split approval is accepted only when every media file maps to exactly one
+verified route section. It creates one destination per reviewed field block, duplicates all
+complete sidecars into each destination, writes a `_SPLIT SET - from set ..._.txt` lineage
+marker before media moves, and refuses unresolved or multiply assigned media. Rollback deletes
+destination copies only after source-object and ETag preflight checks.
 
 ## Existing sorted-tree validation
 
@@ -296,10 +328,23 @@ to the existing `IHV/SORTED/BLOCKS` tree. It additionally parses the path as
   finding, because routes are not canonical blocks;
 - a split candidate produces a `split_candidate` finding and takes precedence over a spatial
   discrepancy for that set;
+- time-adjacent partial footprints that jointly cover one boundary produce a
+  `combination_candidate` finding in the general validation and dedicated set-relation report,
+  including mixed combination/split evidence when applicable; combination-only findings are
+  excluded from the tag-mismatch artifact;
 - sorted siblings with the same capture date, source, and set name can suppress a duplicate
   split finding when their existing path blocks already cover every split block.
 
-The mismatch CSV/Markdown artifacts are review inputs.
+The mismatch CSV/Markdown artifacts contain actual path/classification/spatial/split findings.
+`sorted-media-set-relations.{json,csv,md}` separately lists reciprocal combination-marker plans
+and classifies repeated capture identities as tracked splits, tracked combinations, untracked
+legacy split candidates, unverified duplicates, or true duplicates with exact relative-path and
+byte-size inventories. Multipart S3 copies may have different ETags despite identical content,
+so cross-path duplicate classification does not treat the multipart layout suffix as a content
+difference. At sorted-report merge time, a combination becomes `tracked_combination` only when
+every reciprocal marker named by its plan exists under the corresponding set path. Fully marked
+members are ready and emit `review_action: none`; missing or one-sided markers remain
+`tracked_combination_pending_marker` and retain their review finding.
 `operator_sorted_mismatch_corrections_job` only moves or deletes sorted objects when explicitly
 executed from an approved correction plan; its dry-run mode remains the default. After the job
 finishes, it publishes `sorted-media-mismatch-apply-report.json` to the configured Dagster S3
@@ -317,26 +362,26 @@ The behavior in this document is distributed across these focused owners:
 - `dagster_production_assets.py` — ordered production stages.
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
-- `i360_timestamp_adjacency.py` — canonical 15-minute, date/block-partitioned timestamp
-  clustering shared by I360 report owners; it does not parse records or assign action
-  identities.
-- `unsorted_i360_segment_evidence.py` and `unsorted_i360_segment_grouping.py` — ready-capture
-  path normalization, adaptation to the shared timestamp policy, and unsorted action-set
-  assembly.
+- `single_block_source_grouping.py` — unsorted ready-media grouping into one source/day/block
+  action identity for I360, iPhone, phone, and glasses.
 - `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
 - `unsorted_embedded_gps_cache.py` — shared cache identity, local JSON persistence, and
   reusable bounded direct-S3 GET/PUT transport for sorted and unsorted extraction.
 - `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for
   sorted reports.
-- `sorted_i360_validation_grouping.py` — sorted validation-row adaptation to the shared
-  timestamp policy plus sorted-only action evidence and file-parent rewrites.
+- `sorted_single_block_source_grouping.py` — sorted source/day/block validation grouping and
+  file-parent rewrites for single-block sources.
 - `metadata_set_validation.py` and `metadata_set_validation_findings.py` — sorted-set grouping
   and classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_capture_context.py` and `spatial_route_boundaries.py` — source-specific polygon
   scope.
-- `spatial_assignment.py` and `spatial_best_fit.py` — point counts, confidence, and
-  suggestions.
+- `spatial_footprint_points.py`, `spatial_boundary_fit.py`, `spatial_assignment.py`, and
+  `spatial_best_fit.py` — discontinuity-safe segmented convex footprints, endpoint/home-point
+  filtering, smallest contained-boundary ranking, point evidence, confidence, and suggestions.
+- `spatial_set_relations.py` — time-adjacent combination candidates and composable mixed
+  combination/split annotations.
+- `sorted_combination_lineage.py` — reciprocal marker presence and accepted-combination state.
 - `unsorted_sorting_candidate.py` and `sorting_candidates.py` — ready/review status and
   payload.
 - `split_candidate_evidence.py` and `split_candidate_analysis.py` — ordered GPS/capture
@@ -346,7 +391,8 @@ The behavior in this document is distributed across these focused owners:
 - `filename_metadata.py` — capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
 - `value_helpers.py` — direct mapping, false-like text, and non-negative integer normalization
-  shared by sorted metadata merging, I360 grouping, split planning, and mismatch artifacts.
+  shared by sorted metadata merging, source/day/block grouping, split planning, and mismatch
+  artifacts.
 - `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
   sorted-path mismatch rows plus domain-specific percentage, block-count, and split-section
   formatting.

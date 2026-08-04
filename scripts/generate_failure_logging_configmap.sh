@@ -53,6 +53,7 @@ scripts=(
     "${REPO_ROOT}/scripts/k8s_failure_alert_state.py"
     "${REPO_ROOT}/scripts/send_k8s_failure_alert.py"
     "${REPO_ROOT}/scripts/job_failure_logging_common.sh"
+    "${REPO_ROOT}/scripts/run_kubectl_with_retry.sh"
     "${REPO_ROOT}/scripts/wrap_k8s_job_with_logging.sh"
     "${REPO_ROOT}/scripts/run_with_python_failure_logging.py"
     "${REPO_ROOT}/scripts/run_with_rclone_failure_logging.sh"

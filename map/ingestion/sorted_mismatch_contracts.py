@@ -27,6 +27,7 @@ class SortedMismatchCorrectionPlan:
     """Planned object-level work for one sorted mismatch correction run."""
 
     copy_operations: list[dict[str, _Any]]
+    generated_objects: list[dict[str, str]]
     source_prefixes: list[dict[str, str]]
     destination_prefixes: list[str]
     kept_source_keys: list[str]

@@ -1,0 +1,81 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-purpleair-sync
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-purpleair-sync
+    app.kubernetes.io/component: telemetry-ingestion
+spec:
+  schedule: "*/10 * * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 300
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: ihv-purpleair-sync
+            app.kubernetes.io/component: telemetry-ingestion
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: python:3.12.13-alpine3.22
+              imagePullPolicy: IfNotPresent
+              workingDir: /app
+              command:
+                - python
+                - -m
+                - dashboard.purpleair.sync
+              envFrom:
+                - secretRef:
+                    name: ihv-purpleair-sync
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 32Mi
+                limits:
+                  cpu: 30m
+                  memory: 38Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: sync-code
+                  mountPath: /app
+                  readOnly: true
+          volumes:
+            - name: sync-code
+              configMap:
+                name: ihv-purpleair-sync
+                items:
+                  - key: purpleair_init.py
+                    path: dashboard/purpleair/__init__.py
+                  - key: source.py
+                    path: dashboard/purpleair/source.py
+                  - key: telemetry.py
+                    path: dashboard/purpleair/telemetry.py
+                  - key: influxdb_sink.py
+                    path: dashboard/purpleair/influxdb_sink.py
+                  - key: sync.py
+                    path: dashboard/purpleair/sync.py
+                  - key: thingsboard_device_telemetry.py
+                    path: dashboard/thingsboard/thingsboard_device_telemetry.py
+                  - key: thingsboard_telemetry_batches.py
+                    path: dashboard/thingsboard/thingsboard_telemetry_batches.py

@@ -109,15 +109,28 @@ def analyze_set_record(
     )
     capture_geometry = _build_capture_geometry(sidecar_points, embedded_points)
     set_id = _set_id_for_path(source, capture["capture_date"], set_name, relative_set_path)
+    sorting_spatial_assignment = spatial_assignment
+    assigned_block = _candidate_block_id_for_assignment(spatial_assignment)
+    if split_candidate and split_candidate.get("candidate"):
+        assigned_block = None
+        sorting_spatial_assignment = dict(spatial_assignment or {})
+        split_reason = str(
+            split_candidate.get("message")
+            or "ordered GPS evidence contains distinct block-route sections"
+        )
+        sorting_spatial_assignment["reasons"] = [
+            *[str(reason) for reason in sorting_spatial_assignment.get("reasons") or []],
+            split_reason,
+        ]
     sorting_candidate = _build_sorting_candidate(
         bucket,
         options.sorted_prefix,
-        block_id=_candidate_block_id_for_assignment(spatial_assignment),
+        block_id=assigned_block,
         capture_date=capture["capture_date"],
         source=source,
         set_name=set_name,
         classification=classification,
-        spatial_assignment=spatial_assignment,
+        spatial_assignment=sorting_spatial_assignment,
     )
     extracted_metadata = _build_extracted_metadata(
         files,

@@ -91,6 +91,9 @@ def build_sorting_approval_plan(
             "approved_object_count": sum(
                 len(item["copy_operations"]) for item in approved_candidate_entries
             ),
+            "approved_generated_object_count": sum(
+                len(item.get("generated_objects") or []) for item in approved_candidate_entries
+            ),
         },
         "approval_candidates": candidates,
         "skipped_sets": skipped,

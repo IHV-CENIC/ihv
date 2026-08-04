@@ -190,7 +190,7 @@ def test_dagster_run_pod_health_fails_for_image_pull_and_old_pending(
     )
 
     assert proc.returncode == 1
-    assert "Dagster run pod health check found 3 issue(s) at " in proc.stderr
+    assert "Dagster run pod health check found 2 issue(s) at " in proc.stderr
     assert "pod/dagster-run-image container=dagster waiting=ImagePullBackOff" in proc.stderr
     assert "pod/dagster-run-unscheduled phase=Pending" in proc.stderr
     assert "reason=Unschedulable" in proc.stderr
@@ -223,6 +223,88 @@ def test_dagster_run_pod_health_allows_a_young_transient_image_pull(
                                 },
                             }
                         ],
+                    },
+                }
+            ]
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert "no launcher pod health issues found" in proc.stdout
+
+
+def test_dagster_run_pod_health_allows_an_old_transient_registry_failure(
+    tmp_path: Path,
+) -> None:
+    """Do not page for a registry 503 that Kubernetes can recover by retrying."""
+
+    proc = _run_health_script(
+        tmp_path,
+        {
+            "items": [
+                {
+                    "metadata": {
+                        "name": "dagster-run-registry-outage",
+                        "creationTimestamp": _timestamp(1699990000),
+                    },
+                    "status": {
+                        "phase": "Pending",
+                        "containerStatuses": [
+                            {
+                                "name": "dagster",
+                                "image": "registry.example/runtime@sha256:abc",
+                                "state": {
+                                    "waiting": {
+                                        "reason": "ImagePullBackOff",
+                                        "message": (
+                                            "failed to resolve image: unexpected status "
+                                            "from HEAD request: 503 Service Unavailable"
+                                        ),
+                                    }
+                                },
+                            }
+                        ],
+                    },
+                }
+            ]
+        },
+        event_payload={
+            "items": [
+                {
+                    "metadata": {"creationTimestamp": _timestamp(1699999900)},
+                    "involvedObject": {
+                        "kind": "Pod",
+                        "name": "dagster-run-registry-outage",
+                    },
+                    "type": "Warning",
+                    "reason": "Failed",
+                    "message": "failed to pull image: 503 Service Unavailable",
+                }
+            ]
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert "no launcher pod health issues found" in proc.stdout
+
+
+def test_dagster_run_pod_health_allows_old_pending_without_failure_evidence(
+    tmp_path: Path,
+) -> None:
+    """A queued pod with no failed condition or Warning event is not actionable."""
+
+    proc = _run_health_script(
+        tmp_path,
+        {
+            "items": [
+                {
+                    "metadata": {
+                        "name": "dagster-run-capacity-queue",
+                        "creationTimestamp": _timestamp(1699990000),
+                    },
+                    "status": {
+                        "phase": "Pending",
+                        "conditions": [{"type": "PodScheduled", "status": "True"}],
                     },
                 }
             ]

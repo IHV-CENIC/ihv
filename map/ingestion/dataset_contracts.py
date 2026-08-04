@@ -69,6 +69,10 @@ def normalize_source(value: Any) -> str:
     compact = re.sub(r"[^a-z0-9]+", "", source)
     if compact.startswith("iphone"):
         return "iphone"
+    if compact in {"metaglasses", "raybanmeta", "raybanmetaglasses"}:
+        return "glasses"
+    if compact in {"androidphone", "phone"}:
+        return "phone"
     return source or "unknown"
 
 

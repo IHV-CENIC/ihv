@@ -28,6 +28,97 @@
 
 ## Priority Task
 
+- [x] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
+      matching.
+  - Build each set's GPS-coordinate boundary and compare that footprint with the vineyard's
+    internal block boundaries and UGCS route boundaries.
+  - Prefer the smallest candidate boundary contained within the set's GPS footprint. A single
+    contained block is a direct match; drone sets may match the best-fitting internal block(s)
+    or UGCS route represented by their capture footprint.
+  - When one set's footprint does not fully contain any single block, inspect the
+    capture-time-adjacent sets. If their combined footprints supply the missing area of a
+    plausible block or route, mark the implicated sets as combination candidates for review.
+  - When one set's footprint fully contains multiple blocks that are not physically adjacent,
+    mark it as a split candidate instead of accepting a multi-block match.
+  - Treat combination and split outcomes as composable block-level decisions, not mutually
+    exclusive set-level labels. A time-adjacent set may contain the remainder needed to
+    complete the preceding set's block while also covering another block: mark the contributing
+    portion as a combination candidate for the first block and the other block portion as a
+    split candidate, preserving both decisions on the same source set.
+  - Treat ordinary overlap with blocks adjacent to the target as expected drone-flight
+    evidence. Direct matches come from field or route boundaries fully contained by a coherent
+    route footprint; partial-boundary percentages alone must not override a clear point
+    majority or create a move recommendation.
+  - Distinguish one incomplete route from multiple routes stored in one drone folder. Compare
+    incomplete route footprints with time-adjacent sets for combination evidence. Split only
+    when ordered media forms separate coherent route footprints over different blocks, and use
+    the footprint transition to choose the media-file boundary between child sets.
+  - Plan split children with their block-specific media, duplicated complete set-level
+    sidecars, explicit source-set lineage, and a plaintext provenance marker in every child.
+    Track those children as splits so expected sidecar duplication is not reported as a true
+    duplicate.
+  - Keep combination members in separate folders, add reciprocal plaintext continuation
+    markers, and track their source-set relationship explicitly.
+  - Classify cross-path duplicate candidates as tracked split copies, tracked combination
+    peers, untracked legacy copies, or true duplicates before recommending deletion or moves.
+  - Restrict I360, phone, and glasses sets to exactly one block match.
+  - Treat each I360, phone, or glasses source folder as a pool of individual videos and stills,
+    not as a pre-grouped set. Classify the individual files by GPS block and capture date, then
+    form one output set per source, day, and block; do not use the folder boundary as the set
+    boundary or merge media across dates or blocks.
+  - Add focused regression coverage for containment ranking, time-adjacent combination
+    candidates, nonadjacent-block split candidates, mixed combination-plus-split sets, drone
+    multi-block/UGCS-route matching, single-block-only source rules, and per-file
+    source/day/block grouping before changing the live sorter.
+  - Completed with shared segmented-footprint boundary-fit and cross-set relation owners used
+    by both sorted and unsorted reports. The live unsorted report now contains 302 logical
+    sets: 18 combination-candidate sets, 31 nonadjacent-boundary split candidates, and 17 sets
+    that preserve mixed combination-plus-split decisions. I360 and iPhone ready records have
+    unique source/day/block tuples, while I360, iPhone, and glasses records produce no split
+    candidates.
+  - Follow-up footprint hardening segments ordered drone GPS at implausible jumps, removes
+    short detached or H2/H4/I launch/landing endpoints, and retains substantive disconnected
+    runs as separate hulls. Raw point counts remain available as evidence, while filtering
+    diagnostics explain every excluded endpoint range.
+  - Published immutable Dagster image
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:a1e6cf09189fb3653053db542796535d2bcf204776c43be35f294ea992835e4b`
+    with build Job `build-ihv-map-dagster-20260802-gps-footprint-segments-183332`. Sorted run
+    `2573f44c-9c9d-41ba-b51e-f838d8c2509f` completed all 127 steps and produced 101 logical
+    sets; unsorted run `0bffe2cd-3247-4d74-9b4e-70e0748fd89f` completed all 317 steps and
+    atomically published the refreshed intake and queue/table outputs to the shared PVC and S3
+    report root. The previously false-G set `F/2026-06-05/m3m/DJI_202606051257_004` is ready
+    with suggested block F: its raw evidence remains 221/226 F points, while the footprint
+    records and excludes indices 0-4 and 225 across 154.575 m and 501.862 m discontinuities.
+  - Final containment/lineage hardening is deployed as immutable image
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:4297a1f727888eafabb60d09d523856e54aba164a144d5adcac6f47e0f4c21f3`
+    from build Job `build-ihv-map-dagster-20260802-route-lineage-v3-221120`. Sorted run
+    `bc0bcd12-6931-4d5c-8e7c-ec024eedb6b7` and unsorted run
+    `b157cff2-3e32-444f-8cb0-9e7c5b3fddc8` both completed successfully and published fresh
+    artifacts. The final unsorted report has 302 logical sets: 18 combination candidates with
+    valid reciprocal marker plans, 31 split candidates, and 17 mixed combination-plus-split
+    candidates. None of the split candidates has a coherent ordered route section yet, so the
+    review table emits zero actionable split rows instead of risking an overlap-driven
+    mis-split. I360, phone, and glasses produce zero split candidates, and all 25 ready
+    source/day/block tuples are unique.
+  - Final sorted proof keeps `F/2026-06-05/m3m/DJI_202606051257_004` on F, excludes
+    combination-only `Ce/2025-12-16/m3m/DJI_202512161206_006` from the mismatch report, and
+    keeps the questioned H5 sets on H5 or without a forced move. Only
+    `H5/2026-01-08/m3m/DJI_202601081557_002` still suggests H4 from its strict 188/344-point
+    majority. The Cd/Ce copies of `DJI_202512161124_005` are tracked as a true duplicate
+    because all 1,324 relative paths and byte sizes match despite multipart-copy ETag
+    differences.
+  - Applied the reviewed cleanup with S3 versioning enabled: removed all 3,596 objects from the
+    rejected Cd prefix after matching its 1,324 direct objects to Ce, and all 4,643 objects
+    from the rejected H5 prefix after matching its 1,724 direct objects to H4. Retained Ce/H4
+    derivative inventories were verified unchanged. Wrote reciprocal Ce continuation markers
+    for `DJI_202512161124_005` and `DJI_202512161206_006`; merge-time marker detection now
+    clears accepted combination findings only when both markers exist. Immutable image
+    `ihv-map-dagster@sha256:0afa6a2f5bf554b1d5e1c4669799c24c9586492bed8307bf18c6347016cc530c`
+    from build Job `build-ihv-map-dagster-20260803-combo-acceptance-013630` is live. Final
+    sorted run `815d987e-8ff2-41c1-b81e-ae6ff7c0d0ee` passed all 125 steps and published 99
+    ready sets, zero review-needed sets, zero mismatch rows, and two `tracked_combination` Ce
+    relation rows.
+
 - [x] webapp: <https://map-ihv-cenic.nrp-nautilus.io/field-capture> - this page doesn't allow
       scrolling when elements extend beyond the visible window; there's no 'logout' option;
       implement a gps coord picker so you can drag a point on the map, default to no imagery

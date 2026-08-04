@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-08-03T20:40:16.703422+00:00",
+  "window": {
+    "startTimestamp": 1785184200000,
+    "endTimestamp": 1785788999999,
+    "intervalMs": 1800000,
+    "timezone": "America/Los_Angeles"
+  },
+  "sources": {
+    "purpleair": {
+      "deviceId": "984f66e0-8f67-11f1-8f07-39f8212df08f",
+      "temperatureKey": "temperatureF",
+      "humidityKey": "humidityPct"
+    },
+    "atmos41": {
+      "deviceId": "a4302a80-afca-11f0-b774-495d95d2e440",
+      "temperatureKey": "airTemperature",
+      "temperatureStoredUnit": "degC",
+      "humidityKey": "relativeHumidity"
+    }
+  },
+  "corrections": {
+    "temperatureF": "value - 8",
+    "humidityPct": "min(100, value + 4)"
+  },
+  "temperatureF": {
+    "rawPurpleAirVsAtmos41": {
+      "sampleCount": 336,
+      "meanBias": 15.052,
+      "meanAbsoluteError": 15.052,
+      "rootMeanSquareError": 15.654,
+      "maximumAbsoluteError": 35.287,
+      "correlation": 0.9645,
+      "firstTimestamp": 1785185100000,
+      "lastTimestamp": 1785788099999
+    },
+    "estimatedPurpleAirVsAtmos41": {
+      "sampleCount": 336,
+      "meanBias": 7.052,
+      "meanAbsoluteError": 7.052,
+      "rootMeanSquareError": 8.258,
+      "maximumAbsoluteError": 27.287,
+      "correlation": 0.9645,
+      "firstTimestamp": 1785185100000,
+      "lastTimestamp": 1785788099999
+    },
+    "estimatedOvernightVsAtmos41": {
+      "sampleCount": 84,
+      "meanBias": 6.448,
+      "meanAbsoluteError": 6.448,
+      "rootMeanSquareError": 6.457,
+      "maximumAbsoluteError": 7.273,
+      "correlation": 0.9913,
+      "firstTimestamp": 1785222900000,
+      "lastTimestamp": 1785761100000
+    },
+    "estimatedLateAfternoonVsAtmos41": {
+      "sampleCount": 42,
+      "meanBias": 15.939,
+      "meanAbsoluteError": 15.939,
+      "rootMeanSquareError": 16.979,
+      "maximumAbsoluteError": 27.287,
+      "correlation": 0.558,
+      "firstTimestamp": 1785197700000,
+      "lastTimestamp": 1785725100000
+    },
+    "estimatedHourlyMeanBias": {
+      "0": 6.642,
+      "1": 6.399,
+      "2": 6.561,
+      "3": 6.247,
+      "4": 6.426,
+      "5": 6.415,
+      "6": 5.854,
+      "7": 4.356,
+      "8": 2.726,
+      "9": 2.657,
+      "10": 2.933,
+      "11": 4.431,
+      "12": 5.124,
+      "13": 5.895,
+      "14": 6.297,
+      "15": 5.767,
+      "16": 5.719,
+      "17": 9.643,
+      "18": 16.913,
+      "19": 21.261,
+      "20": 9.982,
+      "21": 7.546,
+      "22": 6.846,
+      "23": 6.611
+    }
+  },
+  "humidityPct": {
+    "rawPurpleAirVsAtmos41": {
+      "sampleCount": 336,
+      "meanBias": -32.394,
+      "meanAbsoluteError": 32.394,
+      "rootMeanSquareError": 33.305,
+      "maximumAbsoluteError": 45.617,
+      "correlation": 0.9868,
+      "firstTimestamp": 1785185100000,
+      "lastTimestamp": 1785788099999
+    },
+    "estimatedPurpleAirVsAtmos41": {
+      "sampleCount": 336,
+      "meanBias": -28.394,
+      "meanAbsoluteError": 28.394,
+      "rootMeanSquareError": 29.429,
+      "maximumAbsoluteError": 41.617,
+      "correlation": 0.9868,
+      "firstTimestamp": 1785185100000,
+      "lastTimestamp": 1785788099999
+    },
+    "estimatedOvernightVsAtmos41": {
+      "sampleCount": 84,
+      "meanBias": -35.871,
+      "meanAbsoluteError": 35.871,
+      "rootMeanSquareError": 35.923,
+      "maximumAbsoluteError": 39.053,
+      "correlation": 0.9654,
+      "firstTimestamp": 1785222900000,
+      "lastTimestamp": 1785761100000
+    },
+    "estimatedLateAfternoonVsAtmos41": {
+      "sampleCount": 42,
+      "meanBias": -23.842,
+      "meanAbsoluteError": 23.842,
+      "rootMeanSquareError": 24.551,
+      "maximumAbsoluteError": 33.517,
+      "correlation": 0.6232,
+      "firstTimestamp": 1785197700000,
+      "lastTimestamp": 1785725100000
+    },
+    "estimatedHourlyMeanBias": {
+      "0": -33.246,
+      "1": -34.151,
+      "2": -35.867,
+      "3": -36.529,
+      "4": -37.567,
+      "5": -37.866,
+      "6": -38.048,
+      "7": -39.064,
+      "8": -35.256,
+      "9": -28.491,
+      "10": -24.519,
+      "11": -22.339,
+      "12": -20.633,
+      "13": -19.566,
+      "14": -18.6,
+      "15": -16.688,
+      "16": -15.153,
+      "17": -17.538,
+      "18": -23.818,
+      "19": -30.171,
+      "20": -26.998,
+      "21": -27.855,
+      "22": -29.923,
+      "23": -31.562
+    }
+  },
+  "assessment": {
+    "criteria": {
+      "solarOrSitingExtraBiasF": 5.0,
+      "temperatureMeanAbsoluteErrorF": 3.0,
+      "humidityMeanAbsoluteErrorPoints": 10.0
+    },
+    "peakCorrectedTemperatureBiasLocalHour": 19,
+    "peakCorrectedTemperatureBiasF": 21.261,
+    "extraPeakVsOvernightTemperatureBiasF": 14.813,
+    "solarOrSitingEffectLikely": true,
+    "simpleCorrectionReconcilesTemperature": false,
+    "simpleCorrectionReconcilesHumidity": false
+  }
+}

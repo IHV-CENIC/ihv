@@ -1,0 +1,23 @@
+{
+  "application_integrations_updated": 0,
+  "authorization_created": false,
+  "authorization_listing_succeeded": true,
+  "bucket": "ihv",
+  "bucket_resolved": true,
+  "creation_http_status": 401,
+  "existing_application_count": 11,
+  "existing_integration_token_probe_http_status": 401,
+  "operator_auth_mode": "session",
+  "recorded_at": "2026-08-04T04:43:07Z",
+  "required_creation_permissions": [
+    "write-authorizations",
+    "write-user"
+  ],
+  "result": "operator-credentials-cannot-create-authorizations",
+  "schema_version": 1,
+  "target_permission": {
+    "action": "write",
+    "resource_type": "buckets"
+  },
+  "token_in_report": false
+}

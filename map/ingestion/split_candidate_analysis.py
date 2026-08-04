@@ -105,6 +105,7 @@ def match_split_candidate_points(
                 evidence_index=index,
                 relative_path=item.relative_path,
                 source=item.source,
+                point=item.point,
             )
         )
     return SplitCandidatePointMatches(
@@ -151,8 +152,6 @@ def analyze_split_candidate_points(
         return None
     block_counts = Counter(point.block_id for point in split_points)
     if len(block_counts) < 2:
-        return None
-    if policy.dominant_field_block(block_counts, total_point_count) is not None:
         return None
     if any(count < policy.min_block_point_count for count in block_counts.values()):
         return None

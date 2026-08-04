@@ -52,6 +52,17 @@ def build_base_review_row(
     metadata = dict(item.get("extracted_metadata") or {})
     spatial = dict(metadata.get("spatial_assignment") or {})
     best_fit = dict(spatial.get("best_fit") or {})
+    boundary_fit = dict(spatial.get("boundary_fit") or {})
+    combination_candidates = [
+        item
+        for item in metadata.get("combination_candidates") or []
+        if isinstance(item, _Mapping)
+    ]
+    mixed_candidates = [
+        item
+        for item in metadata.get("mixed_combination_split_candidates") or []
+        if isinstance(item, _Mapping)
+    ]
     sidecar = dict(metadata.get("sidecar_gps_summary") or {})
     embedded = dict(metadata.get("embedded_gps_summary") or {})
     altitude = dict(metadata.get("altitude_summary") or {})
@@ -87,6 +98,37 @@ def build_base_review_row(
         "best_fit_coverage": _best_fit_coverage_cell(best_fit),
         "assignment_confidence": str(spatial.get("assignment_confidence") or ""),
         "block_counts": _compact_json_cell(spatial.get("block_counts") or {}),
+        "contained_field_blocks": _compact_json_cell(
+            boundary_fit.get("contained_field_blocks") or []
+        ),
+        "contained_route_boundaries": _compact_json_cell(
+            boundary_fit.get("contained_route_boundaries") or []
+        ),
+        "combination_candidate_blocks": _compact_json_cell(
+            sorted(
+                {
+                    str(candidate.get("block_id") or "")
+                    for candidate in combination_candidates
+                    if str(candidate.get("block_id") or "")
+                }
+            )
+        ),
+        "combination_candidate_sets": _compact_json_cell(
+            [
+                candidate.get("member_relative_set_paths") or []
+                for candidate in combination_candidates
+            ]
+        ),
+        "mixed_split_blocks": _compact_json_cell(
+            sorted(
+                {
+                    str(block)
+                    for candidate in mixed_candidates
+                    for block in candidate.get("split_block_ids") or []
+                    if str(block).strip()
+                }
+            )
+        ),
         **_build_review_gps_cells(sidecar, embedded),
         "average_altitude_m": _average_altitude_cell(altitude),
         "capture_geometry": str(capture_geometry.get("geometry_source") or ""),
@@ -104,6 +146,7 @@ def _duplicate_cells(duplicate_context: _Mapping[str, _Any] | None) -> dict[str,
             "duplicate_set_index": "",
             "duplicate_set_same_block": "",
             "duplicate_set_block_id": "",
+            "duplicate_classification": "",
             "duplicate_set_paths": "",
         }
     return {
@@ -113,6 +156,9 @@ def _duplicate_cells(duplicate_context: _Mapping[str, _Any] | None) -> dict[str,
             "yes" if duplicate_context.get("duplicate_set_same_block") else "no"
         ),
         "duplicate_set_block_id": str(duplicate_context.get("duplicate_set_block_id") or ""),
+        "duplicate_classification": str(
+            duplicate_context.get("duplicate_classification") or ""
+        ),
         "duplicate_set_paths": _compact_json_cell(
             duplicate_context.get("duplicate_set_paths") or []
         ),

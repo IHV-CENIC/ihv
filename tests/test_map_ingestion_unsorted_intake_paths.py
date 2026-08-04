@@ -16,6 +16,20 @@ def test_group_path_collapses_i360_video_into_capture_key() -> None:
     assert group == "I360/DCIM/Camera01/20260107_120100_022"
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "iPhone16/IMG_1475.MOV",
+        "MetaGlasses/DCIM/VID_20260712_120000.MP4",
+        "Phone/DCIM/IMG_20260712_120000.HEIC",
+    ],
+)
+def test_group_path_analyzes_loose_source_media_individually(path: str) -> None:
+    """Phone and glasses folders are containers, so each media stem is analyzed alone."""
+
+    assert group_path(path) == path.rsplit(".", 1)[0]
+
+
 def test_group_path_rejects_suffix_preserving_i360_lrv_proxy() -> None:
     """Reject the retired segmented LRV proxy name instead of treating it as a sidecar."""
 
@@ -55,6 +69,8 @@ def test_group_path_rejects_non_dji_mini_media() -> None:
         ("iphone16/IMG_1475.MOV", "iphone"),
         ("iPhone/2026-07-12/Time-Lapse/IMG_1475.MOV", "iphone"),
         ("H4/2026-07-12/iPhone16/IMG_1476.HEIC", "iphone"),
+        ("MetaGlasses/DCIM/VID_0001.MP4", "glasses"),
+        ("Phone/DCIM/IMG_0001.HEIC", "phone"),
     ],
 )
 def test_source_from_path_normalizes_iphone_folder_labels(

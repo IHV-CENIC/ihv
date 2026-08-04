@@ -4,6 +4,7 @@ qdrant-client>=1.8.0
 fastmcp>=2.14.2,<3.0.0
 pyyaml>=6.0.1
 dagster>=1.8.0
+chirpstack-api
 
 # Optional image processing (install if needed)
 # Pillow>=10.0.0

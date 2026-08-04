@@ -27,6 +27,36 @@ BAD_WAITING_REASONS = {
     "RunContainerError",
 }
 TRANSIENT_IMAGE_PULL_REASONS = {"ErrImagePull", "ImagePullBackOff"}
+TRANSIENT_IMAGE_PULL_MESSAGE_MARKERS = {
+    "429 too many requests",
+    "500 internal server error",
+    "502 bad gateway",
+    "503 service unavailable",
+    "504 gateway timeout",
+    "connection refused",
+    "connection reset",
+    "context deadline exceeded",
+    "dial tcp",
+    "i/o timeout",
+    "no route to host",
+    "temporary failure",
+    "tls handshake timeout",
+    "unexpected eof",
+}
+
+
+def transient_image_pull_message(message: str) -> bool:
+    """Return whether an image-pull message describes recoverable infrastructure.
+
+    Args:
+        message: Container waiting-state or Kubernetes Warning-event message.
+
+    Returns:
+        ``True`` for registry/network failures that Kubernetes can retry without an
+        operator changing the pod specification.
+    """
+    normalized = message.casefold()
+    return any(marker in normalized for marker in TRANSIENT_IMAGE_PULL_MESSAGE_MARKERS)
 
 
 def parse_timestamp(value: str | None) -> datetime | None:
@@ -172,6 +202,8 @@ def waiting_status_problems(
         ):
             continue
         message = str(waiting.get("message") or "").strip()
+        if reason in TRANSIENT_IMAGE_PULL_REASONS and transient_image_pull_message(message):
+            continue
         image = str(container.get("image") or "").strip()
         detail = f"pod/{pod_name(pod)} container={container.get('name', 'unknown')}"
         detail = f"{detail} waiting={reason}"
@@ -237,9 +269,11 @@ def pending_status_problem(
     if condition is None:
         event = latest_warning_event(pod, events)
         if event is None:
-            reason, message = "Pending", ""
+            return None
         else:
             reason, message = event
+            if transient_image_pull_message(message):
+                return None
     else:
         reason, message = condition
     detail = f"pod/{pod_name(pod)} phase=Pending age_seconds={age_seconds} reason={reason}"
@@ -274,13 +308,14 @@ def health_problems(
         metadata = pod.get("metadata") if isinstance(pod.get("metadata"), Mapping) else {}
         if metadata.get("deletionTimestamp"):
             continue
-        problems.extend(
-            waiting_status_problems(
-                pod,
-                now=now,
-                max_pending_seconds=max_pending_seconds,
-            )
+        waiting_problems = waiting_status_problems(
+            pod,
+            now=now,
+            max_pending_seconds=max_pending_seconds,
         )
+        problems.extend(waiting_problems)
+        if waiting_problems:
+            continue
         pending_problem = pending_status_problem(
             pod,
             events=events,

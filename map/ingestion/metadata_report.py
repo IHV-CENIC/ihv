@@ -35,7 +35,6 @@ from map.ingestion.sorted_metadata_report_assembly import (
 )
 from map.ingestion.sorted_metadata_report_payload import (
     merge_sorted_metadata_report_payloads as _merge_sorted_metadata_report_payloads,
-    metadata_report_payload as _metadata_report_payload,
 )
 from map.ingestion.sorted_set_report_cache import (
     cached_sorted_set_metadata_report as _cached_sorted_set_metadata_report,
@@ -262,12 +261,11 @@ def _build_sorted_media_metadata_report_from_objects(
         sorted_prefix=sorted_prefix,
         set_metadata_by_parent=set_metadata_by_parent,
     )
-    return _metadata_report_payload(
-        bucket,
-        sorted_prefix,
-        config.uri,
-        files,
-        set_validation,
+    return _merge_sorted_metadata_report_payloads(
+        [{"files": files, "set_validation": set_validation}],
+        bucket=bucket,
+        sorted_prefix=sorted_prefix,
+        uri=config.uri,
     )
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from map.ingestion import (
     filename_metadata,
     review_table_split_rows,
-    sorted_i360_validation_grouping,
+    sorted_single_block_source_grouping,
     sorted_media_tag_mismatch_rows,
     sorted_media_tag_mismatch_values,
     sorted_media_tag_mismatches,
@@ -107,12 +107,12 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
         "report_text",
     }.issubset(value_helpers.__all__)
     for owner in (
-        sorted_i360_validation_grouping,
         sorted_metadata_report_payload,
         sorted_split_candidate_plan,
     ):
         assert owner._mapping is mapping_or_empty
         assert owner._text is report_text
+    assert sorted_single_block_source_grouping._mapping is mapping_or_empty
     assert sorted_split_candidate_plan._positive_int is nonnegative_int_or_none
     assert sorted_media_tag_mismatch_values._positive_int is nonnegative_int_or_none
     assert sorted_media_tag_mismatch_values._text_value is report_text

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from map.ingestion.filename_metadata import file_order_key as _filename_file_order_key
+from map.ingestion.set_lineage import split_lineage_marker
 from map.ingestion.value_helpers import (
     mapping_or_empty as _mapping,
     nonnegative_int_or_none as _positive_int,
@@ -20,9 +21,10 @@ def build_split_candidate_plan(
     """Return the action plan embedded in a split-candidate mismatch row.
 
     The plan maps each proposed destination block to the media objects that should be
-    copied there and duplicates sidecars to every block. When section evidence references
-    sidecars or section indexes instead of media paths, the helper resolves those back to
-    the paired or ordered media files.
+    copied there and duplicates complete sidecars to every block. Unresolved media is never
+    duplicated across children: the plan remains non-ready until every media object has one
+    unambiguous route-section destination. Each child also receives a generated plaintext
+    lineage marker so intentional sidecar duplication is distinguishable from a true copy.
 
     Args:
         set_record: Sorted-set record containing its relative path.
@@ -42,7 +44,7 @@ def build_split_candidate_plan(
         return {"action": "split_block", "status": "missing_split_metadata"}
     media_paths = _paths_for_role(set_files, "media")
     sidecar_paths = _paths_for_role(set_files, "sidecar")
-    media_by_path = {path: item for path, item in _files_by_relative_path(set_files).items()}
+    files_by_path = _files_by_relative_path(set_files)
     key_to_relative = {
         _text(item.get("key")): _text(item.get("relative_path"))
         for item in set_files
@@ -56,30 +58,126 @@ def build_split_candidate_plan(
             continue
         section_media = _section_media_paths(
             section,
-            media_by_path=media_by_path,
+            files_by_path=files_by_path,
             key_to_relative=key_to_relative,
         )
         section_media.update(_media_paths_for_section_indexes(section, media_groups))
         assigned_by_block[block].update(section_media)
     assigned_paths = set().union(*assigned_by_block.values()) if assigned_by_block else set()
-    shared_media = sorted(path for path in media_paths if path not in assigned_paths)
-    for block in blocks:
-        assigned_by_block[block].update(shared_media)
-    status = "ready" if media_paths else "no_media_files"
+    unassigned_media = sorted(path for path in media_paths if path not in assigned_paths)
+    path_destinations: dict[str, list[str]] = {}
+    for block, paths in assigned_by_block.items():
+        for path in paths:
+            path_destinations.setdefault(path, []).append(block)
+    ambiguous_media = sorted(
+        path for path, destinations in path_destinations.items() if len(destinations) > 1
+    )
+    empty_blocks = sorted(block for block, paths in assigned_by_block.items() if not paths)
+    combination_blocks = _combination_blocks(set_record, relative_set_path)
+    verified_blocks = _verified_route_blocks(split_candidate, combination_blocks)
+    status = _split_plan_status(
+        media_paths=media_paths,
+        sections=_split_sections(split_candidate),
+        blocks=blocks,
+        verified_blocks=verified_blocks,
+        unassigned_media=unassigned_media,
+        ambiguous_media=ambiguous_media,
+        empty_blocks=empty_blocks,
+    )
     return {
         "action": "split_block",
         "blocks": [
             {
                 "block_id": block,
+                "lineage_marker_files": [
+                    split_lineage_marker(
+                        relative_set_path,
+                        destination_block=block,
+                        sibling_blocks=blocks,
+                    )
+                ],
                 "media_relative_paths": sorted(assigned_by_block[block]),
                 "sidecar_relative_paths": sidecar_paths,
+                "route_footprint_verified": block in verified_blocks,
             }
             for block in blocks
         ],
+        "ambiguous_media_relative_paths": ambiguous_media,
+        "combination_verified_blocks": sorted(combination_blocks),
         "relative_set_path": relative_set_path,
-        "shared_media_relative_paths": shared_media,
+        "shared_media_relative_paths": [],
         "status": status,
+        "unassigned_media_relative_paths": unassigned_media,
     }
+
+
+def _split_plan_status(
+    *,
+    media_paths: list[str],
+    sections: list[Mapping[str, Any]],
+    blocks: list[str],
+    verified_blocks: set[str],
+    unassigned_media: list[str],
+    ambiguous_media: list[str],
+    empty_blocks: list[str],
+) -> str:
+    """Return the first safety gate preventing an executable split plan."""
+
+    if not media_paths:
+        return "no_media_files"
+    if not sections:
+        return "needs_route_sections"
+    if set(blocks).difference(verified_blocks):
+        return "needs_route_footprint_or_combination"
+    if ambiguous_media:
+        return "ambiguous_media_assignment"
+    if unassigned_media:
+        return "unassigned_media_files"
+    if empty_blocks:
+        return "empty_split_block"
+    return "ready"
+
+
+def _combination_blocks(
+    set_record: Mapping[str, Any],
+    relative_set_path: str,
+) -> set[str]:
+    """Return partial route blocks completed by a time-adjacent set."""
+
+    extracted = _mapping(set_record.get("extracted_metadata"))
+    candidates = extracted.get("combination_candidates")
+    if not isinstance(candidates, list):
+        return set()
+    blocks: set[str] = set()
+    for candidate in candidates:
+        if not isinstance(candidate, Mapping):
+            continue
+        members = {_text(value) for value in candidate.get("member_relative_set_paths") or []}
+        block = _text(candidate.get("block_id"))
+        if relative_set_path in members and block:
+            blocks.add(block)
+    return blocks
+
+
+def _verified_route_blocks(
+    split_candidate: Mapping[str, Any],
+    combination_blocks: set[str],
+) -> set[str]:
+    """Return blocks backed by contained section footprints or combo evidence."""
+
+    verified = set(combination_blocks)
+    sections_by_block: dict[str, list[Mapping[str, Any]]] = {}
+    for section in _split_sections(split_candidate):
+        block = _text(section.get("block_id"))
+        if block:
+            sections_by_block.setdefault(block, []).append(section)
+    for block, sections in sections_by_block.items():
+        if len(sections) != 1:
+            continue
+        footprint = _mapping(sections[0].get("route_footprint"))
+        if footprint.get("target_boundary_contained"):
+            verified.add(block)
+    return verified
 
 
 def _split_blocks(split_candidate: Mapping[str, Any]) -> list[str]:
@@ -127,7 +225,7 @@ def _files_by_relative_path(
 def _section_media_paths(
     section: Mapping[str, Any],
     *,
-    media_by_path: Mapping[str, Mapping[str, Any]],
+    files_by_path: Mapping[str, Mapping[str, Any]],
     key_to_relative: Mapping[str, str],
 ) -> set[str]:
     """Resolve media paths directly referenced by a split-candidate section."""
@@ -140,11 +238,11 @@ def _section_media_paths(
         relative_path = _text(value)
         if not relative_path:
             continue
-        item = media_by_path.get(relative_path)
+        item = files_by_path.get(relative_path)
         if item is not None and _text(item.get("role")) == "media":
             paths.add(relative_path)
             continue
-        sidecar = media_by_path.get(relative_path)
+        sidecar = files_by_path.get(relative_path)
         if sidecar is None:
             sidecar = {}
         paired_keys = sidecar.get("paired_media_keys")

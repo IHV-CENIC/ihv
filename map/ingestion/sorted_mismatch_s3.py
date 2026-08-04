@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -170,6 +171,49 @@ def copy_object(
     )
 
 
+def put_text_object(
+    destination_key: str,
+    content: str,
+    *,
+    content_type: str,
+    root: _SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> None:
+    """Write one deterministic generated plaintext object."""
+
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as handle:
+        handle.write(content)
+        handle.flush()
+        run_aws_json(
+            runtime,
+            "s3api",
+            "put-object",
+            "--bucket",
+            root.bucket,
+            "--key",
+            destination_key,
+            "--body",
+            handle.name,
+            "--content-type",
+            content_type,
+        )
+
+
+def verify_text_object(
+    destination_key: str,
+    content: str,
+    *,
+    root: _SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> None:
+    """Raise when a generated plaintext object's byte length differs."""
+
+    destination = head_object(destination_key, root, runtime)
+    expected_size = len(content.encode("utf-8"))
+    if int(destination.get("ContentLength") or 0) != expected_size:
+        raise RuntimeError(f"generated-object verification failed for {destination_key}")
+
+
 def delete_keys(
     keys: list[str],
     *,
@@ -283,10 +327,12 @@ __all__ = [
     "list_objects",
     "mismatched_after_sync",
     "parse_s3_root",
+    "put_text_object",
     "run_aws",
     "run_aws_json",
     "runtime_from_request",
     "sync_prefix",
     "verify_all_destinations",
     "verify_key_matches",
+    "verify_text_object",
 ]

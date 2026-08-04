@@ -49,7 +49,8 @@ credentials.
 - `dashboard/thingsboard/thingsboard_telemetry_inventory.py`: redacted device and global
   telemetry-key report assembly for the telemetry inventory command
 - `dashboard/thingsboard/weather_station.json`: the checked-in `Weather Station` dashboard
-  export, bound to the ATMOS 41 telemetry device and explicit about interval rainfall units
+  export, bound to the ATMOS 41 and Apogee UV telemetry devices and explicit about interval
+  rainfall and UV-A irradiance units
 - `dashboard/thingsboard/growing_degree_days.json`: the checked-in `Growing Degree Days`
   dashboard, with a 2020–2026 year dropdown, a January 1–September 30 visible range, and two
   cumulative lines in 2026
@@ -106,6 +107,54 @@ credentials.
   composes station resolution, reference-device provisioning, and collector deployment
 - `dashboard/thingsboard/k8s/weather-gov-observation-sync.yaml`: the bounded, non-root hourly
   KSTS archive CronJob deployed in `ihv-cenic`
+- `dashboard/purpleair/`: the live and tiered historical PurpleAir API sources, shared
+  A/B-preserving telemetry contract, least-privilege ThingsBoard and InfluxDB provisioning,
+  dual-sink replay verification, public-dashboard generation/provisioning, proximal ATMOS 41
+  environmental comparison, and deployment commands
+- `dashboard/thingsboard/purpleair.json`: the live-exported public PurpleAir dashboard with
+  seven charts for particulate A/B channels and raw, estimated, and ATMOS-referenced
+  environmental readings
+- `dashboard/purpleair/reconciliation/public_dashboard.json`: credential-free dashboard,
+  device, Public-customer, and anonymous-link reconciliation evidence
+- `dashboard/purpleair/reconciliation/atmos41_comparison.json`: credential-free aligned
+  seven-day temperature/humidity error, correlation, hourly-bias, and siting evidence
+- `dashboard/purpleair/reconciliation/historical_backfill.json`: credential-free evidence for
+  the completed 12,983-point coarse-to-fine replay and exact dual-sink value parity
+- `dashboard/purpleair/k8s/purpleair-sync.yaml`: the bounded, non-root ten-minute PurpleAir
+  collector CronJob deployed in `ihv-cenic`
+- `dashboard/chirpstack/`: the authenticated ChirpStack client, guarded Milesight history
+  probe, timestamp-preserving decoder, missing-only ThingsBoard reconciliation, allowlisted
+  Milesight reliability rollout, and strict-codec compatibility commands; see the root
+  [ChirpStack runbook](../CHIRPSTACK.md)
+- `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json`: redacted gateway
+  transmission, confirmed device acknowledgement, ThingsBoard observation, and Milesight
+  no-data response evidence for the bounded EM500-CO2 storage probe
+- `dashboard/chirpstack/reconciliation/milesight-fleet-history-proof.json`: redacted,
+  queue-correlated proof that all eight EM500-CO2 devices and the active EM500-PP returned
+  no-data for both a known ThingsBoard point and its hard-limited 20-minute window
+- `dashboard/chirpstack/reconciliation/milesight-reliability-rollout.json`: redacted,
+  queue-correlated proof that all nine active EM500 devices accepted storage, retransmission,
+  and Rejoin Mode, plus the isolated unit-5 ADR profile assignment and effective DR2 readback
+- `dashboard/chirpstack/reconciliation/dragino-datalog-rollout.json`: credential-free,
+  queue-correlated proof of the supported Dragino datalog settings, confirmed-uplink behavior,
+  and the fleet's restored 1,200-second interval
+- `dashboard/chirpstack/reconciliation/sensor-delivery-audit.json`: credential-free correlation
+  of every configured device's latest ChirpStack and ThingsBoard timestamps, with explicit
+  inactive-device classification and the failed InfluxDB v2 authorization result
+- `dashboard/chirpstack/reconciliation/influxdb-token-creation-attempt.json`: credential-free
+  proof that the current operator session received HTTP 401 before a replacement token or
+  ChirpStack mutation was created
+- `dashboard/chirpstack/reconciliation/chirpstack-upgrade.json`: credential-free proof of the
+  4.13.0-to-4.19.0 upgrade, `ihv` runtime ownership, rollback backup, and post-upgrade health
+- `dashboard/chirpstack/reconciliation/apogee-uv-codec-rollout.json`: credential-free profile
+  assignment, retained-payload decode, hash, and live codec-update evidence for the SU-221
+- `dashboard/chirpstack/reconciliation/apogee-uv-runtime-audit.json`: credential-free latest
+  ChirpStack/ThingsBoard correlation and the separate InfluxDB token probe for the SU-221
+- `dashboard/thingsboard/reconciliation/apogee-uv-historical-backfill.json`: credential-free
+  150,210-row write result and complete zero-missing post-apply reread for retained SU-221 raw
+  telemetry
+- `dashboard/thingsboard/backfill_apogee_uv.py`: dry-run-first, conflict-rejecting,
+  timestamp-preserving SU-221 historical decoder and replay command
 - `dashboard/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`
   decoder used by the scoped ThingsBoard rule-chain branch
 - `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests
@@ -237,15 +286,18 @@ If you only have a username and password, use them to create a session via
 inspection; both InfluxDB probes use the shared request-context helper to bootstrap that
 session once when `token_read` is not present.
 
-After an InfluxDB password or restored-organization rotation, update both authentication
+After an InfluxDB credential or restored-organization rotation, update both authentication
 consumers before treating ingestion as recovered:
 
 1. In the ignored `dashboard/influxdb-credentials.secret.yaml`, update `influxdb.auth.password`
    and the live `influxdb.org_id`. Remove or refresh `influxdb.auth.token_read` if it contains
    an obsolete real token; token auth takes precedence over username/password session
    bootstrap.
-2. Update the password in every ChirpStack application's InfluxDB integration. The local probe
-   credential and the ChirpStack write credential are independent configuration surfaces.
+2. Update the token in every ChirpStack application's InfluxDB v2 integration. The local probe
+   credential and the ChirpStack write token are independent configuration surfaces. Use the
+   guarded `dashboard.chirpstack.sync_influxdb_integration_token` package command with the
+   dedicated `CHIRPSTACK_INFLUXDB_TOKEN` environment variable; it validates an empty-body write
+   against the exact endpoint before changing any application.
 3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
    `/health` response proves service availability, not authenticated ingestion.
 
@@ -400,6 +452,9 @@ Those dashboards are now live in the current ThingsBoard tenant as:
   widgets for `B North`, `F`, and `P`
 - `CO2 by Block` (`810be3b0-59ec-11f1-8f07-39f8212df08f`) - created with grouped widgets for
   `B North`, `F`, `Ca-Cc`, and `P`
+- `PurpleAir — Iron Horse Vineyards` (`09f51bc0-8f75-11f1-8f07-39f8212df08f`) - public,
+  read-only seven-chart view of sensor `286076`, with the PurpleAir device separately assigned
+  to the Public customer so anonymous viewers receive telemetry
 
 The live soil-dashboard replacement used
 `dashboard/thingsboard/replace_thingsboard_dashboard.py` so the renamed dashboard could keep
@@ -535,20 +590,53 @@ identity:
   `POST /api/v2/signin`
 
 After the 2026-07-31 service recovery, `/health` returns HTTP 200 and `/ping` returns 204. An
-existing authenticated browser session confirms that the current `Iron Horse Vineyards`
+authenticated browser session on 2026-07-31 confirmed that the current `Iron Horse Vineyards`
 organization ID is `af6e77dd17a07794`, and that its `ihv`, `ihv-lsn50`, `_monitoring`, and
-`_tasks` buckets remain available. The ignored local credentials now use the updated operator
-password and organization ID, and the canonical inventory probe authenticates by session and
-returns all four buckets. The previous `ca58d1c1f7b18b27` ID authenticated but returned an
-empty bucket inventory.
+`_tasks` buckets remained available then. On 2026-08-04 the current operator Flux query returns
+HTTP 401, so the older browser read is not evidence of current query access. The previous
+`ca58d1c1f7b18b27` ID authenticated but returned an empty bucket inventory.
 
-The ATMOS raw series remains readable as `device_frmpayload_data_data_sum` with field `value`,
-tagged as `SDI-12-LS-US915-3` / `a8404166ab5c5efb`. Its latest row is
+The 2026-07-31 browser probe read the ATMOS raw series as `device_frmpayload_data_data_sum`
+with field `value`, tagged as `SDI-12-LS-US915-3` / `a8404166ab5c5efb`. Its latest row then was
 `2026-07-31T16:07:43.804Z`, while ThingsBoard has both raw and decoded precipitation rows
 through `2026-07-31T22:43:40.172Z`—782 ATMOS observations after the InfluxDB cutoff in that
-probe. All 11 ChirpStack applications currently expose an InfluxDB v1 integration targeting the
-`ihv` bucket, and its configured password returns HTTP 401. Update those integration passwords
-and verify a newer InfluxDB timestamp before declaring ingestion restored.
+probe. All 11 ChirpStack applications currently expose one shared InfluxDB v2 contract
+targeting the `ihv` bucket, and its configured token returns HTTP 401. Update that token across
+the applications and verify a newer InfluxDB timestamp before declaring ingestion restored.
+
+The fleet-wide 2026-08-04 correlation found all 25 active LoRaWAN devices current in both
+ChirpStack and ThingsBoard, with corresponding latest timestamps under one second apart. The
+configured EM300-DI is not current and the seismic device has never joined. EM300-DI's later
+device-specific audit found 5,770 ThingsBoard frame-counter rows after the migrated ChirpStack
+database's stale 2025-12-20 last-seen value; its authoritative downstream boundary is
+`2026-07-31T18:36:15.588Z`. Its server profile, OTAA keys, unique ThingsBoard token, empty
+queue, and all three application integrations are intact. Because the device is fixed as Class
+A, it requires the documented power/NFC/rejoin field workflow before it can receive any
+downlink. Run `PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.audit_em300_di` to refresh
+the credential-redacted evidence. The live audits are retained in
+`dashboard/chirpstack/reconciliation/sensor-delivery-audit.json` and
+`dashboard/chirpstack/reconciliation/em300-di-audit.json`.
+
+The Apogee SU-221 audit targets `SDI-12-LS-US915-6` / `a8404117585fd05d`. Its isolated profile
+now preserves the raw SDI-12 response and emits `uv_a_irradiance_w_m2`; the sink keys are
+`data_uv_a_irradiance_w_m2` in ThingsBoard and `device_frmpayload_data_uv_a_irradiance_w_m2` in
+InfluxDB. The guarded codec synchronizer and runtime correlation commands are
+`dashboard.chirpstack.sync_apogee_uv_codec` and `dashboard.chirpstack.audit_apogee_uv`. The
+missing-only `dashboard.thingsboard.backfill_apogee_uv` command replayed all 150,210 decodable
+raw rows that lacked the canonical key and proved zero remained missing. ThingsBoard has no
+earlier source: the current device was created 47.834 seconds before its first packet on
+2026-05-28.
+
+These audits cannot verify a current InfluxDB row: the shared v2 integration token returns HTTP
+401, as does the operator Flux query. EM300-DI has the same non-secret integration contract and
+same failing token as the other ten applications, so this is a fleet-wide authentication
+failure rather than an EM300-specific mapping issue.
+
+The authorized least-privilege token-creation attempt also failed safely: the current operator
+session can resolve the `ihv` bucket and list the authorization surface, but creation returns
+HTTP 401. No token was issued and no ChirpStack application changed. An operator token or a
+user session with `write-authorizations` and `write-user` is required to create the requested
+bucket-write-only token.
 
 ### Buckets And Retention
 
@@ -611,7 +699,7 @@ The last redacted live inventory reports are stored at
 The human-readable variable inventory checked into this repo is `dashboard/influxdb/VARIABLES`,
 refreshed by `dashboard/influxdb/influxdb_variables.py`.
 
-### ChirpStack Outage Retention Boundary
+### ChirpStack Outage Recovery
 
 The May 7–19 and June 24–July 8, 2026 ThingsBoard gaps cannot be reconstructed from frame
 counter jumps alone. A skipped `f_cnt` can mean an uplink was lost before integration, while a
@@ -619,18 +707,49 @@ backwards transition can also be a device reset; neither contains the original p
 observation timestamp needed for a timestamp-preserving backfill.
 
 The 2026-07-31 tenant API recheck authenticated successfully and confirmed that all 11
-applications still use InfluxDB v1, ThingsBoard, and `MQTT_GLOBAL` integrations. The exposed
+applications still use InfluxDB v2, ThingsBoard, and `MQTT_GLOBAL` integrations. The exposed
 ChirpStack frame/event methods are live streams whose request messages contain only a device
 EUI—there is no historical event, payload, start-time, or end-time field. The recovered
-InfluxDB endpoint now returns HTTP 401 to the stale ChirpStack integration password rather than
+InfluxDB endpoint now returns HTTP 401 to the stale ChirpStack integration token rather than
 the former service-wide HTTP 503; this credential repair does not expose historical frame
 retention. The tenant integration API also does not expose the global broker address or
 retained archive.
 
-Do not synthesize missing telemetry from counter gaps. A safe backfill requires an operator
-export from ChirpStack PostgreSQL/Redis frame-log retention or the original MQTT/HTTP
-integration archive for the two outage windows. Preserve original uplink timestamps and raw
-payloads before replaying through the same decoder.
+The 2026-08-03 device-capability audit found no late-delivered historical packet in ThingsBoard
+after either outage: no Dragino FPort 3 / `DATALOG`, Milesight `history`, or SenseCAP offline
+`0x7f` record. The original unconfirmed Milesight query had only gateway-transmission evidence.
+A confirmed repeat then proved device receipt and returned the documented point no-data reply.
+The same confirmed proof was extended to all nine active EM500 devices: each exact known point
+returned `fc6b02`, and each hard-limited 20-minute tolerance window returned `fc6c02`, with
+matched device ACKs and empty queues.
+
+Some hardware has a conditional device-storage path that the earlier server-retention audit did
+not cover. Milesight EM500 history queries are now decoded by the guarded repository workflow.
+Confirmed downlinks enabled synchronized datalog and `PNACKMD=1` on firmware-capable SDI-12
+units 4-6 and all four SE01 units; status responses and the resulting confirmed uplinks provide
+behavioral verification. Their deployed FPort 3 codecs must still preserve embedded timestamps
+before replay is safe. SDI-12 units 1-3 are below the documented datalog firmware minimum, and
+the SE0X guide has no datalog contract. The SenseCAP guide's offline `0x7f` examples are
+S2107-specific; its S2103 section and downlink list provide no storage control/readback
+contract. See [CHIRPSTACK.md](../CHIRPSTACK.md) for the live fleet matrix, safe commands, and
+firmware results.
+
+On 2026-08-04, confirmed commands enabled Data Storage, Data Retransmission, and Rejoin Mode on
+all nine active EM500 devices. Every device returned the exact feature response and ended with
+an empty queue. Unit 5 alone also moved to a cloned default-ADR profile; the shared profile and
+peers remain unchanged. The pilot uses a registered v4.19-default-equivalent algorithm with an
+explicit DR2 output ceiling. Its supported-rate field is inherited unchanged from the shared
+profile because ChirpStack does not use that field as an ADR ceiling. Unit 5 acknowledged the
+DR2 LinkADRReq and ThingsBoard stored the correlated DR2 uplink at `2026-08-04T04:19:07.843Z`;
+its 24-hour evaluation window starts there. The server was upgraded from ChirpStack 4.13.0 to
+4.19.0 and the live Docker Desktop runtime was migrated from `johngraham` to admin account
+`ihv`, with an `ihv`-owned rollback bundle and automatic login/start configured on the backup
+Mac.
+
+Do not synthesize missing telemetry from counter gaps. For an old observation, use either a
+timestamp-bearing stored device record or an operator export from ChirpStack PostgreSQL/Redis
+frame-log retention or the original MQTT/HTTP integration archive. Preserve original uplink
+timestamps and raw payloads before replaying through the same decoder.
 
 ## Live Thingsboard Findings
 
@@ -716,12 +835,20 @@ snapshot-protected root rule-chain installation. Its one-time remover for the al
 persisted rolling-rainfall branch is gone as well; selected-window accumulation remains a
 dashboard-only display calculation.
 
-The tracked dashboard surfaces every non-compatibility measurement in separate conditions,
-wind, pressure/humidity, rain/lightning, and orientation widgets. Source telemetry remains in
-the manufacturer-defined metric units, while dashboard data-key post-processing converts
-temperatures to °F, wind to mph, pressure to inHg, rainfall to inches, and lightning distance
-to miles. Humidity, solar irradiance, strike counts, wind direction, and orientation retain
-their native percent, W/m², count, and degree units.
+The tracked dashboard surfaces every non-compatibility ATMOS measurement in separate
+conditions, wind, pressure/humidity, rain/lightning, and orientation widgets. A full-width
+`UV-A Irradiance` history card below them reads the canonical
+`data_uv_a_irradiance_w_m2` series from the dedicated `Apogee UV` ThingsBoard device. Source
+telemetry remains in the manufacturer-defined metric units, while dashboard data-key
+post-processing converts temperatures to °F, wind to mph, pressure to inHg, rainfall to inches,
+and lightning distance to miles. Humidity, solar irradiance, UV-A irradiance, strike counts,
+wind direction, and orientation retain their native percent, W/m², count, and degree units.
+
+`Weather Station` is assigned to ThingsBoard's built-in `Public` customer. The Apogee device
+must retain that same public assignment or anonymous viewers can see the UV-A card but
+ThingsBoard returns no series data. The 2026-08-03 rollout assigned only `Apogee UV` to
+`Public`; a browser readback then rendered the seven-day UV-A line and its Min, Max, Avg, and
+Latest values without console warnings or errors.
 
 Precipitation remains an interval quantity because the guide defines it as rainfall accumulated
 since the prior measurement, not a rate. The dashboard converts each raw millimetre interval to

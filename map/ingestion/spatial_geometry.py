@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from map.ingestion.spatial_points import Coordinate, valid_tagged_lon_lat_points
+from map.ingestion.spatial_boundary_fit import convex_footprint_polygon
 
 SPATIAL_ASSET_ID_SUFFIXES = {
     "line": "capture-path",
@@ -46,8 +47,9 @@ def build_capture_geometry(
             "type": "LineString",
             "coordinates": [_position(point) for point in path_points],
         }
-    if bbox[0] != bbox[2] and bbox[1] != bbox[3]:
-        geometry["footprint"] = _bbox_polygon(bbox)
+    footprint = convex_footprint_polygon(points)
+    if footprint is not None:
+        geometry["footprint"] = footprint
     return geometry
 
 
@@ -214,22 +216,6 @@ def _bbox(points: Sequence[Coordinate]) -> tuple[float, float, float, float]:
     lons = [point[0] for point in points]
     lats = [point[1] for point in points]
     return min(lons), min(lats), max(lons), max(lats)
-
-
-def _bbox_polygon(bbox: tuple[float, float, float, float]) -> dict[str, Any]:
-    min_lon, min_lat, max_lon, max_lat = bbox
-    return {
-        "type": "Polygon",
-        "coordinates": [
-            [
-                [min_lon, min_lat],
-                [max_lon, min_lat],
-                [max_lon, max_lat],
-                [min_lon, max_lat],
-                [min_lon, min_lat],
-            ]
-        ],
-    }
 
 
 def _dedupe_consecutive(points: Sequence[Coordinate]) -> list[Coordinate]:

@@ -104,9 +104,13 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
         assert key == sidecar_key
         return (
             "1\n00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.5001] [longitude: -122.4001]\n"
+            "[latitude: 38.488] [longitude: -122.412]\n"
             "2\n00:00:00,033 --> 00:00:00,066\n"
-            "[latitude: 38.5003] [longitude: -122.4003]\n"
+            "[latitude: 38.488] [longitude: -122.388]\n"
+            "3\n00:00:00,066 --> 00:00:00,099\n"
+            "[latitude: 38.512] [longitude: -122.388]\n"
+            "4\n00:00:00,099 --> 00:00:00,132\n"
+            "[latitude: 38.512] [longitude: -122.412]\n"
         )
 
     report = build_sorted_media_metadata_report(
@@ -124,7 +128,10 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
     assert sorted_set["status"] == "needs_review"
     assert sorted_set["path_metadata"]["block_id"] == "H5"
     assert extracted["spatial_assignment"]["block_id"] == "H4"
-    assert extracted["sidecar_gps_summary"]["point_count"] == 2
+    assert extracted["sidecar_gps_summary"]["point_count"] == 4
+    assert extracted["spatial_assignment"]["assignment_method"] == (
+        "gps_footprint_contains_field_block"
+    )
     assert extracted["capture_geometry"]["geometry_source"] == "sidecar_gps"
     assert sorted_set["findings"] == [
         {
@@ -136,7 +143,7 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
 
 
 def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
-    """Contiguous multi-block GPS sections should be a split finding, not a move."""
+    """Nonadjacent contained blocks should be a split finding, not a move."""
 
     sorted_prefix = "IHV/SORTED/BLOCKS"
     media_key = f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"
@@ -161,13 +168,13 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
         assert key == sidecar_key
         return (
             "1\n00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.5001] [longitude: -122.4001]\n"
+            "[latitude: 38.488] [longitude: -122.452]\n"
             "2\n00:00:00,033 --> 00:00:00,066\n"
-            "[latitude: 38.5002] [longitude: -122.4002]\n"
+            "[latitude: 38.488] [longitude: -122.388]\n"
             "3\n00:00:00,066 --> 00:00:00,099\n"
-            "[latitude: 38.5001] [longitude: -122.4401]\n"
+            "[latitude: 38.512] [longitude: -122.388]\n"
             "4\n00:00:00,099 --> 00:00:00,132\n"
-            "[latitude: 38.5002] [longitude: -122.4402]\n"
+            "[latitude: 38.512] [longitude: -122.452]\n"
         )
 
     report = build_sorted_media_metadata_report(
@@ -183,10 +190,12 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
     split_candidate = extracted["split_candidate"]
     assert validation["by_finding_category"] == {"split_candidate": 1}
     assert sorted_set["status"] == "needs_review"
-    assert extracted["spatial_assignment"]["assignment_method"] == "tied_gps_block_counts"
+    assert extracted["spatial_assignment"]["assignment_method"] == (
+        "multi_block_boundary_containment"
+    )
     assert split_candidate["blocks"] == ["H4", "H5"]
-    assert split_candidate["section_count"] == 2
-    assert [section["block_id"] for section in split_candidate["sections"]] == ["H4", "H5"]
+    assert split_candidate["boundary_fit_only"] is True
+    assert split_candidate["section_count"] == 0
     assert sorted_set["findings"][0]["category"] == "split_candidate"
 
 
@@ -216,9 +225,13 @@ def test_sorted_mini_metadata_ignores_big_route_boundary_fit() -> None:
         assert key == sidecar_key
         return (
             "1\n00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.5001] [longitude: -122.4001]\n"
+            "[latitude: 38.488] [longitude: -122.412]\n"
             "2\n00:00:00,033 --> 00:00:00,066\n"
-            "[latitude: 38.5002] [longitude: -122.4002]\n"
+            "[latitude: 38.488] [longitude: -122.388]\n"
+            "3\n00:00:00,066 --> 00:00:00,099\n"
+            "[latitude: 38.512] [longitude: -122.388]\n"
+            "4\n00:00:00,099 --> 00:00:00,132\n"
+            "[latitude: 38.512] [longitude: -122.412]\n"
         )
 
     report = build_sorted_media_metadata_report(
@@ -248,10 +261,9 @@ def test_sorted_mini_metadata_ignores_big_route_boundary_fit() -> None:
     sorted_set = report["set_validation"]["sets"][0]
     spatial_assignment = sorted_set["extracted_metadata"]["spatial_assignment"]
     assert sorted_set["status"] == "ready"
-    assert spatial_assignment["assignment_method"] == "gps_polygon_intersection"
+    assert spatial_assignment["assignment_method"] == "gps_footprint_contains_field_block"
     assert spatial_assignment["block_id"] == "H5"
-    assert spatial_assignment["block_counts"] == {"H5": 2}
-    assert "best_fit" not in spatial_assignment
+    assert spatial_assignment["boundary_fit"]["contained_route_boundaries"] == []
 
 
 def test_sorted_set_validation_ignores_route_boundary_suggestion_as_move() -> None:

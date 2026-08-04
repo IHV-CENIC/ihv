@@ -19,7 +19,7 @@ from map.ingestion.dagster_artifact_io import (
 from map.ingestion.s3_scanner import SortedMediaObject
 
 
-SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 10
+SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 13
 
 
 class SortedSetReportCacheOptions(Protocol):

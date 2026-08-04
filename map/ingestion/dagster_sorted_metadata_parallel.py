@@ -55,6 +55,9 @@ from map.ingestion.metadata_report import (
 from map.ingestion.sorted_media_tag_mismatches import (
     write_sorted_media_tag_mismatch_reports as _write_sorted_media_tag_mismatch_reports,
 )
+from map.ingestion.sorted_media_set_relations import (
+    write_sorted_media_set_relation_reports as _write_sorted_media_set_relation_reports,
+)
 
 try:
     from map.ingestion.dagster_k8s_executor import (
@@ -125,12 +128,19 @@ def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
         report,
         output_path.with_name("sorted-media-tag-mismatches"),
     )
+    set_relation_paths = _write_sorted_media_set_relation_reports(
+        report,
+        output_path.with_name("sorted-media-set-relations"),
+    )
     published_artifacts = _publish_local_artifacts_to_s3(
         {
             "sorted_metadata": output_path,
             "tag_mismatch_json": tag_mismatch_paths["json"],
             "tag_mismatch_csv": tag_mismatch_paths["csv"],
             "tag_mismatch_markdown": tag_mismatch_paths["md"],
+            "set_relations_json": set_relation_paths["json"],
+            "set_relations_csv": set_relation_paths["csv"],
+            "set_relations_markdown": set_relation_paths["md"],
         },
         config.get("final_report_root"),
     )
@@ -146,6 +156,9 @@ def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
         "tag_mismatch_count": MetadataValue.int(
             int(tag_mismatch_report.get("review_needed_set_count") or 0)
         ),
+        "set_relations_json_path": MetadataValue.path(str(set_relation_paths["json"])),
+        "set_relations_csv_path": MetadataValue.path(str(set_relation_paths["csv"])),
+        "set_relations_markdown_path": MetadataValue.path(str(set_relation_paths["md"])),
         "preview": MetadataValue.md(_sorted_media_metadata_preview(report)),
     }
     if published_artifacts:

@@ -67,7 +67,8 @@ def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     assert (
         "source_set_id,source_set_row_count,source_set_row_index,"
         "relative_set_path,duplicate_set_count,duplicate_set_index,"
-        "duplicate_set_same_block,duplicate_set_block_id,duplicate_set_paths"
+        "duplicate_set_same_block,duplicate_set_block_id,duplicate_classification,"
+        "duplicate_set_paths"
     ) in decisions_text
     assert "gps_sample_points,average_altitude_m,capture_geometry" in decisions_text
     assert '"[[-122.4001,38.5001],[-122.4002,38.5002],[-122.4003,38.5003]]"' in (

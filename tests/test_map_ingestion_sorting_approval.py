@@ -102,6 +102,7 @@ def test_sorting_approval_plan_defaults_ready_sets_to_pending() -> None:
 
     assert plan["summary"] == {
         "approved_candidate_count": 0,
+        "approved_generated_object_count": 0,
         "approved_object_count": 0,
         "pending_candidate_count": 1,
         "ready_candidate_count": 1,
@@ -171,11 +172,15 @@ def test_sorting_approval_plan_marks_duplicate_set_ids() -> None:
     assert {item["metadata"]["duplicate_set_count"] for item in candidates} == {2}
     assert {item["metadata"]["duplicate_set_same_block"] for item in candidates} == {True}
     assert {item["metadata"]["duplicate_set_block_id"] for item in candidates} == {"H4"}
+    assert {item["metadata"]["duplicate_classification"] for item in candidates} == {
+        "true_duplicate_candidate"
+    }
     tags = candidates[0]["copy_operations"][0]["copy_tags"]
     assert tags["ihv:duplicate-set-id"] == "m3m-2026-03-25-dji-001"
     assert tags["ihv:duplicate-set-index"] == "1"
     assert tags["ihv:duplicate-set-count"] == "2"
     assert tags["ihv:duplicate-same-block"] == "true"
+    assert tags["ihv:duplicate-classification"] == "true_duplicate_candidate"
 
 
 def test_write_sorting_approval_workflow(tmp_path) -> None:

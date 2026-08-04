@@ -65,7 +65,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:850d2f5bcf53c4fe90064dbf23dfe157960243b8ffb822f88351a7b3844be390
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:0afa6a2f5bf554b1d5e1c4669799c24c9586492bed8307bf18c6347016cc530c
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -272,7 +272,8 @@ spec:
               imagePullPolicy: Always
               command:
                 - python3
-                - /scripts/run_with_python_failure_logging.py
+                - -m
+                - scripts.run_with_python_failure_logging
                 - --
                 - /map-health/check_dagster_run_pods.sh
               env:
@@ -291,7 +292,7 @@ spec:
                 - name: MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS
                   value: "2"
                 - name: MAP_DAGSTER_RUN_POD_SCHEDULE_MAX_AGE_SECONDS
-                  value: "600"
+                  value: "240"
                 - name: MAP_DAGSTER_RUN_POD_JOB_NAME
                   valueFrom:
                     fieldRef:
@@ -398,7 +399,7 @@ spec:
                       - ren-gp-argo-01.madren.org
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:850d2f5bcf53c4fe90064dbf23dfe157960243b8ffb822f88351a7b3844be390
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:0afa6a2f5bf554b1d5e1c4669799c24c9586492bed8307bf18c6347016cc530c
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -565,7 +566,7 @@ spec:
                       - ren-gp-argo-01.madren.org
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:850d2f5bcf53c4fe90064dbf23dfe157960243b8ffb822f88351a7b3844be390
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:0afa6a2f5bf554b1d5e1c4669799c24c9586492bed8307bf18c6347016cc530c
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME

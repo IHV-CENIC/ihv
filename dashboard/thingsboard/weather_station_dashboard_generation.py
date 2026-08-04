@@ -18,6 +18,7 @@ from dashboard.thingsboard.weather_station_dashboard_widgets import (
     PRESSURE_HUMIDITY_WIDGET_ID as _PRESSURE_HUMIDITY_WIDGET_ID,
     RAINFALL_WIDGET_ID as _RAINFALL_WIDGET_ID,
     RAIN_LIGHTNING_WIDGET_ID as _RAIN_LIGHTNING_WIDGET_ID,
+    UV_WIDGET_ID as _UV_WIDGET_ID,
     WEATHER_WIDGET_ID as _WEATHER_WIDGET_ID,
     WIND_COMPONENTS_WIDGET_ID as _WIND_COMPONENTS_WIDGET_ID,
     WIND_WIDGET_ID as _WIND_WIDGET_ID,
@@ -33,6 +34,7 @@ _DEFAULT_PLACEMENTS = {
     _RAINFALL_WIDGET_ID: (6, 12, 12, 12),
     _RAIN_LIGHTNING_WIDGET_ID: (6, 6, 12, 18),
     _ORIENTATION_WIDGET_ID: (6, 6, 18, 18),
+    _UV_WIDGET_ID: (24, 8, 30, 0),
 }
 
 
@@ -165,7 +167,7 @@ def build_weather_station_dashboard(source: dict[str, Any]) -> dict[str, Any]:
             templates plus the user-owned main layout.
 
     Returns:
-        A detached dashboard payload with the seven generated Weather Station widgets.
+        A detached dashboard payload with the eight generated Weather Station widgets.
 
     Raises:
         ValueError: If the export lacks a required widget, configuration section, time window,

@@ -6,8 +6,8 @@ Vineyard CENIC project.
 The main workstreams are:
 
 - an MCP-backed retrieval stack for documents, code, images, and video, built around Qdrant
-- field telemetry dashboards managed in Thingsboard and fed by InfluxDB, including tracked
-  fleet-health exports and live-backed inventory artifacts
+- field telemetry dashboards managed in Thingsboard and fed by InfluxDB, including the public
+  PurpleAir dashboard, tracked fleet-health exports, and live-backed inventory artifacts
 - field-data storage infrastructure that moves local capture data through S3 into CephFS
 - an in-cluster media sorter that routes unsorted field media by vineyard block
 - Kubernetes-based Gaussian splatting and nerfstudio workflows
@@ -15,8 +15,9 @@ The main workstreams are:
 
 ## Repository Layout
 
-- `dashboard/` - Thingsboard exports, variable inventories, a generated device/block mapping
-  artifact for block-aware dashboards, plus InfluxDB API notes and dashboard planning documents
+- `dashboard/` - Thingsboard exports, ChirpStack recovery tooling, variable inventories, a
+  generated device/block mapping artifact for block-aware dashboards, plus InfluxDB API notes
+  and dashboard planning documents
 - `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
 - `scripts/` - shared operational helpers, including the unsorted-media sorter
@@ -31,6 +32,7 @@ The main workstreams are:
 ## Start Here
 
 - Dashboard planning and access notes: [dashboard/README.md](dashboard/README.md)
+- ChirpStack implementation and outage recovery: [CHIRPSTACK.md](CHIRPSTACK.md)
 - MCP stack: [mcp/README.md](mcp/README.md)
 - Field data storage and backup flow: [storage/README.md](storage/README.md)
 - Shared scripts and operational helpers: [scripts/README.md](scripts/README.md)

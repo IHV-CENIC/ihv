@@ -161,8 +161,8 @@ def test_merge_sorted_media_metadata_reports_deduplicates_overlapping_partials()
     ]
 
 
-def test_merge_sorted_media_metadata_reports_groups_adjacent_i360_sets() -> None:
-    """The parallel sorted merger keeps adjacent same-block I360 videos actionable together."""
+def test_merge_sorted_media_metadata_reports_groups_daily_i360_sets() -> None:
+    """The sorted merger builds one I360 set per source, day, and block."""
 
     first_path = "H4/2026-01-07/i360/20260107_120100_022"
     second_path = "H4/2026-01-07/i360/20260107_120200_023"
@@ -176,25 +176,24 @@ def test_merge_sorted_media_metadata_reports_groups_adjacent_i360_sets() -> None
 
     sets = merged["set_validation"]["sets"]
     assert [item["relative_set_path"] for item in sets] == [
-        "H4/2026-01-07/i360/20260107_120100_022--20260107_120200_023"
+        "H4/2026-01-07/i360/i360-2026-01-07-h4"
     ]
     action_group = sets[0]["extracted_metadata"]["i360_action_group"]
-    assert action_group["grouped_for"] == "moves_and_actions"
-    assert [
-        segment["spatial_assignment"]["block_id"] for segment in action_group["segments"]
-    ] == ["H4", "H4"]
+    assert action_group["grouped_for"] == "sorted_validation_and_actions"
+    assert action_group["group_kind"] == "single_block_source_day"
+    assert action_group["member_relative_set_paths"] == [first_path, second_path]
     assert {item["relative_parent"] for item in merged["files"]} == {
         sets[0]["relative_set_path"]
     }
     payload_source = Path("map/ingestion/sorted_metadata_report_payload.py").read_text(
         encoding="utf-8"
     )
-    grouping_source = Path("map/ingestion/sorted_i360_validation_grouping.py").read_text(
+    grouping_source = Path("map/ingestion/sorted_single_block_source_grouping.py").read_text(
         encoding="utf-8"
     )
     assert "def _group_adjacent_i360_validation_sets" not in payload_source
-    assert "_group_sorted_i360_validation_sets" in payload_source
-    assert "def group_sorted_i360_validation_sets" in grouping_source
+    assert "_group_sorted_single_block_source_sets" in payload_source
+    assert "def group_sorted_single_block_source_sets" in grouping_source
 
 
 def test_merge_sorted_media_metadata_reports_suppresses_split_for_sibling_sets() -> None:
@@ -235,6 +234,56 @@ def test_merge_sorted_media_metadata_reports_keeps_uncovered_split_blocks() -> N
     assert validation["review_needed_set_count"] == 1
     assert validation["by_finding_category"] == {"split_candidate": 1}
     assert validation["sets"][0]["status"] == "needs_review"
+
+
+def test_merge_sorted_media_metadata_reports_accepts_reciprocal_combo_markers() -> None:
+    """Present reciprocal continuation markers should clear combination review findings."""
+
+    first = "Ce/2025-12-16/m3m/DJI_005"
+    second = "Ce/2025-12-16/m3m/DJI_006"
+    marker_plans = [
+        {
+            "file_name": "_COMBINED SET - continues Ce__DJI_006_.txt",
+            "relative_set_path": first,
+            "relation_type": "combination",
+        },
+        {
+            "file_name": "_COMBINED SET - continues Ce__DJI_005_.txt",
+            "relative_set_path": second,
+            "relation_type": "combination",
+        },
+    ]
+    candidate = {
+        "block_id": "Ce",
+        "member_relative_set_paths": [first, second],
+        "lineage_marker_plans": marker_plans,
+    }
+    partials = [
+        _combination_partial(first, marker_plans[0]["file_name"], candidate),
+        _combination_partial(second, marker_plans[1]["file_name"], candidate),
+    ]
+
+    merged = merge_sorted_metadata_report_payloads(
+        partials,
+        bucket="ihv-cenic",
+        sorted_prefix="prefix",
+        uri="s3://ihv-cenic/prefix/",
+    )
+
+    validation = merged["set_validation"]
+    assert validation["review_needed_set_count"] == 0
+    assert validation["by_finding_category"] == {}
+    for record in validation["sets"]:
+        assert record["status"] == "ready"
+        tracking = record["extracted_metadata"]["combination_candidates"][0][
+            "lineage_tracking"
+        ]
+        assert tracking == {
+            "classification": "tracked_combination",
+            "expected_marker_count": 2,
+            "present_marker_count": 2,
+            "missing_markers": [],
+        }
 
 
 def test_sorted_metadata_report_payload_merge_sorts_and_summarizes_partials() -> None:
@@ -341,6 +390,40 @@ def _ready_i360_partial(relative_set_path: str, filename: str) -> dict[str, obje
     }
 
 
+def _combination_partial(
+    relative_set_path: str,
+    marker_name: str,
+    candidate: dict[str, object],
+) -> dict[str, object]:
+    """Return one minimal sorted partial with a physical combination marker."""
+
+    return {
+        "files": [
+            {
+                "extension": ".txt",
+                "file_name": marker_name,
+                "key": f"prefix/{relative_set_path}/{marker_name}",
+                "media_kind": "other",
+                "relative_parent": relative_set_path,
+                "relative_path": f"{relative_set_path}/{marker_name}",
+                "role": "sidecar",
+                "size": 10,
+            }
+        ],
+        "set_validation": {
+            "sets": [
+                {
+                    "relative_set_path": relative_set_path,
+                    "status": "ready",
+                    "findings": [],
+                    "path_metadata": {"block_id": "Ce"},
+                    "extracted_metadata": {"combination_candidates": [candidate]},
+                }
+            ]
+        },
+    }
+
+
 def _split_sibling_partial(
     path_block: str,
     sibling_block: str,
@@ -354,10 +437,25 @@ def _split_sibling_partial(
             {
                 "extension": ".jpg",
                 "key": f"prefix/{relative_set_path}/DJI_0001.JPG",
+                "relative_parent": relative_set_path,
+                "relative_path": f"{relative_set_path}/DJI_0001.JPG",
+                "file_name": "DJI_0001.JPG",
                 "media_kind": "image",
                 "role": "media",
                 "size": 10,
-            }
+                "etag": f"etag-{path_block}",
+            },
+            {
+                "extension": ".txt",
+                "key": f"prefix/{relative_set_path}/_SPLIT SET - from set original_.txt",
+                "relative_parent": relative_set_path,
+                "relative_path": (f"{relative_set_path}/_SPLIT SET - from set original_.txt"),
+                "file_name": "_SPLIT SET - from set original_.txt",
+                "media_kind": "other",
+                "role": "sidecar",
+                "size": 10,
+                "etag": f"marker-{path_block}",
+            },
         ],
         "set_validation": {
             "sets": [

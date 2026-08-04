@@ -6,7 +6,11 @@ from collections import Counter
 from typing import Any, Mapping
 
 from map.ingestion.review_table_cells import compact_json_cell
-from map.ingestion.spatial_route_boundaries import ROUTE_BOUNDARY_KIND, is_route_boundary
+from map.ingestion.spatial_route_boundaries import (
+    ROUTE_BOUNDARY_KIND,
+    SINGLE_BLOCK_SOURCE_TOKENS,
+    is_route_boundary,
+)
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.review_table_split_cells import split_section_cells as _split_section_cells
 from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
@@ -33,7 +37,7 @@ def split_review_rows(
     if not isinstance(split_candidate, Mapping) or not split_candidate.get("candidate"):
         return []
     settings = SplitCandidatePolicy()
-    if _i360_row(base_row):
+    if _single_block_source_row(base_row):
         return []
     if _route_boundary_best_fit_row(base_row):
         return []
@@ -130,10 +134,10 @@ def _route_boundary_best_fit_row(base_row: Mapping[str, Any]) -> bool:
     return str(base_row.get("best_fit_kind") or "") == ROUTE_BOUNDARY_KIND
 
 
-def _i360_row(base_row: Mapping[str, Any]) -> bool:
-    """Return whether this review row came from the canonical I360 source."""
+def _single_block_source_row(base_row: Mapping[str, Any]) -> bool:
+    """Return whether this source is restricted to one block per output set."""
 
-    return str(base_row.get("source") or "").strip().lower() == "i360"
+    return str(base_row.get("source") or "").strip().lower() in SINGLE_BLOCK_SOURCE_TOKENS
 
 
 def _shared_context(split_candidate: Mapping[str, Any]) -> Mapping[str, Any]:

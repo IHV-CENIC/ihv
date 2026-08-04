@@ -1,0 +1,127 @@
+{
+  "chirpstack": {
+    "application": "EM300-DI",
+    "dev_eui": "24e124136f206762",
+    "device_profile": {
+      "mac_version": "LORAWAN_1_0_3",
+      "name": "EM300-DI",
+      "region": "US915",
+      "supports_class_b": false,
+      "supports_class_c": false,
+      "supports_otaa": true,
+      "uplink_interval_seconds": 3600
+    },
+    "integrations": [
+      "INFLUX_DB",
+      "MQTT_GLOBAL",
+      "THINGS_BOARD"
+    ],
+    "is_disabled": false,
+    "join_eui": "24e124c0002a0001",
+    "last_seen_at": "2025-12-20T00:44:32.020145Z",
+    "last_status": {
+      "battery_level_percent": 92.91,
+      "margin_db": 14
+    },
+    "name": "EM300-DI",
+    "otaa_keys_configured": true,
+    "queue_count": 0,
+    "retained_activation": true,
+    "retained_activation_frame_counters": {
+      "a_f_cnt_down": 0,
+      "f_cnt_up": 0,
+      "n_f_cnt_down": 392
+    },
+    "thingsboard_access_token_collision_devices": [],
+    "thingsboard_access_token_configured": true
+  },
+  "device": {
+    "dev_eui": "24e124136f206762",
+    "name": "EM300-DI"
+  },
+  "diagnosis": {
+    "chirpstack_last_seen_is_not_authoritative_for_outage_start": true,
+    "class_a_downlink_requires_device_uplink": true,
+    "downlink_queued": false,
+    "influxdb_issue": "fleet-wide-invalid-shared-token",
+    "result": "field-intervention-required",
+    "server_contract_ready": true,
+    "server_mutations": 0,
+    "silent_hours": 83.513,
+    "thingsboard_integration_issue": false
+  },
+  "field_recovery": {
+    "factory_reset": "do-not-use",
+    "steps": [
+      "Quick-press the internal power button and confirm that the LED lights.",
+      "If the LED is off, hold the button for more than three seconds to power on.",
+      "Read the device with Milesight ToolBox over NFC before changing settings.",
+      "Verify OTAA, JoinEUI 24E124C0002A0001, US915 channels, and a 10-minute interval.",
+      "Enable Rejoin Mode, Data Storage, and Data Retransmission, then write and reread.",
+      "Power-cycle without factory reset and wait for an OTAA join plus periodic uplink.",
+      "If it stays silent, inspect siting/obstructions and replace the ER18505 battery."
+    ],
+    "success_criteria": [
+      "ChirpStack records a newer join or uplink for the canonical DevEUI.",
+      "ThingsBoard records the same uplink timestamp and decoded EM300-DI values.",
+      "The application downlink queue remains empty.",
+      "InfluxDB is verified only after the fleet-wide shared token returns HTTP 204."
+    ]
+  },
+  "influxdb": {
+    "application_count": 11,
+    "bucket": "ihv",
+    "configured_token_probe_http_status": 401,
+    "organization": "Iron Horse Vineyards",
+    "same_non_secret_contract_across_fleet": true,
+    "same_token_across_fleet": true,
+    "token_in_report": false,
+    "version": "INFLUXDB_2"
+  },
+  "official_references": [
+    "https://resource.milesight.com/milesight/iot/document/em300-di-user-guide-en.pdf",
+    "https://www.milesight.com/products/docs/en/em300-di/steps/em300/em300-di-hardware-introduction.html"
+  ],
+  "recorded_at": "2026-08-04T06:07:02.987733Z",
+  "schema_version": 1,
+  "thingsboard": {
+    "active": false,
+    "latest_uplink": {
+      "data_battery": 77,
+      "data_humidity": 36,
+      "data_pulse_conv": 1,
+      "data_temperature": 29.4,
+      "data_water": 1,
+      "data_water_conv": 1,
+      "dr": 2,
+      "f_cnt": 117,
+      "f_port": 85,
+      "rssi": -117,
+      "snr": -4.25
+    },
+    "latest_uplink_at": "2026-07-31T18:36:15.588Z",
+    "name": "EM300-DI",
+    "post_chirpstack_last_seen_frame_counter_rows": {
+      "count": 5770,
+      "first_at": "2025-12-20T00:44:32.089Z",
+      "last_at": "2026-07-31T18:36:15.588Z"
+    },
+    "telemetry_keys": [
+      "data_battery",
+      "data_humidity",
+      "data_pulse_conv",
+      "data_temperature",
+      "data_water",
+      "data_water_conv",
+      "dr",
+      "f_cnt",
+      "f_port",
+      "rssi",
+      "snr",
+      "status_battery_level",
+      "status_battery_level_unavailable",
+      "status_external_power_source",
+      "status_margin"
+    ]
+  }
+}

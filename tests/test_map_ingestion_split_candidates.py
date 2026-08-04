@@ -62,6 +62,62 @@ def test_build_split_candidate_detects_contiguous_block_sections() -> None:
     assert candidate["overlap_ratio"] == 0.0
     assert candidate["section_count"] == 2
     assert [section["block_id"] for section in candidate["sections"]] == ["H4", "H5"]
+    assert candidate["candidate"] is False
+    assert candidate["potential_candidate"] is True
+    assert candidate["requires_adjacent_set_context_blocks"] == ["H4", "H5"]
+
+
+def test_build_split_candidate_requires_independently_contained_route_footprints() -> None:
+    """Two complete ordered route footprints produce an actionable split candidate."""
+
+    polygons = {
+        "H4": [
+            [(-122.402, 38.498), (-122.398, 38.498), (-122.398, 38.502), (-122.402, 38.502)]
+        ],
+        "H5": [
+            [(-122.442, 38.498), (-122.438, 38.498), (-122.438, 38.502), (-122.442, 38.502)]
+        ],
+    }
+    points = [
+        [-122.403, 38.497],
+        [-122.397, 38.497],
+        [-122.397, 38.503],
+        [-122.4005, 38.4995],
+        [-122.3995, 38.5005],
+        [-122.403, 38.503],
+        [-122.403, 38.500],
+        [-122.443, 38.497],
+        [-122.437, 38.497],
+        [-122.4405, 38.4995],
+        [-122.4395, 38.5005],
+        [-122.437, 38.503],
+        [-122.443, 38.503],
+    ]
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {"points": points},
+            }
+        ],
+        block_polygons=polygons,
+        spatial_assignment={
+            "assignment_method": "gps_footprint_contains_field_block",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": "H4",
+        },
+    )
+
+    assert candidate is not None
+    assert candidate["candidate"] is True
+    assert candidate["route_boundary_verified"] is True
+    assert candidate["requires_adjacent_set_context_blocks"] == []
+    assert [
+        section["route_footprint"]["target_boundary_contained"]
+        for section in candidate["sections"]
+    ] == [True, True]
 
 
 def test_build_split_candidate_suppresses_dominant_field_block_flicker() -> None:
@@ -386,6 +442,38 @@ def test_build_split_candidate_uses_custom_overlap_policy() -> None:
     assert candidate is not None
     assert candidate["overlap_ratio"] == 0.5
     assert candidate["section_count"] == 4
+
+
+def test_build_split_candidate_marks_nonadjacent_contained_fields() -> None:
+    """Disconnected fully contained fields are split candidates without ordered points."""
+
+    candidate = build_split_candidate(
+        [],
+        block_polygons=_split_polygons(),
+        spatial_assignment={
+            "assignment_method": "multi_block_boundary_containment",
+            "block_counts": {},
+            "block_id": None,
+            "boundary_fit": {
+                "contained_field_blocks": ["H4", "H5"],
+                "contained_field_block_components": [["H4"], ["H5"]],
+            },
+        },
+    )
+
+    assert candidate == {
+        "action": "split_block",
+        "candidate": True,
+        "boundary_fit_only": True,
+        "blocks": ["H4", "H5"],
+        "block_components": [["H4"], ["H5"]],
+        "section_count": 0,
+        "sections": [],
+        "message": (
+            "GPS footprint fully contains physically nonadjacent field blocks; "
+            "split review required: H4, H5"
+        ),
+    }
 
 
 def _split_polygons() -> dict[str, list[list[tuple[float, float]]]]:

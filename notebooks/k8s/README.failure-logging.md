@@ -76,7 +76,10 @@ Contains the scripts needed for failure log capture:
   entrypoints
 - `job_failure_logging_common.sh` - Shared target-resolution functions and the colocated Bash
   persistence entrypoint
-- `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart-tools jobs
+- `run_kubectl_with_retry.sh` - Bounded direct-kubectl retries with a fresh projected token on
+  every in-cluster attempt
+- `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart-tools jobs; direct
+  kubectl children use the retry helper and final alerts include captured child stderr
 - `run_with_python_failure_logging.py` - Python wrapper entrypoint for Python jobs
 - `run_with_rclone_failure_logging.sh` - Shell wrapper entrypoint for rclone/sync jobs
 
@@ -84,7 +87,7 @@ Contains the scripts needed for failure log capture:
 
 A wrapper that can be used as the container entrypoint for restart jobs. It:
 
-1. Runs the actual job command
+1. Runs the actual job command, retrying direct kubectl operations with refreshed credentials
 2. On failure, resolves the target job/deployment/statefulset or current pod
 3. Captures kubectl describe/logs output for that target
 4. Uploads the bundle to S3
@@ -164,7 +167,7 @@ containers:
   - name: safe-restart
     image: python:3.12-alpine
     command:
-      ["python", "/scripts/run_with_python_failure_logging.py", "--", "python", "-u", "-c"]
+      ["python", "-m", "scripts.run_with_python_failure_logging", "--", "python", "-u", "-c"]
     env:
       - name: PERSIST_FAILURE_LOGS
         value: "1"
@@ -205,19 +208,22 @@ In your job's error handler:
 
 ## Environment Variables
 
-| Variable                   | Default                                 | Description                                     |
-| -------------------------- | --------------------------------------- | ----------------------------------------------- |
-| `PERSIST_FAILURE_LOGS`     | `1`                                     | Set to `0` to disable failure log capture       |
-| `SEND_FAILURE_ALERTS`      | `1`                                     | Set to `0` to disable SMTP alerts               |
-| `SEND_RECOVERY_ALERTS`     | `0`                                     | Set to `1` to send failing-to-OK mail           |
-| `FAILURE_ALERT_STATE_FILE` | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe                |
-| `LOG_S3_BUCKET`            | `ihv-cenic`                             | S3 bucket for log storage                       |
-| `LOG_S3_PREFIX`            | `_logs`                                 | Prefix path within the bucket                   |
-| `LOG_S3_ENDPOINT_URL`      | `https://s3-west.nrp-nautilus.io`       | Failure-log endpoint; map Secret key explicitly |
-| `RESOURCE_TYPE`            | `job` or `pod`                          | Target resource type override                   |
-| `RESOURCE_NAME`            | (derived from the pod when possible)    | Target resource name override                   |
-| `POD_NAME`                 | (from `metadata.name`)                  | Lets the wrapper resolve the current Job        |
-| `POD_NAMESPACE`            | (from `metadata.namespace`)             | Namespace override for the capture target       |
+| Variable                      | Default                                 | Description                                     |
+| ----------------------------- | --------------------------------------- | ----------------------------------------------- |
+| `PERSIST_FAILURE_LOGS`        | `1`                                     | Set to `0` to disable failure log capture       |
+| `SEND_FAILURE_ALERTS`         | `1`                                     | Set to `0` to disable SMTP alerts               |
+| `SEND_RECOVERY_ALERTS`        | `0`                                     | Set to `1` to send failing-to-OK mail           |
+| `FAILURE_ALERT_STATE_FILE`    | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe                |
+| `LOG_S3_BUCKET`               | `ihv-cenic`                             | S3 bucket for log storage                       |
+| `LOG_S3_PREFIX`               | `_logs`                                 | Prefix path within the bucket                   |
+| `LOG_S3_ENDPOINT_URL`         | `https://s3-west.nrp-nautilus.io`       | Failure-log endpoint; map Secret key explicitly |
+| `RESOURCE_TYPE`               | `job` or `pod`                          | Target resource type override                   |
+| `RESOURCE_NAME`               | (derived from the pod when possible)    | Target resource name override                   |
+| `POD_NAME`                    | (from `metadata.name`)                  | Lets the wrapper resolve the current Job        |
+| `POD_NAMESPACE`               | (from `metadata.namespace`)             | Namespace override for the capture target       |
+| `KUBECTL_RETRY_ATTEMPTS`      | `6`                                     | Direct kubectl attempt limit                    |
+| `KUBECTL_RETRY_DELAY_SECONDS` | `10`                                    | Seconds between kubectl attempts                |
+| `KUBECTL_REQUEST_TIMEOUT`     | `30s`                                   | Per-attempt kubectl timeout                     |
 
 ## Required Secrets
 

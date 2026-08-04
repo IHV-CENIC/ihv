@@ -153,11 +153,18 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
 1. Inventory grouped raw upload sets from `_unsorted`.
 2. Parse file paths and metadata; record the external extractor requirements and bounded output
    for ExifTool, ffmpeg/ffprobe, GDAL, Rasterio, and available GPS sidecars.
-3. Classify source, modality, date, and capture-set shape; calculate spatial block/route
-   evidence from the current KMZ boundary source.
-4. Produce a review queue for missing timestamps or GPS, ambiguous block assignments, unknown
-   media, conflicting evidence, and duplicate cases.
-5. Propose canonical organization and derivative plans without mutating S3 by default.
+3. Classify source, modality, date, and capture-set shape; segment each drone set's GPS
+   sequence at implausible jumps, trim short launch/landing endpoints, build a hull per
+   retained segment, and calculate smallest-contained block/route evidence from the current KMZ
+   boundary source.
+4. Produce a review queue for missing timestamps or GPS, partial or ambiguous footprint fits,
+   time-adjacent combination candidates, nonadjacent-block splits, unknown media, conflicting
+   evidence, and duplicate cases. I360, phone, and glasses media remains single-block and is
+   grouped by source, day, and block only after individual-file assignment.
+5. Propose canonical organization and derivative plans without mutating S3 by default. A split
+   plan is executable only when each media file maps to one independently verified route
+   footprint; sidecars are duplicated intentionally and lineage markers distinguish those
+   copies from true duplicates.
 6. After explicit review approval, verify source ETags, copy/tag to the approved canonical
    destination, verify all destinations, and only then remove a complete source group when the
    approved action permits removal.
@@ -487,15 +494,16 @@ Use the smallest read-only check that establishes the relevant layer of the syst
 
 The run-pod health CronJob replaces a still-active prior check at the next ten-minute tick.
 Each pod receives its controller-assigned Job name through the Downward API; the checker
-rejects a run more than one schedule old before Kubernetes access, then trusts a projected
-service-account token for at most its five-minute Job deadline. This two-part gate handles
-newly issued tokens whose already-terminating pod binding has been revoked, so a delayed pod
-can neither block later checks nor misreport its credentials as an RBAC regression.
-`check_dagster_run_pods.sh` owns the preflight, service-account kubeconfig setup, bounded
-Kubernetes reads, and temporary JSON payloads. It invokes the colocated
-`dagster_run_pod_freshness.py` owner for scheduled-run and projected-token classification, then
-`dagster_run_pod_health.py` for pod/event evaluation and deterministic diagnostics; all three
-files are required in the `map-dagster-health-scripts` ConfigMap.
+rejects a run more than four minutes old before Kubernetes access, then trusts a projected
+service-account token for at most five minutes. The schedule cutoff intentionally precedes the
+Job's five-minute active deadline. This two-part gate handles newly issued tokens whose
+already-terminating pod binding has been revoked, so a delayed pod can neither block later
+checks nor misreport its credentials as an RBAC regression. `check_dagster_run_pods.sh` owns
+the preflight, service-account kubeconfig setup, bounded Kubernetes reads, and temporary JSON
+payloads. It invokes the colocated `dagster_run_pod_freshness.py` owner for scheduled-run and
+projected-token classification, then `dagster_run_pod_health.py` for pod/event evaluation and
+deterministic diagnostics; all three files are required in the `map-dagster-health-scripts`
+ConfigMap.
 
 Do not treat a healthy TiTiler, a successful STAC search, or a completed intake report as proof
 that a browser-visible layer is useful. Verify the named map surface after a deployment, and
@@ -568,9 +576,10 @@ the supported asset-class product catalog, deterministic planned Job rows, and t
 MediaSDK output and processing contracts. `derivative_planning.py` retains set eligibility,
 canonical source extraction, report metadata, events, and summaries without re-exporting the
 product-policy surface. `value_helpers.py` owns neutral value normalization shared by sorted
-metadata merging, I360 grouping, split planning, mismatch artifacts, split-candidate reports,
-and spatial analysis. Its mapping, false-like text, non-negative integer, zero-clamping
-positive-count, and guarded one-decimal percentage contracts keep malformed payload handling
-and report rounding consistent without changing those owners' report or review behavior.
-`filename_metadata.py` owns capture-token parsing, date/timestamp rendering, and stable
-report-file ordering for scanners, review tables, and split-candidate planning.
+metadata merging, source/day/block grouping, split planning, mismatch artifacts,
+split-candidate reports, and spatial analysis. Its mapping, false-like text, non-negative
+integer, zero-clamping positive-count, and guarded one-decimal percentage contracts keep
+malformed payload handling and report rounding consistent without changing those owners' report
+or review behavior. `filename_metadata.py` owns capture-token parsing, date/timestamp
+rendering, and stable report-file ordering for scanners, review tables, and split-candidate
+planning.

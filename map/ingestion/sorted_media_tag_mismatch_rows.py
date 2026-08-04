@@ -62,6 +62,7 @@ TAG_MISMATCH_COLUMNS = [
     "priority",
     "message",
 ]
+_NON_MISMATCH_FINDING_CATEGORIES = frozenset({"combination_candidate"})
 
 
 def sorted_tag_mismatch_rows(
@@ -91,7 +92,11 @@ def sorted_tag_mismatch_rows(
         if not isinstance(findings, list):
             continue
         for finding in findings:
-            if isinstance(finding, Mapping):
+            if (
+                isinstance(finding, Mapping)
+                and _text_value(finding.get("category"))
+                not in _NON_MISMATCH_FINDING_CATEGORIES
+            ):
                 rows.append(
                     _tag_mismatch_row(
                         set_record,

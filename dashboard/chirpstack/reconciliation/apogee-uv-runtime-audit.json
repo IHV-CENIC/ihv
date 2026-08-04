@@ -1,0 +1,44 @@
+{
+  "checks": {
+    "chirpstack_has_canonical_uv": true,
+    "influx_write_token_authorized": false,
+    "thingsboard_frame_counter_matches": true,
+    "thingsboard_raw_matches": true,
+    "thingsboard_uv_matches": true
+  },
+  "device": {
+    "chirpstack_name": "SDI-12-LS-US915-6",
+    "dev_eui": "a8404117585fd05d",
+    "thingsboard_name": "Apogee UV"
+  },
+  "influxdb": {
+    "configured_token_probe_http_status": 401,
+    "expected_measurement": "device_frmpayload_data_uv_a_irradiance_w_m2",
+    "write_verified": false
+  },
+  "recorded_at": "2026-08-04T06:49:16.154515Z",
+  "result": "codec-and-thingsboard-current-influx-blocked-by-shared-token",
+  "schema_version": 1,
+  "thingsboard": {
+    "canonical_key": "data_uv_a_irradiance_w_m2",
+    "canonical_latest": {
+      "ts": 1785825890081,
+      "value": -0.0144
+    },
+    "frame_counter_latest": {
+      "ts": 1785825890081,
+      "value": 76278
+    },
+    "maximum_accepted_delivery_lag_ms": 1000,
+    "raw_latest": {
+      "ts": 1785825890081,
+      "value": "0-0.0144 57\r8N8\r\n"
+    }
+  },
+  "uplink": {
+    "f_cnt": 76278,
+    "raw_data_sum": "0-0.0144 57\r8N8\r\n",
+    "time": "2026-08-04T06:44:50.016818299+00:00",
+    "uv_a_irradiance_w_m2": -0.0144
+  }
+}
