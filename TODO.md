@@ -37,6 +37,18 @@
 
 ## Pending Tasks
 
+- [x] Split the complexity-16 Milesight live history probe into guarded queue orchestration and
+      a direct correlated-event capture owner.
+  - Selected from current code evidence: `_probe_query` combines queue safety, live stream
+    lifecycle, delivery correlation, retained-uplink rejection, command-response decoding,
+    terminal-state policy, and report mutation in one production function.
+  - Implemented a direct correlated-event state owner and reduced the live probe to queue
+    preflight, enqueue, bounded stream orchestration, error translation, cleanup, and output.
+    The command, queue safeguards, and credential-free report schema remain unchanged.
+  - Final validation passes all 1,550 runnable tests with 12 expected skips, 31 focused
+    warnings-fatal history tests, repository Ruff, focused complexity and formatting checks,
+    compilation, CLI help, Prettier, Markdown lint, and `git diff --check`.
+
 - [x] Split the complexity-18 ATMOS legacy-shift reconciliation into a direct matching owner.
   - Selected from current code evidence: `matched_legacy_timestamps` combines retained raw
     decoding, valid-row normalization, one-to-one near-window matching, delayed-value candidate

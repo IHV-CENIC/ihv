@@ -38,8 +38,8 @@ from dashboard.chirpstack.history_recovery import (
     parse_utc_timestamp,
 )
 from dashboard.chirpstack import sync_influxdb_integration_token as influx_sync
+from dashboard.chirpstack.milesight_history_probe_capture import _precedes_capture
 from dashboard.chirpstack.probe_milesight_history import (
-    _precedes_capture,
     probe as probe_milesight_history,
     probe_range as probe_milesight_history_range,
 )

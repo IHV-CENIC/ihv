@@ -365,7 +365,10 @@ not add an undocumented SE0X history protocol.
   reads and writes without embedding fleet-specific target or mutation policy.
 - `dashboard/chirpstack/history_recovery.py` owns pure vendor query encoding, Milesight history
   decoding, and timestamp-idempotent ThingsBoard planning.
-- `dashboard/chirpstack/probe_milesight_history.py` owns the guarded one-device live probe.
+- `dashboard/chirpstack/milesight_history_probe_capture.py` owns retained-uplink rejection,
+  queue-item delivery correlation, response decoding, and terminal capture state.
+- `dashboard/chirpstack/probe_milesight_history.py` owns the dry-run command plus guarded
+  queue, enqueue, stream-lifecycle, and report-output orchestration for one device.
 - `dashboard/chirpstack/reconcile_milesight_history.py` owns dry-run-first ThingsBoard replay
   and verification.
 - `dashboard/chirpstack/milesight_dr2_pilot_planning.py` owns read-only fleet discovery, the

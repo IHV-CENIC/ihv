@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -17,50 +16,14 @@ from dashboard.chirpstack.client import ChirpStackClient, load_settings
 from dashboard.chirpstack.history_recovery import (
     DownlinkQuery,
     MilesightFamily,
-    decode_milesight_history,
     milesight_time_point_query,
     milesight_time_range_query,
     parse_utc_timestamp,
 )
+from dashboard.chirpstack.milesight_history_probe_capture import (
+    MilesightHistoryProbeCapture,
+)
 from scripts.json_helpers import write_json
-
-
-def _captured_uplink(body: dict[str, Any], raw: bytes) -> dict[str, Any]:
-    """Return the secret-free fields needed for later reconciliation."""
-
-    return {
-        "time": body.get("time"),
-        "f_cnt": body.get("fCnt"),
-        "f_port": body.get("fPort"),
-        "data": raw.hex(),
-        "object": body.get("object"),
-    }
-
-
-def _captured_delivery_event(description: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Return redacted confirmed-downlink or gateway-transmission evidence."""
-
-    return {
-        "description": description,
-        "time": body.get("time"),
-        "queue_item_id": body.get("queueItemId"),
-        "acknowledged": body.get("acknowledged"),
-        "f_cnt_down": body.get("fCntDown"),
-        "gateway_id": body.get("gatewayId"),
-    }
-
-
-def _precedes_capture(body: dict[str, Any], capture_started_at: datetime) -> bool:
-    """Reject retained uplinks emitted before this probe began."""
-
-    value = body.get("time")
-    if not isinstance(value, str):
-        return False
-    try:
-        emitted_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    return emitted_at.astimezone(timezone.utc) < capture_started_at
 
 
 def _probe_query(
@@ -97,43 +60,18 @@ def _probe_query(
         "decoded_records": [],
         "stream_status": "waiting",
     }
-    terminal_response = False
+    capture = MilesightHistoryProbeCapture(
+        family=family,
+        response_type=response_type,
+        expected_records=expected_records,
+        queue_item_id=queue_item_id,
+        capture_started_at=capture_started_at,
+        confirmed=confirmed,
+        report=report,
+    )
     try:
         for event in events:  # type: ignore[union-attr]
-            body = json.loads(event.body)
-            if event.description in {"ack", "txack"}:
-                captured = _captured_delivery_event(event.description, body)
-                if captured["queue_item_id"] == queue_item_id:
-                    report["delivery_events"].append(captured)
-                    if event.description == "ack":
-                        report["confirmed_acknowledged"] = body.get("acknowledged") is True
-                        if terminal_response:
-                            break
-                continue
-            if event.description != "up":
-                continue
-            if _precedes_capture(body, capture_started_at):
-                continue
-            raw = base64.b64decode(body.get("data", ""))
-            command_prefix = bytes((0xFC, response_type))
-            if not (raw.startswith(command_prefix) or raw.startswith(b"\x20\xce")):
-                continue
-            report["uplinks"].append(_captured_uplink(body, raw))
-            if raw.startswith(b"\x20\xce"):
-                records = decode_milesight_history(family, raw)
-                report["decoded_records"].extend(
-                    {"ts": record.timestamp_ms, "values": record.values} for record in records
-                )
-                report["stream_status"] = "history-received"
-                terminal_response = len(report["decoded_records"]) >= expected_records
-            elif raw == command_prefix + b"\x00":
-                report["stream_status"] = "query-accepted"
-            elif raw in {command_prefix + b"\x01", command_prefix + b"\x02"}:
-                report["stream_status"] = "invalid-time" if raw[-1] == 1 else "no-data"
-                terminal_response = True
-            if terminal_response and (
-                not confirmed or report["confirmed_acknowledged"] is True
-            ):
+            if capture.consume(event):
                 break
     except grpc.RpcError as error:
         if report["stream_status"] != "history-received":

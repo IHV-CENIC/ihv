@@ -2,6 +2,10 @@
 
 ## 2026-08-04
 
+- Split the complexity-16 Milesight history probe into guarded queue/stream orchestration and a
+  direct correlated-event capture owner. Retained-uplink rejection, matching delivery evidence,
+  command-response decoding, and terminal-state policy are now explicit production state
+  transitions without changing the dry-run command, queue safeguards, or report schema.
 - Split the complexity-18 ATMOS legacy-shift reconciliation function into a direct pure
   matching owner. Retained-row normalization, one-to-one near-window matching, delayed-value
   candidate indexing, and bounded delayed matching are now explicit stages, while packet
