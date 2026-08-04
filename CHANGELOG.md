@@ -2,6 +2,11 @@
 
 ## 2026-08-04
 
+- Split the complexity-18 ATMOS legacy-shift reconciliation function into a direct pure
+  matching owner. Retained-row normalization, one-to-one near-window matching, delayed-value
+  candidate indexing, and bounded delayed matching are now explicit stages, while packet
+  decoding and missing-record planning retain their direct owner and the replay command and
+  report contract remain unchanged.
 - Split the complexity-23 Milesight DR2 pilot function into typed read-only planning and
   guarded execution owners. Fleet/profile validation and stable report construction now
   complete before mutation, while profile creation, allowlisted assignment, full

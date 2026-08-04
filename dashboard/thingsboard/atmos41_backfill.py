@@ -1,9 +1,9 @@
 """Orchestrate missing-only ATMOS 41 telemetry replay.
 
-The pure packet and reconciliation contract lives in
-:mod:`dashboard.thingsboard.atmos41_replay_planning`; batching and authenticated writes live in
-their direct ThingsBoard owners, and authenticated reads live in
-:mod:`dashboard.thingsboard.thingsboard_telemetry_reads`. This owner coordinates ATMOS-specific
+Packet decoding and missing-record planning live in
+:mod:`dashboard.thingsboard.atmos41_replay_planning`; shifted historical-row matching lives in
+:mod:`dashboard.thingsboard.atmos41_legacy_reconciliation`. Batching, authenticated reads, and
+writes remain with their direct ThingsBoard owners. This module coordinates ATMOS-specific
 durable progress and optional replay without taking CLI, transport, or temperature-audit
 responsibility.
 """
@@ -14,13 +14,15 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from dashboard.thingsboard.atmos41_legacy_reconciliation import (
+    LEGACY_DELAY_TOLERANCE_MS as _LEGACY_DELAY_TOLERANCE_MS,
+    matched_legacy_timestamps as _matched_legacy_timestamps,
+)
 from dashboard.thingsboard.atmos41_replay_planning import (
     BACKFILL_KEYS as _BACKFILL_KEYS,
     DEVICE_ID as _DEVICE_ID,
-    LEGACY_DELAY_TOLERANCE_MS as _LEGACY_DELAY_TOLERANCE_MS,
     RAW_KEY as _RAW_KEY,
     existing_timestamps as _existing_timestamps,
-    matched_legacy_timestamps as _matched_legacy_timestamps,
     missing_backfill_records as _missing_backfill_records,
 )
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession as _ThingsBoardSession

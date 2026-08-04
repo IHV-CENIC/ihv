@@ -1,15 +1,15 @@
 """Decode ATMOS 41 raw packets and plan missing-only telemetry replay.
 
-This pure owner contains the manufacturer field mapping plus exact and legacy-shifted
-reconciliation policy. Network reads, writes, progress reports, and command behavior remain
-outside this module.
+This pure owner contains the manufacturer field mapping, exact timestamp indexing, and
+missing-value record construction. Shifted historical calculated-field matching lives in
+:mod:`dashboard.thingsboard.atmos41_legacy_reconciliation`. Network reads, writes, progress
+reports, and command behavior remain outside this module.
 """
 
 from __future__ import annotations
 
 import math
 import re
-from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -35,15 +35,7 @@ BACKFILL_KEYS = (
     "northWindSpeed",
     "eastWindSpeed",
 )
-LEGACY_RECONCILIATION_KEYS = (
-    "Solar",
-    "windSpeed",
-    "windDirection",
-    "airTemperature",
-)
 ATMOS41_ERROR_CODES = frozenset((-9999.0, -9992.0, -9991.0, -9990.0))
-LEGACY_NEAR_TOLERANCE_MS = 10_000
-LEGACY_DELAY_TOLERANCE_MS = 10 * 60 * 1000
 SIGNED_NUMBER = re.compile(r"[+-](?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
 
 
@@ -118,123 +110,6 @@ def existing_timestamps(
     return timestamps
 
 
-def matched_legacy_timestamps(
-    raw_rows: Iterable[Mapping[str, Any]],
-    existing_payload: Mapping[str, list[dict[str, Any]]],
-) -> dict[str, set[int]]:
-    """Match shifted legacy telemetry to its retained raw packet without changing values.
-
-    Legacy calculated fields were usually persisted a few milliseconds after their source raw
-    packet. A nearby row therefore counts as present regardless of its value. Unused rows that
-    are not near any raw packet may represent a delayed write and count only when their value
-    matches an unmatched decoded measurement. Nearby duplicate rows are never allowed to cover
-    a different source packet.
-
-    Args:
-        raw_rows: Raw packets covering the reconciliation interval plus its tolerance padding.
-        existing_payload: Existing target telemetry covering the same padded interval.
-
-    Returns:
-        Raw packet timestamps already represented by each shifted legacy key.
-    """
-
-    expected: dict[str, list[tuple[int, float]]] = {
-        key: [] for key in LEGACY_RECONCILIATION_KEYS
-    }
-    for row in raw_rows:
-        timestamp = row.get("ts")
-        raw_response = row.get("value")
-        if not isinstance(timestamp, int) or not isinstance(raw_response, str):
-            continue
-        measurements = parse_atmos41_r0(raw_response)
-        if measurements is None:
-            continue
-        for key in LEGACY_RECONCILIATION_KEYS:
-            value = measurements.get(key)
-            if value is not None:
-                expected[key].append((timestamp, value))
-
-    matched: dict[str, set[int]] = {key: set() for key in LEGACY_RECONCILIATION_KEYS}
-    for key, expected_rows in expected.items():
-        expected_rows.sort()
-        expected_timestamps = [timestamp for timestamp, _value in expected_rows]
-        existing_rows: list[tuple[int, float]] = []
-        for row in existing_payload.get(key, []):
-            timestamp = row.get("ts")
-            try:
-                value = float(row.get("value"))
-            except (TypeError, ValueError):
-                continue
-            if isinstance(timestamp, int) and math.isfinite(value):
-                existing_rows.append((timestamp, value))
-        existing_rows.sort()
-        existing_timestamps_for_key = [timestamp for timestamp, _value in existing_rows]
-        unused = set(range(len(existing_rows)))
-
-        for expected_timestamp, _expected_value in expected_rows:
-            lower = bisect_left(
-                existing_timestamps_for_key,
-                expected_timestamp - LEGACY_NEAR_TOLERANCE_MS,
-            )
-            upper = bisect_right(
-                existing_timestamps_for_key,
-                expected_timestamp + LEGACY_NEAR_TOLERANCE_MS,
-            )
-            candidates = (index for index in range(lower, upper) if index in unused)
-            nearest = min(
-                candidates,
-                key=lambda index: abs(existing_rows[index][0] - expected_timestamp),
-                default=None,
-            )
-            if nearest is not None:
-                unused.remove(nearest)
-                matched[key].add(expected_timestamp)
-
-        delayed_by_value: dict[float, list[tuple[int, int]]] = {}
-        for index in unused:
-            existing_timestamp, existing_value = existing_rows[index]
-            insertion = bisect_left(expected_timestamps, existing_timestamp)
-            neighbor_distances = [
-                abs(expected_timestamps[neighbor] - existing_timestamp)
-                for neighbor in (insertion - 1, insertion)
-                if 0 <= neighbor < len(expected_timestamps)
-            ]
-            if neighbor_distances and min(neighbor_distances) <= LEGACY_NEAR_TOLERANCE_MS:
-                continue
-            delayed_by_value.setdefault(existing_value, []).append((existing_timestamp, index))
-        for candidates_for_value in delayed_by_value.values():
-            candidates_for_value.sort()
-
-        for expected_timestamp, expected_value in expected_rows:
-            if expected_timestamp in matched[key]:
-                continue
-            value_candidates = delayed_by_value.get(expected_value, [])
-            candidate_timestamps = [timestamp for timestamp, _index in value_candidates]
-            lower = bisect_left(
-                candidate_timestamps,
-                expected_timestamp - LEGACY_DELAY_TOLERANCE_MS,
-            )
-            upper = bisect_right(
-                candidate_timestamps,
-                expected_timestamp + LEGACY_DELAY_TOLERANCE_MS,
-            )
-            candidates = (
-                value_candidates[position]
-                for position in range(lower, upper)
-                if value_candidates[position][1] in unused
-            )
-            nearest = min(
-                candidates,
-                key=lambda candidate: abs(candidate[0] - expected_timestamp),
-                default=None,
-            )
-            if nearest is not None:
-                unused.remove(nearest[1])
-                matched[key].add(expected_timestamp)
-
-    return matched
-
-
 def missing_backfill_records(
     raw_rows: Iterable[Mapping[str, Any]],
     *,
@@ -266,11 +141,7 @@ def missing_backfill_records(
             continue
         missing_values: dict[str, float] = {}
         for key, value in measurements.items():
-            if (
-                matched_legacy is not None
-                and key in LEGACY_RECONCILIATION_KEYS
-                and timestamp in matched_legacy.get(key, set())
-            ):
+            if matched_legacy is not None and timestamp in matched_legacy.get(key, set()):
                 continue
             if timestamp not in known_timestamps.get(key, set()):
                 missing_values[key] = value
@@ -286,12 +157,8 @@ def missing_backfill_records(
 __all__ = [
     "BACKFILL_KEYS",
     "DEVICE_ID",
-    "LEGACY_DELAY_TOLERANCE_MS",
-    "LEGACY_NEAR_TOLERANCE_MS",
-    "LEGACY_RECONCILIATION_KEYS",
     "RAW_KEY",
     "existing_timestamps",
-    "matched_legacy_timestamps",
     "missing_backfill_records",
     "parse_atmos41_r0",
 ]

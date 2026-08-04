@@ -37,6 +37,17 @@
 
 ## Pending Tasks
 
+- [x] Split the complexity-18 ATMOS legacy-shift reconciliation into a direct matching owner.
+  - Selected from current code evidence: `matched_legacy_timestamps` combines retained raw
+    decoding, valid-row normalization, one-to-one near-window matching, delayed-value candidate
+    indexing, and bounded delayed matching in one production function.
+  - Implemented the direct pure reconciliation owner, migrated replay orchestration and tests
+    to its canonical import, removed matching from the aggregate replay-planning surface, and
+    documented the code boundary without changing the command or report schema.
+  - Final validation passes all 1,550 runnable tests with 12 expected skips, 95% focused
+    coverage for the new owner, repository Ruff, focused complexity, formatting and compilation
+    checks, Markdown lint, and `git diff --check`.
+
 - [x] Split the complexity-23 Milesight DR2 pilot into direct read-only planning and guarded
       execution owners.
   - Selected from current code evidence: `apply_dr2_pilot` combines fleet/profile validation,

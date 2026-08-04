@@ -10,14 +10,15 @@ import pytest
 
 from dashboard.thingsboard import (
     atmos41_backfill,
+    atmos41_legacy_reconciliation,
     atmos41_replay_planning,
     backfill_atmos41_telemetry,
     backfill_hybrid_gdd,
     thingsboard_telemetry_writes,
 )
+from dashboard.thingsboard.atmos41_legacy_reconciliation import matched_legacy_timestamps
 from dashboard.thingsboard.atmos41_replay_planning import (
     BACKFILL_KEYS,
-    matched_legacy_timestamps,
     missing_backfill_records,
     parse_atmos41_r0,
 )
@@ -286,6 +287,12 @@ def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
     ):
         assert not hasattr(atmos41_backfill, retired_export)
 
+    assert "matched_legacy_timestamps" not in atmos41_replay_planning.__all__
+    assert not hasattr(atmos41_replay_planning, "matched_legacy_timestamps")
+    assert atmos41_legacy_reconciliation.__all__ == [
+        "LEGACY_DELAY_TOLERANCE_MS",
+        "matched_legacy_timestamps",
+    ]
     assert "parse_atmos41_r0" in atmos41_replay_planning.__all__
     assert thingsboard_telemetry_writes.__all__ == ["write_batch_with_retries"]
     assert not hasattr(thingsboard_telemetry_writes, "batches")

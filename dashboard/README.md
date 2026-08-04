@@ -160,8 +160,10 @@ credentials.
 - `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests
   the decoder in the tenant JavaScript engine, snapshots the root chain, and installs only the
   `SDI-12-LS-US915-3` normalization branch
+- `dashboard/thingsboard/atmos41_legacy_reconciliation.py`: pure one-to-one matching for
+  near-window and bounded delayed legacy calculated-field rows
 - `dashboard/thingsboard/atmos41_replay_planning.py`: pure signed-packet decoding, exact
-  timestamp indexing, legacy shifted-value reconciliation, and missing-only replay planning
+  timestamp indexing, and missing-only replay planning
 - `dashboard/thingsboard/atmos41_backfill.py`: ATMOS-specific replay progress and optional
   missing-value write orchestration
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
@@ -1063,8 +1065,11 @@ read-only chart. The public link must include the Public customer ID:
 Before adding a later season, extend the selector windows, materialize the new January 1-based
 GDD telemetry, then rerun the generator and tests.
 
-`dashboard/thingsboard/atmos41_replay_planning.py` owns raw-packet decoding and existing-value
-reconciliation without network or progress side effects. Authenticated timeseries construction,
+`dashboard/thingsboard/atmos41_replay_planning.py` owns raw-packet decoding, exact timestamp
+indexing, and missing-record construction without network or progress side effects. Historical
+calculated-field rows that drifted from their raw source timestamps are reconciled directly by
+`dashboard/thingsboard/atmos41_legacy_reconciliation.py`, which performs one-to-one near-window
+matching before bounded exact-value delayed matching. Authenticated timeseries construction,
 inclusive read windows, and response normalization are shared through
 `dashboard/thingsboard/thingsboard_telemetry_reads.py`; ATMOS replay and daily GDD aggregation
 import that owner directly instead of routing transport through another domain workflow.
