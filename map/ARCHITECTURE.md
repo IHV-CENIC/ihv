@@ -189,6 +189,13 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    exposing a data class in the frontend; publishing refreshes the STAC items that public map
    search sees.
 
+Spatial evidence follows direct production owners within that sequence.
+`spatial_footprint_points` selects safe contiguous GPS segments; `spatial_footprint_geometry`
+constructs and serializes their convex rings; `spatial_boundary_geometry` measures boundary
+coverage and field adjacency; and `spatial_boundary_fit` composes those results into the stable
+report and best-match policy. Spatial-record assembly imports footprint geometry directly
+rather than routing it through the fit-report owner.
+
 The review-table workflow is the normal human gate. `operator_review_table_job` writes
 Markdown, CSV, JSON, and an editable decisions CSV to the Dagster reports PVC. The decision
 sheet accepts approval, rejection, block override, or split decisions.

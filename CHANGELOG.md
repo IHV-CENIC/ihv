@@ -2,6 +2,10 @@
 
 ## 2026-08-04
 
+- Split the 421-line spatial boundary-fit module into direct footprint-construction and
+  boundary-geometry owners. Spatial-record assembly now imports convex-footprint geometry from
+  its canonical module, while the fit owner retains only report composition and best-match
+  policy without a compatibility re-export.
 - Split the complexity-16 Milesight history probe into guarded queue/stream orchestration and a
   direct correlated-event capture owner. Retained-uplink rejection, matching delivery evidence,
   command-response decoding, and terminal-state policy are now explicit production state

@@ -5,8 +5,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from map.ingestion.spatial_footprint_geometry import (
+    convex_footprint_polygon as _convex_footprint_polygon,
+)
 from map.ingestion.spatial_points import Coordinate, valid_tagged_lon_lat_points
-from map.ingestion.spatial_boundary_fit import convex_footprint_polygon
 
 SPATIAL_ASSET_ID_SUFFIXES = {
     "line": "capture-path",
@@ -47,7 +49,7 @@ def build_capture_geometry(
             "type": "LineString",
             "coordinates": [_position(point) for point in path_points],
         }
-    footprint = convex_footprint_polygon(points)
+    footprint = _convex_footprint_polygon(points)
     if footprint is not None:
         geometry["footprint"] = footprint
     return geometry

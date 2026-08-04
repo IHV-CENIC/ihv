@@ -37,6 +37,22 @@
 
 ## Pending Tasks
 
+- [x] Split the 421-line spatial boundary-fit module into direct footprint-construction and
+      boundary-geometry owners; migrate every caller to the canonical modules.
+  - Selected from current code evidence: `map/ingestion/spatial_boundary_fit.py` is the largest
+    remaining tracked map-ingestion production module and mixes segmented convex-footprint
+    construction, low-level polygon measurement, field-adjacency traversal, boundary matching,
+    and report-facing best-match policy.
+  - Implemented direct footprint-construction and boundary-geometry owners, reduced the fit
+    module to report composition and best-match policy, and migrated spatial-record geometry to
+    the canonical footprint owner without retaining a compatibility export.
+  - Final validation passes all 1,551 runnable tests with 12 expected skips, 90% focused
+    changed-code coverage, repository Ruff, focused complexity, formatting and compilation
+    checks, Markdown lint, touched-file Prettier, and `git diff --check`. The resulting
+    production owners are 235, 228, and 109 lines. The repository-wide Prettier check still
+    reports only six unchanged generated or reconciliation JSON artifacts that predate this
+    slice.
+
 - [x] Split the complexity-16 Milesight live history probe into guarded queue orchestration and
       a direct correlated-event capture owner.
   - Selected from current code evidence: `_probe_query` combines queue safety, live stream

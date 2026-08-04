@@ -2,7 +2,44 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from map.ingestion import (
+    spatial_boundary_fit,
+    spatial_boundary_geometry,
+    spatial_footprint_geometry,
+    spatial_geometry,
+)
 from map.ingestion.spatial_boundary_fit import build_boundary_fit_analysis
+
+
+def test_spatial_geometry_owners_are_direct() -> None:
+    """Keep footprint construction and polygon measurement out of report policy."""
+
+    assert spatial_footprint_geometry.__all__ == [
+        "build_convex_footprint_segments",
+        "convex_footprint_polygon",
+        "footprint_geojson",
+    ]
+    assert spatial_boundary_geometry.__all__ == ["boundary_match", "field_components"]
+    assert spatial_boundary_fit.__all__ == [
+        "FIELD_ADJACENCY_TOLERANCE_M",
+        "boundary_fit_best_match",
+        "boundary_match_by_id",
+        "build_boundary_fit_analysis",
+    ]
+    for implementation_name in (
+        "boundary_match",
+        "build_convex_footprint_segments",
+        "convex_footprint_polygon",
+        "field_components",
+        "footprint_geojson",
+    ):
+        assert not hasattr(spatial_boundary_fit, implementation_name)
+    assert not hasattr(spatial_geometry, "convex_footprint_polygon")
+    source = Path(spatial_geometry.__file__).read_text(encoding="utf-8")
+    assert "from map.ingestion.spatial_footprint_geometry import" in source
+    assert "from map.ingestion.spatial_boundary_fit import" not in source
 
 
 def test_boundary_fit_selects_smallest_contained_field() -> None:
