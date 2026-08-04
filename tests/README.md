@@ -90,7 +90,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_mcp_server.py`                                      | FastMCP v2 tool-registry contract                    |
 | `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary          |
 | `test_preupload_reconcile_reports.py`                     | pre-upload report retrieval and public owners        |
-| `test_preupload_reconcile_unsorted.py`                    | processed-unsorted local reconciliation              |
+| `test_preupload_reconcile_unsorted.py`                    | processed-unsorted report planning and execution     |
 | `test_preupload_reconcile_sorted.py`                      | sorted-prefix local reconciliation                   |
 | `test_reconcile_backup_before_upload.py`                  | pre-upload CLI, runtime, and installer wiring        |
 | `test_s3_mount_rclone.py`                                 | canonical rclone command assembly and mount boundary |
@@ -243,9 +243,10 @@ and non-I360 set construction; focused coverage checks both direct behavior and 
 I360 exports from that generic owner.
 
 Pre-upload reconciliation regressions are separated by report retrieval, processed-unsorted
-reconciliation, sorted-prefix reconciliation, and CLI/runtime integration. The CLI suite only
-asserts orchestration and installed-agent wiring; direct owners retain their own move and fetch
-contracts without test-only compatibility imports.
+report planning, processed-unsorted local execution, sorted-prefix reconciliation, and
+CLI/runtime integration. The CLI suite only asserts orchestration and installed-agent wiring;
+direct owners retain their own planning, move, and fetch contracts without test-only
+compatibility imports.
 
 Map-ingestion Dagster regressions are separated by module surface, optional-definition
 assembly, generic artifact dispatch, direct S3 artifact transport, file-backed previews,

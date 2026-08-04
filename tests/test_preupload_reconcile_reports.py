@@ -9,6 +9,7 @@ import pytest
 from storage.scripts import preupload_reconcile_reports as reconcile_reports
 from storage.scripts import preupload_reconcile_sorted as reconcile_sorted
 from storage.scripts import preupload_reconcile_unsorted as reconcile_unsorted
+from storage.scripts import preupload_reconcile_unsorted_report as unsorted_report
 
 
 def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
@@ -19,6 +20,11 @@ def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
         (
             reconcile_unsorted,
             {"reconcile_processed_unsorted_sources"},
+            {"load_processed_unsorted_plans", "move_local_path", "same_file_contents"},
+        ),
+        (
+            unsorted_report,
+            {"ProcessedUnsortedSourcePlan", "load_processed_unsorted_plans"},
             {"move_local_path", "same_file_contents"},
         ),
         (
@@ -30,6 +36,10 @@ def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
         assert set(module.__all__) == names
         for name in hidden_names:
             assert name not in module.__dict__
+
+    unsorted_source = Path(reconcile_unsorted.__file__).read_text(encoding="utf-8")
+    assert "json.loads" not in unsorted_source
+    assert "_safe_relative_path" not in unsorted_source
 
 
 def test_fetch_report_returns_local_artifacts_and_optional_absence(tmp_path: Path) -> None:

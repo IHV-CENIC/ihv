@@ -1,0 +1,113 @@
+"""Plan processed-unsorted reconciliation from a sorting copy report.
+
+This pure owner filters completed sorting operations, validates their source and destination
+paths, and groups every retained destination by local source. Local filesystem inspection and
+mutation remain with :mod:`preupload_reconcile_unsorted`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+import json
+from pathlib import Path, PurePosixPath
+
+from .preupload_reconcile_runtime import (
+    relative_key_under_prefix as _relative_key_under_prefix,
+)
+
+
+CANONICAL_SORTED_PREFIX = "IHV/SORTED/BLOCKS/"
+
+
+@dataclass(frozen=True)
+class ProcessedUnsortedSourcePlan:
+    """Destinations reported for one processed local unsorted source.
+
+    Attributes:
+        source_relative: Safe path below the local upload root.
+        destination_relatives: Ordered safe paths below the canonical sorted root. ``None``
+            retains a completed report operation whose destination is absent or unsafe so the
+            executor can quarantine the corresponding source.
+    """
+
+    source_relative: Path
+    destination_relatives: tuple[Path | None, ...]
+
+
+def load_processed_unsorted_plans(
+    copy_report: Path,
+    *,
+    s3_prefix: str,
+) -> tuple[ProcessedUnsortedSourcePlan, ...]:
+    """Load safe processed-source plans from a sorting copy report.
+
+    Args:
+        copy_report: JSON report containing completed sorting operations.
+        s3_prefix: S3 prefix corresponding to the local upload root.
+
+    Returns:
+        Source plans in first-seen report order. Failed operations, sources outside the upload
+        prefix, non-unsorted sources, and unsafe source paths are omitted.
+
+    Raises:
+        json.JSONDecodeError: If ``copy_report`` does not contain valid JSON.
+    """
+
+    payload = json.loads(copy_report.read_text(encoding="utf-8"))
+    destinations_by_source: dict[Path, list[Path | None]] = {}
+    for operation in payload.get("operations") or []:
+        if not isinstance(operation, Mapping):
+            continue
+        if operation.get("status") not in {"copied", "moved"}:
+            continue
+        source_key = str(operation.get("source_key") or "").strip("/")
+        relative = _relative_key_under_prefix(source_key, s3_prefix)
+        if not relative or not relative.startswith("_unsorted/"):
+            continue
+        source_relative = _safe_relative_path(relative)
+        if source_relative is None:
+            continue
+        destination_relative = _sorted_destination_relative_path(
+            str(operation.get("destination_key") or "")
+        )
+        destinations_by_source.setdefault(source_relative, []).append(destination_relative)
+    return tuple(
+        ProcessedUnsortedSourcePlan(source, tuple(destinations))
+        for source, destinations in destinations_by_source.items()
+    )
+
+
+def _safe_relative_path(relative: str) -> Path | None:
+    """Convert a report-relative POSIX path while rejecting traversal.
+
+    Args:
+        relative: Candidate path below a known report prefix.
+
+    Returns:
+        A local relative path, or ``None`` for absolute or parent-traversing input.
+    """
+
+    path = PurePosixPath(relative)
+    if path.is_absolute() or ".." in path.parts:
+        return None
+    return Path(*path.parts)
+
+
+def _sorted_destination_relative_path(destination_key: str) -> Path | None:
+    """Return a safe relative path below the canonical sorted S3 prefix.
+
+    Args:
+        destination_key: Full destination object key from a completed report operation.
+
+    Returns:
+        The validated path below ``IHV/SORTED/BLOCKS``, or ``None`` when unsafe or outside it.
+    """
+
+    relative = _relative_key_under_prefix(destination_key.strip("/"), CANONICAL_SORTED_PREFIX)
+    if not relative:
+        return None
+    return _safe_relative_path(relative)
+
+
+__all__ = ["ProcessedUnsortedSourcePlan", "load_processed_unsorted_plans"]

@@ -185,6 +185,7 @@ macos_install_nightly_payload() {
         scripts/preupload_reconcile_reports.py \
         scripts/preupload_reconcile_sorted.py \
         scripts/preupload_reconcile_unsorted.py \
+        scripts/preupload_reconcile_unsorted_report.py \
         scripts/preupload_reconcile_runtime.py \
         scripts/align_local_sorted_to_s3_inventory.py \
         scripts/align_local_sorted_to_s3_folder_structure.py \

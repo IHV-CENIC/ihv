@@ -2,6 +2,11 @@
 
 ## 2026-08-04
 
+- Split processed-unsorted pre-upload reconciliation into a typed, non-mutating report planner
+  and a direct local executor. Completed sorting operations and safe relative paths are now
+  resolved before filesystem mutation, while the executor keeps candidate ordering, idempotent
+  destination handling, byte-verified duplicate removal, conflict quarantine, and dry-run
+  behavior unchanged. The macOS nightly payload now installs both owners.
 - Retired the completed ATMOS 41 air-temperature audit and correction stack after its tracked
   post-apply verification found zero remaining disagreements. Removed six one-time production
   modules and their correction-specific tests while retaining the live normalizer,

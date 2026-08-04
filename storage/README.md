@@ -220,6 +220,12 @@ prevents successful report reads from emitting a warning. Set
 `RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS=true` only when the configured endpoint supports that
 AWS response-checksum behavior.
 
+The processed-unsorted path keeps report interpretation separate from local mutation:
+`preupload_reconcile_unsorted_report.py` filters completed operations and validates source and
+destination paths into typed plans, while `preupload_reconcile_unsorted.py` discovers current
+and historical local candidates and executes move, duplicate-removal, and quarantine policy.
+Both modules are installed with the nightly `storage.scripts` payload.
+
 ### Mirror the source volume onto the external backup drive
 
 When replacing or refreshing the external backup, mirror the entire source volume first. The

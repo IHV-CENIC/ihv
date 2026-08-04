@@ -7,6 +7,56 @@ from pathlib import Path
 from typing import Sequence
 
 from storage.scripts.preupload_reconcile_unsorted import reconcile_processed_unsorted_sources
+from storage.scripts.preupload_reconcile_unsorted_report import (
+    ProcessedUnsortedSourcePlan,
+    load_processed_unsorted_plans,
+)
+
+
+def test_processed_unsorted_report_plans_only_safe_completed_operations(
+    tmp_path: Path,
+) -> None:
+    """Report planning groups safe completed operations without touching local files."""
+
+    copy_report = tmp_path / "sorting-copy-report.json"
+    copy_report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {
+                        "status": "copied",
+                        "source_key": "IHV_UPLOAD/_unsorted/I360/capture.insv",
+                        "destination_key": "IHV/SORTED/BLOCKS/H4/capture.insv",
+                    },
+                    {
+                        "status": "moved",
+                        "source_key": "IHV_UPLOAD/_unsorted/I360/capture.insv",
+                        "destination_key": "IHV/SORTED/BLOCKS/../escape.insv",
+                    },
+                    {
+                        "status": "failed",
+                        "source_key": "IHV_UPLOAD/_unsorted/I360/failed.insv",
+                    },
+                    {
+                        "status": "moved",
+                        "source_key": "IHV_UPLOAD/_unsorted/../escape.insv",
+                    },
+                    {
+                        "status": "moved",
+                        "source_key": "OTHER/_unsorted/I360/outside.insv",
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert load_processed_unsorted_plans(copy_report, s3_prefix="IHV_UPLOAD") == (
+        ProcessedUnsortedSourcePlan(
+            source_relative=Path("_unsorted/I360/capture.insv"),
+            destination_relatives=(Path("H4/capture.insv"), None),
+        ),
+    )
 
 
 def test_reconcile_processed_unsorted_sources_moves_to_reported_destination(

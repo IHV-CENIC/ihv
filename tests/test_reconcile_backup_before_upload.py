@@ -63,6 +63,7 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
     for helper in (
         "preupload_reconcile_reports.py",
         "preupload_reconcile_unsorted.py",
+        "preupload_reconcile_unsorted_report.py",
         "preupload_reconcile_sorted.py",
         "preupload_reconcile_runtime.py",
     ):

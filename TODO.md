@@ -37,6 +37,19 @@
 
 ## Pending Tasks
 
+- [x] Split processed-unsorted pre-upload reconciliation into typed report planning and direct
+      local execution owners.
+  - Selected from current code evidence: `reconcile_processed_unsorted_sources` is a 220-line,
+    complexity-18 production function that mixes sorting-report parsing and path validation
+    with destructive local move, duplicate-removal, and quarantine decisions.
+  - Implemented `preupload_reconcile_unsorted_report.py` as the typed, non-mutating report
+    owner and reduced the local executor to source-scoped state transitions with no remaining
+    complexity violation. The nightly macOS installer now stages the new direct dependency.
+  - Final validation passes all 1,549 runnable tests with 12 expected skips, 89% focused
+    changed-module coverage, repository Ruff, focused formatting and compilation, shell syntax
+    and ShellCheck, package CLI help, Markdown lint, and `git diff --check`. The resulting
+    production owners are 326 and 113 lines, both below the 500-line refactor threshold.
+
 - [x] Retire the completed ATMOS 41 air-temperature audit and correction tooling while
       retaining the live normalizer, missing-value replay, and durable reconciliation evidence.
   - Selected from current code evidence: six production modules totaling 1,286 lines exist only
