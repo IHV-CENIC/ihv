@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from dashboard.chirpstack.audit_em300_di import build_report
+from dashboard.chirpstack.em300_di_audit_contract import build_report
 
 
 def _chirpstack_state() -> dict[str, Any]:

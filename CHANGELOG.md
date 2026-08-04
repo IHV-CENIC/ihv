@@ -2,6 +2,10 @@
 
 ## 2026-08-04
 
+- Split the 506-line EM300-DI audit into direct ChirpStack, ThingsBoard, InfluxDB, and pure
+  report-policy owners. The executable module now only composes those providers and persists
+  the redacted report; callers use the direct contract without compatibility exports, while the
+  command, report schema, and read-only runtime behavior remain unchanged.
 - Split the 639-line Milesight reliability command into direct ChirpStack device/profile
   management, isolated DR2 pilot policy, device-feature delivery/proof capture, and thin CLI
   coordination. Migrated the SE0X codec command away from the Milesight-specific owner and

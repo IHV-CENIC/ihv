@@ -37,6 +37,19 @@
 
 ## Pending Tasks
 
+- [x] Split the oversized EM300-DI audit into provider-specific collectors, pure report policy,
+      and thin CLI composition; migrate every caller to the direct owner.
+  - Selected from current code evidence: `dashboard/chirpstack/audit_em300_di.py` is the only
+    remaining tracked production Python module above 500 lines and mixes ChirpStack gRPC,
+    ThingsBoard HTTP, InfluxDB integration probing, diagnosis policy, and command-line
+    orchestration in one owner.
+  - Implemented direct ChirpStack, ThingsBoard, InfluxDB, and report-contract owners; reduced
+    the executable module to 79 lines of CLI composition and moved the focused test to the
+    canonical report import without retaining aggregate compatibility exports.
+  - Final validation passes all 1,563 runnable tests with 12 expected skips, focused Ruff,
+    Prettier, and compile checks, the unchanged CLI help contract, Markdown lint, and
+    `git diff --check`. The largest resulting production owner is 262 lines.
+
 - [x] Split the oversized Milesight reliability orchestrator into direct ChirpStack management,
       DR2 pilot, and device-feature rollout owners; migrate every caller to those canonical
       module boundaries.
