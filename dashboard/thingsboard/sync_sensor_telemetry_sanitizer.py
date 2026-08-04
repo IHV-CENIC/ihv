@@ -40,6 +40,8 @@ from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
 MESSAGE_TYPE_SWITCH_NODE_NAME = "Message Type Switch"
 SANITIZER_NODE_NAME = "Documented sensor sentinel sanitizer"
 SAVE_TIMESERIES_NODE_NAME = "Save Timeseries"
+RETIRED_TEROS_RULE_CHAIN_NODE_NAME = "TEROS-22"
+RULE_CHAIN_INPUT_NODE_TYPE = "org.thingsboard.rule.engine.flow.TbRuleChainInputNode"
 SCRIPT_PATH = Path(__file__).with_name("sensor_telemetry_sanitizer.js")
 
 
@@ -49,8 +51,75 @@ def load_sanitizer_script() -> str:
     return SCRIPT_PATH.read_text(encoding="utf-8")
 
 
+def _disconnect_retired_teros_branch(
+    nodes: list[dict[str, Any]],
+    connections: list[dict[str, Any]],
+    *,
+    save_index: int,
+) -> bool:
+    """Disconnect the obsolete post-save TEROS branch when it has the known shape.
+
+    The legacy child transform receives every successfully saved telemetry message, uses an
+    unrelated stale ``temperature`` key, and does not return the transform envelope required
+    by ThingsBoard. Current TEROS telemetry is already stored through ``temp`` and
+    ``matric_potential`` after passing through the canonical sanitizer.
+
+    Args:
+        nodes: Root rule-chain nodes in index order.
+        connections: Mutable root rule-chain connection list.
+        save_index: Index of the canonical ``Save Timeseries`` node.
+
+    Returns:
+        ``True`` when the known post-save connection was removed.
+
+    Raises:
+        ValueError: If the named node is duplicated, has a different type, or is connected
+            through an unexpected route that requires operator review.
+    """
+
+    matches = [
+        index
+        for index, node in enumerate(nodes)
+        if node.get("name") == RETIRED_TEROS_RULE_CHAIN_NODE_NAME
+    ]
+    if not matches:
+        return False
+    if len(matches) != 1:
+        raise ValueError(
+            f"Found duplicate rule nodes named {RETIRED_TEROS_RULE_CHAIN_NODE_NAME!r}"
+        )
+
+    retired_index = matches[0]
+    if nodes[retired_index].get("type") != RULE_CHAIN_INPUT_NODE_TYPE:
+        raise ValueError(
+            f"Rule node {RETIRED_TEROS_RULE_CHAIN_NODE_NAME!r} has an unexpected type"
+        )
+
+    expected_connection = {
+        "fromIndex": save_index,
+        "toIndex": retired_index,
+        "type": "Success",
+    }
+    inbound = [
+        connection for connection in connections if connection.get("toIndex") == retired_index
+    ]
+    if any(connection != expected_connection for connection in inbound):
+        raise ValueError(
+            f"Rule node {RETIRED_TEROS_RULE_CHAIN_NODE_NAME!r} has an unexpected inbound path"
+        )
+    if len(inbound) > 1:
+        raise ValueError(
+            f"Rule node {RETIRED_TEROS_RULE_CHAIN_NODE_NAME!r} has duplicate inbound paths"
+        )
+    if not inbound:
+        return False
+
+    connections.remove(expected_connection)
+    return True
+
+
 def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any], bool]:
-    """Insert the sanitizer in the sole root telemetry-save path idempotently.
+    """Insert the sanitizer and disconnect the obsolete post-save TEROS branch.
 
     Args:
         metadata: Current ThingsBoard root rule-chain metadata.
@@ -132,6 +201,14 @@ def sanitizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any],
         (sanitizer_index, save_index, "Success"),
     )
     changed = _append_missing_connections(connections, required_connections) or changed
+    changed = (
+        _disconnect_retired_teros_branch(
+            nodes,
+            connections,
+            save_index=save_index,
+        )
+        or changed
+    )
     return updated, changed
 
 

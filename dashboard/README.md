@@ -796,6 +796,26 @@ The live Thingsboard dashboard definitions currently expose:
 The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, refreshed by
 `dashboard/thingsboard/thingsboard_variables.py`.
 
+### Root Rule-Chain Health
+
+The canonical telemetry route is `Message Type Switch` → `Documented sensor sentinel sanitizer`
+→ `Save Timeseries`. The snapshot-protected sanitizer synchronizer also disconnects the
+obsolete post-save `TEROS-22` child branch. That child inspected a stale `temperature` key,
+received every device's telemetry after it had already been saved, and omitted the JavaScript
+transform return envelope, causing one rule-engine failure per message without contributing
+current telemetry.
+
+Preview or apply the idempotent repair from the repository root:
+
+```bash
+PYTHONPATH=. .venv/bin/python -m dashboard.thingsboard.sync_sensor_telemetry_sanitizer
+PYTHONPATH=. .venv/bin/python -m dashboard.thingsboard.sync_sensor_telemetry_sanitizer \
+  --apply --snapshot tmp/thingsboard-root-rule-chain-before-sanitizer.json
+```
+
+The apply path refuses an unexpected `TEROS-22` node type or inbound route and always requires
+the complete pre-change root metadata snapshot.
+
 ### Native Time-Window Date Format
 
 Dashboard JSON can configure whether the shared toolbar time window is visible, but the native

@@ -6,7 +6,10 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from dashboard.thingsboard.sync_sensor_telemetry_sanitizer import (
+    RULE_CHAIN_INPUT_NODE_TYPE,
     SANITIZER_NODE_NAME,
     sanitizer_metadata_update,
 )
@@ -141,3 +144,56 @@ def test_rule_chain_update_replaces_only_the_direct_telemetry_save_path() -> Non
     repeated, repeated_changed = sanitizer_metadata_update(updated)
     assert repeated == updated
     assert repeated_changed is False
+
+
+def test_rule_chain_update_disconnects_the_obsolete_post_save_teros_branch() -> None:
+    """Keep saved telemetry on the sanitizer path without invoking the broken child chain."""
+
+    metadata = {
+        "ruleChainId": {"entityType": "RULE_CHAIN", "id": "root"},
+        "nodes": [
+            {"name": "Save Timeseries", "type": "save", "configuration": {}},
+            {"name": "Message Type Switch", "type": "switch", "configuration": {}},
+            {
+                "name": "TEROS-22",
+                "type": RULE_CHAIN_INPUT_NODE_TYPE,
+                "configuration": {"ruleChainId": {"id": "teros"}},
+            },
+        ],
+        "connections": [
+            {"fromIndex": 1, "toIndex": 0, "type": "Post telemetry"},
+            {"fromIndex": 0, "toIndex": 2, "type": "Success"},
+        ],
+    }
+
+    updated, changed = sanitizer_metadata_update(metadata)
+
+    assert changed is True
+    assert not any(connection.get("toIndex") == 2 for connection in updated["connections"])
+    repeated, repeated_changed = sanitizer_metadata_update(updated)
+    assert repeated == updated
+    assert repeated_changed is False
+
+
+def test_rule_chain_update_rejects_an_unexpected_teros_route() -> None:
+    """Require operator review instead of disconnecting a differently wired child chain."""
+
+    metadata = {
+        "ruleChainId": {"entityType": "RULE_CHAIN", "id": "root"},
+        "nodes": [
+            {"name": "Save Timeseries", "type": "save", "configuration": {}},
+            {"name": "Message Type Switch", "type": "switch", "configuration": {}},
+            {
+                "name": "TEROS-22",
+                "type": RULE_CHAIN_INPUT_NODE_TYPE,
+                "configuration": {"ruleChainId": {"id": "teros"}},
+            },
+        ],
+        "connections": [
+            {"fromIndex": 1, "toIndex": 0, "type": "Post telemetry"},
+            {"fromIndex": 1, "toIndex": 2, "type": "Post telemetry"},
+        ],
+    }
+
+    with pytest.raises(ValueError, match="unexpected inbound path"):
+        sanitizer_metadata_update(metadata)

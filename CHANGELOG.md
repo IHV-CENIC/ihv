@@ -2,6 +2,12 @@
 
 ## 2026-08-04
 
+- Stopped the live ThingsBoard rule engine from invoking the obsolete `TEROS-22` child after
+  every successful telemetry save. Its JavaScript transform consumed a stale `temperature` key
+  and returned no transform envelope, producing one failure per message across unrelated
+  devices. The existing snapshot-protected sensor-sanitizer synchronizer now disconnects only
+  that exact post-save route, rejects unexpected topology, and preserves the canonical
+  sanitizer-to-timeseries path.
 - Split the 506-line EM300-DI audit into direct ChirpStack, ThingsBoard, InfluxDB, and pure
   report-policy owners. The executable module now only composes those providers and persists
   the redacted report; callers use the direct contract without compatibility exports, while the
