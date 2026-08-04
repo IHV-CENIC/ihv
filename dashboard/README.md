@@ -164,18 +164,6 @@ credentials.
   timestamp indexing, legacy shifted-value reconciliation, and missing-only replay planning
 - `dashboard/thingsboard/atmos41_backfill.py`: ATMOS-specific replay progress and optional
   missing-value write orchestration
-- `dashboard/thingsboard/atmos41_temperature_matching.py`: pure one-to-one stored-temperature
-  matching, disagreement classification, and correction evidence
-- `dashboard/thingsboard/atmos41_temperature_audit.py`: authenticated read-only temperature
-  windows and checkpoint aggregation
-- `dashboard/thingsboard/audit_atmos41_temperature.py`: checkpointed comparison of retained raw
-  packets with nearby stored `airTemperature` history
-- `dashboard/thingsboard/atmos41_temperature_correction_planning.py`: pure strict snapshot
-  validation, ambiguity exclusion, and reversible correction-record construction
-- `dashboard/thingsboard/atmos41_temperature_correction_execution.py`: bounded authenticated
-  correction writes, retry accounting, durable progress, and inverse-record recovery
-- `dashboard/thingsboard/correct_atmos41_temperature.py`: dry-run, apply, and rollback CLI for
-  the uniquely mapped temperature correction set
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
   series, imperial conversion scripts, and stable chart-axis assignments
 - `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported chart
@@ -892,13 +880,6 @@ temperature values. A fresh full-range pass found zero missing values across eve
 and all 608,615 decodable packets. This missing-only pass did not overwrite already-present
 temperature points whose stored value disagrees with the nearby raw packet.
 
-Run the read-only disagreement audit with:
-
-```bash
-python -m dashboard.thingsboard.audit_atmos41_temperature \
-  --report dashboard/thingsboard/reconciliation/atmos41_air_temperature_disagreements.json
-```
-
 The final 2026-07-29 preflight compared 608,938 decoded temperatures and snapshotted all 3,468
 nearby-value disagreements. Of those, 3,414 stored values exactly equal the same raw packet's
 vapor pressure when air temperature was non-positive, proving the legacy plus-split defect.
@@ -907,17 +888,6 @@ candidate inside the retired calculated field's 10-second write window; each sto
 appears in a different raw packet within ten minutes, consistent with a stale or raced
 cross-packet value. No timestamp mapping remained ambiguous.
 
-The correction command validates those proofs and the audit's internal counts before planning
-any write. Pure snapshot validation and recovery-record construction are isolated from the
-authenticated batch executor, so dry runs exercise the exact plan without acquiring transport
-ownership. Its default is a dry run:
-
-```bash
-python -m dashboard.thingsboard.correct_atmos41_temperature \
-  --snapshot dashboard/thingsboard/reconciliation/atmos41_air_temperature_disagreements.json \
-  --report dashboard/thingsboard/reconciliation/atmos41_air_temperature_correction_dry_run.json
-```
-
 The authorized `--apply` run overwrote only `airTemperature` at the 3,468 existing stored
 timestamps. Seven batches completed with zero retries or failures. The durable apply report at
 `dashboard/thingsboard/reconciliation/atmos41_air_temperature_correction_apply.json` is bound
@@ -925,9 +895,9 @@ to the applied source bytes and the semantically identical, Prettier-normalized 
 snapshot by separate SHA-256 values; it also contains an inverse record for every corrected
 row. A fresh full-history audit at
 `dashboard/thingsboard/reconciliation/atmos41_air_temperature_post_correction.json` found zero
-remaining nearby-value disagreements. If recovery is required, use the same pre-correction
-snapshot with `--rollback` and a new report path; rollback writes the preserved original values
-through the same bounded, checkpointed path.
+remaining nearby-value disagreements. The completed audit and correction executables are
+retired; the pre-correction snapshot, applied report with inverse records, and post-correction
+verification remain tracked as durable historical evidence.
 
 The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
 silently averaged into a fractional interval. The dedicated `Rainfall` widget fetches the clean
@@ -1096,18 +1066,13 @@ GDD telemetry, then rerun the generator and tests.
 `dashboard/thingsboard/atmos41_replay_planning.py` owns raw-packet decoding and existing-value
 reconciliation without network or progress side effects. Authenticated timeseries construction,
 inclusive read windows, and response normalization are shared through
-`dashboard/thingsboard/thingsboard_telemetry_reads.py`; ATMOS replay, the read-only temperature
-audit, and daily GDD aggregation import that owner directly instead of routing transport
-through another domain workflow. `dashboard/thingsboard/atmos41_backfill.py` owns chunk-level
-replay progress, while `dashboard/thingsboard/atmos41_temperature_matching.py` owns pure
-one-to-one temperature matching and disagreement evidence.
-`dashboard/thingsboard/atmos41_temperature_audit.py` composes those direct owners with
-checkpoint aggregation. Timestamped-record partitioning is shared through
+`dashboard/thingsboard/thingsboard_telemetry_reads.py`; ATMOS replay and daily GDD aggregation
+import that owner directly instead of routing transport through another domain workflow.
+`dashboard/thingsboard/atmos41_backfill.py` owns chunk-level replay progress.
+Timestamped-record partitioning is shared through
 `dashboard/thingsboard/thingsboard_telemetry_batches.py`, while authenticated retry transport
-remains in `dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS, correction, and GDD
-modules import their matching owner directly instead of routing writes through the replay
-module. Temperature correction likewise composes its pure snapshot-planning and authenticated
-execution owners directly, with no mixed compatibility module.
+remains in `dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS and GDD modules
+import their matching owner directly instead of routing writes through the replay module.
 `dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
 authentication, argument validation, durable report persistence, and exit status. The replay
 writes only absent derived values at their original raw-packet timestamps. Applied runs require

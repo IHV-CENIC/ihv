@@ -2,6 +2,11 @@
 
 ## 2026-08-04
 
+- Retired the completed ATMOS 41 air-temperature audit and correction stack after its tracked
+  post-apply verification found zero remaining disagreements. Removed six one-time production
+  modules and their correction-specific tests while retaining the live normalizer,
+  missing-value replay, pre-correction snapshot, inverse-record apply report, and final
+  verification artifact.
 - Stopped the live ThingsBoard rule engine from invoking the obsolete `TEROS-22` child after
   every successful telemetry save. Its JavaScript transform consumed a stale `temperature` key
   and returned no transform envelope, producing one failure per message across unrelated

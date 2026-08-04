@@ -37,6 +37,19 @@
 
 ## Pending Tasks
 
+- [x] Retire the completed ATMOS 41 air-temperature audit and correction tooling while
+      retaining the live normalizer, missing-value replay, and durable reconciliation evidence.
+  - Selected from current code evidence: six production modules totaling 1,286 lines exist only
+    to repeat or roll back the completed historical repair, whose tracked post-apply audit
+    found zero remaining disagreements.
+  - Removed the six audit, matching, planning, execution, and command owners plus their
+    dedicated correction tests. The active normalizer and replay paths remain direct, and
+    source-absence coverage prevents the one-time tooling from returning.
+  - Final validation passes 1,548 runnable tests with 12 expected skips, focused Ruff and
+    compile checks, Markdown lint, touched-file Prettier, and `git diff --check`. The
+    repository-wide Prettier check still reports only six unchanged generated or reconciliation
+    artifacts that predated this slice.
+
 - [x] Split the oversized EM300-DI audit into provider-specific collectors, pure report policy,
       and thin CLI composition; migrate every caller to the direct owner.
   - Selected from current code evidence: `dashboard/chirpstack/audit_em300_di.py` is the only

@@ -36,8 +36,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_telemetry_reads.py`                     | authenticated timeseries read owner contract         |
 | `test_weather_station_chart_specs.py`                     | immutable chart specification and owner boundaries   |
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |
-| `test_backfill_atmos41_telemetry.py`                      | ATMOS replay and temperature-audit boundaries        |
-| `test_atmos41_temperature_correction.py`                  | direct correction planning and execution owners      |
+| `test_backfill_atmos41_telemetry.py`                      | ATMOS replay and retired-repair boundaries           |
 | `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation      |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |

@@ -11,10 +11,6 @@ import pytest
 from dashboard.thingsboard import (
     atmos41_backfill,
     atmos41_replay_planning,
-    atmos41_temperature_audit,
-    atmos41_temperature_correction_execution,
-    atmos41_temperature_correction_planning,
-    atmos41_temperature_matching,
     backfill_atmos41_telemetry,
     backfill_hybrid_gdd,
     thingsboard_telemetry_writes,
@@ -25,8 +21,6 @@ from dashboard.thingsboard.atmos41_replay_planning import (
     missing_backfill_records,
     parse_atmos41_r0,
 )
-from dashboard.thingsboard.atmos41_temperature_audit import audit_air_temperature_history
-from dashboard.thingsboard.atmos41_temperature_matching import audit_air_temperature_rows
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries,
 )
@@ -120,185 +114,6 @@ def test_missing_backfill_records_does_not_replace_existing_values() -> None:
             },
         }
     ]
-
-
-def test_air_temperature_audit_snapshots_only_disagreeing_nearby_values() -> None:
-    """Separate matching, disagreeing, unavailable, malformed, and missing source rows."""
-
-    colder_response = RAW_R0.replace("+26.2", "+20.1")
-    unavailable_response = RAW_R0.replace("+26.2", "-9999")
-    result = audit_air_temperature_rows(
-        [
-            {"ts": 10_000, "value": RAW_R0},
-            {"ts": 40_000, "value": colder_response},
-            {"ts": 70_000, "value": RAW_R0},
-            {"ts": 100_000, "value": unavailable_response},
-            {"ts": 130_000, "value": "broken"},
-        ],
-        [
-            {"ts": 10_007, "value": "26.2"},
-            {"ts": 40_005, "value": "99.0"},
-        ],
-        start_ts=10_000,
-        end_ts=130_000,
-    )
-
-    assert result == {
-        "rawRows": 5,
-        "invalidRawRows": 1,
-        "temperatureUnavailableRows": 1,
-        "expectedTemperatureRows": 3,
-        "nearbyExistingRows": 2,
-        "matchingValues": 1,
-        "disagreeingValues": 1,
-        "provenLegacySplitDefects": 0,
-        "unresolvedNearbyDisagreements": 1,
-        "uniquelyMappedDisagreements": 1,
-        "ambiguousTimestampDisagreements": 0,
-        "residualsMatchingOtherRawValues": 0,
-        "missingNearbyRows": 1,
-        "affectedRows": [
-            {
-                "rawTs": 40_000,
-                "storedTs": 40_005,
-                "timestampDeltaMs": 5,
-                "rawPacket": colder_response,
-                "expectedAirTemperature": 20.1,
-                "storedAirTemperature": 99.0,
-                "rawVaporPressure": 1.89,
-                "classification": "unique-timestamp-unexplained-value",
-                "nearbyRawCandidateTimestamps": [40_000],
-                "uniqueTimestampMapping": True,
-                "storedValueSourceRawTimestampsWithinTenMinutes": [],
-                "proposedCorrection": {"ts": 40_005, "value": 20.1},
-            }
-        ],
-    }
-
-
-def test_air_temperature_audit_uses_padding_for_one_to_one_matching() -> None:
-    """Prevent a boundary-adjacent stored row from being reused inside the target chunk."""
-
-    result = audit_air_temperature_rows(
-        [
-            {"ts": 995, "value": RAW_R0},
-            {"ts": 1005, "value": RAW_R0},
-        ],
-        [{"ts": 1000, "value": "26.2"}],
-        start_ts=1000,
-        end_ts=2000,
-    )
-
-    assert result["expectedTemperatureRows"] == 1
-    assert result["nearbyExistingRows"] == 0
-    assert result["missingNearbyRows"] == 1
-    assert result["affectedRows"] == []
-
-
-def test_air_temperature_audit_proposes_only_the_proven_plus_split_defect() -> None:
-    """Correct the legacy vapor-pressure shift only when the packet proves its cause."""
-
-    freezing_response = RAW_R0.replace("+26.2", "-0.1").replace("+1.89", "+0.61")
-    result = audit_air_temperature_rows(
-        [{"ts": 1000, "value": freezing_response}],
-        [{"ts": 1100, "value": "0.61"}],
-        start_ts=1000,
-        end_ts=2000,
-    )
-
-    assert result["provenLegacySplitDefects"] == 1
-    assert result["unresolvedNearbyDisagreements"] == 0
-    assert result["affectedRows"][0]["classification"] == ("legacy-plus-split-vapor-pressure")
-    assert result["affectedRows"][0]["proposedCorrection"] == {
-        "ts": 1100,
-        "value": -0.1,
-    }
-
-
-def test_air_temperature_audit_identifies_a_stale_or_raced_residual() -> None:
-    """Link a wrong value to another raw packet without weakening timestamp ownership."""
-
-    current_response = RAW_R0.replace("+26.2", "+20.2")
-    result = audit_air_temperature_rows(
-        [
-            {"ts": 10_000, "value": RAW_R0},
-            {"ts": 40_000, "value": current_response},
-        ],
-        [{"ts": 40_100, "value": "26.2"}],
-        start_ts=10_000,
-        end_ts=50_000,
-    )
-
-    assert result["unresolvedNearbyDisagreements"] == 1
-    assert result["uniquelyMappedDisagreements"] == 1
-    assert result["residualsMatchingOtherRawValues"] == 1
-    assert result["affectedRows"][0]["classification"] == (
-        "unique-timestamp-stale-or-raced-value"
-    )
-    assert result["affectedRows"][0]["storedValueSourceRawTimestampsWithinTenMinutes"] == [
-        10_000
-    ]
-    assert result["affectedRows"][0]["proposedCorrection"] == {
-        "ts": 40_100,
-        "value": 20.2,
-    }
-
-
-def test_air_temperature_audit_excludes_an_ambiguous_timestamp_mapping() -> None:
-    """Refuse a correction when one stored timestamp is near multiple raw packets."""
-
-    second_response = RAW_R0.replace("+26.2", "+20.2")
-    result = audit_air_temperature_rows(
-        [
-            {"ts": 10_000, "value": RAW_R0},
-            {"ts": 15_000, "value": second_response},
-        ],
-        [{"ts": 12_000, "value": "99.0"}],
-        start_ts=10_000,
-        end_ts=20_000,
-    )
-
-    assert result["uniquelyMappedDisagreements"] == 0
-    assert result["ambiguousTimestampDisagreements"] == 1
-    assert result["affectedRows"][0]["classification"] == ("ambiguous-timestamp-disagreement")
-    assert result["affectedRows"][0]["nearbyRawCandidateTimestamps"] == [10_000, 15_000]
-    assert result["affectedRows"][0]["proposedCorrection"] is None
-
-
-def test_air_temperature_history_audit_aggregates_a_read_only_checkpoint(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Persist terminal audit evidence without invoking a telemetry write path."""
-
-    freezing_response = RAW_R0.replace("+26.2", "-0.1").replace("+1.89", "+0.61")
-    callbacks: list[dict[str, object]] = []
-    monkeypatch.setattr(
-        atmos41_temperature_audit,
-        "_fetch_timeseries",
-        lambda *_args, **_kwargs: {
-            "data_data_sum": [{"ts": 1000, "value": freezing_response}],
-            "airTemperature": [{"ts": 1100, "value": "0.61"}],
-        },
-    )
-
-    report = audit_air_temperature_history(
-        object(),
-        start_ts=1000,
-        end_ts=2000,
-        chunk_ms=1001,
-        report_callback=lambda value: callbacks.append(dict(value)),
-    )
-
-    assert report["complete"] is True
-    assert report["failure"] is None
-    assert report["chunks"] == 1
-    assert report["provenLegacySplitDefects"] == 1
-    assert report["unresolvedNearbyDisagreements"] == 0
-    assert report["affectedRows"][0]["proposedCorrection"] == {
-        "ts": 1100,
-        "value": -0.1,
-    }
-    assert callbacks[-1]["complete"] is True
 
 
 def test_write_batch_retries_a_transient_http_failure(
@@ -448,7 +263,7 @@ def test_cli_keeps_replay_implementation_out_of_the_entrypoint() -> None:
 
 
 def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
-    """Prevent planning, transport, matching, or shared writes from returning as exports."""
+    """Keep replay ownership direct and completed temperature-repair sources retired."""
 
     assert atmos41_backfill.__all__ == [
         "backfill_atmos41",
@@ -472,37 +287,18 @@ def test_replay_hotspot_keeps_direct_owner_surfaces() -> None:
         assert not hasattr(atmos41_backfill, retired_export)
 
     assert "parse_atmos41_r0" in atmos41_replay_planning.__all__
-    assert atmos41_temperature_audit.__all__ == ["audit_air_temperature_history"]
-    assert not hasattr(atmos41_temperature_audit, "audit_air_temperature_rows")
-    assert atmos41_temperature_matching.__all__ == ["audit_air_temperature_rows"]
     assert thingsboard_telemetry_writes.__all__ == ["write_batch_with_retries"]
     assert not hasattr(thingsboard_telemetry_writes, "batches")
-    assert atmos41_temperature_correction_planning.__all__ == [
-        "TARGET_KEY",
-        "build_temperature_correction_plan",
-    ]
-    assert atmos41_temperature_correction_execution.__all__ == [
-        "TARGET_PATH",
-        "execute_temperature_correction_plan",
-    ]
-    assert not hasattr(
-        atmos41_temperature_correction_planning,
-        "execute_temperature_correction_plan",
-    )
-    assert not hasattr(
-        atmos41_temperature_correction_execution,
-        "build_temperature_correction_plan",
-    )
-    assert not hasattr(
-        atmos41_temperature_correction_execution,
-        "write_batch_with_retries",
-    )
     assert not hasattr(backfill_hybrid_gdd, "write_batch_with_retries")
 
-    audit_source = Path(atmos41_temperature_audit.__file__).read_text(encoding="utf-8")
-    assert "from dashboard.thingsboard.atmos41_backfill import" not in audit_source
-    retired_correction = (
-        Path(__file__).resolve().parents[1]
-        / "dashboard/thingsboard/atmos41_temperature_correction.py"
+    source_directory = Path(__file__).resolve().parents[1] / "dashboard/thingsboard"
+    retired_sources = (
+        "atmos41_temperature_audit.py",
+        "atmos41_temperature_correction.py",
+        "atmos41_temperature_correction_execution.py",
+        "atmos41_temperature_correction_planning.py",
+        "atmos41_temperature_matching.py",
+        "audit_atmos41_temperature.py",
+        "correct_atmos41_temperature.py",
     )
-    assert not retired_correction.exists()
+    assert all(not (source_directory / name).exists() for name in retired_sources)
