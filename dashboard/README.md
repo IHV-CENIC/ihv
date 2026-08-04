@@ -123,9 +123,9 @@ credentials.
 - `dashboard/purpleair/k8s/purpleair-sync.yaml`: the bounded, non-root ten-minute PurpleAir
   collector CronJob deployed in `ihv-cenic`
 - `dashboard/chirpstack/`: direct ChirpStack device/profile management, guarded Milesight
-  history probing and timestamp-preserving reconciliation, separate DR2 pilot and
-  device-feature rollout policy, thin package commands, and strict-codec maintenance; see the
-  root [ChirpStack runbook](../CHIRPSTACK.md)
+  history probing and timestamp-preserving reconciliation, separate read-only DR2 planning,
+  guarded DR2 execution, device-feature rollout policy, thin package commands, and strict-codec
+  maintenance; see the root [ChirpStack runbook](../CHIRPSTACK.md)
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json`: redacted gateway
   transmission, confirmed device acknowledgement, ThingsBoard observation, and Milesight
   no-data response evidence for the bounded EM500-CO2 storage probe

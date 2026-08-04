@@ -37,6 +37,18 @@
 
 ## Pending Tasks
 
+- [x] Split the complexity-23 Milesight DR2 pilot into direct read-only planning and guarded
+      execution owners.
+  - Selected from current code evidence: `apply_dr2_pilot` combines fleet/profile validation,
+    report construction, profile creation, device mutation, persisted-state verification, and
+    rollback in one production function with cyclomatic complexity 23.
+  - Implemented typed read-only planning and guarded execution owners, migrated the CLI and
+    focused tests to their direct imports, removed the mixed module, and documented the new
+    boundary without changing the command or report schema.
+  - Final validation passes 1,550 runnable tests with 12 expected skips, 91% focused
+    changed-code coverage, repository Ruff, focused complexity, formatting and compilation
+    checks, CLI help, Markdown lint, touched-file Prettier, and `git diff --check`.
+
 - [x] Split spatial assignment into direct footprint and point-policy owners while retaining
       the canonical public assignment API.
   - Selected from current code evidence: `map/ingestion/spatial_assignment.py` is a 428-line

@@ -18,7 +18,8 @@ import grpc
 
 from dashboard.chirpstack import (
     device_management,
-    milesight_dr2_pilot,
+    milesight_dr2_pilot_execution,
+    milesight_dr2_pilot_planning,
     milesight_reliability_features,
 )
 from dashboard.chirpstack.client import load_settings
@@ -77,13 +78,15 @@ def main() -> int:
         settings = load_settings(args.env_file)
         manager = device_management.ChirpStackDeviceManager(settings)
         if args.operation == "dr2-pilot":
-            selected_names = set(args.target or (milesight_dr2_pilot.PILOT_TARGET.name,))
+            selected_names = set(
+                args.target or (milesight_dr2_pilot_planning.PILOT_TARGET.name,)
+            )
             targets = tuple(
                 item
                 for item in milesight_reliability_features.TARGETS
                 if item.name in selected_names
             )
-            report = milesight_dr2_pilot.apply_dr2_pilot(
+            report = milesight_dr2_pilot_execution.apply_dr2_pilot(
                 manager,
                 apply=args.apply,
                 targets=targets,

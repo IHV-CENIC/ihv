@@ -2,6 +2,11 @@
 
 ## 2026-08-04
 
+- Split the complexity-23 Milesight DR2 pilot function into typed read-only planning and
+  guarded execution owners. Fleet/profile validation and stable report construction now
+  complete before mutation, while profile creation, allowlisted assignment, full
+  persisted-state verification, and reverse-order rollback remain transactional without
+  changing the CLI or report schema.
 - Split the 428-line spatial assignment orchestrator into direct drone-footprint and point-vote
   policy owners. The public assignment API now only validates inputs, collects shared polygon
   evidence, and dispatches decisions while preserving assignment payloads, confidence rules,

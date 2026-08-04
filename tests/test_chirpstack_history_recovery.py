@@ -13,12 +13,12 @@ from chirpstack_api.api import application_pb2, device_pb2, device_profile_pb2
 
 from dashboard.chirpstack.client import ChirpStackSettings, load_settings
 from dashboard.chirpstack import milesight_reliability_features
-from dashboard.chirpstack.milesight_dr2_pilot import (
+from dashboard.chirpstack.milesight_dr2_pilot_execution import apply_dr2_pilot
+from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_ADR_ALGORITHM_ID,
     PILOT_CANDIDATES,
     PILOT_PROFILE_NAME,
     PILOT_TARGET,
-    apply_dr2_pilot,
 )
 from dashboard.chirpstack.milesight_reliability_features import (
     FEATURE_COMMANDS,
@@ -222,7 +222,9 @@ class FakeReliabilityManager:
             ),
         }
         self.created = 0
+        self.deleted: list[str] = []
         self.updated: list[str] = []
+        self.fail_verification_after_update = False
 
     def inventory(self, expected_devices: dict[str, str]):
         """Return fresh protobuf copies for the exact requested fleet."""
@@ -239,6 +241,8 @@ class FakeReliabilityManager:
     def queue_count(self, dev_eui: str) -> int:
         """Report empty queues."""
 
+        if self.fail_verification_after_update and self.updated:
+            return 1
         return 0
 
     def get_profile(self, profile_id: str):
@@ -279,6 +283,12 @@ class FakeReliabilityManager:
         cloned.CopyFrom(device)
         self.devices[device.name] = cloned
         self.updated.append(device.name)
+
+    def delete_profile(self, profile_id: str) -> None:
+        """Remove a newly created profile during guarded rollback."""
+
+        del self.profiles[profile_id]
+        self.deleted.append(profile_id)
 
     def update_profile(self, profile) -> None:
         """Persist a fresh profile copy."""
@@ -432,6 +442,20 @@ def test_dr2_pilot_rejects_an_outdated_supported_rate_override() -> None:
 
     with pytest.raises(ValueError, match="does not match required contract"):
         apply_dr2_pilot(manager, apply=True)  # type: ignore[arg-type]
+
+
+def test_dr2_pilot_rolls_back_profile_and_device_after_failed_verification() -> None:
+    """Restore the source assignment and remove a new profile after a failed proof."""
+
+    manager = FakeReliabilityManager()
+    manager.fail_verification_after_update = True
+
+    with pytest.raises(ValueError, match="queue non-empty"):
+        apply_dr2_pilot(manager, apply=True)  # type: ignore[arg-type]
+
+    assert manager.devices[PILOT_TARGET.name].device_profile_id == manager.source_profile_id
+    assert manager.pilot_profile_id not in manager.profiles
+    assert manager.deleted == [manager.pilot_profile_id]
 
 
 def test_se0x_codec_patch_is_exact_and_idempotent() -> None:

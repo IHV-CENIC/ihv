@@ -368,8 +368,12 @@ not add an undocumented SE0X history protocol.
 - `dashboard/chirpstack/probe_milesight_history.py` owns the guarded one-device live probe.
 - `dashboard/chirpstack/reconcile_milesight_history.py` owns dry-run-first ThingsBoard replay
   and verification.
-- `dashboard/chirpstack/milesight_dr2_pilot.py` owns the isolated profile contract, allowlisted
-  weak-node assignment, complete verification, and partial-mutation rollback.
+- `dashboard/chirpstack/milesight_dr2_pilot_planning.py` owns read-only fleet discovery, the
+  isolated profile contract, weak-node allowlisting, queue preflight, and the stable report
+  plan.
+- `dashboard/chirpstack/milesight_dr2_pilot_execution.py` owns profile creation,
+  selected-device assignment, complete persisted-state verification, and partial-mutation
+  rollback.
 - `dashboard/chirpstack/milesight_reliability_features.py` owns the exact active fleet,
   documented setting payloads, concurrent confirmed delivery, and queue-correlated evidence.
 - `dashboard/chirpstack/milesight_reliability.py` is the thin package command that selects
