@@ -34,6 +34,13 @@
   exists: ThingsBoard still ends at `2026-07-31T18:36:15.588Z`, the server-side contract
   remains healthy, no downlink is queued, and physical Milesight ToolBox recovery remains
   required.
+- Completed the unit-5 DR2 gate with an exact matched 24-hour improvement from 25/147 missing
+  frame-counter uplinks at DR3 (17.01%) to 13/149 at DR2 (8.72%). Added transactional
+  reconciliation for a drifted isolated profile, synchronized its five new `history_1_*`
+  measurement declarations, and extended it only to EM500-CO2 units 6 and 8 after a clean
+  preflight. ChirpStack and ThingsBoard correlated frame 4038 at DR2 for both devices, all nine
+  Milesight queues are empty, and independent 24-hour evaluations are gated until
+  `2026-08-06T18:50:06.070Z` for unit 8 and `2026-08-06T18:52:39.112Z` for unit 6.
 
 ## 2026-08-04
 

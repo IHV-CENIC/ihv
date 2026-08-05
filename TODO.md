@@ -1,3 +1,5 @@
+<!-- working-on: Evaluate independent 24-hour frame-counter loss windows for EM500-CO2 units 6 and 8 after their first proven DR2 uplinks. -->
+
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -37,6 +39,15 @@
 
 ## Pending Tasks
 
+- [ ] INFLUXDB_TOKEN added to .env; verify that it is working and that we can read/write to the
+      ihv bucket in influxdb; finish pending tasks that are waiting for updated influxdb
+      credentials
+
+- [ ] audit the lorawan devices signal strength and assess options for improvement if needed;
+      make sure that the devices are transmitting at the correct power levels and that they are
+      not being affected by any interference; if there are any issues, investigate and resolve
+      them
+
 - [x] CO2 sensors in the blocks record temperature; add a GDD chart card with each block's GDD
       (avg the 2 CO2 readings) and the weatherstation/ksts lines so we can see any trends; add
       a card for each block with lines for upslope/downslope air temp GDD and soil temp GDD
@@ -49,8 +60,8 @@
   - [x] Quantify the soil-minus-KSTS behavior before filling gaps, then simplify it to one
         operator-readable rule. All 23 gaps occur during May 9–18 or June 25–July 7; the
         combined May–July physical-probe median and mean are both +4.18 °C. Apply `KSTS + 4 °C`
-        to every missing soil component in every block/date and mark it
-        `KSTS-corrected(+4C)`. Air gaps remain unshifted.
+        to every missing soil component in every block/date and mark it `KSTS-corrected(+4C)`.
+        Air gaps remain unshifted.
   - [x] Publish and anonymously verify `Block Growing Degree Days` with the four requested
         slope/source lines plus Weather Station GDD in every block card. Embed synchronized
         season-year selectors in both existing single-season cards, and add browser-proven
@@ -225,14 +236,21 @@
         mounts to admin account `ihv`, and configure `ihv` automatic login plus Docker
         autostart. Runtime and control-plane checks pass; automatic login remains unverified by
         an actual reboot.
-  - [/] Evaluate unit 5's retained frame-counter loss rate for at least 24 hours after its
-    first proven DR2 uplink. The comparison window began at `2026-08-04T04:19:07.843Z`; do not
-    evaluate before `2026-08-05T04:19:07.843Z`, and extend the pilot to units 6 and 8 only if
-    the measured result improves. At 18.1 hours the result is directionally positive but still
-    provisional: the matched first 12 hours improved from 11 missing of 76 counter-span uplinks
-    at DR3 to 1 of 72 at DR2, while the full available post-change span has 7 missing of 114.
-    Keep the 24-hour gate because losses continue and the non-pilot weak nodes also varied over
-    the same period.
+  - [x] Evaluate unit 5's retained frame-counter loss rate for at least 24 hours after its
+        first proven DR2 uplink. The exact matched 24-hour result improved from 25 missing of
+        147 counter-span uplinks at DR3 (17.01%) to 13 of 149 at DR2 (8.72%). Across the full
+        38.4-hour available DR2 span it lost 20 of 235 (8.51%). RSSI remained -111 dBm and SNR
+        worsened from -1.2 to -2.0 dB, so the gain comes from DR2 link budget rather than an
+        improved physical path.
+  - [/] Reconcile the isolated profile and evaluate units 6 and 8 in independent 24-hour DR2
+        windows. The guarded profile update copied the current shared measurement map,
+        including the five `history_1_*` declarations, with exact readback and no assignment
+        change to unit 5. A second clean preflight then assigned only units 6 and 8. ChirpStack
+        and ThingsBoard correlated unit 8 frame 4038 at DR2 at
+        `2026-08-05T18:50:06.070Z` and unit 6 frame 4038 at DR2 at
+        `2026-08-05T18:52:39.112Z`; all nine Milesight queues are empty. Do not evaluate unit 8
+        before `2026-08-06T18:50:06.070Z` or unit 6 before
+        `2026-08-06T18:52:39.112Z`.
   - [x] Audit every retained EM500-CO2 ThingsBoard observation and prove recent device-local
         storage against it. All eight devices have exact four-key timestamp parity, zero
         partial or duplicate observation timestamps across 181,113 retained observations, and

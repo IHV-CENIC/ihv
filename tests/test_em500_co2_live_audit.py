@@ -12,10 +12,12 @@ import pytest
 
 from dashboard.chirpstack import probe_em500_status
 from dashboard.chirpstack import verify_em500_local_history
+from dashboard.chirpstack.audit_em500_dr2_extension import correlate_uplink
 from dashboard.chirpstack.audit_em500_history_integrity import (
     analyze_measurement_history,
 )
 from dashboard.chirpstack.audit_em500_rf import analyze_frame_counters
+from dashboard.chirpstack.audit_em500_rf import extension_pilot_starts
 from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.milesight_reliability_features import TARGETS
 from dashboard.chirpstack.verify_em500_local_history import _matching_records
@@ -166,6 +168,94 @@ def test_frame_counter_audit_rejects_resets_or_duplicates() -> None:
 
     with pytest.raises(ValueError, match="monotonically"):
         analyze_frame_counters([{"ts": 1_000, "value": "10"}, {"ts": 2_000, "value": "10"}])
+
+
+def test_dr2_extension_audit_correlates_chirpstack_and_thingsboard() -> None:
+    """Use one exact frame and timestamp as the independent 24-hour window boundary."""
+
+    target = next(item for item in TARGETS if item.name.endswith("-6"))
+    event = {
+        "time": "2026-08-05T18:42:35.100000Z",
+        "fCnt": 4037,
+        "dr": 2,
+        "deviceInfo": {
+            "deviceName": target.name,
+            "devEui": target.dev_eui,
+            "deviceProfileId": "pilot-profile",
+        },
+        "rxInfo": [{"gatewayId": "gateway-1", "rssi": -112, "snr": -2.5}],
+    }
+    timestamp_ms = 1_785_955_355_200
+    rows = {
+        "f_cnt": [{"ts": timestamp_ms, "value": 4037}],
+        "dr": [{"ts": timestamp_ms, "value": 2}],
+        "rssi": [{"ts": timestamp_ms, "value": -112}],
+        "snr": [{"ts": timestamp_ms, "value": -2.5}],
+    }
+
+    report = correlate_uplink(
+        target=target,
+        event=event,
+        rows=rows,
+        pilot_profile_id="pilot-profile",
+        not_before=datetime.fromisoformat("2026-08-05T18:39:49+00:00"),
+    )
+
+    assert report["confirmed"] is True
+    assert report["dr2_uplink"]["f_cnt"] == 4037
+    assert report["evaluation_window"] == {
+        "start": "2026-08-05T18:42:35.200000Z",
+        "evaluate_after": "2026-08-06T18:42:35.200000Z",
+    }
+
+    event["dr"] = 3
+    assert (
+        correlate_uplink(
+            target=target,
+            event=event,
+            rows=rows,
+            pilot_profile_id="pilot-profile",
+            not_before=datetime.fromisoformat("2026-08-05T18:39:49+00:00"),
+        )["confirmed"]
+        is False
+    )
+
+
+def test_extension_rf_audit_requires_two_confirmed_device_boundaries(tmp_path: Path) -> None:
+    """Load independent unit 6 and 8 windows only from complete runtime proof."""
+
+    proof = tmp_path / "extension.json"
+    proof.write_text(
+        json.dumps(
+            {
+                "result": "both-dr2-uplinks-confirmed",
+                "devices": [
+                    {
+                        "device": {"name": "EM500-CO2-915M-6"},
+                        "confirmed": True,
+                        "evaluation_window": {"start": "2026-08-05T18:42:37.205Z"},
+                    },
+                    {
+                        "device": {"name": "EM500-CO2-915M-8"},
+                        "confirmed": True,
+                        "evaluation_window": {"start": "2026-08-05T18:50:04.183Z"},
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert extension_pilot_starts(proof) == {
+        "EM500-CO2-915M-6": datetime.fromisoformat("2026-08-05T18:42:37.205+00:00"),
+        "EM500-CO2-915M-8": datetime.fromisoformat("2026-08-05T18:50:04.183+00:00"),
+    }
+
+    payload = json.loads(proof.read_text(encoding="utf-8"))
+    payload["devices"][1]["confirmed"] = False
+    proof.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="missing a confirmed target"):
+        extension_pilot_starts(proof)
 
 
 def test_history_integrity_requires_all_measurements_at_every_timestamp() -> None:
@@ -336,8 +426,8 @@ def test_live_history_integrity_report_covers_all_em500_co2_devices() -> None:
     )
 
 
-def test_live_rf_report_keeps_the_unit_5_pilot_provisional() -> None:
-    """Protect the matched improvement without bypassing the 24-hour gate."""
+def test_live_rf_report_proves_the_unit_5_pilot_improved_at_24_hours() -> None:
+    """Protect the completed matched result and effective DR2 evidence."""
 
     report = json.loads(
         Path("dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json").read_text(
@@ -346,10 +436,73 @@ def test_live_rf_report_keeps_the_unit_5_pilot_provisional() -> None:
     )
     unit_5 = next(item for item in report["devices"] if item["name"].endswith("-5"))
 
-    assert report["minimum_window_complete"] is False
-    assert unit_5["pre_matched"]["missing_uplinks"] == 11
-    assert unit_5["post_matched"]["missing_uplinks"] == 1
+    assert report["minimum_window_complete"] is True
+    assert report["matched_window_hours"] == 24
+    assert report["conclusion"] == "improved"
+    assert unit_5["pre_matched"]["missing_uplinks"] == 25
+    assert unit_5["post_matched"]["missing_uplinks"] == 13
+    assert unit_5["post_matched"]["loss_rate"] < unit_5["pre_matched"]["loss_rate"]
     assert set(unit_5["post_available"]["data_rate_counts"]) == {"2"}
+
+
+def test_live_dr2_extension_evidence_is_bounded_and_correlated() -> None:
+    """Protect profile reconciliation, exact assignments, and both DR2 boundaries."""
+
+    reconciliation = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/em500-co2-dr2-profile-reconciliation.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert reconciliation["profile_reconciliation_fields"] == [
+        "description",
+        "measurements",
+    ]
+    assert reconciliation["profile_reconciled"] is True
+    assert reconciliation["device_updated"] is False
+    assert reconciliation["rollback_performed"] is False
+    assert all(count == 0 for count in reconciliation["queues_after"].values())
+
+    applied = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/em500-co2-dr2-extension-apply.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert applied["updated_devices"] == [
+        "EM500-CO2-915M-6",
+        "EM500-CO2-915M-8",
+    ]
+    assert applied["profile_reconciliation_required"] is False
+    assert applied["rollback_performed"] is False
+    assert all(count == 0 for count in applied["queues_after"].values())
+
+    runtime = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/em500-co2-dr2-extension-runtime.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert runtime["result"] == "both-dr2-uplinks-confirmed"
+    assert all(count == 0 for count in runtime["queues"].values())
+    assert {item["device"]["name"] for item in runtime["devices"]} == {
+        "EM500-CO2-915M-6",
+        "EM500-CO2-915M-8",
+    }
+    for item in runtime["devices"]:
+        assert item["confirmed"] is True
+        assert all(item["checks"].values())
+        assert item["dr2_uplink"]["dr"] == 2
+        assert item["dr2_uplink"]["f_cnt"] == 4038
+        assert item["evaluation_window"]["start"] == item["dr2_uplink"]["thingsboard_time"]
+
+    rf = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/em500-co2-dr2-extension-rf-audit.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert rf["minimum_windows_complete"] is False
+    assert rf["conclusion"] == "provisional"
+    assert all(
+        set(item["post_available"]["data_rate_counts"]) == {"2"} for item in rf["devices"]
+    )
 
 
 def test_live_local_history_report_matches_all_eight_devices() -> None:

@@ -224,6 +224,7 @@ class FakeReliabilityManager:
         self.created = 0
         self.deleted: list[str] = []
         self.updated: list[str] = []
+        self.updated_profiles: list[str] = []
         self.fail_verification_after_update = False
 
     def inventory(self, expected_devices: dict[str, str]):
@@ -296,6 +297,7 @@ class FakeReliabilityManager:
         cloned = device_profile_pb2.DeviceProfile()
         cloned.CopyFrom(profile)
         self.profiles[profile.id] = cloned
+        self.updated_profiles.append(profile.id)
 
 
 class FakeReliabilityClient:
@@ -433,15 +435,31 @@ def test_dr2_pilot_can_extend_only_to_allowlisted_weak_nodes() -> None:
         )
 
 
-def test_dr2_pilot_rejects_an_outdated_supported_rate_override() -> None:
-    """Keep the ADR plugin as the only pilot data-rate constraint."""
+def test_dr2_pilot_reconciles_an_outdated_profile_before_reuse() -> None:
+    """Refresh a stale clone while keeping the ADR plugin as its only rate constraint."""
 
     manager = FakeReliabilityManager()
     apply_dr2_pilot(manager, apply=True)  # type: ignore[arg-type]
+    manager.source.measurements["temperature"].name = "Temperature"
+    manager.source.measurements["history_1_temperature"].name = "History temperature"
     manager.profiles[manager.pilot_profile_id].supported_uplink_data_rates.extend([0, 1, 2])
 
-    with pytest.raises(ValueError, match="does not match required contract"):
-        apply_dr2_pilot(manager, apply=True)  # type: ignore[arg-type]
+    planned = apply_dr2_pilot(manager, apply=False)  # type: ignore[arg-type]
+    assert planned["profile_reconciliation_required"] is True
+    assert planned["profile_reconciliation_fields"] == [
+        "measurements",
+        "supported_uplink_data_rates",
+    ]
+
+    report = apply_dr2_pilot(manager, apply=True)  # type: ignore[arg-type]
+
+    assert report["profile_reconciled"] is True
+    assert report["profile_restored"] is False
+    assert report["device_updated"] is False
+    assert manager.updated_profiles == [manager.pilot_profile_id]
+    pilot = manager.profiles[manager.pilot_profile_id]
+    assert list(pilot.supported_uplink_data_rates) == []
+    assert set(pilot.measurements) == {"temperature", "history_1_temperature"}
 
 
 def test_dr2_pilot_rolls_back_profile_and_device_after_failed_verification() -> None:
@@ -456,6 +474,34 @@ def test_dr2_pilot_rolls_back_profile_and_device_after_failed_verification() -> 
     assert manager.devices[PILOT_TARGET.name].device_profile_id == manager.source_profile_id
     assert manager.pilot_profile_id not in manager.profiles
     assert manager.deleted == [manager.pilot_profile_id]
+
+
+def test_dr2_pilot_restores_a_reconciled_profile_after_failed_extension() -> None:
+    """Restore both selected devices and a stale existing profile after failed proof."""
+
+    manager = FakeReliabilityManager()
+    apply_dr2_pilot(manager, apply=True)  # type: ignore[arg-type]
+    original_pilot = manager.get_profile(manager.pilot_profile_id)
+    manager.source.measurements["history_1_temperature"].name = "History temperature"
+    manager.updated.clear()
+    manager.fail_verification_after_update = True
+    extension = tuple(item for item in PILOT_CANDIDATES if item != PILOT_TARGET)
+
+    with pytest.raises(ValueError, match="queue non-empty"):
+        apply_dr2_pilot(  # type: ignore[arg-type]
+            manager,
+            apply=True,
+            targets=extension,
+        )
+
+    assert all(
+        manager.devices[item.name].device_profile_id == manager.source_profile_id
+        for item in extension
+    )
+    assert manager.profiles[manager.pilot_profile_id].SerializeToString(
+        deterministic=True
+    ) == original_pilot.SerializeToString(deterministic=True)
+    assert manager.updated_profiles == [manager.pilot_profile_id, manager.pilot_profile_id]
 
 
 def test_se0x_codec_patch_is_exact_and_idempotent() -> None:

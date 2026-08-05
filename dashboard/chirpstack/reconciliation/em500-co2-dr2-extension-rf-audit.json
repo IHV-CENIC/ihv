@@ -1,0 +1,132 @@
+{
+  "conclusion": "provisional",
+  "devices": [
+    {
+      "conclusion": "provisional",
+      "elapsed_hours": 0.012015682777777778,
+      "loss_rate_improved": false,
+      "matched_window_hours": 0.012015682777777778,
+      "minimum_window_complete": false,
+      "name": "EM500-CO2-915M-6",
+      "pilot_started_at": "2026-08-05T18:52:39.112000Z",
+      "post_available": {
+        "counter_span_uplinks": 1,
+        "data_rate_counts": {
+          "2": 1
+        },
+        "end": "2026-08-05T18:53:22.368458Z",
+        "first_at": "2026-08-05T18:52:39.112000Z",
+        "first_f_cnt": 4038,
+        "gaps": [],
+        "last_at": "2026-08-05T18:52:39.112000Z",
+        "last_f_cnt": 4038,
+        "loss_rate": 0.0,
+        "median_rssi_dbm": -111.0,
+        "median_snr_db": -0.20000000298023224,
+        "missing_uplinks": 0,
+        "received_uplinks": 1,
+        "start": "2026-08-05T18:52:39.112000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 1,
+        "data_rate_counts": {
+          "2": 1
+        },
+        "end": "2026-08-05T18:53:22.368458Z",
+        "first_at": "2026-08-05T18:52:39.112000Z",
+        "first_f_cnt": 4038,
+        "gaps": [],
+        "last_at": "2026-08-05T18:52:39.112000Z",
+        "last_f_cnt": 4038,
+        "loss_rate": 0.0,
+        "median_rssi_dbm": -111.0,
+        "median_snr_db": -0.20000000298023224,
+        "missing_uplinks": 0,
+        "received_uplinks": 1,
+        "start": "2026-08-05T18:52:39.112000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 0,
+        "data_rate_counts": {},
+        "end": "2026-08-05T18:52:39.111000Z",
+        "first_at": null,
+        "first_f_cnt": null,
+        "gaps": [],
+        "last_at": null,
+        "last_f_cnt": null,
+        "loss_rate": null,
+        "median_rssi_dbm": null,
+        "median_snr_db": null,
+        "missing_uplinks": 0,
+        "received_uplinks": 0,
+        "start": "2026-08-05T18:51:55.855542Z"
+      }
+    },
+    {
+      "conclusion": "provisional",
+      "elapsed_hours": 0.05452734944444445,
+      "loss_rate_improved": false,
+      "matched_window_hours": 0.05452734944444445,
+      "minimum_window_complete": false,
+      "name": "EM500-CO2-915M-8",
+      "pilot_started_at": "2026-08-05T18:50:06.070000Z",
+      "post_available": {
+        "counter_span_uplinks": 1,
+        "data_rate_counts": {
+          "2": 1
+        },
+        "end": "2026-08-05T18:53:22.368458Z",
+        "first_at": "2026-08-05T18:50:06.070000Z",
+        "first_f_cnt": 4038,
+        "gaps": [],
+        "last_at": "2026-08-05T18:50:06.070000Z",
+        "last_f_cnt": 4038,
+        "loss_rate": 0.0,
+        "median_rssi_dbm": -114.0,
+        "median_snr_db": -5.5,
+        "missing_uplinks": 0,
+        "received_uplinks": 1,
+        "start": "2026-08-05T18:50:06.070000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 1,
+        "data_rate_counts": {
+          "2": 1
+        },
+        "end": "2026-08-05T18:53:22.368458Z",
+        "first_at": "2026-08-05T18:50:06.070000Z",
+        "first_f_cnt": 4038,
+        "gaps": [],
+        "last_at": "2026-08-05T18:50:06.070000Z",
+        "last_f_cnt": 4038,
+        "loss_rate": 0.0,
+        "median_rssi_dbm": -114.0,
+        "median_snr_db": -5.5,
+        "missing_uplinks": 0,
+        "received_uplinks": 1,
+        "start": "2026-08-05T18:50:06.070000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 0,
+        "data_rate_counts": {},
+        "end": "2026-08-05T18:50:06.069000Z",
+        "first_at": null,
+        "first_f_cnt": null,
+        "gaps": [],
+        "last_at": null,
+        "last_f_cnt": null,
+        "loss_rate": null,
+        "median_rssi_dbm": null,
+        "median_snr_db": null,
+        "missing_uplinks": 0,
+        "received_uplinks": 0,
+        "start": "2026-08-05T18:46:49.771542Z"
+      }
+    }
+  ],
+  "minimum_evaluation_hours": 24,
+  "minimum_windows_complete": false,
+  "operation": "em500-co2-dr2-extension-rf-audit",
+  "recorded_at": "2026-08-05T18:53:22.368458Z",
+  "schema_version": 1
+}

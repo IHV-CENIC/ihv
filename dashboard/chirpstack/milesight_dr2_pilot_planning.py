@@ -23,7 +23,7 @@ PILOT_TARGET = next(item for item in TARGETS if item.name.endswith("-5"))
 PILOT_CANDIDATES = tuple(item for item in TARGETS if item.name.endswith(("-5", "-6", "-8")))
 PILOT_PROFILE_NAME = "EM500-CO2 - DR0-DR2 ADR pilot"
 PILOT_PROFILE_DESCRIPTION = (
-    "EM500-CO2 default ADR clone capped at US915 DR2 for the unit 5 RF pilot."
+    "EM500-CO2 default ADR clone capped at US915 DR2 for the weak-node RF pilot."
 )
 PILOT_ADR_ALGORITHM_ID = "default_dr2_cap"
 
@@ -41,7 +41,9 @@ class DR2PilotPlan:
         source_profile_id: Shared EM500-CO2 profile identifier.
         source_profile: Complete shared profile used as the clone source.
         pilot_profile_id: Existing pilot profile identifier, if already present.
+        persisted_pilot_profile: Existing complete pilot profile before reconciliation.
         pilot_profile: Required complete pilot profile, with an empty ID when not yet created.
+        profile_difference_fields: Persisted fields that differ from the required clone.
         adr_algorithm_name: Display name of the registered capped ADR algorithm.
         queues_before: Preflight downlink queue sizes for every EM500-CO2 device.
     """
@@ -54,7 +56,9 @@ class DR2PilotPlan:
     source_profile_id: str
     source_profile: device_profile_pb2.DeviceProfile
     pilot_profile_id: str | None
+    persisted_pilot_profile: device_profile_pb2.DeviceProfile | None
     pilot_profile: device_profile_pb2.DeviceProfile
+    profile_difference_fields: tuple[str, ...]
     adr_algorithm_name: str
     queues_before: dict[str, int]
 
@@ -102,6 +106,19 @@ def require_matching_profile(
         deterministic=True
     ):
         raise ValueError(f"Existing profile does not match required contract: {pilot.name}")
+
+
+def _profile_difference_fields(
+    expected: device_profile_pb2.DeviceProfile,
+    actual: device_profile_pb2.DeviceProfile,
+) -> tuple[str, ...]:
+    """Return deterministic field names that require profile reconciliation."""
+
+    return tuple(
+        field.name
+        for field in expected.DESCRIPTOR.fields
+        if getattr(expected, field.name) != getattr(actual, field.name)
+    )
 
 
 def _validated_target_names(targets: tuple[MilesightTarget, ...]) -> tuple[str, ...]:
@@ -178,9 +195,16 @@ def plan_dr2_pilot(
     algorithms = manager.adr_algorithms()
     if PILOT_ADR_ALGORITHM_ID not in algorithms:
         raise ValueError(f"ADR algorithm is not registered: {PILOT_ADR_ALGORITHM_ID}")
-    pilot_profile = existing[0] if existing else _required_pilot_profile(source_profile)
-    if existing:
-        require_matching_profile(source_profile, pilot_profile)
+    persisted_pilot_profile = existing[0] if existing else None
+    pilot_profile = _required_pilot_profile(
+        source_profile,
+        profile_id=pilot_profile_id or "",
+    )
+    profile_difference_fields = (
+        _profile_difference_fields(pilot_profile, persisted_pilot_profile)
+        if persisted_pilot_profile is not None
+        else ()
+    )
     _require_valid_assignments(
         inventory,
         co2_names,
@@ -199,7 +223,9 @@ def plan_dr2_pilot(
         source_profile_id=source_profile_id,
         source_profile=source_profile,
         pilot_profile_id=pilot_profile_id,
+        persisted_pilot_profile=persisted_pilot_profile,
         pilot_profile=pilot_profile,
+        profile_difference_fields=profile_difference_fields,
         adr_algorithm_name=algorithms[PILOT_ADR_ALGORITHM_ID],
         queues_before=queues_before,
     )
@@ -237,6 +263,10 @@ def pilot_report(plan: DR2PilotPlan, *, apply: bool, recorded_at: str) -> dict[s
         ),
         "queues_before": plan.queues_before,
         "profile_created": False,
+        "profile_reconciliation_required": bool(plan.profile_difference_fields),
+        "profile_reconciliation_fields": list(plan.profile_difference_fields),
+        "profile_reconciled": False,
+        "profile_restored": False,
         "device_updated": False,
         "updated_devices": [],
         "rollback_performed": False,

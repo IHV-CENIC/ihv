@@ -166,7 +166,13 @@ credentials.
 - `dashboard/chirpstack/reconciliation/em500-co2-status-readback.json`: correlated status
   exchanges proving that all eight deployed replies omit calibration configuration
 - `dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json`: reproducible matched and
-  available frame-counter windows around the unit-5 DR2 pilot boundary
+  available 24-hour frame-counter windows around the completed unit-5 DR2 pilot boundary
+- `dashboard/chirpstack/reconciliation/em500-co2-dr2-profile-reconciliation.json` and
+  `em500-co2-dr2-extension-apply.json`: exact-readback evidence for synchronizing the isolated
+  profile with the current shared measurement contract and assigning it only to units 6 and 8
+- `dashboard/chirpstack/reconciliation/em500-co2-dr2-extension-runtime.json` and
+  `em500-co2-dr2-extension-rf-audit.json`: correlated ChirpStack/ThingsBoard DR2 boundaries and
+  independent pre/post RF windows for the two extension devices
 - `dashboard/chirpstack/reconciliation/em500-co2-history-integrity.json` and
   `dashboard/chirpstack/reconciliation/em500-co2-local-history-verification.json`: complete
   ThingsBoard timestamp parity plus exact-value recent device-storage evidence for all eight
@@ -759,21 +765,20 @@ firmware results.
 
 On 2026-08-04, confirmed commands enabled Data Storage, Data Retransmission, and Rejoin Mode on
 all nine active EM500 devices. Every device returned the exact feature response and ended with
-an empty queue. Unit 5 alone also moved to a cloned default-ADR profile; the shared profile and
-peers remain unchanged. The pilot uses a registered v4.19-default-equivalent algorithm with an
-explicit DR2 output ceiling. Its supported-rate field is inherited unchanged from the shared
-profile because ChirpStack does not use that field as an ADR ceiling. Unit 5 acknowledged the
-DR2 LinkADRReq and ThingsBoard stored the correlated DR2 uplink at `2026-08-04T04:19:07.843Z`;
-its 24-hour evaluation window starts there. The server was upgraded from ChirpStack 4.13.0 to
-4.19.0 and the live Docker Desktop runtime was migrated from `johngraham` to admin account
-`ihv`, with an `ihv`-owned rollback bundle and automatic login/start configured on the backup
-Mac.
+an empty queue. Unit 5 also moved to a cloned default-ADR profile with a registered
+v4.19-default-equivalent algorithm and explicit DR2 ceiling. Its completed matched 24-hour
+frame-counter loss improved from 25/147 (17.01%) at DR3 to 13/149 (8.72%) at DR2; RSSI stayed
+at -111 dBm, so this is link-budget improvement rather than a better physical path.
 
-At 18.1 hours, the DR2 pilot is directionally better but not yet eligible for rollout: unit 5's
-matched 12-hour frame-counter loss changed from 11/76 (14.47%) before to 1/72 (1.39%) after,
-while its full available post-change span is 7/114 (6.14%). Keep the scheduled 24-hour gate;
-units 6 and 8 remain lossy at DR3 and a nearer or better-sited second gateway remains the
-strongest physical fix. A confirmed status read reached all eight EM500-CO2 devices but
+On 2026-08-05, the guarded workflow reconciled that profile with the current shared measurement
+map, then assigned it only to units 6 and 8 after a clean dry run. Unit 8 frame 4038 established
+its correlated ThingsBoard DR2 boundary at `2026-08-05T18:50:06.070Z`; unit 6 frame 4038 did
+the same at `2026-08-05T18:52:39.112Z`. Both independent 24-hour windows remain provisional
+until those times on August 6, and every Milesight queue is empty. A nearer or better-sited
+second gateway remains the strongest physical fix. The server was upgraded from ChirpStack
+4.13.0 to 4.19.0 and the live Docker Desktop runtime was migrated from `johngraham` to admin
+account `ihv`, with an `ihv`-owned rollback bundle and automatic login/start configured on the
+backup Mac. A confirmed status read reached all eight EM500-CO2 devices but
 returned measurements only, so their manual/automatic CO2 calibration configuration is not
 readable OTA and still needs a physical ToolBox NFC/USB check unless a known setting is
 intentionally written. The retained ThingsBoard record itself is structurally intact: 181,113

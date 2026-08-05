@@ -233,19 +233,25 @@ misleading supported-rate override was then removed; that field is inherited unc
 shared profile, leaving the selected ADR algorithm as the sole DR2 constraint. At
 `2026-08-04T04:19:07.843Z`, ThingsBoard read back unit 5's frame-counter 3789 uplink at DR2,
 correlated with ChirpStack's LinkADRReq acknowledgement. Use that timestamp as the start of the
-24-hour comparison window; do not evaluate before `2026-08-05T04:19:07.843Z` or apply the
-profile to units 6 and 8 before the measured result improves. A higher region-wide ADR
-installation margin remains a less surgical option because it affects every device. A nearer or
-better-sited second gateway is still the strongest physical fix.
-
-The interim audit at 18.1 hours is encouraging but not the required final result. In matched
-12-hour windows, unit 5 improved from 11 missing uplinks out of a 76-uplink counter span at DR3
-(14.47%) to 1 out of 72 at DR2 (1.39%). Across the full available 18.1-hour DR2 span it had 7
-missing out of 114 (6.14%), so the change reduced but did not eliminate loss. Units 6 and 8,
-which remained at DR3, lost 16 of 113 and 21 of 109 respectively over their available
-post-pilot spans. Natural variation in those controls and the remaining unit-5 misses are why
-the 24-hour gate remains mandatory. The reproducible snapshot is retained in
+24-hour comparison window. Its completed matched result improved from 25 missing uplinks out of
+a 147-uplink counter span at DR3 (17.01%) to 13 out of 149 at DR2 (8.72%). Across the full
+38.4-hour DR2 span it lost 20 of 235 (8.51%). Median RSSI stayed at -111 dBm while SNR moved
+from -1.2 to -2.0 dB, so the improvement comes from DR2 link budget rather than a better
+physical path. The reproducible result is retained in
 `dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json`.
+
+That completed gate authorized the weak-node extension. Before assigning another device, the
+guarded command transactionally synchronized the isolated profile with the current shared
+measurement map, adding the five `history_1_*` declarations and generalizing its description.
+Exact readback passed and unit 5's assignment did not change. A second clean preflight then
+assigned the same profile only to units 6 and 8 at `2026-08-05T18:39:49Z`; every Milesight
+queue remained empty. Unit 8's frame 4038 reached ChirpStack at DR2 at `18:50:06.011Z` and
+ThingsBoard 59 ms later. Unit 6's frame 4038 reached ChirpStack at DR2 at `18:52:39.036Z` and
+ThingsBoard 75 ms later. Their independent 24-hour windows therefore begin at the ThingsBoard
+timestamps `18:50:06.070Z` and `18:52:39.112Z`; do not evaluate them before those times on
+2026-08-06. A higher region-wide ADR installation margin remains a less surgical option because
+it affects every device. A nearer or better-sited second gateway is still the strongest
+physical fix.
 
 The plugin is version-coupled by design. On every ChirpStack upgrade, diff it against that
 release's upstream default ADR implementation and re-run its execution tests before starting
@@ -329,15 +335,20 @@ PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.milesight_reliability dr2-
 ```
 
 Use `--target` to retry one named device without touching the rest of the fleet. The DR pilot
-requires the registered `default_dr2_cap` algorithm, creates or verifies a dedicated profile,
-and changes only unit 5; it rolls the profile or assignment back if post-update verification
-fails. After a successful 24-hour measurement, the same guarded command can select only the
-pre-approved weak-link candidates, units 5, 6, and 8; it rejects every other DR target. Preview
-units 6 and 8 together before applying them:
+requires the registered `default_dr2_cap` algorithm, creates or transactionally reconciles a
+dedicated profile, and rolls the profile or assignment back if post-update verification fails.
+Only the pre-approved weak-link candidates, units 5, 6, and 8, are accepted. Preview selected
+targets together before applying them:
 
 ```bash
 PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.milesight_reliability dr2-pilot \
   --target EM500-CO2-915M-6 --target EM500-CO2-915M-8
+PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.audit_em500_dr2_extension \
+  --not-before 2026-08-05T18:39:49.404868Z \
+  --report dashboard/chirpstack/reconciliation/em500-co2-dr2-extension-runtime.json
+PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.audit_em500_rf \
+  --extension-proof dashboard/chirpstack/reconciliation/em500-co2-dr2-extension-runtime.json \
+  --output dashboard/chirpstack/reconciliation/em500-co2-dr2-extension-rf-audit.json
 ```
 
 InfluxDB reconciliation remains intentionally disabled until the rotated ChirpStack integration
@@ -408,7 +419,10 @@ not add an undocumented SE0X history protocol.
 - `dashboard/chirpstack/probe_em500_status.py` owns confirmed fleet status readback and
   distinguishes measurement-only replies from actual calibration-configuration evidence.
 - `dashboard/chirpstack/audit_em500_rf.py` owns reproducible matched-window and available-span
-  frame-counter comparisons around the unit-5 DR2 pilot boundary.
+  frame-counter comparisons around the unit-5 boundary and the independent unit-6/unit-8 DR2
+  boundaries.
+- `dashboard/chirpstack/audit_em500_dr2_extension.py` correlates each new ChirpStack DR2 frame
+  with its exact ThingsBoard timestamp and establishes the per-device 24-hour evaluation gate.
 - `dashboard/chirpstack/audit_em500_history_integrity.py` owns full-retention, four-measurement
   timestamp parity and setting-echo verification in ThingsBoard.
 - `dashboard/chirpstack/verify_em500_local_history.py` owns bounded recent device-local history
@@ -416,9 +430,9 @@ not add an undocumented SE0X history protocol.
 - `dashboard/chirpstack/milesight_dr2_pilot_planning.py` owns read-only fleet discovery, the
   isolated profile contract, weak-node allowlisting, queue preflight, and the stable report
   plan.
-- `dashboard/chirpstack/milesight_dr2_pilot_execution.py` owns profile creation,
-  selected-device assignment, complete persisted-state verification, and partial-mutation
-  rollback.
+- `dashboard/chirpstack/milesight_dr2_pilot_execution.py` owns profile creation or
+  transactional reconciliation, selected-device assignment, complete persisted-state
+  verification, and partial-mutation rollback.
 - `dashboard/chirpstack/milesight_reliability_features.py` owns the exact active fleet,
   documented setting payloads, concurrent confirmed delivery, and queue-correlated evidence.
 - `dashboard/chirpstack/milesight_reliability.py` is the thin package command that selects
@@ -440,6 +454,10 @@ not add an undocumented SE0X history protocol.
   correlated status exchanges and the negative calibration-configuration readback.
 - `dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json` preserves the current
   matched-window and available-span frame-counter comparison.
+- `dashboard/chirpstack/reconciliation/em500-co2-dr2-profile-reconciliation.json`,
+  `em500-co2-dr2-extension-apply.json`, `em500-co2-dr2-extension-runtime.json`, and
+  `em500-co2-dr2-extension-rf-audit.json` preserve the reconciled profile, exact assignments,
+  correlated DR2 boundaries, and independent 24-hour extension windows.
 - `dashboard/chirpstack/reconciliation/em500-co2-history-integrity.json` and
   `dashboard/chirpstack/reconciliation/em500-co2-local-history-verification.json` preserve the
   retained ThingsBoard parity audit and recent exact-value device-storage proof.

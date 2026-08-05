@@ -26,6 +26,7 @@ PILOT_STARTED_AT = datetime.fromisoformat("2026-08-04T04:19:07.843+00:00")
 MINIMUM_EVALUATION_HOURS = 24
 CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
 RF_KEYS = ("f_cnt", "dr", "rssi", "snr")
+EXTENSION_TARGET_NAMES = ("EM500-CO2-915M-6", "EM500-CO2-915M-8")
 
 
 def _iso_from_ms(value: int) -> str:
@@ -137,7 +138,7 @@ def audit_rf(
     elapsed = end - PILOT_STARTED_AT
     if elapsed.total_seconds() <= 0:
         raise ValueError("The DR2 pilot has not started")
-    matched_duration = min(elapsed, timedelta(hours=12))
+    matched_duration = min(elapsed, timedelta(hours=MINIMUM_EVALUATION_HOURS))
     pre_start = PILOT_STARTED_AT - matched_duration
     pre_end = PILOT_STARTED_AT - timedelta(milliseconds=1)
     post_end = PILOT_STARTED_AT + matched_duration
@@ -195,6 +196,113 @@ def audit_rf(
     }
 
 
+def extension_pilot_starts(path: Path) -> dict[str, datetime]:
+    """Load confirmed per-device DR2 boundaries from the runtime proof."""
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("DR2 extension runtime proof is not an object")
+    if payload.get("result") != "both-dr2-uplinks-confirmed":
+        raise ValueError("DR2 extension runtime proof is not complete")
+    devices = payload.get("devices")
+    if not isinstance(devices, list):
+        raise ValueError("DR2 extension runtime proof has no device list")
+    starts: dict[str, datetime] = {}
+    for item in devices:
+        if not isinstance(item, dict) or item.get("confirmed") is not True:
+            continue
+        device = item.get("device")
+        window = item.get("evaluation_window")
+        name = device.get("name") if isinstance(device, dict) else None
+        start = window.get("start") if isinstance(window, dict) else None
+        if name in EXTENSION_TARGET_NAMES and isinstance(start, str):
+            starts[name] = datetime.fromisoformat(start.replace("Z", "+00:00"))
+    if set(starts) != set(EXTENSION_TARGET_NAMES):
+        raise ValueError("DR2 extension runtime proof is missing a confirmed target")
+    return starts
+
+
+def audit_extension_rf(
+    *,
+    thingsboard_config: Path,
+    runtime_proof: Path,
+    recorded_at: datetime | None = None,
+) -> dict[str, Any]:
+    """Evaluate independent matched RF windows for units 6 and 8."""
+
+    end = (recorded_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    starts = extension_pilot_starts(runtime_proof)
+    snapshot = load_device_snapshot(thingsboard_config, page_size=100)
+    infos = {device_name(item): item for item in snapshot.device_infos}
+    devices: list[dict[str, Any]] = []
+    for name in EXTENSION_TARGET_NAMES:
+        start = starts[name]
+        elapsed = end - start
+        if elapsed.total_seconds() <= 0:
+            raise ValueError(f"The DR2 extension has not started for {name}")
+        duration = min(elapsed, timedelta(hours=MINIMUM_EVALUATION_HOURS))
+        current_id = device_id(infos.get(name, {}))
+        if current_id is None:
+            raise ValueError(f"ThingsBoard device is missing: {name}")
+        pre = _collect_window(
+            session=snapshot.session,
+            current_device_id=current_id,
+            start=start - duration,
+            end=start - timedelta(milliseconds=1),
+        )
+        post = _collect_window(
+            session=snapshot.session,
+            current_device_id=current_id,
+            start=start,
+            end=start + duration,
+        )
+        pre_rate = pre["loss_rate"]
+        post_rate = post["loss_rate"]
+        improved = pre_rate is not None and post_rate is not None and post_rate < pre_rate
+        complete = elapsed >= timedelta(hours=MINIMUM_EVALUATION_HOURS)
+        devices.append(
+            {
+                "name": name,
+                "pilot_started_at": start.isoformat().replace("+00:00", "Z"),
+                "elapsed_hours": elapsed.total_seconds() / 3_600,
+                "minimum_window_complete": complete,
+                "matched_window_hours": duration.total_seconds() / 3_600,
+                "loss_rate_improved": improved,
+                "conclusion": ("improved" if improved else "not-improved")
+                if complete
+                else "provisional",
+                "pre_matched": pre,
+                "post_matched": post,
+                "post_available": _collect_window(
+                    session=snapshot.session,
+                    current_device_id=current_id,
+                    start=start,
+                    end=end,
+                ),
+            }
+        )
+    complete = all(item["minimum_window_complete"] for item in devices)
+    improved_count = sum(item["loss_rate_improved"] for item in devices)
+    conclusion = "provisional"
+    if complete:
+        conclusion = (
+            "all-improved"
+            if improved_count == len(devices)
+            else "mixed"
+            if improved_count
+            else "not-improved"
+        )
+    return {
+        "schema_version": 1,
+        "operation": "em500-co2-dr2-extension-rf-audit",
+        "recorded_at": end.isoformat().replace("+00:00", "Z"),
+        "minimum_evaluation_hours": MINIMUM_EVALUATION_HOURS,
+        "minimum_windows_complete": complete,
+        "conclusion": conclusion,
+        "devices": devices,
+    }
+
+
 def main() -> int:
     """Run the read-only ThingsBoard RF comparison and write its report."""
 
@@ -204,10 +312,22 @@ def main() -> int:
         type=Path,
         default=Path("dashboard/thingsboard-credentials.secret.yaml"),
     )
+    parser.add_argument(
+        "--extension-proof",
+        type=Path,
+        help="Evaluate per-device windows from a confirmed DR2 extension runtime proof",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        report = audit_rf(thingsboard_config=args.thingsboard_config)
+        report = (
+            audit_extension_rf(
+                thingsboard_config=args.thingsboard_config,
+                runtime_proof=args.extension_proof,
+            )
+            if args.extension_proof is not None
+            else audit_rf(thingsboard_config=args.thingsboard_config)
+        )
     except (OSError, ValueError) as error:
         print(f"EM500 RF audit failed: {error}", file=sys.stderr)
         return 1
@@ -224,5 +344,7 @@ __all__ = [
     "MINIMUM_EVALUATION_HOURS",
     "PILOT_STARTED_AT",
     "analyze_frame_counters",
+    "audit_extension_rf",
     "audit_rf",
+    "extension_pilot_starts",
 ]

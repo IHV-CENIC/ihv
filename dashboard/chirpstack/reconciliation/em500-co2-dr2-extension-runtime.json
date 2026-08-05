@@ -1,0 +1,118 @@
+{
+  "assignment_not_before": "2026-08-05T18:39:49.404868Z",
+  "devices": [
+    {
+      "checks": {
+        "chirpstack_dr2": true,
+        "chirpstack_identity_matches": true,
+        "pilot_profile_matches": true,
+        "thingsboard_delivery_correlates": true,
+        "thingsboard_dr2": true,
+        "thingsboard_frame_counter_matches": true,
+        "uplink_after_assignment": true
+      },
+      "confirmed": true,
+      "device": {
+        "dev_eui": "24e124126f427032",
+        "name": "EM500-CO2-915M-6"
+      },
+      "dr2_uplink": {
+        "chirpstack_time": "2026-08-05T18:52:39.036956052+00:00",
+        "dr": 2,
+        "f_cnt": 4038,
+        "gateway_id": "647fdafffe01a382",
+        "rssi": -111,
+        "snr": -0.2,
+        "thingsboard_time": "2026-08-05T18:52:39.112000Z"
+      },
+      "evaluation_window": {
+        "evaluate_after": "2026-08-06T18:52:39.112000Z",
+        "start": "2026-08-05T18:52:39.112000Z"
+      },
+      "thingsboard": {
+        "dr": {
+          "ts": 1785955959112,
+          "value": "2"
+        },
+        "f_cnt": {
+          "ts": 1785955959112,
+          "value": "4038"
+        },
+        "maximum_accepted_delivery_lag_ms": 2000,
+        "rssi": {
+          "ts": 1785955959112,
+          "value": "-111"
+        },
+        "snr": {
+          "ts": 1785955959112,
+          "value": "-0.20000000298023224"
+        }
+      }
+    },
+    {
+      "checks": {
+        "chirpstack_dr2": true,
+        "chirpstack_identity_matches": true,
+        "pilot_profile_matches": true,
+        "thingsboard_delivery_correlates": true,
+        "thingsboard_dr2": true,
+        "thingsboard_frame_counter_matches": true,
+        "uplink_after_assignment": true
+      },
+      "confirmed": true,
+      "device": {
+        "dev_eui": "24e124126f427446",
+        "name": "EM500-CO2-915M-8"
+      },
+      "dr2_uplink": {
+        "chirpstack_time": "2026-08-05T18:50:06.011353259+00:00",
+        "dr": 2,
+        "f_cnt": 4038,
+        "gateway_id": "647fdafffe01a382",
+        "rssi": -114,
+        "snr": -5.5,
+        "thingsboard_time": "2026-08-05T18:50:06.070000Z"
+      },
+      "evaluation_window": {
+        "evaluate_after": "2026-08-06T18:50:06.070000Z",
+        "start": "2026-08-05T18:50:06.070000Z"
+      },
+      "thingsboard": {
+        "dr": {
+          "ts": 1785955806070,
+          "value": "2"
+        },
+        "f_cnt": {
+          "ts": 1785955806070,
+          "value": "4038"
+        },
+        "maximum_accepted_delivery_lag_ms": 2000,
+        "rssi": {
+          "ts": 1785955806070,
+          "value": "-114"
+        },
+        "snr": {
+          "ts": 1785955806070,
+          "value": "-5.5"
+        }
+      }
+    }
+  ],
+  "operation": "em500-co2-dr2-extension-runtime-audit",
+  "pilot_profile_id": "79388a1f-6064-473a-83d3-8fad3aa952af",
+  "pilot_profile_name": "EM500-CO2 - DR0-DR2 ADR pilot",
+  "queues": {
+    "EM500-CO2-915M-1": 0,
+    "EM500-CO2-915M-2": 0,
+    "EM500-CO2-915M-3": 0,
+    "EM500-CO2-915M-4": 0,
+    "EM500-CO2-915M-5": 0,
+    "EM500-CO2-915M-6": 0,
+    "EM500-CO2-915M-7": 0,
+    "EM500-CO2-915M-8": 0,
+    "EM500-PP-4842": 0
+  },
+  "recorded_at": "2026-08-05T18:52:52.892877Z",
+  "result": "both-dr2-uplinks-confirmed",
+  "schema_version": 1
+}

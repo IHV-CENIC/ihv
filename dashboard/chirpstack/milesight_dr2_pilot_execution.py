@@ -1,8 +1,9 @@
 """Execute and verify a validated Milesight DR2 pilot transaction.
 
-This guarded mutation owner creates the isolated profile when needed, updates only selected
-devices, verifies the complete persisted fleet, and rolls back partial changes. Read-only
-fleet discovery and pilot policy belong to :mod:`milesight_dr2_pilot_planning`.
+This guarded mutation owner creates or transactionally reconciles the isolated profile,
+updates only selected devices, verifies the complete persisted fleet, and rolls back partial
+changes. Read-only fleet discovery and pilot policy belong to
+:mod:`milesight_dr2_pilot_planning`.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import grpc
-from chirpstack_api.api import device_pb2
+from chirpstack_api.api import device_pb2, device_profile_pb2
 
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_dr2_pilot_planning import (
@@ -34,11 +35,28 @@ def _ensure_pilot_profile(
     manager: ChirpStackDeviceManager,
     plan: DR2PilotPlan,
     report: dict[str, Any],
-) -> tuple[str, str | None]:
-    """Return a verified pilot profile ID, creating and cleaning it up when needed."""
+) -> tuple[str, str | None, device_profile_pb2.DeviceProfile | None]:
+    """Create or reconcile the pilot profile and retain its rollback state."""
 
     if plan.pilot_profile_id is not None:
-        return plan.pilot_profile_id, None
+        original = plan.persisted_pilot_profile
+        if original is None:
+            raise ValueError("Existing pilot profile is missing its rollback snapshot")
+        if not plan.profile_difference_fields:
+            return plan.pilot_profile_id, None, None
+        try:
+            manager.update_profile(plan.pilot_profile)
+            require_matching_profile(
+                plan.source_profile,
+                manager.get_profile(plan.pilot_profile_id),
+            )
+        except (grpc.RpcError, ValueError):
+            manager.update_profile(original)
+            report["profile_restored"] = True
+            report["rollback_performed"] = True
+            raise
+        report["profile_reconciled"] = True
+        return plan.pilot_profile_id, None, original
     pilot_profile_id = manager.create_profile(plan.pilot_profile)
     report["pilot_profile_id"] = pilot_profile_id
     report["profile_created"] = True
@@ -51,7 +69,7 @@ def _ensure_pilot_profile(
         manager.delete_profile(pilot_profile_id)
         report["created_profile_removed"] = True
         raise
-    return pilot_profile_id, pilot_profile_id
+    return pilot_profile_id, pilot_profile_id, None
 
 
 def _original_target_devices(plan: DR2PilotPlan) -> dict[str, device_pb2.Device]:
@@ -116,9 +134,10 @@ def _rollback_pilot(
     originals: dict[str, device_pb2.Device],
     changed_names: list[str],
     created_profile_id: str | None,
+    original_pilot_profile: device_profile_pb2.DeviceProfile | None,
     report: dict[str, Any],
 ) -> None:
-    """Restore changed devices in reverse order and remove a new pilot profile."""
+    """Restore changed devices and the pre-operation pilot profile in reverse order."""
 
     for name in reversed(changed_names):
         manager.update_device(originals[name])
@@ -126,6 +145,10 @@ def _rollback_pilot(
     if created_profile_id is not None:
         manager.delete_profile(created_profile_id)
         report["created_profile_removed"] = True
+    elif original_pilot_profile is not None:
+        manager.update_profile(original_pilot_profile)
+        report["profile_restored"] = True
+        report["rollback_performed"] = True
 
 
 def apply_dr2_pilot(
@@ -153,7 +176,11 @@ def apply_dr2_pilot(
     report = pilot_report(plan, apply=apply, recorded_at=_utc_now())
     if not apply:
         return report
-    pilot_profile_id, created_profile_id = _ensure_pilot_profile(manager, plan, report)
+    pilot_profile_id, created_profile_id, original_pilot_profile = _ensure_pilot_profile(
+        manager,
+        plan,
+        report,
+    )
     originals = _original_target_devices(plan)
     changed_names: list[str] = []
     try:
@@ -176,6 +203,7 @@ def apply_dr2_pilot(
             originals,
             changed_names,
             created_profile_id,
+            original_pilot_profile,
             report,
         )
         raise
