@@ -232,10 +232,11 @@ locations are stored in `gis.map_catalog_sensors`; the enriched `GIS/IHV Sensors
 reads its `PostGIS coords` and `Altitude ASL (m, NAVD88)` from those canonical rows. The CSV
 loader accepts only `PostGIS coords`, stores a PostGIS point geometry, links matching rows to
 the `metadata/influxdb device query.csv` `device_name` tag export, and appends `sensor_loaded`
-or `sensor_updated` audit rows to `gis.map_catalog_audit`. The July 13, 2026 refresh populated
-`record.influx_device_id` on all 40 of the live catalog's 40 spatial rows. The four newly
-reconciled EM500 CO2 devices are keyed by their matching `device_name` and `dev_eui` tags; the
-map-facing readings query remains Phase 4 work.
+or `sensor_updated` audit rows to `gis.map_catalog_audit`. The August 4, 2026 refresh populated
+`record.influx_device_id` on all 41 of the live catalog's 41 spatial rows. The other-location
+`RS485-LS-US915` and `WT201-915M` identities are excluded before ingestion by both name and
+DevEUI. The four newly reconciled EM500 CO2 devices are keyed by their matching `device_name`
+and `dev_eui` tags; the map-facing readings query remains Phase 4 work.
 
 Required fields:
 
@@ -243,7 +244,9 @@ Required fields:
 - `serial_number`: Field sensor serial number when available.
 - `altitude_asl_m`: Orthometric altitude above sea level in meters, referenced to NAVD88.
 - `altitude_vertical_datum`: `NAVD88` whenever `altitude_asl_m` is present. Migrated records
-  also retain `source_gps_ellipsoid_height_m`, `geoid_height_m`, and `altitude_geoid_model`.
+  also retain `source_gps_ellipsoid_height_m`, `geoid_height_m`, and `altitude_geoid_model`;
+  reference-derived records instead retain `altitude_status` and
+  `altitude_reference_sensor_id`.
 - `influx_device_id`: InfluxDB `device_name` tag value for display and dashboard parity.
 - `location`: Point geometry for the sensor.
 - `measurement_types`: Soil moisture, temperature, EC, microclimate, or other readings.

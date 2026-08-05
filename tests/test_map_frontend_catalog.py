@@ -257,7 +257,7 @@ def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
         "P",
     }
     assert sensors["type"] == "FeatureCollection"
-    assert len(sensors["features"]) == 40
+    assert len(sensors["features"]) == 41
     assert {feature["id"] for feature in sensors["features"]} == {
         record["sensor_id"] for record in sensor_records_from_csv()
     }

@@ -1,4 +1,4 @@
-<!-- working-on: none -->
+<!-- working-on: -->
 
 # IHV - TODO Tasklist
 
@@ -39,26 +39,50 @@
 
 ## Pending Tasks
 
+- [x] Exclude `RS485-LS-US915` and `WT201-915M`, which are deployed at another location, from
+      all operational IHV GIS and dashboard surfaces.
+  - Added one shared name-and-DevEUI policy used by workbook enrichment, maintained-CSV
+    refresh, PostGIS reference loading and ingestion, dashboard-map generation, and ThingsBoard
+    block synchronization. The source inventory workbook remains unchanged for provenance.
+  - Regenerated the maintained CSV with 43 operational IHV rows and the dashboard map with
+    neither device present. Defensive tests prove a renamed live entity is still excluded by
+    its immutable DevEUI.
+  - Live verification finds zero excluded identities in PostGIS or the ThingsBoard sync plan.
+    Final validation passes 1,580 tests with 12 expected skips, Ruff, Pyright, Markdown lint,
+    the production map build, touched-file Prettier, and `git diff --check`.
+
+- [x] Set the Apogee device identity to `Apogee SU-221 UV` and co-locate it with the ATMOS 41
+      sensor in PostGIS.
+  - Added the Apogee point to PostGIS with device name `Apogee SU-221 UV`, block `I`, label
+    `UV Sensor`, description `Apogee SU-221 UV Sensor`, fix `RTK`, and the exact ATMOS 41
+    longitude, latitude, and 62.264 m NAVD88 ASL altitude.
+  - Renamed the live ThingsBoard entity to `Apogee SU-221 UV`, synchronized the same label,
+    description, fix, block, coordinates, altitude, and datum, and regenerated the maintained
+    CSV, dashboard map, telemetry inventory, and sensor GeoJSON.
+
 - [x] Convert the PostGIS sensor altitude contract and `IHV Sensors.csv` table to NAVD88
       altitude above sea level (ASL).
   - Replaced the ambiguous `gps_altitude_m` contract with `altitude_asl_m` and regenerated the
     table as `Altitude ASL (m, NAVD88)`. Each measured source height uses the NOAA GEOID18
     correction `H = h - N`; PostGIS retains the raw ellipsoid height and conversion provenance.
-  - The live table has 38 measured ASL heights. `EM500-PP-4842` and `SenseCAP-S2103-CO2-1` now
-    correctly use `unknown` because their archived heights are zero placeholders, and the five
-    inventory-only devices without field points also use `unknown`.
-  - Final validation passes 1,573 tests with 12 expected skips, Ruff, Pyright, Markdown lint,
-    touched-file Prettier, and `git diff --check`. Live PostGIS has 40 rows, 38 measured
-    NAVD88/GEOID18 elevations, two null placeholders, no legacy JSON keys, and exact 38/7
-    measured/unknown parity with the maintained 45-row CSV.
+  - The live table has 38 measured ASL heights plus three explicitly derived values: Apogee
+    uses its co-mounted ATMOS 41, while `EM500-PP-4842` and `SenseCAP-S2103-CO2-1` use the
+    60.537 m Office reference from `SenseCAP-S2103-CO2-2`. The two operational inventory-only
+    devices without field points use `unknown`.
+  - Final validation passes 1,580 tests with 12 expected skips, Ruff, Pyright, Markdown lint,
+    touched-file Prettier, and `git diff --check`. Live PostGIS has 41 rows, 38 measured plus
+    three reference-derived NAVD88 elevations, no null altitudes, no legacy JSON keys, and
+    exact 41/2 known/unknown parity with the maintained 43-row operational CSV.
 
 - [x] audit IHV Sensors.csv for accuracy and completeness; add a column with the GPS altitude
       for each sensor; add a column with each sensor's firmware version;
-  - Regenerated 45 inventory rows from live PostGIS and ThingsBoard. All rows have populated
-    altitude and firmware fields; 38 field fixes have measured NAVD88 ASL altitude, two
-    coordinate-bearing source points have zero-height placeholders, and five unlocated
-    inventory devices use `unknown`. Firmware is known for 38 rows and explicitly `unknown` for
-    seven without current version telemetry.
+  - Regenerated 43 operational inventory rows from live PostGIS and ThingsBoard. All rows have
+    populated altitude and firmware fields; 38 field fixes have measured NAVD88 ASL altitude,
+    the co-mounted Apogee row derives its altitude from ATMOS 41, and the two Office rows whose
+    archived heights were zero placeholders derive 60.537 m from `SenseCAP-S2103-CO2-2`. Two
+    unlocated operational inventory devices use `unknown`. Firmware is known for 38 rows and
+    explicitly `unknown` for five without current version telemetry. Two source-workbook
+    devices deployed elsewhere are excluded globally.
   - Corrected the stale SDI-12 units 2/3 KMZ name-to-EUID swap in PostGIS and verified their
     canonical coordinates match ThingsBoard by immutable dev-eui. The dashboard comparison now
     resolves live aliases by dev-eui and reports no missing devices or location mismatches.

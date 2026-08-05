@@ -611,14 +611,14 @@ and pgSTAC. The representative sensor time-series fixture `sensor-timeseries-b-n
 was also registered against the live `ihv` InfluxDB bucket and verified through the STAC API
 with point geometry.
 
-The Phase 1 foundation was rechecked against the live cluster on July 13, 2026: PostGIS
-contains 44 boundaries and 40 sensor points; pgSTAC contains 7 collections and 5 items; and the
-catalog audit table contains 350 rows. The capture-path and footprint side tables are present
-and their writers are tested, but currently contain 0 rows because the registered fixtures do
-not yet carry those geometry payloads. The July 13, 2026 refresh populated
-`record.influx_device_id` on all 40 sensor rows from the checked-in inventory export. A bounded
-live InfluxDB query also confirmed current decoded readings for the four newly reconciled EM500
-CO2 devices; the map-facing readings and time-window query remain Phase 4 work.
+The Phase 1 foundation was rechecked against the live cluster on August 4, 2026: PostGIS
+contains 44 boundaries and 41 sensor points. The July 13 pgSTAC check found 7 collections and 5
+items. The capture-path and footprint side tables are present and their writers are tested, but
+currently contain 0 rows because the registered fixtures do not yet carry those geometry
+payloads. The August 4, 2026 refresh populated `record.influx_device_id` on all 41 sensor rows
+from the checked-in inventory export. A bounded live InfluxDB query also confirmed current
+decoded readings for the four newly reconciled EM500 CO2 devices; the map-facing readings and
+time-window query remain Phase 4 work.
 
 Migrate the complete historical GIS snapshot after the live catalog is reachable:
 
@@ -645,7 +645,8 @@ python -m map.ingestion.cli --store-kind live load-sensors \
   --influx-device-source "metadata/influxdb device query.csv"
 ```
 
-This skips rows without usable `PostGIS coords` and upserts sensor points plus NAVD88
+This skips rows without usable `PostGIS coords`, excludes the other-location `RS485-LS-US915`
+and `WT201-915M` identities by name or DevEUI, and upserts sensor points plus NAVD88
 `altitude_asl_m` records into `gis.map_catalog_sensors` with matching audit rows. When the
 Influx device export contains a matching `device_name` tag, the loader records
 `influx_device_id`, `influx_bucket`, `influx_tags`, `influx_tag_source`, and source references

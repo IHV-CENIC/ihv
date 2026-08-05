@@ -16,7 +16,7 @@ def test_compare_locations_resolves_live_aliases_by_dev_eui() -> None:
         },
         [
             {
-                "Device Name": "Apogee",
+                "Device Name": "Apogee SU-221 UV",
                 "euid": "a8404117585fd05d",
                 "PostGIS coords": "",
             }

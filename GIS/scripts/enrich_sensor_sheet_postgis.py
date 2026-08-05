@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+from collections import Counter
 from typing import Any, Iterable
 
 from GIS.scripts.coordinate_parsing import format_coordinate_pair
+from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_text
 from map.ingestion.live_catalog import LiveCatalogStore
 from map.ingestion.postgis_reference import block_polygons_from_rows
@@ -40,6 +42,8 @@ def build_postgis_reference(
             continue
         payload = json.loads(record) if isinstance(record, str) else dict(record or {})
         normalized_eui = normalize_text(dev_eui).lower()
+        if is_ignored_sensor_identity(device_name=name, dev_eui=normalized_eui):
+            continue
         sensors.append(
             {
                 "device_name": name,
@@ -115,8 +119,34 @@ def merge_rows_with_postgis(
 ) -> list[dict[str, str]]:
     """Append any canonical PostGIS sensor rows missing from the maintained sheet."""
 
-    merged = list(rows)
-    existing_names = {normalize_text(row.get("Device Name")) for row in rows}
+    eui_counts = Counter(
+        sensor["dev_eui"] for sensor in reference.sensors if sensor["dev_eui"]
+    )
+    merged: list[dict[str, str]] = []
+    seen_unique_euis: set[str] = set()
+    for source_row in rows:
+        row = dict(source_row)
+        row_name = normalize_text(row.get("Device Name"))
+        row_eui = normalize_text(row.get("euid")).lower()
+        canonical = reference.sensors_by_dev_eui.get(row_eui) if row_eui else None
+        if isinstance(canonical, dict) and eui_counts[row_eui] == 1:
+            if row_eui in seen_unique_euis:
+                continue
+            seen_unique_euis.add(row_eui)
+            if row_name not in reference.sensors_by_name:
+                record = canonical["record"]
+                row.update(
+                    {
+                        "Device Name": canonical["device_name"],
+                        "Label": normalize_text(record.get("label")),
+                        "Description": normalize_text(record.get("description")),
+                        "Slope": normalize_text(record.get("slope")),
+                        "Fix": normalize_text(record.get("fix")),
+                        "IDB Device Name": normalize_text(record.get("idb_device_name")),
+                    }
+                )
+        merged.append(row)
+    existing_names = {normalize_text(row.get("Device Name")) for row in merged}
     for sensor in reference.sensors:
         if sensor["device_name"] in existing_names:
             continue

@@ -43,18 +43,22 @@ the physical deployment fields and the InfluxDB identity fields so readings can 
 to vineyard blocks and nearby capture sessions.
 
 Use the live InfluxDB `dev_eui` tag as the primary telemetry join key and `device_name` as the
-human-facing Influx device label. The current checked-in GIS sheet produces 40
+human-facing Influx device label. The current checked-in GIS sheet produces 41
 coordinate-bearing sensor records, all with `dev_eui` values. The checked-in Influx inventory
-export now matches all 40 rows to 24 unique `device_name` values. The current
+export now matches all 41 rows to 25 unique `device_name` values. The current
 `map.ingestion.sensors` loader consumes the GIS sheet plus the checked-in inventory export; it
 does not import the dashboard map automatically.
 
-The live PostGIS catalog contains all 40 field-GPS sensor rows. Thirty-eight nonzero GPS
+The live PostGIS catalog contains 41 operational sensor rows. Thirty-eight nonzero GPS
 ellipsoid heights were converted to `altitude_asl_m` in NAVD88 with NOAA GEOID18; the sensor
-records retain the raw height, geoid correction, model, and datum. The two source zero-height
-placeholders and five inventory-only devices have no measured ASL elevation and therefore use
-`unknown` in the 45-row CSV. Phase 4 still owns the map-facing readings query and time-window
-UI.
+records retain the raw height, geoid correction, model, and datum. The co-mounted Apogee sensor
+derives its coordinates and 62.264 m NAVD88 ASL altitude from ATMOS 41. `EM500-PP-4842` and
+`SenseCAP-S2103-CO2-1`, whose source heights were zero placeholders, derive 60.537 m from the
+nearby `SenseCAP-S2103-CO2-2` Office reference. All 41 spatial rows therefore have explicit ASL
+altitude; the two inventory-only operational devices use `unknown` in the 43-row CSV. The
+source-workbook-only `RS485-LS-US915` and `WT201-915M` devices are deployed elsewhere and are
+excluded from every operational GIS/map adapter by shared name-and-DevEUI policy. Phase 4 still
+owns the map-facing readings query and time-window UI.
 
 ## Insta360 Source of Truth
 

@@ -28,17 +28,22 @@ def test_build_attribute_payload_uses_expected_keys() -> None:
             "resolution": "dev-eui-suffix",
             "label": "Soil Sensor - B North",
             "slope": "upslope",
+            "fix": "RTK",
             "latitude": 38.46250203,
             "longitude": -122.894459648,
+            "altitude_asl_m": 33.617,
         }
     )
 
     assert payload == {
         "block": "B North",
         "slope": "upslope",
+        "fix": "RTK",
         "latitude": 38.46250203,
         "longitude": -122.894459648,
         "location_source": "postgresql://gis.map_catalog_sensors",
+        "altitude_asl_m": 33.617,
+        "altitude_vertical_datum": "NAVD88",
     }
 
 
@@ -74,11 +79,15 @@ def test_collect_updates_matches_mapped_devices_and_reports_unmatched() -> None:
                     "gis_device_name": "SE01-LS-1",
                     "resolution": "exact-device-name",
                     "label": "Soil Sensor - Cc",
+                    "description": "Soil sensor",
                     "slope": "downslope",
+                    "fix": "RTK",
                     "latitude": 38.459496464,
                     "longitude": -122.892227802,
+                    "altitude_asl_m": 50.5,
                 }
-            }
+            },
+            "by_dev_eui": {},
         },
         [
             {"id": "device-1", "name": "SE01-LS-1"},
@@ -92,16 +101,64 @@ def test_collect_updates_matches_mapped_devices_and_reports_unmatched() -> None:
             device_id="device-1",
             device_name="SE01-LS-1",
             entity_label="Soil Sensor - Cc",
+            entity_description="Soil sensor",
             attributes={
                 "block": "Cc",
                 "slope": "downslope",
+                "fix": "RTK",
                 "latitude": 38.459496464,
                 "longitude": -122.892227802,
                 "location_source": "postgresql://gis.map_catalog_sensors",
+                "altitude_asl_m": 50.5,
+                "altitude_vertical_datum": "NAVD88",
             },
             attribute_delete_keys=STALE_SERVER_SCOPE_ATTRIBUTE_KEYS,
         )
     ]
+
+
+def test_collect_updates_falls_back_to_dev_eui_for_entity_name_aliases() -> None:
+    """Map a ThingsBoard display alias through its immutable LoRaWAN identity."""
+
+    updates, unmatched = collect_updates(
+        {
+            "by_device_name": {},
+            "by_dev_eui": {
+                "a8404117585fd05d": {
+                    "device_name": "SDI-12-LS-US915-6",
+                    "block": "I",
+                    "label": "UV Sensor",
+                    "description": "Apogee SU-221 UV Sensor",
+                    "slope": None,
+                    "fix": "RTK",
+                    "latitude": 38.455323544,
+                    "longitude": -122.899242712,
+                    "altitude_asl_m": 62.264,
+                }
+            },
+        },
+        [
+            {
+                "id": "apogee-device-id",
+                "name": "Legacy display alias",
+                "dev_eui": "a8404117585fd05d",
+            }
+        ],
+    )
+
+    assert unmatched == []
+    assert updates[0].device_name == "Legacy display alias"
+    assert updates[0].entity_label == "UV Sensor"
+    assert updates[0].entity_description == "Apogee SU-221 UV Sensor"
+    assert updates[0].attributes == {
+        "block": "I",
+        "fix": "RTK",
+        "latitude": 38.455323544,
+        "longitude": -122.899242712,
+        "location_source": "postgresql://gis.map_catalog_sensors",
+        "altitude_asl_m": 62.264,
+        "altitude_vertical_datum": "NAVD88",
+    }
 
 
 def test_select_devices_by_name_limits_a_live_write_to_requested_devices() -> None:
@@ -165,6 +222,7 @@ def test_device_block_sync_uses_the_authenticated_session_transport(
                 device_id="device-1",
                 device_name="SE01-LS-1",
                 entity_label="Soil Sensor - Cc",
+                entity_description="Soil sensor",
                 attributes={"block": "Cc"},
                 attribute_delete_keys=("block", "latitude"),
             )
@@ -200,6 +258,7 @@ def test_device_block_sync_uses_the_authenticated_session_transport(
                     "name": "SE01-LS-1",
                     "type": "default",
                     "label": "Soil Sensor - Cc",
+                    "additionalInfo": {"description": "Soil sensor"},
                     "version": 3,
                 },
             },

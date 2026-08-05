@@ -116,11 +116,11 @@ rows. The 28 omitted rows are address-only `0<cr><lf>` service responses, not me
 idempotent plan; apply mode requires `--apply --report PATH` and persists per-chunk
 checkpoints.
 
-There is no earlier ThingsBoard source to replay. The `Apogee UV` entity was created at
-`2026-05-28T21:08:01.935Z`, only 47.834 seconds before its first raw packet, first battery
-value, and frame counter 26,244. The nonzero first counter proves earlier device transmissions
-existed outside this ThingsBoard entity. The old InfluxDB inventory includes this DevEUI, but
-its pre-May boundary cannot be audited until the shared token is repaired.
+There is no earlier ThingsBoard source to replay. The entity now named `Apogee SU-221 UV` was
+created at `2026-05-28T21:08:01.935Z`, only 47.834 seconds before its first raw packet, first
+battery value, and frame counter 26,244. The nonzero first counter proves earlier device
+transmissions existed outside this ThingsBoard entity. The old InfluxDB inventory includes this
+DevEUI, but its pre-May boundary cannot be audited until the shared token is repaired.
 
 ## Outage-Recovery Result
 
@@ -175,8 +175,8 @@ but every response contains only current measurements. None contains the manual 
 seven-day automatic background-calibration setting. The current calibration state is therefore
 not readable OTA through this deployed protocol. Verify it physically with Milesight ToolBox
 over NFC/USB, or deliberately write a known setting OTA after operator approval; writing a new
-setting affects subsequent measurements and does not rewrite retained ThingsBoard values.
-Units 2 and 8 needed approximately 35 and 21 minutes respectively to complete even this small
+setting affects subsequent measurements and does not rewrite retained ThingsBoard values. Units
+2 and 8 needed approximately 35 and 21 minutes respectively to complete even this small
 confirmed exchange, which is additional weak-link evidence. The correlated negative readback is
 retained in `dashboard/chirpstack/reconciliation/em500-co2-status-readback.json`.
 
@@ -242,9 +242,9 @@ The interim audit at 18.1 hours is encouraging but not the required final result
 12-hour windows, unit 5 improved from 11 missing uplinks out of a 76-uplink counter span at DR3
 (14.47%) to 1 out of 72 at DR2 (1.39%). Across the full available 18.1-hour DR2 span it had 7
 missing out of 114 (6.14%), so the change reduced but did not eliminate loss. Units 6 and 8,
-which remained at DR3, lost 16 of 113 and 21 of 109 respectively over their available post-pilot
-spans. Natural variation in those controls and the remaining unit-5 misses are why the 24-hour
-gate remains mandatory. The reproducible snapshot is retained in
+which remained at DR3, lost 16 of 113 and 21 of 109 respectively over their available
+post-pilot spans. Natural variation in those controls and the remaining unit-5 misses are why
+the 24-hour gate remains mandatory. The reproducible snapshot is retained in
 `dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json`.
 
 The plugin is version-coupled by design. On every ChirpStack upgrade, diff it against that

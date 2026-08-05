@@ -21,6 +21,7 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
     load_postgis_reference,
     merge_rows_with_postgis,
 )
+from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
@@ -76,6 +77,8 @@ def load_thingsboard_devices(
         )
         dev_eui = normalize_text(attributes.get("dev_eui")).lower()
         if not current_name:
+            continue
+        if is_ignored_sensor_identity(device_name=current_name, dev_eui=dev_eui):
             continue
         latest = fetch_latest_timeseries_values(
             snapshot.session,
@@ -142,6 +145,10 @@ def enrich_sheet(
                 if key and key in allowed_fields
             }
             for raw_row in reader
+            if not is_ignored_sensor_identity(
+                device_name=raw_row.get("Device Name"),
+                dev_eui=raw_row.get("euid"),
+            )
         ]
 
     merged_rows = merge_rows_with_postgis(

@@ -1,8 +1,8 @@
 """Define immutable Weather Station telemetry-series and chart-axis specifications.
 
-ThingsBoard stores ATMOS 41 and Apogee UV telemetry in metric units. This module owns the
-generated series catalog, imperial display conversions, and stable axis assignments consumed
-by the widget composition owner. Mutable exported-widget transformation lives in
+ThingsBoard stores ATMOS 41 and Apogee SU-221 UV telemetry in metric units. This module owns
+the generated series catalog, imperial display conversions, and stable axis assignments
+consumed by the widget composition owner. Mutable exported-widget transformation lives in
 :mod:`dashboard.thingsboard.weather_station_chart_policy`.
 """
 

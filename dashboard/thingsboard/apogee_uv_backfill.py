@@ -20,7 +20,7 @@ from dashboard.thingsboard.thingsboard_telemetry_reads import (
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 
 
-DEVICE_NAME = "Apogee UV"
+DEVICE_NAME = "Apogee SU-221 UV"
 RAW_KEY = "data_data_sum"
 TARGET_KEY = f"data_{UV_FIELD}"
 ROW_LIMIT = 5000
@@ -116,7 +116,7 @@ def first_raw_timestamp(session: ThingsBoardSession, *, current_device_id: str) 
     )
     rows = payload.get(RAW_KEY, [])
     if not rows or not isinstance(rows[0].get("ts"), int):
-        raise ValueError("Apogee UV has no retained raw telemetry")
+        raise ValueError(f"{DEVICE_NAME} has no retained raw telemetry")
     return rows[0]["ts"]
 
 

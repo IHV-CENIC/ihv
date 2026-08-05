@@ -113,7 +113,7 @@ def test_documented_teros_and_milesight_sentinels_are_not_saved() -> None:
 def test_unrelated_telemetry_is_untouched() -> None:
     result = run_sanitizer(
         message={"data_temp_DS18B20": 327.6},
-        device_name="Apogee UV",
+        device_name="Apogee SU-221 UV",
     )
     assert result["msg"] == {"data_temp_DS18B20": 327.6}
 

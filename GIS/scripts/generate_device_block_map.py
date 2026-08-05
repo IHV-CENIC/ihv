@@ -13,6 +13,8 @@ from urllib.error import HTTPError, URLError
 # Import shared helpers first (before local imports that use them)
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.device_block_map_payload import build_mapping_payload
+from GIS.scripts.enrich_sensor_sheet_rows import parse_float
+from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts import text_normalization
 from scripts.json_helpers import write_json
 from dashboard.thingsboard.thingsboard_device_attribute_records import (
@@ -23,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "device_block_map.json"
 DEVICE_BLOCK_ATTRIBUTE_KEYS = ("dev_eui", "application_name", "device_name")
+ALTITUDE_ASL_HEADER = "Altitude ASL (m, NAVD88)"
 
 
 def load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]:
@@ -37,6 +40,8 @@ def load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]
         attributes = record["attributes"]
         dev_eui = text_normalization.normalize_text(attributes.get("dev_eui")).lower()
         if not current_name or not dev_eui:
+            continue
+        if is_ignored_sensor_identity(device_name=current_name, dev_eui=dev_eui):
             continue
         devices.append(
             {
@@ -62,9 +67,14 @@ def resolve_entry(
     block = text_normalization.normalize_block(row.get("Block"))
     label = text_normalization.normalize_text(row.get("Label")) or None
     slope = text_normalization.normalize_optional_text(row.get("Slope"))
+    fix = text_normalization.normalize_optional_text(row.get("Fix"))
+    altitude_asl_m = parse_float(row.get(ALTITUDE_ASL_HEADER))
     eui_hint = text_normalization.normalize_eui_hint(row.get("euid"))
     canonical_coordinates = parse_first_canonical_coordinate_pair(row.get("PostGIS coords"))
-    if not gis_device_name:
+    if not gis_device_name or is_ignored_sensor_identity(
+        device_name=gis_device_name,
+        dev_eui=eui_hint,
+    ):
         return None, None
 
     matched_device: dict[str, str] | None = None
@@ -87,10 +97,12 @@ def resolve_entry(
         "block": block,
         "label": label,
         "slope": slope,
+        "fix": fix,
         "description": description,
         "eui_hint": eui_hint,
         "latitude": canonical_coordinates[0] if canonical_coordinates is not None else None,
         "longitude": canonical_coordinates[1] if canonical_coordinates is not None else None,
+        "altitude_asl_m": altitude_asl_m,
     }
     if matched_device is None:
         return None, base_entry

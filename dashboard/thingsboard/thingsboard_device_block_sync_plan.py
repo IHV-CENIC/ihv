@@ -24,9 +24,12 @@ STALE_SERVER_SCOPE_ATTRIBUTE_KEYS = (
 MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS = (
     "block",
     "slope",
+    "fix",
     "latitude",
     "longitude",
     "location_source",
+    "altitude_asl_m",
+    "altitude_vertical_datum",
 )
 
 
@@ -38,6 +41,7 @@ class DeviceBlockUpdate:
         device_id: ThingsBoard identifier for the target device.
         device_name: Tenant display name used in operator previews.
         entity_label: Desired device entity label, or ``None`` to clear it.
+        entity_description: Desired device entity description, or ``None`` to clear it.
         attributes: GIS-backed ``SERVER_SCOPE`` values to write.
         attribute_delete_keys: Stale or omitted managed keys to remove before the write.
     """
@@ -45,6 +49,7 @@ class DeviceBlockUpdate:
     device_id: str
     device_name: str
     entity_label: str | None
+    entity_description: str | None
     attributes: dict[str, Any]
     attribute_delete_keys: tuple[str, ...]
 
@@ -95,12 +100,19 @@ def build_attribute_payload(device_record: dict[str, Any]) -> dict[str, Any]:
     slope = device_record.get("slope")
     if slope:
         payload["slope"] = slope
+    fix = device_record.get("fix")
+    if fix:
+        payload["fix"] = fix
     latitude = device_record.get("latitude")
     longitude = device_record.get("longitude")
     if latitude is not None and longitude is not None:
         payload["latitude"] = latitude
         payload["longitude"] = longitude
         payload["location_source"] = "postgresql://gis.map_catalog_sensors"
+    altitude_asl_m = device_record.get("altitude_asl_m")
+    if isinstance(altitude_asl_m, (float, int)):
+        payload["altitude_asl_m"] = altitude_asl_m
+        payload["altitude_vertical_datum"] = "NAVD88"
     return payload
 
 
@@ -127,7 +139,7 @@ def collect_updates(
     """Match live devices to GIS mapping rows and build the typed sync worklist.
 
     Args:
-        mapping: Checked-in device block map containing a ``by_device_name`` object.
+        mapping: Checked-in device block map containing name and dev-eui indexes.
         live_devices: Selected tenant devices with canonical ``id`` and ``name`` fields.
 
     Returns:
@@ -139,11 +151,16 @@ def collect_updates(
     by_device_name = mapping.get("by_device_name")
     if not isinstance(by_device_name, dict):
         raise ValueError("Mapping file is missing by_device_name")
+    by_dev_eui = mapping.get("by_dev_eui")
+    if not isinstance(by_dev_eui, dict):
+        raise ValueError("Mapping file is missing by_dev_eui")
 
     updates: list[DeviceBlockUpdate] = []
     unmatched_devices: list[str] = []
     for device in sorted(live_devices, key=lambda item: item["name"]):
         mapped = by_device_name.get(device["name"])
+        if not isinstance(mapped, dict) and device.get("dev_eui"):
+            mapped = by_dev_eui.get(device["dev_eui"])
         if not isinstance(mapped, dict):
             unmatched_devices.append(device["name"])
             continue
@@ -153,6 +170,7 @@ def collect_updates(
                 device_id=device["id"],
                 device_name=device["name"],
                 entity_label=mapped.get("label"),
+                entity_description=mapped.get("description"),
                 attributes=attributes,
                 attribute_delete_keys=tuple(build_attribute_delete_keys(attributes)),
             )

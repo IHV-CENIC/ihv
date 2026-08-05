@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_text
 from GIS.scripts.xlsx_workbook import (
     iter_xlsx_rows,
@@ -91,11 +92,6 @@ DEVICE_DESCRIPTION_RULES = (
     DeviceDescriptionRule(
         prefix="RAK12027",
         description="RAK12027 WisBlock seismic / earthquake sensor (LoRaWAN).",
-        match_base_name=False,
-    ),
-    DeviceDescriptionRule(
-        prefix="RS485-LS-US915",
-        description="LoRaWAN RS485 interface node (US915 band).",
         match_base_name=False,
     ),
 )
@@ -186,6 +182,8 @@ def load_inventory_records(path: Path) -> list[dict[str, str]]:
             serial_number = normalize_text(values[2])
             dev_eui = normalize_text(values[3]).lower()
             if inventory_name == "sensor_name" or not inventory_name or not dev_eui:
+                continue
+            if is_ignored_sensor_identity(device_name=inventory_name, dev_eui=dev_eui):
                 continue
             if dev_eui in seen_euis:
                 continue

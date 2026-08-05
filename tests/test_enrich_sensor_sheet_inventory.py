@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from GIS.scripts.enrich_sensor_sheet_inventory import load_inventory_records
 from GIS.scripts.enrich_sensor_sheet_inventory_matching import (
     apply_inventory_record,
     inventory_record_by_eui,
@@ -9,6 +12,7 @@ from GIS.scripts.enrich_sensor_sheet_inventory_matching import (
     merge_rows_with_inventory,
     unique_inventory_name_map,
 )
+from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 
 
 FIELDNAMES = [
@@ -144,3 +148,30 @@ def test_merge_rows_with_inventory_appends_missing_records() -> None:
     assert merged[1]["Device Name"] == "SDI-12-LS-US915-3 ( ATMOS 41 )"
     assert merged[2]["Device Name"] == "EM300-DI-US915 Pulse Counter"
     assert merged[2]["euid"] == "24e124136f206762"
+
+
+def test_other_location_devices_are_excluded_by_name_and_immutable_eui() -> None:
+    """Keep both known other-location devices out even when a live name changes."""
+
+    assert is_ignored_sensor_identity(device_name="RS485-LS-US915")
+    assert is_ignored_sensor_identity(device_name=" WT201-915M ")
+    assert is_ignored_sensor_identity(dev_eui="A84041E1AD5C46F8")
+    assert is_ignored_sensor_identity(dev_eui="24-E1-24-71-5D-48-32-00")
+    assert not is_ignored_sensor_identity(
+        device_name="SE01-LS-1",
+        dev_eui="a8404166ab5c5efb",
+    )
+
+
+def test_checked_in_inventory_loader_omits_other_location_devices() -> None:
+    """Preserve source workbook rows while omitting them from operational enrichment."""
+
+    records = load_inventory_records(Path("GIS/IHV-LoRaWAN devices.xlsx"))
+
+    assert not any(
+        is_ignored_sensor_identity(
+            device_name=record["inventory_name"],
+            dev_eui=record["dev_eui"],
+        )
+        for record in records
+    )

@@ -9,36 +9,36 @@
   "device": {
     "chirpstack_name": "SDI-12-LS-US915-6",
     "dev_eui": "a8404117585fd05d",
-    "thingsboard_name": "Apogee UV"
+    "thingsboard_name": "Apogee SU-221 UV"
   },
   "influxdb": {
     "configured_token_probe_http_status": 401,
     "expected_measurement": "device_frmpayload_data_uv_a_irradiance_w_m2",
     "write_verified": false
   },
-  "recorded_at": "2026-08-04T06:49:16.154515Z",
+  "recorded_at": "2026-08-05T05:02:07.684045Z",
   "result": "codec-and-thingsboard-current-influx-blocked-by-shared-token",
   "schema_version": 1,
   "thingsboard": {
     "canonical_key": "data_uv_a_irradiance_w_m2",
     "canonical_latest": {
-      "ts": 1785825890081,
-      "value": -0.0144
+      "ts": 1785905074278,
+      "value": 0.0029
     },
     "frame_counter_latest": {
-      "ts": 1785825890081,
-      "value": 76278
+      "ts": 1785905074278,
+      "value": 76348
     },
     "maximum_accepted_delivery_lag_ms": 1000,
     "raw_latest": {
-      "ts": 1785825890081,
-      "value": "0-0.0144 57\r8N8\r\n"
+      "ts": 1785905074278,
+      "value": "00.0029 57\r8#X\r\n"
     }
   },
   "uplink": {
-    "f_cnt": 76278,
-    "raw_data_sum": "0-0.0144 57\r8N8\r\n",
-    "time": "2026-08-04T06:44:50.016818299+00:00",
-    "uv_a_irradiance_w_m2": -0.0144
+    "f_cnt": 76348,
+    "raw_data_sum": "00.0029 57\r8#X\r\n",
+    "time": "2026-08-05T04:44:34.247351377+00:00",
+    "uv_a_irradiance_w_m2": 0.0029
   }
 }

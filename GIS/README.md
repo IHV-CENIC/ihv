@@ -126,9 +126,15 @@ helper uses `IHV-LoRaWAN devices.xlsx` for inventory identity, live ThingsBoard 
 latest telemetry for device coordinates and firmware, and `gis.map_catalog_sensors` plus
 `gis.map_catalog_boundaries` for field-GPS coordinates, NAVD88 ASL altitude, and
 `vineyard_block` geometry. UgCS route boundaries are excluded from both nearest-block columns.
-Thirty-eight field points have measured ASL height. The two archived zero-height placeholders,
-five devices without field points, and unavailable firmware values are written as `unknown`.
-The command has no KMZ read or fallback path.
+Thirty-eight field points have measured ASL height, and `Apogee SU-221 UV` derives its ASL
+height and coordinates from the co-mounted ATMOS 41. `EM500-PP-4842` and
+`SenseCAP-S2103-CO2-1`, whose archived heights were zero placeholders, derive the 60.537 m
+NAVD88 ASL height from the nearby `SenseCAP-S2103-CO2-2` Office reference. The two operational
+devices without field points and unavailable firmware values are written as `unknown`.
+`RS485-LS-US915` and `WT201-915M` are deployed at another location; the shared sensor-inventory
+policy excludes them by name or DevEUI from the operational CSV, PostGIS adapters, dashboard
+mapping, and ThingsBoard location sync while retaining them in the source workbook. The command
+has no KMZ read or fallback path.
 
 Internally, `enrich_sensor_sheet_postgis` owns authenticated PostGIS reference loading and
 lookup construction. `enrich_sensor_sheet_rows` owns CSV headers and row-level enrichment. The

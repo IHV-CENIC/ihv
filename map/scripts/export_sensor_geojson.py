@@ -62,7 +62,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--output",
-        default=Path("map/frontend/sensors.geojson"),
+        default=Path("map/frontend/public/sensors.geojson"),
         type=Path,
     )
     args = parser.parse_args()

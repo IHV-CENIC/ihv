@@ -8,6 +8,8 @@ import re
 from typing import Any
 
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
+from GIS.scripts.sensor_altitude_policy import derived_altitude_provenance
+from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint, normalize_text
 
 DEFAULT_SENSOR_SOURCE = "GIS/IHV Sensors.csv"
@@ -72,13 +74,16 @@ def _sensor_record(
     influx_source_uri: str | None,
 ) -> dict[str, Any] | None:
     sensor_name = normalize_text(row.get("Device Name"))
-    if not sensor_name:
+    dev_eui = normalize_eui_hint(row.get("euid"))
+    if not sensor_name or is_ignored_sensor_identity(
+        device_name=sensor_name,
+        dev_eui=dev_eui,
+    ):
         return None
     coordinates, coordinate_source = _sensor_coordinates(row)
     if coordinates is None:
         return None
     lat, lon = coordinates
-    dev_eui = normalize_eui_hint(row.get("euid"))
     label = normalize_text(row.get("Label")) or None
     description = normalize_text(row.get("Description")) or None
     idb_device_name = normalize_text(row.get("IDB Device Name")) or None
@@ -104,6 +109,12 @@ def _sensor_record(
         try:
             record["altitude_asl_m"] = float(altitude_text)
             record["altitude_vertical_datum"] = ALTITUDE_VERTICAL_DATUM
+            record.update(
+                derived_altitude_provenance(
+                    device_name=sensor_name,
+                    dev_eui=dev_eui,
+                )
+            )
         except ValueError:
             pass
     influx_device_name = _matching_influx_device(row, influx_devices)

@@ -67,6 +67,38 @@ def test_build_postgis_reference_keeps_altitude_and_parent_eui_preference() -> N
     assert set(reference.block_polygons) == {"Ca"}
 
 
+def test_build_postgis_reference_omits_other_location_devices() -> None:
+    """Do not let stale excluded rows in PostGIS re-enter the maintained GIS sheet."""
+
+    reference = build_postgis_reference(
+        [
+            (
+                "RS485-LS-US915",
+                "a84041e1ad5c46f8",
+                None,
+                None,
+                -122.1,
+                38.1,
+                {},
+            ),
+            ("SE01-LS-1", "a8404166ab5c5efb", "Cc", 50.0, -122.2, 38.2, {}),
+        ],
+        [
+            (
+                "Cc",
+                {
+                    "type": "Polygon",
+                    "coordinates": [
+                        [[-122.3, 38.1], [-122.1, 38.1], [-122.1, 38.3], [-122.3, 38.1]]
+                    ],
+                },
+            )
+        ],
+    )
+
+    assert [sensor["device_name"] for sensor in reference.sensors] == ["SE01-LS-1"]
+
+
 def test_merge_rows_with_postgis_restores_missing_spatial_rows() -> None:
     """Append a missing PostGIS child without duplicating an existing parent row."""
 
@@ -93,6 +125,82 @@ def test_merge_rows_with_postgis_restores_missing_spatial_rows() -> None:
     ]
     assert merged[1]["euid"] == "a840418ea85dcd91"
     assert merged[1]["Label"] == "Soil Sensor - Ca Sensor 1"
+
+
+def test_merge_rows_with_postgis_replaces_a_stale_unique_eui_name() -> None:
+    """Treat a unique DevEUI as a rename instead of appending a duplicate sensor row."""
+
+    reference = build_postgis_reference(
+        [
+            (
+                "Apogee SU-221 UV",
+                "a8404117585fd05d",
+                "I",
+                62.264,
+                -122.899242712,
+                38.455323544,
+                {
+                    "label": "UV Sensor",
+                    "description": "Apogee SU-221 UV Sensor",
+                    "fix": "RTK",
+                    "idb_device_name": "SDI-12-LS-US915-6",
+                },
+            )
+        ],
+        [
+            (
+                "I",
+                {
+                    "type": "Polygon",
+                    "coordinates": [
+                        [[-123.0, 38.4], [-122.8, 38.4], [-122.8, 38.6], [-123.0, 38.4]]
+                    ],
+                },
+            )
+        ],
+    )
+    merged = merge_rows_with_postgis(
+        [
+            {
+                "Device Name": "Apogee SU-221 UV Sensor",
+                "Label": "Old label",
+                "Description": "Old description",
+                "Fix": "Old fix",
+                "IDB Device Name": "SDI-12-LS-US915-6",
+                "euid": "a8404117585fd05d",
+            },
+            {
+                "Device Name": "Apogee SU-221 UV",
+                "Label": "UV Sensor",
+                "Description": "Apogee SU-221 UV Sensor",
+                "Fix": "RTK",
+                "IDB Device Name": "SDI-12-LS-US915-6",
+                "euid": "a8404117585fd05d",
+            }
+        ],
+        fieldnames=[
+            "Device Name",
+            "Label",
+            "Description",
+            "Slope",
+            "Fix",
+            "IDB Device Name",
+            "euid",
+        ],
+        reference=reference,
+    )
+
+    assert merged == [
+        {
+            "Device Name": "Apogee SU-221 UV",
+            "Label": "UV Sensor",
+            "Description": "Apogee SU-221 UV Sensor",
+            "Fix": "RTK",
+            "IDB Device Name": "SDI-12-LS-US915-6",
+            "euid": "a8404117585fd05d",
+            "Slope": "",
+        }
+    ]
 
 
 def test_postgis_boundary_rows_are_the_shared_polygon_reference() -> None:

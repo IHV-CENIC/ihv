@@ -24,8 +24,10 @@ def test_collect_mapping_omits_internal_matching_fields(
                 "Label",
                 "Description",
                 "Slope",
+                "Fix",
                 "euid",
                 "PostGIS coords",
+                "Altitude ASL (m, NAVD88)",
             ],
         )
         writer.writeheader()
@@ -36,8 +38,10 @@ def test_collect_mapping_omits_internal_matching_fields(
                 "Label": "CO2 Sensor - P",
                 "Description": "CO2 sensor",
                 "Slope": "upslope",
+                "Fix": "RTK",
                 "euid": "",
                 "PostGIS coords": "lat=38.1, lon=-122.2",
+                "Altitude ASL (m, NAVD88)": "50.5",
             }
         )
         writer.writerow(
@@ -47,8 +51,10 @@ def test_collect_mapping_omits_internal_matching_fields(
                 "Label": "Earthquake Sensor",
                 "Description": "Seismic sensor",
                 "Slope": "-",
+                "Fix": "",
                 "euid": "ac1f09fffe187239",
                 "PostGIS coords": "",
+                "Altitude ASL (m, NAVD88)": "unknown",
             }
         )
 
@@ -77,9 +83,12 @@ def test_collect_mapping_omits_internal_matching_fields(
         "block",
         "label",
         "slope",
+        "fix",
+        "description",
         "application_name",
         "latitude",
         "longitude",
+        "altitude_asl_m",
     }
 
     by_dev_eui = payload["by_dev_eui"]["24e124126f015410"]
@@ -88,9 +97,12 @@ def test_collect_mapping_omits_internal_matching_fields(
         "block",
         "label",
         "slope",
+        "fix",
+        "description",
         "application_name",
         "latitude",
         "longitude",
+        "altitude_asl_m",
     }
 
     assert set(payload["by_block"]["P"][0]) == {
@@ -98,18 +110,23 @@ def test_collect_mapping_omits_internal_matching_fields(
         "dev_eui",
         "label",
         "slope",
+        "fix",
+        "description",
         "latitude",
         "longitude",
+        "altitude_asl_m",
     }
 
     assert set(payload["devices"][0]) == {
         "block",
         "label",
         "slope",
+        "fix",
         "description",
         "eui_hint",
         "latitude",
         "longitude",
+        "altitude_asl_m",
         "device_name",
         "dev_eui",
         "application_name",
@@ -121,9 +138,11 @@ def test_collect_mapping_omits_internal_matching_fields(
             "block": None,
             "label": "Earthquake Sensor",
             "slope": None,
+            "fix": None,
             "description": "Seismic sensor",
             "eui_hint": "ac1f09fffe187239",
             "latitude": None,
             "longitude": None,
+            "altitude_asl_m": None,
         }
     ]

@@ -49,8 +49,8 @@ credentials.
 - `dashboard/thingsboard/thingsboard_telemetry_inventory.py`: redacted device and global
   telemetry-key report assembly for the telemetry inventory command
 - `dashboard/thingsboard/weather_station.json`: the checked-in `Weather Station` dashboard
-  export, bound to the ATMOS 41 and Apogee UV telemetry devices and explicit about interval
-  rainfall and UV-A irradiance units
+  export, bound to the ATMOS 41 and Apogee SU-221 UV telemetry devices and explicit about
+  interval rainfall and UV-A irradiance units
 - `dashboard/thingsboard/growing_degree_days.json`: the checked-in `Growing Degree Days`
   dashboard, with a 2020–2026 year dropdown, a January 1–September 30 visible range, and two
   cumulative lines in 2026
@@ -486,29 +486,33 @@ resolved device entries. The artifact exposes:
   live tenant
 
 This avoids re-parsing the GIS sheet or manually reconciling short EUI suffixes every time a
-dashboard needs block-aware grouping.
+dashboard needs block-aware grouping. `RS485-LS-US915` and `WT201-915M` are deployed at another
+location, so the shared sensor-inventory policy excludes them by name or immutable DevEUI from
+the GIS sheet, this mapping, and the ThingsBoard sync even if a live entity is renamed.
 
-To add that block metadata into ThingsBoard itself, write it as `SERVER_SCOPE` device
-attributes.
+To add that GIS metadata into ThingsBoard itself, write it as `SERVER_SCOPE` device attributes.
 
 The repo now includes `dashboard/thingsboard/sync_thingsboard_device_blocks.py`, which composes
 a typed plan from `dashboard/device_block_map.json` and the authenticated device snapshot,
 shows that plan for operator review, and optionally delegates it to the direct execution owner.
-The plan matches live ThingsBoard devices by canonical `device_name`; execution deletes stale
-pre-canonical block/coordinate keys from `SERVER_SCOPE`, removes managed keys that are no
-longer present in the mapping, updates the ThingsBoard device entity `label` field from the GIS
-`label`, and writes these `SERVER_SCOPE` attributes for each matched device:
+The plan matches live ThingsBoard devices by canonical `device_name`, then falls back to the
+immutable DevEUI when an integration-facing name differs; execution deletes stale pre-canonical
+block/coordinate keys from `SERVER_SCOPE`, removes managed keys that are no longer present in
+the mapping, updates the ThingsBoard device entity label and description from GIS, and writes
+these `SERVER_SCOPE` attributes for each matched device:
 
 - `block`
 - `slope` (`upslope`/`downslope`; omitted if unset)
+- `fix` (for example, `RTK`; omitted if unset)
 - `latitude` / `longitude` sourced from `gis.map_catalog_sensors`
 - `location_source` (`postgresql://gis.map_catalog_sensors`)
+- `altitude_asl_m` / `altitude_vertical_datum` (`NAVD88`)
 
 The sync also deletes stale pre-canonical `lat` / `lon` keys before writing the canonical
 `latitude` / `longitude` attributes.
 
-The sync now updates the actual ThingsBoard device entity `label`, so the Devices table Label
-column and `${entityLabel}` widget templates can use the GIS label directly.
+The sync updates the actual ThingsBoard device entity label and `additionalInfo.description`,
+so the Devices table and `${entityLabel}` widget templates use the GIS metadata directly.
 
 Reconcile the checked-in dashboard map with the PostGIS-enriched sensor sheet before making
 location updates:
@@ -678,11 +682,10 @@ dashboard filters and aliasing:
 The full live-backed measurement-by-measurement value inventory is tracked in
 `dashboard/influxdb/VARIABLES`.
 
-The June 13, 2026 variable probe returned 25 live `dev_eui` tag values, all present in
-`GIS/IHV Sensors.csv`. The dashboard bridge maps 24 of those live telemetry identities to
-coordinate-bearing block references. The remaining EUI, `a8404117585fd05d`, appears in InfluxDB
-as `SDI-12-LS-US915-6` and in the GIS sheet as the unlocated `Apogee` row; keep it out of
-block-scoped map views until the physical deployment is confirmed.
+The June 13, 2026 variable probe returned 25 live `dev_eui` tag values. The dashboard bridge
+now maps all 25 telemetry identities to coordinate-bearing sensor references. EUI
+`a8404117585fd05d` appears in InfluxDB as `SDI-12-LS-US915-6` and is represented canonically as
+`Apogee SU-221 UV`, co-mounted with ATMOS 41 in block `I`.
 
 ### Thingsboard Probe Artifacts
 
@@ -864,7 +867,7 @@ dashboard-only display calculation.
 The tracked dashboard surfaces every non-compatibility ATMOS measurement in separate
 conditions, wind, pressure/humidity, rain/lightning, and orientation widgets. A full-width
 `UV-A Irradiance` history card below them reads the canonical `data_uv_a_irradiance_w_m2`
-series from the dedicated `Apogee UV` ThingsBoard device. Source telemetry remains in the
+series from the dedicated `Apogee SU-221 UV` ThingsBoard device. Source telemetry remains in
 manufacturer-defined metric units, while dashboard data-key post-processing converts
 temperatures to °F, wind to mph, pressure to inHg, rainfall to inches, and lightning distance
 to miles. Humidity, solar irradiance, UV-A irradiance, strike counts, wind direction, and
@@ -872,9 +875,9 @@ orientation retain their native percent, W/m², count, and degree units.
 
 `Weather Station` is assigned to ThingsBoard's built-in `Public` customer. The Apogee device
 must retain that same public assignment or anonymous viewers can see the UV-A card but
-ThingsBoard returns no series data. The 2026-08-03 rollout assigned only `Apogee UV` to
-`Public`; a browser readback then rendered the seven-day UV-A line and its Min, Max, Avg, and
-Latest values without console warnings or errors.
+ThingsBoard returns no series data. The 2026-08-03 rollout assigned only the device now named
+`Apogee SU-221 UV` to `Public`; a browser readback then rendered the seven-day UV-A line and
+its Min, Max, Avg, and Latest values without console warnings or errors.
 
 Precipitation remains an interval quantity because the guide defines it as rainfall accumulated
 since the prior measurement, not a rate. The dashboard converts each raw millimetre interval to

@@ -28,6 +28,10 @@
 
 ## Priority Task
 
+- [ ] refactor sorting to respect the distinction between blocks and ugcs boundaries; make sure
+      that they are two distinct categories and no longer conflated; regenerate reports that
+      reflect this distinction
+
 - [x] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
       matching.
   - Build each set's GPS-coordinate boundary and compare that footprint with the vineyard's
@@ -400,8 +404,8 @@
 
 - Boundaries are aligned: the checked-in KMZ parser produces 44 records and the live
   `gis.map_catalog_boundaries` table contains 44 rows.
-- Sensor locations are aligned as spatial records: the current loader produces 40
-  coordinate-bearing records and the live `gis.map_catalog_sensors` table contains 40 rows with
+- Sensor locations are aligned as spatial records: the current loader produces 41
+  coordinate-bearing records and the live `gis.map_catalog_sensors` table contains 41 rows with
   `dev_eui` values.
 - Capture-path and footprint schema/writers are implemented and covered by tests, but the live
   side tables currently contain 0 capture paths and 0 footprints. Current registered fixtures
@@ -413,8 +417,8 @@
   S3 agents were retired after the local sorted owner moved to the external volume. Dedicated
   360 and 3D production objects do not exist yet, so those portions remain a contract rather
   than a live-data claim.
-- The checked-in Influx identity join is complete for the 40 coordinate-bearing sensor rows and
-  the live PostGIS rows now contain 40 `record.influx_device_id` values. Phase 4 owns the
+- The checked-in Influx identity join is complete for the 41 coordinate-bearing sensor rows and
+  the live PostGIS rows now contain 41 `record.influx_device_id` values. Phase 4 owns the
   map-facing readings query, selected time windows, and sensor charts.
 - STAC is aligned: the live API exposes all 7 initial collections and 5 items. Live searches
   were verified for collection, bbox, block, datetime, modality, and processing-state filters.

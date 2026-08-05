@@ -41,9 +41,12 @@ def serialize_resolved_entry(item: dict[str, Any]) -> dict[str, Any]:
         "block": item["block"],
         "label": item.get("label"),
         "slope": item.get("slope"),
+        "fix": item.get("fix"),
+        "description": item.get("description"),
         "application_name": item["application_name"],
         "latitude": item.get("latitude"),
         "longitude": item.get("longitude"),
+        "altitude_asl_m": item.get("altitude_asl_m"),
     }
 
 
@@ -53,10 +56,12 @@ def serialize_device(item: dict[str, Any]) -> dict[str, Any]:
         "block": item["block"],
         "label": item.get("label"),
         "slope": item.get("slope"),
+        "fix": item.get("fix"),
         "description": item["description"],
         "eui_hint": item.get("eui_hint"),
         "latitude": item.get("latitude"),
         "longitude": item.get("longitude"),
+        "altitude_asl_m": item.get("altitude_asl_m"),
         "device_name": item["device_name"],
         "dev_eui": item["dev_eui"],
         "application_name": item["application_name"],
@@ -70,10 +75,12 @@ def serialize_unresolved_entry(item: dict[str, Any]) -> dict[str, Any]:
         "block": item["block"],
         "label": item.get("label"),
         "slope": item.get("slope"),
+        "fix": item.get("fix"),
         "description": item["description"],
         "eui_hint": item.get("eui_hint"),
         "latitude": item.get("latitude"),
         "longitude": item.get("longitude"),
+        "altitude_asl_m": item.get("altitude_asl_m"),
     }
 
 
@@ -104,9 +111,12 @@ def build_by_dev_eui(resolved_entries: list[dict[str, Any]]) -> dict[str, dict[s
             "block": selected["block"],
             "label": selected.get("label"),
             "slope": selected.get("slope"),
+            "fix": selected.get("fix"),
+            "description": selected.get("description"),
             "application_name": selected["application_name"],
             "latitude": selected.get("latitude"),
             "longitude": selected.get("longitude"),
+            "altitude_asl_m": selected.get("altitude_asl_m"),
         }
     return by_dev_eui
 
@@ -121,8 +131,11 @@ def build_by_block(resolved_entries: list[dict[str, Any]]) -> dict[str, list[dic
             "dev_eui": item["dev_eui"],
             "label": item.get("label"),
             "slope": item.get("slope"),
+            "fix": item.get("fix"),
+            "description": item.get("description"),
             "latitude": item.get("latitude"),
             "longitude": item.get("longitude"),
+            "altitude_asl_m": item.get("altitude_asl_m"),
         }
         by_block.setdefault(current_block, []).append(device_summary)
 

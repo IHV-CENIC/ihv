@@ -15,8 +15,10 @@ def test_resolve_entry_matches_exact_device_name() -> None:
             "Label": "CO₂ Sensor - P",
             "Description": "CO2 sensor",
             "Slope": "upslope",
+            "Fix": "RTK",
             "euid": "",
             "PostGIS coords": "lat=38.1, lon=-122.2",
+            "Altitude ASL (m, NAVD88)": "50.5",
         },
         devices_by_name={
             "EM500-CO2-915M-1": {
@@ -41,6 +43,8 @@ def test_resolve_entry_matches_exact_device_name() -> None:
     assert resolved["block"] == "P"
     assert resolved["label"] == "CO₂ Sensor - P"
     assert resolved["slope"] == "upslope"
+    assert resolved["fix"] == "RTK"
+    assert resolved["altitude_asl_m"] == 50.5
     assert resolved["latitude"] == 38.1
     assert resolved["longitude"] == -122.2
     assert resolved["resolution"] == "exact-device-name"
@@ -128,3 +132,20 @@ def test_resolve_entry_reports_unresolved_placeholder() -> None:
     assert unresolved["label"] is None
     assert unresolved["slope"] is None
     assert unresolved["eui_hint"] is None
+
+
+def test_resolve_entry_omits_other_location_devices() -> None:
+    """Exclude other-location identities instead of reporting them as unresolved IHV rows."""
+
+    for row in (
+        {"Device Name": "RS485-LS-US915", "euid": ""},
+        {"Device Name": "Renamed thermostat", "euid": "24e124715d483200"},
+    ):
+        resolved, unresolved = resolve_entry(
+            row,
+            devices_by_name={},
+            devices_by_dev_eui={},
+        )
+
+        assert resolved is None
+        assert unresolved is None

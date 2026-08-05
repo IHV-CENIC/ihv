@@ -31,7 +31,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 from scripts.json_helpers import write_json
 
 
-THINGSBOARD_DEVICE_NAME = "Apogee UV"
+THINGSBOARD_DEVICE_NAME = "Apogee SU-221 UV"
 THINGSBOARD_FIELD = f"data_{UV_FIELD}"
 INFLUX_MEASUREMENT = f"device_frmpayload_data_{UV_FIELD}"
 MAX_THINGSBOARD_LAG_MS = 1000
@@ -90,7 +90,7 @@ def latest_thingsboard_telemetry(config_path: Path) -> dict[str, Any]:
         )
     current_id = device_id(matches[0])
     if current_id is None:
-        raise ValueError("ThingsBoard Apogee UV device has no ID")
+        raise ValueError(f"ThingsBoard {THINGSBOARD_DEVICE_NAME} device has no ID")
     keys = ("data_data_sum", THINGSBOARD_FIELD, "f_cnt")
     query = urlencode({"keys": ",".join(keys), "useStrictDataTypes": "true"})
     payload = session_request(
@@ -243,7 +243,7 @@ def main() -> int:
             influx_http_status=influx_write_probe(settings),
         )
     except (grpc.RpcError, OSError, ValueError) as error:
-        print(f"Apogee UV runtime audit failed: {error}", file=sys.stderr)
+        print(f"{THINGSBOARD_DEVICE_NAME} runtime audit failed: {error}", file=sys.stderr)
         return 1
     write_json(args.report, report, create_parents=True, sort_keys=True)
     print(json.dumps(report, indent=2, sort_keys=True))

@@ -139,6 +139,30 @@ def test_sensor_records_from_csv_use_postgis_coordinates(tmp_path: Path) -> None
     assert parenthetical["influx_device_id"] == "SDI-12-LS-US915-4"
 
 
+def test_sensor_records_ignore_other_location_devices_by_name_or_eui(
+    tmp_path: Path,
+) -> None:
+    """Prevent excluded devices from reaching PostGIS even with valid coordinates."""
+
+    csv_path = tmp_path / "sensors.csv"
+    csv_path.write_text(
+        "\n".join(
+            [
+                "Device Name,euid,PostGIS coords",
+                'RS485-LS-US915,a84041e1ad5c46f8,"lat=38.1, lon=-122.1"',
+                'Renamed thermostat,24e124715d483200,"lat=38.2, lon=-122.2"',
+                'SE01-LS-1,a8404166ab5c5efb,"lat=38.3, lon=-122.3"',
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    records = sensor_records_from_csv(csv_path, influx_source=None)
+
+    assert [record["sensor_name"] for record in records] == ["SE01-LS-1"]
+
+
 def test_checked_in_sensor_export_links_the_four_verified_em500_devices() -> None:
     """Keep verified EM500 GIS rows joined to their live Influx device names."""
 
@@ -155,7 +179,7 @@ def test_checked_in_sensor_export_links_the_four_verified_em500_devices() -> Non
         if record["sensor_name"] in expected
     }
 
-    assert len(all_records) == 40
+    assert len(all_records) == 41
     assert all("influx_device_id" in record for record in all_records)
     assert set(records) == set(expected)
     for device_name, (dev_eui, block_id) in expected.items():
@@ -165,7 +189,7 @@ def test_checked_in_sensor_export_links_the_four_verified_em500_devices() -> Non
 
 
 def test_checked_in_sensor_export_uses_navd88_asl_and_unknown_placeholders() -> None:
-    """Keep measured ASL elevations distinct from archived zero-height placeholders."""
+    """Keep measured and explicitly derived ASL values in the operational export."""
 
     with Path("GIS/IHV Sensors.csv").open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -175,10 +199,33 @@ def test_checked_in_sensor_export_uses_navd88_asl_and_unknown_placeholders() -> 
     assert "GPS altitude (m)" not in (reader.fieldnames or [])
     measured = [row for row in rows if row[ALTITUDE_ASL_HEADER] != "unknown"]
     unknown = [row for row in rows if row[ALTITUDE_ASL_HEADER] == "unknown"]
-    assert len(measured) == 38
-    assert len(unknown) == 7
+    assert len(measured) == 41
+    assert len(unknown) == 2
     assert all(float(row[ALTITUDE_ASL_HEADER]) > 0.0 for row in measured)
     by_name = {row["Device Name"]: row for row in rows}
-    assert by_name["EM500-PP-4842"][ALTITUDE_ASL_HEADER] == "unknown"
-    assert by_name["SenseCAP-S2103-CO2-1"][ALTITUDE_ASL_HEADER] == "unknown"
-    assert by_name["SenseCAP-S2103-CO2-2"][ALTITUDE_ASL_HEADER] == "60.537"
+    assert "RS485-LS-US915" not in by_name
+    assert "WT201-915M" not in by_name
+    office_altitude = by_name["SenseCAP-S2103-CO2-2"][ALTITUDE_ASL_HEADER]
+    assert office_altitude == "60.537"
+    assert by_name["EM500-PP-4842"][ALTITUDE_ASL_HEADER] == office_altitude
+    assert by_name["SenseCAP-S2103-CO2-1"][ALTITUDE_ASL_HEADER] == office_altitude
+    apogee = by_name["Apogee SU-221 UV"]
+    atmos = by_name["SDI-12-LS-US915-3"]
+    assert apogee["PostGIS coords"] == atmos["PostGIS coords"]
+    assert apogee[ALTITUDE_ASL_HEADER] == atmos[ALTITUDE_ASL_HEADER] == "62.264"
+    assert apogee["IDB Device Name"] == "SDI-12-LS-US915-6"
+
+    spatial_by_name = {
+        record["sensor_name"]: record for record in sensor_records_from_csv()
+    }
+    for device_name in ("EM500-PP-4842", "SenseCAP-S2103-CO2-1"):
+        assert spatial_by_name[device_name]["altitude_asl_m"] == 60.537
+        assert spatial_by_name[device_name]["altitude_status"] == (
+            "derived_shared_office_reference"
+        )
+        assert spatial_by_name[device_name]["altitude_reference_sensor_id"] == (
+            "sensor:sensecap-s2103-co2-2"
+        )
+    assert spatial_by_name["Apogee SU-221 UV"]["altitude_status"] == (
+        "derived_co_mounted"
+    )

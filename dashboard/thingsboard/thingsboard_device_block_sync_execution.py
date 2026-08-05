@@ -1,6 +1,6 @@
 """Apply typed device-block plans through one authenticated ThingsBoard session.
 
-This module owns the ordered ``SERVER_SCOPE`` cleanup/write sequence and device entity-label
+This module owns the ordered ``SERVER_SCOPE`` cleanup/write sequence and device entity-metadata
 mutation. Target selection, GIS projection, CLI parsing, and preview presentation remain in
 their planning and command owners.
 """
@@ -88,11 +88,11 @@ def _fetch_device_entity(
     return payload
 
 
-def _write_device_entity_label(
+def _write_device_entity_metadata(
     session: ThingsBoardSession,
     update: DeviceBlockUpdate,
 ) -> None:
-    """Write a device entity only when its planned label differs.
+    """Write a device entity only when its planned label or description differs.
 
     Args:
         session: Authenticated tenant session used for the read and conditional write.
@@ -103,10 +103,21 @@ def _write_device_entity_label(
     """
     device_entity = _fetch_device_entity(session, update.device_id)
     desired_label = update.entity_label or ""
-    if device_entity.get("label") == desired_label:
+    desired_description = update.entity_description or ""
+    current_additional_info = device_entity.get("additionalInfo")
+    if not isinstance(current_additional_info, dict):
+        current_additional_info = {}
+    if (
+        device_entity.get("label") == desired_label
+        and current_additional_info.get("description") == desired_description
+    ):
         return
     payload = dict(device_entity)
     payload["label"] = desired_label
+    payload["additionalInfo"] = {
+        **current_additional_info,
+        "description": desired_description,
+    }
     _session_request(
         session,
         path="/api/device",
@@ -134,7 +145,7 @@ def apply_device_block_updates(
     for update in updates:
         _delete_attributes(session, update)
         _write_attributes(session, update)
-        _write_device_entity_label(session, update)
+        _write_device_entity_metadata(session, update)
 
 
 __all__ = ["apply_device_block_updates"]
