@@ -1,0 +1,764 @@
+{
+  "completed_at": "2026-08-04T22:26:39.764223Z",
+  "operation": "em500-co2-local-history-verification",
+  "query": true,
+  "recorded_at": "2026-08-04T22:06:47.470142Z",
+  "results": [
+    {
+      "dev_eui": "24e124126f015410",
+      "expected_thingsboard_observations": [
+        {
+          "ts": 1785878994059,
+          "values": {
+            "data_co2": 419,
+            "data_humidity": 41.0,
+            "data_pressure": 1005.1,
+            "data_temperature": 31.5
+          }
+        }
+      ],
+      "matches": [
+        {
+          "device_timestamp_ms": 1785879018000,
+          "thingsboard_timestamp_ms": 1785878994059,
+          "timestamp_difference_ms": 23941,
+          "values_match": true
+        }
+      ],
+      "name": "EM500-CO2-915M-1",
+      "probe": {
+        "confirmed": true,
+        "confirmed_acknowledged": true,
+        "decoded_records": [
+          {
+            "ts": 1785879018000,
+            "values": {
+              "data_co2": 419,
+              "data_humidity": 41.0,
+              "data_pressure": 1005.1,
+              "data_temperature": 31.5
+            }
+          }
+        ],
+        "delivery_events": [
+          {
+            "acknowledged": null,
+            "description": "txack",
+            "f_cnt_down": 1140,
+            "gateway_id": "647fdafffe01a382",
+            "queue_item_id": "afda6ca0-d1ac-49c5-b5a8-b706aa5b8cb4",
+            "time": "2026-08-04T22:10:01.264818296+00:00"
+          },
+          {
+            "acknowledged": true,
+            "description": "ack",
+            "f_cnt_down": 1140,
+            "gateway_id": null,
+            "queue_item_id": "afda6ca0-d1ac-49c5-b5a8-b706aa5b8cb4",
+            "time": "2026-08-04T22:10:03.279876255+00:00"
+          }
+        ],
+        "dev_eui": "24e124126f015410",
+        "family": "em500-co2",
+        "query_end": 1785879054,
+        "query_payload": "fd6c9659726a0e5a726a",
+        "query_start": 1785878934,
+        "queue_item_id": "afda6ca0-d1ac-49c5-b5a8-b706aa5b8cb4",
+        "queue_items_after_capture": 0,
+        "stream_status": "history-received",
+        "tenant": "Iron Horse Vineyards",
+        "uplinks": [
+          {
+            "data": "fc6c00",
+            "f_cnt": 3916,
+            "f_port": 85,
+            "object": {},
+            "time": "2026-08-04T22:10:03.271910172+00:00"
+          },
+          {
+            "data": "20ceea59726aa30143273b0152",
+            "f_cnt": 3917,
+            "f_port": 85,
+            "object": {
+              "history": [
+                {
+                  "co2": 419.0,
+                  "humidity": 41.0,
+                  "pressure": 1005.1,
+                  "temperature": 31.5,
+                  "timestamp": 1785879018.0
+                }
+              ]
+            },
+            "time": "2026-08-04T22:10:14.310580427+00:00"
+          }
+        ]
+      },
+      "query_end": 1785879054,
+      "query_start": 1785878934,
+      "verified": true
+    },
+    {
+      "dev_eui": "24e124126f015418",
+      "expected_thingsboard_observations": [
+        {
+          "ts": 1785877257206,
+          "values": {
+            "data_co2": 394,
+            "data_humidity": 46.0,
+            "data_pressure": 1004.7,
+            "data_temperature": 29.3
+          }
+        }
+      ],
+      "matches": [
+        {
+          "device_timestamp_ms": 1785877280000,
+          "thingsboard_timestamp_ms": 1785877257206,
+          "timestamp_difference_ms": 22794,
+          "values_match": true
+        }
+      ],
+      "name": "EM500-CO2-915M-2",
+      "probe": {
+        "confirmed": true,
+        "confirmed_acknowledged": true,
+        "decoded_records": [
+          {
+            "ts": 1785877280000,
+            "values": {
+              "data_co2": 394,
+              "data_humidity": 46.0,
+              "data_pressure": 1004.7,
+              "data_temperature": 29.3
+            }
+          }
+        ],
+        "delivery_events": [
+          {
+            "acknowledged": null,
+            "description": "txack",
+            "f_cnt_down": 1223,
+            "gateway_id": "647fdafffe01a382",
+            "queue_item_id": "9d47e511-3ef1-4c60-9a05-4df7c98a6f49",
+            "time": "2026-08-04T22:11:13.169044218+00:00"
+          },
+          {
+            "acknowledged": true,
+            "description": "ack",
+            "f_cnt_down": 1223,
+            "gateway_id": null,
+            "queue_item_id": "9d47e511-3ef1-4c60-9a05-4df7c98a6f49",
+            "time": "2026-08-04T22:11:15.214384136+00:00"
+          }
+        ],
+        "dev_eui": "24e124126f015418",
+        "family": "em500-co2",
+        "query_end": 1785877317,
+        "query_payload": "fd6ccd52726a4553726a",
+        "query_start": 1785877197,
+        "queue_item_id": "9d47e511-3ef1-4c60-9a05-4df7c98a6f49",
+        "queue_items_after_capture": 0,
+        "stream_status": "history-received",
+        "tenant": "Iron Horse Vineyards",
+        "uplinks": [
+          {
+            "data": "fc6c00",
+            "f_cnt": 3915,
+            "f_port": 85,
+            "object": {},
+            "time": "2026-08-04T22:11:15.206544219+00:00"
+          },
+          {
+            "data": "20ce2053726a8a013f2725015c",
+            "f_cnt": 3916,
+            "f_port": 85,
+            "object": {
+              "history": [
+                {
+                  "co2": 394.0,
+                  "humidity": 46.0,
+                  "pressure": 1004.7,
+                  "temperature": 29.3,
+                  "timestamp": 1785877280.0
+                }
+              ]
+            },
+            "time": "2026-08-04T22:11:26.215455127+00:00"
+          }
+        ]
+      },
+      "query_end": 1785877317,
+      "query_start": 1785877197,
+      "verified": true
+    },
+    {
+      "dev_eui": "24e124126f211868",
+      "expected_thingsboard_observations": [
+        {
+          "ts": 1785879308617,
+          "values": {
+            "data_co2": 349,
+            "data_humidity": 40.0,
+            "data_pressure": 1006.4,
+            "data_temperature": 31.4
+          }
+        }
+      ],
+      "matches": [
+        {
+          "device_timestamp_ms": 1785879331000,
+          "thingsboard_timestamp_ms": 1785879308617,
+          "timestamp_difference_ms": 22383,
+          "values_match": true
+        }
+      ],
+      "name": "EM500-CO2-915M-3",
+      "probe": {
+        "confirmed": true,
+        "confirmed_acknowledged": true,
+        "decoded_records": [
+          {
+            "ts": 1785879331000,
+            "values": {
+              "data_co2": 349,
+              "data_humidity": 40.0,
+              "data_pressure": 1006.4,
+              "data_temperature": 31.4
+            }
+          }
+        ],
+        "delivery_events": [
+          {
+            "acknowledged": null,
+            "description": "txack",
+            "f_cnt_down": 1160,
+            "gateway_id": "647fdafffe01a382",
+            "queue_item_id": "80ab5090-343e-4676-8a40-a67bc8f09090",
+            "time": "2026-08-04T22:15:15.795615719+00:00"
+          },
+          {
+            "acknowledged": true,
+            "description": "ack",
+            "f_cnt_down": 1160,
+            "gateway_id": null,
+            "queue_item_id": "80ab5090-343e-4676-8a40-a67bc8f09090",
+            "time": "2026-08-04T22:15:17.864921054+00:00"
+          }
+        ],
+        "dev_eui": "24e124126f211868",
+        "family": "em500-co2",
+        "query_end": 1785879368,
+        "query_payload": "fd6cd05a726a485b726a",
+        "query_start": 1785879248,
+        "queue_item_id": "80ab5090-343e-4676-8a40-a67bc8f09090",
+        "queue_items_after_capture": 0,
+        "stream_status": "history-received",
+        "tenant": "Iron Horse Vineyards",
+        "uplinks": [
+          {
+            "data": "fc6c00",
+            "f_cnt": 3917,
+            "f_port": 85,
+            "object": {},
+            "time": "2026-08-04T22:15:17.856839970+00:00"
+          },
+          {
+            "data": "20ce235b726a5d0150273a0150",
+            "f_cnt": 3918,
+            "f_port": 85,
+            "object": {
+              "history": [
+                {
+                  "co2": 349.0,
+                  "humidity": 40.0,
+                  "pressure": 1006.4,
+                  "temperature": 31.4,
+                  "timestamp": 1785879331.0
+                }
+              ]
+            },
+            "time": "2026-08-04T22:15:28.879912878+00:00"
+          }
+        ]
+      },
+      "query_end": 1785879368,
+      "query_start": 1785879248,
+      "verified": true
+    },
+    {
+      "dev_eui": "24e124126f218775",
+      "expected_thingsboard_observations": [
+        {
+          "ts": 1785879368845,
+          "values": {
+            "data_co2": 313,
+            "data_humidity": 41.5,
+            "data_pressure": 1006.1,
+            "data_temperature": 30.5
+          }
+        }
+      ],
+      "matches": [
+        {
+          "device_timestamp_ms": 1785879392000,
+          "thingsboard_timestamp_ms": 1785879368845,
+          "timestamp_difference_ms": 23155,
+          "values_match": true
+        }
+      ],
+      "name": "EM500-CO2-915M-4",
+      "probe": {
+        "confirmed": true,
+        "confirmed_acknowledged": true,
+        "decoded_records": [
+          {
+            "ts": 1785879392000,
+            "values": {
+              "data_co2": 313,
+              "data_humidity": 41.5,
+              "data_pressure": 1006.1,
+              "data_temperature": 30.5
+            }
+          }
+        ],
+        "delivery_events": [
+          {
+            "acknowledged": null,
+            "description": "txack",
+            "f_cnt_down": 1143,
+            "gateway_id": "647fdafffe01a382",
+            "queue_item_id": "2d0c9326-9838-48c6-bd79-ea372e3dbd32",
+            "time": "2026-08-04T22:16:16.181227511+00:00"
+          },
+          {
+            "acknowledged": true,
+            "description": "ack",
+            "f_cnt_down": 1143,
+            "gateway_id": null,
+            "queue_item_id": "2d0c9326-9838-48c6-bd79-ea372e3dbd32",
+            "time": "2026-08-04T22:16:18.209816262+00:00"
+          }
+        ],
+        "dev_eui": "24e124126f218775",
+        "family": "em500-co2",
+        "query_end": 1785879428,
+        "query_payload": "fd6c0c5b726a845b726a",
+        "query_start": 1785879308,
+        "queue_item_id": "2d0c9326-9838-48c6-bd79-ea372e3dbd32",
+        "queue_items_after_capture": 0,
+        "stream_status": "history-received",
+        "tenant": "Iron Horse Vineyards",
+        "uplinks": [
+          {
+            "data": "fc6c00",
+            "f_cnt": 3915,
+            "f_port": 85,
+            "object": {},
+            "time": "2026-08-04T22:16:18.202103262+00:00"
+          },
+          {
+            "data": "20ce605b726a39014d27310153",
+            "f_cnt": 3916,
+            "f_port": 85,
+            "object": {
+              "history": [
+                {
+                  "co2": 313.0,
+                  "humidity": 41.5,
+                  "pressure": 1006.1,
+                  "temperature": 30.5,
+                  "timestamp": 1785879392.0
+                }
+              ]
+            },
+            "time": "2026-08-04T22:16:29.256492961+00:00"
+          }
+        ]
+      },
+      "query_end": 1785879428,
+      "query_start": 1785879308,
+      "verified": true
+    },
+    {
+      "dev_eui": "24e124126f426180",
+      "expected_thingsboard_observations": [
+        {
+          "ts": 1785879139944,
+          "values": {
+            "data_co2": 384,
+            "data_humidity": 38.5,
+            "data_pressure": 1008.6,
+            "data_temperature": 32.5
+          }
+        }
+      ],
+      "matches": [
+        {
+          "device_timestamp_ms": 1785879161000,
+          "thingsboard_timestamp_ms": 1785879139944,
+          "timestamp_difference_ms": 21056,
+          "values_match": true
+        }
+      ],
+      "name": "EM500-CO2-915M-5",
+      "probe": {
+        "confirmed": true,
+        "confirmed_acknowledged": true,
+        "decoded_records": [
+          {
+            "ts": 1785879161000,
+            "values": {
+              "data_co2": 384,
+              "data_humidity": 38.5,
+              "data_pressure": 1008.6,
+              "data_temperature": 32.5
+            }
+          }
+        ],
+        "delivery_events": [
+          {
+            "acknowledged": null,
+            "description": "txack",
+            "f_cnt_down": 1193,
+            "gateway_id": "647fdafffe01a382",
+            "queue_item_id": "fd356992-a58e-42db-9dec-93322f4f5ea2",
+            "time": "2026-08-04T22:12:27.348384419+00:00"
+          },
+          {
+            "acknowledged": true,
+            "description": "ack",
+            "f_cnt_down": 1193,
+            "gateway_id": null,
+            "queue_item_id": "fd356992-a58e-42db-9dec-93322f4f5ea2",
+            "time": "2026-08-04T22:12:29.445354212+00:00"
+          }
+        ],
+        "dev_eui": "24e124126f426180",
+        "family": "em500-co2",
+        "query_end": 1785879199,
+        "query_payload": "fd6c275a726a9f5a726a",
+        "query_start": 1785879079,
+        "queue_item_id": "fd356992-a58e-42db-9dec-93322f4f5ea2",
+        "queue_items_after_capture": 0,
+        "stream_status": "history-received",
+        "tenant": "Iron Horse Vineyards",
+        "uplinks": [
+          {
+            "data": "fc6c00",
+            "f_cnt": 3900,
+            "f_port": 85,
+            "object": {},
+            "time": "2026-08-04T22:12:29.437727128+00:00"
+          },
+          {
+            "data": "20ce795a726a8001662745014d",
+            "f_cnt": 3901,
+            "f_port": 85,
+            "object": {
+              "history": [
+                {
+                  "co2": 384.0,
+                  "humidity": 38.5,
+                  "pressure": 1008.6,
+                  "temperature": 32.5,
+                  "timestamp": 1785879161.0
+                }
+              ]
+            },
+            "time": "2026-08-04T22:12:40.488897342+00:00"
+          }
+        ]
+      },
+      "query_end": 1785879199,
+      "query_start": 1785879079,
+      "verified": true
+    },
+    {
+      "dev_eui": "24e124126f427032",
+      "expected_thingsboard_observations": [
+        {
+          "ts": 1785878924239,
+          "values": {
+            "data_co2": 376,
+            "data_humidity": 43.0,
+            "data_pressure": 1005.1,
+            "data_temperature": 30.5
+          }
+        }
+      ],
+      "matches": [
+        {
+          "device_timestamp_ms": 1785878944000,
+          "thingsboard_timestamp_ms": 1785878924239,
+          "timestamp_difference_ms": 19761,
+          "values_match": true
+        }
+      ],
+      "name": "EM500-CO2-915M-6",
+      "probe": {
+        "confirmed": true,
+        "confirmed_acknowledged": true,
+        "decoded_records": [
+          {
+            "ts": 1785878944000,
+            "values": {
+              "data_co2": 376,
+              "data_humidity": 43.0,
+              "data_pressure": 1005.1,
+              "data_temperature": 30.5
+            }
+          }
+        ],
+        "delivery_events": [
+          {
+            "acknowledged": null,
+            "description": "txack",
+            "f_cnt_down": 1263,
+            "gateway_id": "647fdafffe01a382",
+            "queue_item_id": "5d97fbe3-1a28-4863-8d51-a7987dddea2f",
+            "time": "2026-08-04T22:08:51.583818583+00:00"
+          },
+          {
+            "acknowledged": true,
+            "description": "ack",
+            "f_cnt_down": 1263,
+            "gateway_id": null,
+            "queue_item_id": "5d97fbe3-1a28-4863-8d51-a7987dddea2f",
+            "time": "2026-08-04T22:08:53.624600876+00:00"
+          }
+        ],
+        "dev_eui": "24e124126f427032",
+        "family": "em500-co2",
+        "query_end": 1785878984,
+        "query_payload": "fd6c5059726ac859726a",
+        "query_start": 1785878864,
+        "queue_item_id": "5d97fbe3-1a28-4863-8d51-a7987dddea2f",
+        "queue_items_after_capture": 0,
+        "stream_status": "history-received",
+        "tenant": "Iron Horse Vineyards",
+        "uplinks": [
+          {
+            "data": "fc6c00",
+            "f_cnt": 3913,
+            "f_port": 85,
+            "object": {},
+            "time": "2026-08-04T22:08:53.616587751+00:00"
+          },
+          {
+            "data": "20cea059726a78014327310156",
+            "f_cnt": 3914,
+            "f_port": 85,
+            "object": {
+              "history": [
+                {
+                  "co2": 376.0,
+                  "humidity": 43.0,
+                  "pressure": 1005.1,
+                  "temperature": 30.5,
+                  "timestamp": 1785878944.0
+                }
+              ]
+            },
+            "time": "2026-08-04T22:09:06.851555715+00:00"
+          }
+        ]
+      },
+      "query_end": 1785878984,
+      "query_start": 1785878864,
+      "verified": true
+    },
+    {
+      "dev_eui": "24e124126f427423",
+      "expected_thingsboard_observations": [
+        {
+          "ts": 1785879201935,
+          "values": {
+            "data_co2": 334,
+            "data_humidity": 42.0,
+            "data_pressure": 1007.1,
+            "data_temperature": 31.1
+          }
+        }
+      ],
+      "matches": [
+        {
+          "device_timestamp_ms": 1785879222000,
+          "thingsboard_timestamp_ms": 1785879201935,
+          "timestamp_difference_ms": 20065,
+          "values_match": true
+        }
+      ],
+      "name": "EM500-CO2-915M-7",
+      "probe": {
+        "confirmed": true,
+        "confirmed_acknowledged": true,
+        "decoded_records": [
+          {
+            "ts": 1785879222000,
+            "values": {
+              "data_co2": 334,
+              "data_humidity": 42.0,
+              "data_pressure": 1007.1,
+              "data_temperature": 31.1
+            }
+          }
+        ],
+        "delivery_events": [
+          {
+            "acknowledged": null,
+            "description": "txack",
+            "f_cnt_down": 1217,
+            "gateway_id": "647fdafffe01a382",
+            "queue_item_id": "49268a5b-f4bb-46e7-9b1b-241c17ede24b",
+            "time": "2026-08-04T22:23:31.057011004+00:00"
+          },
+          {
+            "acknowledged": true,
+            "description": "ack",
+            "f_cnt_down": 1217,
+            "gateway_id": null,
+            "queue_item_id": "49268a5b-f4bb-46e7-9b1b-241c17ede24b",
+            "time": "2026-08-04T22:23:33.108083422+00:00"
+          }
+        ],
+        "dev_eui": "24e124126f427423",
+        "family": "em500-co2",
+        "query_end": 1785879261,
+        "query_payload": "fd6c655a726add5a726a",
+        "query_start": 1785879141,
+        "queue_item_id": "49268a5b-f4bb-46e7-9b1b-241c17ede24b",
+        "queue_items_after_capture": 0,
+        "stream_status": "history-received",
+        "tenant": "Iron Horse Vineyards",
+        "uplinks": [
+          {
+            "data": "fc6c00",
+            "f_cnt": 3909,
+            "f_port": 85,
+            "object": {},
+            "time": "2026-08-04T22:23:33.100330088+00:00"
+          },
+          {
+            "data": "20ceb65a726a4e015727370154",
+            "f_cnt": 3910,
+            "f_port": 85,
+            "object": {
+              "history": [
+                {
+                  "co2": 334.0,
+                  "humidity": 42.0,
+                  "pressure": 1007.1,
+                  "temperature": 31.1,
+                  "timestamp": 1785879222.0
+                }
+              ]
+            },
+            "time": "2026-08-04T22:23:44.124242719+00:00"
+          }
+        ]
+      },
+      "query_end": 1785879261,
+      "query_start": 1785879141,
+      "verified": true
+    },
+    {
+      "dev_eui": "24e124126f427446",
+      "expected_thingsboard_observations": [
+        {
+          "ts": 1785879377234,
+          "values": {
+            "data_co2": 333,
+            "data_humidity": 41.0,
+            "data_pressure": 1006.6,
+            "data_temperature": 31.7
+          }
+        }
+      ],
+      "matches": [
+        {
+          "device_timestamp_ms": 1785879398000,
+          "thingsboard_timestamp_ms": 1785879377234,
+          "timestamp_difference_ms": 20766,
+          "values_match": true
+        }
+      ],
+      "name": "EM500-CO2-915M-8",
+      "probe": {
+        "confirmed": true,
+        "confirmed_acknowledged": true,
+        "decoded_records": [
+          {
+            "ts": 1785879398000,
+            "values": {
+              "data_co2": 333,
+              "data_humidity": 41.0,
+              "data_pressure": 1006.6,
+              "data_temperature": 31.7
+            }
+          }
+        ],
+        "delivery_events": [
+          {
+            "acknowledged": null,
+            "description": "txack",
+            "f_cnt_down": 1219,
+            "gateway_id": "647fdafffe01a382",
+            "queue_item_id": "3a3f44f2-a425-4eb8-becb-6ef4765f4c89",
+            "time": "2026-08-04T22:26:26.212837002+00:00"
+          },
+          {
+            "acknowledged": true,
+            "description": "ack",
+            "f_cnt_down": 1219,
+            "gateway_id": null,
+            "queue_item_id": "3a3f44f2-a425-4eb8-becb-6ef4765f4c89",
+            "time": "2026-08-04T22:26:28.241765128+00:00"
+          }
+        ],
+        "dev_eui": "24e124126f427446",
+        "family": "em500-co2",
+        "query_end": 1785879437,
+        "query_payload": "fd6c155b726a8d5b726a",
+        "query_start": 1785879317,
+        "queue_item_id": "3a3f44f2-a425-4eb8-becb-6ef4765f4c89",
+        "queue_items_after_capture": 0,
+        "stream_status": "history-received",
+        "tenant": "Iron Horse Vineyards",
+        "uplinks": [
+          {
+            "data": "fc6c00",
+            "f_cnt": 3915,
+            "f_port": 85,
+            "object": {},
+            "time": "2026-08-04T22:26:28.233825294+00:00"
+          },
+          {
+            "data": "20ce665b726a4d0152273d0152",
+            "f_cnt": 3916,
+            "f_port": 85,
+            "object": {
+              "history": [
+                {
+                  "co2": 333.0,
+                  "humidity": 41.0,
+                  "pressure": 1006.6,
+                  "temperature": 31.7,
+                  "timestamp": 1785879398.0
+                }
+              ]
+            },
+            "time": "2026-08-04T22:26:39.280579758+00:00"
+          }
+        ]
+      },
+      "query_end": 1785879437,
+      "query_start": 1785879317,
+      "verified": true
+    }
+  ],
+  "schema_version": 1,
+  "target_count": 8,
+  "thingsboard_cutoff": "2026-08-04T21:36:47.470142Z",
+  "verified_targets": 8
+}

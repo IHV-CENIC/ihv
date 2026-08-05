@@ -1,0 +1,69 @@
+# Coder on NRP
+
+The IHV Coder control plane runs in the `ihv-cenic-coder` NRP namespace at
+<https://ihv-cenic-coder.nrp-nautilus.io>. The base deployment uses path-based application
+URLs, so it does not require a wildcard ingress exception.
+
+## Deploy and Verify
+
+Set `CODER_USER` and `CODER_EMAIL` in the ignored root `.env` file. Leave `CODER_PASS` empty on
+the first run; the deploy script generates a 48-character random password, stores it in `.env`,
+and changes that file to mode `0600`.
+
+```bash
+make coder-deploy
+make coder-verify
+make coder-status
+```
+
+The deployment is idempotent. It performs these operations in order:
+
+1. creates or reconciles a three-instance PostgreSQL 14 cluster on 10 GiB `linstor-igrok`
+   volumes;
+2. waits for the PostgreSQL operator's `Running` state;
+3. creates the required `coder-db-url` Secret with a TLS-required database URL;
+4. installs Coder chart `2.33.11` with the NRP HAProxy ingress and NRP-documented control-plane
+   resources; and
+5. creates the first owner from `CODER_USER`, `CODER_EMAIL`, and `CODER_PASS` with a one-time Job.
+
+The admin bootstrap credential Secret exists only while the Job runs and is deleted after the
+Job completes. The operator-managed PostgreSQL credentials and `coder-db-url` remain in
+Kubernetes; no credential values belong in tracked files.
+
+`make coder-verify` checks public health, performs an actual password login, verifies the owner
+role, and revokes the resulting test session without printing the password or session token.
+
+## NRP Exceptions and Wildcard Apps
+
+NRP currently rejects the wildcard hostname with its `block-wildcard-ingress` admission rule.
+Ask NRP support to provide all of the following for `ihv-cenic-coder`:
+
+- an ingress wildcard exception for `*.ihv-cenic-coder.nrp-nautilus.io`;
+- an `ssl-key` TLS Secret covering `ihv-cenic-coder.nrp-nautilus.io` and its wildcard child
+  domain; and
+- a permanent-service exception to the normal two-week Deployment cleanup policy.
+
+Describe the service as the persistent IHV CENIC Coder control plane for on-demand development
+workspaces, with an ongoing service period. After NRP confirms both ingress and certificate
+work, enable wildcard application URLs:
+
+```bash
+make coder-deploy-wildcard
+```
+
+The deploy script checks for `ssl-key` and performs a server-side wildcard policy dry run
+before changing the Helm release. This prevents an unapproved overlay from partially updating
+the live control plane.
+
+## Maintained Files
+
+- `values.yaml` is the live path-based NRP configuration.
+- `values-wildcard.yaml` is the post-exception overlay.
+- `k8s/postgres.yaml` owns the PostgreSQL operator resource.
+- `k8s/bootstrap-admin.job.yaml` owns the one-time initial-owner Job.
+- `scripts/deploy.sh` reconciles the complete deployment and secrets.
+- `scripts/verify.sh` proves health and owner authentication through the public endpoint.
+
+When changing the Coder version, update both `CHART_VERSION` in `scripts/deploy.sh` and the
+bootstrap Job image tag, render the Helm chart, then run the deployment and verification
+targets.

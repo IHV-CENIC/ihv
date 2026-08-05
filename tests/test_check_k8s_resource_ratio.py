@@ -38,6 +38,7 @@ def test_default_manifest_dirs_cover_all_maintained_deployment_owners() -> None:
     """Keep the repo-wide advisory scoped to every maintained deployment owner."""
 
     assert set(DEFAULT_MANIFEST_DIRS) == {
+        "coder",
         "dashboard",
         "k8s",
         "map/k8s",

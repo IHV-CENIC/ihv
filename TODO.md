@@ -1,3 +1,5 @@
+<!-- working-on: Evaluate unit 5's retained frame-counter loss rate for at least 24 hours after its first proven DR2 uplink -->
+
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -36,6 +38,18 @@
   leaf = less green
 
 ## Pending Tasks
+
+- [ ] audit IHV Sensors.csv for accuracy and completeness; add a column with the GPS altitude
+      for each sensor; add a column with each sensor's firmware version;
+
+- [x] Deploy a dedicated Coder control plane in the `ihv-cenic-coder` NRP namespace.
+  - Added the three-instance PostgreSQL operator resource, TLS-required database Secret
+    reconciliation, pinned Coder Helm values, generated `.env` owner password, one-time owner
+    bootstrap, and login verification without retaining the bootstrap Secret.
+  - Live proof passes PostgreSQL operator health, Coder Deployment rollout, public HTTPS
+    health, password login, owner-role readback, and test-session revocation. Path-based apps
+    are live; the guarded wildcard overlay remains intentionally unapplied until NRP grants the
+    wildcard-ingress, wildcard-certificate, and two-week cleanup exceptions.
 
 - [x] Split the 421-line spatial boundary-fit module into direct footprint-construction and
       boundary-geometry owners; migrate every caller to the canonical modules.
@@ -298,7 +312,23 @@
   - [/] Evaluate unit 5's retained frame-counter loss rate for at least 24 hours after its
     first proven DR2 uplink. The comparison window began at `2026-08-04T04:19:07.843Z`; do not
     evaluate before `2026-08-05T04:19:07.843Z`, and extend the pilot to units 6 and 8 only if
-    the measured result improves.
+    the measured result improves. At 18.1 hours the result is directionally positive but still
+    provisional: the matched first 12 hours improved from 11 missing of 76 counter-span uplinks
+    at DR3 to 1 of 72 at DR2, while the full available post-change span has 7 missing of 114.
+    Keep the 24-hour gate because losses continue and the non-pilot weak nodes also varied over
+    the same period.
+  - [x] Audit every retained EM500-CO2 ThingsBoard observation and prove recent device-local
+        storage against it. All eight devices have exact four-key timestamp parity, zero
+        partial or duplicate observation timestamps across 181,113 retained observations, and
+        current `data_history_enable=enable` / `data_retransmit_enable=enable` echoes. A
+        bounded recent `20ce` readback matched the retained ThingsBoard values on every device.
+        This validates retained rows and post-enable local storage, not packets lost before
+        either sink received them or records from before storage was enabled.
+  - [ ] Read the current CO2 calibration configuration physically with Milesight ToolBox over
+        NFC/USB, or explicitly approve writing a known calibration configuration OTA. A
+        confirmed `ff28ff` status request reached and was acknowledged by all eight units, but
+        every device returned only current measurements and none exposed its manual/automatic
+        calibration setting. Do not infer calibration state from the low measurements.
   - [x] Correlate the current ChirpStack fleet with ThingsBoard and InfluxDB. All 25 active
         devices had a current ChirpStack uplink and matching current ThingsBoard telemetry in
         the 2026-08-04 audit. The configured EM300-DI is not current and the seismic device has

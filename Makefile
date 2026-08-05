@@ -8,8 +8,8 @@ PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m scripts.dev.check_k8s_resource_ratio
 .DEFAULT_GOAL := help
 
-.PHONY: help s3-mount s3-unmount k8s-resource-ratio \
-	k8s-resource-ratio-advisory install-git-hooks
+.PHONY: help s3-mount s3-unmount coder-deploy coder-deploy-wildcard coder-status \
+	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks
 
 
 help:
@@ -18,6 +18,10 @@ help:
 		"  help        Show this target list." \
 		"  s3-mount    Mount the configured S3 bucket locally." \
 		"  s3-unmount  Unmount the configured S3 bucket." \
+		"  coder-deploy  Reconcile the path-based NRP Coder deployment." \
+		"  coder-deploy-wildcard  Enable wildcard apps after NRP grants the exception." \
+		"  coder-status  Show the live Coder and PostgreSQL resources." \
+		"  coder-verify  Verify public health, owner login, and role." \
 		"  k8s-resource-ratio  Fail on request/limit ratio violations in maintained manifests." \
 		"  k8s-resource-ratio-advisory  Report all current ratio violations without failing." \
 		"  install-git-hooks  Enable the staged-manifest resource-ratio guard for this clone." \
@@ -32,6 +36,19 @@ s3-mount:
 
 s3-unmount:
 	$(S3_UNMOUNT_SCRIPT) $(S3_MOUNT_POINT)
+
+coder-deploy:
+	./coder/scripts/deploy.sh
+
+coder-deploy-wildcard:
+	./coder/scripts/deploy.sh --wildcard
+
+coder-status:
+	kubectl get postgresql,deploy,statefulset,pods,service,ingress,pvc,job \
+		-n ihv-cenic-coder -o wide
+
+coder-verify:
+	./coder/scripts/verify.sh
 
 k8s-resource-ratio:
 	$(K8S_RESOURCE_RATIO_CHECK)

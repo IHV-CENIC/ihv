@@ -1,0 +1,314 @@
+{
+  "complete_targets": 8,
+  "devices": [
+    {
+      "all_retained_observations_complete": true,
+      "complete_observation_timestamps": 36452,
+      "dev_eui": "24e124126f015410",
+      "distinct_observation_timestamps": 36452,
+      "duplicate_timestamps_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "first_observation_at": "2025-10-23T06:37:50.768000Z",
+      "last_observation_at": "2026-08-04T21:29:54.059000Z",
+      "latest_setting_echoes": {
+        "data_history_enable": {
+          "ts": 1785810384779,
+          "value": "enable"
+        },
+        "data_retransmit_enable": {
+          "ts": 1785811588319,
+          "value": "enable"
+        }
+      },
+      "missing_values_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "name": "EM500-CO2-915M-1",
+      "row_counts": {
+        "data_co2": 36452,
+        "data_humidity": 36452,
+        "data_pressure": 36452,
+        "data_temperature": 36452
+      },
+      "thingsboard_created_at": "2025-10-23T04:40:19.439000Z"
+    },
+    {
+      "all_retained_observations_complete": true,
+      "complete_observation_timestamps": 35998,
+      "dev_eui": "24e124126f015418",
+      "distinct_observation_timestamps": 35998,
+      "duplicate_timestamps_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "first_observation_at": "2025-10-23T06:36:35.258000Z",
+      "last_observation_at": "2026-08-04T21:00:57.206000Z",
+      "latest_setting_echoes": {
+        "data_history_enable": {
+          "ts": 1785810455056,
+          "value": "enable"
+        },
+        "data_retransmit_enable": {
+          "ts": 1785811658716,
+          "value": "enable"
+        }
+      },
+      "missing_values_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "name": "EM500-CO2-915M-2",
+      "row_counts": {
+        "data_co2": 35998,
+        "data_humidity": 35998,
+        "data_pressure": 35998,
+        "data_temperature": 35998
+      },
+      "thingsboard_created_at": "2025-10-23T04:40:35.687000Z"
+    },
+    {
+      "all_retained_observations_complete": true,
+      "complete_observation_timestamps": 29114,
+      "dev_eui": "24e124126f211868",
+      "distinct_observation_timestamps": 29114,
+      "duplicate_timestamps_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "first_observation_at": "2025-12-11T17:29:56.806000Z",
+      "last_observation_at": "2026-08-04T21:25:06.801000Z",
+      "latest_setting_echoes": {
+        "data_history_enable": {
+          "ts": 1785810101788,
+          "value": "enable"
+        },
+        "data_retransmit_enable": {
+          "ts": 1785811907191,
+          "value": "enable"
+        }
+      },
+      "missing_values_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "name": "EM500-CO2-915M-3",
+      "row_counts": {
+        "data_co2": 29114,
+        "data_humidity": 29114,
+        "data_pressure": 29114,
+        "data_temperature": 29114
+      },
+      "thingsboard_created_at": "2025-12-11T14:47:43.160000Z"
+    },
+    {
+      "all_retained_observations_complete": true,
+      "complete_observation_timestamps": 29434,
+      "dev_eui": "24e124126f218775",
+      "distinct_observation_timestamps": 29434,
+      "duplicate_timestamps_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "first_observation_at": "2025-12-11T17:18:35.603000Z",
+      "last_observation_at": "2026-08-04T21:26:07.045000Z",
+      "latest_setting_echoes": {
+        "data_history_enable": {
+          "ts": 1785811362689,
+          "value": "enable"
+        },
+        "data_retransmit_enable": {
+          "ts": 1785811964559,
+          "value": "enable"
+        }
+      },
+      "missing_values_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "name": "EM500-CO2-915M-4",
+      "row_counts": {
+        "data_co2": 29434,
+        "data_humidity": 29434,
+        "data_pressure": 29434,
+        "data_temperature": 29434
+      },
+      "thingsboard_created_at": "2025-12-11T14:48:02.277000Z"
+    },
+    {
+      "all_retained_observations_complete": true,
+      "complete_observation_timestamps": 11169,
+      "dev_eui": "24e124126f426180",
+      "distinct_observation_timestamps": 11169,
+      "duplicate_timestamps_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "first_observation_at": "2026-03-26T23:02:09.050000Z",
+      "last_observation_at": "2026-08-04T21:32:19.944000Z",
+      "latest_setting_echoes": {
+        "data_history_enable": {
+          "ts": 1785810529786,
+          "value": "enable"
+        },
+        "data_retransmit_enable": {
+          "ts": 1785811733418,
+          "value": "enable"
+        }
+      },
+      "missing_values_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "name": "EM500-CO2-915M-5",
+      "row_counts": {
+        "data_co2": 11169,
+        "data_humidity": 11169,
+        "data_pressure": 11169,
+        "data_temperature": 11169
+      },
+      "thingsboard_created_at": "2026-03-26T22:55:58.537000Z"
+    },
+    {
+      "all_retained_observations_complete": true,
+      "complete_observation_timestamps": 12192,
+      "dev_eui": "24e124126f427032",
+      "distinct_observation_timestamps": 12192,
+      "duplicate_timestamps_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "first_observation_at": "2026-03-26T23:06:03.080000Z",
+      "last_observation_at": "2026-08-04T21:28:44.239000Z",
+      "latest_setting_echoes": {
+        "data_history_enable": {
+          "ts": 1785810310352,
+          "value": "enable"
+        },
+        "data_retransmit_enable": {
+          "ts": 1785811513956,
+          "value": "enable"
+        }
+      },
+      "missing_values_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "name": "EM500-CO2-915M-6",
+      "row_counts": {
+        "data_co2": 12192,
+        "data_humidity": 12192,
+        "data_pressure": 12192,
+        "data_temperature": 12192
+      },
+      "thingsboard_created_at": "2026-03-26T22:57:00.836000Z"
+    },
+    {
+      "all_retained_observations_complete": true,
+      "complete_observation_timestamps": 14269,
+      "dev_eui": "24e124126f427423",
+      "distinct_observation_timestamps": 14269,
+      "duplicate_timestamps_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "first_observation_at": "2026-03-26T23:06:38.861000Z",
+      "last_observation_at": "2026-08-04T21:33:21.935000Z",
+      "latest_setting_echoes": {
+        "data_history_enable": {
+          "ts": 1785810592093,
+          "value": "enable"
+        },
+        "data_retransmit_enable": {
+          "ts": 1785811795679,
+          "value": "enable"
+        }
+      },
+      "missing_values_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "name": "EM500-CO2-915M-7",
+      "row_counts": {
+        "data_co2": 14269,
+        "data_humidity": 14269,
+        "data_pressure": 14269,
+        "data_temperature": 14269
+      },
+      "thingsboard_created_at": "2026-03-26T22:57:20.702000Z"
+    },
+    {
+      "all_retained_observations_complete": true,
+      "complete_observation_timestamps": 12485,
+      "dev_eui": "24e124126f427446",
+      "distinct_observation_timestamps": 12485,
+      "duplicate_timestamps_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "first_observation_at": "2026-03-26T23:07:04.162000Z",
+      "last_observation_at": "2026-08-04T21:26:15.429000Z",
+      "latest_setting_echoes": {
+        "data_history_enable": {
+          "ts": 1785810170229,
+          "value": "enable"
+        },
+        "data_retransmit_enable": {
+          "ts": 1785812577293,
+          "value": "enable"
+        }
+      },
+      "missing_values_by_key": {
+        "data_co2": 0,
+        "data_humidity": 0,
+        "data_pressure": 0,
+        "data_temperature": 0
+      },
+      "name": "EM500-CO2-915M-8",
+      "row_counts": {
+        "data_co2": 12485,
+        "data_humidity": 12485,
+        "data_pressure": 12485,
+        "data_temperature": 12485
+      },
+      "thingsboard_created_at": "2026-03-26T22:57:40.115000Z"
+    }
+  ],
+  "operation": "em500-co2-history-integrity-audit",
+  "recorded_at": "2026-08-04T21:34:04.972831Z",
+  "schema_version": 1,
+  "scope": "retained ThingsBoard measurement rows",
+  "target_count": 8
+}

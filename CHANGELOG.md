@@ -2,6 +2,22 @@
 
 ## 2026-08-04
 
+- Added live EM500-CO2 calibration, RF-pilot, retained-history, and device-local-history audits.
+  Confirmed status exchanges on all eight nodes show that deployed `ff28ff` replies expose
+  measurements but not calibration configuration; the current setting therefore still needs a
+  physical ToolBox read unless an operator deliberately writes a known value. The 18.1-hour
+  interim DR2 result improved unit 5's matched 12-hour loss from 11/76 to 1/72 but remains
+  gated until 24 hours, with 7/114 missing over the full available span. All 181,113 retained
+  ThingsBoard observations have exact four-measurement timestamp parity and no duplicates, and
+  bounded `20ce` readbacks matched current device-local records across all eight sensors.
+- Deployed a dedicated Coder 2.33.11 control plane at `https://ihv-cenic-coder.nrp-nautilus.io`
+  with a three-instance operator-managed PostgreSQL cluster, TLS-required database connection
+  Secret, generated ignored-file owner password, one-time Secret-backed owner bootstrap, and
+  public login verification. The live path-based ingress avoids the absent NRP wildcard
+  exception; a guarded wildcard overlay is ready after NRP supplies the ingress, certificate,
+  and permanent-service exceptions.
+  - Replaced the synthetic bootstrap address with the real `ihvcenic@gmail.com` owner login
+    while preserving the generated password, and made `CODER_EMAIL` explicit in `.env`.
 - Split the 421-line spatial boundary-fit module into direct footprint-construction and
   boundary-geometry owners. Spatial-record assembly now imports convex-footprint geometry from
   its canonical module, while the fit owner retains only report composition and best-match

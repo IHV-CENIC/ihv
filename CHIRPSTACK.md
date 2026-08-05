@@ -168,6 +168,31 @@ not claim that an immediate OTAA rejoin occurred. This protects future outages; 
 retroactively create May/June records. Redacted evidence is retained in
 `dashboard/chirpstack/reconciliation/milesight-reliability-rollout.json`.
 
+A separate live status readback tested whether the deployed EM500-CO2 firmware exposes its
+current CO2 calibration configuration. All eight confirmed `ff28ff` requests have correlated
+gateway transmissions, device acknowledgements, application responses, and empty final queues,
+but every response contains only current measurements. None contains the manual calibration or
+seven-day automatic background-calibration setting. The current calibration state is therefore
+not readable OTA through this deployed protocol. Verify it physically with Milesight ToolBox
+over NFC/USB, or deliberately write a known setting OTA after operator approval; writing a new
+setting affects subsequent measurements and does not rewrite retained ThingsBoard values.
+Units 2 and 8 needed approximately 35 and 21 minutes respectively to complete even this small
+confirmed exchange, which is additional weak-link evidence. The correlated negative readback is
+retained in `dashboard/chirpstack/reconciliation/em500-co2-status-readback.json`.
+
+The retained ThingsBoard measurement audit found 181,113 EM500-CO2 observation timestamps
+across all eight devices. At every timestamp, CO2, pressure, temperature, and humidity have
+exact timestamp-set parity; there are zero partial bundles and zero duplicate timestamps per
+key. All eight also have current `data_history_enable=enable` and
+`data_retransmit_enable=enable` echoes. A bounded device-local history query then returned a
+recent `20ce` record with identical values for each unit; the embedded device clocks were
+approximately 20-24 seconds ahead of ThingsBoard arrival timestamps. These checks prove the
+integrity of data ThingsBoard retained and current post-enable device storage. They do not
+restore packets lost over RF, the known sitewide gaps, or records from before storage was
+enabled. Evidence is retained in
+`dashboard/chirpstack/reconciliation/em500-co2-history-integrity.json` and
+`dashboard/chirpstack/reconciliation/em500-co2-local-history-verification.json`.
+
 The same future-outage protection was applied where Dragino documents it. SDI-12 units 4–6 and
 all four SE01 units received confirmed `SYNCMOD=1`, status activation, and `PNACKMD=1`
 commands. Every node returned a status packet, acknowledged all three commands, switched from
@@ -212,6 +237,15 @@ correlated with ChirpStack's LinkADRReq acknowledgement. Use that timestamp as t
 profile to units 6 and 8 before the measured result improves. A higher region-wide ADR
 installation margin remains a less surgical option because it affects every device. A nearer or
 better-sited second gateway is still the strongest physical fix.
+
+The interim audit at 18.1 hours is encouraging but not the required final result. In matched
+12-hour windows, unit 5 improved from 11 missing uplinks out of a 76-uplink counter span at DR3
+(14.47%) to 1 out of 72 at DR2 (1.39%). Across the full available 18.1-hour DR2 span it had 7
+missing out of 114 (6.14%), so the change reduced but did not eliminate loss. Units 6 and 8,
+which remained at DR3, lost 16 of 113 and 21 of 109 respectively over their available post-pilot
+spans. Natural variation in those controls and the remaining unit-5 misses are why the 24-hour
+gate remains mandatory. The reproducible snapshot is retained in
+`dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json`.
 
 The plugin is version-coupled by design. On every ChirpStack upgrade, diff it against that
 release's upstream default ADR implementation and re-run its execution tests before starting
@@ -371,6 +405,14 @@ not add an undocumented SE0X history protocol.
   queue, enqueue, stream-lifecycle, and report-output orchestration for one device.
 - `dashboard/chirpstack/reconcile_milesight_history.py` owns dry-run-first ThingsBoard replay
   and verification.
+- `dashboard/chirpstack/probe_em500_status.py` owns confirmed fleet status readback and
+  distinguishes measurement-only replies from actual calibration-configuration evidence.
+- `dashboard/chirpstack/audit_em500_rf.py` owns reproducible matched-window and available-span
+  frame-counter comparisons around the unit-5 DR2 pilot boundary.
+- `dashboard/chirpstack/audit_em500_history_integrity.py` owns full-retention, four-measurement
+  timestamp parity and setting-echo verification in ThingsBoard.
+- `dashboard/chirpstack/verify_em500_local_history.py` owns bounded recent device-local history
+  readback and exact-value comparison with retained ThingsBoard observations.
 - `dashboard/chirpstack/milesight_dr2_pilot_planning.py` owns read-only fleet discovery, the
   isolated profile contract, weak-node allowlisting, queue preflight, and the stable report
   plan.
@@ -394,6 +436,13 @@ not add an undocumented SE0X history protocol.
 - `dashboard/chirpstack/reconciliation/milesight-reliability-rollout.json` preserves all nine
   correlated setting responses, the isolated unit-5 profile assignment, and effective DR2
   readback.
+- `dashboard/chirpstack/reconciliation/em500-co2-status-readback.json` preserves all eight
+  correlated status exchanges and the negative calibration-configuration readback.
+- `dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json` preserves the current
+  matched-window and available-span frame-counter comparison.
+- `dashboard/chirpstack/reconciliation/em500-co2-history-integrity.json` and
+  `dashboard/chirpstack/reconciliation/em500-co2-local-history-verification.json` preserve the
+  retained ThingsBoard parity audit and recent exact-value device-storage proof.
 - `dashboard/chirpstack/reconciliation/dragino-datalog-rollout.json` preserves the confirmed
   Dragino setting evidence, status responses, `PNACKMD=1` behavior change, empty queues,
   frame-counter-aware 1,200-second cadence, and ThingsBoard delivery boundary.

@@ -18,6 +18,8 @@ The main workstreams are:
 - `dashboard/` - Thingsboard exports, ChirpStack recovery tooling, variable inventories, a
   generated device/block mapping artifact for block-aware dashboards, plus InfluxDB API notes
   and dashboard planning documents
+- `coder/` - NRP Coder Helm values, PostgreSQL and owner-bootstrap manifests, deployment
+  automation, and runtime verification
 - `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
 - `scripts/` - shared operational helpers, including the unsorted-media sorter
@@ -40,6 +42,7 @@ The main workstreams are:
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
 - YOLO labeling and CVAT deployment: [yolo/README.md](yolo/README.md)
 - Notebook setup and JupyterHub access: [notebooks/README.md](notebooks/README.md)
+- NRP Coder deployment and access: [coder/README.md](coder/README.md)
 - Map application planning: [map/README.md](map/README.md)
 - Test suite notes: [tests/README.md](tests/README.md)
 - Security audit and deployment credential rules: [SECURITY.md](SECURITY.md)
@@ -111,7 +114,9 @@ out of normal validation unless you opt into them explicitly.
 ## Local Environment Files
 
 - Create `.env` with `GITLAB_URL`, `GITLAB_USER`, and `GITLAB_TOKEN` when you need to use
-  `scripts/gitlab_push_https.sh`.
+  `scripts/gitlab_push_https.sh`. The same ignored file holds `CODER_USER` and `CODER_EMAIL`;
+  `make coder-deploy` generates `CODER_PASS` when that key is empty and restricts the file to
+  mode `0600`.
 - Create `mcp/.env` with the MCP/Qdrant settings you need when you want local MCP/Qdrant
   defaults.
 - Keep local `.env` files untracked. This repo ignores `.env`, `mcp/.env`, and

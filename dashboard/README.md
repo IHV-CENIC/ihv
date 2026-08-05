@@ -135,6 +135,14 @@ credentials.
 - `dashboard/chirpstack/reconciliation/milesight-reliability-rollout.json`: redacted,
   queue-correlated proof that all nine active EM500 devices accepted storage, retransmission,
   and Rejoin Mode, plus the isolated unit-5 ADR profile assignment and effective DR2 readback
+- `dashboard/chirpstack/reconciliation/em500-co2-status-readback.json`: correlated status
+  exchanges proving that all eight deployed replies omit calibration configuration
+- `dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json`: reproducible matched and
+  available frame-counter windows around the unit-5 DR2 pilot boundary
+- `dashboard/chirpstack/reconciliation/em500-co2-history-integrity.json` and
+  `dashboard/chirpstack/reconciliation/em500-co2-local-history-verification.json`: complete
+  ThingsBoard timestamp parity plus exact-value recent device-storage evidence for all eight
+  EM500-CO2 units
 - `dashboard/chirpstack/reconciliation/dragino-datalog-rollout.json`: credential-free,
   queue-correlated proof of the supported Dragino datalog settings, confirmed-uplink behavior,
   and the fleet's restored 1,200-second interval
@@ -735,6 +743,19 @@ its 24-hour evaluation window starts there. The server was upgraded from ChirpSt
 4.19.0 and the live Docker Desktop runtime was migrated from `johngraham` to admin account
 `ihv`, with an `ihv`-owned rollback bundle and automatic login/start configured on the backup
 Mac.
+
+At 18.1 hours, the DR2 pilot is directionally better but not yet eligible for rollout: unit 5's
+matched 12-hour frame-counter loss changed from 11/76 (14.47%) before to 1/72 (1.39%) after,
+while its full available post-change span is 7/114 (6.14%). Keep the scheduled 24-hour gate;
+units 6 and 8 remain lossy at DR3 and a nearer or better-sited second gateway remains the
+strongest physical fix. A confirmed status read reached all eight EM500-CO2 devices but returned
+measurements only, so their manual/automatic CO2 calibration configuration is not readable OTA
+and still needs a physical ToolBox NFC/USB check unless a known setting is intentionally written.
+The retained ThingsBoard record itself is structurally intact: 181,113 observations across the
+eight devices have exact CO2/pressure/temperature/humidity timestamp parity with no partial or
+duplicate bundles. Current storage and retransmission echoes are enabled, and a bounded recent
+device-history readback matched retained values on all eight. This does not fill the known
+sitewide or per-device RF gaps, nor prove that storage existed before it was enabled.
 
 Do not synthesize missing telemetry from counter gaps. For an old observation, use either a
 timestamp-bearing stored device record or an operator export from ChirpStack PostgreSQL/Redis

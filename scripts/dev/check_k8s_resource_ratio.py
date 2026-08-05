@@ -18,6 +18,7 @@ from pathlib import Path
 from scripts.dev.k8s_resource_ratio import find_ratio_violations as _find_ratio_violations
 
 DEFAULT_MANIFEST_DIRS = (
+    "coder",
     "dashboard",
     "k8s",
     "map/k8s",

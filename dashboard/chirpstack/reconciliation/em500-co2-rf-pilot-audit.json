@@ -1,0 +1,1332 @@
+{
+  "conclusion": "provisional",
+  "devices": [
+    {
+      "dev_eui": "24e124126f015410",
+      "name": "EM500-CO2-915M-1",
+      "post_available": {
+        "counter_span_uplinks": 114,
+        "data_rate_counts": {
+          "3": 113
+        },
+        "end": "2026-08-04T22:23:51.817172Z",
+        "first_at": "2026-08-04T04:26:44.091000Z",
+        "first_f_cnt": 3805,
+        "gaps": [
+          {
+            "after": "2026-08-04T06:57:11.090000Z",
+            "before": "2026-08-04T07:17:14.686000Z",
+            "current_f_cnt": 3822,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3820
+          }
+        ],
+        "last_at": "2026-08-04T22:20:03.022000Z",
+        "last_f_cnt": 3918,
+        "loss_rate": 0.008771929824561403,
+        "median_rssi_dbm": -97.0,
+        "median_snr_db": 8.5,
+        "missing_uplinks": 1,
+        "received_uplinks": 113,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 72,
+        "data_rate_counts": {
+          "3": 71
+        },
+        "end": "2026-08-04T16:19:07.843000Z",
+        "first_at": "2026-08-04T04:26:44.091000Z",
+        "first_f_cnt": 3805,
+        "gaps": [
+          {
+            "after": "2026-08-04T06:57:11.090000Z",
+            "before": "2026-08-04T07:17:14.686000Z",
+            "current_f_cnt": 3822,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3820
+          }
+        ],
+        "last_at": "2026-08-04T16:18:52.372000Z",
+        "last_f_cnt": 3876,
+        "loss_rate": 0.013888888888888888,
+        "median_rssi_dbm": -97.0,
+        "median_snr_db": 8.800000190734863,
+        "missing_uplinks": 1,
+        "received_uplinks": 71,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 77,
+        "data_rate_counts": {
+          "3": 77
+        },
+        "end": "2026-08-04T04:19:07.842000Z",
+        "first_at": "2026-08-03T16:24:35.158000Z",
+        "first_f_cnt": 3728,
+        "gaps": [],
+        "last_at": "2026-08-04T04:16:42.282000Z",
+        "last_f_cnt": 3804,
+        "loss_rate": 0.0,
+        "median_rssi_dbm": -95.0,
+        "median_snr_db": 9.0,
+        "missing_uplinks": 0,
+        "received_uplinks": 77,
+        "start": "2026-08-03T16:19:07.843000Z"
+      }
+    },
+    {
+      "dev_eui": "24e124126f015418",
+      "name": "EM500-CO2-915M-2",
+      "post_available": {
+        "counter_span_uplinks": 113,
+        "data_rate_counts": {
+          "3": 107
+        },
+        "end": "2026-08-04T22:23:51.817172Z",
+        "first_at": "2026-08-04T04:27:54.915000Z",
+        "first_f_cnt": 3805,
+        "gaps": [
+          {
+            "after": "2026-08-04T14:49:49.465000Z",
+            "before": "2026-08-04T15:09:53.102000Z",
+            "current_f_cnt": 3869,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3867
+          },
+          {
+            "after": "2026-08-04T19:10:37.053000Z",
+            "before": "2026-08-04T19:30:40.732000Z",
+            "current_f_cnt": 3895,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3893
+          },
+          {
+            "after": "2026-08-04T20:10:48.094000Z",
+            "before": "2026-08-04T20:30:51.740000Z",
+            "current_f_cnt": 3901,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3899
+          },
+          {
+            "after": "2026-08-04T21:00:57.206000Z",
+            "before": "2026-08-04T21:41:04.550000Z",
+            "current_f_cnt": 3908,
+            "missing_uplinks": 3,
+            "previous_f_cnt": 3904
+          }
+        ],
+        "last_at": "2026-08-04T22:21:14.991000Z",
+        "last_f_cnt": 3917,
+        "loss_rate": 0.05309734513274336,
+        "median_rssi_dbm": -109.0,
+        "median_snr_db": 1.2000000476837158,
+        "missing_uplinks": 6,
+        "received_uplinks": 107,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 71,
+        "data_rate_counts": {
+          "3": 70
+        },
+        "end": "2026-08-04T16:19:07.843000Z",
+        "first_at": "2026-08-04T04:27:54.915000Z",
+        "first_f_cnt": 3805,
+        "gaps": [
+          {
+            "after": "2026-08-04T14:49:49.465000Z",
+            "before": "2026-08-04T15:09:53.102000Z",
+            "current_f_cnt": 3869,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3867
+          }
+        ],
+        "last_at": "2026-08-04T16:10:04.160000Z",
+        "last_f_cnt": 3875,
+        "loss_rate": 0.014084507042253521,
+        "median_rssi_dbm": -108.5,
+        "median_snr_db": 2.25,
+        "missing_uplinks": 1,
+        "received_uplinks": 70,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 77,
+        "data_rate_counts": {
+          "3": 73
+        },
+        "end": "2026-08-04T04:19:07.842000Z",
+        "first_at": "2026-08-03T16:25:42.185000Z",
+        "first_f_cnt": 3728,
+        "gaps": [
+          {
+            "after": "2026-08-03T18:56:09.601000Z",
+            "before": "2026-08-03T19:16:13.285000Z",
+            "current_f_cnt": 3745,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3743
+          },
+          {
+            "after": "2026-08-03T20:56:31.673000Z",
+            "before": "2026-08-03T21:16:35.358000Z",
+            "current_f_cnt": 3757,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3755
+          },
+          {
+            "after": "2026-08-03T21:56:42.582000Z",
+            "before": "2026-08-03T22:16:46.218000Z",
+            "current_f_cnt": 3763,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3761
+          },
+          {
+            "after": "2026-08-04T00:17:08.006000Z",
+            "before": "2026-08-04T00:37:11.623000Z",
+            "current_f_cnt": 3777,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3775
+          }
+        ],
+        "last_at": "2026-08-04T04:17:53.055000Z",
+        "last_f_cnt": 3804,
+        "loss_rate": 0.05194805194805195,
+        "median_rssi_dbm": -107.0,
+        "median_snr_db": 3.200000047683716,
+        "missing_uplinks": 4,
+        "received_uplinks": 73,
+        "start": "2026-08-03T16:19:07.843000Z"
+      }
+    },
+    {
+      "dev_eui": "24e124126f211868",
+      "name": "EM500-CO2-915M-3",
+      "post_available": {
+        "counter_span_uplinks": 113,
+        "data_rate_counts": {
+          "3": 111
+        },
+        "end": "2026-08-04T22:23:51.817172Z",
+        "first_at": "2026-08-04T04:22:01.005000Z",
+        "first_f_cnt": 3806,
+        "gaps": [
+          {
+            "after": "2026-08-04T12:43:30.710000Z",
+            "before": "2026-08-04T13:03:34.312000Z",
+            "current_f_cnt": 3858,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3856
+          },
+          {
+            "after": "2026-08-04T14:13:46.928000Z",
+            "before": "2026-08-04T14:33:50.499000Z",
+            "current_f_cnt": 3867,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3865
+          }
+        ],
+        "last_at": "2026-08-04T22:15:28.970000Z",
+        "last_f_cnt": 3918,
+        "loss_rate": 0.017699115044247787,
+        "median_rssi_dbm": -105.0,
+        "median_snr_db": 5.199999809265137,
+        "missing_uplinks": 2,
+        "received_uplinks": 111,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 72,
+        "data_rate_counts": {
+          "3": 70
+        },
+        "end": "2026-08-04T16:19:07.843000Z",
+        "first_at": "2026-08-04T04:22:01.005000Z",
+        "first_f_cnt": 3806,
+        "gaps": [
+          {
+            "after": "2026-08-04T12:43:30.710000Z",
+            "before": "2026-08-04T13:03:34.312000Z",
+            "current_f_cnt": 3858,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3856
+          },
+          {
+            "after": "2026-08-04T14:13:46.928000Z",
+            "before": "2026-08-04T14:33:50.499000Z",
+            "current_f_cnt": 3867,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3865
+          }
+        ],
+        "last_at": "2026-08-04T16:14:08.317000Z",
+        "last_f_cnt": 3877,
+        "loss_rate": 0.027777777777777776,
+        "median_rssi_dbm": -104.0,
+        "median_snr_db": 5.800000190734863,
+        "missing_uplinks": 2,
+        "received_uplinks": 70,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 77,
+        "data_rate_counts": {
+          "3": 76
+        },
+        "end": "2026-08-04T04:19:07.842000Z",
+        "first_at": "2026-08-03T16:19:52.405000Z",
+        "first_f_cnt": 3729,
+        "gaps": [
+          {
+            "after": "2026-08-04T03:11:50.753000Z",
+            "before": "2026-08-04T03:31:52.064000Z",
+            "current_f_cnt": 3801,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3799
+          }
+        ],
+        "last_at": "2026-08-04T04:11:59.195000Z",
+        "last_f_cnt": 3805,
+        "loss_rate": 0.012987012987012988,
+        "median_rssi_dbm": -103.0,
+        "median_snr_db": 6.800000190734863,
+        "missing_uplinks": 1,
+        "received_uplinks": 76,
+        "start": "2026-08-03T16:19:07.843000Z"
+      }
+    },
+    {
+      "dev_eui": "24e124126f218775",
+      "name": "EM500-CO2-915M-4",
+      "post_available": {
+        "counter_span_uplinks": 113,
+        "data_rate_counts": {
+          "3": 113
+        },
+        "end": "2026-08-04T22:23:51.817172Z",
+        "first_at": "2026-08-04T04:22:58.556000Z",
+        "first_f_cnt": 3804,
+        "gaps": [],
+        "last_at": "2026-08-04T22:16:29.351000Z",
+        "last_f_cnt": 3916,
+        "loss_rate": 0.0,
+        "median_rssi_dbm": -99.0,
+        "median_snr_db": 7.800000190734863,
+        "missing_uplinks": 0,
+        "received_uplinks": 113,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 72,
+        "data_rate_counts": {
+          "3": 72
+        },
+        "end": "2026-08-04T16:19:07.843000Z",
+        "first_at": "2026-08-04T04:22:58.556000Z",
+        "first_f_cnt": 3804,
+        "gaps": [],
+        "last_at": "2026-08-04T16:15:07.748000Z",
+        "last_f_cnt": 3875,
+        "loss_rate": 0.0,
+        "median_rssi_dbm": -99.0,
+        "median_snr_db": 7.800000190734863,
+        "missing_uplinks": 0,
+        "received_uplinks": 72,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 77,
+        "data_rate_counts": {
+          "3": 76
+        },
+        "end": "2026-08-04T04:19:07.842000Z",
+        "first_at": "2026-08-03T16:20:46.610000Z",
+        "first_f_cnt": 3727,
+        "gaps": [
+          {
+            "after": "2026-08-04T03:12:48.147000Z",
+            "before": "2026-08-04T03:32:49.539000Z",
+            "current_f_cnt": 3799,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3797
+          }
+        ],
+        "last_at": "2026-08-04T04:12:56.766000Z",
+        "last_f_cnt": 3803,
+        "loss_rate": 0.012987012987012988,
+        "median_rssi_dbm": -97.0,
+        "median_snr_db": 8.199999809265137,
+        "missing_uplinks": 1,
+        "received_uplinks": 76,
+        "start": "2026-08-03T16:19:07.843000Z"
+      }
+    },
+    {
+      "dev_eui": "24e124126f426180",
+      "name": "EM500-CO2-915M-5",
+      "post_available": {
+        "counter_span_uplinks": 114,
+        "data_rate_counts": {
+          "2": 107
+        },
+        "end": "2026-08-04T22:23:51.817172Z",
+        "first_at": "2026-08-04T04:19:07.843000Z",
+        "first_f_cnt": 3789,
+        "gaps": [
+          {
+            "after": "2026-08-04T13:30:48.997000Z",
+            "before": "2026-08-04T13:50:52.684000Z",
+            "current_f_cnt": 3846,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3844
+          },
+          {
+            "after": "2026-08-04T16:31:22.010000Z",
+            "before": "2026-08-04T16:51:25.619000Z",
+            "current_f_cnt": 3864,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3862
+          },
+          {
+            "after": "2026-08-04T18:21:41.993000Z",
+            "before": "2026-08-04T18:41:45.681000Z",
+            "current_f_cnt": 3875,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3873
+          },
+          {
+            "after": "2026-08-04T19:01:49.316000Z",
+            "before": "2026-08-04T19:21:52.956000Z",
+            "current_f_cnt": 3879,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3877
+          },
+          {
+            "after": "2026-08-04T19:31:54.799000Z",
+            "before": "2026-08-04T19:51:58.421000Z",
+            "current_f_cnt": 3882,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3880
+          },
+          {
+            "after": "2026-08-04T20:02:00.215000Z",
+            "before": "2026-08-04T20:22:03.968000Z",
+            "current_f_cnt": 3885,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3883
+          },
+          {
+            "after": "2026-08-04T21:42:35.072000Z",
+            "before": "2026-08-04T22:02:25.456000Z",
+            "current_f_cnt": 3898,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3896
+          }
+        ],
+        "last_at": "2026-08-04T22:22:29.097000Z",
+        "last_f_cnt": 3902,
+        "loss_rate": 0.06140350877192982,
+        "median_rssi_dbm": -111.0,
+        "median_snr_db": -1.7999999523162842,
+        "missing_uplinks": 7,
+        "received_uplinks": 107,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 72,
+        "data_rate_counts": {
+          "2": 71
+        },
+        "end": "2026-08-04T16:19:07.843000Z",
+        "first_at": "2026-08-04T04:19:07.843000Z",
+        "first_f_cnt": 3789,
+        "gaps": [
+          {
+            "after": "2026-08-04T13:30:48.997000Z",
+            "before": "2026-08-04T13:50:52.684000Z",
+            "current_f_cnt": 3846,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3844
+          }
+        ],
+        "last_at": "2026-08-04T16:11:18.317000Z",
+        "last_f_cnt": 3860,
+        "loss_rate": 0.013888888888888888,
+        "median_rssi_dbm": -111.0,
+        "median_snr_db": -1.5,
+        "missing_uplinks": 1,
+        "received_uplinks": 71,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 76,
+        "data_rate_counts": {
+          "3": 65
+        },
+        "end": "2026-08-04T04:19:07.842000Z",
+        "first_at": "2026-08-03T16:26:57.965000Z",
+        "first_f_cnt": 3713,
+        "gaps": [
+          {
+            "after": "2026-08-03T16:57:03.427000Z",
+            "before": "2026-08-03T17:17:07.085000Z",
+            "current_f_cnt": 3718,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3716
+          },
+          {
+            "after": "2026-08-03T21:17:50.876000Z",
+            "before": "2026-08-03T21:37:54.506000Z",
+            "current_f_cnt": 3744,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3742
+          },
+          {
+            "after": "2026-08-03T21:37:54.506000Z",
+            "before": "2026-08-03T21:57:58.224000Z",
+            "current_f_cnt": 3746,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3744
+          },
+          {
+            "after": "2026-08-03T22:48:07.372000Z",
+            "before": "2026-08-03T23:08:11.065000Z",
+            "current_f_cnt": 3753,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3751
+          },
+          {
+            "after": "2026-08-03T23:18:12.856000Z",
+            "before": "2026-08-03T23:48:18.280000Z",
+            "current_f_cnt": 3757,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3754
+          },
+          {
+            "after": "2026-08-03T23:48:18.280000Z",
+            "before": "2026-08-04T00:08:21.951000Z",
+            "current_f_cnt": 3759,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3757
+          },
+          {
+            "after": "2026-08-04T00:28:25.636000Z",
+            "before": "2026-08-04T00:58:31.098000Z",
+            "current_f_cnt": 3764,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3761
+          },
+          {
+            "after": "2026-08-04T01:38:38.409000Z",
+            "before": "2026-08-04T02:08:43.894000Z",
+            "current_f_cnt": 3773,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3770
+          }
+        ],
+        "last_at": "2026-08-04T04:09:05.914000Z",
+        "last_f_cnt": 3788,
+        "loss_rate": 0.14473684210526316,
+        "median_rssi_dbm": -110.0,
+        "median_snr_db": -0.5,
+        "missing_uplinks": 11,
+        "received_uplinks": 65,
+        "start": "2026-08-03T16:19:07.843000Z"
+      }
+    },
+    {
+      "dev_eui": "24e124126f427032",
+      "name": "EM500-CO2-915M-6",
+      "post_available": {
+        "counter_span_uplinks": 113,
+        "data_rate_counts": {
+          "3": 97
+        },
+        "end": "2026-08-04T22:23:51.817172Z",
+        "first_at": "2026-08-04T04:25:30.048000Z",
+        "first_f_cnt": 3803,
+        "gaps": [
+          {
+            "after": "2026-08-04T04:35:31.897000Z",
+            "before": "2026-08-04T04:55:35.575000Z",
+            "current_f_cnt": 3806,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3804
+          },
+          {
+            "after": "2026-08-04T05:25:42.055000Z",
+            "before": "2026-08-04T05:45:45.730000Z",
+            "current_f_cnt": 3811,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3809
+          },
+          {
+            "after": "2026-08-04T06:05:49.364000Z",
+            "before": "2026-08-04T06:25:53.096000Z",
+            "current_f_cnt": 3815,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3813
+          },
+          {
+            "after": "2026-08-04T08:06:11.459000Z",
+            "before": "2026-08-04T08:26:15.173000Z",
+            "current_f_cnt": 3827,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3825
+          },
+          {
+            "after": "2026-08-04T08:36:17.029000Z",
+            "before": "2026-08-04T08:56:20.732000Z",
+            "current_f_cnt": 3830,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3828
+          },
+          {
+            "after": "2026-08-04T10:56:42.792000Z",
+            "before": "2026-08-04T11:26:48.298000Z",
+            "current_f_cnt": 3845,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3842
+          },
+          {
+            "after": "2026-08-04T15:47:37.218000Z",
+            "before": "2026-08-04T16:07:40.937000Z",
+            "current_f_cnt": 3873,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3871
+          },
+          {
+            "after": "2026-08-04T17:48:00.888000Z",
+            "before": "2026-08-04T18:08:04.539000Z",
+            "current_f_cnt": 3885,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3883
+          },
+          {
+            "after": "2026-08-04T18:58:13.597000Z",
+            "before": "2026-08-04T19:28:19.075000Z",
+            "current_f_cnt": 3893,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3890
+          },
+          {
+            "after": "2026-08-04T19:28:19.075000Z",
+            "before": "2026-08-04T19:48:22.781000Z",
+            "current_f_cnt": 3895,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3893
+          },
+          {
+            "after": "2026-08-04T20:08:26.467000Z",
+            "before": "2026-08-04T20:38:31.993000Z",
+            "current_f_cnt": 3900,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3897
+          },
+          {
+            "after": "2026-08-04T21:38:46.058000Z",
+            "before": "2026-08-04T21:58:49.708000Z",
+            "current_f_cnt": 3909,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3907
+          },
+          {
+            "after": "2026-08-04T21:58:51.917000Z",
+            "before": "2026-08-04T22:08:51.545000Z",
+            "current_f_cnt": 3912,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3910
+          }
+        ],
+        "last_at": "2026-08-04T22:18:53.375000Z",
+        "last_f_cnt": 3915,
+        "loss_rate": 0.1415929203539823,
+        "median_rssi_dbm": -110.0,
+        "median_snr_db": -0.800000011920929,
+        "missing_uplinks": 16,
+        "received_uplinks": 97,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 72,
+        "data_rate_counts": {
+          "3": 64
+        },
+        "end": "2026-08-04T16:19:07.843000Z",
+        "first_at": "2026-08-04T04:25:30.048000Z",
+        "first_f_cnt": 3803,
+        "gaps": [
+          {
+            "after": "2026-08-04T04:35:31.897000Z",
+            "before": "2026-08-04T04:55:35.575000Z",
+            "current_f_cnt": 3806,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3804
+          },
+          {
+            "after": "2026-08-04T05:25:42.055000Z",
+            "before": "2026-08-04T05:45:45.730000Z",
+            "current_f_cnt": 3811,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3809
+          },
+          {
+            "after": "2026-08-04T06:05:49.364000Z",
+            "before": "2026-08-04T06:25:53.096000Z",
+            "current_f_cnt": 3815,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3813
+          },
+          {
+            "after": "2026-08-04T08:06:11.459000Z",
+            "before": "2026-08-04T08:26:15.173000Z",
+            "current_f_cnt": 3827,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3825
+          },
+          {
+            "after": "2026-08-04T08:36:17.029000Z",
+            "before": "2026-08-04T08:56:20.732000Z",
+            "current_f_cnt": 3830,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3828
+          },
+          {
+            "after": "2026-08-04T10:56:42.792000Z",
+            "before": "2026-08-04T11:26:48.298000Z",
+            "current_f_cnt": 3845,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3842
+          },
+          {
+            "after": "2026-08-04T15:47:37.218000Z",
+            "before": "2026-08-04T16:07:40.937000Z",
+            "current_f_cnt": 3873,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3871
+          }
+        ],
+        "last_at": "2026-08-04T16:17:42.772000Z",
+        "last_f_cnt": 3874,
+        "loss_rate": 0.1111111111111111,
+        "median_rssi_dbm": -110.0,
+        "median_snr_db": -0.3500000014901161,
+        "missing_uplinks": 8,
+        "received_uplinks": 64,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 77,
+        "data_rate_counts": {
+          "3": 66
+        },
+        "end": "2026-08-04T04:19:07.842000Z",
+        "first_at": "2026-08-03T16:23:18.437000Z",
+        "first_f_cnt": 3726,
+        "gaps": [
+          {
+            "after": "2026-08-03T17:33:31.198000Z",
+            "before": "2026-08-03T17:53:34.850000Z",
+            "current_f_cnt": 3735,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3733
+          },
+          {
+            "after": "2026-08-03T18:23:40.392000Z",
+            "before": "2026-08-03T18:43:44.010000Z",
+            "current_f_cnt": 3740,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3738
+          },
+          {
+            "after": "2026-08-03T19:03:47.699000Z",
+            "before": "2026-08-03T19:23:51.337000Z",
+            "current_f_cnt": 3744,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3742
+          },
+          {
+            "after": "2026-08-03T20:03:58.622000Z",
+            "before": "2026-08-03T20:24:02.313000Z",
+            "current_f_cnt": 3750,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3748
+          },
+          {
+            "after": "2026-08-03T21:54:18.752000Z",
+            "before": "2026-08-03T22:24:24.201000Z",
+            "current_f_cnt": 3762,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3759
+          },
+          {
+            "after": "2026-08-03T22:24:24.201000Z",
+            "before": "2026-08-03T22:44:27.847000Z",
+            "current_f_cnt": 3764,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3762
+          },
+          {
+            "after": "2026-08-03T22:44:27.847000Z",
+            "before": "2026-08-03T23:04:31.485000Z",
+            "current_f_cnt": 3766,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3764
+          },
+          {
+            "after": "2026-08-03T23:54:40.624000Z",
+            "before": "2026-08-04T00:14:44.289000Z",
+            "current_f_cnt": 3773,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3771
+          },
+          {
+            "after": "2026-08-04T00:44:51.946000Z",
+            "before": "2026-08-04T01:04:53.443000Z",
+            "current_f_cnt": 3779,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3777
+          },
+          {
+            "after": "2026-08-04T02:25:10.352000Z",
+            "before": "2026-08-04T02:45:11.751000Z",
+            "current_f_cnt": 3791,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3789
+          }
+        ],
+        "last_at": "2026-08-04T04:15:28.186000Z",
+        "last_f_cnt": 3802,
+        "loss_rate": 0.14285714285714285,
+        "median_rssi_dbm": -110.0,
+        "median_snr_db": -1.100000023841858,
+        "missing_uplinks": 11,
+        "received_uplinks": 66,
+        "start": "2026-08-03T16:19:07.843000Z"
+      }
+    },
+    {
+      "dev_eui": "24e124126f427423",
+      "name": "EM500-CO2-915M-7",
+      "post_available": {
+        "counter_span_uplinks": 114,
+        "data_rate_counts": {
+          "3": 107
+        },
+        "end": "2026-08-04T22:23:51.817172Z",
+        "first_at": "2026-08-04T04:20:09.906000Z",
+        "first_f_cnt": 3797,
+        "gaps": [
+          {
+            "after": "2026-08-04T06:10:29.983000Z",
+            "before": "2026-08-04T06:30:33.602000Z",
+            "current_f_cnt": 3810,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3808
+          },
+          {
+            "after": "2026-08-04T09:41:08.230000Z",
+            "before": "2026-08-04T10:01:11.924000Z",
+            "current_f_cnt": 3831,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3829
+          },
+          {
+            "after": "2026-08-04T13:11:46.490000Z",
+            "before": "2026-08-04T13:31:50.107000Z",
+            "current_f_cnt": 3852,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3850
+          },
+          {
+            "after": "2026-08-04T15:02:07.818000Z",
+            "before": "2026-08-04T15:22:11.408000Z",
+            "current_f_cnt": 3863,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3861
+          },
+          {
+            "after": "2026-08-04T19:22:55.123000Z",
+            "before": "2026-08-04T19:42:58.722000Z",
+            "current_f_cnt": 3889,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3887
+          },
+          {
+            "after": "2026-08-04T21:13:18.291000Z",
+            "before": "2026-08-04T21:33:21.935000Z",
+            "current_f_cnt": 3901,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3899
+          },
+          {
+            "after": "2026-08-04T22:03:27.364000Z",
+            "before": "2026-08-04T22:23:31.020000Z",
+            "current_f_cnt": 3908,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3906
+          }
+        ],
+        "last_at": "2026-08-04T22:23:44.221000Z",
+        "last_f_cnt": 3910,
+        "loss_rate": 0.06140350877192982,
+        "median_rssi_dbm": -109.0,
+        "median_snr_db": 2.200000047683716,
+        "missing_uplinks": 7,
+        "received_uplinks": 107,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 72,
+        "data_rate_counts": {
+          "3": 68
+        },
+        "end": "2026-08-04T16:19:07.843000Z",
+        "first_at": "2026-08-04T04:20:09.906000Z",
+        "first_f_cnt": 3797,
+        "gaps": [
+          {
+            "after": "2026-08-04T06:10:29.983000Z",
+            "before": "2026-08-04T06:30:33.602000Z",
+            "current_f_cnt": 3810,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3808
+          },
+          {
+            "after": "2026-08-04T09:41:08.230000Z",
+            "before": "2026-08-04T10:01:11.924000Z",
+            "current_f_cnt": 3831,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3829
+          },
+          {
+            "after": "2026-08-04T13:11:46.490000Z",
+            "before": "2026-08-04T13:31:50.107000Z",
+            "current_f_cnt": 3852,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3850
+          },
+          {
+            "after": "2026-08-04T15:02:07.818000Z",
+            "before": "2026-08-04T15:22:11.408000Z",
+            "current_f_cnt": 3863,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3861
+          }
+        ],
+        "last_at": "2026-08-04T16:12:20.517000Z",
+        "last_f_cnt": 3868,
+        "loss_rate": 0.05555555555555555,
+        "median_rssi_dbm": -108.0,
+        "median_snr_db": 2.799999952316284,
+        "missing_uplinks": 4,
+        "received_uplinks": 68,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 76,
+        "data_rate_counts": {
+          "3": 70
+        },
+        "end": "2026-08-04T04:19:07.842000Z",
+        "first_at": "2026-08-03T16:28:00.758000Z",
+        "first_f_cnt": 3721,
+        "gaps": [
+          {
+            "after": "2026-08-03T18:58:28.011000Z",
+            "before": "2026-08-03T19:18:31.625000Z",
+            "current_f_cnt": 3738,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3736
+          },
+          {
+            "after": "2026-08-03T19:18:31.625000Z",
+            "before": "2026-08-03T19:38:35.274000Z",
+            "current_f_cnt": 3740,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3738
+          },
+          {
+            "after": "2026-08-03T23:09:13.533000Z",
+            "before": "2026-08-03T23:29:17.229000Z",
+            "current_f_cnt": 3763,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3761
+          },
+          {
+            "after": "2026-08-04T00:59:33.552000Z",
+            "before": "2026-08-04T01:19:37.195000Z",
+            "current_f_cnt": 3775,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3773
+          },
+          {
+            "after": "2026-08-04T01:49:42.651000Z",
+            "before": "2026-08-04T02:09:46.248000Z",
+            "current_f_cnt": 3781,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3779
+          },
+          {
+            "after": "2026-08-04T03:30:00.774000Z",
+            "before": "2026-08-04T03:50:04.436000Z",
+            "current_f_cnt": 3794,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3792
+          }
+        ],
+        "last_at": "2026-08-04T04:10:08.054000Z",
+        "last_f_cnt": 3796,
+        "loss_rate": 0.07894736842105263,
+        "median_rssi_dbm": -109.0,
+        "median_snr_db": 1.2000000476837158,
+        "missing_uplinks": 6,
+        "received_uplinks": 70,
+        "start": "2026-08-03T16:19:07.843000Z"
+      }
+    },
+    {
+      "dev_eui": "24e124126f427446",
+      "name": "EM500-CO2-915M-8",
+      "post_available": {
+        "counter_span_uplinks": 109,
+        "data_rate_counts": {
+          "3": 88
+        },
+        "end": "2026-08-04T22:23:51.817172Z",
+        "first_at": "2026-08-04T04:33:11.208000Z",
+        "first_f_cnt": 3804,
+        "gaps": [
+          {
+            "after": "2026-08-04T05:43:23.729000Z",
+            "before": "2026-08-04T06:13:29.118000Z",
+            "current_f_cnt": 3814,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3811
+          },
+          {
+            "after": "2026-08-04T06:33:32.709000Z",
+            "before": "2026-08-04T06:53:36.251000Z",
+            "current_f_cnt": 3818,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3816
+          },
+          {
+            "after": "2026-08-04T07:23:41.743000Z",
+            "before": "2026-08-04T07:53:47.095000Z",
+            "current_f_cnt": 3824,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3821
+          },
+          {
+            "after": "2026-08-04T08:33:54.253000Z",
+            "before": "2026-08-04T08:53:57.891000Z",
+            "current_f_cnt": 3830,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3828
+          },
+          {
+            "after": "2026-08-04T09:03:59.671000Z",
+            "before": "2026-08-04T09:24:03.309000Z",
+            "current_f_cnt": 3833,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3831
+          },
+          {
+            "after": "2026-08-04T11:44:28.587000Z",
+            "before": "2026-08-04T12:04:32.175000Z",
+            "current_f_cnt": 3849,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3847
+          },
+          {
+            "after": "2026-08-04T12:04:32.175000Z",
+            "before": "2026-08-04T12:24:35.781000Z",
+            "current_f_cnt": 3851,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3849
+          },
+          {
+            "after": "2026-08-04T14:14:55.560000Z",
+            "before": "2026-08-04T14:34:59.128000Z",
+            "current_f_cnt": 3864,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3862
+          },
+          {
+            "after": "2026-08-04T14:55:02.711000Z",
+            "before": "2026-08-04T15:15:06.293000Z",
+            "current_f_cnt": 3868,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3866
+          },
+          {
+            "after": "2026-08-04T15:15:06.293000Z",
+            "before": "2026-08-04T15:35:09.910000Z",
+            "current_f_cnt": 3870,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3868
+          },
+          {
+            "after": "2026-08-04T16:55:24.289000Z",
+            "before": "2026-08-04T17:15:27.862000Z",
+            "current_f_cnt": 3880,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3878
+          },
+          {
+            "after": "2026-08-04T18:35:42.053000Z",
+            "before": "2026-08-04T18:55:45.624000Z",
+            "current_f_cnt": 3890,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3888
+          },
+          {
+            "after": "2026-08-04T18:55:45.624000Z",
+            "before": "2026-08-04T19:15:49.167000Z",
+            "current_f_cnt": 3892,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3890
+          },
+          {
+            "after": "2026-08-04T19:55:56.338000Z",
+            "before": "2026-08-04T20:15:59.926000Z",
+            "current_f_cnt": 3898,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3896
+          },
+          {
+            "after": "2026-08-04T20:46:05.242000Z",
+            "before": "2026-08-04T21:26:12.421000Z",
+            "current_f_cnt": 3905,
+            "missing_uplinks": 3,
+            "previous_f_cnt": 3901
+          },
+          {
+            "after": "2026-08-04T21:36:17.234000Z",
+            "before": "2026-08-04T22:06:22.584000Z",
+            "current_f_cnt": 3910,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3907
+          }
+        ],
+        "last_at": "2026-08-04T22:06:35.834000Z",
+        "last_f_cnt": 3912,
+        "loss_rate": 0.1926605504587156,
+        "median_rssi_dbm": -108.0,
+        "median_snr_db": 1.649999976158142,
+        "missing_uplinks": 21,
+        "received_uplinks": 88,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "post_matched": {
+        "counter_span_uplinks": 71,
+        "data_rate_counts": {
+          "3": 59
+        },
+        "end": "2026-08-04T16:19:07.843000Z",
+        "first_at": "2026-08-04T04:33:11.208000Z",
+        "first_f_cnt": 3804,
+        "gaps": [
+          {
+            "after": "2026-08-04T05:43:23.729000Z",
+            "before": "2026-08-04T06:13:29.118000Z",
+            "current_f_cnt": 3814,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3811
+          },
+          {
+            "after": "2026-08-04T06:33:32.709000Z",
+            "before": "2026-08-04T06:53:36.251000Z",
+            "current_f_cnt": 3818,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3816
+          },
+          {
+            "after": "2026-08-04T07:23:41.743000Z",
+            "before": "2026-08-04T07:53:47.095000Z",
+            "current_f_cnt": 3824,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3821
+          },
+          {
+            "after": "2026-08-04T08:33:54.253000Z",
+            "before": "2026-08-04T08:53:57.891000Z",
+            "current_f_cnt": 3830,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3828
+          },
+          {
+            "after": "2026-08-04T09:03:59.671000Z",
+            "before": "2026-08-04T09:24:03.309000Z",
+            "current_f_cnt": 3833,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3831
+          },
+          {
+            "after": "2026-08-04T11:44:28.587000Z",
+            "before": "2026-08-04T12:04:32.175000Z",
+            "current_f_cnt": 3849,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3847
+          },
+          {
+            "after": "2026-08-04T12:04:32.175000Z",
+            "before": "2026-08-04T12:24:35.781000Z",
+            "current_f_cnt": 3851,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3849
+          },
+          {
+            "after": "2026-08-04T14:14:55.560000Z",
+            "before": "2026-08-04T14:34:59.128000Z",
+            "current_f_cnt": 3864,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3862
+          },
+          {
+            "after": "2026-08-04T14:55:02.711000Z",
+            "before": "2026-08-04T15:15:06.293000Z",
+            "current_f_cnt": 3868,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3866
+          },
+          {
+            "after": "2026-08-04T15:15:06.293000Z",
+            "before": "2026-08-04T15:35:09.910000Z",
+            "current_f_cnt": 3870,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3868
+          }
+        ],
+        "last_at": "2026-08-04T16:15:17.086000Z",
+        "last_f_cnt": 3874,
+        "loss_rate": 0.16901408450704225,
+        "median_rssi_dbm": -108.0,
+        "median_snr_db": 2.200000047683716,
+        "missing_uplinks": 12,
+        "received_uplinks": 59,
+        "start": "2026-08-04T04:19:07.843000Z"
+      },
+      "pre_matched": {
+        "counter_span_uplinks": 77,
+        "data_rate_counts": {
+          "3": 56
+        },
+        "end": "2026-08-04T04:19:07.842000Z",
+        "first_at": "2026-08-03T16:21:00.900000Z",
+        "first_f_cnt": 3726,
+        "gaps": [
+          {
+            "after": "2026-08-03T17:01:07.988000Z",
+            "before": "2026-08-03T18:01:18.729000Z",
+            "current_f_cnt": 3736,
+            "missing_uplinks": 5,
+            "previous_f_cnt": 3730
+          },
+          {
+            "after": "2026-08-03T18:31:24.009000Z",
+            "before": "2026-08-03T18:51:27.550000Z",
+            "current_f_cnt": 3741,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3739
+          },
+          {
+            "after": "2026-08-03T18:51:27.550000Z",
+            "before": "2026-08-03T19:11:31.125000Z",
+            "current_f_cnt": 3743,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3741
+          },
+          {
+            "after": "2026-08-03T19:21:32.873000Z",
+            "before": "2026-08-03T19:51:38.260000Z",
+            "current_f_cnt": 3747,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3744
+          },
+          {
+            "after": "2026-08-03T20:21:43.645000Z",
+            "before": "2026-08-03T21:01:50.793000Z",
+            "current_f_cnt": 3754,
+            "missing_uplinks": 3,
+            "previous_f_cnt": 3750
+          },
+          {
+            "after": "2026-08-03T21:01:50.793000Z",
+            "before": "2026-08-03T21:31:56.184000Z",
+            "current_f_cnt": 3757,
+            "missing_uplinks": 2,
+            "previous_f_cnt": 3754
+          },
+          {
+            "after": "2026-08-03T22:12:03.379000Z",
+            "before": "2026-08-03T22:32:06.966000Z",
+            "current_f_cnt": 3763,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3761
+          },
+          {
+            "after": "2026-08-03T23:02:12.377000Z",
+            "before": "2026-08-03T23:22:15.958000Z",
+            "current_f_cnt": 3768,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3766
+          },
+          {
+            "after": "2026-08-04T00:12:24.931000Z",
+            "before": "2026-08-04T00:32:28.469000Z",
+            "current_f_cnt": 3775,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3773
+          },
+          {
+            "after": "2026-08-04T01:32:39.081000Z",
+            "before": "2026-08-04T01:52:42.628000Z",
+            "current_f_cnt": 3785,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3783
+          },
+          {
+            "after": "2026-08-04T01:52:42.628000Z",
+            "before": "2026-08-04T02:12:46.232000Z",
+            "current_f_cnt": 3787,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3785
+          },
+          {
+            "after": "2026-08-04T02:42:51.502000Z",
+            "before": "2026-08-04T03:02:55.072000Z",
+            "current_f_cnt": 3793,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3791
+          },
+          {
+            "after": "2026-08-04T03:12:59.111000Z",
+            "before": "2026-08-04T03:33:00.431000Z",
+            "current_f_cnt": 3798,
+            "missing_uplinks": 1,
+            "previous_f_cnt": 3796
+          }
+        ],
+        "last_at": "2026-08-04T04:13:07.584000Z",
+        "last_f_cnt": 3802,
+        "loss_rate": 0.2727272727272727,
+        "median_rssi_dbm": -110.0,
+        "median_snr_db": 0.3500000014901161,
+        "missing_uplinks": 21,
+        "received_uplinks": 56,
+        "start": "2026-08-03T16:19:07.843000Z"
+      }
+    }
+  ],
+  "elapsed_hours": 18.078881714444446,
+  "matched_window_hours": 12.0,
+  "minimum_evaluation_hours": 24,
+  "minimum_window_complete": false,
+  "operation": "em500-co2-rf-pilot-audit",
+  "pilot_started_at": "2026-08-04T04:19:07.843000Z",
+  "recorded_at": "2026-08-04T22:23:51.817172Z",
+  "schema_version": 1,
+  "unit_5_matched_loss_rate_improved": true
+}
