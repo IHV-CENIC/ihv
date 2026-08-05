@@ -245,7 +245,8 @@ def test_assign_points_to_block_best_fit_selects_route_when_no_field_dominates()
 
     assert assignment["assignment_method"] == "multi_block_boundary_containment"
     assert assignment["block_id"] is None
-    assert assignment["suggested_block_id"] == "Big 1/Still boundary"
+    assert assignment["suggested_block_id"] is None
+    assert assignment["suggested_route_boundary_id"] == "Big 1/Still boundary"
     assert assignment["best_fit"]["block_id"] == "Big 1/Still boundary"
     assert assignment["best_fit"]["boundary_kind"] == "route_boundary"
     assert assignment["boundary_fit"]["contained_field_blocks"] == ["H4", "H5"]
@@ -335,9 +336,12 @@ def test_dominant_route_boundary_is_not_sorting_candidate_block() -> None:
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
-    assert assignment["assignment_confidence"] == "high"
+    assert assignment["assignment_confidence"] == "needs_review"
     assert assignment["assignment_method"] == "gps_footprint_contains_route_boundary"
-    assert assignment["block_id"] == "Big 2/Still boundary"
+    assert assignment["block_id"] is None
+    assert assignment["route_boundary_id"] == "Big 2/Still boundary"
+    assert assignment["block_counts"] == {}
+    assert assignment["boundary_fit"]["contained_route_boundaries"] == ["Big 2/Still boundary"]
     assert assignment["best_fit"]["boundary_kind"] == "route_boundary"
     assert candidate_block_id_for_assignment(assignment) is None
 
@@ -365,7 +369,8 @@ def test_weak_single_route_boundary_stays_in_review() -> None:
     assert assignment["assignment_confidence"] == "needs_review"
     assert assignment["assignment_method"] == "partial_boundary_coverage"
     assert assignment["block_id"] is None
-    assert assignment["suggested_block_id"] == "Big 2/Still boundary"
+    assert assignment["suggested_block_id"] is None
+    assert assignment["suggested_route_boundary_id"] == "Big 2/Still boundary"
     assert assignment["best_fit"]["block_id"] == "Big 2/Still boundary"
     assert assignment["best_fit"]["confidence"] == "low"
     assert candidate_block_id_for_assignment(assignment) is None

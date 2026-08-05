@@ -195,6 +195,12 @@ def test_live_catalog_initialize_creates_spatial_audit_and_review_tables() -> No
     assert "create table if not exists gis.map_catalog_review_queue" in queries
     assert "create table if not exists gis.map_catalog_boundaries" in queries
     assert "create table if not exists gis.map_catalog_sensors" in queries
+    assert "add column if not exists altitude_asl_m double precision" in queries
+    assert "gps_altitude_m" not in queries
+    assert "create table if not exists gis.map_catalog_gis_archives" in queries
+    assert "create table if not exists gis.map_catalog_gis_features" in queries
+    assert "geom geometry(GeometryZ, 4326)" in queries
+    assert "create table if not exists gis.map_catalog_gis_resources" in queries
     assert "create table if not exists gis.map_catalog_capture_paths" in queries
     assert "geom geometry(LineString, 4326) not null" in queries
     assert "create table if not exists gis.map_catalog_dataset_footprints" in queries
@@ -227,6 +233,48 @@ def test_live_catalog_save_boundary_upserts_geometry_and_audit_row() -> None:
     assert _has_audit_action(connection, "boundary_loaded")
 
 
+def test_live_catalog_reconciles_only_superseded_same_name_boundary_rows() -> None:
+    """Typed loads remove and audit the former all-vineyard-block route record."""
+
+    connection = FakeConnection()
+    connection.fetchall_results.append(
+        [
+            (
+                "vineyard_block:big-1-still-boundary",
+                "Big 1/Still boundary",
+                "vineyard_block",
+                {"boundary_id": "vineyard_block:big-1-still-boundary"},
+            ),
+            (
+                "vineyard_block:ca",
+                "Ca",
+                "vineyard_block",
+                {"boundary_id": "vineyard_block:ca"},
+            ),
+        ]
+    )
+    records = [
+        {
+            "boundary_id": "ugcs_route_boundary:big-1-still-boundary",
+            "boundary_name": "Big 1/Still boundary",
+            "boundary_type": "ugcs_route_boundary",
+        },
+        {
+            "boundary_id": "vineyard_block:ca",
+            "boundary_name": "Ca",
+            "boundary_type": "vineyard_block",
+        },
+    ]
+
+    removed = LiveCatalogStore(connection).reconcile_boundary_taxonomy(records)
+
+    assert removed == ["vineyard_block:big-1-still-boundary"]
+    queries = _queries(connection)
+    assert "boundary_name = any(%s)" in queries
+    assert "delete from gis.map_catalog_boundaries" in queries
+    assert _has_audit_action(connection, "misclassified_boundary_removed")
+
+
 def test_live_catalog_save_sensor_upserts_point_and_audit_row() -> None:
     """Sensor writes preserve point geometry SQL and their audit action."""
 
@@ -237,7 +285,9 @@ def test_live_catalog_save_sensor_upserts_point_and_audit_row() -> None:
         "block_id": "Ca",
         "dev_eui": "a84041",
         "source_uri": "GIS/IHV Sensors.csv",
-        "coordinate_source": "thingsboard",
+        "coordinate_source": "postgis",
+        "altitude_asl_m": 56.0,
+        "altitude_vertical_datum": "NAVD88",
         "geometry": {"type": "Point", "coordinates": [-122.1, 38.1]},
     }
 
@@ -247,6 +297,8 @@ def test_live_catalog_save_sensor_upserts_point_and_audit_row() -> None:
     assert path.endswith("/sensor:a84041")
     assert "insert into gis.map_catalog_sensors" in queries
     assert "on conflict (sensor_id) do update set" in queries
+    assert "altitude_asl_m" in queries
+    assert "gps_altitude_m" not in queries
     assert "ST_SetSRID(ST_GeomFromGeoJSON" in queries
     assert _has_audit_action(connection, "sensor_loaded")
 

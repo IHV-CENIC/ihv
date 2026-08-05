@@ -79,12 +79,13 @@ The application-owned PostGIS tables are the `gis.map_catalog_*` tables, includi
 these schemas are expected and must not be removed as QGIS cleanup.
 
 The obsolete `gis.ihv_2026_03_25_features` import from the older `GIS/IHV 2026-03-25.kmz` was
-removed from the live database on July 12, 2026. Do not recreate it. To refresh the canonical
-spatial rows, use the current source documented in [ASSET_SOURCES.md](ASSET_SOURCES.md):
+removed from the live database on July 12, 2026. Do not recreate it. Canonical spatial rows now
+live in PostGIS. To verify or repeat the complete historical archive migration, use:
 
 ```bash
-python -m map.ingestion.cli --store-kind live load-boundaries \
-  --source "GIS/IHV-2026-06-24.kmz"
+python -m map.ingestion.cli --store-kind live migrate-gis-reference \
+  --source "GIS/IHV-2026-06-24.kmz" \
+  --archive-id ihv-2026-06-24
 ```
 
 ## Configure the STAC connection

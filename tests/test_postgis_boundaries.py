@@ -87,3 +87,5 @@ def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
     assert "--boundary-source" in sources["sorter_cli"]
     assert "--boundary-source" in sources["ugcs_summary"]
     assert "--output-kmz" in sources["postgis_export"]
+    assert 'SORTER_BOUNDARY_TYPE = "vineyard_block"' in sources["postgis_export"]
+    assert "POSTGIS_BOUNDARY_TYPE" not in sources["postgis_export"]

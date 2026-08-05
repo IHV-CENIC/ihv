@@ -13,7 +13,7 @@ import json
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from GIS.scripts.ugcs_route_points import add_coordinate_unit_argument
 from GIS.scripts.ugcs_route_outputs import (
@@ -27,6 +27,7 @@ from GIS.scripts.ugcs_route_sources import (
     load_sources,
 )
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
+from map.ingestion.postgis_reference import load_postgis_block_polygons
 
 
 CSV_COLUMNS = (
@@ -144,7 +145,7 @@ def _write_csv(path: Path, rows: Sequence[Mapping[str, str]]) -> None:
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_COLUMNS)
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(cast(Any, rows))
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -170,8 +171,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--boundary-source",
         type=Path,
-        default=Path("GIS/IHV-2026-06-24.kmz"),
-        help="KMZ or KML source used to infer blocks covered by route points.",
+        help="Explicit KML/KMZ override; the default reads live PostGIS boundaries.",
     )
     add_coordinate_unit_argument(parser)
     parser.add_argument(
@@ -202,7 +202,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     if not sources:
         parser.error("No UgCS JSON source files found")
-    block_polygons = parse_kml_polygons(args.boundary_source) if args.boundary_source else {}
+    block_polygons = (
+        parse_kml_polygons(args.boundary_source)
+        if args.boundary_source
+        else load_postgis_block_polygons()
+    )
     manifest = export_route_summaries(
         sources,
         args.output,

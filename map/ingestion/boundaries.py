@@ -1,4 +1,4 @@
-"""Build live-catalog boundary records from vineyard KML and KMZ sources.
+"""Build typed live-catalog boundary records from KML and KMZ sources.
 
 This module adapts parsed KML/KMZ polygon placemarks into the JSON-style records consumed by
 ``LiveCatalogStore.save_boundary`` and the ``load-boundaries`` CLI command.  It keeps stable
@@ -14,25 +14,22 @@ import re
 from typing import Any
 
 from map.ingestion.spatial_kml import Coordinate, parse_kml_polygons
+from map.ingestion.spatial_route_boundaries import is_route_boundary
 
-DEFAULT_BOUNDARY_SOURCE = "GIS/IHV-2026-06-24.kmz"
-DEFAULT_BOUNDARY_TYPE = "vineyard_block"
+VINEYARD_BLOCK_BOUNDARY_TYPE = "vineyard_block"
+UGCS_ROUTE_BOUNDARY_TYPE = "ugcs_route_boundary"
 
 
 def boundary_records_from_source(
-    source: str | Path = DEFAULT_BOUNDARY_SOURCE,
-    *,
-    boundary_type: str = DEFAULT_BOUNDARY_TYPE,
+    source: str | Path,
 ) -> list[dict[str, Any]]:
     """Build live-catalog boundary records from a KML/KMZ boundary source.
 
     Args:
         source: KML or KMZ path containing polygon placemarks.
-        boundary_type: Stable namespace for generated boundary IDs and stored records.
-
     Returns:
-        Boundary records sorted by placemark name.  Records without valid three-point polygon
-        rings are skipped.
+        Boundary records sorted by placemark name and automatically typed as vineyard blocks or
+        UgCS route boundaries. Records without valid three-point polygon rings are skipped.
 
     Raises:
         OSError: If the source file cannot be opened by the KML/KMZ parser.
@@ -50,6 +47,7 @@ def boundary_records_from_source(
         geometry = _multi_polygon_geojson(polygons)
         if geometry is None:
             continue
+        boundary_type = boundary_type_for_name(boundary_name)
         records.append(
             {
                 "boundary_id": _boundary_id(boundary_type, boundary_name),
@@ -62,6 +60,19 @@ def boundary_records_from_source(
             }
         )
     return records
+
+
+def boundary_type_for_name(boundary_name: str) -> str:
+    """Return the canonical PostGIS type for one named boundary.
+
+    UgCS mission envelopes such as ``Big 1/Still boundary`` span multiple vineyard blocks. They
+    remain queryable geometry, but must never share the block type used by nearest-block lookup
+    and sorting.
+    """
+
+    if is_route_boundary(boundary_name):
+        return UGCS_ROUTE_BOUNDARY_TYPE
+    return VINEYARD_BLOCK_BOUNDARY_TYPE
 
 
 def _boundary_id(boundary_type: str, boundary_name: str) -> str:

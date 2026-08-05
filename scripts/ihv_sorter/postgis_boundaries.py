@@ -16,12 +16,14 @@ import os
 from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 import re
+from typing import Any
 import xml.etree.ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
 KML_NS_URI = "http://www.opengis.net/kml/2.2"
 KML = f"{{{KML_NS_URI}}}"
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+SORTER_BOUNDARY_TYPE = "vineyard_block"
 
 Coordinate = tuple[float, float]
 Geometry = dict[str, object]
@@ -146,7 +148,7 @@ def export_boundary_rows(
     return count
 
 
-def _connect_from_env() -> object:
+def _connect_from_env() -> Any:
     """Connect to PostGIS using the canonical IHV ``POSTGRES_*`` environment variables."""
     try:
         import psycopg2
@@ -170,7 +172,6 @@ def _connect_from_env() -> object:
 def export_from_postgis(output_kmz: str | Path) -> int:
     """Query the live boundary table and export its polygon rows to a KMZ."""
     schema = os.environ.get("POSTGIS_SCHEMA", "gis")
-    boundary_type = os.environ.get("POSTGIS_BOUNDARY_TYPE", "vineyard_block")
     if not _IDENTIFIER_RE.fullmatch(schema):
         raise ValueError(f"Invalid POSTGIS_SCHEMA: {schema!r}")
 
@@ -185,7 +186,7 @@ def export_from_postgis(output_kmz: str | Path) -> int:
                     where boundary_type = %s and geom is not null
                     order by boundary_name, boundary_id
                     """,
-                    (boundary_type,),
+                    (SORTER_BOUNDARY_TYPE,),
                 )
                 rows = cursor.fetchall()
         return export_boundary_rows(rows, output_kmz)

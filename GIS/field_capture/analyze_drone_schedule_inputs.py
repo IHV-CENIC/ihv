@@ -1,6 +1,6 @@
 """Build cached planning inputs for the GIS field capture schedule.
 
-This command coordinates checked-in sensor/KML source parsing and optional i360 calibration
+This command coordinates sensor/PostGIS source loading and optional i360 calibration
 artifacts, delegates schedule policy to :mod:`GIS.field_capture.drone_schedule_planning`, and
 writes the consolidated JSON payload consumed by the field planning notes.
 
@@ -27,7 +27,7 @@ OUTPUT_JSON = Path(__file__).resolve().parent / "drone_schedule_inputs.json"
 
 
 def build_schedule_inputs() -> dict[str, object]:
-    """Load checked-in sources and assemble the field-capture planning payload.
+    """Load canonical sources and assemble the field-capture planning payload.
 
     Returns:
         Drone and i360 calibrations plus the pure schedule plan for current GIS inputs.

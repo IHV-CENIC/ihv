@@ -55,9 +55,10 @@ def test_build_sorting_candidate_keeps_route_boundary_match_in_review() -> None:
             "reasons": [],
         },
         spatial_assignment={
-            "assignment_confidence": "high",
-            "assignment_method": "gps_polygon_intersection",
-            "block_id": "Big 2/Still boundary",
+            "assignment_confidence": "needs_review",
+            "assignment_method": "gps_footprint_contains_route_boundary",
+            "block_id": None,
+            "route_boundary_id": "Big 2/Still boundary",
             "reasons": [],
         },
     )

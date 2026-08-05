@@ -30,6 +30,38 @@ def test_load_sensors_parser_accepts_influx_device_source() -> None:
     assert args.influx_device_source == "metadata/influxdb device query.csv"
 
 
+def test_migrate_gis_reference_parser_accepts_archive_identity() -> None:
+    """The complete GIS migration exposes source and stable archive identity."""
+
+    args = build_parser().parse_args(
+        [
+            "migrate-gis-reference",
+            "--source",
+            "GIS/archive.kmz",
+            "--archive-id",
+            "ihv-snapshot",
+        ]
+    )
+
+    assert args.source == "GIS/archive.kmz"
+    assert args.archive_id == "ihv-snapshot"
+
+
+def test_load_boundaries_parser_does_not_allow_one_type_for_every_polygon() -> None:
+    """Boundary typing is derived per feature rather than supplied as a global override."""
+
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(
+            [
+                "load-boundaries",
+                "--source",
+                "GIS/IHV-2026-06-24.kmz",
+                "--boundary-type",
+                "vineyard_block",
+            ]
+        )
+
+
 def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
     """Exercise the register, assets, process, and publish commands end to end."""
 

@@ -103,17 +103,16 @@ def assign_folder_media_set(
 
     sidecar_points = load_folder_sidecar_points(media_set, s3ctx=settings.s3ctx)
     use_sidecar = len(sidecar_points) > 0
+    assignments: list[FileAssignment] = []
+    sampled: dict[int, FileAssignment] = {}
 
     if use_sidecar:
-        assignments: list[FileAssignment] = assign_folder_files_from_sidecar(
+        assignments = assign_folder_files_from_sidecar(
             media_files,
             sidecar_points,
             settings.block_polygons,
             block_bounds=settings.block_bounds,
         )
-    else:
-        sampled: dict[int, FileAssignment] = {}
-
     metadata_sample_indices: list[int] = []
     if (not use_sidecar) or settings.force_sidecar_and_metadata:
         metadata_sample_indices = evenly_spaced_indices(

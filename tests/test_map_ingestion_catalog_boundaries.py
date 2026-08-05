@@ -103,6 +103,7 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
         "ingest-sorted-s3",
         "load-boundaries",
         "load-sensors",
+        "migrate-gis-reference",
         "metadata-report",
         "process",
         "publish",
@@ -254,7 +255,6 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
                 command="load-boundaries",
                 store_kind="local",
                 source="ignored.kmz",
-                boundary_type="vineyard_block",
             )
         )
 
@@ -270,11 +270,37 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
             saved.append(("boundary", record))
             return "live://boundary"
 
+        def reconcile_boundary_taxonomy(
+            self,
+            records: list[dict[str, str]],
+        ) -> list[str]:
+            """Record that typed boundaries reached the reconciliation gate."""
+
+            assert records == [
+                {
+                    "source": "canonical.kmz",
+                    "boundary_type": "vineyard_block",
+                }
+            ]
+            return ["vineyard_block:old-route"]
+
         def save_sensor(self, record: dict[str, str]) -> str:
             """Record one sensor payload and return its synthetic destination."""
 
             saved.append(("sensor", record))
             return "live://sensor"
+
+        @property
+        def gis_reference(self) -> "FakeLiveStore":
+            """Return the fake archive persistence component."""
+
+            return self
+
+        def save(self, record: object) -> str:
+            """Record one GIS archive payload and return its synthetic destination."""
+
+            saved.append(("gis_reference", {"record": str(record)}))
+            return "live://gis-reference"
 
     def live_store(*, store_kind: str | None) -> FakeLiveStore:
         """Return the fake live store while recording its requested backend."""
@@ -300,12 +326,28 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
     monkeypatch.setattr(
         cli_catalog_commands._boundaries,
         "boundary_records_from_source",
-        lambda source, *, boundary_type: [{"source": source, "type": boundary_type}],
+        lambda source: [
+            {
+                "source": source,
+                "boundary_type": "vineyard_block",
+            }
+        ],
     )
     monkeypatch.setattr(
         cli_catalog_commands._sensors,
         "sensor_records_from_csv",
         lambda source, *, influx_source: [{"source": source, "influx": influx_source}],
+    )
+    archive = object()
+    monkeypatch.setattr(
+        cli_catalog_commands._gis_reference_archive,
+        "build_gis_reference_archive",
+        lambda source, *, archive_id: archive,
+    )
+    monkeypatch.setattr(
+        cli_catalog_commands._gis_reference_archive,
+        "archive_summary",
+        lambda value: {"archive_id": "ihv"} if value is archive else {},
     )
 
     boundaries = cli_commands.run_command(
@@ -313,7 +355,6 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
             command="load-boundaries",
             store_kind="live",
             source="canonical.kmz",
-            boundary_type="vineyard_block",
         )
     )
     sensors = cli_commands.run_command(
@@ -324,14 +365,28 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
             influx_device_source="influx.csv",
         )
     )
+    gis_reference = cli_commands.run_command(
+        Namespace(
+            command="migrate-gis-reference",
+            store_kind="live",
+            source="canonical.kmz",
+            archive_id="ihv",
+        )
+    )
 
     assert boundaries["paths"] == ["live://boundary"]
+    assert boundaries["removed_misclassified_boundary_ids"] == ["vineyard_block:old-route"]
     assert sensors["paths"] == ["live://sensor"]
+    assert gis_reference == {"archive_id": "ihv", "path": "live://gis-reference"}
     assert saved == [
-        ("boundary", {"source": "canonical.kmz", "type": "vineyard_block"}),
+        (
+            "boundary",
+            {"source": "canonical.kmz", "boundary_type": "vineyard_block"},
+        ),
         ("sensor", {"source": "sensors.csv", "influx": "influx.csv"}),
+        ("gis_reference", {"record": str(archive)}),
     ]
-    assert store_kinds == ["live", "live"]
+    assert store_kinds == ["live", "live", "live"]
     assert "hasattr" not in Path(cli_commands.__file__).read_text(encoding="utf-8")
 
 

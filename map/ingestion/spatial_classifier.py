@@ -8,7 +8,6 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE
 from map.ingestion.report_update_helpers import updated_review_queue_report_payload
 from map.ingestion.report_sets import report_source_bucket
 from map.ingestion.spatial_assignment import (
@@ -74,7 +73,7 @@ def classify_unsorted_report_spatially(
 def build_spatial_classification_report(
     report_path: str | Path,
     *,
-    boundary_source: str | Path = DEFAULT_BOUNDARY_SOURCE,
+    boundary_source: str | Path,
     sorted_prefix: str = DEFAULT_SORTED_PREFIX,
 ) -> dict[str, Any]:
     """Load an intake report and classify capture geometry against GIS boundaries."""

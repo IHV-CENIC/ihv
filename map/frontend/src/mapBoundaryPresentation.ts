@@ -18,8 +18,10 @@ export const BOUNDARY_DISPLAY_NAMES = {
   "C High PG boundary": "Ca",
 };
 
-/** Route-boundary names that receive the sparse UgCS map treatment. */
-export const UGCS_BOUNDARY_NAMES = new Set(Object.keys(BOUNDARY_DISPLAY_NAMES));
+/** Return whether a canonical feature is an explicitly typed UgCS route boundary. */
+export function isUgcsRouteBoundary(feature) {
+  return feature.properties?.boundary_type === "ugcs_route_boundary";
+}
 
 const BOUNDARY_COLOR_PALETTE = [
   "#d32f2f",
@@ -67,14 +69,15 @@ function boundariesAreAdjacent(leftBounds, rightBounds) {
 /** Add map-only display properties to one canonical GeoJSON boundary feature. */
 function displayBoundaryFeature(feature, displayColor = boundaryColor(boundaryName(feature))) {
   const name = boundaryName(feature);
+  const isUgcs = isUgcsRouteBoundary(feature);
   return {
     ...feature,
     properties: {
       ...feature.properties,
       display_name: BOUNDARY_DISPLAY_NAMES[name] || name,
       display_color: displayColor,
-      display_fill_opacity: UGCS_BOUNDARY_NAMES.has(name) ? 0.1 : 0.5,
-      display_is_ugcs: UGCS_BOUNDARY_NAMES.has(name),
+      display_fill_opacity: isUgcs ? 0.1 : 0.5,
+      display_is_ugcs: isUgcs,
     },
   };
 }

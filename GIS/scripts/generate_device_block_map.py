@@ -63,7 +63,7 @@ def resolve_entry(
     label = text_normalization.normalize_text(row.get("Label")) or None
     slope = text_normalization.normalize_optional_text(row.get("Slope"))
     eui_hint = text_normalization.normalize_eui_hint(row.get("euid"))
-    canonical_coordinates = parse_first_canonical_coordinate_pair(row.get("kmz coords"))
+    canonical_coordinates = parse_first_canonical_coordinate_pair(row.get("PostGIS coords"))
     if not gis_device_name:
         return None, None
 

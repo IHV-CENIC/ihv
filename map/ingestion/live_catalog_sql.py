@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from map.ingestion.catalog_audit import catalog_change_source as _catalog_change_source
 from map.ingestion.live_catalog_sql_params import (
@@ -112,7 +112,7 @@ def load_related(
 
 
 def upsert_boundary(connection: Any, schema: str, boundary: Mapping[str, Any]) -> str:
-    """Upsert a vineyard boundary geometry and append an audit entry."""
+    """Upsert a typed boundary geometry and append an audit entry."""
 
     payload = dict(boundary)
     boundary_id = str(payload["boundary_id"])
@@ -151,6 +151,60 @@ def upsert_boundary(connection: Any, schema: str, boundary: Mapping[str, Any]) -
     )
 
 
+def reconcile_boundary_taxonomy(
+    connection: Any,
+    schema: str,
+    boundaries: Sequence[Mapping[str, Any]],
+) -> list[str]:
+    """Delete superseded same-name rows after typed boundary upserts.
+
+    A row is removed only when its name exists in the current source and its ID or type
+    disagrees with the newly upserted record. This repairs the former all-vineyard-block import
+    without turning the loader into a general destructive mirror.
+    """
+
+    expected = {
+        str(boundary["boundary_name"]): (
+            str(boundary["boundary_id"]),
+            str(boundary["boundary_type"]),
+        )
+        for boundary in boundaries
+    }
+    if not expected:
+        return []
+    removed: list[str] = []
+    with connection, connection.cursor() as cursor:
+        cursor.execute(
+            f"select boundary_id, boundary_name, boundary_type, record "
+            f"from {schema}.map_catalog_boundaries where boundary_name = any(%s)",
+            (list(expected),),
+        )
+        for boundary_id, boundary_name, boundary_type, record in cursor.fetchall():
+            expected_id, expected_type = expected[str(boundary_name)]
+            if str(boundary_id) == expected_id and str(boundary_type) == expected_type:
+                continue
+            cursor.execute(
+                f"delete from {schema}.map_catalog_boundaries where boundary_id = %s",
+                (boundary_id,),
+            )
+            write_audit(
+                cursor,
+                schema,
+                "boundary",
+                str(boundary_id),
+                "misclassified_boundary_removed",
+                {
+                    "boundary_id": boundary_id,
+                    "boundary_name": boundary_name,
+                    "boundary_type": boundary_type,
+                    "deleted": True,
+                },
+                dict(record),
+            )
+            removed.append(str(boundary_id))
+    return removed
+
+
 def upsert_sensor(connection: Any, schema: str, sensor: Mapping[str, Any]) -> str:
     """Upsert a sensor point location and append an audit entry."""
 
@@ -170,11 +224,11 @@ def upsert_sensor(connection: Any, schema: str, sensor: Mapping[str, Any]) -> st
         query=f"""
             insert into {schema}.map_catalog_sensors (
                 sensor_id, sensor_name, block_id, dev_eui, source_uri,
-                coordinate_source, record, geom, created_at, updated_at
+                coordinate_source, altitude_asl_m, record, geom, created_at, updated_at
             )
             values (
                 %(sensor_id)s, %(sensor_name)s, %(block_id)s, %(dev_eui)s,
-                %(source_uri)s, %(coordinate_source)s, %(record)s,
+                %(source_uri)s, %(coordinate_source)s, %(altitude_asl_m)s, %(record)s,
                 ST_SetSRID(ST_GeomFromGeoJSON(%(geometry)s), 4326),
                 now(), now()
             )
@@ -184,6 +238,7 @@ def upsert_sensor(connection: Any, schema: str, sensor: Mapping[str, Any]) -> st
                 dev_eui = excluded.dev_eui,
                 source_uri = excluded.source_uri,
                 coordinate_source = excluded.coordinate_source,
+                altitude_asl_m = excluded.altitude_asl_m,
                 record = excluded.record,
                 geom = excluded.geom,
                 updated_at = now()
@@ -322,6 +377,7 @@ __all__ = [
     "load_related",
     "previous_dataset_geometry",
     "previous_record",
+    "reconcile_boundary_taxonomy",
     "upsert_boundary",
     "upsert_sensor",
     "write_audit",

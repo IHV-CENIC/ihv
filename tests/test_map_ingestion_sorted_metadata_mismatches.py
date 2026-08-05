@@ -298,13 +298,14 @@ def test_sorted_set_validation_ignores_route_boundary_suggestion_as_move() -> No
                     "assignment_confidence": "needs_review",
                     "assignment_method": "multi_block_gps_intersection",
                     "block_counts": {
-                        "Big 2/Still boundary": 344,
                         "H4": 188,
                         "H5": 154,
                     },
+                    "route_boundary_counts": {"Big 2/Still boundary": 344},
                     "block_id": None,
                     "point_count": 344,
-                    "suggested_block_id": "Big 2/Still boundary",
+                    "suggested_block_id": None,
+                    "suggested_route_boundary_id": "Big 2/Still boundary",
                     "unmatched_point_count": 0,
                 },
             }

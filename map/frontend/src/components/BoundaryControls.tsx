@@ -11,7 +11,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
-import { UGCS_BOUNDARY_NAMES } from "../mapBoundaryPresentation";
+import { isUgcsRouteBoundary } from "../mapBoundaryPresentation";
 import type { Boundary } from "../types";
 import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
@@ -34,12 +34,8 @@ export function BoundaryControls({
   setBoundaries,
   setDisclosures,
 }: BoundaryControlsProps) {
-  const ugcsBoundaries = boundaries.filter(({ feature }) =>
-    UGCS_BOUNDARY_NAMES.has(feature.properties.boundary_name),
-  );
-  const regularBoundaries = boundaries.filter(
-    ({ feature }) => !UGCS_BOUNDARY_NAMES.has(feature.properties.boundary_name),
-  );
+  const ugcsBoundaries = boundaries.filter(({ feature }) => isUgcsRouteBoundary(feature));
+  const regularBoundaries = boundaries.filter(({ feature }) => !isUgcsRouteBoundary(feature));
   const updateBoundary = (boundary: Boundary, enabled: boolean) => {
     setBoundaries((current) =>
       current.map((item) =>

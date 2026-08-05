@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from map.ingestion.spatial_assignment_payload import (
     build_block_assignment,
     build_review_assignment,
+    build_route_boundary_assignment,
 )
 from map.ingestion.spatial_boundary_fit import boundary_fit_best_match
 from map.ingestion.spatial_route_boundaries import is_route_boundary
@@ -85,8 +86,8 @@ def build_footprint_assignment(
     if contained_routes:
         best_fit = boundary_fit_best_match(boundary_fit, prefer_route=True)
         block_id = str((best_fit or {}).get("block_id") or contained_routes[0])
-        return build_block_assignment(
-            block_id=block_id,
+        return build_route_boundary_assignment(
+            route_boundary_id=block_id,
             point_count=point_count,
             block_counts=block_counts,
             unmatched_point_count=unmatched_point_count,
@@ -95,7 +96,6 @@ def build_footprint_assignment(
             ignored_block_counts=ignored_block_counts,
             boundary_fit=boundary_fit,
             assignment_method="gps_footprint_contains_route_boundary",
-            assignment_confidence="high",
         )
     return _partial_coverage_review_assignment(
         block_counts,

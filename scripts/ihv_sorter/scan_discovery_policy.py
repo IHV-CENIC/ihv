@@ -30,8 +30,15 @@ class MediaSourceInventory(Protocol):
         root: Local or virtual root anchoring discovered media paths.
     """
 
-    name: str
-    root: Path
+    @property
+    def name(self) -> str:
+        """Return the source label used for filtering and emitted sets."""
+        ...
+
+    @property
+    def root(self) -> Path:
+        """Return the local or virtual root anchoring media paths."""
+        ...
 
     def media_files(self) -> list[Path]:
         """Load the source's supported media paths in transport-defined order."""

@@ -52,8 +52,8 @@ SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def test_default_input_tracks_current_canonical_kmz() -> None:
-    """Keep the promoted helper pointed at the current checked-in KMZ export."""
+def test_default_input_tracks_archived_migration_snapshot() -> None:
+    """Keep the archive helper pointed at the archived checked-in snapshot."""
     assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
 
 

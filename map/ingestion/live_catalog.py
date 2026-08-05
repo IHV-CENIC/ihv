@@ -9,15 +9,17 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from map.ingestion.live_catalog_datasets import LiveDatasetCatalog
+from map.ingestion.live_catalog_gis_reference import LiveGisReferenceCatalog
 from map.ingestion.live_catalog_related_records import LiveRelatedRecordCatalog
 from map.ingestion.live_catalog_schema import (
     initialize_live_catalog_schema as _initialize_live_catalog_schema,
 )
 from map.ingestion.live_catalog_sql import (
     LiveCatalogAudit,
+    reconcile_boundary_taxonomy as _reconcile_boundary_taxonomy,
     upsert_boundary as _upsert_boundary,
     upsert_sensor as _upsert_sensor,
 )
@@ -111,6 +113,16 @@ class LiveCatalogStore:
         return LiveRelatedRecordCatalog(self.connection, self.schema)
 
     @property
+    def gis_reference(self) -> LiveGisReferenceCatalog:
+        """Bind complete GIS archive persistence to this connection.
+
+        Returns:
+            Live GIS reference component for an atomic archive migration.
+        """
+
+        return LiveGisReferenceCatalog(self.connection, self.schema)
+
+    @property
     def stac(self) -> LiveStacCatalog:
         """Bind pgSTAC persistence to this connection.
 
@@ -121,7 +133,7 @@ class LiveCatalogStore:
         return LiveStacCatalog(self.connection, self.schema)
 
     def save_boundary(self, boundary: Mapping[str, Any]) -> str:
-        """Upsert one live vineyard boundary and its audit record.
+        """Upsert one live typed boundary and its audit record.
 
         Args:
             boundary: Parsed boundary payload containing a stable identifier and geometry.
@@ -131,6 +143,14 @@ class LiveCatalogStore:
         """
 
         return _upsert_boundary(self.connection, self.schema, boundary)
+
+    def reconcile_boundary_taxonomy(
+        self,
+        boundaries: Sequence[Mapping[str, Any]],
+    ) -> list[str]:
+        """Remove superseded same-name rows left by the former one-type import."""
+
+        return _reconcile_boundary_taxonomy(self.connection, self.schema, boundaries)
 
     def save_sensor(self, sensor: Mapping[str, Any]) -> str:
         """Upsert one live sensor location and its audit record.

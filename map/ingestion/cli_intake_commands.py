@@ -11,7 +11,6 @@ from collections.abc import Callable
 from typing import Any
 
 from map.ingestion.asset_organizer import build_asset_organization_report
-from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE
 from map.ingestion.cli_output import json_command_result, report_command_result
 from map.ingestion.metadata_report import build_sorted_media_metadata_report
 from map.ingestion.metadata_report_options import MetadataReportOptions
@@ -104,7 +103,7 @@ def _add_spatial_classify_parser(subcommands: _Subcommands) -> None:
         help="Assign blocks and route IDs in an unsorted intake report from capture geometry.",
     )
     parser.add_argument("--report", required=True)
-    parser.add_argument("--block-kml-dir", default=DEFAULT_BOUNDARY_SOURCE)
+    parser.add_argument("--block-kml-dir", required=True)
     parser.add_argument("--sorted-prefix", default=DEFAULT_SORTED_PREFIX)
     parser.add_argument("--output")
 

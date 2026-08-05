@@ -44,11 +44,11 @@ def render_review_table_markdown(
         (
             "| Priority | Set | Dupes | Source | Type | 1st timestamp | Last timestamp | "
             "Asset class | Status | Categories | Block | Suggested | GPS | "
-            "Avg alt (m) | Geometry | Destination | Reasons |"
+            "Route boundary | Avg alt (m) | Geometry | Destination | Reasons |"
         ),
         (
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
-            "---: | ---: | --- | --- | --- |"
+            "---: | --- | ---: | --- | --- | --- |"
         ),
     ]
     for item in visible_rows:
@@ -69,6 +69,9 @@ def render_review_table_markdown(
                     markdown_table_cell(item["block_id"]),
                     markdown_table_cell(item["suggested_block_id"]),
                     markdown_table_cell(item["gps_point_count"]),
+                    markdown_table_cell(
+                        item["route_boundary_id"] or item["suggested_route_boundary_id"]
+                    ),
                     markdown_table_cell(item["average_altitude_m"]),
                     markdown_table_cell(item["capture_geometry"]),
                     markdown_table_cell(item["destination_uri"]),

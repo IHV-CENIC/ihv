@@ -25,7 +25,7 @@ def test_collect_mapping_omits_internal_matching_fields(
                 "Description",
                 "Slope",
                 "euid",
-                "kmz coords",
+                "PostGIS coords",
             ],
         )
         writer.writeheader()
@@ -37,7 +37,7 @@ def test_collect_mapping_omits_internal_matching_fields(
                 "Description": "CO2 sensor",
                 "Slope": "upslope",
                 "euid": "",
-                "kmz coords": "lat=38.1, lon=-122.2",
+                "PostGIS coords": "lat=38.1, lon=-122.2",
             }
         )
         writer.writerow(
@@ -48,7 +48,7 @@ def test_collect_mapping_omits_internal_matching_fields(
                 "Description": "Seismic sensor",
                 "Slope": "-",
                 "euid": "ac1f09fffe187239",
-                "kmz coords": "",
+                "PostGIS coords": "",
             }
         )
 

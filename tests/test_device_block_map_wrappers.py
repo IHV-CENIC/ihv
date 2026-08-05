@@ -190,7 +190,39 @@ def test_device_loader_callers_use_canonical_shared_helpers(
     patch_function_globals(
         monkeypatch,
         enrich_load_thingsboard_devices,
-        {"load_device_attribute_records": fake_load_device_attribute_records},
+        {
+            "load_device_snapshot": lambda _path, _size: DeviceSnapshot(
+                session=ThingsBoardSession(
+                    base_url="https://example.test",
+                    ssl_context=None,
+                    headers={"X-Authorization": "Bearer test"},
+                    auth_mode="access-token",
+                    has_refresh_token=False,
+                ),
+                device_infos=[
+                    {"id": {"id": "device-1"}, "name": "SE01-LS-1"},
+                    {"id": {"id": "device-2"}, "name": "EM300-DI"},
+                ],
+            ),
+            "fetch_device_attributes": lambda _session, *, current_device_id, keys: (
+                {
+                    "device_name": "SE01-LS-1",
+                    "dev_eui": "A8404166AB5C5EFB",
+                    "latitude": 38.4601,
+                    "longitude": -122.8905,
+                }
+                if current_device_id == "device-1"
+                else {
+                    "device_name": "EM300-DI",
+                    "dev_eui": "24E1240000000001",
+                    "latitude": 38.4602,
+                    "longitude": -122.8906,
+                }
+            ),
+            "fetch_latest_timeseries_values": (
+                lambda _session, *, device_id, keys: {"data_FIRMWARE_VERSION": "1.3.2"}
+            ),
+        },
     )
     config_path = Path("dashboard/thingsboard-credentials.secret.yaml")
     device_map_devices = load_live_devices(config_path, 50)
@@ -200,7 +232,6 @@ def test_device_loader_callers_use_canonical_shared_helpers(
     )
     assert attribute_calls == [
         (config_path, 50, device_map_attribute_keys),
-        (config_path, 50, enrich_attribute_keys),
     ]
     assert device_map_devices == [
         {
@@ -215,6 +246,7 @@ def test_device_loader_callers_use_canonical_shared_helpers(
         },
     ]
     assert enrich_by_name["SE01-LS-1"]["thingsboard_coords"] == ("lat=38.4601, lon=-122.8905")
+    assert enrich_by_name["SE01-LS-1"]["firmware_version"] == "1.3.2"
     assert enrich_by_dev_eui["24e1240000000001"]["device_name"] == "EM300-DI"
     assert "load_live_devices" not in sync_thingsboard_device_blocks.__dict__
     assert "api_request" not in sync_thingsboard_device_blocks.__dict__

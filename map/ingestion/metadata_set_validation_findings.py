@@ -9,8 +9,6 @@ from __future__ import annotations
 from dataclasses import dataclass as _dataclass
 from typing import Any as _Any, Mapping as _Mapping, Sequence as _Sequence
 
-from map.ingestion.spatial_route_boundaries import is_route_boundary as _is_route_boundary
-
 
 @_dataclass(frozen=True)
 class SortedSetFindingContext:
@@ -124,8 +122,6 @@ def _spatial_discrepancy_findings(
         return []
     assigned_block = _normalized_block_id(spatial_assignment.get("block_id"))
     if assigned_block and assigned_block != path_block:
-        if _is_route_boundary(assigned_block):
-            return []
         return [
             {
                 "category": "spatial_discrepancy",
@@ -138,8 +134,6 @@ def _spatial_discrepancy_findings(
         ]
     suggested_block = _normalized_block_id(spatial_assignment.get("suggested_block_id"))
     if suggested_block and suggested_block != path_block:
-        if _is_route_boundary(suggested_block):
-            return []
         confidence = str(spatial_assignment.get("assignment_confidence") or "unknown")
         return [
             {

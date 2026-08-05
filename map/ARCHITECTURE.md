@@ -89,16 +89,16 @@ compatibility surfaces.
 
 ## Data domains and durable locations
 
-| Domain                       | Owner                                         | Durable location after the staged rollout                                                | Operational meaning                                                                             |
-| ---------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Raw field intake             | Backup Mac and S3                             | `IHV_UPLOAD/_unsorted/`                                                                  | New files waiting for inventory, classification, and review.                                    |
-| Canonical sorted media       | Dagster/sorter and approved organizer actions | `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`                                       | Candidate or validated sorted structure used by report paths and production organization.       |
-| Intermediate artifacts       | Dagster                                       | `IHV_UPLOAD/_dagster_artifacts/map-ingestion/`                                           | Per-set parts, caches, and report artifacts; not user-facing media.                             |
-| Published raster delivery    | COG publisher                                 | `IHV/PUBLISHED/COG/`                                                                     | Public COGs eligible for TiTiler and catalog exposure after registration.                       |
-| Private Scout media          | Field-capture API                             | `IHV/SCOUT/<owner>/<session-or-event>/<media>/...`                                       | Server-owned, access-controlled attachments.                                                    |
-| Operational reports          | Dagster                                       | `map-dagster-data-v6` Central CephFS PVC, mounted locally at `~/mnt/map-dagster-reports` | Review tables, run reports, manifests, and audit artifacts.                                     |
-| Spatial and catalog metadata | PostGIS and pgSTAC                            | `map-postgis`                                                                            | Boundaries, sensors, spatial records, STAC collections/items, and private field-capture tables. |
-| Sensor measurements          | InfluxDB                                      | Existing Influx deployment                                                               | Live readings; the public map currently uses only the PostGIS-linked location inventory.        |
+| Domain                       | Owner                                         | Durable location after the staged rollout                                                | Operational meaning                                                                                           |
+| ---------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Raw field intake             | Backup Mac and S3                             | `IHV_UPLOAD/_unsorted/`                                                                  | New files waiting for inventory, classification, and review.                                                  |
+| Canonical sorted media       | Dagster/sorter and approved organizer actions | `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`                                       | Candidate or validated sorted structure used by report paths and production organization.                     |
+| Intermediate artifacts       | Dagster                                       | `IHV_UPLOAD/_dagster_artifacts/map-ingestion/`                                           | Per-set parts, caches, and report artifacts; not user-facing media.                                           |
+| Published raster delivery    | COG publisher                                 | `IHV/PUBLISHED/COG/`                                                                     | Public COGs eligible for TiTiler and catalog exposure after registration.                                     |
+| Private Scout media          | Field-capture API                             | `IHV/SCOUT/<owner>/<session-or-event>/<media>/...`                                       | Server-owned, access-controlled attachments.                                                                  |
+| Operational reports          | Dagster                                       | `map-dagster-data-v6` Central CephFS PVC, mounted locally at `~/mnt/map-dagster-reports` | Review tables, run reports, manifests, and audit artifacts.                                                   |
+| Spatial and catalog metadata | PostGIS and pgSTAC                            | `map-postgis`                                                                            | Boundaries, sensors, complete GIS archive/features/resources, STAC records, and private field-capture tables. |
+| Sensor measurements          | InfluxDB                                      | Existing Influx deployment                                                               | Live readings; the public map currently uses only the PostGIS-linked location inventory.                      |
 
 The synchronized backup-machine rollout is complete. Its no-delete nightly uploader first
 reconciles the local backup, then synchronizes raw intake from
@@ -155,8 +155,8 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    for ExifTool, ffmpeg/ffprobe, GDAL, Rasterio, and available GPS sidecars.
 3. Classify source, modality, date, and capture-set shape; segment each drone set's GPS
    sequence at implausible jumps, trim short launch/landing endpoints, build a hull per
-   retained segment, and calculate smallest-contained block/route evidence from the current KMZ
-   boundary source.
+   retained segment, and calculate smallest-contained block/route evidence from canonical
+   PostGIS boundaries (through a transient parser adapter where required).
 4. Produce a review queue for missing timestamps or GPS, partial or ambiguous footprint fits,
    time-adjacent combination candidates, nonadjacent-block splits, unknown media, conflicting
    evidence, and duplicate cases. I360, phone, and glasses media remains single-block and is
@@ -278,7 +278,12 @@ PostGIS, S3, or InfluxDB directly.
 
 PostGIS holds the operational spatial source of truth. Important schemas and tables include:
 
-- `gis.map_catalog_boundaries` for loaded KMZ boundary records.
+- `gis.map_catalog_boundaries` for typed physical vineyard blocks and multi-block UgCS route
+  boundaries; block-only consumers filter to `vineyard_block`.
+- `gis.map_catalog_sensors` for canonical field-GPS points and NAVD88 ASL altitude.
+- `gis.map_catalog_gis_archives`, `gis.map_catalog_gis_features`, and
+  `gis.map_catalog_gis_resources` for byte-exact historical archive retention and queryable
+  placemark/resource projections.
 - `gis.map_catalog_sensors` for physical deployment locations and Influx identity links.
 - `gis.map_catalog_datasets`, capture paths, and footprints for registered spatial datasets.
 - `gis.field_capture_sessions`, track points, events, media, and media jobs for private Scout
@@ -477,7 +482,7 @@ loopback services. Validate a frontend change with `npm run map:typecheck` and
 volume and intentionally has no restart policy; do not point it at production credentials or
 mistake its catalog for the live one.
 
-After a canonical boundary KMZ or sensor inventory changes, regenerate the GeoJSON copied into
+After canonical PostGIS boundary or sensor records change, regenerate the GeoJSON copied into
 the frontend image before rebuilding it:
 
 ```bash

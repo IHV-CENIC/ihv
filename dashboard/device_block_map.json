@@ -2,7 +2,7 @@
   "sources": {
     "gis_csv": "GIS/IHV Sensors.csv",
     "thingsboard_config": "dashboard/thingsboard-credentials.secret.yaml",
-    "canonical_kmz": "GIS/IHV-2026-06-24.kmz"
+    "canonical_postgis": "postgresql://gis.map_catalog_sensors"
   },
   "summary": {
     "live_device_count": 26,

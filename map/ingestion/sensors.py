@@ -13,6 +13,8 @@ from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint, 
 DEFAULT_SENSOR_SOURCE = "GIS/IHV Sensors.csv"
 DEFAULT_INFLUX_DEVICE_SOURCE = "metadata/influxdb device query.csv"
 DEFAULT_INFLUX_BUCKET = "ihv"
+ALTITUDE_ASL_HEADER = "Altitude ASL (m, NAVD88)"
+ALTITUDE_VERTICAL_DATUM = "NAVD88"
 
 
 def sensor_records_from_csv(
@@ -97,6 +99,13 @@ def _sensor_record(
         "longitude": lon,
         "geometry": {"type": "Point", "coordinates": [lon, lat]},
     }
+    altitude_text = normalize_text(row.get(ALTITUDE_ASL_HEADER))
+    if altitude_text:
+        try:
+            record["altitude_asl_m"] = float(altitude_text)
+            record["altitude_vertical_datum"] = ALTITUDE_VERTICAL_DATUM
+        except ValueError:
+            pass
     influx_device_name = _matching_influx_device(row, influx_devices)
     if influx_device_name:
         record["influx_bucket"] = DEFAULT_INFLUX_BUCKET
@@ -111,12 +120,9 @@ def _sensor_record(
 def _sensor_coordinates(
     row: dict[str, str],
 ) -> tuple[tuple[float, float] | None, str | None]:
-    thingsboard = parse_first_canonical_coordinate_pair(row.get("Thingsboard coords"))
-    if thingsboard is not None:
-        return thingsboard, "thingsboard"
-    kmz = parse_first_canonical_coordinate_pair(row.get("kmz coords"))
-    if kmz is not None:
-        return kmz, "kmz"
+    postgis = parse_first_canonical_coordinate_pair(row.get("PostGIS coords"))
+    if postgis is not None:
+        return postgis, "postgis"
     return None, None
 
 

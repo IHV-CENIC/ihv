@@ -6,8 +6,9 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
 
 ### Top-level files
 
-- `IHV-2026-06-24.kmz` — current vineyard boundary KMZ export with the June 24 UgCS route
-  boundaries for Big 1, Big 2, Big 3, Big 4, and Ca-Cc.
+- `IHV-2026-06-24.kmz` — archived migration snapshot retained for reproducibility. Its complete
+  binary payload, KML, features, styles, schemas, hierarchy, and embedded resources are stored
+  in PostGIS under `gis.map_catalog_gis_*`; it is not an operational GIS reference.
 - `IHV-2026-06-24 sensors-blocks.kmz` — generated pruned review export containing only sensor
   point placemarks and block polygon placemarks, with photos, block labels, marker folders, and
   embedded photo resources removed.
@@ -18,10 +19,9 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
   UgCS JSON export, organized into one subfolder per source JSON filename with a
   `manifest.json` summary, per-mission `route-summary.csv` files, and a
   `route-summary-manifest.json` summary of those CSV outputs.
-- `IHV Sensors.csv` — sensor deploy locations plus canonical telemetry identifiers and
-  side-by-side coordinate provenance columns (`IDB Device Name`, `euid`, `Thingsboard coords`,
-  `kmz coords`, `Nearest block (thingsboard)`, `Nearest block (kmz)`) and a `Fix` column
-  sourced from KMZ `Fix Quality` placemark descriptions.
+- `IHV Sensors.csv` — sensor deployment inventory enriched from live PostGIS and ThingsBoard,
+  including `PostGIS coords`, `Altitude ASL (m, NAVD88)`, `Firmware version`, and nearest-block
+  evidence.
 - `Field Capture Schedule.md` — field-day planning notes for drone and Insta360 I360 capture
   runs.
 
@@ -29,7 +29,8 @@ Run the GIS utilities from the repository root with package-module entrypoints; 
 shared `GIS`, `dashboard`, `map`, and `scripts` imports explicit and avoids per-script path
 bootstrapping.
 
-Normalize device placemark naming and icon styling inside `IHV-2026-06-24.kmz` with
+The `GIS.kmz` commands below are archive/export maintenance tools only. Normalize device
+placemark naming and icon styling inside `IHV-2026-06-24.kmz` with
 `python3 -m GIS.kmz.normalize_ihv_kmz`. The helper renames any SE0X child placemarks that are
 not already in the `SE0X-LS-# Sensor n` form, reuses the cross-icon style from
 `SE0X-LS-2 SOIL 1` for all non-photo point placemarks except block-label anchors, leaves
@@ -46,7 +47,7 @@ block document names, and normalizes each device-point description to this field
 Description fields are filled from `IHV Sensors.csv` when available, with KMZ description
 fallbacks for `Slope`, `Fix Quality`, and `EUID`.
 
-Rebuild the canonical `Block Labels` folder inside `IHV-2026-06-24.kmz` with
+Rebuild the archived snapshot's `Block Labels` folder inside `IHV-2026-06-24.kmz` with
 `python3 -m GIS.kmz.add_block_labels_to_kmz`. The helper recomputes label placemarks from the
 block polygons, preserves the dedicated block-label styles, and consumes any temporary
 `<Block> Label Here` point placemarks that operators used as one-off manual anchors.
@@ -62,10 +63,10 @@ placemarks that still sit directly under each block `Document` into a dedicated 
 the KMZ stays easier to browse after new field-photo imports.
 
 Promote per-block presentation folders into shared top-level `Photos` and `Markers` folders
-with `python3 -m GIS.kmz.reorganize_kmz_presentation`. The helper defaults to the canonical
-`IHV-2026-06-24.kmz` asset, preserves moved placemark style references by cloning any required
-styles to the top level, and can recolor icon/label styles bright green with `--bright-green`
-for review-oriented exports.
+with `python3 -m GIS.kmz.reorganize_kmz_presentation`. The helper defaults to the archived
+`IHV-2026-06-24.kmz` snapshot, preserves moved placemark style references by cloning any
+required styles to the top level, and can recolor icon/label styles bright green with
+`--bright-green` for review-oriented exports.
 
 Create the sensor/block-only review export with `python3 -m GIS.kmz.create_sensor_block_kmz`.
 The helper reads `IHV-2026-06-24.kmz` and writes `IHV-2026-06-24 sensors-blocks.kmz`, retaining
@@ -91,9 +92,9 @@ python3 -m GIS.scripts.extract_ugcs_route_boundaries \
 Write route-parameter CSV summaries beside those KML folders with
 `python3 -m GIS.scripts.extract_ugcs_route_summaries`. The helper reads the same UgCS JSON
 sources, skips non-mission JSON payloads, links each row to its generated route KML when the
-route has a boundary, infers covered blocks from `IHV-2026-06-24.kmz`, and records vehicle
-profile, route altitude/speed settings, pattern parameters, waypoint coordinates, and camera
-actions. Both commands use the same deterministic boundary-output planner, so each CSV
+route has a boundary, infers covered blocks from the live PostGIS boundary table, and records
+vehicle profile, route altitude/speed settings, pattern parameters, waypoint coordinates, and
+camera actions. Both commands use the same deterministic boundary-output planner, so each CSV
 `route_kml` link matches the emitted KML path exactly, including duplicate route-name suffixes.
 Run the boundary export before regenerating summaries when rebuilding the output directory.
 
@@ -121,27 +122,26 @@ no-label styles to SE0X child sensor placemarks so only each quad parent shows t
 label.
 
 Refresh the sensor sheet enrichment with `python3 -m GIS.scripts.enrich_sensor_sheet`. The
-helper uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and
-`euid`, appends any workbook devices that are missing from `IHV Sensors.csv`, then refreshes
-live `Thingsboard coords` from device attributes and `kmz coords` from point placemarks in
-`IHV-2026-06-24.kmz`. When a workbook-appended row still has a blank `Block` but its gathered
-coordinate evidence falls cleanly inside one vineyard polygon, the helper now backfills that
-`Block` from `IHV-2026-06-24.kmz`. For `SE0X-LS-*` quad sensors, parent rows now use the
-dedicated SE0X parent placemark coordinates in `kmz coords`, while the CSV output still
-includes separate rows for each `SE0X-LS-* Sensor 1-4` placemark alongside the parent row.
+helper uses `IHV-LoRaWAN devices.xlsx` for inventory identity, live ThingsBoard attributes and
+latest telemetry for device coordinates and firmware, and `gis.map_catalog_sensors` plus
+`gis.map_catalog_boundaries` for field-GPS coordinates, NAVD88 ASL altitude, and
+`vineyard_block` geometry. UgCS route boundaries are excluded from both nearest-block columns.
+Thirty-eight field points have measured ASL height. The two archived zero-height placeholders,
+five devices without field points, and unavailable firmware values are written as `unknown`.
+The command has no KMZ read or fallback path.
 
-Internally, `enrich_sensor_sheet_kmz_points` owns KMZ archive/XML reading and normalized point
-records. `enrich_sensor_sheet_kmz` owns only sensor-sheet matching, coordinate formatting,
-fix-quality selection, and SE0X row expansion. `enrich_sensor_sheet_rows` owns CSV header
-normalization, ThingsBoard coordinate formatting, and row-level application of coordinate,
-fix-quality, and block evidence. The `enrich_sensor_sheet` package command retains
-authenticated source loading and CSV reads/writes without re-exporting those pure row
-transforms.
+Internally, `enrich_sensor_sheet_postgis` owns authenticated PostGIS reference loading and
+lookup construction. `enrich_sensor_sheet_rows` owns CSV headers and row-level enrichment. The
+`enrich_sensor_sheet` package command composes inventory, ThingsBoard, and PostGIS sources and
+writes the maintained CSV.
 
-### IHV-2026-06-24.kmz
+### PostGIS GIS reference
 
-The current vineyard boundary source used by the media sorter and UgCS route summaries. The
-sorter defaults to this file through its `--boundary-source` option.
+`gis.map_catalog_boundaries` and `gis.map_catalog_sensors` are the operational boundary and
+field-GPS projections. `gis.map_catalog_gis_archives`, `gis.map_catalog_gis_features`, and
+`gis.map_catalog_gis_resources` retain the complete June 24 snapshot and its queryable
+placemarks. Use `python -m map.ingestion.cli --store-kind live migrate-gis-reference` only to
+repeat or verify the historical migration; downstream workflows read PostGIS.
 
 ### field_capture/
 
@@ -149,13 +149,13 @@ Checked-in planning and validation assets used by
 [`Field Capture Schedule.md`](Field%20Capture%20Schedule.md):
 
 - `analyze_drone_schedule_inputs.py` — refreshes the cached field-capture planning inputs.
-- `drone_schedule_inputs_sources.py` — parses checked-in sensor and KML planning sources.
+- `drone_schedule_inputs_sources.py` — parses PostGIS sensor and physical-block planning data.
 - `drone_schedule_planning.py` — builds pure block ranking, priority-tier, and cadence records.
-- `IHV_doc.kml` — checked-in KML source for the planning helper.
+- `IHV_doc.kml` — retained historical planning snapshot, not an operational GIS input.
 - `drone_schedule_inputs.json` — cached planning payload consumed by the field-capture notes.
 - `metadata_dumps/` — checked-in ExifTool and ffprobe samples used by the planning helper and
   the i360 metadata table builder.
-- `roundtrip/` — KML/CSV roundtrip validation artifacts promoted out of `tmp/`.
+- `roundtrip/` — historical KML roundtrip validation artifacts promoted out of `tmp/`.
 
 See [`field_capture/README.md`](field_capture/README.md) for the asset index.
 
@@ -180,8 +180,8 @@ Superseded GIS assets kept for historical reference:
 
 ## Related
 
-- `scripts/ihv_sorter/` — pipeline that uses the current KMZ boundary source for GPS-based
-  media assignment; see `--boundary-source` in `scripts/ihv_sorter/sorter_cli.py`.
+- `scripts/ihv_sorter/` — pipeline that materializes transient parser input from live PostGIS
+  boundaries for GPS-based media assignment.
 - `metadata/I360_EMBEDDED.csv` — embedded camera metadata cross-referenced with GIS data.
 - `field_capture/README.md` — index of the field-capture planning helper, cached inputs,
   checked-in metadata dumps, and roundtrip validation artifacts.

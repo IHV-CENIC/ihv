@@ -6,20 +6,21 @@ from map.ingestion.spatial_route_boundaries import (
     big_route_boundaries_apply_to,
     field_blocks_only_for_capture,
     filter_big_route_boundaries_for_capture,
-    route_boundary_assignment_block,
+    route_boundary_assignment_id,
     route_boundary_review_reason,
 )
 
 
-def test_route_boundary_assignment_block_only_returns_route_boundaries() -> None:
-    """Field-block assignments should not produce route-boundary review helpers."""
+def test_route_boundary_assignment_id_reads_only_explicit_route_evidence() -> None:
+    """Field-block fields cannot masquerade as route-boundary evidence."""
 
     assert (
-        route_boundary_assignment_block({"block_id": "Big 2/Still boundary"})
+        route_boundary_assignment_id({"route_boundary_id": "Big 2/Still boundary"})
         == "Big 2/Still boundary"
     )
-    assert route_boundary_assignment_block({"block_id": "H5"}) is None
-    assert route_boundary_assignment_block(None) is None
+    assert route_boundary_assignment_id({"block_id": "Big 2/Still boundary"}) is None
+    assert route_boundary_assignment_id({"route_boundary_id": "H5"}) is None
+    assert route_boundary_assignment_id(None) is None
 
 
 def test_route_boundary_review_reason_names_required_field_block_review() -> None:

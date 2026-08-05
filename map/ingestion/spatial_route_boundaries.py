@@ -141,25 +141,24 @@ def filter_big_route_boundaries_for_capture(
     }
 
 
-def route_boundary_assignment_block(
+def route_boundary_assignment_id(
     spatial_assignment: Mapping[str, object] | None,
 ) -> str | None:
-    """Return the assigned route-boundary block from a spatial assignment.
+    """Return explicit route-boundary evidence from a spatial assignment.
 
     Args:
         spatial_assignment: Serialized spatial assignment payload from the
             assignment helper.
 
     Returns:
-        The route-boundary block ID when assignment evidence selected one, or
-        ``None`` when the assignment is absent or points to a field block.
+        The route-boundary ID when assignment evidence selected one, or ``None``.
     """
 
     if not isinstance(spatial_assignment, Mapping):
         return None
-    block_id = str(spatial_assignment.get("block_id") or "").strip()
-    if block_id and is_route_boundary(block_id):
-        return block_id
+    route_boundary_id = str(spatial_assignment.get("route_boundary_id") or "").strip()
+    if route_boundary_id and is_route_boundary(route_boundary_id):
+        return route_boundary_id
     return None
 
 
@@ -180,6 +179,6 @@ __all__ = [
     "filter_big_route_boundaries_for_capture",
     "is_big_route_boundary",
     "is_route_boundary",
-    "route_boundary_assignment_block",
+    "route_boundary_assignment_id",
     "route_boundary_review_reason",
 ]

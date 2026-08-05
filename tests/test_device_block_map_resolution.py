@@ -16,7 +16,7 @@ def test_resolve_entry_matches_exact_device_name() -> None:
             "Description": "CO2 sensor",
             "Slope": "upslope",
             "euid": "",
-            "kmz coords": "lat=38.1, lon=-122.2",
+            "PostGIS coords": "lat=38.1, lon=-122.2",
         },
         devices_by_name={
             "EM500-CO2-915M-1": {
@@ -56,7 +56,7 @@ def test_resolve_entry_matches_dev_eui_suffix() -> None:
             "Description": "Field environmental sensor",
             "Slope": "upslope",
             "euid": "dd933",
-            "kmz coords": "lat=38.2, lon=-122.3",
+            "PostGIS coords": "lat=38.2, lon=-122.3",
         },
         devices_by_name={},
         devices_by_dev_eui={

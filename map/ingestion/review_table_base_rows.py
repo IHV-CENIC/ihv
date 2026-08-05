@@ -92,12 +92,17 @@ def build_base_review_row(
         "reasons": "; ".join(str(value) for value in reasons),
         "block_id": str(candidate.get("block_id") or spatial.get("block_id") or ""),
         "suggested_block_id": str(spatial.get("suggested_block_id") or ""),
+        "route_boundary_id": str(spatial.get("route_boundary_id") or ""),
+        "suggested_route_boundary_id": str(spatial.get("suggested_route_boundary_id") or ""),
         "best_fit_block_id": str(best_fit.get("block_id") or ""),
         "best_fit_kind": str(best_fit.get("boundary_kind") or ""),
         "best_fit_confidence": str(best_fit.get("confidence") or ""),
         "best_fit_coverage": _best_fit_coverage_cell(best_fit),
         "assignment_confidence": str(spatial.get("assignment_confidence") or ""),
         "block_counts": _compact_json_cell(spatial.get("block_counts") or {}),
+        "route_boundary_counts": _compact_json_cell(
+            spatial.get("route_boundary_counts") or {}
+        ),
         "contained_field_blocks": _compact_json_cell(
             boundary_fit.get("contained_field_blocks") or []
         ),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 
@@ -30,4 +31,13 @@ def normalize_eui_hint(value: Any) -> str | None:
     normalized = normalize_text(value).lower()
     if not normalized or normalized == "not seen":
         return None
+    return normalized
+
+
+def clean_fix_value(value: Any) -> str:
+    """Normalize a field-fix label and reject embedded metadata blobs."""
+
+    normalized = normalize_text(value)
+    if not normalized or re.search(r"\bEUID\s*:", normalized, re.IGNORECASE):
+        return ""
     return normalized

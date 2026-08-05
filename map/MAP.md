@@ -204,7 +204,8 @@ Map-specific source and schema notes:
 
 ### Field and GIS Reference Data
 
-- Vineyard block boundaries in the current `GIS/IHV-2026-06-24.kmz` export.
+- Typed physical blocks and UgCS route boundaries in live `gis.map_catalog_boundaries` PostGIS
+  rows; only `vineyard_block` rows are block assignments.
 - Sensor serial number and deployment references in `GIS/IHV Sensors.csv`.
 - QGIS project files for inspecting block polygons, vineyard boundaries, and sensor locations.
 
@@ -392,8 +393,8 @@ STAC does not store the files. It points to the files in S3.
 
 PostGIS stores spatial entities and relationships:
 
-- Vineyard boundaries.
-- Block polygons.
+- Physical vineyard-block polygons.
+- UgCS route-boundary envelopes spanning multiple blocks.
 - Sensor locations.
 - Capture paths.
 - Image footprints.
@@ -454,7 +455,7 @@ MapLibre is the main map interface.
 It handles:
 
 - Base maps.
-- Vineyard boundaries.
+- Physical blocks and separately styled UgCS route boundaries.
 - Raster layers.
 - Zoom/pan.
 - Layer toggles.
@@ -567,8 +568,8 @@ Build:
 
 - S3 prefix conventions for raw uploads, sorted/cataloged media, processed outputs, COGs, 360
   proxies, and 3D assets.
-- PostGIS tables for vineyard boundaries, sensor locations, capture paths, and dataset
-  footprints.
+- PostGIS tables for typed vineyard blocks, UgCS route boundaries, sensor locations, capture
+  paths, and dataset footprints.
 - pgSTAC in the same PostgreSQL/PostGIS database for searchable dataset metadata.
 - stac-fastapi for catalog search by block, time, modality, and processing state.
 - InfluxDB access for existing sensor time-series, with sensor identity mapped back to PostGIS

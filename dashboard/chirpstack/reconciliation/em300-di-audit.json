@@ -47,7 +47,7 @@
     "result": "field-intervention-required",
     "server_contract_ready": true,
     "server_mutations": 0,
-    "silent_hours": 83.513,
+    "silent_hours": 104.607,
     "thingsboard_integration_issue": false
   },
   "field_recovery": {
@@ -82,7 +82,7 @@
     "https://resource.milesight.com/milesight/iot/document/em300-di-user-guide-en.pdf",
     "https://www.milesight.com/products/docs/en/em300-di/steps/em300/em300-di-hardware-introduction.html"
   ],
-  "recorded_at": "2026-08-04T06:07:02.987733Z",
+  "recorded_at": "2026-08-05T03:12:40.303354Z",
   "schema_version": 1,
   "thingsboard": {
     "active": false,

@@ -19,7 +19,7 @@ FIELDNAMES = [
     "IDB Device Name",
     "euid",
     "Thingsboard coords",
-    "kmz coords",
+    "PostGIS coords",
 ]
 
 
@@ -60,8 +60,8 @@ def inventory_records() -> list[dict[str, str]]:
     ]
 
 
-def test_match_inventory_record_uses_exact_eui_over_stale_name() -> None:
-    """Prefer an exact EUI match even when the stored device name is stale."""
+def test_match_inventory_record_uses_exact_eui_without_replacing_deployed_name() -> None:
+    """Use exact EUI evidence while retaining the deployed name across workbook drift."""
     records = inventory_records()
     all_by_eui = inventory_record_by_eui(records)
     unique_names = unique_inventory_name_map(records)
@@ -81,6 +81,17 @@ def test_match_inventory_record_uses_exact_eui_over_stale_name() -> None:
 
     assert record is not None
     assert record["inventory_name"] == "SDI-12-LS-US915-2 ( TEROS 22 )"
+
+    updated = apply_inventory_record(
+        {
+            "Device Name": "SDI-12-LS-US915-3",
+            "IDB Device Name": "SDI-12-LS-US915-3 ( ATMOS 41 )",
+            "euid": "a8404166ab5c5efb",
+        },
+        record,
+    )
+    assert updated["IDB Device Name"] == "SDI-12-LS-US915-3 ( ATMOS 41 )"
+    assert updated["euid"] == "a8404166ab5c5efb"
 
 
 def test_apply_inventory_record_updates_placeholder_hint_and_description() -> None:
@@ -121,7 +132,7 @@ def test_merge_rows_with_inventory_appends_missing_records() -> None:
                 "IDB Device Name": "",
                 "euid": "",
                 "Thingsboard coords": "",
-                "kmz coords": "",
+                "PostGIS coords": "",
             }
         ],
         fieldnames=FIELDNAMES,

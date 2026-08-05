@@ -32,6 +32,7 @@ _COMMAND_ORDER = (
     "sorting-approval-plan",
     "load-boundaries",
     "load-sensors",
+    "migrate-gis-reference",
 )
 
 

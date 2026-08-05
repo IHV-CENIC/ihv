@@ -68,6 +68,7 @@ def sensor_params(sensor: Mapping[str, Any]) -> dict[str, Any]:
         "dev_eui": sensor.get("dev_eui"),
         "source_uri": str(sensor["source_uri"]),
         "coordinate_source": str(sensor["coordinate_source"]),
+        "altitude_asl_m": sensor.get("altitude_asl_m"),
         "record": json_adapter(dict(sensor)),
         "geometry": geojson_text(sensor.get("geometry")),
     }

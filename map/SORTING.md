@@ -38,7 +38,7 @@ The normal unsorted source is:
 s3://ihv-cenic/IHV_UPLOAD/_unsorted/
 ```
 
-The boundary source in the cluster is the checked-in/current KMZ mounted at
+The boundary source in the cluster is a transient KMZ exported from live PostGIS to
 `/var/lib/map-ingestion/gis/IHV-current.kmz`. The intake candidate prefix defaults to
 `IHV/SORTED/BLOCKS`; the asset-organization stage rewrites ready candidates to the canonical
 `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` layout before approval planning.
@@ -195,8 +195,8 @@ The assignment branches are:
 - multiple fully contained fields: `multi_block_boundary_containment`, review, with the
   smallest applicable field or a containing UgCS route retained as best-fit evidence;
 - one or more fully contained route boundaries but no contained field:
-  `gps_footprint_contains_route_boundary`; the route is high-confidence report evidence but is
-  never an automated canonical block;
+  `gps_footprint_contains_route_boundary`; the result remains `needs_review`, uses
+  `route_boundary_id`/`suggested_route_boundary_id`, and never populates `block_id`;
 - some boundary coverage but no fully contained boundary: `partial_boundary_coverage`, review.
   A strict majority of all GPS points supplies the incomplete-flight suggestion; partial
   boundary percentages with different sample denominators never choose the suggestion;
@@ -205,7 +205,9 @@ The assignment branches are:
   field suggestion when available.
 
 Point-intersection counts remain in the payload as supporting evidence and for single-block
-sources. For I360, iPhone, phone, and glasses, one field wins directly when it is the only hit;
+sources. `block_counts` contains only physical fields; overlapping mission-envelope hits use
+`route_boundary_counts`. For I360, iPhone, phone, and glasses, one field wins directly when it
+is the only hit;
 when several fields have hits, a strict majority of all valid points may select exactly one
 field. A tie or no-majority result stays in review. These sources never receive a route match
 or a multi-block destination.

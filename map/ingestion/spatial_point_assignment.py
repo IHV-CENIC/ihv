@@ -19,6 +19,7 @@ from map.ingestion.spatial_best_fit import (
     is_weak_route_boundary_best_fit,
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
+from map.ingestion.spatial_route_boundaries import is_route_boundary
 from scripts.ihv_sorter.kml_blocks import ranked_block_counts
 
 
@@ -104,6 +105,19 @@ def build_point_assignment(
             block_counts=block_counts,
             ignored_block_counts=ignored_block_counts,
             suggested_block_id=suggested_block,
+            best_fit=best_fit,
+            boundary_fit=boundary_fit,
+        )
+    if is_route_boundary(top_block):
+        return build_review_assignment(
+            assignment_method="route_boundary_gps_intersection",
+            point_count=point_count,
+            unmatched_point_count=unmatched_point_count,
+            boundary_source=boundary_source,
+            reason="UgCS route boundary spans multiple vineyard blocks",
+            block_counts=block_counts,
+            ignored_block_counts=ignored_block_counts,
+            suggested_block_id=top_block,
             best_fit=best_fit,
             boundary_fit=boundary_fit,
         )

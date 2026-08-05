@@ -8,10 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from GIS.scripts.se0x_names import normalize_kmz_name
-from GIS.scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import clean_fix_value, normalize_text
 
 from GIS.kmz.kml_text_helpers import (
-    clean_fix_value,
     description_lines,
     extract_description_euid,
     extract_fix_quality,

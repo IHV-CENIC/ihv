@@ -12,7 +12,7 @@ GIS_MODULES_WITH_RETIRED_BOOTSTRAPS = (
     "GIS.kmz.organize_ihv_kmz_photos",
     "GIS.scripts.enrich_sensor_sheet_blocks",
     "GIS.scripts.enrich_sensor_sheet_inventory",
-    "GIS.scripts.enrich_sensor_sheet_kmz",
+    "GIS.scripts.enrich_sensor_sheet_postgis",
     "GIS.scripts.extract_ugcs_route_boundaries",
     "GIS.scripts.extract_ugcs_route_summaries",
     "GIS.scripts.generate_device_health_dashboard",

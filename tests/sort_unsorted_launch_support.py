@@ -178,7 +178,6 @@ def build_env(base_env: dict[str, str], logs_dir: Path) -> dict[str, str]:
             "POSTGRES_HOST": "map-postgis",
             "POSTGRES_PORT": "5432",
             "POSTGIS_SCHEMA": "gis",
-            "POSTGIS_BOUNDARY_TYPE": "vineyard_block",
             "SORTER_IMAGE": "demo-sorter:latest",
             "SAMPLE_DENSITY": "7",
             "FOLDER_DENSITY": "11",

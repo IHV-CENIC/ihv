@@ -40,7 +40,7 @@ def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_r
                     "spatial_assignment": {
                         "assignment_confidence": "needs_review",
                         "assignment_method": "dominant_route_boundary",
-                        "block_counts": {
+                        "route_boundary_counts": {
                             "Big 2/Still boundary": 1,
                             "Big 3/Still boundary": 208,
                         },

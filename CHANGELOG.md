@@ -2,14 +2,36 @@
 
 ## 2026-08-04
 
-- Added live EM500-CO2 calibration, RF-pilot, retained-history, and device-local-history audits.
-  Confirmed status exchanges on all eight nodes show that deployed `ff28ff` replies expose
-  measurements but not calibration configuration; the current setting therefore still needs a
-  physical ToolBox read unless an operator deliberately writes a known value. The 18.1-hour
-  interim DR2 result improved unit 5's matched 12-hour loss from 11/76 to 1/72 but remains
-  gated until 24 hours, with 7/114 missing over the full available span. All 181,113 retained
-  ThingsBoard observations have exact four-measurement timestamp parity and no duplicates, and
-  bounded `20ce` readbacks matched current device-local records across all eight sensors.
+- Converted the live PostGIS sensor-height contract and `GIS/IHV Sensors.csv` from ambiguous
+  GPS ellipsoid heights to explicit NAVD88 altitude above sea level. NOAA GEOID18 corrections
+  now produce 38 measured `altitude_asl_m` values; the two archived zero-height placeholders
+  and five inventory-only devices remain `unknown`. Operational records retain each raw
+  ellipsoid height, geoid correction, and datum provenance, and the legacy altitude contract
+  has been removed.
+- Corrected the global GIS boundary taxonomy: the live 44-feature PostGIS projection now has 39
+  physical `vineyard_block` rows and five `ugcs_route_boundary` mission envelopes for Big 1–4
+  and C High PG. Nearest-block enrichment, field planning, and sorting exclude route envelopes;
+  route evidence uses dedicated IDs/counts and cannot populate a block assignment. Removed the
+  sorter boundary-type override, added a defensive mixed-source filter and audited loader
+  reconciliation, regenerated the sensor CSV and typed frontend GeoJSON, and verified the live
+  sorter export contains 39 blocks with no route-boundary leaks.
+- Audited and regenerated `GIS/IHV Sensors.csv` from live PostGIS and ThingsBoard. All 45
+  inventory rows now carry populated GPS-altitude and firmware columns; 40 field-deployed rows
+  have PostGIS coordinates/altitude and the five devices without a field fix use `unknown`.
+  Corrected the stale SDI-12 units 2/3 placemark-name swap by immutable EUID and verified all
+  dashboard-map locations match. Migrated the complete 13,788,996-byte June 24 KMZ snapshot to
+  PostGIS with byte-hash parity: 228 3D placemark features, 55 embedded resource payloads, 293
+  styles/style maps, 39 schemas, and 76 document/folder containers. Operational GIS consumers
+  now read PostGIS; the checked-in KMZ is an archive-only migration artifact.
+- Added live EM500-CO2 calibration, RF-pilot, retained-history, and device-local-history
+  audits. Confirmed status exchanges on all eight nodes show that deployed `ff28ff` replies
+  expose measurements but not calibration configuration; the current setting therefore still
+  needs a physical ToolBox read unless an operator deliberately writes a known value. The
+  18.1-hour interim DR2 result improved unit 5's matched 12-hour loss from 11/76 to 1/72 but
+  remains gated until 24 hours, with 7/114 missing over the full available span. All 181,113
+  retained ThingsBoard observations have exact four-measurement timestamp parity and no
+  duplicates, and bounded `20ce` readbacks matched current device-local records across all
+  eight sensors.
 - Deployed a dedicated Coder 2.33.11 control plane at `https://ihv-cenic-coder.nrp-nautilus.io`
   with a three-instance operator-managed PostgreSQL cluster, TLS-required database connection
   Secret, generated ignored-file owner password, one-time Secret-backed owner bootstrap, and

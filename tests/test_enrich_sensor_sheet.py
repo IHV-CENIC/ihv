@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dashboard.update_csv_locations import apply_canonical_locations
+from pathlib import Path
+
 from GIS.scripts.coordinate_parsing import (
     format_coordinate_pair,
     parse_first_kml_coordinate_point,
@@ -28,9 +29,11 @@ CURRENT_SENSOR_CSV_HEADERS = [
     "IDB Device Name",
     "euid",
     "Thingsboard coords",
-    "kmz coords",
+    "PostGIS coords",
+    "Altitude ASL (m, NAVD88)",
+    "Firmware version",
     "Nearest block (thingsboard)",
-    "Nearest block (kmz)",
+    "Nearest block (postgis)",
 ]
 
 SAMPLE_BLOCK_POLYGONS = {
@@ -63,7 +66,7 @@ SAMPLE_BLOCK_BOUNDS = {
 def test_command_does_not_export_row_policy_facades() -> None:
     """Keep pure row transforms on their direct owner instead of the package command."""
     row_policy_names = {
-        "COORDINATE_HEADERS",
+        "ENRICHMENT_HEADERS",
         "enrich_row",
         "ensure_fieldnames",
         "extract_thingsboard_coordinates",
@@ -71,6 +74,24 @@ def test_command_does_not_export_row_policy_facades() -> None:
     }
 
     assert not row_policy_names.intersection(enrich_sensor_sheet.__dict__)
+
+
+def test_sensor_enrichment_has_no_kmz_reference_or_compatibility_modules() -> None:
+    """Keep live PostGIS as the only GIS source for maintained sensor-sheet enrichment."""
+
+    retired = (
+        Path("GIS/scripts/enrich_sensor_sheet_kmz.py"),
+        Path("GIS/scripts/enrich_sensor_sheet_kmz_points.py"),
+        Path("dashboard/update_csv_locations.py"),
+    )
+    active = (
+        Path("GIS/scripts/enrich_sensor_sheet.py"),
+        Path("GIS/scripts/enrich_sensor_sheet_rows.py"),
+        Path("GIS/scripts/enrich_sensor_sheet_postgis.py"),
+    )
+
+    assert all(not path.exists() for path in retired)
+    assert all("kmz" not in path.read_text(encoding="utf-8").lower() for path in active)
 
 
 def test_ensure_fieldnames_preserves_current_sensor_csv_header_contract() -> None:
@@ -85,27 +106,8 @@ def test_ensure_fieldnames_preserves_unmanaged_extra_headers() -> None:
     assert ensure_fieldnames(fieldnames) == fieldnames
 
 
-def test_shared_coordinate_formatter_keeps_sheet_helpers_aligned() -> None:
-    """Keep canonical coordinate formatting aligned across enrichment and CSV updates."""
-    rows = [
-        {
-            "Device Name": "SE01-LS-1",
-            "kmz coords": "",
-            "Nearest block (kmz)": "",
-        }
-    ]
-
-    apply_canonical_locations(
-        rows,
-        {
-            "SE01-LS-1": {
-                "latitude": 38.462125325,
-                "longitude": -122.898494148,
-                "block": "Ca",
-            }
-        },
-    )
-
+def test_shared_coordinate_formatter_keeps_postgis_sheet_values_stable() -> None:
+    """Keep canonical coordinate formatting aligned with PostGIS sheet values."""
     assert (
         format_coordinate_pair(
             lat=38.462125325,
@@ -113,8 +115,6 @@ def test_shared_coordinate_formatter_keeps_sheet_helpers_aligned() -> None:
         )
         == "lat=38.462125325, lon=-122.898494148"
     )
-    assert rows[0]["kmz coords"] == "lat=38.462125325, lon=-122.898494148"
-    assert rows[0]["Nearest block (kmz)"] == "Ca"
 
 
 def test_shared_kml_coordinate_parser_reads_lon_lat_points() -> None:
@@ -175,8 +175,8 @@ def test_extract_thingsboard_coordinates_requires_canonical_keys() -> None:
     assert extract_thingsboard_coordinates({"lat": 38.462125325, "lon": -122.898494148}) == ""
 
 
-def test_enrich_row_uses_se0x_parent_placemark_for_parent_row() -> None:
-    """Use the parent SE0X placemark coordinates when enriching the parent sensor row."""
+def test_enrich_row_uses_exact_postgis_sensor_for_parent_row() -> None:
+    """Use the exact PostGIS parent record instead of another row sharing its EUI."""
     enriched = enrich_row(
         {
             "Device Name": "SE0X-LS-2",
@@ -186,41 +186,46 @@ def test_enrich_row_uses_se0x_parent_placemark_for_parent_row() -> None:
             "IDB Device Name": "SE0X-LS-2",
             "euid": "a840418ea85dcd91",
             "Thingsboard coords": "",
-            "kmz coords": "",
+            "PostGIS coords": "",
         },
         thingsboard_by_name={},
         thingsboard_by_dev_eui={},
-        kmz_placemarks=[
-            {
-                "name": "SE0X-LS-2",
-                "name_upper": "SE0X-LS-2",
-                "search_text": "SE0X-LS-2 FIX QUALITY RTK",
-                "lat": 38.460175551,
-                "lon": -122.890505328,
-                "fix_quality": "RTK",
-                "is_photo": False,
-                "parent_name": "SE0X-LS-2",
-                "parent_name_upper": "SE0X-LS-2",
-                "sensor_number": None,
+        postgis_by_name={
+            "SE0X-LS-2": {
+                "postgis_coords": "lat=38.460175551, lon=-122.890505328",
+                "altitude_asl_m": 56.517,
+                "block": "Ca",
             },
-            {
-                "name": "SE0X-LS-2 Sensor 2",
-                "name_upper": "SE0X-LS-2 SENSOR 2",
-                "search_text": "SE0X-LS-2 SENSOR 2 FIX QUALITY RTK",
-                "lat": 38.460185605,
-                "lon": -122.890499908,
-                "fix_quality": "RTK",
-                "is_photo": False,
-                "parent_name": "SE0X-LS-2",
-                "parent_name_upper": "SE0X-LS-2",
-                "sensor_number": 2,
+            "SE0X-LS-2 Sensor 2": {
+                "postgis_coords": "lat=38.460185605, lon=-122.890499908",
+                "altitude_asl_m": 56.4963,
+                "block": "Ca",
             },
-        ],
+        },
+        postgis_by_dev_eui={},
         block_polygons=SAMPLE_BLOCK_POLYGONS,
         block_bounds=SAMPLE_BLOCK_BOUNDS,
     )
 
-    assert enriched["kmz coords"] == "lat=38.460175551, lon=-122.890505328"
+    assert enriched["PostGIS coords"] == "lat=38.460175551, lon=-122.890505328"
+    assert enriched["Altitude ASL (m, NAVD88)"] == "56.517"
+
+
+def test_enrich_row_marks_unlocated_inventory_altitude_unknown() -> None:
+    """Keep the requested altitude column populated when a device has no field fix."""
+
+    enriched = enrich_row(
+        {"Device Name": "Unlocated", "IDB Device Name": "Unlocated", "euid": ""},
+        thingsboard_by_name={},
+        thingsboard_by_dev_eui={},
+        postgis_by_name={},
+        postgis_by_dev_eui={},
+        block_polygons=SAMPLE_BLOCK_POLYGONS,
+        block_bounds=SAMPLE_BLOCK_BOUNDS,
+    )
+
+    assert enriched["Altitude ASL (m, NAVD88)"] == "unknown"
+    assert enriched["Firmware version"] == "unknown"
 
 
 def test_infer_block_from_coords_uses_direct_inventory_rows_only() -> None:
@@ -230,8 +235,8 @@ def test_infer_block_from_coords_uses_direct_inventory_rows_only() -> None:
             "Device Name": "EM500-CO2-915M-5",
             "Block": "",
             "IDB Device Name": "EM500-CO2-915M-5",
-            "Thingsboard coords": "lat=38.463355, lon=-122.894541",
-            "kmz coords": "",
+            "Thingsboard coords": "lat=38.0, lon=-122.0",
+            "PostGIS coords": "lat=38.463355, lon=-122.894541",
         },
         block_polygons=SAMPLE_BLOCK_POLYGONS,
         block_bounds=SAMPLE_BLOCK_BOUNDS,
@@ -241,7 +246,7 @@ def test_infer_block_from_coords_uses_direct_inventory_rows_only() -> None:
 
 
 def test_enrich_row_populates_requested_columns() -> None:
-    """Populate the requested ThingsBoard, KMZ, and nearest-block enrichment columns."""
+    """Populate ThingsBoard, PostGIS, altitude, firmware, and block columns."""
     enriched = enrich_row(
         {
             "Device Name": "SE01-LS-dd933",
@@ -251,9 +256,11 @@ def test_enrich_row_populates_requested_columns() -> None:
             "IDB Device Name": "SE01-LS-4",
             "euid": "a840412f365dd933",
             "Thingsboard coords": "",
-            "kmz coords": "",
+            "PostGIS coords": "",
+            "Altitude ASL (m, NAVD88)": "",
+            "Firmware version": "",
             "Nearest block (thingsboard)": "",
-            "Nearest block (kmz)": "",
+            "Nearest block (postgis)": "",
         },
         thingsboard_by_name={},
         thingsboard_by_dev_eui={
@@ -261,18 +268,17 @@ def test_enrich_row_populates_requested_columns() -> None:
                 "device_name": "SE01-LS-4",
                 "dev_eui": "a840412f365dd933",
                 "thingsboard_coords": "lat=38.462, lon=-122.894",
+                "firmware_version": "1.3.2",
             }
         },
-        kmz_placemarks=[
-            {
-                "name": "SE01-LS-??? DD933",
-                "name_upper": "SE01-LS-??? DD933",
-                "search_text": "SE01-LS-??? DD933 FIX QUALITY RTK",
-                "lat": 38.462,
-                "lon": -122.894,
-                "is_photo": False,
+        postgis_by_name={},
+        postgis_by_dev_eui={
+            "a840412f365dd933": {
+                "postgis_coords": "lat=38.462, lon=-122.894",
+                "altitude_asl_m": 34.688,
+                "block": "B North",
             }
-        ],
+        },
         block_polygons=SAMPLE_BLOCK_POLYGONS,
         block_bounds=SAMPLE_BLOCK_BOUNDS,
     )
@@ -280,6 +286,9 @@ def test_enrich_row_populates_requested_columns() -> None:
     assert enriched["IDB Device Name"] == "SE01-LS-4"
     assert enriched["euid"] == "a840412f365dd933"
     assert enriched["Thingsboard coords"] == "lat=38.462, lon=-122.894"
-    assert enriched["kmz coords"] == "SE01-LS-??? DD933: lat=38.462, lon=-122.894"
+    assert enriched["PostGIS coords"] == "lat=38.462, lon=-122.894"
+    assert enriched["Altitude ASL (m, NAVD88)"] == "34.688"
+    assert enriched["Firmware version"] == "1.3.2"
+    assert enriched["Block"] == "B North"
     assert enriched["Nearest block (thingsboard)"] == "B North (contains coords)"
-    assert enriched["Nearest block (kmz)"] == "B North (contains coords)"
+    assert enriched["Nearest block (postgis)"] == "B North (contains coords)"

@@ -102,6 +102,51 @@ def fetch_timeseries_keys(
     return sorted(key for key in payload if isinstance(key, str))
 
 
+def fetch_latest_timeseries_values(
+    session: ThingsBoardSession,
+    *,
+    device_id: str,
+    keys: Sequence[str],
+) -> dict[str, Any]:
+    """Fetch the latest non-null value for each requested telemetry key.
+
+    Args:
+        session: Authenticated ThingsBoard session for the request.
+        device_id: ThingsBoard device identifier.
+        keys: Telemetry keys whose latest values should be read.
+
+    Returns:
+        Latest non-null values keyed by telemetry name. Missing keys and the null placeholder
+        rows returned by ThingsBoard for unknown keys are omitted.
+
+    Raises:
+        ValueError: If ThingsBoard does not return an object-shaped payload.
+    """
+
+    if not keys:
+        return {}
+    query = urlencode({"keys": ",".join(keys), "useStrictDataTypes": "true"})
+    payload = _session_request(
+        session,
+        path=f"/api/plugins/telemetry/DEVICE/{device_id}/values/timeseries?{query}",
+        method="GET",
+    )
+    if not isinstance(payload, dict):
+        raise ValueError(
+            f"ThingsBoard latest timeseries for device {device_id} did not return an object"
+        )
+
+    values: dict[str, Any] = {}
+    for key, rows in payload.items():
+        if not isinstance(key, str) or not isinstance(rows, list) or not rows:
+            continue
+        row = rows[0]
+        if not isinstance(row, dict) or row.get("value") is None:
+            continue
+        values[key] = row["value"]
+    return values
+
+
 def fetch_device_attributes(
     session: ThingsBoardSession,
     *,
@@ -195,6 +240,7 @@ __all__ = [
     "device_name",
     "fetch_device_attributes",
     "fetch_device_infos",
+    "fetch_latest_timeseries_values",
     "fetch_timeseries_keys",
     "load_device_snapshot",
 ]

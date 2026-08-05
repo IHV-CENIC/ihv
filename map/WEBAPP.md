@@ -54,7 +54,7 @@ storage in the browser.
 ### Imagery layers
 
 Open **Imagery** in the top bar to see catalog-backed raster imagery. The status line reports
-how many published raster layers, vineyard boundaries, and sensor points were loaded. A warning
+how many published raster layers, typed boundaries, and sensor points were loaded. A warning
 names a source that could not be loaded without suppressing the other available sources.
 
 Use the **Selection** actions to enable all layers, disable all layers, or invert the current
@@ -98,9 +98,10 @@ selected date is shown beside the timeline control.
 
 ### Boundaries and sensors
 
-Open **Boundaries** to show or hide individual vineyard boundaries. The control separates UGCS
-boundaries from the regular boundary list, while retaining the same selection actions used for
-imagery. Boundary labels and outlines stay visible above imagery.
+Open **Boundaries** to show or hide physical vineyard blocks and UgCS route boundaries. The
+control separates the multi-block UgCS mission envelopes from the regular block list using
+their canonical `boundary_type`, while retaining the same selection actions used for imagery.
+Boundary labels and outlines stay visible above imagery.
 
 Open **Sensors** to select individual sensor locations, organized by block. Use **Show selected
 sensors** to hide or show the selected locations without losing the selection. Sensor labels

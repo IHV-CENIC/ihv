@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from scripts.ihv_sorter.kml_blocks import build_block_bounds
 from map.ingestion.spatial_kml import parse_kml_polygons
+from map.ingestion.spatial_route_boundaries import is_route_boundary
+from scripts.ihv_sorter.kml_blocks import build_block_bounds
 from scripts.ihv_sorter.reporting_io import write_progress_update
 
 
@@ -52,10 +53,18 @@ def load_block_context(
     dict[str, list[tuple[float, float, float, float]]],
     dict[str, int],
 ]:
-    """Load block polygons, bounds, and block ordering from the boundary source."""
-    block_polygons = parse_kml_polygons(boundary_source)
+    """Load true vineyard-block polygons, bounds, and ordering for sorting.
+
+    The defensive name filter prevents a manually supplied mixed boundary export from allowing
+    a multi-block UgCS mission envelope to become a block assignment.
+    """
+    block_polygons = {
+        name: polygons
+        for name, polygons in parse_kml_polygons(boundary_source).items()
+        if not is_route_boundary(name)
+    }
     if not block_polygons:
-        raise SystemExit(f"No usable boundary polygons found in: {boundary_source}")
+        raise SystemExit(f"No usable vineyard-block polygons found in: {boundary_source}")
     return (
         block_polygons,
         build_block_bounds(block_polygons),

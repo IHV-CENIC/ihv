@@ -94,11 +94,71 @@ def initialize_live_catalog_schema(cursor: Any, schema: str) -> None:
             dev_eui text,
             source_uri text not null,
             coordinate_source text not null,
+            altitude_asl_m double precision,
             record jsonb not null,
             geom geometry(Point, 4326) not null,
             created_at timestamptz not null default now(),
             updated_at timestamptz not null default now()
         )
+        """
+    )
+    cursor.execute(
+        f"""
+        create table if not exists {schema}.map_catalog_gis_archives (
+            archive_id text primary key,
+            archive_name text not null,
+            source_uri text not null,
+            sha256 text not null,
+            byte_size bigint not null,
+            entry_count integer not null,
+            record jsonb not null,
+            archive_payload bytea not null,
+            kml_payload bytea not null,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now()
+        )
+        """
+    )
+    cursor.execute(
+        f"""
+        create table if not exists {schema}.map_catalog_gis_features (
+            archive_id text not null references {schema}.map_catalog_gis_archives(archive_id)
+                on delete cascade,
+            feature_id text not null,
+            feature_kind text not null,
+            feature_name text,
+            container_path text[] not null,
+            style_url text,
+            description text,
+            record jsonb not null,
+            geom geometry(GeometryZ, 4326),
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now(),
+            primary key (archive_id, feature_id)
+        )
+        """
+    )
+    cursor.execute(
+        f"""
+        create table if not exists {schema}.map_catalog_gis_resources (
+            archive_id text not null references {schema}.map_catalog_gis_archives(archive_id)
+                on delete cascade,
+            resource_path text not null,
+            media_type text not null,
+            sha256 text not null,
+            byte_size bigint not null,
+            record jsonb not null,
+            payload bytea not null,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now(),
+            primary key (archive_id, resource_path)
+        )
+        """
+    )
+    cursor.execute(
+        f"""
+        alter table {schema}.map_catalog_sensors
+        add column if not exists altitude_asl_m double precision
         """
     )
     cursor.execute(
@@ -166,6 +226,18 @@ def initialize_live_catalog_schema(cursor: Any, schema: str) -> None:
         f"""
         create index if not exists map_catalog_sensors_dev_eui_idx
         on {schema}.map_catalog_sensors (dev_eui)
+        """
+    )
+    cursor.execute(
+        f"""
+        create index if not exists map_catalog_gis_features_geom_idx
+        on {schema}.map_catalog_gis_features using gist (geom)
+        """
+    )
+    cursor.execute(
+        f"""
+        create index if not exists map_catalog_gis_features_name_idx
+        on {schema}.map_catalog_gis_features (feature_name)
         """
     )
     cursor.execute(

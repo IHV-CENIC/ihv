@@ -1,4 +1,4 @@
-<!-- working-on: Evaluate unit 5's retained frame-counter loss rate for at least 24 hours after its first proven DR2 uplink -->
+<!-- working-on: none -->
 
 # IHV - TODO Tasklist
 
@@ -39,8 +39,36 @@
 
 ## Pending Tasks
 
-- [ ] audit IHV Sensors.csv for accuracy and completeness; add a column with the GPS altitude
+- [x] Convert the PostGIS sensor altitude contract and `IHV Sensors.csv` table to NAVD88
+      altitude above sea level (ASL).
+  - Replaced the ambiguous `gps_altitude_m` contract with `altitude_asl_m` and regenerated the
+    table as `Altitude ASL (m, NAVD88)`. Each measured source height uses the NOAA GEOID18
+    correction `H = h - N`; PostGIS retains the raw ellipsoid height and conversion provenance.
+  - The live table has 38 measured ASL heights. `EM500-PP-4842` and `SenseCAP-S2103-CO2-1` now
+    correctly use `unknown` because their archived heights are zero placeholders, and the five
+    inventory-only devices without field points also use `unknown`.
+  - Final validation passes 1,573 tests with 12 expected skips, Ruff, Pyright, Markdown lint,
+    touched-file Prettier, and `git diff --check`. Live PostGIS has 40 rows, 38 measured
+    NAVD88/GEOID18 elevations, two null placeholders, no legacy JSON keys, and exact 38/7
+    measured/unknown parity with the maintained 45-row CSV.
+
+- [x] audit IHV Sensors.csv for accuracy and completeness; add a column with the GPS altitude
       for each sensor; add a column with each sensor's firmware version;
+  - Regenerated 45 inventory rows from live PostGIS and ThingsBoard. All rows have populated
+    altitude and firmware fields; 38 field fixes have measured NAVD88 ASL altitude, two
+    coordinate-bearing source points have zero-height placeholders, and five unlocated
+    inventory devices use `unknown`. Firmware is known for 38 rows and explicitly `unknown` for
+    seven without current version telemetry.
+  - Corrected the stale SDI-12 units 2/3 KMZ name-to-EUID swap in PostGIS and verified their
+    canonical coordinates match ThingsBoard by immutable dev-eui. The dashboard comparison now
+    resolves live aliases by dev-eui and reports no missing devices or location mismatches.
+  - Migrated the complete June 24 archive to live PostGIS with source-hash parity: all 56 ZIP
+    entries, 228 3D placemarks, 55 embedded resources, 293 styles/style maps, 39 schemas, and
+    76 document/folder containers. PostGIS is now the operational GIS reference; the KMZ
+    remains only as a reproducible migration snapshot.
+  - Final validation passes all 1,568 runnable tests with 12 expected skips, Ruff, Pyright,
+    Markdown lint, touched-file Prettier, `git diff --check`, live PostGIS content-hash parity,
+    live PostGIS consumer reads, and the zero-drift dashboard location comparison.
 
 - [x] Deploy a dedicated Coder control plane in the `ihv-cenic-coder` NRP namespace.
   - Added the three-instance PostgreSQL operator resource, TLS-required database Secret
@@ -170,6 +198,22 @@
     Prettier, Markdown lint, and `git diff --check`. The resulting production owners are 204,
     237, 344, and 116 lines, respectively, with no production module above the 500-line
     refactor threshold.
+
+- [x] separate UgCS route boundaries (`Big 1`, `Big 2`, and related mission envelopes) from
+      vineyard blocks globally, especially in nearest-block and sorting logic.
+  - The canonical loader now classifies the real 44-feature archive as 39 `vineyard_block` rows
+    and five `ugcs_route_boundary` rows. Typed IDs, self-healing same-name reconciliation, and
+    audited removal prevent the former all-block import from returning.
+  - Nearest-block enrichment, field-capture planning, and the standalone sorter consume only
+    physical blocks. The sorter boundary type is fixed, mixed manual sources defensively drop
+    route envelopes, and spatial reports use separate route-boundary IDs/counts rather than
+    placing Big routes in block fields.
+  - Live PostGIS now verifies 39 block rows plus five route rows. The regenerated sensor CSV
+    has no UgCS values in either nearest-block column, the frontend export retains all 44 typed
+    features, and the live sorter export contains 39 blocks with zero route-boundary leaks.
+  - Final validation passes all 1,572 runnable tests with 12 expected skips, Ruff, Pyright,
+    Python formatting, Markdown lint, touched-file Prettier, frontend typecheck/build, shell
+    syntax checks, `git diff --check`, and direct live PostGIS consumer/export verification.
 
 - [ ] stale EM300-DI - audit this device and see if we can get it to transmit again; fix any
       issues with the thingsboard/influxdb integration if it is transmitting

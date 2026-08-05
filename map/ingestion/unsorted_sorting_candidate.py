@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from map.ingestion.spatial_route_boundaries import (
-    route_boundary_assignment_block,
+    route_boundary_assignment_id,
     route_boundary_review_reason,
 )
 from map.ingestion.unsorted_intake_paths import sorting_destination_prefix
@@ -50,7 +50,7 @@ def build_sorting_candidate(
 
     reasons = list(classification.get("reasons") or [])
     if block_id is None:
-        route_boundary_match = route_boundary_assignment_block(spatial_assignment)
+        route_boundary_match = route_boundary_assignment_id(spatial_assignment)
         if spatial_assignment:
             reasons.extend(str(reason) for reason in spatial_assignment.get("reasons") or [])
         if route_boundary_match:

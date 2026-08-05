@@ -102,7 +102,7 @@ SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def test_default_paths_track_current_kmz_export() -> None:
-    """Keep the sensor/block export pointed at the current checked-in KMZ."""
+    """Keep the sensor/block export pointed at the archived checked-in snapshot."""
     assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
     assert DEFAULT_OUTPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24 sensors-blocks.kmz"
 

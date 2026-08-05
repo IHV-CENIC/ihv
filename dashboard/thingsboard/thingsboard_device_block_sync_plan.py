@@ -100,7 +100,7 @@ def build_attribute_payload(device_record: dict[str, Any]) -> dict[str, Any]:
     if latitude is not None and longitude is not None:
         payload["latitude"] = latitude
         payload["longitude"] = longitude
-        payload["location_source"] = "GIS/IHV-2026-06-24.kmz"
+        payload["location_source"] = "postgresql://gis.map_catalog_sensors"
     return payload
 
 
@@ -113,7 +113,7 @@ def build_attribute_delete_keys(payload: dict[str, Any]) -> list[str]:
     Returns:
         Stale predecessor keys followed by managed keys omitted from ``payload``.
     """
-    delete_keys = list(STALE_SERVER_SCOPE_ATTRIBUTE_KEYS)
+    delete_keys: list[str] = list(STALE_SERVER_SCOPE_ATTRIBUTE_KEYS)
     delete_keys.extend(
         key for key in MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS if key not in payload
     )

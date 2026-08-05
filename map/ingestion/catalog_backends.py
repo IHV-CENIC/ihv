@@ -19,15 +19,19 @@ class DatasetCatalog(Protocol):
 
     def save(self, record: DatasetRecord) -> str | Path:
         """Persist a registered dataset."""
+        ...
 
     def update(self, record: DatasetRecord) -> str | Path:
         """Persist an updated dataset."""
+        ...
 
     def load(self, dataset_id: str) -> DatasetRecord:
         """Load one validated dataset."""
+        ...
 
     def list(self) -> list[DatasetRecord]:
         """Load all datasets in stable identifier order."""
+        ...
 
 
 class RelatedRecordCatalog(Protocol):
@@ -35,15 +39,19 @@ class RelatedRecordCatalog(Protocol):
 
     def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str | Path:
         """Persist one dataset asset."""
+        ...
 
     def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load all assets associated with one dataset."""
+        ...
 
     def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str | Path:
         """Persist one processed product."""
+        ...
 
     def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load all products associated with one dataset."""
+        ...
 
 
 class StacCatalog(Protocol):
@@ -53,9 +61,11 @@ class StacCatalog(Protocol):
         self, collections: Sequence[Mapping[str, Any]]
     ) -> Sequence[str | Path]:
         """Persist STAC collections in input order."""
+        ...
 
     def save_item(self, item: Mapping[str, Any]) -> str | Path:
         """Persist one STAC item."""
+        ...
 
 
 class CatalogAudit(Protocol):
@@ -72,6 +82,7 @@ class CatalogAudit(Protocol):
         record_id: str | None = None,
     ) -> None:
         """Persist one catalog lifecycle event."""
+        ...
 
 
 class CatalogBackend(Protocol):
@@ -80,18 +91,22 @@ class CatalogBackend(Protocol):
     @property
     def datasets(self) -> DatasetCatalog:
         """Return the dataset lifecycle component."""
+        ...
 
     @property
     def related_records(self) -> RelatedRecordCatalog:
         """Return the asset and processed-product component."""
+        ...
 
     @property
     def stac(self) -> StacCatalog:
         """Return the STAC persistence component."""
+        ...
 
     @property
     def audit(self) -> CatalogAudit:
         """Return the mutation audit component."""
+        ...
 
 
 class _LiveSpatialCatalogStore(Protocol):
@@ -99,9 +114,23 @@ class _LiveSpatialCatalogStore(Protocol):
 
     def save_boundary(self, boundary: Mapping[str, Any]) -> str:
         """Persist one parsed boundary and return its live location."""
+        ...
+
+    def reconcile_boundary_taxonomy(
+        self,
+        boundaries: Sequence[Mapping[str, Any]],
+    ) -> list[str]:
+        """Remove same-name rows superseded by typed boundary records."""
+        ...
 
     def save_sensor(self, sensor: Mapping[str, Any]) -> str:
         """Persist one parsed sensor and return its live location."""
+        ...
+
+    @property
+    def gis_reference(self) -> Any:
+        """Return the complete GIS reference archive persistence component."""
+        ...
 
 
 class _LiveCatalogBackend(CatalogBackend, _LiveSpatialCatalogStore, Protocol):

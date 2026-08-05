@@ -161,6 +161,7 @@ def _merged_assignment(
     ]
     return BlockAssignment(
         block_id=block_id,
+        route_boundary_id=None,
         suggested_block_id=block_id,
         assignment_confidence=(
             "high"
@@ -175,6 +176,7 @@ def _merged_assignment(
                 for item in assignments
             )
         },
+        route_boundary_counts={},
         unmatched_point_count=sum(
             int(item.get("unmatched_point_count") or 0) for item in assignments
         ),

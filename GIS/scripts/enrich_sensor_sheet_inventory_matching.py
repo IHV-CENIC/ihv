@@ -158,10 +158,13 @@ def match_inventory_record(
 
 
 def apply_inventory_record(row: dict[str, str], record: dict[str, str]) -> dict[str, str]:
-    """Overlay the selected inventory record onto one sheet row."""
+    """Overlay inventory evidence without replacing a deployed EUI/name pairing."""
 
     updated = dict(row)
-    updated["IDB Device Name"] = record["inventory_name"]
+    current_eui = normalize_text(updated.get("euid")).lower()
+    current_inventory_name = normalize_text(updated.get("IDB Device Name"))
+    if not (current_eui == record["dev_eui"] and current_inventory_name):
+        updated["IDB Device Name"] = record["inventory_name"]
     updated["euid"] = record["dev_eui"]
 
     if "###" in normalize_text(updated.get("Device Name")):

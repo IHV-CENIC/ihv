@@ -166,13 +166,22 @@ def assign_points_to_block(
             return footprint_assignment
 
     if not block_counts:
-        nearest = _nearest_block_across_points(valid_points, assignment_polygons)
+        field_polygons = {
+            boundary_id: polygons
+            for boundary_id, polygons in assignment_polygons.items()
+            if not _is_route_boundary(boundary_id)
+        }
+        nearest = (
+            _nearest_block_across_points(valid_points, field_polygons)
+            if field_polygons
+            else None
+        )
         return _build_review_assignment(
             assignment_method="nearest_block_review",
             point_count=len(valid_points),
             unmatched_point_count=unmatched_count,
             boundary_source=boundary_source,
-            reason="GPS points do not intersect any block polygons",
+            reason="GPS points do not intersect any vineyard-block polygons",
             nearest_block=nearest,
             boundary_fit=boundary_fit,
         )

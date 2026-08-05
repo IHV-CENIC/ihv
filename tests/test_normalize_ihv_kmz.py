@@ -15,6 +15,7 @@ from GIS.kmz.kmz_placemark_normalization import (
     sanitize_kml_payload,
 )
 from GIS.kmz.kmz_sensor_description import load_sensor_rows, resolve_block_field
+from GIS.kmz.kml_text_helpers import extract_description_euid
 from GIS.kmz.kml_tree_helpers import (
     child_text,
     find_kml_child_by_name,
@@ -101,6 +102,13 @@ SE0X-LS-2\nupslope\nFix Quality: RTK 12/17\neuid=a840418ea85dcd91
   </Document>
 </kml>
 """
+
+
+def test_extract_description_euid_accepts_exported_colon_separator() -> None:
+    """Use immutable EUID metadata from the checked-in migration snapshot."""
+
+    assert extract_description_euid("EUID: a8404185fc5c53fe") == "a8404185fc5c53fe"
+    assert extract_description_euid("euid=a8404166ab5c5efb") == "a8404166ab5c5efb"
 
 
 def test_normalize_device_placemarks_renames_and_restyles_targets() -> None:

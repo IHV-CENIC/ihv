@@ -54,8 +54,8 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--boundary-source",
         type=Path,
-        default=repo_root / "GIS" / "IHV-2026-06-24.kmz",
-        help="KMZ or KML source containing vineyard block boundaries",
+        required=True,
+        help="PostGIS-exported transient KMZ containing vineyard block boundaries",
     )
     parser.add_argument(
         "--date",

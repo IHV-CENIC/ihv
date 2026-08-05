@@ -7,20 +7,26 @@ Other repo workflows can reuse those modules when they need the same map rules.
 
 ## Boundary Source of Truth
 
-Use the repo's GIS assets as the authoritative boundary source:
+Use `gis.map_catalog_boundaries` as the authoritative operational boundary source. Sorter jobs
+may materialize a transient KMZ inside their pod only as an adapter for the existing polygon
+parser; they must obtain that geometry from PostGIS. `GIS/IHV-2026-06-24.kmz` is the archived
+migration snapshot, and `GIS/_archive/` contains older historical assets.
 
-- `GIS/IHV-2026-06-24.kmz` is the current checked-in vineyard KMZ export and active boundary
-  source of truth.
-- `GIS/_archive/` contains superseded boundary assets for historical reference only.
+The table has two non-interchangeable geometry types: `vineyard_block` is a physical block and
+`ugcs_route_boundary` is a mission/capture envelope spanning several blocks. Nearest-block,
+field planning, and sorter queries use only `vineyard_block`; route envelopes remain available
+only as explicit route evidence and frontend overlays.
 
-Do not create a separate map-only copy of the block polygons. The map backend should load from
-the same current KMZ source that the sorter and field-planning docs already use.
+The complete June 24 snapshot is retained in `gis.map_catalog_gis_archives`, its 228 placemarks
+are queryable in `gis.map_catalog_gis_features`, and every embedded resource is stored in
+`gis.map_catalog_gis_resources`. No operational consumer should read the checked-in archive.
 
 ## Sensor Source of Truth
 
 Use the existing sensor references as the starting point for map sensor identity:
 
-- `GIS/IHV Sensors.csv` maps sensor serial numbers to physical deployment locations.
+- `gis.map_catalog_sensors` is the canonical field-GPS point and NAVD88 ASL altitude reference.
+- `GIS/IHV Sensors.csv` is the maintained, PostGIS-enriched audit/export sheet.
 - `dashboard/device_block_map.json` is the normalized bridge from those GIS block assignments
   to telemetry-facing `device_name` and `dev_eui` values.
 - `metadata/influxdb device query.csv` is the current InfluxDB device inventory export.
@@ -43,11 +49,12 @@ export now matches all 40 rows to 24 unique `device_name` values. The current
 `map.ingestion.sensors` loader consumes the GIS sheet plus the checked-in inventory export; it
 does not import the dashboard map automatically.
 
-The live PostGIS catalog contains all 40 spatial sensor rows, and the July 13, 2026 refresh
-loaded the checked-in Influx inventory export through the PostGIS port-forward so all 40 JSON
-records carry an `influx_device_id`. A bounded live query confirmed the four newly added EM500
-CO2 identities under matching `device_name` and `dev_eui` tags with current decoded readings.
-Phase 4 still owns the map-facing readings query and time-window UI.
+The live PostGIS catalog contains all 40 field-GPS sensor rows. Thirty-eight nonzero GPS
+ellipsoid heights were converted to `altitude_asl_m` in NAVD88 with NOAA GEOID18; the sensor
+records retain the raw height, geoid correction, model, and datum. The two source zero-height
+placeholders and five inventory-only devices have no measured ASL elevation and therefore use
+`unknown` in the 45-row CSV. Phase 4 still owns the map-facing readings query and time-window
+UI.
 
 ## Insta360 Source of Truth
 
@@ -129,7 +136,7 @@ proven. Each ingestion step should have a clear write target:
   `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`.
 - Set assembly groups sorted files into logical map datasets.
 - Block assignment uses `map.ingestion.spatial_assignment` after metadata extraction to
-  validate and intersect sidecar or embedded GPS points with checked-in KML polygons. Direct
+  validate and intersect sidecar or embedded GPS points with PostGIS-derived polygons. Direct
   footprint and point-policy owners emit the assignment confidence and review evidence.
 - Direct GPU OpenDroneMap Jobs are the canonical cluster-backed photogrammetry path for
   orthomosaics, DEMs, and point clouds. Multispectral Jobs request radiometric calibration;
@@ -169,10 +176,11 @@ keep genuinely generic infrastructure outside `map/`.
 
 Map datasets should store the boundary evidence used for each assignment:
 
-- `boundary_source`: current checked-in KMZ or selected S3 KMZ object.
+- `boundary_source`: PostGIS boundary table, or its transient pod-local parser export.
 - `boundary_source_path`: repository path or S3 key.
 - `boundary_source_version`: file name plus mtime, object version/ETag, or commit reference.
 - `block_id`: normalized block label matching the KML stem, such as `B North`, `Ca`, or `H4`.
+- `route_boundary_id`: optional UgCS mission-envelope evidence; never a sorting `block_id`.
 - `assignment_method`: direct polygon hit, dominant GPS sample, nearest block, manual review,
   or imported sorter result.
 - `assignment_confidence`: high, medium, low, or needs review.
@@ -184,13 +192,11 @@ file, route, image, or derived product was assigned there.
 
 ## Initial Boundary Workflow
 
-1. Use `GIS/IHV-2026-06-24.kmz` as the current boundary source of truth.
-2. In cluster workflows, mount that KMZ as `/var/lib/map-ingestion/gis/IHV-current.kmz`. That
-   is the built-in default; use only the owning override when another source is necessary:
-   `MAP_UNSORTED_BLOCK_KML_DIR`, `MAP_SORTED_MEDIA_BLOCK_KML_DIR`,
-   `MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR`, or `MAP_PRODUCTION_BLOCK_KML_DIR`. The parser
-   accepts KMZ, single KML, or a directory of KML files.
-3. Parse block polygons with `map.ingestion.spatial_kml.parse_kml_polygons`.
+1. Query `gis.map_catalog_boundaries` as the current boundary source of truth.
+2. In cluster sorter workflows, use `scripts.ihv_sorter.postgis_boundaries` to materialize a
+   transient pod-local KMZ containing only `vineyard_block` rows for the existing parser. Do
+   not mount the archived repo KMZ.
+3. Parse only that transient adapter with `map.ingestion.spatial_kml.parse_kml_polygons`.
 4. Assign capture assets to blocks from parsed sidecar or embedded GPS point sequences.
 5. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known
    blocks are tied, or `UNKNOWN` samples are at least as common as the strongest known block.
@@ -198,8 +204,8 @@ file, route, image, or derived product was assigned there.
 
 ## Open Follow-Ups
 
-- Keep the normalized `block_id` contract synchronized across the dataset schema, spatial
-  assignment, and live boundary loader.
+- Keep `block_id` limited to physical vineyard blocks and use explicit route-boundary fields
+  for UgCS mission-envelope evidence.
 - Add a checked-in minimal boundary fixture for map ingestion tests after the schema files
   settle.
 - Verify end-to-end readings queries for the now-linked GIS sensor identities.

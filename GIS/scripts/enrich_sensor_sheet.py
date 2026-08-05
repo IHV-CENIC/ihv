@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compose GIS sensor-sheet source loading, enrichment policy, and CSV writes.
 
-This package command loads inventory, ThingsBoard, KMZ, and vineyard-block evidence before
+This package command loads inventory, ThingsBoard, and canonical PostGIS evidence before
 delegating pure row policy to ``enrich_sensor_sheet_rows`` and writing the maintained CSV.
 """
 
@@ -10,33 +10,39 @@ from __future__ import annotations
 import argparse
 import csv
 import sys
-import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 
 
 from GIS.scripts import enrich_sensor_sheet_rows
-from GIS.scripts.enrich_sensor_sheet_blocks import load_block_geometry
 from GIS.scripts.enrich_sensor_sheet_inventory import load_inventory_records
 from GIS.scripts.enrich_sensor_sheet_inventory_matching import merge_rows_with_inventory
-from GIS.scripts.enrich_sensor_sheet_kmz import expand_se0x_sensor_rows
-from GIS.scripts.enrich_sensor_sheet_kmz_points import load_kmz_points
+from GIS.scripts.enrich_sensor_sheet_postgis import (
+    load_postgis_reference,
+    merge_rows_with_postgis,
+)
 from GIS.scripts.text_normalization import normalize_text
-from dashboard.thingsboard.thingsboard_device_attribute_records import (
-    load_device_attribute_records,
+from dashboard.thingsboard.thingsboard_device_queries import (
+    device_id,
+    device_name,
+    fetch_device_attributes,
+    fetch_latest_timeseries_values,
+    load_device_snapshot,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_INVENTORY = REPO_ROOT / "GIS" / "IHV-LoRaWAN devices.xlsx"
-DEFAULT_KMZ = REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
-DEFAULT_BLOCK_DIR = REPO_ROOT / "GIS" / "BLOCKS"
 THINGSBOARD_ATTRIBUTE_KEYS = (
     "dev_eui",
     "device_name",
     "latitude",
     "longitude",
+)
+FIRMWARE_TELEMETRY_KEYS = (
+    "data_FIRMWARE_VERSION",
+    "data_firmware_version",
+    "firmwareVersion",
 )
 
 
@@ -55,22 +61,42 @@ def load_thingsboard_devices(
     """
     devices_by_name: dict[str, dict[str, str]] = {}
     devices_by_dev_eui: dict[str, dict[str, str]] = {}
-    for record in load_device_attribute_records(
-        config_path,
-        page_size,
-        attribute_keys=THINGSBOARD_ATTRIBUTE_KEYS,
-    ):
-        current_name = record["device_name"]
-        attributes = record["attributes"]
+    snapshot = load_device_snapshot(config_path, page_size)
+    for info in snapshot.device_infos:
+        current_id = device_id(info)
+        if current_id is None:
+            continue
+        attributes = fetch_device_attributes(
+            snapshot.session,
+            current_device_id=current_id,
+            keys=THINGSBOARD_ATTRIBUTE_KEYS,
+        )
+        current_name = normalize_text(attributes.get("device_name")) or normalize_text(
+            device_name(info)
+        )
         dev_eui = normalize_text(attributes.get("dev_eui")).lower()
         if not current_name:
             continue
+        latest = fetch_latest_timeseries_values(
+            snapshot.session,
+            device_id=current_id,
+            keys=FIRMWARE_TELEMETRY_KEYS,
+        )
+        firmware_version = next(
+            (
+                normalize_text(latest.get(key))
+                for key in FIRMWARE_TELEMETRY_KEYS
+                if normalize_text(latest.get(key))
+            ),
+            "unknown",
+        )
         device_record = {
             "device_name": current_name,
             "dev_eui": dev_eui,
             "thingsboard_coords": enrich_sensor_sheet_rows.extract_thingsboard_coordinates(
                 attributes
             ),
+            "firmware_version": firmware_version,
         }
         devices_by_name[current_name] = device_record
         if dev_eui:
@@ -83,7 +109,6 @@ def enrich_sheet(
     csv_path: Path,
     inventory_path: Path,
     thingsboard_config_path: Path,
-    kmz_path: Path,
     page_size: int,
     output_path: Path,
 ) -> None:
@@ -93,7 +118,6 @@ def enrich_sheet(
         csv_path: Input sensor-sheet CSV.
         inventory_path: Authoritative workbook for device IDs and dev-euis.
         thingsboard_config_path: Configuration for live ThingsBoard attribute reads.
-        kmz_path: Current KMZ source of point coordinate evidence.
         page_size: Device page size for ThingsBoard inventory loading.
         output_path: Destination CSV written with enriched rows.
     """
@@ -102,8 +126,7 @@ def enrich_sheet(
         thingsboard_config_path,
         page_size,
     )
-    kmz_placemarks = load_kmz_points(kmz_path)
-    block_polygons, block_bounds = load_block_geometry(DEFAULT_BLOCK_DIR)
+    postgis_reference = load_postgis_reference()
 
     with csv_path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -121,26 +144,31 @@ def enrich_sheet(
             for raw_row in reader
         ]
 
+    merged_rows = merge_rows_with_postgis(
+        raw_rows,
+        fieldnames=fieldnames,
+        reference=postgis_reference,
+    )
     merged_rows = merge_rows_with_inventory(
-        rows=raw_rows,
+        rows=merged_rows,
         fieldnames=fieldnames,
         inventory_records=inventory_records,
     )
-    merged_rows = expand_se0x_sensor_rows(merged_rows, placemarks=kmz_placemarks)
     enriched_rows = [
         enrich_sensor_sheet_rows.enrich_row(
             row,
             thingsboard_by_name=thingsboard_by_name,
             thingsboard_by_dev_eui=thingsboard_by_dev_eui,
-            kmz_placemarks=kmz_placemarks,
-            block_polygons=block_polygons,
-            block_bounds=block_bounds,
+            postgis_by_name=postgis_reference.sensors_by_name,
+            postgis_by_dev_eui=postgis_reference.sensors_by_dev_eui,
+            block_polygons=postgis_reference.block_polygons,
+            block_bounds=postgis_reference.block_bounds,
         )
         for row in merged_rows
     ]
 
     with output_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(enriched_rows)
 
@@ -159,7 +187,6 @@ def main() -> int:
         type=Path,
         default=REPO_ROOT / "dashboard" / "thingsboard-credentials.secret.yaml",
     )
-    parser.add_argument("--kmz", type=Path, default=DEFAULT_KMZ)
     parser.add_argument("--page-size", type=int, default=100)
     parser.add_argument("--output", type=Path, default=DEFAULT_CSV)
     args = parser.parse_args()
@@ -169,7 +196,6 @@ def main() -> int:
             csv_path=args.csv,
             inventory_path=args.inventory,
             thingsboard_config_path=args.config,
-            kmz_path=args.kmz,
             page_size=args.page_size,
             output_path=args.output,
         )
@@ -178,8 +204,6 @@ def main() -> int:
         URLError,
         OSError,
         ValueError,
-        zipfile.BadZipFile,
-        ET.ParseError,
     ) as exc:
         print(f"Sensor sheet enrichment failed: {exc}", file=sys.stderr)
         return 1

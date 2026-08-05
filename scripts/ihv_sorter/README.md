@@ -187,8 +187,8 @@ boundary query and packages the sorter plus its shared `ihv`, GIS, and map-inges
 ## Routing Inputs
 
 - Unsorted media root: `CEPHFS_SOURCE_PATH`, defaulting to `IHV_UPLOAD/_unsorted`
-- Block geometry: `POSTGIS_BOUNDARY_TYPE` rows from `POSTGIS_SCHEMA`, defaulting to
-  `vineyard_block` in `gis` on the `map-postgis` service
+- Block geometry: `vineyard_block` rows from `POSTGIS_SCHEMA` in the `map-postgis` service;
+  UgCS route boundaries are deliberately unavailable to sorting
 - PostGIS connection: canonical `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
   `POSTGRES_USER`, and `POSTGRES_PASSWORD` values from `map-postgis-credentials`
 - Previous report state: `unsorted_media_report.json` under `S3_OUTPUT_PREFIX`

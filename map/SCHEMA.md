@@ -111,12 +111,29 @@ history with update-only rows.
 
 ## Boundary Record
 
-Live vineyard block and site boundaries are stored in `gis.map_catalog_boundaries`. The first
-loader source is `GIS/IHV-2026-06-24.kmz`, parsed through the same KML/KMZ polygon logic used
-by map-ingestion spatial assignment. Each boundary row stores a stable `boundary_id`, human
-`boundary_name`, `boundary_type`, source URI, bbox, original JSON record, and PostGIS geometry.
-Boundary upserts append `boundary_loaded` or `boundary_updated` rows to
+Live physical blocks and UgCS mission envelopes are stored in `gis.map_catalog_boundaries`.
+These PostGIS rows are the operational reference; the original KMZ was a one-time migration
+source. `boundary_type=vineyard_block` identifies physical blocks used by nearest-block,
+planning, and sorting logic. `boundary_type=ugcs_route_boundary` identifies capture envelopes
+such as Big 1–4 that span several blocks and can only be route evidence. Each row stores a
+stable `boundary_id`, human `boundary_name`, source URI, bbox, original JSON record, and
+PostGIS geometry. Boundary upserts append `boundary_loaded` or `boundary_updated` rows to
 `gis.map_catalog_audit`.
+
+## Complete GIS Reference Archive
+
+The one-time June 24 KMZ migration is retained without data loss in three live tables:
+
+- `gis.map_catalog_gis_archives` stores the original archive and `doc.kml` byte payloads,
+  SHA-256 hashes, ZIP manifest, hierarchy, styles, style maps, and schemas.
+- `gis.map_catalog_gis_features` stores every placemark with its container path, description,
+  extended data, raw placemark XML, and 3D PostGIS geometry.
+- `gis.map_catalog_gis_resources` stores every embedded file payload and per-entry hash,
+  including resources not referenced by a normal KML `href`.
+
+An atomic migration replaces a snapshot's feature/resource projections and appends a
+`gis_reference_migrated` or `gis_reference_updated` audit row. Operational GIS reads use the
+boundary and sensor projection tables rather than reopening the archive.
 
 ## Spatial Asset Record
 
@@ -211,19 +228,22 @@ an explicitly authorized private-workspace query layer.
 ## Sensor Record
 
 Sensor records join PostGIS physical deployment references with InfluxDB identity. Live sensor
-locations are stored in `gis.map_catalog_sensors`; the loader reads the enriched
-`GIS/IHV Sensors.csv` sheet, prefers `Thingsboard coords` over `kmz coords`, stores a PostGIS
-point geometry, links matching rows to the `metadata/influxdb device query.csv` `device_name`
-tag export, and appends `sensor_loaded` or `sensor_updated` audit rows to
-`gis.map_catalog_audit`. The July 13, 2026 refresh populated `record.influx_device_id` on all
-40 of the live catalog's 40 spatial rows. The four newly reconciled EM500 CO2 devices are keyed
-by their matching `device_name` and `dev_eui` tags; the map-facing readings query remains Phase
-4 work.
+locations are stored in `gis.map_catalog_sensors`; the enriched `GIS/IHV Sensors.csv` sheet
+reads its `PostGIS coords` and `Altitude ASL (m, NAVD88)` from those canonical rows. The CSV
+loader accepts only `PostGIS coords`, stores a PostGIS point geometry, links matching rows to
+the `metadata/influxdb device query.csv` `device_name` tag export, and appends `sensor_loaded`
+or `sensor_updated` audit rows to `gis.map_catalog_audit`. The July 13, 2026 refresh populated
+`record.influx_device_id` on all 40 of the live catalog's 40 spatial rows. The four newly
+reconciled EM500 CO2 devices are keyed by their matching `device_name` and `dev_eui` tags; the
+map-facing readings query remains Phase 4 work.
 
 Required fields:
 
 - `sensor_id`: Stable map-facing sensor ID.
 - `serial_number`: Field sensor serial number when available.
+- `altitude_asl_m`: Orthometric altitude above sea level in meters, referenced to NAVD88.
+- `altitude_vertical_datum`: `NAVD88` whenever `altitude_asl_m` is present. Migrated records
+  also retain `source_gps_ellipsoid_height_m`, `geoid_height_m`, and `altitude_geoid_model`.
 - `influx_device_id`: InfluxDB `device_name` tag value for display and dashboard parity.
 - `location`: Point geometry for the sensor.
 - `measurement_types`: Soil moisture, temperature, EC, microclimate, or other readings.

@@ -11,7 +11,7 @@ from GIS.scripts.text_normalization import normalize_text
 HTML_TAG_RE = re.compile(r"<[^>]+>")
 FIX_QUALITY_RE = re.compile(r"(?:^|\b)FIX QUALITY:\s*(.+)$", re.IGNORECASE)
 FIX_METADATA_SPLIT_RE = r"\b(?:EUID|Device Name|Block|Label|Slope|Fix Quality):"
-EUID_RE = re.compile(r"\beuid\s*=\s*([0-9a-f]+)\b", re.IGNORECASE)
+EUID_RE = re.compile(r"\beuid\s*(?:=|:)\s*([0-9a-f]+)\b", re.IGNORECASE)
 
 
 def clean_kml_text(value: Any) -> str:
@@ -40,16 +40,6 @@ def extract_fix_quality(value: Any) -> str:
         if candidate:
             return candidate
     return ""
-
-
-def clean_fix_value(value: Any) -> str:
-    """Normalize a fix-quality value and drop malformed embedded metadata blobs."""
-    normalized = normalize_text(value)
-    if not normalized:
-        return ""
-    if re.search(r"\bEUID\s*:", normalized, re.IGNORECASE):
-        return ""
-    return normalized
 
 
 def extract_description_euid(value: Any) -> str:

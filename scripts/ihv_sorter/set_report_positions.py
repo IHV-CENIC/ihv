@@ -38,7 +38,10 @@ def build_set_position_records(
 
 def _position_record(assignment: FileAssignment) -> dict[str, Any]:
     """Build a position payload from a single GPS-bearing assignment."""
-    lon, lat = assignment.gps_point
+    gps_point = assignment.gps_point
+    if gps_point is None:
+        raise ValueError("position records require a GPS-bearing assignment")
+    lon, lat = gps_point
     return {
         "file": assignment.file_name,
         "lon": lon,

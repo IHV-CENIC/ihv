@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the canonical vineyard boundary source for the static map frontend."""
+"""Export typed vineyard-block and UgCS route boundaries for the static map frontend."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE, boundary_records_from_source
+from map.ingestion.postgis_reference import load_postgis_boundary_records
 
 
 def _feature(record: dict[str, Any]) -> dict[str, Any]:
@@ -45,18 +45,17 @@ def _collection(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    """Export boundary GeoJSON from the canonical KMZ source."""
+    """Export boundary GeoJSON from the canonical live PostGIS source."""
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", default=DEFAULT_BOUNDARY_SOURCE, type=Path)
     parser.add_argument(
         "--output",
-        default=Path("map/frontend/boundaries.geojson"),
+        default=Path("map/frontend/public/boundaries.geojson"),
         type=Path,
     )
     args = parser.parse_args()
 
-    payload = _collection(boundary_records_from_source(args.source))
+    payload = _collection(load_postgis_boundary_records())
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"wrote {len(payload['features'])} boundaries to {args.output}")

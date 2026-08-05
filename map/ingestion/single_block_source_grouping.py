@@ -211,6 +211,7 @@ def _merged_spatial_assignment(
     )
     return BlockAssignment(
         block_id=block_id,
+        route_boundary_id=None,
         suggested_block_id=block_id,
         assignment_confidence=confidence,
         assignment_method="single_block_source_day_group",
@@ -221,6 +222,7 @@ def _merged_spatial_assignment(
                 for item in assignments
             )
         },
+        route_boundary_counts={},
         unmatched_point_count=unmatched,
         reasons=(),
     ).to_dict() | {

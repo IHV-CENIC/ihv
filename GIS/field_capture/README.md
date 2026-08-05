@@ -4,11 +4,11 @@
 [`../Field Capture Schedule.md`](../Field%20Capture%20Schedule.md).
 
 - `analyze_drone_schedule_inputs.py` refreshes `drone_schedule_inputs.json` from the GIS sensor
-  sheet, checked-in KMZ/KML data, and any optional local i360 calibration reports placed beside
-  the script. Its `drone_schedule_inputs_sources.py` companion owns sensor CSV and KML source
-  parsing, `drone_schedule_planning.py` owns drone calibration, block ranking, tier totals, and
-  weekly cadence policy, and the script retains only source orchestration and cached-payload
-  persistence. Run it from the repository root with
+  sheet, live PostGIS reference data, and any optional local i360 calibration reports placed
+  beside the script. Its `drone_schedule_inputs_sources.py` companion owns sensor CSV and KML
+  source loading, `drone_schedule_planning.py` owns drone calibration, block ranking, tier
+  totals, and weekly cadence policy, and the script retains only source orchestration and
+  cached-payload persistence. Run it from the repository root with
   `python -m GIS.field_capture.analyze_drone_schedule_inputs`.
 - `i360_calibration_sources.py` owns optional i360 report parsing and ffprobe duration loading.
   `i360_calibration_observations.py` combines those records with maintained manual timings and
@@ -16,15 +16,15 @@
   `i360_calibration_reporting.py` aggregates the classified evidence into the stable
   minutes-per-acre payload. `i360_calibration.py` is only their source-to-policy composition
   root.
-- `IHV_doc.kml` is the checked-in KML source used by the planning helper.
+- `IHV_doc.kml` is a historical roundtrip artifact; the planning helper does not read it.
 - `drone_schedule_inputs.json` is the cached planning payload consumed by the field-capture
   notes.
 - `metadata_dumps/` stores the checked-in ExifTool and ffprobe samples used by the planning
   helper and `scripts/ihv_sorter/build_i360_embedded_table.py`; the sample paths are kept on
   the repo-relative canonical `splat/s3-mount/ihv-cenic/...` naming so derived tables stay
   machine-agnostic.
-- `roundtrip/` stores KML/CSV roundtrip validation artifacts that were previously buried under
-  `tmp/`.
+- `roundtrip/` stores historical KML roundtrip validation artifacts that were previously buried
+  under `tmp/`.
 
 ## Insta360 Metadata Dumps
 

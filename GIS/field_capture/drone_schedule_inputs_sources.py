@@ -1,9 +1,4 @@
-"""Load sensor and KML source data for field-capture schedule planning.
-
-The planning CLI uses these helpers to normalize the checked-in sensor CSV and KML block
-geometry into stable source records. Schedule calibration and cached payload assembly remain in
-``analyze_drone_schedule_inputs``.
-"""
+"""Load sensor and live PostGIS data for field-capture schedule planning."""
 
 from __future__ import annotations
 
@@ -14,21 +9,15 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from GIS.kmz.kml_style_helpers import resolve_style_selector
-from GIS.kmz.kml_tree_helpers import (
-    child_text,
-    has_multi_geometry,
-    iter_kml_children,
-    iter_kml_descendants,
-    placemark_style_url,
-    visible_name,
-)
+from GIS.kmz.kml_tree_helpers import child_text, iter_kml_children
 from GIS.scripts.text_normalization import normalize_block
+from map.ingestion.gis_reference_archive import DEFAULT_GIS_REFERENCE_ID
+from map.ingestion.live_catalog import LiveCatalogStore
 
 
 FIELD_CAPTURE_DIR = Path(__file__).resolve().parent
 GIS_DIR = FIELD_CAPTURE_DIR.parent
 SENSOR_CSV = GIS_DIR / "IHV Sensors.csv"
-KMZ_DOC = FIELD_CAPTURE_DIR / "IHV_doc.kml"
 
 
 def parse_sensor_blocks() -> dict[str, list[str]]:
@@ -104,55 +93,61 @@ def classify_style(style: Mapping[str, Any]) -> str:
 
 
 def parse_blocks() -> dict[str, dict[str, Any]]:
-    """Extract acreage and style metadata from the checked-in KML document.
+    """Extract acreage and style metadata from the canonical PostGIS reference.
 
     Returns:
         A block-name keyed mapping containing acreage, raw style data, derived style class, and
         observed placemark counts for retained blocks.
     """
 
-    tree = ET.parse(KMZ_DOC)
-    root = tree.getroot()
+    store = LiveCatalogStore.from_env()
+    try:
+        with store.connection.cursor() as cursor:
+            cursor.execute(
+                f"select boundary_name from {store.schema}.map_catalog_boundaries "
+                "where boundary_type = %s order by boundary_name",
+                ("vineyard_block",),
+            )
+            boundary_names = {normalize_block(row[0]) for row in cursor.fetchall()}
+            cursor.execute(
+                f"select feature_name, container_path, style_url, record "
+                f"from {store.schema}.map_catalog_gis_features "
+                "where archive_id = %s and feature_kind in ('Polygon', 'MultiPolygon') "
+                "order by feature_id",
+                (DEFAULT_GIS_REFERENCE_ID,),
+            )
+            features = cursor.fetchall()
+            cursor.execute(
+                f"select record from {store.schema}.map_catalog_gis_archives "
+                "where archive_id = %s",
+                (DEFAULT_GIS_REFERENCE_ID,),
+            )
+            archive_row = cursor.fetchone()
+    finally:
+        store.close()
+    if not archive_row:
+        raise ValueError("PostGIS GIS reference archive is not loaded")
+
+    document = ET.Element("{http://www.opengis.net/kml/2.2}Document")
+    for style_record in archive_row[0].get("styles", []):
+        xml = style_record.get("xml")
+        if xml:
+            document.append(ET.fromstring(xml))
+
+    placemark_counts: dict[tuple[str, ...], int] = defaultdict(int)
+    for _name, container_path, _style_url, _record in features:
+        placemark_counts[tuple(container_path)] += 1
     blocks: dict[str, dict[str, Any]] = {}
-    documents = (
-        document
-        for folder in iter_kml_children(root, "Folder")
-        for document in iter_kml_children(folder, "Document")
-    )
-    for document in documents:
-        placemarks = list(iter_kml_children(document, "Placemark"))
-        if not placemarks:
+    for feature_name, container_path, style_url, record in features:
+        block_name = normalize_block(feature_name)
+        if not block_name or block_name not in boundary_names or block_name in blocks:
             continue
-
-        block_placemark = None
-        for placemark in placemarks:
-            name = normalize_block(visible_name(placemark))
-            if not name:
-                continue
-            if "/" in name or name.lower().startswith("photo "):
-                continue
-            if any(char.isdigit() for char in name) or len(name) <= 12:
-                pass
-            if name.endswith(".kml"):
-                continue
-            if has_multi_geometry(placemark):
-                block_placemark = placemark
-                break
-        if block_placemark is None:
-            continue
-
-        block_name = normalize_block(visible_name(block_placemark))
-        if not block_name:
-            continue
-
-        style = parse_style_color(document, placemark_style_url(block_placemark))
-        simple_data_values: dict[str, str] = {}
-        for simple_data in iter_kml_descendants(block_placemark, "SimpleData"):
-            key = str(simple_data.get("name") or "")
-            if not key:
-                continue
-            simple_data_values[key] = (simple_data.text or "").strip()
-
+        style = parse_style_color(document, str(style_url or ""))
+        simple_data_values = {
+            str(item.get("name") or ""): str(item.get("value") or "").strip()
+            for item in record.get("extended_data", [])
+            if item.get("name")
+        }
         acres_text = (
             simple_data_values.get("Acres_Calc")
             or simple_data_values.get("ACRAREA")
@@ -168,7 +163,7 @@ def parse_blocks() -> dict[str, dict[str, Any]]:
             "acres": acres,
             "style": style,
             "style_class": classify_style(style),
-            "placemark_count": len(placemarks),
+            "placemark_count": placemark_counts[tuple(container_path)],
         }
     return dict(sorted(blocks.items()))
 

@@ -50,6 +50,7 @@ def test_live_catalog_sql_does_not_reexport_parameter_helpers() -> None:
         "load_related",
         "previous_dataset_geometry",
         "previous_record",
+        "reconcile_boundary_taxonomy",
         "upsert_boundary",
         "upsert_sensor",
         "write_audit",

@@ -93,7 +93,7 @@ frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin 
 
 The serving stack now includes a live TiTiler Deployment and a React/TypeScript MapLibre
 frontend built with Vite, shadcn/ui controls, and a dependency-free native range timeline. The
-frontend loads the current 44-feature vineyard boundary layer from
+frontend loads the current typed 39-block plus 5-route-boundary layer from
 `map/frontend/public/boundaries.geojson`, searches the existing STAC API for HTTP(S) raster
 assets, sends their explicit COG URLs to the internal TiTiler Service, and renders the returned
 WebMercator tiles as toggleable raster layers. The Nginx frontend proxy keeps `/stac/` and
@@ -353,21 +353,22 @@ are atomic and reproducible. React, shadcn/ui, MUI Base, and app assets are serv
 image; the pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded from `unpkg.com`.
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
-vineyard boundaries into a collapsible per-block selector with all, none, and invert actions.
-Its `UGCS` subgroup presents the four `Big */Still boundary` polygons as `Big 1` through
-`Big 4` and `C High PG boundary` as `Ca`; the canonical GeoJSON properties remain unchanged.
-Boundaries use stable pseudo-random display colors that differ from spatial neighbors. Regular
-blocks use solid 50% fills; the UGCS subgroup uses 10% sparse-stipple fills below the block
-layers. Big 1–4 use stable, feature-owned points on their own outer edges; each label has a
-small fixed screen-space offset outward and uses the edge with the clearest separation from the
-other UgCS boundaries. Their position therefore does not change while panning or zooming. `Ca`
-uses a stable free-space point inside Big 1 while staying outside every other boundary.
-Frontend ownership keeps pure polygon predicates in `mapBoundaryGeometry.ts`, map-only
-names/colors/fill fields in `mapBoundaryPresentation.ts`, and feature-anchored UgCS label
-features in `mapUgcsLabels.ts`; catalog loading, boundary controls, and MapLibre
-synchronization each import only the owner they need. It discovers registered raster assets
-through `POST /stac/search`, filters to explicit HTTP(S) GeoTIFF assets, and labels each layer
-as `<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
+typed boundary export into a collapsible selector with all, none, and invert actions. Physical
+blocks have `boundary_type=vineyard_block`. Its separate `UGCS` subgroup is selected by
+`boundary_type=ugcs_route_boundary` and presents the four `Big */Still boundary` envelopes as
+`Big 1` through `Big 4` and `C High PG boundary` as `Ca`. Boundaries use stable pseudo-random
+display colors that differ from spatial neighbors. Regular blocks use solid 50% fills; the UGCS
+subgroup uses 10% sparse-stipple fills below the block layers. Big 1–4 use stable,
+feature-owned points on their own outer edges; each label has a small fixed screen-space offset
+outward and uses the edge with the clearest separation from the other UgCS boundaries. Their
+position therefore does not change while panning or zooming. `Ca` uses a stable free-space
+point inside Big 1 while staying outside every other boundary. Frontend ownership keeps pure
+polygon predicates in `mapBoundaryGeometry.ts`, map-only names/colors/fill fields in
+`mapBoundaryPresentation.ts`, and feature-anchored UgCS label features in `mapUgcsLabels.ts`;
+catalog loading, boundary controls, and MapLibre synchronization each import only the owner
+they need. It discovers registered raster assets through `POST /stac/search`, filters to
+explicit HTTP(S) GeoTIFF assets, and labels each layer as
+`<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
 `ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives
 from product metadata, and missing block IDs render as `All`. The imagery toolbar beside the
 all/none/invert actions can show no groups or group layers by type, block, or date, and can
@@ -411,7 +412,7 @@ stored field before reuse, ignores prior schema versions, and never writes prefe
 the catalog or map services. Public catalog and tile requests omit browser cookies, so stale
 browser sessions cannot affect map data requests.
 
-Regenerate the static boundary layer after updating the canonical June 24 KMZ with:
+Regenerate the static boundary layer after updating canonical PostGIS boundaries with:
 
 ```bash
 ./.venv/bin/python -m map.scripts.export_boundary_geojson
@@ -619,16 +620,17 @@ not yet carry those geometry payloads. The July 13, 2026 refresh populated
 live InfluxDB query also confirmed current decoded readings for the four newly reconciled EM500
 CO2 devices; the map-facing readings and time-window query remain Phase 4 work.
 
-Load the checked-in vineyard block boundaries into PostGIS after the live catalog is reachable:
+Migrate the complete historical GIS snapshot after the live catalog is reachable:
 
 ```bash
-python -m map.ingestion.cli --store-kind live load-boundaries \
-  --source "GIS/IHV-2026-06-24.kmz"
+python -m map.ingestion.cli --store-kind live migrate-gis-reference \
+  --source "GIS/IHV-2026-06-24.kmz" \
+  --archive-id ihv-2026-06-24
 ```
 
-This upserts one `gis.map_catalog_boundaries` row per parsed polygon placemark, stores the
-source KMZ path and GeoJSON geometry, and appends boundary audit rows to
-`gis.map_catalog_audit`.
+This one-time command stores the byte-exact archive, KML, ZIP manifest, every embedded
+resource, and normalized 3D placemark features. Normal operations read
+`gis.map_catalog_boundaries` and `gis.map_catalog_sensors`; they do not reopen the KMZ.
 
 `load-boundaries` and `load-sensors` are live-catalog commands: both require
 `--store-kind live` and initialize the PostGIS/pgSTAC backend before reading their source
@@ -643,8 +645,8 @@ python -m map.ingestion.cli --store-kind live load-sensors \
   --influx-device-source "metadata/influxdb device query.csv"
 ```
 
-This skips rows without usable coordinates, prefers `Thingsboard coords` over `kmz coords`, and
-upserts sensor point records into `gis.map_catalog_sensors` with matching audit rows. When the
+This skips rows without usable `PostGIS coords` and upserts sensor points plus NAVD88
+`altitude_asl_m` records into `gis.map_catalog_sensors` with matching audit rows. When the
 Influx device export contains a matching `device_name` tag, the loader records
 `influx_device_id`, `influx_bucket`, `influx_tags`, `influx_tag_source`, and source references
 on the sensor JSON payload.
@@ -698,7 +700,7 @@ python -m map.ingestion.cli unsorted-intake \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --max-sets 10 \
   --parse-sidecar-content \
-  --block-kml-dir GIS/IHV-2026-06-24.kmz \
+  --block-kml-dir /tmp/postgis-boundaries.kmz \
   --parse-embedded-gps \
   --max-embedded-gps-files-per-set 1 \
   --output tmp/unsorted-media-intake-report.json
@@ -711,18 +713,19 @@ under `/var/lib/map-ingestion/reports/`, for example
 passes, leave `parse_sidecar_content` and embedded GPS parsing disabled. Full cluster
 extraction runs may enable both sidecar and embedded GPS parsing when they run through Dagster
 with the shared report PVC, per-set report cache, and cluster S3 credentials. When
-`--block-kml-dir` / `block_kml_dir` points at the vineyard boundary source; parsed sidecar GPS
-points are intersected with block polygons. Single-block evidence can produce a `ready` sorting
-candidate under that block; missing, outside, or multi-block evidence remains in `_review`.
-Embedded GPS parsing localizes sampled media objects, runs ExifTool for embedded GPS, and feeds
-those points into the same block-assignment path. Keep `--max-embedded-gps-files-per-set` small
-for local runs or one-off bounded validation until runtime and network costs are clear. Use
-`--record-extractor-outputs` only when the report process can see a local or mounted copy of
-the scanned objects. The path in `--extractor-local-root` must mirror S3 object keys under that
-root, for example `${ROOT}/IHV_UPLOAD/_unsorted/...`; otherwise extractor records are marked
-skipped. The same opt-in flags are available on `metadata-report`, and Dagster exposes matching
-fields named `record_extractor_outputs`, `extractor_local_root`, and
-`max_extractor_output_bytes`. Environment defaults are `MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS`,
+`--block-kml-dir` / `block_kml_dir` points at a transient export created from PostGIS by
+`scripts.ihv_sorter.postgis_boundaries`; parsed sidecar GPS points are intersected with block
+polygons. Single-block evidence can produce a `ready` sorting candidate under that block;
+missing, outside, or multi-block evidence remains in `_review`. Embedded GPS parsing localizes
+sampled media objects, runs ExifTool for embedded GPS, and feeds those points into the same
+block-assignment path. Keep `--max-embedded-gps-files-per-set` small for local runs or one-off
+bounded validation until runtime and network costs are clear. Use `--record-extractor-outputs`
+only when the report process can see a local or mounted copy of the scanned objects. The path
+in `--extractor-local-root` must mirror S3 object keys under that root, for example
+`${ROOT}/IHV_UPLOAD/_unsorted/...`; otherwise extractor records are marked skipped. The same
+opt-in flags are available on `metadata-report`, and Dagster exposes matching fields named
+`record_extractor_outputs`, `extractor_local_root`, and `max_extractor_output_bytes`.
+Environment defaults are `MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS`,
 `MAP_UNSORTED_EXTRACTOR_LOCAL_ROOT`, `MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS`, and
 `MAP_SORTED_MEDIA_EXTRACTOR_LOCAL_ROOT`. The report includes a top-level `review_queue` array
 with `missing_timestamp`, `missing_gps`, `block_assignment_pending`,
@@ -799,7 +802,7 @@ GIS boundary source:
 ```bash
 python -m map.ingestion.cli spatial-classify \
   --report tmp/unsorted-media-intake-report.json \
-  --block-kml-dir "GIS/IHV-2026-06-24.kmz" \
+  --block-kml-dir /tmp/postgis-boundaries.kmz \
   --output tmp/unsorted-media-intake-spatial.json
 ```
 
@@ -1476,8 +1479,9 @@ kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 kubectl -n ihv-cenic exec deploy/map-dagster-webserver -- mkdir -p /var/lib/map-ingestion/gis
-kubectl -n ihv-cenic cp "GIS/IHV-2026-06-24.kmz" \
-  deploy/map-dagster-webserver:/var/lib/map-ingestion/gis/IHV-current.kmz
+kubectl -n ihv-cenic exec deploy/map-dagster-webserver -- \
+  python -m scripts.ihv_sorter.postgis_boundaries export \
+  --output-kmz /var/lib/map-ingestion/gis/IHV-current.kmz
 ```
 
 The daemon evaluates the schedules defined in `map.ingestion.dagster_defs`: the full sorted

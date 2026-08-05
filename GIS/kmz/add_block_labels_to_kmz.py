@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Add centered vineyard block-label placemarks to the current IHV KMZ export.
+"""Add centered vineyard block-label placemarks to an archived IHV KMZ export.
 
-This helper rebuilds the dedicated `Block Labels` folder inside the canonical vineyard KMZ,
+This archive-maintenance helper rebuilds the dedicated `Block Labels` folder inside a KMZ,
 recomputing interior label positions from the polygon geometry and honoring any temporary
 `<Block> Label Here` manual anchor placemarks that operators have dropped into the file.
 """
