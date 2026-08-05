@@ -6,10 +6,12 @@ S3_BUCKET ?= ihv-s3
 S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount_paths.sh)
 PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m scripts.dev.check_k8s_resource_ratio
+THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 .DEFAULT_GOAL := help
 
 .PHONY: help s3-mount s3-unmount coder-deploy coder-deploy-wildcard coder-status \
-	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks
+	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
+	thingsboard-upgrade-backup
 
 
 help:
@@ -24,6 +26,7 @@ help:
 		"  coder-verify  Verify public health, owner login, and role." \
 		"  k8s-resource-ratio  Fail on request/limit ratio violations in maintained manifests." \
 		"  k8s-resource-ratio-advisory  Report all current ratio violations without failing." \
+		"  thingsboard-upgrade-backup  Back up ThingsBoard and migrate a restored clone." \
 		"  install-git-hooks  Enable the staged-manifest resource-ratio guard for this clone." \
 		"" \
 		"Variables:" \
@@ -58,3 +61,7 @@ k8s-resource-ratio-advisory:
 
 install-git-hooks:
 	git config core.hooksPath .githooks
+
+thingsboard-upgrade-backup:
+	PYTHONPATH=. $(PYTHON) -m dashboard.thingsboard.backup_thingsboard_upgrade \
+		--upgrade-drill --target-version $(THINGSBOARD_TARGET_VERSION)

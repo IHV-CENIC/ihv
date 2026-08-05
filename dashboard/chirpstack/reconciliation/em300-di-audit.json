@@ -11,11 +11,7 @@
       "supports_otaa": true,
       "uplink_interval_seconds": 3600
     },
-    "integrations": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
+    "integrations": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
     "is_disabled": false,
     "join_eui": "24e124c0002a0001",
     "last_seen_at": "2025-12-20T00:44:32.020145Z",
@@ -47,7 +43,7 @@
     "result": "field-intervention-required",
     "server_contract_ready": true,
     "server_mutations": 0,
-    "silent_hours": 104.607,
+    "silent_hours": 116.915,
     "thingsboard_integration_issue": false
   },
   "field_recovery": {
@@ -82,7 +78,7 @@
     "https://resource.milesight.com/milesight/iot/document/em300-di-user-guide-en.pdf",
     "https://www.milesight.com/products/docs/en/em300-di/steps/em300/em300-di-hardware-introduction.html"
   ],
-  "recorded_at": "2026-08-05T03:12:40.303354Z",
+  "recorded_at": "2026-08-05T15:31:10.486477Z",
   "schema_version": 1,
   "thingsboard": {
     "active": false,

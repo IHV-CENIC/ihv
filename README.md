@@ -34,6 +34,8 @@ The main workstreams are:
 ## Start Here
 
 - Dashboard planning and access notes: [dashboard/README.md](dashboard/README.md)
+- ThingsBoard upgrade, backup, and rollback runbook:
+  [dashboard/thingsboard/UPGRADE.md](dashboard/thingsboard/UPGRADE.md)
 - ChirpStack implementation and outage recovery: [CHIRPSTACK.md](CHIRPSTACK.md)
 - MCP stack: [mcp/README.md](mcp/README.md)
 - Field data storage and backup flow: [storage/README.md](storage/README.md)

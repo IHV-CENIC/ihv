@@ -6,6 +6,9 @@ This directory tracks the current dashboard assets for the IHV telemetry stack:
 - the InfluxDB OSS v2 API reference under `dashboard/influxdb/`
 - dashboard-specific planning in `dashboard/DASHBOARD.md`
 
+ThingsBoard production upgrade planning, verified backup commands, no-go gates, and rollback
+steps live in [`thingsboard/UPGRADE.md`](thingsboard/UPGRADE.md).
+
 The repository stores dashboard definitions and access notes, but it does not store live
 credentials.
 
@@ -75,6 +78,11 @@ credentials.
 - `dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-format.patch`: the upstream
   ThingsBoard v4.2.1 frontend patch that retains the native time-window picker while changing
   its input locale and fixed-range label to U.S. month/day/year formatting
+- `dashboard/thingsboard/backup_thingsboard_upgrade.py`: the guarded live backup command that
+  snapshots active deployment configuration, takes a consistent PostgreSQL dump, fully restores
+  it, and rehearses the target database migration against only an isolated clone
+- `dashboard/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
+  production cutover sequence, and database-aware rollback runbook
 - `dashboard/thingsboard/ksts_archive_normalization.py`: pure NOAA KSTS archive parsing, unit
   conversion, daily fallback, GDD, precipitation, and telemetry-key policy
 - `dashboard/thingsboard/ksts_archive_source.py`: official LCD version/URL selection, NOAA

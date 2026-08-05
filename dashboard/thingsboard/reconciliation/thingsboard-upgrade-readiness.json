@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "evaluated_at_utc": "2026-08-05T15:27:09Z",
+  "production": {
+    "namespace": "nrp-thingsboard",
+    "deployment": "thingsboard-dind-auto",
+    "runtime": "nested Docker Compose",
+    "thingsboard_image": "thingsboard/tb-node:4.2.1",
+    "thingsboard_digest": "sha256:eb8e5b98c7ed84573ea1011ff34d62d71111f930c584ee6674dab39a2316c6ef",
+    "postgres_image": "postgres:16",
+    "kafka_image": "bitnamilegacy/kafka:4.0",
+    "public_http_status_after_drill": 200,
+    "production_mutated": false
+  },
+  "target": {
+    "version": "4.3.1.3",
+    "image": "thingsboard/tb-node:4.3.1.3",
+    "digest": "sha256:398ea445740dccc40f34a3618ba845f56c63ee7a594d3b850fce2149b40a6bb3",
+    "official_upgrade_instructions": "https://thingsboard.io/docs/installation/upgrade-instructions/docker/v4-3-x/",
+    "direct_upgrade_from_4_2_1_x": true,
+    "one_time_upgrade_required": true,
+    "angular_20_browser_gate_required": true
+  },
+  "backup": {
+    "remote_bundle": "/backup/docker/thingsboard-upgrade/20260805T145728Z",
+    "storage_pvc": "thingsboard-dind-docker-backup",
+    "bundle_bytes_approximate": 638058496,
+    "dump_bytes": 637828181,
+    "dump_sha256": "26a28cf46bb1d5a475df8bea06057c6aa7d137b90dc3f17705322175e239c2e5",
+    "source_database_bytes": 14266962403,
+    "archive_list_verified": true,
+    "kubernetes_configuration_snapshotted": true,
+    "compose_configuration_snapshotted": true,
+    "contains_secrets": true
+  },
+  "restore_and_migration_drill": {
+    "network_isolated": true,
+    "full_restore_verified": true,
+    "target_database_migration_verified": true,
+    "upgrade_log_terminal_message": "Upgrade finished successfully!",
+    "source_counts": {
+      "asset": 1,
+      "customer": 3,
+      "dashboard_database_rows": 16,
+      "dashboard_tenant_api_rows": 14,
+      "device": 35,
+      "rule_chain": 7,
+      "tenant": 3,
+      "widget_type_total": 682
+    },
+    "migrated_counts": {
+      "asset": 1,
+      "customer": 3,
+      "dashboard_database_rows": 16,
+      "device": 35,
+      "rule_chain": 7,
+      "tenant": 3,
+      "widget_type_total": 1047
+    },
+    "tenant_widget_types_before": 2,
+    "tenant_widget_types_after": 2,
+    "expected_system_widget_catalog_change": true,
+    "disposable_resources_removed": true
+  },
+  "existing_backup_manager": {
+    "method": "rsync of live PostgreSQL data directory",
+    "transaction_consistent": false,
+    "approved_for_upgrade_rollback": false
+  },
+  "decision": {
+    "planning_complete": true,
+    "backup_complete": true,
+    "database_upgrade_feasible": true,
+    "production_upgrade_approved": false,
+    "remaining_gates": [
+      "Run all tenant dashboards and both tenant widget types on a 4.3.1.3 staging UI",
+      "Name the maintenance window and rollback operator",
+      "Create a fresh verified bundle immediately before cutover",
+      "Confirm writer outage handling and Kafka rollback requirements"
+    ]
+  }
+}

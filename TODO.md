@@ -1,4 +1,4 @@
-<!-- working-on: -->
+<!-- working-on: Pending Tasks - stale EM300-DI - audit this device and see if we can get it to transmit again; fix any issues with the ThingsBoard/InfluxDB integration if it is transmitting -->
 
 # IHV - TODO Tasklist
 
@@ -39,208 +39,30 @@
 
 ## Pending Tasks
 
-- [x] Exclude `RS485-LS-US915` and `WT201-915M`, which are deployed at another location, from
-      all operational IHV GIS and dashboard surfaces.
-  - Added one shared name-and-DevEUI policy used by workbook enrichment, maintained-CSV
-    refresh, PostGIS reference loading and ingestion, dashboard-map generation, and ThingsBoard
-    block synchronization. The source inventory workbook remains unchanged for provenance.
-  - Regenerated the maintained CSV with 43 operational IHV rows and the dashboard map with
-    neither device present. Defensive tests prove a renamed live entity is still excluded by
-    its immutable DevEUI.
-  - Live verification finds zero excluded identities in PostGIS or the ThingsBoard sync plan.
-    Final validation passes 1,580 tests with 12 expected skips, Ruff, Pyright, Markdown lint,
-    the production map build, touched-file Prettier, and `git diff --check`.
+- [x] investigate and plan for upgrading the deployed cluster Thingsboard to the latest stable
+      version; we need to make sure that the upgrade process is well-documented and that we
+      have a rollback plan in case of any issues; also make sure that we have a backup of the
+      current configuration and data before proceeding with the upgrade; we cannot disrupt any
+      of the existing data in Thingsboard
+  - [x] Confirm the active production path is the nested Compose stack in
+        `nrp-thingsboard/thingsboard-dind-auto`, not the scaled-to-zero Kubernetes-native
+        services, and verify the current official 4.2.1 image digest, PostgreSQL 16 database,
+        Kafka queue, public HTTP health, and tenant inventory.
+  - [x] Select official ThingsBoard CE 4.3.1.3 as the current stable target and document its
+        direct 4.2.1.x transition, one-time `UPGRADE_TB=true` requirement, Angular 20 staging
+        gate, exact production sequence, and database-aware rollback in
+        `dashboard/thingsboard/UPGRADE.md`.
+  - [x] Create a transaction-consistent 637,828,181-byte logical dump plus configuration
+        snapshot and SHA-256 manifest on the separate backup PVC. The full archive restored
+        into an isolated PostgreSQL clone and its 4.3.1.3 migration finished successfully; all
+        tenant entity counts and both tenant widget types remained exact while the expected
+        system widget catalog changed from 682 to 1,047 entries. Credential-free evidence is
+        retained in `dashboard/thingsboard/reconciliation/thingsboard-upgrade-readiness.json`.
+        Production remained on 4.2.1 and HTTP 200. The production rollout remains gated on a
+        staging browser pass, named maintenance/rollback ownership, and a fresh cutover backup.
 
-- [x] Set the Apogee device identity to `Apogee SU-221 UV` and co-locate it with the ATMOS 41
-      sensor in PostGIS.
-  - Added the Apogee point to PostGIS with device name `Apogee SU-221 UV`, block `I`, label
-    `UV Sensor`, description `Apogee SU-221 UV Sensor`, fix `RTK`, and the exact ATMOS 41
-    longitude, latitude, and 62.264 m NAVD88 ASL altitude.
-  - Renamed the live ThingsBoard entity to `Apogee SU-221 UV`, synchronized the same label,
-    description, fix, block, coordinates, altitude, and datum, and regenerated the maintained
-    CSV, dashboard map, telemetry inventory, and sensor GeoJSON.
-
-- [x] Convert the PostGIS sensor altitude contract and `IHV Sensors.csv` table to NAVD88
-      altitude above sea level (ASL).
-  - Replaced the ambiguous `gps_altitude_m` contract with `altitude_asl_m` and regenerated the
-    table as `Altitude ASL (m, NAVD88)`. Each measured source height uses the NOAA GEOID18
-    correction `H = h - N`; PostGIS retains the raw ellipsoid height and conversion provenance.
-  - The live table has 38 measured ASL heights plus three explicitly derived values: Apogee
-    uses its co-mounted ATMOS 41, while `EM500-PP-4842` and `SenseCAP-S2103-CO2-1` use the
-    60.537 m Office reference from `SenseCAP-S2103-CO2-2`. The two operational inventory-only
-    devices without field points use `unknown`.
-  - Final validation passes 1,580 tests with 12 expected skips, Ruff, Pyright, Markdown lint,
-    touched-file Prettier, and `git diff --check`. Live PostGIS has 41 rows, 38 measured plus
-    three reference-derived NAVD88 elevations, no null altitudes, no legacy JSON keys, and
-    exact 41/2 known/unknown parity with the maintained 43-row operational CSV.
-
-- [x] audit IHV Sensors.csv for accuracy and completeness; add a column with the GPS altitude
-      for each sensor; add a column with each sensor's firmware version;
-  - Regenerated 43 operational inventory rows from live PostGIS and ThingsBoard. All rows have
-    populated altitude and firmware fields; 38 field fixes have measured NAVD88 ASL altitude,
-    the co-mounted Apogee row derives its altitude from ATMOS 41, and the two Office rows whose
-    archived heights were zero placeholders derive 60.537 m from `SenseCAP-S2103-CO2-2`. Two
-    unlocated operational inventory devices use `unknown`. Firmware is known for 38 rows and
-    explicitly `unknown` for five without current version telemetry. Two source-workbook
-    devices deployed elsewhere are excluded globally.
-  - Corrected the stale SDI-12 units 2/3 KMZ name-to-EUID swap in PostGIS and verified their
-    canonical coordinates match ThingsBoard by immutable dev-eui. The dashboard comparison now
-    resolves live aliases by dev-eui and reports no missing devices or location mismatches.
-  - Migrated the complete June 24 archive to live PostGIS with source-hash parity: all 56 ZIP
-    entries, 228 3D placemarks, 55 embedded resources, 293 styles/style maps, 39 schemas, and
-    76 document/folder containers. PostGIS is now the operational GIS reference; the KMZ
-    remains only as a reproducible migration snapshot.
-  - Final validation passes all 1,568 runnable tests with 12 expected skips, Ruff, Pyright,
-    Markdown lint, touched-file Prettier, `git diff --check`, live PostGIS content-hash parity,
-    live PostGIS consumer reads, and the zero-drift dashboard location comparison.
-
-- [x] Deploy a dedicated Coder control plane in the `ihv-cenic-coder` NRP namespace.
-  - Added the three-instance PostgreSQL operator resource, TLS-required database Secret
-    reconciliation, pinned Coder Helm values, generated `.env` owner password, one-time owner
-    bootstrap, and login verification without retaining the bootstrap Secret.
-  - Live proof passes PostgreSQL operator health, Coder Deployment rollout, public HTTPS
-    health, password login, owner-role readback, and test-session revocation. Path-based apps
-    are live; the guarded wildcard overlay remains intentionally unapplied until NRP grants the
-    wildcard-ingress, wildcard-certificate, and two-week cleanup exceptions.
-
-- [x] Split the 421-line spatial boundary-fit module into direct footprint-construction and
-      boundary-geometry owners; migrate every caller to the canonical modules.
-  - Selected from current code evidence: `map/ingestion/spatial_boundary_fit.py` is the largest
-    remaining tracked map-ingestion production module and mixes segmented convex-footprint
-    construction, low-level polygon measurement, field-adjacency traversal, boundary matching,
-    and report-facing best-match policy.
-  - Implemented direct footprint-construction and boundary-geometry owners, reduced the fit
-    module to report composition and best-match policy, and migrated spatial-record geometry to
-    the canonical footprint owner without retaining a compatibility export.
-  - Final validation passes all 1,551 runnable tests with 12 expected skips, 90% focused
-    changed-code coverage, repository Ruff, focused complexity, formatting and compilation
-    checks, Markdown lint, touched-file Prettier, and `git diff --check`. The resulting
-    production owners are 235, 228, and 109 lines. The repository-wide Prettier check still
-    reports only six unchanged generated or reconciliation JSON artifacts that predate this
-    slice.
-
-- [x] Split the complexity-16 Milesight live history probe into guarded queue orchestration and
-      a direct correlated-event capture owner.
-  - Selected from current code evidence: `_probe_query` combines queue safety, live stream
-    lifecycle, delivery correlation, retained-uplink rejection, command-response decoding,
-    terminal-state policy, and report mutation in one production function.
-  - Implemented a direct correlated-event state owner and reduced the live probe to queue
-    preflight, enqueue, bounded stream orchestration, error translation, cleanup, and output.
-    The command, queue safeguards, and credential-free report schema remain unchanged.
-  - Final validation passes all 1,550 runnable tests with 12 expected skips, 31 focused
-    warnings-fatal history tests, repository Ruff, focused complexity and formatting checks,
-    compilation, CLI help, Prettier, Markdown lint, and `git diff --check`.
-
-- [x] Split the complexity-18 ATMOS legacy-shift reconciliation into a direct matching owner.
-  - Selected from current code evidence: `matched_legacy_timestamps` combines retained raw
-    decoding, valid-row normalization, one-to-one near-window matching, delayed-value candidate
-    indexing, and bounded delayed matching in one production function.
-  - Implemented the direct pure reconciliation owner, migrated replay orchestration and tests
-    to its canonical import, removed matching from the aggregate replay-planning surface, and
-    documented the code boundary without changing the command or report schema.
-  - Final validation passes all 1,550 runnable tests with 12 expected skips, 95% focused
-    coverage for the new owner, repository Ruff, focused complexity, formatting and compilation
-    checks, Markdown lint, and `git diff --check`.
-
-- [x] Split the complexity-23 Milesight DR2 pilot into direct read-only planning and guarded
-      execution owners.
-  - Selected from current code evidence: `apply_dr2_pilot` combines fleet/profile validation,
-    report construction, profile creation, device mutation, persisted-state verification, and
-    rollback in one production function with cyclomatic complexity 23.
-  - Implemented typed read-only planning and guarded execution owners, migrated the CLI and
-    focused tests to their direct imports, removed the mixed module, and documented the new
-    boundary without changing the command or report schema.
-  - Final validation passes 1,550 runnable tests with 12 expected skips, 91% focused
-    changed-code coverage, repository Ruff, focused complexity, formatting and compilation
-    checks, CLI help, Markdown lint, touched-file Prettier, and `git diff --check`.
-
-- [x] Split spatial assignment into direct footprint and point-policy owners while retaining
-      the canonical public assignment API.
-  - Selected from current code evidence: `map/ingestion/spatial_assignment.py` is a 428-line
-    production orchestrator whose complexity-13 public function mixes GPS evidence collection,
-    drone footprint-containment policy, and single-block point-vote policy.
-  - Implemented direct footprint and point-policy owners, reduced the public orchestrator to
-    190 lines, and removed its complexity violation without changing the assignment schema or
-    its two exported APIs. Updated the affected map ownership documentation.
-  - Final validation passes 1,549 runnable tests with 12 expected skips, 66 focused spatial and
-    report tests, repository Ruff, changed-module complexity and compilation checks, Markdown
-    lint, touched-file Prettier, and `git diff --check`. The repository-wide Prettier check
-    still reports only six unchanged generated dashboard/reconciliation JSON artifacts that
-    predate this slice.
-
-- [x] Split processed-unsorted pre-upload reconciliation into typed report planning and direct
-      local execution owners.
-  - Selected from current code evidence: `reconcile_processed_unsorted_sources` is a 220-line,
-    complexity-18 production function that mixes sorting-report parsing and path validation
-    with destructive local move, duplicate-removal, and quarantine decisions.
-  - Implemented `preupload_reconcile_unsorted_report.py` as the typed, non-mutating report
-    owner and reduced the local executor to source-scoped state transitions with no remaining
-    complexity violation. The nightly macOS installer now stages the new direct dependency.
-  - Final validation passes all 1,549 runnable tests with 12 expected skips, 89% focused
-    changed-module coverage, repository Ruff, focused formatting and compilation, shell syntax
-    and ShellCheck, package CLI help, Markdown lint, and `git diff --check`. The resulting
-    production owners are 326 and 113 lines, both below the 500-line refactor threshold.
-
-- [x] Retire the completed ATMOS 41 air-temperature audit and correction tooling while
-      retaining the live normalizer, missing-value replay, and durable reconciliation evidence.
-  - Selected from current code evidence: six production modules totaling 1,286 lines exist only
-    to repeat or roll back the completed historical repair, whose tracked post-apply audit
-    found zero remaining disagreements.
-  - Removed the six audit, matching, planning, execution, and command owners plus their
-    dedicated correction tests. The active normalizer and replay paths remain direct, and
-    source-absence coverage prevents the one-time tooling from returning.
-  - Final validation passes 1,548 runnable tests with 12 expected skips, focused Ruff and
-    compile checks, Markdown lint, touched-file Prettier, and `git diff --check`. The
-    repository-wide Prettier check still reports only six unchanged generated or reconciliation
-    artifacts that predated this slice.
-
-- [x] Split the oversized EM300-DI audit into provider-specific collectors, pure report policy,
-      and thin CLI composition; migrate every caller to the direct owner.
-  - Selected from current code evidence: `dashboard/chirpstack/audit_em300_di.py` is the only
-    remaining tracked production Python module above 500 lines and mixes ChirpStack gRPC,
-    ThingsBoard HTTP, InfluxDB integration probing, diagnosis policy, and command-line
-    orchestration in one owner.
-  - Implemented direct ChirpStack, ThingsBoard, InfluxDB, and report-contract owners; reduced
-    the executable module to 79 lines of CLI composition and moved the focused test to the
-    canonical report import without retaining aggregate compatibility exports.
-  - Final validation passes all 1,563 runnable tests with 12 expected skips, focused Ruff,
-    Prettier, and compile checks, the unchanged CLI help contract, Markdown lint, and
-    `git diff --check`. The largest resulting production owner is 262 lines.
-
-- [x] Split the oversized Milesight reliability orchestrator into direct ChirpStack management,
-      DR2 pilot, and device-feature rollout owners; migrate every caller to those canonical
-      module boundaries.
-  - Selected from current code evidence: `dashboard/chirpstack/milesight_reliability.py` is a
-    639-line production hotspot that mixes gRPC resource access, device-profile mutation,
-    concurrent feature delivery, proof capture, and CLI coordination. The SE0X codec command
-    also imports its generic profile operations through that Milesight-specific owner.
-  - Implemented direct owners in `device_management.py`, `milesight_dr2_pilot.py`, and
-    `milesight_reliability_features.py`; reduced the original module to CLI composition and
-    migrated SE0X plus focused tests to canonical imports. Focused warnings-fatal validation
-    passes 30 tests.
-  - Final validation passes all 1,563 runnable tests with 12 expected skips, compileall, Ruff,
-    Prettier, Markdown lint, and `git diff --check`. The resulting production owners are 204,
-    237, 344, and 116 lines, respectively, with no production module above the 500-line
-    refactor threshold.
-
-- [x] separate UgCS route boundaries (`Big 1`, `Big 2`, and related mission envelopes) from
-      vineyard blocks globally, especially in nearest-block and sorting logic.
-  - The canonical loader now classifies the real 44-feature archive as 39 `vineyard_block` rows
-    and five `ugcs_route_boundary` rows. Typed IDs, self-healing same-name reconciliation, and
-    audited removal prevent the former all-block import from returning.
-  - Nearest-block enrichment, field-capture planning, and the standalone sorter consume only
-    physical blocks. The sorter boundary type is fixed, mixed manual sources defensively drop
-    route envelopes, and spatial reports use separate route-boundary IDs/counts rather than
-    placing Big routes in block fields.
-  - Live PostGIS now verifies 39 block rows plus five route rows. The regenerated sensor CSV
-    has no UgCS values in either nearest-block column, the frontend export retains all 44 typed
-    features, and the live sorter export contains 39 blocks with zero route-boundary leaks.
-  - Final validation passes all 1,572 runnable tests with 12 expected skips, Ruff, Pyright,
-    Python formatting, Markdown lint, touched-file Prettier, frontend typecheck/build, shell
-    syntax checks, `git diff --check`, and direct live PostGIS consumer/export verification.
-
-- [ ] stale EM300-DI - audit this device and see if we can get it to transmit again; fix any
-      issues with the thingsboard/influxdb integration if it is transmitting
+- [/] stale EM300-DI - audit this device and see if we can get it to transmit again; fix any
+  issues with the thingsboard/influxdb integration if it is transmitting
   - [x] Audit the canonical device, its migrated ChirpStack database record, ThingsBoard
         history, access-token uniqueness, and all three application integrations. ThingsBoard
         retained 5,770 frame-counter rows after ChirpStack's stale `2025-12-20` last-seen
@@ -259,6 +81,10 @@
         power-cycle without factory reset. Completion requires a newer canonical ChirpStack
         join/uplink and the same decoded ThingsBoard timestamp; verify InfluxDB only after the
         fleet-wide token is repaired.
+    - A fresh read-only audit at `2026-08-05T15:31:10.486477Z` found no newer join or uplink:
+      ThingsBoard still ends at `2026-07-31T18:36:15.588Z`, the server contract remains intact,
+      no downlink is queued, and the result remains `field-intervention-required` after 116.915
+      silent hours. No safe remote recovery step remains before the physical ToolBox procedure.
 
 - [x] Apogee SU-221 uv sensor - is this transmitting to chirpstack at all? if so, i think we
       need to fix its decoding in thingsboard/influx; if not, we need to get it transmitting

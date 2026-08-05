@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-08-05
+
+- Planned the active nested-Compose ThingsBoard CE upgrade from 4.2.1 to 4.3.1.3 against the
+  official direct-upgrade contract. Added a guarded no-downtime backup command, active
+  Kubernetes/Compose configuration snapshot, SHA-256 evidence, complete PostgreSQL restore, and
+  isolated `UPGRADE_TB=true` rehearsal. The 608 MB dump restored successfully, all tenant
+  entity counts and both tenant widget types survived migration, and the expected system widget
+  catalog changed from 682 to 1,047 entries. Production remained on 4.2.1 and HTTP 200. Added
+  the staged Angular 20 browser gate, precise production sequence, and database-aware rollback
+  runbook; the existing live-file `rsync` is explicitly disqualified as a consistent database
+  backup.
+- Re-ran the read-only EM300-DI audit after advancing the task queue. No newer join or uplink
+  exists: ThingsBoard still ends at `2026-07-31T18:36:15.588Z`, the server-side contract
+  remains healthy, no downlink is queued, and physical Milesight ToolBox recovery remains
+  required.
+
 ## 2026-08-04
 
 - Added the Apogee device to the canonical PostGIS sensor projection as `Apogee SU-221 UV`,
