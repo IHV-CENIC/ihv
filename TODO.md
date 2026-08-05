@@ -1,5 +1,3 @@
-<!-- working-on: Pending Tasks - stale EM300-DI - audit this device and see if we can get it to transmit again; fix any issues with the ThingsBoard/InfluxDB integration if it is transmitting -->
-
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -38,6 +36,30 @@
   leaf = less green
 
 ## Pending Tasks
+
+- [x] CO2 sensors in the blocks record temperature; add a GDD chart card with each block's GDD
+      (avg the 2 CO2 readings) and the weatherstation/ksts lines so we can see any trends; add
+      a card for each block with lines for upslope/downslope air temp GDD and soil temp GDD
+      (avg the quad temp readings); for the CO2 and soil temp calculations, generate fields
+      that fill in the gaps with ksts data (mark them as 'corrected')
+  - [x] Resolve the exact two CO2 and two soil-temperature sources for each of B North, F,
+        Ca-Cc, and P. Materialize 216 vineyard-local days through August 4 across all 16
+        devices, including block averages and one direct corrected soil curve per slope, and
+        verify all 3,456 written records with zero readback mismatches.
+  - [x] Quantify the soil-minus-KSTS behavior before filling gaps, then simplify it to one
+        operator-readable rule. All 23 gaps occur during May 9–18 or June 25–July 7; the
+        combined May–July physical-probe median and mean are both +4.18 °C. Apply `KSTS + 4 °C`
+        to every missing soil component in every block/date and mark it
+        `KSTS-corrected(+4C)`. Air gaps remain unshifted.
+  - [x] Publish and anonymously verify `Block Growing Degree Days` with the four requested
+        slope/source lines plus Weather Station GDD in every block card. Embed synchronized
+        season-year selectors in both existing single-season cards, and add browser-proven
+        hover/focus emphasis and per-line visibility toggles to the multi-year comparison.
+  - [x] Use KSTS + 0 °C as each CO2 curve's pre-start baseline: units 5, 7, 6, and 8 begin
+        March 26 (84 baseline days each), while units 3, 4, 2, and 1 begin January 1 (zero).
+        Record the exact native start and baseline interval per device. Add the corrected
+        block-soil overview, dash every air-derived line, and explain every line family in a
+        bottom dashboard card.
 
 - [x] investigate and plan for upgrading the deployed cluster Thingsboard to the latest stable
       version; we need to make sure that the upgrade process is well-documented and that we

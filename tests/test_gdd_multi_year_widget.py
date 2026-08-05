@@ -75,15 +75,53 @@ def test_widget_owner_consumes_renderer_assets_without_reexporting_them() -> Non
 def test_controller_overlays_each_ksts_year_and_only_available_atmos_years() -> None:
     """Render normalized month/day lines and suppress ATMOS-only gap-filled years."""
 
-    runner = """
+    runner = r"""
 const controller = process.argv[1];
-function element() {
+function childElement(className, key) {
+  const classes = new Set(className.split(/\s+/).filter(Boolean));
+  const listeners = {};
   return {
-    innerHTML: "",
+    key,
+    classList: {
+      toggle(name, active) { active ? classes.add(name) : classes.delete(name); },
+      remove(name) { classes.delete(name); },
+      contains(name) { return classes.has(name); }
+    },
+    getAttribute(name) { return name === "data-series-key" ? key : null; },
+    addEventListener(name, callback) { listeners[name] = callback; },
+    dispatch(name) { if (listeners[name]) listeners[name](); }
+  };
+}
+function element() {
+  let html = "";
+  let children = [];
+  return {
     textContent: "",
     style: {},
     attributes: {},
-    setAttribute(name, value) { this.attributes[name] = value; }
+    get innerHTML() { return html; },
+    set innerHTML(value) {
+      html = value;
+      children = [];
+      const expression = /class="([^"]+)"[^>]*data-series-key="([^"]+)"/g;
+      let match;
+      while ((match = expression.exec(value)) !== null) {
+        children.push(childElement(match[1], match[2]));
+      }
+    },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    querySelectorAll(selector) {
+      if (selector === "[data-series-key]") return children;
+      if (selector === ".ihv-gdd-comparison-series") {
+        return children.filter(child => child.classList.contains("ihv-gdd-comparison-series"));
+      }
+      if (selector === ".ihv-gdd-comparison-legend-item") {
+        return children.filter(child =>
+          child.classList.contains("ihv-gdd-comparison-legend-item")
+        );
+      }
+      return [];
+    }
   };
 }
 const chart = element();
@@ -130,11 +168,29 @@ const self = {ctx: {
 new Function("self", controller)(self);
 self.onInit();
 self.onDataUpdated();
+const highlighted = chart.querySelectorAll(".ihv-gdd-comparison-series")
+  .find(line => line.key === "2026-KSTS");
+highlighted.dispatch("pointerenter");
+const highlightState = chart.querySelectorAll(".ihv-gdd-comparison-series").map(line => ({
+  key: line.key,
+  highlighted: line.classList.contains("ihv-gdd-comparison-series-highlighted"),
+  muted: line.classList.contains("ihv-gdd-comparison-series-muted")
+}));
+highlighted.dispatch("pointerleave");
+const initialPolylineCount = (chart.innerHTML.match(/<polyline/g) || []).length;
+const initialSeriesCount = (chart.innerHTML.match(/ihv-gdd-comparison-series"/g) || []).length;
+const hiddenButton = legend.querySelectorAll(".ihv-gdd-comparison-legend-item")
+  .find(button => button.key === "2020-KSTS");
+hiddenButton.dispatch("click");
 console.log(JSON.stringify({
   legend: legend.innerHTML,
   svg: chart.innerHTML,
   aria: chart.attributes["aria-label"],
-  polylineCount: (chart.innerHTML.match(/<polyline/g) || []).length,
+  initialPolylineCount,
+  initialSeriesCount,
+  visibleSeriesAfterToggle:
+    (chart.innerHTML.match(/ihv-gdd-comparison-series"/g) || []).length,
+  highlightState,
   chartDisplay: chart.style.display,
   statusDisplay: status.style.display
 }));
@@ -157,7 +213,16 @@ console.log(JSON.stringify({
     assert "2026 KSTS" in payload["legend"]
     assert "2026 ATMOS" in payload["legend"]
     assert "2025 ATMOS" not in payload["legend"]
-    assert payload["polylineCount"] == 3
+    assert payload["initialPolylineCount"] == 6
+    assert payload["initialSeriesCount"] == 3
+    assert payload["visibleSeriesAfterToggle"] == 2
+    assert 'data-series-key="2020-KSTS" aria-pressed="false"' in payload["legend"]
+    assert "ihv-gdd-comparison-legend-item-hidden" in payload["legend"]
+    assert payload["highlightState"] == [
+        {"key": "2020-KSTS", "highlighted": False, "muted": True},
+        {"key": "2026-KSTS", "highlighted": True, "muted": False},
+        {"key": "2026-ATMOS", "highlighted": False, "muted": True},
+    ]
     assert payload["aria"] == "2020 KSTS, 2026 KSTS, 2026 ATMOS"
     assert "Sep 30" in payload["svg"]
     assert payload["chartDisplay"] == "block"

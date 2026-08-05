@@ -4,20 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import datetime
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from dashboard.thingsboard.gdd_dashboard_widgets import (
-    DAY_MS as _DAY_MS,
-    SEASON_END_MONTH as _SEASON_END_MONTH,
-    SEASON_START_MONTH as _SEASON_START_MONTH,
-    SEASON_YEAR as _SEASON_YEAR,
-    TIMEZONE as _TIMEZONE,
     build_gdd_dashboard_content as _build_gdd_dashboard_content,
 )
-from dashboard.thingsboard.thingsboard_dashboard_templates import required_mapping
+from dashboard.thingsboard.gdd_dashboard_timewindow import (
+    configure_gdd_timewindow as _configure_gdd_timewindow,
+)
 from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
     chart_widget_template_parts,
     prepare_generated_dashboard_export,
@@ -46,69 +41,6 @@ SERVER_ASSIGNED_TEMPLATE_FIELDS = {
 }
 
 
-def _configure_timewindow(configuration: dict[str, Any]) -> None:
-    """Lock the dashboard to daily January-through-September aggregation.
-
-    Args:
-        configuration: Mutable ThingsBoard dashboard configuration.
-
-    Returns:
-        ``None``. The dashboard timewindow is updated in place.
-
-    Raises:
-        ValueError: If the dashboard has no object-shaped timewindow payload.
-    """
-    timewindow = required_mapping(
-        configuration,
-        "timewindow",
-        "GDD dashboard template has no timewindow",
-    )
-    timezone = ZoneInfo(_TIMEZONE)
-    visible_start = datetime(_SEASON_YEAR, _SEASON_START_MONTH, 1, tzinfo=timezone)
-    visible_end = datetime(_SEASON_YEAR, _SEASON_END_MONTH + 1, 1, tzinfo=timezone)
-    timewindow.update(
-        {
-            "hideAggregation": True,
-            "hideAggInterval": True,
-            "hideTimezone": False,
-            "selectedTab": 1,
-            "realtime": {
-                "realtimeType": 0,
-                "interval": _DAY_MS,
-                "timewindowMs": _DAY_MS,
-                "quickInterval": "CURRENT_DAY",
-                "disableCustomInterval": True,
-                "disableCustomGroupInterval": True,
-                "hideInterval": True,
-                "hideLastInterval": True,
-                "hideQuickInterval": False,
-            },
-            "history": {
-                "historyType": 1,
-                "interval": _DAY_MS,
-                "timewindowMs": _DAY_MS,
-                "fixedTimewindow": {
-                    "startTimeMs": int(visible_start.timestamp() * 1000),
-                    "endTimeMs": int(visible_end.timestamp() * 1000) - 1,
-                },
-                "quickInterval": "CURRENT_DAY",
-                "disableCustomInterval": True,
-                "disableCustomGroupInterval": True,
-                "hideInterval": True,
-                "hideLastInterval": True,
-                "hideFixedInterval": True,
-                "hideQuickInterval": False,
-            },
-            "aggregation": {
-                "type": "AVG",
-                "interval": _DAY_MS,
-                "limit": 400,
-            },
-            "timezone": _TIMEZONE,
-        }
-    )
-
-
 def build_growing_degree_days_dashboard(source: dict[str, Any]) -> dict[str, Any]:
     """Build the tracked GDD dashboard from a live chart schema.
 
@@ -130,7 +62,7 @@ def build_growing_degree_days_dashboard(source: dict[str, Any]) -> dict[str, Any
         show_entities_select=False,
     )
     template = chart_widget_template_parts(prepared.configuration)
-    _configure_timewindow(prepared.configuration)
+    _configure_gdd_timewindow(prepared.configuration)
     settings = prepared.configuration.get("settings")
     if isinstance(settings, dict):
         settings["showDashboardTimewindow"] = False

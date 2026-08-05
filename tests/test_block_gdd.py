@@ -1,0 +1,243 @@
+"""Regression coverage for corrected block-level air and soil GDD materialization."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from pathlib import Path
+
+from dashboard.thingsboard.block_gdd import (
+    BLOCK_CUMULATIVE_GDD_KEY,
+    BLOCK_SOIL_CUMULATIVE_GDD_KEY,
+    BLOCK_TEMPERATURE_SOURCE_KEY,
+    CO2_KSTS_OFFSET_C,
+    SOIL_CUMULATIVE_GDD_KEY,
+    SOIL_KSTS_OFFSET_C,
+    SOIL_MEAN_TEMPERATURE_KEY,
+    SOIL_TEMPERATURE_SOURCE_KEY,
+    build_block_gdd_plan,
+    build_co2_ksts_fallback,
+    build_corrected_gdd_series,
+    build_soil_ksts_fallback,
+)
+from dashboard.thingsboard.block_gdd_sources import (
+    BlockGddSources,
+    TemperatureDevice,
+    resolve_block_gdd_sources,
+)
+from dashboard.thingsboard.block_gdd_telemetry import (
+    daily_means_from_rows,
+    ksts_daily_means_from_rows,
+)
+from dashboard.thingsboard.backfill_block_gdd import build_co2_coverage_report
+from dashboard.thingsboard.hybrid_gdd_backfill import (
+    CUMULATIVE_GDD_KEY,
+    TEMPERATURE_SOURCE_KEY,
+    TIMEZONE,
+)
+from scripts.json_helpers import load_json_object
+
+
+def test_tracked_inventory_resolves_exact_block_temperature_sources() -> None:
+    """Protect the current two-air-plus-one-quad source contract for every block."""
+
+    sources = resolve_block_gdd_sources(
+        load_json_object(Path("dashboard/thingsboard/thingsboard_telemetry_keys.json")),
+        load_json_object(Path("dashboard/device_block_map.json")),
+    )
+
+    assert [source.block for source in sources] == ["B North", "F", "Ca-Cc", "P"]
+    assert [
+        (
+            source.upslope.device_name,
+            source.upslope_soil.device_name,
+            source.downslope.device_name,
+            source.downslope_soil.device_name,
+        )
+        for source in sources
+    ] == [
+        ("EM500-CO2-915M-3", "SE01-LS-3", "EM500-CO2-915M-5", "SE0X-LS-4"),
+        ("EM500-CO2-915M-4", "SE01-LS-4", "EM500-CO2-915M-7", "SE0X-LS-3"),
+        ("EM500-CO2-915M-6", "SE0X-LS-2", "EM500-CO2-915M-2", "SE01-LS-1"),
+        ("EM500-CO2-915M-1", "SE01-LS-2", "EM500-CO2-915M-8", "SE0X-LS-1"),
+    ]
+
+
+def test_corrected_series_fills_each_component_and_stops_after_an_unresolved_day() -> None:
+    """Use KSTS visibly per missing component without understating later cumulative GDD."""
+
+    days = [date(2026, 1, day) for day in range(1, 4)]
+    series = build_corrected_gdd_series(
+        days,
+        source_components=(
+            {days[0]: 20.0, days[2]: 30.0},
+            {days[0]: 10.0, days[1]: 20.0, days[2]: 30.0},
+        ),
+        ksts_temperatures={days[1]: 15.0},
+        source_label="EM500-CO2",
+    )
+
+    assert [point.mean_temperature_c for point in series.points] == [15.0, 17.5, 30.0]
+    assert [point.cumulative_gdd_f for point in series.points] == [9.0, 22.5, 58.5]
+    assert series.points[1].source == "EM500-CO2+KSTS"
+    assert series.corrected_dates == ("2026-01-02",)
+    assert series.unresolved_dates == ()
+
+    incomplete = build_corrected_gdd_series(
+        days,
+        source_components=({days[0]: 20.0, days[2]: 30.0},),
+        ksts_temperatures={},
+        source_label="EM500-CO2",
+    )
+    assert len(incomplete.points) == 1
+    assert incomplete.unresolved_dates == ("2026-01-02",)
+
+
+def test_soil_ksts_fallback_uses_one_integer_offset_for_every_date() -> None:
+    """Keep soil gap correction intentionally simple across blocks and seasons."""
+
+    january_day = date(2026, 1, 1)
+    july_day = date(2026, 7, 1)
+
+    assert SOIL_KSTS_OFFSET_C == 4
+    assert build_soil_ksts_fallback({january_day: 10.0, july_day: 20.0}) == {
+        january_day: 14.0,
+        july_day: 24.0,
+    }
+
+
+def test_co2_ksts_baseline_uses_the_shared_zero_degree_integer_offset() -> None:
+    """Keep pre-sensor and later CO2 gap days on one explicit KSTS baseline."""
+
+    day = date(2026, 3, 1)
+
+    assert CO2_KSTS_OFFSET_C == 0
+    assert build_co2_ksts_fallback({day: 12.5}) == {day: 12.5}
+
+
+def test_co2_coverage_report_names_native_and_prestart_baseline_dates() -> None:
+    """Make every sensor start and exact baseline-day interval operator-visible."""
+
+    days = tuple(date(2026, 1, day) for day in range(1, 5))
+    sources = (
+        BlockGddSources(
+            block="P",
+            upslope=TemperatureDevice("up-id", "CO2-up", ("temperature",)),
+            downslope=TemperatureDevice("down-id", "CO2-down", ("temperature",)),
+            upslope_soil=TemperatureDevice("up-soil", "soil-up", ("soil",)),
+            downslope_soil=TemperatureDevice("down-soil", "soil-down", ("soil",)),
+        ),
+    )
+    coverage = build_co2_coverage_report(
+        sources,
+        {
+            "up-id": {"temperature": {days[0]: 10.0, days[2]: 12.0}},
+            "down-id": {"temperature": {days[2]: 10.0, days[3]: 12.0}},
+        },
+        start_date=days[0],
+        end_date=days[-1],
+    )
+
+    assert coverage[0] == {
+        "block": "P",
+        "slope": "upslope",
+        "device": "CO2-up",
+        "deviceId": "up-id",
+        "nativeDataStartDate": "2026-01-01",
+        "nativeDataEndDate": "2026-01-03",
+        "nativeDays": 2,
+        "preStartBaselineStartDate": None,
+        "preStartBaselineEndDate": None,
+        "preStartBaselineDays": 0,
+        "postStartGapFallbackDays": 2,
+        "fallbackSource": "KSTS-corrected(+0C)",
+        "fallbackOffsetC": 0,
+    }
+    assert coverage[1]["nativeDataStartDate"] == "2026-01-03"
+    assert coverage[1]["preStartBaselineStartDate"] == "2026-01-01"
+    assert coverage[1]["preStartBaselineEndDate"] == "2026-01-02"
+    assert coverage[1]["preStartBaselineDays"] == 2
+    assert coverage[1]["postStartGapFallbackDays"] == 0
+
+
+def test_block_plan_writes_corrected_slope_block_and_four_probe_soil_fields() -> None:
+    """Materialize each requested curve on its direct source or block anchor device."""
+
+    days = (date(2026, 1, 1), date(2026, 1, 2))
+    sources = (
+        BlockGddSources(
+            block="P",
+            upslope=TemperatureDevice("up-id", "up", ("data_temperature",)),
+            downslope=TemperatureDevice("down-id", "down", ("data_temperature",)),
+            upslope_soil=TemperatureDevice(
+                "up-soil-id",
+                "SE01-up",
+                ("data_temp_SOIL",),
+            ),
+            downslope_soil=TemperatureDevice(
+                "down-soil-id",
+                "SE0X-down",
+                tuple(f"data_temp_SOIL{index}" for index in range(1, 5)),
+            ),
+        ),
+    )
+    daily_means = {
+        "up-id": {"data_temperature": {days[0]: 20.0}},
+        "down-id": {"data_temperature": {days[0]: 10.0, days[1]: 20.0}},
+        "up-soil-id": {"data_temp_SOIL": {days[0]: 11.0, days[1]: 12.0}},
+        "down-soil-id": {
+            "data_temp_SOIL1": {days[0]: 10.0},
+            "data_temp_SOIL2": {days[0]: 12.0, days[1]: 12.0},
+            "data_temp_SOIL3": {days[0]: 14.0, days[1]: 14.0},
+            "data_temp_SOIL4": {days[0]: 16.0, days[1]: 16.0},
+        },
+    }
+
+    plan = build_block_gdd_plan(
+        sources,
+        days=days,
+        daily_means=daily_means,
+        ksts_temperatures={days[0]: 30.0, days[1]: 15.0},
+    )
+
+    up_latest = plan.records_by_device["up-id"][-1]["values"]
+    assert up_latest[CUMULATIVE_GDD_KEY] == 27.0
+    assert up_latest[TEMPERATURE_SOURCE_KEY] == "KSTS-corrected(+0C)"
+    assert up_latest[BLOCK_CUMULATIVE_GDD_KEY] == 22.5
+    assert up_latest[BLOCK_TEMPERATURE_SOURCE_KEY] == "EM500-CO2+KSTS-corrected(+0C)"
+    up_soil_latest = plan.records_by_device["up-soil-id"][-1]["values"]
+    assert up_soil_latest[SOIL_CUMULATIVE_GDD_KEY] == 5.4
+    assert up_soil_latest[BLOCK_SOIL_CUMULATIVE_GDD_KEY] == 10.125
+    soil_latest = plan.records_by_device["down-soil-id"][-1]["values"]
+    assert soil_latest[SOIL_MEAN_TEMPERATURE_KEY] == 15.25
+    assert soil_latest[SOIL_CUMULATIVE_GDD_KEY] == 14.85
+    assert soil_latest[SOIL_TEMPERATURE_SOURCE_KEY] == "SE0X+KSTS-corrected(+4C)"
+
+
+def test_daily_aggregation_uses_local_dates_and_prefers_ksts_archive_summary() -> None:
+    """Avoid UTC day drift and do not double-weight hourly rows beside NOAA daily means."""
+
+    first = datetime(2026, 3, 8, 0, 30, tzinfo=TIMEZONE)
+    second = datetime(2026, 3, 8, 23, 30, tzinfo=TIMEZONE)
+    means = daily_means_from_rows(
+        {
+            "temperature": [
+                {"ts": int(first.timestamp() * 1000), "value": "10"},
+                {"ts": int(second.timestamp() * 1000), "value": "20"},
+            ]
+        },
+        start_date=first.date(),
+        end_date=first.date(),
+    )
+    assert means == {"temperature": {date(2026, 3, 8): 15.0}}
+
+    archive = datetime(2026, 3, 8, 12, 1, tzinfo=TIMEZONE)
+    hourly = datetime(2026, 3, 8, 13, 0, tzinfo=TIMEZONE)
+    ksts = ksts_daily_means_from_rows(
+        [
+            {"ts": int(archive.timestamp() * 1000), "value": "11"},
+            {"ts": int(hourly.timestamp() * 1000), "value": "30"},
+        ],
+        start_date=archive.date(),
+        end_date=archive.date(),
+    )
+    assert ksts == {date(2026, 3, 8): 11.0}

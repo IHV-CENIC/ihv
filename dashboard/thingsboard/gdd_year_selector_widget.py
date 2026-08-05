@@ -17,8 +17,8 @@ DEFAULT_YEAR = 2026
 TIMEZONE = ZoneInfo("America/Los_Angeles")
 
 TEMPLATE_HTML = """<div class="ihv-gdd-year-control">
-  <label class="ihv-gdd-year-label" for="ihv-gdd-year-select">Season year</label>
-  <select class="ihv-gdd-year-select" id="ihv-gdd-year-select"
+  <label class="ihv-gdd-year-label">Season year</label>
+  <select class="ihv-gdd-year-select"
           aria-label="Select growing degree day season year"></select>
 </div>"""
 
@@ -60,6 +60,7 @@ self.onInit = function() {
   var settings = self.ctx.settings || {};
   var windows = Array.isArray(settings.yearWindows) ? settings.yearWindows : [];
   var select = self.ctx.$container[0].querySelector(".ihv-gdd-year-select");
+  var eventName = "ihv-gdd-season-year-changed";
   self.yearSelect = select;
   self.yearChangeListener = function() {
     var selectedYear = Number(select.value);
@@ -67,10 +68,28 @@ self.onInit = function() {
       return window.year === selectedYear;
     });
     if (selectedWindow) {
-      self.ctx.dashboard.onUpdateTimewindow(
-        selectedWindow.startTs,
-        selectedWindow.endTs
-      );
+      if (
+        self.ctx.timewindowFunctions &&
+        typeof self.ctx.timewindowFunctions.onUpdateTimewindow === "function"
+      ) {
+        self.ctx.timewindowFunctions.onUpdateTimewindow(
+          selectedWindow.startTs,
+          selectedWindow.endTs
+        );
+      } else {
+        self.ctx.dashboard.onUpdateTimewindow(
+          selectedWindow.startTs,
+          selectedWindow.endTs
+        );
+      }
+      window.dispatchEvent(new window.CustomEvent(eventName, {
+        detail: {year: selectedYear}
+      }));
+    }
+  };
+  self.yearSyncListener = function(event) {
+    if (event.detail && Number(event.detail.year)) {
+      select.value = String(event.detail.year);
     }
   };
   windows.slice().reverse().forEach(function(window) {
@@ -79,13 +98,18 @@ self.onInit = function() {
     option.textContent = String(window.year);
     select.appendChild(option);
   });
-  select.value = String(settings.defaultYear || windows[windows.length - 1].year);
+  var latestWindow = windows.length ? windows[windows.length - 1] : null;
+  select.value = String(settings.defaultYear || (latestWindow && latestWindow.year) || "");
   select.addEventListener("change", self.yearChangeListener);
+  window.addEventListener(eventName, self.yearSyncListener);
 };
 
 self.onDestroy = function() {
   if (self.yearSelect && self.yearChangeListener) {
     self.yearSelect.removeEventListener("change", self.yearChangeListener);
+  }
+  if (self.yearSyncListener) {
+    window.removeEventListener("ihv-gdd-season-year-changed", self.yearSyncListener);
   }
 };"""
 
@@ -107,22 +131,22 @@ def year_windows() -> list[dict[str, int]]:
     return windows
 
 
-def default_widget_config() -> dict[str, Any]:
+def default_widget_config(*, compact: bool = False) -> dict[str, Any]:
     """Return the instance defaults shared by the widget type and dashboard."""
 
     return {
         "datasources": [],
         "timewindow": {"realtime": {"timewindowMs": 60_000}},
         "showTitle": False,
-        "backgroundColor": "rgb(255, 255, 255)",
+        "backgroundColor": "rgba(255, 255, 255, 0)" if compact else "rgb(255, 255, 255)",
         "color": "rgba(0, 0, 0, 0.87)",
-        "padding": "8px 12px",
+        "padding": "5px 12px" if compact else "8px 12px",
         "settings": {
             "defaultYear": DEFAULT_YEAR,
             "yearWindows": year_windows(),
         },
         "title": "GDD season year",
-        "dropShadow": True,
+        "dropShadow": not compact,
         "enableFullscreen": False,
         "widgetStyle": {},
         "titleStyle": {"fontSize": "16px", "fontWeight": 400},
@@ -160,18 +184,26 @@ def widget_type_payload() -> dict[str, Any]:
     }
 
 
-def dashboard_widget(*, widget_id: str) -> dict[str, Any]:
+def dashboard_widget(
+    *,
+    widget_id: str,
+    row: int = 0,
+    col: int = 0,
+    size_x: int = 24,
+    size_y: int = 3,
+    compact: bool = False,
+) -> dict[str, Any]:
     """Build one configured year-selector instance for a dashboard export."""
 
     return {
         "typeFullFqn": WIDGET_TYPE_FULL_FQN,
         "type": "static",
-        "sizeX": 24,
-        "sizeY": 3,
-        "row": 0,
-        "col": 0,
+        "sizeX": size_x,
+        "sizeY": size_y,
+        "row": row,
+        "col": col,
         "id": widget_id,
-        "config": default_widget_config(),
+        "config": default_widget_config(compact=compact),
     }
 
 

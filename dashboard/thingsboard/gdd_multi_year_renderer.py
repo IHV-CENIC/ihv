@@ -14,7 +14,8 @@ TEMPLATE_HTML = """<div class="ihv-gdd-comparison" role="img"
   </div>
   <div class="ihv-gdd-comparison-status">Loading annual GDD series…</div>
   <svg class="ihv-gdd-comparison-chart" preserveAspectRatio="none"></svg>
-  <div class="ihv-gdd-comparison-legend" aria-label="GDD series legend"></div>
+  <div class="ihv-gdd-comparison-legend" role="group"
+       aria-label="Toggle GDD series visibility"></div>
 </div>"""
 
 TEMPLATE_CSS = """.ihv-gdd-comparison {
@@ -60,10 +61,27 @@ TEMPLATE_CSS = """.ihv-gdd-comparison {
 
 .ihv-gdd-comparison-legend-item {
   align-items: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
   display: inline-flex;
   font: 400 11px/16px Roboto, sans-serif;
   gap: 5px;
+  padding: 2px;
   white-space: nowrap;
+}
+
+.ihv-gdd-comparison-legend-item:hover,
+.ihv-gdd-comparison-legend-item:focus-visible {
+  font-weight: 600;
+  outline: 2px solid var(--tb-primary-300, rgba(21, 101, 192, 0.35));
+  outline-offset: 2px;
+}
+
+.ihv-gdd-comparison-legend-item-hidden {
+  opacity: 0.38;
+  text-decoration: line-through;
 }
 
 .ihv-gdd-comparison-swatch {
@@ -74,6 +92,28 @@ TEMPLATE_CSS = """.ihv-gdd-comparison {
 
 .ihv-gdd-comparison-swatch-atmos {
   border-top-style: dashed;
+}
+
+.ihv-gdd-comparison-series {
+  opacity: 0.82;
+  pointer-events: stroke;
+  transition: opacity 120ms ease, stroke-width 120ms ease;
+}
+
+.ihv-gdd-comparison-series-highlighted {
+  opacity: 1;
+  stroke-width: 5px;
+}
+
+.ihv-gdd-comparison-series-muted {
+  opacity: 0.16;
+}
+
+.ihv-gdd-comparison-hit-area {
+  fill: none;
+  pointer-events: stroke;
+  stroke: transparent;
+  stroke-width: 14px;
 }"""
 
 CONTROLLER_SCRIPT = """self.typeParameters = function() {
@@ -90,6 +130,57 @@ self.onInit = function() {
   self.chartElement = root.querySelector(".ihv-gdd-comparison-chart");
   self.legendElement = root.querySelector(".ihv-gdd-comparison-legend");
   self.statusElement = root.querySelector(".ihv-gdd-comparison-status");
+  self.hiddenSeries = {};
+};
+
+self.highlightSeries = function(seriesKey) {
+  var lines = self.chartElement.querySelectorAll(".ihv-gdd-comparison-series");
+  Array.prototype.forEach.call(lines, function(line) {
+    var matches = line.getAttribute("data-series-key") === seriesKey;
+    line.classList.toggle("ihv-gdd-comparison-series-highlighted", matches);
+    line.classList.toggle("ihv-gdd-comparison-series-muted", !matches);
+  });
+};
+
+self.clearSeriesHighlight = function() {
+  var lines = self.chartElement.querySelectorAll(".ihv-gdd-comparison-series");
+  Array.prototype.forEach.call(lines, function(line) {
+    line.classList.remove("ihv-gdd-comparison-series-highlighted");
+    line.classList.remove("ihv-gdd-comparison-series-muted");
+  });
+};
+
+self.bindSeriesInteractions = function() {
+  var interactive = [];
+  Array.prototype.push.apply(
+    interactive,
+    self.chartElement.querySelectorAll("[data-series-key]")
+  );
+  Array.prototype.push.apply(
+    interactive,
+    self.legendElement.querySelectorAll("[data-series-key]")
+  );
+  interactive.forEach(function(element) {
+    var seriesKey = element.getAttribute("data-series-key");
+    element.addEventListener("pointerenter", function() {
+      self.highlightSeries(seriesKey);
+    });
+    element.addEventListener("pointerleave", self.clearSeriesHighlight);
+    element.addEventListener("focus", function() {
+      self.highlightSeries(seriesKey);
+    });
+    element.addEventListener("blur", self.clearSeriesHighlight);
+  });
+  var buttons = self.legendElement.querySelectorAll(
+    ".ihv-gdd-comparison-legend-item"
+  );
+  Array.prototype.forEach.call(buttons, function(button) {
+    button.addEventListener("click", function() {
+      var seriesKey = button.getAttribute("data-series-key");
+      self.hiddenSeries[seriesKey] = !self.hiddenSeries[seriesKey];
+      self.renderComparison();
+    });
+  });
 };
 
 self.renderComparison = function() {
@@ -150,6 +241,7 @@ self.renderComparison = function() {
       var key = String(parts.year) + "-" + source;
       if (!grouped[key]) {
         grouped[key] = {
+          key: key,
           year: parts.year,
           source: source,
           color: colors[String(parts.year)] || "#607d8b",
@@ -246,15 +338,22 @@ self.renderComparison = function() {
     (top + plotHeight / 2) + ')">Cumulative GDD (°F-day)</text>');
   svg.push("</g>");
 
-  series.forEach(function(item) {
+  series.filter(function(item) {
+    return !self.hiddenSeries[item.key];
+  }).forEach(function(item) {
     var points = item.points.map(function(point) {
       return x(point[0]).toFixed(2) + "," + y(point[1]).toFixed(2);
     }).join(" ");
     var dash = item.source === "ATMOS" ? ' stroke-dasharray="9 6"' : "";
     var widthValue = item.source === "ATMOS" ? 3 : 2;
-    svg.push('<polyline points="' + points + '" fill="none" stroke="' +
+    var identity = ' data-series-key="' + escapeHtml(item.key) + '"';
+    svg.push('<polyline class="ihv-gdd-comparison-series"' + identity +
+      ' points="' + points + '" fill="none" stroke="' +
       escapeHtml(item.color) + '" stroke-width="' + widthValue +
-      '" stroke-linejoin="round" stroke-linecap="round"' + dash + "></polyline>");
+      '" stroke-linejoin="round" stroke-linecap="round"' + dash +
+      "></polyline>");
+    svg.push('<polyline class="ihv-gdd-comparison-hit-area"' + identity +
+      ' points="' + points + '"></polyline>');
   });
 
   self.chartElement.setAttribute("viewBox", "0 0 " + width + " " + height);
@@ -267,10 +366,16 @@ self.renderComparison = function() {
   self.chartElement.innerHTML = svg.join("");
   self.legendElement.innerHTML = series.map(function(item) {
     var atmosClass = item.source === "ATMOS" ? " ihv-gdd-comparison-swatch-atmos" : "";
-    return '<span class="ihv-gdd-comparison-legend-item"><span class="' +
+    var hidden = Boolean(self.hiddenSeries[item.key]);
+    var hiddenClass = hidden ? " ihv-gdd-comparison-legend-item-hidden" : "";
+    return '<button type="button" class="ihv-gdd-comparison-legend-item' +
+      hiddenClass + '" data-series-key="' + escapeHtml(item.key) +
+      '" aria-pressed="' + String(!hidden) + '"><span class="' +
       "ihv-gdd-comparison-swatch" + atmosClass + '" style="border-color:' +
-      escapeHtml(item.color) + '"></span>' + item.year + " " + item.source + "</span>";
+      escapeHtml(item.color) + '"></span>' + item.year + " " + item.source +
+      "</button>";
   }).join("");
+  self.bindSeriesInteractions();
   self.statusElement.style.display = "none";
   self.chartElement.style.display = "block";
   self.legendElement.style.display = "flex";

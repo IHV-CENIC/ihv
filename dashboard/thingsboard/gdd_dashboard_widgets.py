@@ -43,7 +43,12 @@ WEATHER_STATION_DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
 NWS_REFERENCE_DEVICE_ID = "30ce38f0-8b72-11f1-8f07-39f8212df08f"
 GDD_WIDGET_ID = stable_widget_id("growing-degree-days", "seasonal-gdd")
 TEMPERATURE_WIDGET_ID = stable_widget_id("growing-degree-days", "daily-mean-temperature")
-YEAR_SELECTOR_WIDGET_ID = stable_widget_id("growing-degree-days", "year-selector")
+GDD_YEAR_SELECTOR_WIDGET_ID = stable_widget_id(
+    "growing-degree-days", "seasonal-gdd-year-selector"
+)
+TEMPERATURE_YEAR_SELECTOR_WIDGET_ID = stable_widget_id(
+    "growing-degree-days", "daily-mean-temperature-year-selector"
+)
 MULTI_YEAR_WIDGET_ID = stable_widget_id("growing-degree-days", "multi-year-comparison")
 DAY_MS = 86_400_000
 SEASON_YEAR = 2026
@@ -79,7 +84,7 @@ def _gdd_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
         widget_id=GDD_WIDGET_ID,
         widget_size=(24, 14),
         y_axis_label="Growing degree days",
-        row=3,
+        row=0,
         col=0,
     )
     parts.config["title"] = "Growing Degree Days — base 50 °F (Jan 1–Sep 30)"
@@ -150,7 +155,7 @@ def _temperature_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
         widget_id=TEMPERATURE_WIDGET_ID,
         widget_size=(24, 10),
         y_axis_label="Daily mean air temperature",
-        row=17,
+        row=14,
         col=0,
     )
     parts.config["title"] = "Daily Mean Air Temperature (GDD input)"
@@ -254,35 +259,57 @@ def build_gdd_dashboard_content(
             template.
     """
     widgets = {
-        YEAR_SELECTOR_WIDGET_ID: dashboard_widget(widget_id=YEAR_SELECTOR_WIDGET_ID),
         TEMPERATURE_WIDGET_ID: _temperature_widget(template),
+        TEMPERATURE_YEAR_SELECTOR_WIDGET_ID: dashboard_widget(
+            widget_id=TEMPERATURE_YEAR_SELECTOR_WIDGET_ID,
+            row=14,
+            col=17,
+            size_x=7,
+            size_y=2,
+            compact=True,
+        ),
         GDD_WIDGET_ID: _gdd_widget(template),
+        GDD_YEAR_SELECTOR_WIDGET_ID: dashboard_widget(
+            widget_id=GDD_YEAR_SELECTOR_WIDGET_ID,
+            row=0,
+            col=17,
+            size_x=7,
+            size_y=2,
+            compact=True,
+        ),
         MULTI_YEAR_WIDGET_ID: _multi_year_widget(template),
     }
     layouts = {
-        YEAR_SELECTOR_WIDGET_ID: {
-            "sizeX": 24,
-            "sizeY": 3,
-            "mobileHeight": None,
-            "row": 0,
-            "col": 0,
-        },
         GDD_WIDGET_ID: clone_layout_cell(
             template.layout,
             widget_size=(24, 14),
-            row=3,
+            row=0,
             col=0,
         ),
+        GDD_YEAR_SELECTOR_WIDGET_ID: {
+            "sizeX": 7,
+            "sizeY": 2,
+            "mobileHeight": None,
+            "row": 0,
+            "col": 17,
+        },
         TEMPERATURE_WIDGET_ID: clone_layout_cell(
             template.layout,
             widget_size=(24, 10),
-            row=17,
+            row=14,
             col=0,
         ),
+        TEMPERATURE_YEAR_SELECTOR_WIDGET_ID: {
+            "sizeX": 7,
+            "sizeY": 2,
+            "mobileHeight": None,
+            "row": 14,
+            "col": 17,
+        },
         MULTI_YEAR_WIDGET_ID: clone_layout_cell(
             template.layout,
             widget_size=(24, 13),
-            row=27,
+            row=24,
             col=0,
         ),
     }
@@ -291,6 +318,7 @@ def build_gdd_dashboard_content(
 
 __all__ = [
     "DAY_MS",
+    "GDD_YEAR_SELECTOR_WIDGET_ID",
     "GDD_WIDGET_ID",
     "GddDashboardContent",
     "MULTI_YEAR_WIDGET_ID",
@@ -299,8 +327,8 @@ __all__ = [
     "SEASON_START_MONTH",
     "SEASON_YEAR",
     "TEMPERATURE_WIDGET_ID",
+    "TEMPERATURE_YEAR_SELECTOR_WIDGET_ID",
     "TIMEZONE",
     "WEATHER_STATION_DEVICE_ID",
-    "YEAR_SELECTOR_WIDGET_ID",
     "build_gdd_dashboard_content",
 ]

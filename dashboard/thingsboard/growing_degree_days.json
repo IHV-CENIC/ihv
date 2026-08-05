@@ -6,78 +6,6 @@
   "configuration": {
     "description": "Vineyard growing degree days for the selected January 1 through September 30 season. KSTS is available from 2020; corrected ATMOS appears only in years with vineyard sensor data. A separate multi-year card overlays every KSTS season and corrected ATMOS where available. Cumulative lines begin January 1. Corrected ATMOS uses the vineyard sensor whenever a daily mean exists and KSTS only for a missing day; source telemetry makes each substitution auditable. GDD uses mean air temperature, a 50 \u00b0F (10 \u00b0C) base, and no upper cap.",
     "widgets": {
-      "895cea38-2632-5ee6-a63f-b7fd7b490be9": {
-        "typeFullFqn": "tenant.ihv_gdd_year_selector",
-        "type": "static",
-        "sizeX": 24,
-        "sizeY": 3,
-        "row": 0,
-        "col": 0,
-        "id": "895cea38-2632-5ee6-a63f-b7fd7b490be9",
-        "config": {
-          "datasources": [],
-          "timewindow": {
-            "realtime": {
-              "timewindowMs": 60000
-            }
-          },
-          "showTitle": false,
-          "backgroundColor": "rgb(255, 255, 255)",
-          "color": "rgba(0, 0, 0, 0.87)",
-          "padding": "8px 12px",
-          "settings": {
-            "defaultYear": 2026,
-            "yearWindows": [
-              {
-                "year": 2020,
-                "startTs": 1577865600000,
-                "endTs": 1601535599999
-              },
-              {
-                "year": 2021,
-                "startTs": 1609488000000,
-                "endTs": 1633071599999
-              },
-              {
-                "year": 2022,
-                "startTs": 1641024000000,
-                "endTs": 1664607599999
-              },
-              {
-                "year": 2023,
-                "startTs": 1672560000000,
-                "endTs": 1696143599999
-              },
-              {
-                "year": 2024,
-                "startTs": 1704096000000,
-                "endTs": 1727765999999
-              },
-              {
-                "year": 2025,
-                "startTs": 1735718400000,
-                "endTs": 1759301999999
-              },
-              {
-                "year": 2026,
-                "startTs": 1767254400000,
-                "endTs": 1790837999999
-              }
-            ]
-          },
-          "title": "GDD season year",
-          "dropShadow": true,
-          "enableFullscreen": false,
-          "widgetStyle": {},
-          "titleStyle": {
-            "fontSize": "16px",
-            "fontWeight": 400
-          },
-          "useDashboardTimewindow": true,
-          "showLegend": false,
-          "actions": {}
-        }
-      },
       "677bab29-fffc-5408-900f-11f901b62514": {
         "typeFullFqn": "system.line_chart",
         "type": "timeseries",
@@ -171,7 +99,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             },
@@ -261,7 +191,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -606,10 +538,82 @@
           "borderRadius": "0px",
           "iconSize": "0px"
         },
-        "row": 17,
+        "row": 14,
         "col": 0,
         "id": "677bab29-fffc-5408-900f-11f901b62514",
         "mobileHeight": null
+      },
+      "0a1e6aa9-54db-5d27-af84-9f340074a9af": {
+        "typeFullFqn": "tenant.ihv_gdd_year_selector",
+        "type": "static",
+        "sizeX": 7,
+        "sizeY": 2,
+        "row": 14,
+        "col": 17,
+        "id": "0a1e6aa9-54db-5d27-af84-9f340074a9af",
+        "config": {
+          "datasources": [],
+          "timewindow": {
+            "realtime": {
+              "timewindowMs": 60000
+            }
+          },
+          "showTitle": false,
+          "backgroundColor": "rgba(255, 255, 255, 0)",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "5px 12px",
+          "settings": {
+            "defaultYear": 2026,
+            "yearWindows": [
+              {
+                "year": 2020,
+                "startTs": 1577865600000,
+                "endTs": 1601535599999
+              },
+              {
+                "year": 2021,
+                "startTs": 1609488000000,
+                "endTs": 1633071599999
+              },
+              {
+                "year": 2022,
+                "startTs": 1641024000000,
+                "endTs": 1664607599999
+              },
+              {
+                "year": 2023,
+                "startTs": 1672560000000,
+                "endTs": 1696143599999
+              },
+              {
+                "year": 2024,
+                "startTs": 1704096000000,
+                "endTs": 1727765999999
+              },
+              {
+                "year": 2025,
+                "startTs": 1735718400000,
+                "endTs": 1759301999999
+              },
+              {
+                "year": 2026,
+                "startTs": 1767254400000,
+                "endTs": 1790837999999
+              }
+            ]
+          },
+          "title": "GDD season year",
+          "dropShadow": false,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "useDashboardTimewindow": true,
+          "showLegend": false,
+          "actions": {}
+        }
       },
       "df023cd6-e200-53b1-87b7-6deedcd71c23": {
         "typeFullFqn": "system.line_chart",
@@ -783,7 +787,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             },
@@ -950,7 +956,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -1330,10 +1338,82 @@
           "borderRadius": "0px",
           "iconSize": "0px"
         },
-        "row": 3,
+        "row": 0,
         "col": 0,
         "id": "df023cd6-e200-53b1-87b7-6deedcd71c23",
         "mobileHeight": null
+      },
+      "377e37f2-1221-5f07-a84a-c0793331816a": {
+        "typeFullFqn": "tenant.ihv_gdd_year_selector",
+        "type": "static",
+        "sizeX": 7,
+        "sizeY": 2,
+        "row": 0,
+        "col": 17,
+        "id": "377e37f2-1221-5f07-a84a-c0793331816a",
+        "config": {
+          "datasources": [],
+          "timewindow": {
+            "realtime": {
+              "timewindowMs": 60000
+            }
+          },
+          "showTitle": false,
+          "backgroundColor": "rgba(255, 255, 255, 0)",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "5px 12px",
+          "settings": {
+            "defaultYear": 2026,
+            "yearWindows": [
+              {
+                "year": 2020,
+                "startTs": 1577865600000,
+                "endTs": 1601535599999
+              },
+              {
+                "year": 2021,
+                "startTs": 1609488000000,
+                "endTs": 1633071599999
+              },
+              {
+                "year": 2022,
+                "startTs": 1641024000000,
+                "endTs": 1664607599999
+              },
+              {
+                "year": 2023,
+                "startTs": 1672560000000,
+                "endTs": 1696143599999
+              },
+              {
+                "year": 2024,
+                "startTs": 1704096000000,
+                "endTs": 1727765999999
+              },
+              {
+                "year": 2025,
+                "startTs": 1735718400000,
+                "endTs": 1759301999999
+              },
+              {
+                "year": 2026,
+                "startTs": 1767254400000,
+                "endTs": 1790837999999
+              }
+            ]
+          },
+          "title": "GDD season year",
+          "dropShadow": false,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "useDashboardTimewindow": true,
+          "showLegend": false,
+          "actions": {}
+        }
       },
       "97ed2881-294b-5ab9-88bc-a34576f7eed4": {
         "typeFullFqn": "tenant.ihv_gdd_multi_year_comparison",
@@ -1430,7 +1510,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             },
@@ -1519,7 +1601,9 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": ["ACTIVE"]
+                "statusList": [
+                  "ACTIVE"
+                ]
               },
               "latestDataKeys": []
             }
@@ -1565,7 +1649,9 @@
           "settings": {
             "startYear": 2020,
             "endYear": 2026,
-            "atmosYears": [2026],
+            "atmosYears": [
+              2026
+            ],
             "yearColors": {
               "2020": "#8e24aa",
               "2021": "#3949ab",
@@ -1597,32 +1683,39 @@
         "layouts": {
           "main": {
             "widgets": {
-              "895cea38-2632-5ee6-a63f-b7fd7b490be9": {
-                "sizeX": 24,
-                "sizeY": 3,
-                "mobileHeight": null,
-                "row": 0,
-                "col": 0
-              },
               "df023cd6-e200-53b1-87b7-6deedcd71c23": {
                 "sizeX": 24,
                 "sizeY": 14,
                 "mobileHeight": null,
-                "row": 3,
+                "row": 0,
                 "col": 0
+              },
+              "377e37f2-1221-5f07-a84a-c0793331816a": {
+                "sizeX": 7,
+                "sizeY": 2,
+                "mobileHeight": null,
+                "row": 0,
+                "col": 17
               },
               "677bab29-fffc-5408-900f-11f901b62514": {
                 "sizeX": 24,
                 "sizeY": 10,
                 "mobileHeight": null,
-                "row": 17,
+                "row": 14,
                 "col": 0
+              },
+              "0a1e6aa9-54db-5d27-af84-9f340074a9af": {
+                "sizeX": 7,
+                "sizeY": 2,
+                "mobileHeight": null,
+                "row": 14,
+                "col": 17
               },
               "97ed2881-294b-5ab9-88bc-a34576f7eed4": {
                 "sizeX": 24,
                 "sizeY": 13,
                 "mobileHeight": null,
-                "row": 27,
+                "row": 24,
                 "col": 0
               }
             },

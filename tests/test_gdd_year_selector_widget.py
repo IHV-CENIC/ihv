@@ -56,6 +56,7 @@ const windows = JSON.parse(process.argv[2]);
 const options = [];
 let listener = null;
 let update = null;
+let dispatchedYear = null;
 const select = {
   value: "",
   appendChild(option) { options.push(option); },
@@ -70,14 +71,21 @@ const self = {ctx: {
   }
 }};
 const document = {createElement() { return {value: "", textContent: ""}; }};
-new Function("self", "document", controller)(self, document);
+const window = {
+  CustomEvent: function(_name, options) { this.detail = options.detail; },
+  addEventListener() {},
+  removeEventListener() {},
+  dispatchEvent(event) { dispatchedYear = event.detail.year; }
+};
+new Function("self", "document", "window", controller)(self, document, window);
 self.onInit();
 select.value = "2024";
 listener();
 console.log(JSON.stringify({
   years: options.map(option => Number(option.value)),
   selected: Number(select.value),
-  update
+  update,
+  dispatchedYear
 }));
 """
     result = subprocess.run(
@@ -99,4 +107,5 @@ console.log(JSON.stringify({
         "years": list(range(2026, 2019, -1)),
         "selected": 2024,
         "update": [selected["startTs"], selected["endTs"]],
+        "dispatchedYear": 2024,
     }

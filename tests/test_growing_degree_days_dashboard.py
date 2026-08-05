@@ -15,14 +15,15 @@ from dashboard.thingsboard.gdd_dashboard_series import (
 )
 from dashboard.thingsboard.gdd_dashboard_widgets import (
     DAY_MS,
+    GDD_YEAR_SELECTOR_WIDGET_ID,
     GDD_WIDGET_ID,
     MULTI_YEAR_WIDGET_ID,
     NWS_REFERENCE_DEVICE_ID,
     SEASON_YEAR,
     TEMPERATURE_WIDGET_ID,
+    TEMPERATURE_YEAR_SELECTOR_WIDGET_ID,
     TIMEZONE,
     WEATHER_STATION_DEVICE_ID,
-    YEAR_SELECTOR_WIDGET_ID,
 )
 from dashboard.thingsboard.growing_degree_days_dashboard_generation import (
     build_growing_degree_days_dashboard,
@@ -134,12 +135,13 @@ def test_gdd_generator_uses_the_direct_widget_owner_without_reexports() -> None:
     assert "retarget_datasource" not in source
     for retired_export in (
         "ATMOS_AVAILABLE_YEAR_POST_FUNC",
+        "GDD_YEAR_SELECTOR_WIDGET_ID",
         "GDD_WIDGET_ID",
         "MULTI_YEAR_WIDGET_ID",
         "SEASON_TEMPERATURE_POST_FUNC",
         "TEMPERATURE_WIDGET_ID",
+        "TEMPERATURE_YEAR_SELECTOR_WIDGET_ID",
         "WEATHER_STATION_DEVICE_ID",
-        "YEAR_SELECTOR_WIDGET_ID",
         "build_gdd_dashboard_content",
     ):
         assert not hasattr(generation, retired_export)
@@ -239,27 +241,42 @@ def test_gdd_dashboard_has_two_cumulative_lines_and_two_daily_bars() -> None:
     assert nws_temperature["postFuncBody"] == SEASON_TEMPERATURE_POST_FUNC
 
 
-def test_gdd_dashboard_places_year_selector_above_both_charts() -> None:
-    """Expose 2020-2026 without changing the default 2026 fixed window."""
+def test_gdd_dashboard_embeds_a_synchronized_year_selector_in_each_chart() -> None:
+    """Expose 2020-2026 inside both cards without a standalone selector card."""
 
     payload = load_json_object(GDD_DASHBOARD_PATH)
-    selector = _widget(payload, YEAR_SELECTOR_WIDGET_ID)
-    assert selector["typeFullFqn"] == WIDGET_TYPE_FULL_FQN
-    assert selector["config"]["settings"] == {
-        "defaultYear": 2026,
-        "yearWindows": year_windows(),
-    }
+    selectors = [
+        _widget(payload, GDD_YEAR_SELECTOR_WIDGET_ID),
+        _widget(payload, TEMPERATURE_YEAR_SELECTOR_WIDGET_ID),
+    ]
+    for selector in selectors:
+        assert selector["typeFullFqn"] == WIDGET_TYPE_FULL_FQN
+        assert selector["sizeX"] == 7
+        assert selector["sizeY"] == 2
+        assert selector["config"]["settings"] == {
+            "defaultYear": 2026,
+            "yearWindows": year_windows(),
+        }
+        assert selector["config"]["backgroundColor"] == "rgba(255, 255, 255, 0)"
+        assert selector["config"]["dropShadow"] is False
     layouts = payload["configuration"]["states"]["default"]["layouts"]["main"]["widgets"]
-    assert layouts[YEAR_SELECTOR_WIDGET_ID] == {
-        "sizeX": 24,
-        "sizeY": 3,
+    assert layouts[GDD_YEAR_SELECTOR_WIDGET_ID] == {
+        "sizeX": 7,
+        "sizeY": 2,
         "mobileHeight": None,
         "row": 0,
-        "col": 0,
+        "col": 17,
     }
-    assert layouts[GDD_WIDGET_ID]["row"] == 3
-    assert layouts[TEMPERATURE_WIDGET_ID]["row"] == 17
-    assert layouts[MULTI_YEAR_WIDGET_ID]["row"] == 27
+    assert layouts[TEMPERATURE_YEAR_SELECTOR_WIDGET_ID] == {
+        "sizeX": 7,
+        "sizeY": 2,
+        "mobileHeight": None,
+        "row": 14,
+        "col": 17,
+    }
+    assert layouts[GDD_WIDGET_ID]["row"] == 0
+    assert layouts[TEMPERATURE_WIDGET_ID]["row"] == 14
+    assert layouts[MULTI_YEAR_WIDGET_ID]["row"] == 24
 
 
 def test_gdd_dashboard_adds_an_independent_multi_year_comparison_card() -> None:

@@ -55,20 +55,37 @@ credentials.
   export, bound to the ATMOS 41 and Apogee SU-221 UV telemetry devices and explicit about
   interval rainfall and UV-A irradiance units
 - `dashboard/thingsboard/growing_degree_days.json`: the checked-in `Growing Degree Days`
-  dashboard, with a 2020–2026 year dropdown, a January 1–September 30 visible range, and two
-  cumulative lines in 2026
+  dashboard, with synchronized in-card 2020–2026 year dropdowns, a January 1–September 30
+  visible range, and two cumulative lines in 2026
+- `dashboard/thingsboard/block_growing_degree_days.json`: the public five-card block GDD
+  dashboard with an overview and four block-specific air/soil comparisons
+- `dashboard/thingsboard/block_gdd_sources.py`: the exact block, slope, CO2-temperature, and
+  single- or four-probe soil-temperature source mapping owner
+- `dashboard/thingsboard/block_gdd.py`: corrected air/soil GDD, shared integer KSTS soil-offset,
+  provenance, and per-device materialization policy
+- `dashboard/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
+  averages plus derived-field readback verification
+- `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first block GDD materialization and
+  durable source, correction-date, soil-bias, write, and readback report command
+- `dashboard/thingsboard/block_gdd_dashboard_widgets.py` and
+  `block_gdd_dashboard_generation.py`: stable five-line block-card composition and deterministic
+  dashboard export ownership
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
   export metadata, timewindow policy, and package-command JSON I/O
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing
   scripts, telemetry data-key construction, and chart-axis policy
 - `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable widget IDs,
-  datasource binding, chart construction, and matching layout cells
+  datasource binding, chart construction, matching layout cells, and synchronized selectors
+  embedded in both single-season cards
+- `dashboard/thingsboard/gdd_dashboard_timewindow.py`: the shared exact vineyard-season
+  dashboard timewindow owner used by both GDD generators
 - `dashboard/thingsboard/gdd_year_selector_widget.py`: the tenant widget definition and exact
   vineyard-local year windows used by the GDD season dropdown
 - `dashboard/thingsboard/provision_gdd_year_selector.py`: the payload-specific GDD selector
   package command
 - `dashboard/thingsboard/gdd_multi_year_renderer.py`: the tenant-owned HTML, CSS, and
-  dependency-free SVG rendering lifecycle that overlays cumulative GDD seasons by month and day
+  dependency-free SVG rendering lifecycle with per-line visibility toggles and hover/focus
+  emphasis across cumulative GDD seasons normalized by month and day
 - `dashboard/thingsboard/gdd_multi_year_widget.py`: the fixed comparison timewindow, default
   configuration, widget-type descriptor, and generated dashboard-instance payload
 - `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the payload-specific multi-year
@@ -93,6 +110,9 @@ credentials.
   aggregate adaptation, source selection, and corrected ATMOS/KSTS GDD record policy
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
   command for the ATMOS and KSTS devices
+- `dashboard/thingsboard/ksts_daily_summary_gaps.py` and
+  `backfill_ksts_daily_summary_gaps.py`: official NCEI Data Service recovery and exact-readback
+  ownership for missing KSTS daily summary temperatures
 - `dashboard/thingsboard/weather_gov_station.py`: the station identity, GeoJSON adaptation,
   vineyard-distance ranking, and nearest-station owner
 - `dashboard/thingsboard/weather_gov_observations.py`: the direct Weather.gov HTTP,
@@ -953,23 +973,26 @@ names when repairing this pair.
 ### Growing Degree Days and Weather.gov Comparison Contract
 
 The `Growing Degree Days` dashboard is bound to the same ATMOS 41 device as `Weather Station`
-and to the dedicated `NWS KSTS Reference` device. Its season-year dropdown covers 2020–2026 and
-applies the exact vineyard-local January 1 through September 30 window; October 1 is excluded.
-The chart contains `Corrected ATMOS cumulative GDD` and `KSTS cumulative GDD` lines plus
-matching daily GDD bars. Years without vineyard sensor data plot KSTS values alone, while 2026
-compares both sources. Daily GDD is `max(0, daily mean °C - 10) * 1.8`, producing base-50 °F
-degree-days without an upper cap. The companion temperature chart exposes the independent ATMOS
-and KSTS daily means.
+and to the dedicated `NWS KSTS Reference` device. Synchronized season-year dropdowns are
+embedded directly in the Growing Degree Days and Daily Mean Air Temperature cards; both cover
+2020–2026 and apply the exact vineyard-local January 1 through September 30 window, excluding
+October 1. The GDD chart contains `Corrected ATMOS cumulative GDD` and `KSTS cumulative GDD`
+lines plus matching daily GDD bars. Years without vineyard sensor data plot KSTS values alone,
+while 2026 compares both sources. Daily GDD is `max(0, daily mean °C - 10) * 1.8`, producing
+base-50 °F degree-days without an upper cap. The companion temperature chart exposes the
+independent ATMOS and KSTS daily means.
 
 The separate `Multi-year Cumulative GDD Comparison` card ignores the dropdown's selected year
 and uses its own fixed 2020–2026 history subscription. It normalizes each timestamp to a common
 January 1–September 30 month/day axis, draws one solid KSTS line per year, and adds a dashed
 corrected-ATMOS line only where in-season vineyard coverage exists. That currently means seven
-KSTS lines and one 2026 ATMOS line. The renderer is a tenant-owned SVG widget with no CDN or
-external chart-library dependency. Internally, `gdd_multi_year_renderer.py` owns that widget's
-HTML, CSS, and JavaScript rendering lifecycle. `gdd_multi_year_widget.py` consumes those assets
-directly and owns the fixed subscription, default configuration, widget-type descriptor, and
-dashboard-instance payload without re-exporting the renderer surface.
+KSTS lines and one 2026 ATMOS line. Each legend entry is a pressed-state visibility button;
+pointer or keyboard focus thickens that line and mutes the others. The renderer is a
+tenant-owned SVG widget with no CDN or external chart-library dependency. Internally,
+`gdd_multi_year_renderer.py` owns that widget's HTML, CSS, and JavaScript rendering lifecycle.
+`gdd_multi_year_widget.py` consumes those assets directly and owns the fixed subscription,
+default configuration, widget-type descriptor, and dashboard-instance payload without
+re-exporting the renderer surface.
 
 Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetry data-key
 construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py` consumes that
@@ -980,8 +1003,8 @@ JSON I/O. The generator consumes the widget owner's typed widget/layout bundle w
 re-exporting either lower-level construction surface.
 
 Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
-`airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through July 28, all
-209 complete days resolve: 186 use ATMOS and 23 use KSTS. Each local-noon record includes
+`airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through August 4, all
+216 complete days resolve: 193 use ATMOS and 23 use KSTS. Each local-noon record includes
 `dailyGddKstsGapFilled`, `cumulativeGddKstsGapFilled`, `gddDailyMeanTemperature`, and
 `gddTemperatureSource`, so the substitution is never silent.
 
@@ -1004,12 +1027,12 @@ pure `ksts_archive_normalization.py` owner. The historical backfill command cons
 owner, while hybrid GDD imports its KSTS telemetry keys from the normalization owner; the
 retired aggregate import module is no longer a compatibility surface between them.
 
-The current KSTS cumulative telemetry contains 200 contiguous January 1–July 19 daily points.
-It deliberately stops there. At the time of reconciliation, the lagging LCD file ended July 17
-but its hourly rows cover July 18–19, while `api.weather.gov` returned only July 22 onward.
-That leaves July 20–21 absent from both retrieved sources. The dashboard does not resume the
-cumulative KSTS line after that handoff gap because doing so would understate the total. Rerun
-the archive and GDD commands after LCD advances to close the gap.
+The current KSTS cumulative telemetry contains 216 contiguous January 1–August 4 daily points.
+The two handoff gaps on July 20–21 were recovered from the official NCEI Data Service daily
+summary response: `TAVG` is preferred and the equal-weighted `TMIN`/`TMAX` mean is used when
+`TAVG` is absent. The source label is retained on each recovered local-noon record. The
+gap-recovery command refuses to write any date already present and verifies every exact
+timestamp/value after apply.
 
 Backfill or refresh the daily archive with:
 
@@ -1028,6 +1051,59 @@ python -m dashboard.thingsboard.backfill_hybrid_gdd \
   --apply \
   --report dashboard/thingsboard/reconciliation/hybrid_gdd_2026_backfill.json
 ```
+
+### Block Air and Soil Growing Degree Days Contract
+
+`Block Growing Degree Days` resolves the operational mapping into two EM500-CO2 temperature
+sources and two soil-temperature devices per block for B North, F, Ca-Cc, and P. Its air
+overview plots the equal-weighted upslope/downslope air-temperature GDD for each block beside
+corrected ATMOS 41 and KSTS; its soil overview plots each equal-slope block-soil curve against
+the same air references. Each block card then contains exactly five cumulative lines: upslope CO2
+temperature, upslope soil temperature, downslope CO2 temperature, downslope soil temperature,
+and Weather Station GDD. SE0X devices contribute the equal-weighted mean of their four physical
+temperature probes; SE01 devices contribute their one direct soil-temperature channel. Air
+curves are dashed and soil curves are solid. The bottom `Corrected GDD Line Descriptions` card
+states the source and fallback rule for every line family.
+
+All source collection uses one exact ThingsBoard `AVG` interval per vineyard-local day, so
+high-frequency soil rows cannot be truncated by a raw-row limit. Missing CO2 temperature uses
+the unshifted KSTS daily mean before each sensor's first native date and for any later gap; it
+is labeled `KSTS-corrected(+0C)` or `EM500-CO2+KSTS-corrected(+0C)`. Units 3, 4, 2, and 1 begin
+on January 1 and therefore have zero pre-start baseline days; units 5, 7, 6, and 8 begin on
+March 26 and have 84 January 1–March 25 baseline days each. The durable report makes each
+device's `nativeDataStartDate`, baseline start/end dates, `preStartBaselineDays`, and later-gap
+fallback count explicit. Every soil gap is in
+the May 9–18 or June 25–July 7 summer windows. Across the physical probes, the combined
+May–July monthly-median distribution has a +4.18 °C median and +4.18 °C mean, so every missing
+soil component uses the intentionally simple `KSTS + 4 °C` rule. Soil gap records are labeled
+`KSTS-corrected(+4C)` or `SE01/SE0X+KSTS-corrected(+4C)`, and the durable report records the
+single `soilKstsOffsetC: 4` policy. Each block-soil overview curve is the equal-weighted mean
+of its already corrected upslope and downslope soil daily temperatures. Cumulative curves stop
+rather than resume after any
+unresolved day.
+
+Refresh or backfill the complete current season with:
+
+```bash
+python -m dashboard.thingsboard.backfill_block_gdd \
+  --apply \
+  --report dashboard/thingsboard/reconciliation/block_gdd_2026_backfill.json
+```
+
+Regenerate and import the block dashboard with:
+
+```bash
+python -m dashboard.thingsboard.block_gdd_dashboard_generation \
+  --source dashboard/thingsboard/growing_degree_days.json \
+  --output dashboard/thingsboard/block_growing_degree_days.json
+python -m dashboard.thingsboard.thingsboard_import_dashboard \
+  --dashboard dashboard/thingsboard/block_growing_degree_days.json \
+  --replace-existing
+```
+
+The public dashboard ID is `491eb6e0-90eb-11f1-8f07-39f8212df08f`; all 16 direct CO2 and soil
+sources plus ATMOS 41 were already public. Anonymous viewers use
+`http://thingsboard.nrp-nautilus.io:8080/dashboard/491eb6e0-90eb-11f1-8f07-39f8212df08f?publicId=de1e7540-2995-11f1-8f07-39f8212df08f`.
 
 `api.weather.gov` returned only July 22 onward when queried for the full March-through-July
 range. The dedicated collector therefore re-fetches the last eight days hourly and writes
