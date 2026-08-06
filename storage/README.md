@@ -360,13 +360,17 @@ LaunchAgent runs every 15 minutes. One-sided creates, edits, and deletions propa
 direction. If the same non-identical file changes on both volumes between runs, the external
 version wins and the NVMe version is retained in that external quarantine. The agent protects
 against mass deletion (`IHV_UPLOAD_BISYNC_MAX_DELETE=10` by default) and uses rclone recovery
-state under `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`.
+state under `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`. Files modified within the last
+30 minutes are deferred until a later run so active camera copies are never treated as stable;
+set `IHV_UPLOAD_BISYNC_MIN_AGE` to another rclone duration only when the intake process has a
+different proven settling interval.
 
 macOS removable-volume approval is executable-scoped for this background job. Ensure the
 installed rclone binary is readable and executable (normally mode `0755`), then enable
 removable-volume access for that exact binary under **Privacy & Security**. The scheduled
-wrapper deliberately performs its conflict inventory and quarantine moves through rclone as
-well; a denied or failed inventory exits nonzero instead of printing a false completion.
+wrapper deliberately creates and inspects its external support paths, inventories conflicts,
+and performs quarantine moves through rclone as well; a denied or failed operation exits
+nonzero instead of printing a false completion.
 
 The wrappers are installed-only runtime payloads: rerun the canonical installer after changing
 them so it refreshes their adjacent helpers and package files under `~/Library/Scripts/ihv`.

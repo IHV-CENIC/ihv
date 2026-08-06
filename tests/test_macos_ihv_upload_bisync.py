@@ -27,6 +27,8 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert "--resilient" in script
     assert "--recover" in script
     assert "--max-delete" in script
+    assert '--min-age "${FILE_SETTLE_AGE}"' in script
+    assert 'readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"' in script
     assert '"${INITIALIZE:-0}" == "1"' in script
     assert "--resync --resync-mode path1" in script
     assert "nvme-before-initialize" in script
@@ -35,6 +37,11 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert '--include "*${marker}*"' in script
     assert 'rclone moveto "${source_root}/${relative_path}"' in script
     assert "--immutable" in script
+    assert 'rclone mkdir "${STATE_ROOT}"' in script
+    assert 'rclone mkdir "${QUARANTINE_ROOT}"' in script
+    assert 'rclone touch "${INITIALIZED_MARKER}"' in script
+    assert 'rclone_path_exists "${INITIALIZED_MARKER}"' in script
+    assert 'mkdir -p "${STATE_ROOT}" "${QUARANTINE_ROOT}"' not in script
     assert 'find "${source_root}"' not in script
     assert 'mv "${conflict_path}"' not in script
     assert "rclone must be readable for macOS privacy attribution" in script

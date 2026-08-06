@@ -28,6 +28,7 @@ readonly STATE_ROOT="${EXTERNAL_VOLUME}/.ihv-upload-bisync-state"
 readonly QUARANTINE_ROOT="${EXTERNAL_VOLUME}/IHV-UPLOAD-BISYNC-QUARANTINE"
 readonly INITIALIZED_MARKER="${STATE_ROOT}/initialized"
 readonly CONFLICT_MARKER=".ihv-conflict"
+readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"
 
 die() {
     echo "ERROR: $*" >&2
@@ -44,6 +45,10 @@ verify_volume() {
     volume_name="$(diskutil info "${volume_path}" 2>/dev/null | awk -F: '/Volume Name:/ { sub(/^[[:space:]]+/, "", $2); print $2; exit }')"
     [[ "${volume_name}" == "${expected_name}" ]] || \
         die "Unexpected volume at ${volume_path}: expected ${expected_name}, found ${volume_name:-none}"
+}
+
+rclone_path_exists() {
+    rclone lsjson "$1" --stat >/dev/null 2>&1
 }
 
 quarantine_conflicts() {
@@ -88,10 +93,14 @@ rclone_bin="$(command -v rclone)" || die "rclone is required for IHV-UPLOAD bisy
     die "rclone must be readable for macOS privacy attribution: sudo chmod 0755 ${rclone_bin}"
 command -v python3 >/dev/null 2>&1 || die "python3 is required for conflict quarantine parsing"
 
-mkdir -p "${STATE_ROOT}" "${QUARANTINE_ROOT}"
+# macOS removable-volume approval is executable-scoped under launchd. Create and inspect
+# external support paths through the approved rclone binary instead of generic shell tools.
+rclone mkdir "${STATE_ROOT}"
+rclone mkdir "${QUARANTINE_ROOT}"
 run_stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 
 filters=(
+    --min-age "${FILE_SETTLE_AGE}"
     --exclude '.DS_Store'
     --exclude '**/.DS_Store'
     --exclude '._*'
@@ -103,7 +112,7 @@ filters=(
 
 bisync_args=(
     --workdir "${STATE_ROOT}"
-    --compare size,modtime
+    --compare "size,modtime"
     --max-delete "${IHV_UPLOAD_BISYNC_MAX_DELETE:-10}"
     --max-lock 2h
     --resilient
@@ -123,17 +132,16 @@ if [[ "${INITIALIZE:-0}" == "1" ]]; then
         --backup-dir "${bootstrap_backup}" \
         --suffix ".nvme-before-external-${run_stamp}" \
         "${filters[@]}"
-    if [[ -d "${bootstrap_backup}" ]] && find "${bootstrap_backup}" -mindepth 1 -print -quit | grep -q .; then
+    if rclone_path_exists "${bootstrap_backup}"; then
         bootstrap_quarantine="${QUARANTINE_ROOT}/${run_stamp}/nvme-before-initialize"
-        mkdir -p "$(dirname "${bootstrap_quarantine}")"
-        mv "${bootstrap_backup}" "${bootstrap_quarantine}"
+        rclone move "${bootstrap_backup}" "${bootstrap_quarantine}" --delete-empty-src-dirs
         echo "Quarantined displaced NVMe files: ${bootstrap_quarantine}" >&2
     fi
     rclone bisync "${EXTERNAL_UPLOAD}" "${NVME_UPLOAD}" "${bisync_args[@]}" \
         --resync --resync-mode path1
-    touch "${INITIALIZED_MARKER}"
+    rclone touch "${INITIALIZED_MARKER}"
 else
-    [[ -f "${INITIALIZED_MARKER}" ]] || \
+    rclone_path_exists "${INITIALIZED_MARKER}" || \
         die "Bisync is not initialized; run INITIALIZE=1 after reviewing the external staging copy"
     rclone bisync "${EXTERNAL_UPLOAD}" "${NVME_UPLOAD}" "${bisync_args[@]}"
 fi

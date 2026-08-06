@@ -2,6 +2,10 @@
 
 ## 2026-08-05
 
+- Hardened the backup Mac's two-way `IHV-UPLOAD` agent against active camera-file races and
+  macOS removable-volume privacy failures. The wrapper now defers files until they have been
+  unchanged for 30 minutes and performs external state, quarantine-directory, initialization
+  marker, and bootstrap-quarantine operations through the approved rclone executable.
 - Added and published the public `Block Growing Degree Days` dashboard. Each of B North, F,
   Ca-Cc, and P now compares corrected upslope CO2-temperature GDD, upslope soil-temperature
   GDD, downslope CO2-temperature GDD, downslope soil-temperature GDD, and Weather Station GDD;
