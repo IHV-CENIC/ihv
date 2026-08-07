@@ -39,9 +39,9 @@
 
 ## Pending Tasks
 
-- [ ] INFLUXDB_TOKEN added to .env; verify that it is working and that we can read/write to the
-      ihv bucket in influxdb; finish pending tasks that are waiting for updated influxdb
-      credentials
+- [ ] Updated INFLUXDB_TOKEN added to .env; verify that it is working and that we can
+      read/write to the ihv bucket in influxdb; finish pending tasks that are waiting for
+      updated influxdb credentials
 
 - [ ] audit the lorawan devices signal strength and assess options for improvement if needed;
       make sure that the devices are transmitting at the correct power levels and that they are
@@ -243,14 +243,13 @@
         worsened from -1.2 to -2.0 dB, so the gain comes from DR2 link budget rather than an
         improved physical path.
   - [/] Reconcile the isolated profile and evaluate units 6 and 8 in independent 24-hour DR2
-        windows. The guarded profile update copied the current shared measurement map,
-        including the five `history_1_*` declarations, with exact readback and no assignment
-        change to unit 5. A second clean preflight then assigned only units 6 and 8. ChirpStack
-        and ThingsBoard correlated unit 8 frame 4038 at DR2 at
-        `2026-08-05T18:50:06.070Z` and unit 6 frame 4038 at DR2 at
-        `2026-08-05T18:52:39.112Z`; all nine Milesight queues are empty. Do not evaluate unit 8
-        before `2026-08-06T18:50:06.070Z` or unit 6 before
-        `2026-08-06T18:52:39.112Z`.
+    windows. The guarded profile update copied the current shared measurement map, including
+    the five `history_1_*` declarations, with exact readback and no assignment change to
+    unit 5. A second clean preflight then assigned only units 6 and 8. ChirpStack and
+    ThingsBoard correlated unit 8 frame 4038 at DR2 at `2026-08-05T18:50:06.070Z` and unit 6
+    frame 4038 at DR2 at `2026-08-05T18:52:39.112Z`; all nine Milesight queues are empty. Do
+    not evaluate unit 8 before `2026-08-06T18:50:06.070Z` or unit 6 before
+    `2026-08-06T18:52:39.112Z`.
   - [x] Audit every retained EM500-CO2 ThingsBoard observation and prove recent device-local
         storage against it. All eight devices have exact four-key timestamp parity, zero
         partial or duplicate observation timestamps across 181,113 retained observations, and

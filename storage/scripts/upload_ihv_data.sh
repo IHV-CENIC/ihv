@@ -23,8 +23,9 @@ set -euo pipefail
 #   SORTED_LOCAL_DIR        — canonical sorted directory
 #                            (default: /Volumes/ihv-studio-ext/IHV/SORTED)
 #   SORTED_S3_PREFIX        — canonical sorted destination (default: IHV/SORTED)
-#   DELETE_REMOVED         — set to 1 to delete S3 objects missing locally (default: 0)
-#   DRY_RUN                — set to 1 to print the aws command without executing it
+#   DELETE_REMOVED         — set to 1 to version-delete S3 objects missing locally (default: 0);
+#                            the command fails unless bucket versioning is enabled
+#   DRY_RUN                — set to 1 to print the rclone command without executing it
 #   EXPECTED_VOLUME_DEVICE — macOS disk identifier to verify when diskutil exists;
 #                            optional — omit to skip the device check (disk identifiers
 #                            can change between reconnects; volume name is the primary guard)
@@ -38,16 +39,21 @@ set -euo pipefail
 #   ./storage/scripts/upload_ihv_data.sh
 #
 # Ceph S3 note (Nautilus NRP):
-#   The NRP Ceph cluster requires path-style addressing and benefits from raising the
-#   multipart threshold to avoid fragmented UploadPart requests for large video files.
+#   The NRP Ceph cluster requires path-style addressing. Rclone's S3 backend performs multipart
+#   uploads and server-side copies while retaining whole-file MD5 metadata when available.
 #   See: https://nrp.ai/documentation/userdocs/storage/ceph-s3/
 
-# This script deliberately keeps the AWS CLI configuration ephemeral: it builds one temporary
-# config per run so path-style addressing and multipart tuning apply only to this upload and do
-# not overwrite the operator's normal ~/.aws/config defaults.
+# AWS CLI verifies the bucket's live versioning state before any delete-enabled run. Rclone owns
+# the transfers so content-identical path changes can use S3 server-side copies instead of sending
+# the same bytes over the network again. Its S3 backend stores MD5 metadata for multipart uploads,
+# making future hash-based move detection available for large objects too.
 
 if ! command -v aws >/dev/null 2>&1; then
     echo "Missing 'aws' CLI. Install awscli v2 to proceed." >&2
+    exit 2
+fi
+if ! command -v rclone >/dev/null 2>&1; then
+    echo "Missing 'rclone'. Install rclone to proceed." >&2
     exit 2
 fi
 
@@ -149,7 +155,8 @@ sorted_dst="s3://${S3_BUCKET%/}/${sorted_s3_prefix}/"
 export AWS_EC2_METADATA_DISABLED="${AWS_EC2_METADATA_DISABLED:-true}"
 export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
 
-# Build a temporary AWS CLI config tuned for Ceph path-style addressing and large files.
+# Build a temporary AWS CLI config for the versioning guard without changing the operator's
+# normal AWS profile or Ceph path-style behavior.
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
@@ -166,8 +173,6 @@ fi
     echo "s3 ="
     echo "    signature_version = s3v4"
     echo "    addressing_style = path"
-    echo "    multipart_threshold = 1GB"
-    echo "    multipart_chunksize = 256MB"
     if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
         echo "    endpoint_url = ${S3_ENDPOINT_URL}"
     fi
@@ -175,31 +180,71 @@ fi
 
 export AWS_CONFIG_FILE="$aws_config_file"
 
-sync_base=(aws)
+aws_base=(aws)
 if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-    sync_base+=(--endpoint-url "$S3_ENDPOINT_URL")
+    aws_base+=(--endpoint-url "$S3_ENDPOINT_URL")
 fi
-sync_base+=(
-    s3 sync
-    --only-show-errors
+
+delete_removed="${DELETE_REMOVED:-0}"
+if [[ "${delete_removed}" == "1" ]]; then
+    versioning_status="$(
+        "${aws_base[@]}" s3api get-bucket-versioning \
+            --bucket "${S3_BUCKET%/}" \
+            --query Status \
+            --output text
+    )"
+    if [[ "${versioning_status}" != "Enabled" ]]; then
+        echo "Refusing delete-enabled upload: bucket ${S3_BUCKET%/} versioning is ${versioning_status:-not enabled}." >&2
+        exit 2
+    fi
+    echo "Versioning guard passed for delete-enabled bucket ${S3_BUCKET%/}." >&2
+fi
+
+export RCLONE_S3_PROVIDER="${RCLONE_S3_PROVIDER:-Ceph}"
+export RCLONE_S3_ENV_AUTH="${RCLONE_S3_ENV_AUTH:-true}"
+export RCLONE_S3_REGION="${RCLONE_S3_REGION:-${AWS_DEFAULT_REGION}}"
+export RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS="${RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS:-false}"
+if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+    export RCLONE_S3_ENDPOINT="${RCLONE_S3_ENDPOINT:-${S3_ENDPOINT_URL}}"
+fi
+
+transfer_base=(rclone)
+if [[ "${delete_removed}" == "1" ]]; then
+    transfer_base+=(
+        sync
+        --track-renames
+        --track-renames-strategy hash
+    )
+else
+    transfer_base+=(copy)
+fi
+transfer_base+=(
+    --checksum
+    --check-first
+    --fast-list
     --exclude ".DS_Store"
     --exclude "**/.DS_Store"
     --exclude "._*"
-    --exclude "*/._*"
+    --exclude "**/._*"
     --exclude ".*.~*"
-    --exclude "*/.*.~*"
+    --exclude "**/.*.~*"
     --exclude ".sync_*.db*"
-    --exclude "*/.sync_*.db*"
+    --exclude "**/.sync_*.db*"
 )
-if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
-    sync_base+=(--delete)
-fi
 raw_sync_cmd=(
-    "${sync_base[@]}"
+    "${transfer_base[@]}"
+    # Dagster owns these S3-only namespaces. They intentionally have no local counterpart and
+    # must stay outside both upload comparison and delete propagation.
+    --exclude "_dagster_artifacts/**"
+    --exclude "_watch/**"
     "${local_dir%/}/"
-    "${dst}"
+    ":s3:${S3_BUCKET%/}/${s3_prefix}"
 )
-sorted_sync_cmd=("${sync_base[@]}" "${sorted_local_dir%/}/" "${sorted_dst}")
+sorted_sync_cmd=(
+    "${transfer_base[@]}"
+    "${sorted_local_dir%/}/"
+    ":s3:${S3_BUCKET%/}/${sorted_s3_prefix}"
+)
 
 echo "Source:  ${local_dir}" >&2
 echo "Target:  ${dst}" >&2
@@ -207,8 +252,8 @@ echo "Sorted source: ${sorted_local_dir}" >&2
 echo "Sorted target: ${sorted_dst}" >&2
 
 if [[ "${DRY_RUN:-0}" == "1" ]]; then
-	# Echo the fully assembled sync command so operators can verify the resolved source, prefix, and
-	# delete behavior before enabling the real upload on a backup workstation.
+	# Echo the fully assembled command so operators can verify the resolved sources, prefixes, and
+	# move/delete behavior before enabling the real upload on a backup workstation.
     echo "[DRY RUN] Would run: ${raw_sync_cmd[*]}" >&2
     echo "[DRY RUN] Would run: ${sorted_sync_cmd[*]}" >&2
     exit 0

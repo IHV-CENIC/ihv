@@ -188,7 +188,7 @@ Run **on the backup Mac** only when `com.ihv.nightly-upload` is installed:
 # Export the upload env file so the manual shell run matches the LaunchAgent.
 set -a && source ~/.config/ihv/upload.env && set +a
 
-# Dry run — prints the aws s3 sync command without executing it.
+# Dry run — verifies versioning and prints the move-aware rclone commands without executing them.
 DRY_RUN=1 storage/scripts/upload_ihv_data.sh
 ```
 
@@ -256,7 +256,8 @@ The repo-side cleanup that matches the live cluster state is now complete as wel
 ## Quick-reference: what each LaunchAgent does
 
 - `com.ihv.nightly-upload` (02:00 daily): `run-nightly-upload.sh` → `upload_ihv_data.sh` →
-  `aws s3 sync /Volumes/ihv-studio-ext/IHV-UPLOAD s3://ihv-cenic/IHV_UPLOAD/`
+  guarded `rclone sync --track-renames` from `/Volumes/ihv-studio-ext/IHV-UPLOAD` to
+  `s3://ihv-cenic/IHV_UPLOAD/`
 - `com.ihv.s3-mount` (login): `run-s3-mount.sh` → rclone mounts `s3://ihv-cenic` at
   `/Volumes/ihv-s3`
 - `com.ihv.cephfs-mount` (login): `run-cephfs-mount.sh` → rclone mounts WebDAV at

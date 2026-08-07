@@ -37,8 +37,8 @@ def test_relative_key_under_prefix_and_rclone_env_defaults() -> None:
     )
 
 
-def test_nightly_wrapper_runs_reconcile_and_clears_delete() -> None:
-    """The installed LaunchAgent wrapper reconciles before the non-deleting upload."""
+def test_nightly_wrapper_runs_reconcile_and_enables_versioned_delete() -> None:
+    """The installed LaunchAgent reconciles before requesting guarded versioned deletes."""
 
     script = Path("storage/macos/run-nightly-upload.sh").read_text(encoding="utf-8")
     reconcile_command = '"${python_cmd}" -m storage.scripts.reconcile_backup_before_upload'
@@ -46,7 +46,8 @@ def test_nightly_wrapper_runs_reconcile_and_clears_delete() -> None:
     assert 'PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"' in script
     assert 'PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}"' in script
     assert "Python 3.11+ is required for the pre-upload reconcile" in script
-    assert "export DELETE_REMOVED=0" in script
+    assert "export DELETE_REMOVED=1" in script
+    assert "export DELETE_REMOVED=0" not in script
     assert 'upload_script="${here}/../scripts/upload_ihv_data.sh"' not in script
     assert 'payload_root="$(cd "${here}/../.." && pwd)"' not in script
     assert script.index(reconcile_command) < script.index('exec "${upload_script}"')

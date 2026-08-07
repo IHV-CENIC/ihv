@@ -27,8 +27,16 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert "--resilient" in script
     assert "--recover" in script
     assert "--max-delete" in script
+    assert "--track-renames" in script
+    assert (
+        'rclone bisync "${EXTERNAL_UPLOAD}" "${NVME_UPLOAD}" "${bisync_args[@]}" \\\n'
+        "        --track-renames"
+    ) in script
     assert '--min-age "${FILE_SETTLE_AGE}"' in script
     assert 'readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"' in script
+    assert 'readonly CHECK_SYNC="${IHV_UPLOAD_BISYNC_CHECK_SYNC:-false}"' in script
+    assert '--check-sync="${CHECK_SYNC}"' in script
+    assert "--check-sync=true" not in script
     assert '"${INITIALIZE:-0}" == "1"' in script
     assert "--resync --resync-mode path1" in script
     assert "nvme-before-initialize" in script

@@ -29,7 +29,7 @@
 #   PREUPLOAD_RECONCILE_REQUIRED — set to 0 only to allow upload when the sorting-copy report
 #                                  is unavailable (default: 1 for this nightly wrapper)
 #   IHV_PYTHON               — Python interpreter for the reconcile module (must be Python 3.11+)
-#   DELETE_REMOVED           — cleared by this wrapper; nightly uploads do not delete S3 objects
+#   DELETE_REMOVED           — forced to 1; the uploader requires bucket versioning before deletes
 
 set -euo pipefail
 
@@ -82,9 +82,8 @@ if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
         PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}" \
         "${python_cmd}" -m storage.scripts.reconcile_backup_before_upload
 fi
-if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
-    echo "DELETE_REMOVED=1 ignored for nightly upload after pre-upload reconcile." >&2
-fi
-export DELETE_REMOVED=0
+# Keep the current S3 view aligned with the reconciled local trees. The delegated uploader fails
+# closed unless live bucket versioning is enabled, so removals create recoverable delete markers.
+export DELETE_REMOVED=1
 # Hand off to the shared uploader so launchd tracks the real process exit status directly.
 exec "${upload_script}"

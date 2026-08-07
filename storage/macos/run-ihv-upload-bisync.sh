@@ -29,6 +29,7 @@ readonly QUARANTINE_ROOT="${EXTERNAL_VOLUME}/IHV-UPLOAD-BISYNC-QUARANTINE"
 readonly INITIALIZED_MARKER="${STATE_ROOT}/initialized"
 readonly CONFLICT_MARKER=".ihv-conflict"
 readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"
+readonly CHECK_SYNC="${IHV_UPLOAD_BISYNC_CHECK_SYNC:-false}"
 
 die() {
     echo "ERROR: $*" >&2
@@ -117,7 +118,9 @@ bisync_args=(
     --max-lock 2h
     --resilient
     --recover
-    --check-sync=true
+    # The built-in final history comparison is optional and pathological at this tree's scale.
+    # Operators can request it explicitly; normal runs retain all pre-transfer safety checks.
+    --check-sync="${CHECK_SYNC}"
     --conflict-resolve path1
     --conflict-loser num
     --conflict-suffix "ihv-conflict"
@@ -143,7 +146,11 @@ if [[ "${INITIALIZE:-0}" == "1" ]]; then
 else
     rclone_path_exists "${INITIALIZED_MARKER}" || \
         die "Bisync is not initialized; run INITIALIZE=1 after reviewing the external staging copy"
-    rclone bisync "${EXTERNAL_UPLOAD}" "${NVME_UPLOAD}" "${bisync_args[@]}"
+    # Match identical content at old and new paths so normal runs can propagate moves with a
+    # local filesystem rename instead of deleting and recopying the file. rclone evaluates
+    # --max-delete before rename matching, so the mass-deletion safety brake remains effective.
+    rclone bisync "${EXTERNAL_UPLOAD}" "${NVME_UPLOAD}" "${bisync_args[@]}" \
+        --track-renames
 fi
 
 quarantine_conflicts "${EXTERNAL_UPLOAD}" "external" "${CONFLICT_MARKER}"
