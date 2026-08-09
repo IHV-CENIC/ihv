@@ -1,22 +1,22 @@
 """Enable and verify device-side reliability features for the Milesight fleet.
 
-This module owns the exact active-device allowlist, documented setting payloads,
-concurrent delivery, and queue-correlated response evidence. Device-profile policy
-and command-line concerns live in separate owners.
+This module owns the exact active-device allowlist, documented setting payloads, concurrent
+delivery, and feature-specific response evidence. Shared event parsing, freshness, and queue
+correlation live in :mod:`dashboard.chirpstack.device_event_capture`; device-profile policy and
+command-line concerns live in separate owners.
 """
 
 from __future__ import annotations
 
-import base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import json
 from typing import Any
 
 import grpc
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
+from dashboard.chirpstack.device_event_capture import ParsedDeviceEvent as _ParsedDeviceEvent
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.history_recovery import DownlinkQuery
 
@@ -65,27 +65,6 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _event_is_fresh(body: dict[str, Any], started_at: datetime) -> bool:
-    """Return whether an event body was emitted after an operation began.
-
-    Args:
-        body: Parsed ChirpStack event body.
-        started_at: Inclusive UTC operation boundary.
-
-    Returns:
-        ``True`` when the event has a valid timestamp at or after the boundary.
-    """
-
-    value = body.get("time")
-    if not isinstance(value, str):
-        return False
-    try:
-        emitted_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    return emitted_at.astimezone(timezone.utc) >= started_at
-
-
 def milesight_feature_downlink(feature: str) -> DownlinkQuery:
     """Build one documented Milesight enable command for default FPort 85.
 
@@ -104,49 +83,6 @@ def milesight_feature_downlink(feature: str) -> DownlinkQuery:
     except KeyError as error:
         raise ValueError(f"Unsupported Milesight reliability feature: {feature}") from error
     return DownlinkQuery(f_port=85, payload=payload, maximum_records=0)
-
-
-def _captured_delivery(description: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Return redacted fields that correlate a queued downlink.
-
-    Args:
-        description: ChirpStack delivery-event kind.
-        body: Parsed delivery-event body.
-
-    Returns:
-        Non-secret delivery fields suitable for a durable report.
-    """
-
-    return {
-        "description": description,
-        "time": body.get("time"),
-        "queue_item_id": body.get("queueItemId"),
-        "acknowledged": body.get("acknowledged"),
-        "f_cnt_down": body.get("fCntDown"),
-        "gateway_id": body.get("gatewayId"),
-    }
-
-
-def _captured_fresh_event(description: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Return non-secret join or uplink evidence emitted after a command.
-
-    Args:
-        description: ChirpStack device-event kind.
-        body: Parsed device-event body.
-
-    Returns:
-        Timing, radio, and hexadecimal payload evidence without credentials.
-    """
-
-    return {
-        "description": description,
-        "time": body.get("time"),
-        "f_cnt": body.get("fCnt"),
-        "f_port": body.get("fPort"),
-        "adr": body.get("adr"),
-        "dr": body.get("dr"),
-        "data": base64.b64decode(body.get("data", "")).hex(),
-    }
 
 
 def apply_feature_to_device(
@@ -199,21 +135,27 @@ def apply_feature_to_device(
     feature_echo = False
     try:
         for event in events:  # type: ignore[union-attr]
-            body = json.loads(event.body)
-            if event.description in {"ack", "txack"}:
-                captured = _captured_delivery(event.description, body)
-                if captured["queue_item_id"] != queue_item_id:
-                    continue
-                report["delivery_events"].append(captured)
-                if event.description == "ack" and body.get("acknowledged") is True:
+            parsed = _ParsedDeviceEvent.from_stream(event)
+            delivery = parsed.correlated_delivery(queue_item_id)
+            if delivery is not None:
+                report["delivery_events"].append(delivery)
+                if parsed.description == "ack" and parsed.body.get("acknowledged") is True:
                     acknowledged = True
-            elif event.description in {"join", "up"} and _event_is_fresh(body, started_at):
-                captured = _captured_fresh_event(event.description, body)
+            elif parsed.description in {"join", "up"} and parsed.is_fresh_since(started_at):
+                raw = parsed.raw_payload()
+                captured = {
+                    "description": parsed.description,
+                    "time": parsed.body.get("time"),
+                    "f_cnt": parsed.body.get("fCnt"),
+                    "f_port": parsed.body.get("fPort"),
+                    "adr": parsed.body.get("adr"),
+                    "dr": parsed.body.get("dr"),
+                    "data": raw.hex(),
+                }
                 report["fresh_device_events"].append(captured)
-                fresh_join = fresh_join or event.description == "join"
+                fresh_join = fresh_join or parsed.description == "join"
                 feature_echo = feature_echo or (
-                    event.description == "up"
-                    and bytes.fromhex(captured["data"]) == FEATURE_RESPONSES.get(feature)
+                    parsed.description == "up" and raw == FEATURE_RESPONSES.get(feature)
                 )
             if acknowledged and feature_echo:
                 report["status"] = "enabled-and-acknowledged"

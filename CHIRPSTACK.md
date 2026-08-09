@@ -408,16 +408,22 @@ not add an undocumented SE0X history protocol.
   event operations.
 - `dashboard/chirpstack/device_management.py` owns complete ChirpStack device/profile gRPC
   reads and writes without embedding fleet-specific target or mutation policy.
+- `dashboard/chirpstack/device_event_capture.py` owns object-shaped event parsing, fail-closed
+  freshness checks, validated base64 decoding, and exact queue-item delivery correlation for
+  every maintained live Milesight command.
 - `dashboard/chirpstack/history_recovery.py` owns pure vendor query encoding, Milesight history
   decoding, and timestamp-idempotent ThingsBoard planning.
 - `dashboard/chirpstack/milesight_history_probe_capture.py` owns retained-uplink rejection,
-  queue-item delivery correlation, response decoding, and terminal capture state.
+  history-response decoding, and terminal capture state on top of the shared event boundary.
 - `dashboard/chirpstack/probe_milesight_history.py` owns the dry-run command plus guarded
   queue, enqueue, stream-lifecycle, and report-output orchestration for one device.
 - `dashboard/chirpstack/reconcile_milesight_history.py` owns dry-run-first ThingsBoard replay
   and verification.
-- `dashboard/chirpstack/probe_em500_status.py` owns confirmed fleet status readback and
-  distinguishes measurement-only replies from actual calibration-configuration evidence.
+- `dashboard/chirpstack/milesight_status_probe_capture.py` owns the pure, resumable status
+  event-to-report state machine and distinguishes measurement-only replies from actual
+  calibration-configuration evidence.
+- `dashboard/chirpstack/probe_em500_status.py` owns guarded queue mutation, bounded stream
+  lifecycle, fleet concurrency, resume orchestration, and report output for status readback.
 - `dashboard/chirpstack/audit_em500_rf.py` owns reproducible matched-window and available-span
   frame-counter comparisons around the unit-5 boundary and the independent unit-6/unit-8 DR2
   boundaries.

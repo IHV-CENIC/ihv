@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-08-09
+
+- Consolidated ChirpStack device-event parsing, fail-closed freshness validation, base64
+  decoding, and exact queue-item delivery correlation behind one shared production boundary.
+  Split the duplicated initial/resume EM500 status state machine from CLI and fleet
+  orchestration, migrated Milesight history and reliability commands to the same event
+  contract, and preserved the durable status report schema while deduplicating resumed
+  evidence.
+
 ## 2026-08-05
 
 - Hardened the backup Mac's two-way `IHV-UPLOAD` agent against active camera-file races and

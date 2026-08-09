@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Determine whether EM500-CO2 status reports expose calibration configuration."""
+"""Orchestrate guarded EM500-CO2 status queries and resumable fleet reports.
+
+Queue mutation and stream lifecycle stay here. Pure event correlation and report-state
+transitions live in :mod:`dashboard.chirpstack.milesight_status_probe_capture`.
+"""
 
 from __future__ import annotations
 
 import argparse
-import base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import json
@@ -16,64 +19,74 @@ import grpc
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from dashboard.chirpstack.history_recovery import DownlinkQuery
+from dashboard.chirpstack.milesight_status_probe_capture import (
+    MilesightStatusProbeCapture as _MilesightStatusProbeCapture,
+)
 from dashboard.chirpstack.milesight_reliability_features import TARGETS, MilesightTarget
 from scripts.json_helpers import write_json
 
 
 STATUS_QUERY = DownlinkQuery(f_port=85, payload=bytes.fromhex("ff28ff"), maximum_records=0)
 CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
-CALIBRATION_FIELDS = (
-    "co2_calibration_config",
-    "co2_abc_calibration_schedule",
-    "co2_calibration_settings",
+_COMPLETED_STATUSES = frozenset(
+    {"reported-with-calibration-state", "reported-without-calibration-state"}
 )
 
 
 def _utc_now() -> str:
-    """Return the current UTC time in the report timestamp format."""
+    """Return the current UTC time in the durable report format.
+
+    Returns:
+        ISO-8601 UTC timestamp with a ``Z`` suffix.
+    """
 
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _event_is_fresh(body: dict[str, Any], started_at: datetime) -> bool:
-    """Return whether an event was emitted after the status capture began."""
+def _capture_status_stream(
+    *,
+    client: ChirpStackClient,
+    events: object,
+    report: dict[str, Any],
+    capture_started_at: datetime,
+) -> dict[str, Any]:
+    """Consume one bounded event stream through the canonical status state machine.
 
-    value = body.get("time")
-    if not isinstance(value, str):
-        return False
+    Args:
+        client: Authenticated client used for the final queue check.
+        events: Open ChirpStack device-event stream, cancelled before returning.
+        report: Initial or resumed mutable status report.
+        capture_started_at: Original query boundary used for freshness checks.
+
+    Returns:
+        The supplied report with correlated evidence and terminal state.
+
+    Raises:
+        grpc.RpcError: If ChirpStack fails outside the expected stream deadline.
+        ValueError: If retained report or event data does not satisfy the capture contract.
+    """
+
+    report["status"] = "waiting"
+    capture = _MilesightStatusProbeCapture(
+        queue_item_id=str(report["queue_item_id"]),
+        capture_started_at=capture_started_at,
+        response_f_port=STATUS_QUERY.f_port,
+        report=report,
+    )
     try:
-        emitted_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    return emitted_at.astimezone(timezone.utc) >= started_at
-
-
-def _captured_delivery(description: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Return non-secret delivery evidence for one status request."""
-
-    return {
-        "description": description,
-        "time": body.get("time"),
-        "queue_item_id": body.get("queueItemId"),
-        "acknowledged": body.get("acknowledged"),
-        "f_cnt_down": body.get("fCntDown"),
-        "gateway_id": body.get("gatewayId"),
-    }
-
-
-def _captured_uplink(body: dict[str, Any], raw: bytes) -> dict[str, Any]:
-    """Return the status-response fields needed for durable verification."""
-
-    decoded = body.get("object")
-    return {
-        "time": body.get("time"),
-        "f_cnt": body.get("fCnt"),
-        "f_port": body.get("fPort"),
-        "adr": body.get("adr"),
-        "dr": body.get("dr"),
-        "data": raw.hex(),
-        "object": decoded if isinstance(decoded, dict) else {},
-    }
+        for event in events:  # type: ignore[union-attr]
+            if capture.consume(event):
+                break
+    except grpc.RpcError as error:
+        if error.code() is not grpc.StatusCode.DEADLINE_EXCEEDED:
+            raise
+        capture.mark_deadline_exceeded()
+    finally:
+        events.cancel()  # type: ignore[union-attr]
+    capture.finalize()
+    report["queue_items_after_capture"] = client.queue_count(str(report["dev_eui"]))
+    report["completed_at"] = _utc_now()
+    return report
 
 
 def probe_device_status(
@@ -82,7 +95,20 @@ def probe_device_status(
     target: MilesightTarget,
     capture_timeout: float,
 ) -> dict[str, Any]:
-    """Request one device's current status without changing its configuration."""
+    """Request one device's current status without changing its configuration.
+
+    Args:
+        settings: Authenticated ChirpStack endpoint and tenant configuration.
+        target: Exact allowlisted EM500-CO2 device to query.
+        capture_timeout: Maximum event-stream duration in seconds.
+
+    Returns:
+        Queue-correlated status response and delivery evidence.
+
+    Raises:
+        ValueError: If the device already has a pending downlink or capture data is invalid.
+        grpc.RpcError: If ChirpStack fails outside the expected stream deadline.
+    """
 
     client = ChirpStackClient(settings)
     queue_before = client.queue_count(target.dev_eui)
@@ -104,60 +130,12 @@ def probe_device_status(
         "decoded_status": {},
         "status": "waiting",
     }
-    acknowledged = False
-    gateway_transmitted = False
-    response_observed = False
-    try:
-        for event in events:  # type: ignore[union-attr]
-            body = json.loads(event.body)
-            if event.description in {"ack", "txack"}:
-                captured = _captured_delivery(event.description, body)
-                if captured["queue_item_id"] != queue_item_id:
-                    continue
-                report["delivery_events"].append(captured)
-                if event.description == "txack":
-                    gateway_transmitted = True
-                if event.description == "ack" and body.get("acknowledged") is True:
-                    acknowledged = True
-            elif (
-                event.description == "up"
-                and _event_is_fresh(body, started_at)
-                and body.get("fPort") == STATUS_QUERY.f_port
-                and gateway_transmitted
-            ):
-                raw = base64.b64decode(body.get("data", ""))
-                captured = _captured_uplink(body, raw)
-                decoded = captured["object"]
-                report["status_uplinks"].append(captured)
-                report["decoded_status"].update(decoded)
-                response_observed = True
-            if acknowledged and response_observed:
-                reports_calibration = any(
-                    field in report["decoded_status"] for field in CALIBRATION_FIELDS
-                )
-                report["status"] = (
-                    "reported-with-calibration-state"
-                    if reports_calibration
-                    else "reported-without-calibration-state"
-                )
-                break
-    except grpc.RpcError as error:
-        if error.code() is not grpc.StatusCode.DEADLINE_EXCEEDED:
-            raise
-        report["status"] = "deadline-exceeded"
-    finally:
-        events.cancel()  # type: ignore[union-attr]
-    report["confirmed_acknowledged"] = acknowledged
-    report["gateway_transmitted"] = gateway_transmitted
-    report["response_observed"] = response_observed
-    report["calibration_state_reported"] = any(
-        field in report["decoded_status"] for field in CALIBRATION_FIELDS
+    return _capture_status_stream(
+        client=client,
+        events=events,
+        report=report,
+        capture_started_at=started_at,
     )
-    report["queue_items_after_capture"] = ChirpStackClient(settings).queue_count(
-        target.dev_eui
-    )
-    report["completed_at"] = _utc_now()
-    return report
 
 
 def probe_fleet_status(
@@ -166,7 +144,19 @@ def probe_fleet_status(
     capture_timeout: float,
     targets: tuple[MilesightTarget, ...] = CO2_TARGETS,
 ) -> dict[str, Any]:
-    """Capture current calibration status from the selected EM500-CO2 fleet."""
+    """Capture current calibration status from selected EM500-CO2 devices.
+
+    Args:
+        settings: Authenticated ChirpStack endpoint and tenant configuration.
+        capture_timeout: Per-device event-stream duration in seconds.
+        targets: Exact non-empty device subset to query concurrently.
+
+    Returns:
+        Fleet report with sorted per-device results and a completed-target count.
+
+    Raises:
+        ValueError: If no target is selected.
+    """
 
     if not targets:
         raise ValueError("At least one EM500-CO2 target is required")
@@ -204,16 +194,7 @@ def probe_fleet_status(
                     }
                 )
     report["results"].sort(key=lambda item: item["name"])
-    report["completed_targets"] = sum(
-        item.get("status")
-        in {
-            "reported-with-calibration-state",
-            "reported-without-calibration-state",
-        }
-        and item.get("confirmed_acknowledged") is True
-        and item.get("queue_items_after_capture") == 0
-        for item in report["results"]
-    )
+    report["completed_targets"] = _completed_target_count(report["results"])
     report["completed_at"] = _utc_now()
     return report
 
@@ -224,7 +205,21 @@ def resume_device_status(
     pending: dict[str, Any],
     capture_timeout: float,
 ) -> dict[str, Any]:
-    """Resume one pending status capture without enqueueing another downlink."""
+    """Resume one pending status capture without enqueueing another downlink.
+
+    Args:
+        settings: Authenticated ChirpStack endpoint and tenant configuration.
+        pending: Retained per-device report containing the original queue identity.
+        capture_timeout: Maximum event-stream duration in seconds.
+
+    Returns:
+        Detached report with old and newly correlated evidence merged once.
+
+    Raises:
+        KeyError: If the retained report lacks its capture boundary, device, or queue ID.
+        ValueError: If retained report or event data does not satisfy the capture contract.
+        grpc.RpcError: If ChirpStack fails outside the expected stream deadline.
+    """
 
     client = ChirpStackClient(settings)
     report = json.loads(json.dumps(pending))
@@ -232,86 +227,43 @@ def resume_device_status(
         str(report["capture_started_at"]).replace("Z", "+00:00")
     )
     events = client.stream_device_events(str(report["dev_eui"]), timeout=capture_timeout)
-    queue_item_id = report["queue_item_id"]
-    delivery_keys = {
-        (item.get("description"), item.get("time"))
-        for item in report.get("delivery_events", [])
-    }
-    uplink_times = {item.get("time") for item in report.get("status_uplinks", [])}
-    acknowledged = report.get("confirmed_acknowledged") is True
-    gateway_transmitted = report.get("gateway_transmitted") is True
-    response_observed = report.get("response_observed") is True
-    report["status"] = "waiting"
-    try:
-        for event in events:  # type: ignore[union-attr]
-            body = json.loads(event.body)
-            if event.description in {"ack", "txack"}:
-                captured = _captured_delivery(event.description, body)
-                if captured["queue_item_id"] != queue_item_id:
-                    continue
-                key = (captured["description"], captured["time"])
-                if key not in delivery_keys:
-                    report["delivery_events"].append(captured)
-                    delivery_keys.add(key)
-                if event.description == "txack":
-                    gateway_transmitted = True
-                if event.description == "ack" and body.get("acknowledged") is True:
-                    acknowledged = True
-            elif (
-                event.description == "up"
-                and _event_is_fresh(body, started_at)
-                and body.get("fPort") == STATUS_QUERY.f_port
-                and gateway_transmitted
-                and body.get("time") not in uplink_times
-            ):
-                raw = base64.b64decode(body.get("data", ""))
-                captured = _captured_uplink(body, raw)
-                report["status_uplinks"].append(captured)
-                uplink_times.add(body.get("time"))
-                report["decoded_status"].update(captured["object"])
-                response_observed = True
-            if acknowledged and response_observed:
-                reports_calibration = any(
-                    field in report["decoded_status"] for field in CALIBRATION_FIELDS
-                )
-                report["status"] = (
-                    "reported-with-calibration-state"
-                    if reports_calibration
-                    else "reported-without-calibration-state"
-                )
-                break
-    except grpc.RpcError as error:
-        if error.code() is not grpc.StatusCode.DEADLINE_EXCEEDED:
-            raise
-        report["status"] = "deadline-exceeded"
-    finally:
-        events.cancel()  # type: ignore[union-attr]
-    report["confirmed_acknowledged"] = acknowledged
-    report["gateway_transmitted"] = gateway_transmitted
-    report["response_observed"] = response_observed
-    report["calibration_state_reported"] = any(
-        field in report["decoded_status"] for field in CALIBRATION_FIELDS
+    return _capture_status_stream(
+        client=client,
+        events=events,
+        report=report,
+        capture_started_at=started_at,
     )
-    report["queue_items_after_capture"] = ChirpStackClient(settings).queue_count(
-        str(report["dev_eui"])
+
+
+def _status_exchange_complete(result: dict[str, Any]) -> bool:
+    """Return whether one result proves a terminal response, ACK, and empty queue.
+
+    Args:
+        result: Per-device status result from an initial or resumed capture.
+
+    Returns:
+        ``True`` only when every completion invariant is present.
+    """
+
+    return (
+        result.get("status") in _COMPLETED_STATUSES
+        and result.get("confirmed_acknowledged") is True
+        and result.get("response_observed") is True
+        and result.get("queue_items_after_capture") == 0
     )
-    report["completed_at"] = _utc_now()
-    return report
 
 
 def _completed_target_count(results: list[dict[str, Any]]) -> int:
-    """Return the number of fully correlated status exchanges."""
+    """Return the number of fully correlated status exchanges.
 
-    return sum(
-        item.get("status")
-        in {
-            "reported-with-calibration-state",
-            "reported-without-calibration-state",
-        }
-        and item.get("confirmed_acknowledged") is True
-        and item.get("queue_items_after_capture") == 0
-        for item in results
-    )
+    Args:
+        results: Per-device status results from one fleet report.
+
+    Returns:
+        Count of results satisfying every completion invariant.
+    """
+
+    return sum(_status_exchange_complete(item) for item in results)
 
 
 def resume_fleet_status(
@@ -320,7 +272,19 @@ def resume_fleet_status(
     report: dict[str, Any],
     capture_timeout: float,
 ) -> dict[str, Any]:
-    """Finish pending fleet results while preserving their original queue identities."""
+    """Finish pending fleet results while preserving original queue identities.
+
+    Args:
+        settings: Authenticated ChirpStack endpoint and tenant configuration.
+        report: Mutable fleet report containing retained per-device results.
+        capture_timeout: Per-device event-stream duration in seconds.
+
+    Returns:
+        The supplied report with pending results replaced and completion recounted.
+
+    Raises:
+        ValueError: If the fleet report does not contain a results list.
+    """
 
     results = report.get("results")
     if not isinstance(results, list):
@@ -328,12 +292,7 @@ def resume_fleet_status(
     pending = [
         item
         for item in results
-        if isinstance(item, dict)
-        and not (
-            item.get("confirmed_acknowledged") is True
-            and item.get("response_observed") is True
-            and item.get("queue_items_after_capture") == 0
-        )
+        if isinstance(item, dict) and not _status_exchange_complete(item)
     ]
     pending.sort(key=lambda item: str(item.get("name", "")), reverse=True)
     replacements: dict[str, dict[str, Any]] = {}
@@ -359,7 +318,12 @@ def resume_fleet_status(
 
 
 def main() -> int:
-    """Print a dry-run plan or explicitly enqueue read-only status requests."""
+    """Print a plan or explicitly run/resume read-only status requests.
+
+    Returns:
+        Process status: zero for a dry run or complete fleet report, one for an operational
+        failure or incomplete queried fleet.
+    """
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
@@ -393,7 +357,7 @@ def main() -> int:
         )
         return 0
     if args.report is None:
-        parser.error("--report is required with --query")
+        parser.error("--report is required with --query or --resume")
     if args.capture_timeout <= 0:
         parser.error("--capture-timeout must be positive")
     try:
@@ -426,7 +390,6 @@ if __name__ == "__main__":
 
 
 __all__ = [
-    "CALIBRATION_FIELDS",
     "CO2_TARGETS",
     "STATUS_QUERY",
     "probe_device_status",

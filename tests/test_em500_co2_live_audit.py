@@ -144,6 +144,71 @@ def test_status_probe_preserves_negative_calibration_readback(monkeypatch) -> No
     assert report["decoded_status"] == {"co2": 400}
 
 
+def test_status_resume_reuses_queue_identity_and_deduplicates_evidence(monkeypatch) -> None:
+    """Use the same capture state machine without enqueueing or duplicating retained events."""
+
+    client = FakeClient()
+    txack = json.loads(client.events.events[0].body)
+    pending = {
+        "name": TARGETS[0].name,
+        "dev_eui": TARGETS[0].dev_eui,
+        "capture_started_at": "2098-12-31T23:59:59Z",
+        "queue_item_id": "queue-1",
+        "f_port": 85,
+        "payload": "ff28ff",
+        "confirmed": True,
+        "delivery_events": [
+            {
+                "description": "txack",
+                "time": txack["time"],
+                "queue_item_id": txack["queueItemId"],
+                "acknowledged": txack.get("acknowledged"),
+                "f_cnt_down": txack.get("fCntDown"),
+                "gateway_id": txack.get("gatewayId"),
+            }
+        ],
+        "status_uplinks": [],
+        "decoded_status": {},
+        "status": "deadline-exceeded",
+        "confirmed_acknowledged": False,
+        "gateway_transmitted": True,
+        "response_observed": False,
+        "calibration_state_reported": False,
+        "queue_items_after_capture": 1,
+    }
+    monkeypatch.setattr(probe_em500_status, "ChirpStackClient", lambda _settings: client)
+
+    report = probe_em500_status.resume_device_status(
+        settings=ChirpStackSettings("http://localhost:8080", "secret", "tenant"),
+        pending=pending,
+        capture_timeout=30,
+    )
+
+    assert report["status"] == "reported-with-calibration-state"
+    assert [item["description"] for item in report["delivery_events"]] == [
+        "txack",
+        "ack",
+    ]
+    assert len(report["status_uplinks"]) == 1
+    assert report["queue_items_after_capture"] == 0
+    assert client.query is None
+
+
+def test_status_probe_keeps_event_correlation_out_of_cli_orchestration() -> None:
+    """Protect the direct capture owner and prevent the duplicated state loops returning."""
+
+    source = Path(probe_em500_status.__file__).read_text(encoding="utf-8")
+
+    assert "_MilesightStatusProbeCapture(" in source
+    for retired_helper in (
+        "def _captured_delivery(",
+        "def _captured_uplink(",
+        "def _event_is_fresh(",
+        "CALIBRATION_FIELDS",
+    ):
+        assert retired_helper not in source
+
+
 def test_frame_counter_audit_counts_only_skipped_counters() -> None:
     """Treat a counter jump as loss without inventing edge-window observations."""
 

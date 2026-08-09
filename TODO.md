@@ -383,3 +383,12 @@
       recovered service. No retained uplink history source is exposed by the tenant API.
 
 ## Maintenance
+
+- [x] Consolidate ChirpStack downlink event correlation and split EM500 status capture from
+      CLI orchestration.
+  - [x] Give streamed-event parsing, freshness checks, payload decoding, and queue-item
+        delivery evidence one shared production owner used by history, status, and reliability
+        commands.
+  - [x] Move the duplicated initial/resume EM500 status state machine into a documented pure
+        capture module while preserving the report schema and guarded queue lifecycle.
+  - [x] Protect the direct module boundaries and run focused plus repository-native validation.

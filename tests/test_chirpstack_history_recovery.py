@@ -13,6 +13,7 @@ from chirpstack_api.api import application_pb2, device_pb2, device_profile_pb2
 
 from dashboard.chirpstack.client import ChirpStackSettings, load_settings
 from dashboard.chirpstack import milesight_reliability_features
+from dashboard.chirpstack.device_event_capture import ParsedDeviceEvent
 from dashboard.chirpstack.milesight_dr2_pilot_execution import apply_dr2_pilot
 from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_ADR_ALGORITHM_ID,
@@ -38,7 +39,6 @@ from dashboard.chirpstack.history_recovery import (
     parse_utc_timestamp,
 )
 from dashboard.chirpstack import sync_influxdb_integration_token as influx_sync
-from dashboard.chirpstack.milesight_history_probe_capture import _precedes_capture
 from dashboard.chirpstack.probe_milesight_history import (
     probe as probe_milesight_history,
     probe_range as probe_milesight_history_range,
@@ -120,7 +120,15 @@ class FakeChirpStackClient:
             [
                 FakeEvent("txack", {"queueItemId": "stale-item", "fCntDown": 1}),
                 FakeEvent("txack", {"queueItemId": self.queue_item_id, "fCntDown": 2}),
-                FakeEvent("up", {"data": no_data, "fCnt": 3, "fPort": 85}),
+                FakeEvent(
+                    "up",
+                    {
+                        "time": "2099-01-01T00:00:00Z",
+                        "data": no_data,
+                        "fCnt": 3,
+                        "fPort": 85,
+                    },
+                ),
                 FakeEvent(
                     "ack",
                     {
@@ -167,8 +175,24 @@ class FakeRangeChirpStackClient(FakeChirpStackClient):
         self.events = FakeEventStream(
             [
                 FakeEvent("txack", {"queueItemId": self.queue_item_id, "fCntDown": 4}),
-                FakeEvent("up", {"data": accepted, "fCnt": 5, "fPort": 85}),
-                FakeEvent("up", {"data": history, "fCnt": 6, "fPort": 85}),
+                FakeEvent(
+                    "up",
+                    {
+                        "time": "2099-01-01T00:00:00Z",
+                        "data": accepted,
+                        "fCnt": 5,
+                        "fPort": 85,
+                    },
+                ),
+                FakeEvent(
+                    "up",
+                    {
+                        "time": "2099-01-01T00:00:01Z",
+                        "data": history,
+                        "fCnt": 6,
+                        "fPort": 85,
+                    },
+                ),
                 FakeEvent(
                     "ack",
                     {
@@ -841,8 +865,15 @@ def test_probe_rejects_retained_uplinks_that_predate_its_queue_item() -> None:
 
     started = datetime(2026, 8, 4, 1, 0, tzinfo=timezone.utc)
 
-    assert _precedes_capture({"time": "2026-08-04T00:59:59.999999999Z"}, started)
-    assert not _precedes_capture({"time": "2026-08-04T01:00:00.000000001Z"}, started)
+    stale = ParsedDeviceEvent("up", {"time": "2026-08-04T00:59:59.999999999Z"})
+    fresh = ParsedDeviceEvent("up", {"time": "2026-08-04T01:00:00.000000001Z"})
+    malformed = ParsedDeviceEvent("up", {"time": "not-a-timestamp"})
+    missing = ParsedDeviceEvent("up", {})
+
+    assert stale.is_fresh_since(started) is False
+    assert fresh.is_fresh_since(started) is True
+    assert malformed.is_fresh_since(started) is False
+    assert missing.is_fresh_since(started) is False
 
 
 def test_confirmed_range_probe_is_hard_limited_and_captures_bounded_records() -> None:

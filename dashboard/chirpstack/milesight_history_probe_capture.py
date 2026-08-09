@@ -1,64 +1,19 @@
 """Correlate ChirpStack delivery and uplink events for one Milesight history query.
 
-The guarded live probe owns queue mutation and stream cleanup. This module owns the pure
-event-to-report state transition so retained events, confirmed delivery, and terminal device
-responses follow one explicit correlation policy.
+The guarded live probe owns queue mutation and stream cleanup. This module owns
+history-specific event-to-report transitions while
+:mod:`dashboard.chirpstack.device_event_capture` provides the shared parsing, freshness,
+payload, and queue-correlation boundary.
 """
 
 from __future__ import annotations
 
-import base64
 from dataclasses import dataclass
-from datetime import datetime, timezone
-import json
-from typing import Any, Protocol
+from datetime import datetime
+from typing import Any
 
+from dashboard.chirpstack.device_event_capture import ParsedDeviceEvent as _ParsedDeviceEvent
 from dashboard.chirpstack.history_recovery import MilesightFamily, decode_milesight_history
-
-
-class _ChirpStackDeviceEvent(Protocol):
-    """Describe the event fields emitted by ChirpStack's device stream."""
-
-    description: str
-    body: str
-
-
-def _captured_uplink(body: dict[str, Any], raw: bytes) -> dict[str, Any]:
-    """Return the secret-free uplink fields needed for later reconciliation."""
-
-    return {
-        "time": body.get("time"),
-        "f_cnt": body.get("fCnt"),
-        "f_port": body.get("fPort"),
-        "data": raw.hex(),
-        "object": body.get("object"),
-    }
-
-
-def _captured_delivery_event(description: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Return redacted confirmed-downlink or gateway-transmission evidence."""
-
-    return {
-        "description": description,
-        "time": body.get("time"),
-        "queue_item_id": body.get("queueItemId"),
-        "acknowledged": body.get("acknowledged"),
-        "f_cnt_down": body.get("fCntDown"),
-        "gateway_id": body.get("gatewayId"),
-    }
-
-
-def _precedes_capture(body: dict[str, Any], capture_started_at: datetime) -> bool:
-    """Return whether a retained uplink was emitted before this probe began."""
-
-    value = body.get("time")
-    if not isinstance(value, str):
-        return False
-    try:
-        emitted_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-    return emitted_at.astimezone(timezone.utc) < capture_started_at
 
 
 @dataclass
@@ -92,7 +47,7 @@ class MilesightHistoryProbeCapture:
             not self.confirmed or self.report["confirmed_acknowledged"] is True
         )
 
-    def consume(self, event: _ChirpStackDeviceEvent) -> bool:
+    def consume(self, event: object) -> bool:
         """Consume one stream event and report whether capture can stop.
 
         Args:
@@ -101,34 +56,60 @@ class MilesightHistoryProbeCapture:
         Returns:
             ``True`` after a terminal device response and, for confirmed probes, its
             correlated device acknowledgement have both arrived.
+
+        Raises:
+            ValueError: If the event body or application payload is invalid.
         """
 
-        body = json.loads(event.body)
-        if event.description in {"ack", "txack"}:
-            self._consume_delivery(event.description, body)
+        parsed = _ParsedDeviceEvent.from_stream(event)  # type: ignore[arg-type]
+        delivery = parsed.correlated_delivery(self.queue_item_id)
+        if delivery is not None:
+            self._consume_delivery(parsed, delivery)
             return self.finished
-        if event.description != "up" or _precedes_capture(body, self.capture_started_at):
+        if parsed.description != "up" or not parsed.is_fresh_since(self.capture_started_at):
             return False
-        raw = base64.b64decode(body.get("data", ""))
+        raw = parsed.raw_payload()
         command_prefix = bytes((0xFC, self.response_type))
         if not (raw.startswith(command_prefix) or raw.startswith(b"\x20\xce")):
             return False
-        self.report["uplinks"].append(_captured_uplink(body, raw))
+        self.report["uplinks"].append(
+            {
+                "time": parsed.body.get("time"),
+                "f_cnt": parsed.body.get("fCnt"),
+                "f_port": parsed.body.get("fPort"),
+                "data": raw.hex(),
+                "object": parsed.body.get("object"),
+            }
+        )
         self._consume_application_response(raw, command_prefix)
         return self.finished
 
-    def _consume_delivery(self, description: str, body: dict[str, Any]) -> None:
-        """Retain only delivery evidence correlated to the enqueued query."""
+    def _consume_delivery(
+        self,
+        event: _ParsedDeviceEvent,
+        evidence: dict[str, Any],
+    ) -> None:
+        """Retain delivery evidence and update acknowledgement state.
 
-        captured = _captured_delivery_event(description, body)
-        if captured["queue_item_id"] != self.queue_item_id:
-            return
-        self.report["delivery_events"].append(captured)
-        if description == "ack":
-            self.report["confirmed_acknowledged"] = body.get("acknowledged") is True
+        Args:
+            event: Parsed ``ack`` or ``txack`` event for this query.
+            evidence: Redacted evidence already correlated to the queue item.
+        """
+
+        self.report["delivery_events"].append(evidence)
+        if event.description == "ack":
+            self.report["confirmed_acknowledged"] = event.body.get("acknowledged") is True
 
     def _consume_application_response(self, raw: bytes, command_prefix: bytes) -> None:
-        """Decode one matching response and update its terminal state."""
+        """Decode one matching response and update its terminal state.
+
+        Args:
+            raw: Decoded Milesight application payload.
+            command_prefix: Expected ``0xFC`` response prefix for the query type.
+
+        Raises:
+            ValueError: If a history payload does not match the selected device family.
+        """
 
         if raw.startswith(b"\x20\xce"):
             records = decode_milesight_history(self.family, raw)
