@@ -1,0 +1,60 @@
+{
+  "canonical": {
+    "application_id": "384349c9-7ae9-4520-90d6-8332c7fe0dd9",
+    "dev_eui": "24e124136f206762",
+    "device_name": "EM300-DI",
+    "last_seen_at": "2025-12-20T00:44:32.020145Z",
+    "tenant_id": "68523723-483d-484e-a36b-8ae3ddc3fcd3",
+    "tenant_name": "Iron Horse Vineyards"
+  },
+  "current_server": {
+    "admin_global_search_matches": [
+      {
+        "application_id": "384349c9-7ae9-4520-90d6-8332c7fe0dd9",
+        "dev_eui": "24e124136f206762",
+        "name": "EM300-DI",
+        "tenant_id": "68523723-483d-484e-a36b-8ae3ddc3fcd3"
+      }
+    ],
+    "legacy_application_lookup": {
+      "application_id": "2f81b6fd-c77d-433b-b33f-27abbd28effc",
+      "result": "Object does not exist"
+    },
+    "tenant_count": 1,
+    "tenant_names": ["Iron Horse Vineyards"],
+    "version": "4.19.0"
+  },
+  "diagnosis": {
+    "canonical_device_is_unassigned": false,
+    "legacy_application_is_on_current_server": false,
+    "result": "external-chirpstack-source-requires-reconciliation",
+    "safe_next_actions": [
+      "Provide the second ChirpStack or gateway-management endpoint and authenticate there so application 2f81b6fd-c77d-433b-b33f-27abbd28effc can be disabled.",
+      "Alternatively, use Milesight ToolBox over NFC to write the canonical Iron Horse OTAA settings and force a new join after the stray network-server route is disabled."
+    ]
+  },
+  "official_attribute_contract": {
+    "application_id_is_updated_for_each_event": true,
+    "url": "https://www.chirpstack.io/docs/chirpstack/integrations/thingsboard.html"
+  },
+  "recorded_at": "2026-08-09T17:18:44Z",
+  "schema_version": 1,
+  "thingsboard": {
+    "application_id": "2f81b6fd-c77d-433b-b33f-27abbd28effc",
+    "latest_uplink": {
+      "data_battery": 76,
+      "data_humidity": 42,
+      "data_pulse_conv": 1,
+      "data_temperature": 24.5,
+      "data_water": 1,
+      "data_water_conv": 1,
+      "dr": 3,
+      "f_cnt": 22,
+      "f_port": 85,
+      "rssi": -104,
+      "snr": 9
+    },
+    "latest_uplink_at": "2026-08-09T17:14:51.873Z",
+    "post_canonical_last_seen_frame_counter_rows": 5994
+  }
+}

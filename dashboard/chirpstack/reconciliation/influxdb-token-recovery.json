@@ -1,0 +1,21 @@
+{
+  "recorded_at": "2026-08-09T15:39:22.269586Z",
+  "round_trip": {
+    "exact_readback": true,
+    "integration_token_query_http_status": 401,
+    "measurement": "ihv_token_contract_verification",
+    "probe_id": "3189f9a210d940aca918ef0cb0ef82be",
+    "read_auth_mode": "in-cluster-operator-token",
+    "timestamp_ns": 1786289962270031000,
+    "write_http_status": 204
+  },
+  "synchronization": {
+    "application_count": 11,
+    "apply": true,
+    "integration_version": "INFLUXDB_2",
+    "post_apply_http_statuses": [204],
+    "preflight_http_statuses": [204],
+    "updated_applications": 11
+  },
+  "token_in_report": false
+}

@@ -2,6 +2,46 @@
 
 ## 2026-08-09
 
+- Completed the physical EM500-CO2 calibration audit from Milesight ToolBox NFC screenshots.
+  All eight identified units have CO2 and barometric-pressure compensation enabled, with Auto
+  Background Calibration, Numerical Calibration, and all three numerical offset channels
+  disabled. Retained the screenshot names, capture times, and hashes without copying sensitive
+  network screens; no manual/factory action history was inferred and no physical or OTA
+  calibration write was applied.
+- Synchronized the isolated Iron Horse EM500-PP profile to Milesight's pinned current decoder
+  and corrected its declared cadence from 3,600 to 600 seconds. The guarded apply validates
+  current battery/pressure telemetry, stored-history timestamps, device metadata, and
+  reset/status payloads; retains complete rollback state; and rereads the exact decoder,
+  assignment, empty queue, and interval after the update. Correlated the first post-update
+  pressure frame across ChirpStack, ThingsBoard, and InfluxDB, and verified that every retained
+  raw payload decodes identically under the legacy and current codecs, so no historical rewrite
+  or duplicate-producing backfill was applied.
+- Restored ChirpStack-to-InfluxDB delivery with the replacement bucket-write token across all
+  11 applications, verified exact write/read behavior through the least-privilege token/owner
+  split, and correlated fresh EM500-CO2, ATMOS 41, and Apogee values and frame counters in both
+  sinks. Bounded the ATMOS authentication gap at 10,486 ThingsBoard-only raw packets plus one
+  status packet; no timestamp-drifting replay was applied without original ChirpStack event
+  times. A fresh EM300-DI audit found that decoded ThingsBoard uplinks resumed after a
+  frame-counter reset, then isolated their different application ID from the repaired tenant.
+  The audit now reports this active-source routing split explicitly instead of clearing
+  InfluxDB delivery merely because the configured but bypassed integration accepts writes.
+- Synchronized the isolated Iron Horse EM300-DI profile to Milesight's pinned current decoder
+  and corrected its declared cadence from 3,600 to 600 seconds. The guarded apply validates the
+  official telemetry/history sample plus deployed conversion and reboot/status payloads,
+  retains rollback state, and rereads the exact codec and interval. Live delivery still comes
+  from a different ChirpStack application, so the source route must move into Iron Horse before
+  end-to-end InfluxDB recovery can be claimed.
+- Used authenticated ChirpStack global-admin readback to rule out an unassigned local EM300-DI:
+  the server has one Iron Horse tenant, global search resolves the DevEUI only to its canonical
+  application, and the live ThingsBoard application UUID returns `Object does not exist`.
+  Retained the credential-free proof and narrowed the remaining repair to the second
+  ChirpStack/gateway route or a physical OTAA reprovision after that route is disabled.
+- Completed the unit-6 and unit-8 DR2 gates with 24-hour loss improvements from 14.19% to
+  10.49% and 16.89% to 14.08%, respectively. Added a current 72-hour RF audit across all 27
+  LoRaWAN registrations, including counter loss, RSSI/SNR, DR, profile/ADR assignment, the
+  actual-power observability limit, and sole-gateway frequency balance. The evidence finds no
+  fleet-wide interference signature but leaves eight weak paths, reinforcing the existing
+  nearer/second-gateway recommendation without widening the approved DR2 allowlist.
 - Added canonical `make format`, `make lint`, `make build`, and `make all` validation targets;
   the aggregate gate runs formatting, linting, the frontend build checks, and tests in that
   order. Explicit dependency, SDK, reference, runtime-data, and vendor exclusions keep the

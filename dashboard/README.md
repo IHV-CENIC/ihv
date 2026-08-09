@@ -165,6 +165,9 @@ credentials.
   and Rejoin Mode, plus the isolated unit-5 ADR profile assignment and effective DR2 readback
 - `dashboard/chirpstack/reconciliation/em500-co2-status-readback.json`: correlated status
   exchanges proving that all eight deployed replies omit calibration configuration
+- `dashboard/chirpstack/reconciliation/em500-co2-toolbox-calibration.json`: hashed physical
+  ToolBox NFC evidence identifying all eight CO2 units and recording their common calibration
+  configuration without retaining credentials or claiming calibration-action history
 - `dashboard/chirpstack/reconciliation/em500-co2-rf-pilot-audit.json`: reproducible matched and
   available 24-hour frame-counter windows around the completed unit-5 DR2 pilot boundary
 - `dashboard/chirpstack/reconciliation/em500-co2-dr2-profile-reconciliation.json` and
@@ -192,6 +195,23 @@ credentials.
   assignment, retained-payload decode, hash, and live codec-update evidence for the SU-221
 - `dashboard/chirpstack/reconciliation/apogee-uv-runtime-audit.json`: credential-free latest
   ChirpStack/ThingsBoard correlation and the separate InfluxDB token probe for the SU-221
+- `dashboard/chirpstack/reconciliation/em300-di-profile-rollout.json` and
+  `em300-di-profile-before.json`: pinned Milesight decoder, 600-second interval, exact sample
+  and live readback evidence, plus the pre-apply rollback profile for the isolated EM300-DI
+- `dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`: authenticated
+  tenant/application lookup proving the canonical device is assigned to Iron Horse and the live
+  legacy application is absent from the current server
+- `dashboard/chirpstack/sync_em300_di_profile.py`: dry-run-first, exact-assignment profile
+  synchronizer for the canonical Iron Horse EM300-DI decoder and cadence contract
+- `dashboard/chirpstack/reconciliation/em500-pp-profile-rollout.json` and
+  `em500-pp-profile-before.json`: exact isolated Iron Horse assignment, pinned Milesight
+  decoder, 600-second cadence, complete decode fixtures and readback evidence, plus the
+  pre-apply rollback profile for EM500-PP
+- `dashboard/chirpstack/reconciliation/em500-pp-runtime-audit.json`: credential-free first
+  post-update three-sink correlation, retained-payload legacy/current equivalence, and the
+  evidence-backed no-historical-redecode decision
+- `dashboard/chirpstack/sync_em500_pp_profile.py`: dry-run-first, exact-assignment profile
+  synchronizer for the Iron Horse EM500-PP decoder and cadence contract
 - `dashboard/thingsboard/reconciliation/apogee-uv-historical-backfill.json`: credential-free
   150,210-row write result and complete zero-missing post-apply reread for retained SU-221 raw
   telemetry
@@ -622,30 +642,48 @@ identity:
 After the 2026-07-31 service recovery, `/health` returns HTTP 200 and `/ping` returns 204. An
 authenticated browser session on 2026-07-31 confirmed that the current `Iron Horse Vineyards`
 organization ID is `af6e77dd17a07794`, and that its `ihv`, `ihv-lsn50`, `_monitoring`, and
-`_tasks` buckets remained available then. On 2026-08-04 the current operator Flux query returns
-HTTP 401, so the older browser read is not evidence of current query access. The previous
-`ca58d1c1f7b18b27` ID authenticated but returned an empty bucket inventory.
+`_tasks` buckets remained available then. The previous `ca58d1c1f7b18b27` ID authenticated but
+returned an empty bucket inventory. On 2026-08-09 the in-cluster owner authorization queried
+the current `ihv` bucket and exactly reread a uniquely tagged write-token verification point.
 
 The 2026-07-31 browser probe read the ATMOS raw series as `device_frmpayload_data_data_sum`
 with field `value`, tagged as `SDI-12-LS-US915-3` / `a8404166ab5c5efb`. Its latest row then was
 `2026-07-31T16:07:43.804Z`, while ThingsBoard has both raw and decoded precipitation rows
 through `2026-07-31T22:43:40.172Z`—782 ATMOS observations after the InfluxDB cutoff in that
 probe. All 11 ChirpStack applications currently expose one shared InfluxDB v2 contract
-targeting the `ihv` bucket, and its configured token returns HTTP 401. Update that token across
-the applications and verify a newer InfluxDB timestamp before declaring ingestion restored.
+targeting the `ihv` bucket. The replacement write token was preflighted, installed, and reread
+across all 11 applications with HTTP 204. ATMOS frame 76680 produced a fresh raw InfluxDB row
+at `2026-08-09T15:42:38.38351118Z` and the same ThingsBoard value and counter 18 ms later.
 
-The fleet-wide 2026-08-04 correlation found all 25 active LoRaWAN devices current in both
+The bounded gap contains 10,486 ATMOS raw packets retained only in ThingsBoard between frames
+66094 and 76680, plus one counter-only status packet. A direct replay was not applied because
+the surviving ThingsBoard timestamps are sink-arrival times, not the original ChirpStack event
+times required to recreate canonical InfluxDB rows without drift. See
+`dashboard/chirpstack/reconciliation/atmos41-influx-auth-gap.json`.
+
+The fleet-wide 2026-08-04 correlation found all 25 then-active LoRaWAN devices current in both
 ChirpStack and ThingsBoard, with corresponding latest timestamps under one second apart. The
-configured EM300-DI is not current and the seismic device has never joined. EM300-DI's later
-device-specific audit found 5,770 ThingsBoard frame-counter rows after the migrated ChirpStack
-database's stale 2025-12-20 last-seen value; its authoritative downstream boundary is
-`2026-07-31T18:36:15.588Z`. Its server profile, OTAA keys, unique ThingsBoard token, empty
-queue, and all three application integrations are intact. Because the device is fixed as Class
-A, it requires the documented power/NFC/rejoin field workflow before it can receive any
-downlink. Run `PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.audit_em300_di` to refresh
-the credential-redacted evidence. The live audits are retained in
-`dashboard/chirpstack/reconciliation/sensor-delivery-audit.json` and
-`dashboard/chirpstack/reconciliation/em300-di-audit.json`.
+seismic device has never joined. EM300-DI's 2026-08-09 refresh found a frame-counter reset and
+decoded ThingsBoard uplinks through `2026-08-09T17:14:51.873Z` at the expected ten-minute
+cadence, so physical recovery is no longer pending. The ThingsBoard device retains application
+`2f81b6fd-c77d-433b-b33f-27abbd28effc`, while the configured tenant exposes EM300-DI under
+`384349c9-7ae9-4520-90d6-8332c7fe0dd9` and remains last seen in 2025. The audit therefore
+reports `alternate-chirpstack-source-requires-reconciliation` rather than clearing delivery.
+Its configured profile, OTAA keys, unique ThingsBoard token, empty queue, all three application
+integrations, and HTTP-204 Influx token probe remain healthy but are bypassed by active
+traffic. The isolated Iron Horse profile now uses Milesight's pinned current decoder, passes
+documented telemetry/history plus deployed conversion and reboot/status payload tests, and
+declares the observed 600-second interval instead of 3,600 seconds. Run
+`dashboard.chirpstack.sync_em300_di_profile` for a guarded readback and
+`dashboard.chirpstack.audit_em300_di` to refresh the credential-redacted delivery evidence. The
+live audits are retained in `dashboard/chirpstack/reconciliation/sensor-delivery-audit.json`
+and `dashboard/chirpstack/reconciliation/em300-di-audit.json`.
+
+Authenticated global-admin readback found one ChirpStack tenant, resolved the canonical DevEUI
+only to Iron Horse, and returned `Object does not exist` for the live ThingsBoard application
+UUID. The device is not unassigned on the current server; a second ChirpStack route owns the
+active session. That proof is retained in
+`dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`.
 
 The Apogee SU-221 audit targets `SDI-12-LS-US915-6` / `a8404117585fd05d`. Its isolated profile
 now preserves the raw SDI-12 response and emits `uv_a_irradiance_w_m2`; the sink keys are
@@ -657,16 +695,20 @@ raw rows that lacked the canonical key and proved zero remained missing. ThingsB
 earlier source: the current device was created 47.834 seconds before its first packet on
 2026-05-28.
 
-These audits cannot verify a current InfluxDB row: the shared v2 integration token returns HTTP
-401, as does the operator Flux query. EM300-DI has the same non-secret integration contract and
-same failing token as the other ten applications, so this is a fleet-wide authentication
-failure rather than an EM300-specific mapping issue.
+The repaired integration has fresh exact-value/frame-counter correlations for EM500-CO2 unit 6,
+ATMOS 41, and Apogee UV in `dashboard/chirpstack/reconciliation/influxdb-live-recovery.json`.
+EM300-DI has the same verified non-secret integration contract, but active uplinks bypass that
+configured application. Locate the second server exposing application
+`2f81b6fd-c77d-433b-b33f-27abbd28effc`, move the node into Iron Horse application
+`384349c9-7ae9-4520-90d6-8332c7fe0dd9`, disable the stray route, and require one raw-payload
+and decoded-value match across ChirpStack/ThingsBoard/InfluxDB before closing the task.
 
-The authorized least-privilege token-creation attempt also failed safely: the current operator
+The earlier authorized least-privilege token-creation attempt failed safely: the operator
 session can resolve the `ihv` bucket and list the authorization surface, but creation returns
 HTTP 401. No token was issued and no ChirpStack application changed. An operator token or a
 user session with `write-authorizations` and `write-user` is required to create the requested
-bucket-write-only token.
+bucket-write-only token. A separately supplied replacement was installed successfully on
+2026-08-09.
 
 ### Buckets And Retention
 
@@ -739,10 +781,9 @@ The 2026-07-31 tenant API recheck authenticated successfully and confirmed that 
 applications still use InfluxDB v2, ThingsBoard, and `MQTT_GLOBAL` integrations. The exposed
 ChirpStack frame/event methods are live streams whose request messages contain only a device
 EUI—there is no historical event, payload, start-time, or end-time field. The recovered
-InfluxDB endpoint now returns HTTP 401 to the stale ChirpStack integration token rather than
-the former service-wide HTTP 503; this credential repair does not expose historical frame
-retention. The tenant integration API also does not expose the global broker address or
-retained archive.
+InfluxDB endpoint now accepts the replacement ChirpStack integration token and fresh writes are
+proven. This credential repair does not expose historical frame retention. The tenant
+integration API also does not expose the global broker address or retained archive.
 
 The 2026-08-03 device-capability audit found no late-delivered historical packet in ThingsBoard
 after either outage: no Dragino FPort 3 / `DATALOG`, Milesight `history`, or SenseCAP offline
@@ -773,20 +814,30 @@ at -111 dBm, so this is link-budget improvement rather than a better physical pa
 On 2026-08-05, the guarded workflow reconciled that profile with the current shared measurement
 map, then assigned it only to units 6 and 8 after a clean dry run. Unit 8 frame 4038
 established its correlated ThingsBoard DR2 boundary at `2026-08-05T18:50:06.070Z`; unit 6 frame
-4038 did the same at `2026-08-05T18:52:39.112Z`. Both independent 24-hour windows remain
-provisional until those times on August 6, and every Milesight queue is empty. A nearer or
-better-sited second gateway remains the strongest physical fix. The server was upgraded from
-ChirpStack 4.13.0 to 4.19.0 and the live Docker Desktop runtime was migrated from `johngraham`
-to admin account `ihv`, with an `ihv`-owned rollback bundle and automatic login/start
-configured on the backup Mac. A confirmed status read reached all eight EM500-CO2 devices but
-returned measurements only, so their manual/automatic CO2 calibration configuration is not
-readable OTA and still needs a physical ToolBox NFC/USB check unless a known setting is
-intentionally written. The retained ThingsBoard record itself is structurally intact: 181,113
-observations across the eight devices have exact CO2/pressure/temperature/humidity timestamp
-parity with no partial or duplicate bundles. Current storage and retransmission echoes are
-enabled, and a bounded recent device-history readback matched retained values on all eight.
-This does not fill the known sitewide or per-device RF gaps, nor prove that storage existed
-before it was enabled.
+4038 did the same at `2026-08-05T18:52:39.112Z`. Both independent 24-hour windows are complete:
+unit 6 improved from 14.19% loss at DR3 to 10.49% at DR2, and unit 8 improved from 16.89% to
+14.08%. Every Milesight queue is empty. A nearer or better-sited second gateway remains the
+strongest physical fix. The server was upgraded from ChirpStack 4.13.0 to 4.19.0 and the live
+Docker Desktop runtime was migrated from `johngraham` to admin account `ihv`, with an
+`ihv`-owned rollback bundle and automatic login/start configured on the backup Mac. A confirmed
+status read reached all eight EM500-CO2 devices but returned measurements only, so their
+manual/automatic CO2 calibration configuration is not readable OTA. The physical ToolBox NFC
+follow-up identified all eight units and found one common configuration: CO2 and barometric
+pressure compensation enabled, with automatic-background and numerical calibration disabled. No
+calibration action or write was applied. The retained ThingsBoard record itself is structurally
+intact: 181,113 observations across the eight devices have exact
+CO2/pressure/temperature/humidity timestamp parity with no partial or duplicate bundles.
+Current storage and retransmission echoes are enabled, and a bounded recent device-history
+readback matched retained values on all eight. This does not fill the known sitewide or
+per-device RF gaps, nor prove that storage existed before it was enabled.
+
+The current 72-hour fleet RF artifact covers all 27 registered devices: 13 healthy, five
+marginal, eight weak, and one inactive. The sole Kona gateway is online and received traffic on
+all eight US915 uplink frequencies with no dead-channel or fleet-wide interference signature.
+Every assigned device profile has an ADR algorithm, but actual radio output power is not
+reported by LoRaWAN uplinks or ThingsBoard; exact power verification still requires physical
+ToolBox or RF measurement. See
+`dashboard/chirpstack/reconciliation/lorawan-fleet-rf-audit.json`.
 
 Do not synthesize missing telemetry from counter gaps. For an old observation, use either a
 timestamp-bearing stored device record or an operator export from ChirpStack PostgreSQL/Redis

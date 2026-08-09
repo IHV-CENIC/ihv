@@ -13,6 +13,7 @@ def _chirpstack_state() -> dict[str, Any]:
     """Return the minimum server-ready state consumed by the report builder."""
 
     return {
+        "application_id": "configured-application",
         "is_disabled": False,
         "device_profile": {"supports_otaa": True},
         "otaa_keys_configured": True,
@@ -27,6 +28,7 @@ def _thingsboard_state(latest_uplink_at: str) -> dict[str, Any]:
     """Return downstream evidence newer than the migrated server's last-seen field."""
 
     return {
+        "application_id": "configured-application",
         "latest_uplink_at": latest_uplink_at,
         "post_chirpstack_last_seen_frame_counter_rows": {"count": 10},
     }
@@ -51,6 +53,7 @@ def test_build_report_requires_field_work_after_a_full_silent_day() -> None:
         "server_mutations": 0,
         "thingsboard_integration_issue": False,
         "influxdb_issue": "fleet-wide-invalid-shared-token",
+        "active_source_matches_configured_chirpstack": True,
         "chirpstack_last_seen_is_not_authoritative_for_outage_start": True,
     }
     assert report["field_recovery"]["factory_reset"] == "do-not-use"
@@ -70,6 +73,29 @@ def test_build_report_keeps_recent_silence_in_monitoring_state() -> None:
     assert report["diagnosis"]["influxdb_issue"] == "none-observed"
 
 
+def test_build_report_isolates_an_alternate_active_chirpstack_source() -> None:
+    """Do not clear Influx delivery while active uplinks bypass its application."""
+
+    thingsboard = _thingsboard_state("2026-08-03T23:50:00.000Z")
+    thingsboard["application_id"] = "alternate-application"
+    report = build_report(
+        chirpstack=_chirpstack_state(),
+        thingsboard=thingsboard,
+        influxdb={"configured_token_probe_http_status": 204},
+        recorded_at="2026-08-04T00:00:00Z",
+    )
+
+    assert report["diagnosis"]["result"] == (
+        "alternate-chirpstack-source-requires-reconciliation"
+    )
+    assert report["diagnosis"]["active_source_matches_configured_chirpstack"] is False
+    assert report["diagnosis"]["influxdb_issue"] == (
+        "active-source-bypasses-verified-integration"
+    )
+    assert report["diagnosis"]["server_contract_ready"] is True
+    assert report["diagnosis"]["server_mutations"] == 0
+
+
 def test_live_audit_artifact_preserves_the_redacted_delivery_boundary() -> None:
     """Keep the current live finding explicit without retaining any credential material."""
 
@@ -84,17 +110,30 @@ def test_live_audit_artifact_preserves_the_redacted_delivery_boundary() -> None:
         "name": "EM300-DI",
         "dev_eui": "24e124136f206762",
     }
-    assert report["chirpstack"]["last_seen_at"] == "2025-12-20T00:44:32.020145Z"
-    assert report["thingsboard"]["latest_uplink_at"] == "2026-07-31T18:36:15.588Z"
-    assert report["thingsboard"]["post_chirpstack_last_seen_frame_counter_rows"] == {
-        "count": 5770,
-        "first_at": "2025-12-20T00:44:32.089Z",
-        "last_at": "2026-07-31T18:36:15.588Z",
+    assert report["chirpstack"]["application_id"] == ("384349c9-7ae9-4520-90d6-8332c7fe0dd9")
+    assert report["chirpstack"]["tenant"] == {
+        "id": "68523723-483d-484e-a36b-8ae3ddc3fcd3",
+        "name": "Iron Horse Vineyards",
     }
-    assert report["thingsboard"]["latest_uplink"]["f_cnt"] == 117
-    assert report["diagnosis"]["result"] == "field-intervention-required"
+    assert report["chirpstack"]["last_seen_at"] == "2025-12-20T00:44:32.020145Z"
+    assert report["chirpstack"]["device_profile"]["uplink_interval_seconds"] == 600
+    assert report["thingsboard"]["application_id"] == ("2f81b6fd-c77d-433b-b33f-27abbd28effc")
+    latest_uplink_at = report["thingsboard"]["latest_uplink_at"]
+    retained_rows = report["thingsboard"]["post_chirpstack_last_seen_frame_counter_rows"]
+    assert latest_uplink_at >= "2026-08-09T16:24:51.954Z"
+    assert retained_rows["count"] >= 5989
+    assert retained_rows["first_at"] == "2025-12-20T00:44:32.089Z"
+    assert retained_rows["last_at"] == latest_uplink_at
+    assert report["thingsboard"]["latest_uplink"]["f_cnt"] >= 17
+    assert report["diagnosis"]["result"] == (
+        "alternate-chirpstack-source-requires-reconciliation"
+    )
+    assert report["diagnosis"]["active_source_matches_configured_chirpstack"] is False
+    assert report["diagnosis"]["influxdb_issue"] == (
+        "active-source-bypasses-verified-integration"
+    )
     assert report["diagnosis"]["server_mutations"] == 0
-    assert report["influxdb"]["configured_token_probe_http_status"] == 401
+    assert report["influxdb"]["configured_token_probe_http_status"] == 204
     assert report["influxdb"]["token_in_report"] is False
 
     def all_keys(value: object) -> set[str]:

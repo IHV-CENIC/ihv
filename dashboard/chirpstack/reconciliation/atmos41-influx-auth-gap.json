@@ -1,0 +1,31 @@
+{
+  "backfill_applied": false,
+  "backfill_blocker": "ThingsBoard retained sink-arrival timestamps, not the original ChirpStack event timestamps required to recreate canonical InfluxDB rows without time drift.",
+  "counter_only_rows": [
+    {
+      "f_cnt": 70675,
+      "time": "2026-08-02T06:18:45.986000Z"
+    }
+  ],
+  "counter_span_between_boundaries": 10585,
+  "dev_eui": "a8404166ab5c5efb",
+  "device": "SDI-12-LS-US915-3",
+  "first_recovered": {
+    "f_cnt": 76680,
+    "influx_time": "2026-08-09T15:42:38.38351118Z",
+    "thingsboard_time": "2026-08-09T15:42:38.401000Z"
+  },
+  "first_retained_only_thingsboard_time": "2026-07-31T16:08:13.800000Z",
+  "last_pre_failure": {
+    "f_cnt": 66094,
+    "influx_time": "2026-07-31T16:07:43.804Z",
+    "thingsboard_time": "2026-07-31T16:07:43.804000Z"
+  },
+  "last_retained_only_thingsboard_time": "2026-08-09T15:22:38.607000Z",
+  "raw_and_counter_timestamp_parity": false,
+  "raw_only_timestamps": [],
+  "recorded_at": "2026-08-09T15:47:20.343627Z",
+  "thingsboard_counter_rows_between_boundaries": 10487,
+  "thingsboard_raw_rows_between_boundaries": 10486,
+  "token_in_report": false
+}

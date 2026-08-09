@@ -57,12 +57,17 @@ def build_report(
     )
     recorded = datetime.fromisoformat(recorded_at.replace("Z", "+00:00"))
     silent_hours = (recorded - latest_uplink).total_seconds() / 3600
-    if silent_hours < 24:
+    active_source_matches = thingsboard["application_id"] == chirpstack["application_id"]
+    if not active_source_matches:
+        result = "alternate-chirpstack-source-requires-reconciliation"
+    elif silent_hours < 24:
         result = "monitor-before-field-intervention"
     else:
         result = "field-intervention-required"
     influxdb_status = influxdb["configured_token_probe_http_status"]
-    if influxdb_status == 204:
+    if influxdb_status == 204 and not active_source_matches:
+        influxdb_issue = "active-source-bypasses-verified-integration"
+    elif influxdb_status == 204:
         influxdb_issue = "none-observed"
     elif influxdb_status == 401:
         influxdb_issue = "fleet-wide-invalid-shared-token"
@@ -84,6 +89,7 @@ def build_report(
             "server_mutations": 0,
             "thingsboard_integration_issue": False,
             "influxdb_issue": influxdb_issue,
+            "active_source_matches_configured_chirpstack": active_source_matches,
             "chirpstack_last_seen_is_not_authoritative_for_outage_start": (
                 thingsboard["post_chirpstack_last_seen_frame_counter_rows"]["count"] > 0
             ),
@@ -113,6 +119,10 @@ def build_report(
             ],
             "success_criteria": [
                 "ChirpStack records a newer join or uplink for the canonical DevEUI.",
+                (
+                    "The active ThingsBoard application_id matches the configured "
+                    "ChirpStack application."
+                ),
                 "ThingsBoard records the same uplink timestamp and decoded EM300-DI values.",
                 "The application downlink queue remains empty.",
                 (

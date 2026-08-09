@@ -1,5 +1,3 @@
-<!-- working-on: Evaluate independent 24-hour frame-counter loss windows for EM500-CO2 units 6 and 8 after their first proven DR2 uplinks. -->
-
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -39,14 +37,46 @@
 
 ## Pending Tasks
 
-- [ ] Updated INFLUXDB_TOKEN added to .env; verify that it is working and that we can
+- [x] Updated INFLUXDB_TOKEN added to .env; verify that it is working and that we can
       read/write to the ihv bucket in influxdb; finish pending tasks that are waiting for
       updated influxdb credentials
+  - [x] Prove the least-privilege split without exposing the token: a uniquely tagged point
+        returned HTTP 204 on write and exact readback through the in-cluster owner credential;
+        the integration token itself correctly rejects Flux queries with HTTP 401.
+  - [x] Preflight and update all 11 ChirpStack InfluxDB v2 integrations, then reread every
+        application and re-probe the installed credential. All preflight and post-apply writes
+        returned HTTP 204, with no rollback required.
+  - [x] Correlate fresh post-rotation values and frame counters in both sinks for EM500-CO2
+        unit 6, ATMOS 41, and Apogee UV. Credential-free evidence is retained in
+        `dashboard/chirpstack/reconciliation/influxdb-token-recovery.json` and
+        `dashboard/chirpstack/reconciliation/influxdb-live-recovery.json`.
 
-- [ ] audit the lorawan devices signal strength and assess options for improvement if needed;
+- [x] audit the lorawan devices signal strength and assess options for improvement if needed;
       make sure that the devices are transmitting at the correct power levels and that they are
       not being affected by any interference; if there are any issues, investigate and resolve
       them
+  - [x] Audit all 27 registered devices over a current 72-hour ThingsBoard window, including
+        counter-proven loss, resets, DR, RSSI, SNR, assigned profile, and ADR algorithm. The
+        result is 13 healthy, five marginal, eight weak, and the never-joined seismic node
+        inactive. Evidence is retained in
+        `dashboard/chirpstack/reconciliation/lorawan-fleet-rf-audit.json`.
+  - [x] Complete the independent DR2 gates. Unit 6 improved from 21/148 missing uplinks
+        (14.19%) at DR3 to 15/143 (10.49%) at DR2; unit 8 improved from 25/148 (16.89%) to
+        20/142 (14.08%). Unit 5's completed 17.01% to 8.72% result remains valid. All three
+        still have roughly -111 dBm median RSSI and weak longer-window delivery, so keep the
+        bounded DR2 profiles and prioritize a nearer or second gateway over broader ADR
+        changes.
+  - [x] Check gateway/channel and power-control evidence. The sole Kona gateway is online and
+        received 6,201 packets across all eight US915 uplink frequencies; per-frequency totals
+        span 671-819 rather than showing a dead channel. Strong-link devices remain healthy, so
+        there is no fleet-wide interference signature. Every device profile has an ADR
+        algorithm, but LoRaWAN uplinks do not expose actual radio output power; retain physical
+        ToolBox or spectrum-analyzer verification if exact conducted/radiated power is needed.
+  - [x] Preserve the existing remote-safety boundary. Do not extend the unit-5/6/8 DR2
+        allowlist or clone new Dragino profiles without a family-specific dry run, transition
+        proof, and explicit approval. Current additional weak paths are EM300-DI, CO2 unit 2,
+        SDI-12 unit 4, and SE0X units 2 and 4; a better-sited gateway addresses all of them
+        without increasing airtime or changing healthy nodes.
 
 - [x] CO2 sensors in the blocks record temperature; add a GDD chart card with each block's GDD
       (avg the 2 CO2 readings) and the weatherstation/ksts lines so we can see any trends; add
@@ -98,26 +128,37 @@
   issues with the thingsboard/influxdb integration if it is transmitting
   - [x] Audit the canonical device, its migrated ChirpStack database record, ThingsBoard
         history, access-token uniqueness, and all three application integrations. ThingsBoard
-        retained 5,770 frame-counter rows after ChirpStack's stale `2025-12-20` last-seen
-        value, proving that the sensor actually transmitted through `2026-07-31T18:36:15.588Z`.
-        Its final uplink reported 77% battery at DR2 with -117 dBm RSSI / -4.25 dB SNR. The
-        current profile, OTAA keys, unique ThingsBoard token, and integration definitions are
-        intact; no server mutation or latent downlink was made. InfluxDB remains blocked by the
-        same fleet-wide shared-token HTTP 401 rather than an EM300-specific configuration
-        defect. Evidence and the repeatable audit are retained in
-        `dashboard/chirpstack/reconciliation/em300-di-audit.json` and
+        retained 5,994 frame-counter rows after ChirpStack's stale `2025-12-20` last-seen
+        value. The configured profile, OTAA keys, unique ThingsBoard token, and integration
+        definitions are intact; no server mutation or latent downlink was made. The fleet-wide
+        InfluxDB token has since been repaired. Evidence and the repeatable audit are retained
+        in `dashboard/chirpstack/reconciliation/em300-di-audit.json` and
         `dashboard.chirpstack.audit_em300_di`.
-  - [ ] Perform the required field recovery. This Class A node cannot receive a wake/reboot
-        downlink while silent: quick-press the internal button to check power, power it on if
-        needed, read its settings with Milesight ToolBox over NFC, verify OTAA/JoinEUI/US915
-        channels/ten-minute interval, enable Rejoin Mode plus Data Storage/Retransmission, and
-        power-cycle without factory reset. Completion requires a newer canonical ChirpStack
-        join/uplink and the same decoded ThingsBoard timestamp; verify InfluxDB only after the
-        fleet-wide token is repaired.
-    - A fresh read-only audit at `2026-08-05T15:31:10.486477Z` found no newer join or uplink:
-      ThingsBoard still ends at `2026-07-31T18:36:15.588Z`, the server contract remains intact,
-      no downlink is queued, and the result remains `field-intervention-required` after 116.915
-      silent hours. No safe remote recovery step remains before the physical ToolBox procedure.
+  - [x] Confirm that the field node recovered without a server-side wake command. ThingsBoard
+        shows a frame-counter reset and decoded frames 1-22 through `2026-08-09T17:14:51.873Z`,
+        followed by the expected ten-minute cadence. Frame 22 reported 76% battery at DR3 with
+        -104 dBm RSSI and 9 dB SNR.
+  - [x] Correct the canonical Iron Horse profile. Replace the 2024 codec with Milesight's
+        pinned current decoder, validate its documented telemetry/history sample plus the
+        deployed conversion and reboot/status payload shapes, and change the declared uplink
+        interval from 3,600 to 600 seconds. The isolated apply, exact readback, empty queue,
+        source commit/hash, and rollback snapshot are retained in
+        `dashboard/chirpstack/reconciliation/em300-di-profile-rollout.json` and
+        `dashboard/chirpstack/reconciliation/em300-di-profile-before.json`.
+  - [ ] Reconcile the active network source. The active ThingsBoard device retains ChirpStack
+        application `2f81b6fd-c77d-433b-b33f-27abbd28effc`, while the configured/repaired
+        tenant exposes EM300-DI under `384349c9-7ae9-4520-90d6-8332c7fe0dd9` and still has no
+        current event. Locate the active application, route the gateway/device back to the
+        canonical Iron Horse tenant, remove/disable the stray application path, and then prove
+        one frame with the same application ID, counter, timestamp, raw payload, and decoded
+        values in ChirpStack, ThingsBoard, and InfluxDB. Authenticated global-admin readback
+        proves this server has one tenant, the canonical device is already assigned to Iron
+        Horse, and the legacy application returns `Object does not exist`; it is not an orphan
+        on this server. Evidence is retained in
+        `dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`.
+        Completion therefore needs the second ChirpStack/gateway-management endpoint or
+        physical NFC access to re-provision the node's Iron Horse OTAA settings and force a
+        join after the stray route is disabled.
 
 - [x] Apogee SU-221 uv sensor - is this transmitting to chirpstack at all? if so, i think we
       need to fix its decoding in thingsboard/influx; if not, we need to get it transmitting
@@ -134,8 +175,9 @@
         `2026-05-28T21:08:01.935Z`, 47.834 seconds before the first retained packet, so
         ThingsBoard has no earlier source to recover.
   - The canonical ChirpStack field maps to InfluxDB measurement
-    `device_frmpayload_data_uv_a_irradiance_w_m2`. Current write proof remains blocked by the
-    existing fleet-wide shared-token HTTP 401; no Apogee-specific decoder work remains.
+    `device_frmpayload_data_uv_a_irradiance_w_m2`. After the fleet token repair, frame 76673
+    wrote 18.5823 W/m² to InfluxDB at `2026-08-09T15:43:17.406847815Z` and reached ThingsBoard
+    20 ms later with the same value and frame counter. No Apogee-specific decoder work remains.
 
 - [x] create a public PurpleAir dashboard in ThingsBoard
   - [x] Generate and publish a seven-chart, direct-device dashboard with independent PM1.0,
@@ -176,14 +218,13 @@
       for all historical observations in both ThingsBoard and InfluxDB. The durable result is
       `dashboard/purpleair/reconciliation/historical_backfill.json`.
 
-- [/] investigate the possibility of prompting the Lorawan devices to re-transmit any missing
-  packets that were not received during the chirpstack outage; if this is possible, implement a
-  solution to prompt the devices to re-transmit any missing packets; make sure that the
-  re-transmitted packets are consistent with the live data we are receiving and that they are
-  properly logged in influxdb/thingsboard (especially that they are not treated as new and/or
-  duplicate any existing data); if there are any discrepancies, investigate and resolve them
-  before proceeding with the re-transmission; we are still waiting for valid InfluxDB
-  credentials, so focus on Thingsboard now
+- [x] investigate the possibility of prompting the Lorawan devices to re-transmit any missing
+      packets that were not received during the chirpstack outage; if this is possible,
+      implement a solution to prompt the devices to re-transmit any missing packets; make sure
+      that the re-transmitted packets are consistent with the live data we are receiving and
+      that they are properly logged in influxdb/thingsboard (especially that they are not
+      treated as new and/or duplicate any existing data); if there are any discrepancies,
+      investigate and resolve them before proceeding with the re-transmission
   - [x] Audit vendor history protocols, all 27 registered devices, current firmware evidence,
         deployed codec behavior, and retained ThingsBoard packets. The affected fleet produced
         no Dragino FPort 3 / `DATALOG`, Milesight `history`, or SenseCAP offline `0x7f` record
@@ -206,6 +247,13 @@
         centered on that point returned `fc6c02`, with matched queue ACKs and empty queues.
         This rules out a small timestamp discrepancy for the tested windows without claiming
         that older-outage storage was enabled or every device buffer is empty.
+  - [x] Synchronize the isolated Iron Horse EM500-PP profile with Milesight's pinned current
+        decoder and correct its declared cadence from 3,600 to 600 seconds. Exact tests now
+        cover live pressure, battery, stored history, device metadata, and reset/status
+        payloads; the guarded apply retained rollback state and verified assignment, empty
+        queue, exact codec, and interval by live readback. Frame 4626 then matched across
+        ChirpStack, ThingsBoard, and InfluxDB. All retained raw payloads decode identically
+        under the old and new codecs, so no historical rewrite was needed or applied.
   - [x] Diagnose current EM500 arrival gaps. All devices actually report every ten minutes;
         skipped frame counters prove the 20-60 minute gaps are lost uplinks. Loss is
         concentrated on the roughly -110 dBm, near-zero-SNR units 5, 6, and 8 while the single
@@ -242,14 +290,16 @@
         38.4-hour available DR2 span it lost 20 of 235 (8.51%). RSSI remained -111 dBm and SNR
         worsened from -1.2 to -2.0 dB, so the gain comes from DR2 link budget rather than an
         improved physical path.
-  - [/] Reconcile the isolated profile and evaluate units 6 and 8 in independent 24-hour DR2
-    windows. The guarded profile update copied the current shared measurement map, including
-    the five `history_1_*` declarations, with exact readback and no assignment change to
-    unit 5. A second clean preflight then assigned only units 6 and 8. ChirpStack and
-    ThingsBoard correlated unit 8 frame 4038 at DR2 at `2026-08-05T18:50:06.070Z` and unit 6
-    frame 4038 at DR2 at `2026-08-05T18:52:39.112Z`; all nine Milesight queues are empty. Do
-    not evaluate unit 8 before `2026-08-06T18:50:06.070Z` or unit 6 before
-    `2026-08-06T18:52:39.112Z`.
+  - [x] Reconcile the isolated profile and evaluate units 6 and 8 in independent 24-hour DR2
+        windows. The guarded profile update copied the current shared measurement map,
+        including the five `history_1_*` declarations, with exact readback and no assignment
+        change to unit 5. A second clean preflight then assigned only units 6 and 8. ChirpStack
+        and ThingsBoard correlated unit 8 frame 4038 at DR2 at `2026-08-05T18:50:06.070Z` and
+        unit 6 frame 4038 at DR2 at `2026-08-05T18:52:39.112Z`; all nine Milesight queues are
+        empty. The completed matched windows improved unit 6 from 14.19% loss at DR3 to 10.49%
+        at DR2 and unit 8 from 16.89% to 14.08%. Both remain weak over their longer available
+        spans, so the result supports the link-budget change without displacing the
+        second-gateway recommendation.
   - [x] Audit every retained EM500-CO2 ThingsBoard observation and prove recent device-local
         storage against it. All eight devices have exact four-key timestamp parity, zero
         partial or duplicate observation timestamps across 181,113 retained observations, and
@@ -257,25 +307,30 @@
         bounded recent `20ce` readback matched the retained ThingsBoard values on every device.
         This validates retained rows and post-enable local storage, not packets lost before
         either sink received them or records from before storage was enabled.
-  - [ ] Read the current CO2 calibration configuration physically with Milesight ToolBox over
-        NFC/USB, or explicitly approve writing a known calibration configuration OTA. A
-        confirmed `ff28ff` status request reached and was acknowledged by all eight units, but
-        every device returned only current measurements and none exposed its manual/automatic
-        calibration setting. Do not infer calibration state from the low measurements.
+  - [x] Read the current CO2 calibration configuration physically with Milesight ToolBox over
+        NFC. All eight identified units show the same configuration: CO2 and
+        barometric-pressure compensation enabled; auto-background, numerical, and
+        pressure/temperature/humidity offset calibration disabled. Manual and factory
+        calibration are action buttons whose history is not exposed, so no action history was
+        inferred from the screenshots or low measurements. No physical or OTA calibration write
+        was approved or applied. Hashed evidence is retained in
+        `dashboard/chirpstack/reconciliation/em500-co2-toolbox-calibration.json`.
   - [x] Correlate the current ChirpStack fleet with ThingsBoard and InfluxDB. All 25 active
         devices had a current ChirpStack uplink and matching current ThingsBoard telemetry in
         the 2026-08-04 audit. The configured EM300-DI is not current and the seismic device has
         never joined. A later device-specific audit proved that EM300-DI's migrated ChirpStack
-        `2025-12-20` last-seen value is stale because ThingsBoard retained 5,770 newer frame
-        counters through 2026-07-31. InfluxDB is not receiving: the shared v2 integration token
-        and the operator Flux query both return HTTP 401. Credential-free evidence is retained
-        in `dashboard/chirpstack/reconciliation/sensor-delivery-audit.json` and
-        `dashboard/chirpstack/reconciliation/em300-di-audit.json`.
+        `2025-12-20` last-seen value is stale because ThingsBoard retained newer frame counters
+        through 2026-08-09. The shared v2 integration token was repaired across all 11
+        applications, and fresh EM500-CO2, ATMOS 41, and Apogee values now correlate exactly
+        across InfluxDB and ThingsBoard. Credential-free evidence is retained in
+        `dashboard/chirpstack/reconciliation/sensor-delivery-audit.json`,
+        `dashboard/chirpstack/reconciliation/em300-di-audit.json`, and
+        `dashboard/chirpstack/reconciliation/influxdb-live-recovery.json`.
 
-- [/] audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and
-  confirm that it's consistent with the documentation (s3 'ihv-cenic/IHV_UPLOAD/sensor
-  reference/ATMOS 41 weather station'); the values in the thingboard dashboard don't seem
-  right, particularly for rainfall
+- [x] audit the ATMOS 41 weather station configuration in chirpstack/influxdb/thingsboard and
+      confirm that it's consistent with the documentation (s3 'ihv-cenic/IHV_UPLOAD/sensor
+      reference/ATMOS 41 weather station'); the values in the thingboard dashboard don't seem
+      right, particularly for rainfall
   - [x] Decode the full Gen2 `R0!` field set from the live Dragino raw payload in a scoped
         ThingsBoard normalizer, verify it on the next natural uplink, and update the live
         Weather Station dashboard. Direct ChirpStack control-plane access is not available to
@@ -336,8 +391,8 @@
       ATMOS observations after the InfluxDB cutoff, proving the station and
       ChirpStack-to-ThingsBoard path remained healthy while the stale InfluxDB integration
       token disabled only the ChirpStack-to-InfluxDB integration.
-  - [/] Restore the rotated InfluxDB authentication contract, verify fresh ATMOS writes, and
-    reconcile the authentication gap.
+  - [x] Restore the rotated InfluxDB authentication contract, verify fresh ATMOS writes, and
+        reconcile the authentication gap.
     - A 2026-07-31 browser session reached organization `af6e77dd17a07794`, its four expected
       buckets, and the `ihv` ATMOS and fleet schemas. The current 2026-08-04 operator Flux
       probe returns HTTP 401, so that older read result is not proof of current query access.
@@ -355,6 +410,16 @@
       authorization surface, but `POST /api/v2/authorizations` returned HTTP 401 before issuing
       a token. No ChirpStack application changed. Completion requires an operator token or user
       session with `write-authorizations` and `write-user` permission.
+    - On 2026-08-09 the replacement token wrote and reread a unique verification point through
+      the intended write-token/owner-read split. All 11 application integrations were updated
+      and re-probed at HTTP 204. ATMOS frame 76680 then wrote the exact raw packet to InfluxDB
+      at `2026-08-09T15:42:38.38351118Z` and ThingsBoard 18 ms later.
+    - The bounded outage reconciliation found 10,486 ATMOS raw packets retained only in
+      ThingsBoard between Influx frames 66094 and 76680, plus one counter-only status packet.
+      No backfill was applied: the surviving ThingsBoard timestamps are sink-arrival times,
+      while the original ChirpStack event timestamps needed for canonical Influx rows are not
+      retained. The exact boundaries and blocker are recorded in
+      `dashboard/chirpstack/reconciliation/atmos41-influx-auth-gap.json`.
 
 - [/] there are gaps in thingsboard sensor values due to chirpstack outages; did the sensors
   eventually transmit those missing packets when chirpstack went back online? if so, can we
@@ -365,9 +430,8 @@
         delayed uplinks because they are indistinguishable from device counter resets.
   - [ ] Obtain ChirpStack uplink retention/export access for each outage window. A gap can only
         be backfilled when its original uplink payload survived there; ThingsBoard has no
-        late-delivered source packet to replay. InfluxDB is reachable, but its current
-        ChirpStack token is unauthorized and restoring writes cannot recreate missing source
-        payloads.
+        late-delivered source packet to replay. InfluxDB writes are restored, but that cannot
+        recreate missing source payloads or their original observation timestamps.
     - The supplied ChirpStack tenant API key authenticates successfully, but its direct gRPC
       surface has no historical event or payload method. Obtain read-only export access to the
       ChirpStack PostgreSQL / Redis frame-log retention or the original MQTT / HTTP integration
@@ -378,9 +442,9 @@
       those three integrations, and the only frame/event API methods are live streams whose
       requests contain a device EUI but no history or time-range fields. The configured Influx
       query returned HTTP 503 before the InfluxDB service recovered.
-    - Corrected on 2026-08-04 after reading the complete v4.19 integration messages: all 11
-      applications use one shared InfluxDB v2 token, and that token receives HTTP 401 from the
-      recovered service. No retained uplink history source is exposed by the tenant API.
+    - Corrected on 2026-08-09: all 11 applications now use the verified replacement write token
+      and fresh rows reach InfluxDB. No retained uplink history source is exposed by the tenant
+      API, so the May and June source gaps remain independently blocked.
 
 ## Maintenance
 

@@ -1,7 +1,7 @@
 {
   "checks": {
     "chirpstack_has_canonical_uv": true,
-    "influx_write_token_authorized": false,
+    "influx_write_token_authorized": true,
     "thingsboard_frame_counter_matches": true,
     "thingsboard_raw_matches": true,
     "thingsboard_uv_matches": true
@@ -12,33 +12,33 @@
     "thingsboard_name": "Apogee SU-221 UV"
   },
   "influxdb": {
-    "configured_token_probe_http_status": 401,
+    "configured_token_probe_http_status": 204,
     "expected_measurement": "device_frmpayload_data_uv_a_irradiance_w_m2",
-    "write_verified": false
+    "write_verified": true
   },
-  "recorded_at": "2026-08-05T05:02:07.684045Z",
-  "result": "codec-and-thingsboard-current-influx-blocked-by-shared-token",
+  "recorded_at": "2026-08-09T15:41:49.761715Z",
+  "result": "codec-and-both-sinks-current",
   "schema_version": 1,
   "thingsboard": {
     "canonical_key": "data_uv_a_irradiance_w_m2",
     "canonical_latest": {
-      "ts": 1785905074278,
-      "value": 0.0029
+      "ts": 1786288997680,
+      "value": 12.6644
     },
     "frame_counter_latest": {
-      "ts": 1785905074278,
-      "value": 76348
+      "ts": 1786288997680,
+      "value": 76672
     },
     "maximum_accepted_delivery_lag_ms": 1000,
     "raw_latest": {
-      "ts": 1785905074278,
-      "value": "00.0029 57\r8#X\r\n"
+      "ts": 1786288997680,
+      "value": "012.6644 57\r8_X\r\n"
     }
   },
   "uplink": {
-    "f_cnt": 76348,
-    "raw_data_sum": "00.0029 57\r8#X\r\n",
-    "time": "2026-08-05T04:44:34.247351377+00:00",
-    "uv_a_irradiance_w_m2": 0.0029
+    "f_cnt": 76672,
+    "raw_data_sum": "012.6644 57\r8_X\r\n",
+    "time": "2026-08-09T15:23:17.622375927+00:00",
+    "uv_a_irradiance_w_m2": 12.6644
   }
 }

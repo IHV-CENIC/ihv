@@ -1,6 +1,7 @@
 {
   "chirpstack": {
     "application": "EM300-DI",
+    "application_id": "384349c9-7ae9-4520-90d6-8332c7fe0dd9",
     "dev_eui": "24e124136f206762",
     "device_profile": {
       "mac_version": "LORAWAN_1_0_3",
@@ -9,7 +10,7 @@
       "supports_class_b": false,
       "supports_class_c": false,
       "supports_otaa": true,
-      "uplink_interval_seconds": 3600
+      "uplink_interval_seconds": 600
     },
     "integrations": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
     "is_disabled": false,
@@ -28,6 +29,10 @@
       "f_cnt_up": 0,
       "n_f_cnt_down": 392
     },
+    "tenant": {
+      "id": "68523723-483d-484e-a36b-8ae3ddc3fcd3",
+      "name": "Iron Horse Vineyards"
+    },
     "thingsboard_access_token_collision_devices": [],
     "thingsboard_access_token_configured": true
   },
@@ -36,14 +41,15 @@
     "name": "EM300-DI"
   },
   "diagnosis": {
+    "active_source_matches_configured_chirpstack": false,
     "chirpstack_last_seen_is_not_authoritative_for_outage_start": true,
     "class_a_downlink_requires_device_uplink": true,
     "downlink_queued": false,
-    "influxdb_issue": "fleet-wide-invalid-shared-token",
-    "result": "field-intervention-required",
+    "influxdb_issue": "active-source-bypasses-verified-integration",
+    "result": "alternate-chirpstack-source-requires-reconciliation",
     "server_contract_ready": true,
     "server_mutations": 0,
-    "silent_hours": 116.915,
+    "silent_hours": 0.009,
     "thingsboard_integration_issue": false
   },
   "field_recovery": {
@@ -59,6 +65,7 @@
     ],
     "success_criteria": [
       "ChirpStack records a newer join or uplink for the canonical DevEUI.",
+      "The active ThingsBoard application_id matches the configured ChirpStack application.",
       "ThingsBoard records the same uplink timestamp and decoded EM300-DI values.",
       "The application downlink queue remains empty.",
       "InfluxDB is verified only after the fleet-wide shared token returns HTTP 204."
@@ -67,7 +74,7 @@
   "influxdb": {
     "application_count": 11,
     "bucket": "ihv",
-    "configured_token_probe_http_status": 401,
+    "configured_token_probe_http_status": 204,
     "organization": "Iron Horse Vineyards",
     "same_non_secret_contract_across_fleet": true,
     "same_token_across_fleet": true,
@@ -78,29 +85,30 @@
     "https://resource.milesight.com/milesight/iot/document/em300-di-user-guide-en.pdf",
     "https://www.milesight.com/products/docs/en/em300-di/steps/em300/em300-di-hardware-introduction.html"
   ],
-  "recorded_at": "2026-08-05T15:31:10.486477Z",
+  "recorded_at": "2026-08-09T17:15:25.234573Z",
   "schema_version": 1,
   "thingsboard": {
-    "active": false,
+    "active": true,
+    "application_id": "2f81b6fd-c77d-433b-b33f-27abbd28effc",
     "latest_uplink": {
-      "data_battery": 77,
-      "data_humidity": 36,
+      "data_battery": 76,
+      "data_humidity": 42,
       "data_pulse_conv": 1,
-      "data_temperature": 29.4,
+      "data_temperature": 24.5,
       "data_water": 1,
       "data_water_conv": 1,
-      "dr": 2,
-      "f_cnt": 117,
+      "dr": 3,
+      "f_cnt": 22,
       "f_port": 85,
-      "rssi": -117,
-      "snr": -4.25
+      "rssi": -104,
+      "snr": 9
     },
-    "latest_uplink_at": "2026-07-31T18:36:15.588Z",
+    "latest_uplink_at": "2026-08-09T17:14:51.873Z",
     "name": "EM300-DI",
     "post_chirpstack_last_seen_frame_counter_rows": {
-      "count": 5770,
+      "count": 5994,
       "first_at": "2025-12-20T00:44:32.089Z",
-      "last_at": "2026-07-31T18:36:15.588Z"
+      "last_at": "2026-08-09T17:14:51.873Z"
     },
     "telemetry_keys": [
       "data_battery",

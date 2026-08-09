@@ -563,11 +563,36 @@ def test_live_dr2_extension_evidence_is_bounded_and_correlated() -> None:
             "dashboard/chirpstack/reconciliation/em500-co2-dr2-extension-rf-audit.json"
         ).read_text(encoding="utf-8")
     )
-    assert rf["minimum_windows_complete"] is False
-    assert rf["conclusion"] == "provisional"
+    assert rf["minimum_windows_complete"] is True
+    assert rf["conclusion"] == "all-improved"
+    assert all(item["loss_rate_improved"] is True for item in rf["devices"])
+    assert all(
+        item["post_matched"]["loss_rate"] < item["pre_matched"]["loss_rate"]
+        for item in rf["devices"]
+    )
     assert all(
         set(item["post_available"]["data_rate_counts"]) == {"2"} for item in rf["devices"]
     )
+
+
+def test_live_lorawan_rf_audit_preserves_the_fleet_boundary() -> None:
+    """Protect the complete RF inventory, gateway evidence, and power-observability limit."""
+
+    report = json.loads(
+        Path("dashboard/chirpstack/reconciliation/lorawan-fleet-rf-audit.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert len(report["devices"]) == 27
+    assert sum(report["classification_counts"].values()) == 27
+    assert report["gateway"]["configured_gateway_count"] == 1
+    gateway = report["gateway"]["gateways"][0]
+    assert gateway["state"] == "ONLINE"
+    assert len(gateway["received_packets_by_frequency"]) == 8
+    assert all(item["adr_algorithm_id"] for item in report["devices"])
+    assert report["power_assessment"]["actual_device_tx_power_observable"] is False
+    assert report["interference_assessment"]["broad_interference_observed"] is False
 
 
 def test_live_local_history_report_matches_all_eight_devices() -> None:

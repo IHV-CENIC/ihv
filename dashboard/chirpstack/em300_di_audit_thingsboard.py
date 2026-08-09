@@ -86,6 +86,26 @@ def _latest_rows(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return normalized
 
 
+def _application_id(session: ThingsBoardSession, current_device_id: str) -> str:
+    """Return the ChirpStack application ID retained on the ThingsBoard device."""
+
+    payload = session_request(
+        session,
+        path=f"/api/plugins/telemetry/DEVICE/{current_device_id}/values/attributes",
+        method="GET",
+    )
+    if not isinstance(payload, list):
+        raise ValueError("EM300-DI attributes response is not a list")
+    matches = [
+        item.get("value")
+        for item in payload
+        if isinstance(item, dict) and item.get("key") == "application_id"
+    ]
+    if len(matches) != 1 or not isinstance(matches[0], str) or not matches[0]:
+        raise ValueError("EM300-DI has no unique ThingsBoard application_id attribute")
+    return matches[0]
+
+
 def collect_thingsboard(
     config_path: Path,
     *,
@@ -140,6 +160,7 @@ def collect_thingsboard(
         raise ValueError("Post-ChirpStack ThingsBoard query reached its safety limit")
     return {
         "name": DEVICE_NAME,
+        "application_id": _application_id(session, current_device_id),
         "active": info.get("active"),
         "telemetry_keys": keys,
         "latest_uplink_at": _iso_from_ms(latest_uplink_ms),

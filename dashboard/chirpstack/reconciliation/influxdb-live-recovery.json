@@ -1,0 +1,53 @@
+{
+  "devices": [
+    {
+      "application_name": "EM500-CO2-915M",
+      "dev_eui": "24e124126f427032",
+      "exact_frame_counter_match": true,
+      "exact_value_match": true,
+      "f_cnt": 4595,
+      "fresh_influx_row": true,
+      "influx_time": "2026-08-09T15:59:42.169778441Z",
+      "measurement": "device_frmpayload_data_temperature",
+      "name": "EM500-CO2-915M-6",
+      "thingsboard_minus_influx_ms": -18,
+      "thingsboard_time": "2026-08-09T15:59:42.151000Z",
+      "value": "18.3"
+    },
+    {
+      "application_name": "SDI-12-LS",
+      "dev_eui": "a8404166ab5c5efb",
+      "exact_frame_counter_match": true,
+      "exact_value_match": true,
+      "f_cnt": 76680,
+      "fresh_influx_row": true,
+      "influx_time": "2026-08-09T15:42:38.38351118Z",
+      "measurement": "device_frmpayload_data_data_sum",
+      "name": "SDI-12-LS-US915-3",
+      "thingsboard_minus_influx_ms": 18,
+      "thingsboard_time": "2026-08-09T15:42:38.401000Z",
+      "value": "0+363.9+0.000+0+0+1.27+36.9+2.60+13.4+1.51+100.43+0.98+15.7-0.2-1.6+0+1.02+0.7"
+    },
+    {
+      "application_name": "SDI-12-LS",
+      "dev_eui": "a8404117585fd05d",
+      "exact_frame_counter_match": true,
+      "exact_value_match": true,
+      "f_cnt": 76673,
+      "fresh_influx_row": true,
+      "influx_time": "2026-08-09T15:43:17.406847815Z",
+      "measurement": "device_frmpayload_data_uv_a_irradiance_w_m2",
+      "name": "SDI-12-LS-US915-6",
+      "thingsboard_minus_influx_ms": 20,
+      "thingsboard_time": "2026-08-09T15:43:17.426000Z",
+      "value": "18.5823"
+    },
+    {
+      "fresh_influx_row": false,
+      "name": "EM300-DI"
+    }
+  ],
+  "freshness_boundary": "2026-08-09T15:39:22Z",
+  "recorded_at": "2026-08-09T16:01:26.656718Z",
+  "token_in_report": false
+}

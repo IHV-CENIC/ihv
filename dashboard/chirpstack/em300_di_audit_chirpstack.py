@@ -10,6 +10,8 @@ from chirpstack_api.api import (
     device_pb2,
     device_profile_pb2,
     device_profile_pb2_grpc,
+    tenant_pb2,
+    tenant_pb2_grpc,
 )
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
@@ -87,6 +89,7 @@ class ChirpStackEm300Reader:
         self.client = ChirpStackClient(settings)
         self.applications = application_pb2_grpc.ApplicationServiceStub(self.client.channel)
         self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.client.channel)
+        self.tenants = tenant_pb2_grpc.TenantServiceStub(self.client.channel)
 
     def _application_items(self) -> list[application_pb2.ApplicationListItem]:
         """Return all configured applications for the selected tenant."""
@@ -183,6 +186,11 @@ class ChirpStackEm300Reader:
         """
 
         applications = self._application_items()
+        tenant = self.tenants.Get(
+            tenant_pb2.GetTenantRequest(id=self.settings.tenant_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        ).tenant
         application_matches = [item for item in applications if item.name == DEVICE_NAME]
         if len(application_matches) != 1:
             raise ValueError(
@@ -222,7 +230,9 @@ class ChirpStackEm300Reader:
         )
         return (
             {
+                "tenant": {"id": tenant.id, "name": tenant.name},
                 "application": application.name,
+                "application_id": application.id,
                 "name": item.name,
                 "dev_eui": item.dev_eui,
                 "last_seen_at": _timestamp(item.last_seen_at),
