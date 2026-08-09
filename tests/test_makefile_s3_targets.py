@@ -1,10 +1,11 @@
-"""Regression tests for the canonical Makefile S3 commands."""
+"""Regression tests for canonical Makefile validation and S3 commands."""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
 import subprocess
+import tomllib
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -44,3 +45,67 @@ def test_removed_s3_compatibility_targets_stay_absent() -> None:
         assert result.returncode != 0
         assert "No rule to make target" in result.stderr
         assert target in result.stderr
+
+
+def test_validation_targets_use_repository_owned_scopes() -> None:
+    """Keep formatting and linting on configured first-party paths and tracked shell files."""
+
+    format_run = run_make("format")
+    lint_run = run_make("lint")
+    all_run = run_make("all")
+
+    assert format_run.returncode == 0, format_run.stderr
+    assert "npm run format" in format_run.stdout
+    assert "npm run lint:markdown:fix" in format_run.stdout
+    assert "-m ruff format ." in format_run.stdout
+    assert lint_run.returncode == 0, lint_run.stderr
+    assert "npm run format:check" in lint_run.stdout
+    assert "-m ruff format --check ." in lint_run.stdout
+    assert "-m ruff check ." in lint_run.stdout
+    assert "npm run lint:markdown" in lint_run.stdout
+    assert "npm --prefix map/better_auth run check" in lint_run.stdout
+    assert "git ls-files -z -- '*.sh'" in lint_run.stdout
+    assert "':(exclude)splat/_vendor/**'" in lint_run.stdout
+    assert "':(exclude)metadata/iOS_v1.9.2/**'" in lint_run.stdout
+    assert "shellcheck -x -P SCRIPTDIR --severity=warning" in lint_run.stdout
+    assert "git diff --check" in lint_run.stdout
+    assert all_run.returncode == 0, all_run.stderr
+    ordered_commands = (
+        "npm run format\n",
+        "npm run format:check",
+        "npm run map:typecheck",
+        "npm run map:build",
+        "npm --prefix map/better_auth test",
+        "-m pytest -W error",
+    )
+    command_offsets = [all_run.stdout.index(command) for command in ordered_commands]
+    assert command_offsets == sorted(command_offsets)
+
+
+def test_formatter_and_linter_exclude_external_trees() -> None:
+    """Prevent validation from descending into dependencies, SDKs, and vendor material."""
+
+    prettier_ignores = set(
+        (REPOSITORY_ROOT / ".prettierignore").read_text(encoding="utf-8").splitlines()
+    )
+    with (REPOSITORY_ROOT / "pyproject.toml").open("rb") as pyproject_file:
+        ruff_excludes = set(tomllib.load(pyproject_file)["tool"]["ruff"]["exclude"])
+
+    expected_prettier = {
+        ".playwright-cli/",
+        "node_modules/",
+        "reference/",
+        "splat/_vendor/",
+        "metadata/iOS_v1.9.2/",
+        "metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/",
+        "metadata/sdk_demo_1.9.11/",
+        "dashboard/influxdb/influxdb-oss-v2-api.yml",
+    }
+    expected_ruff = {
+        path.rstrip("/")
+        for path in expected_prettier
+        if path != "dashboard/influxdb/influxdb-oss-v2-api.yml"
+    }
+
+    assert expected_prettier <= prettier_ignores
+    assert expected_ruff <= ruff_excludes

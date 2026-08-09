@@ -24,7 +24,8 @@ The deployment is idempotent. It performs these operations in order:
 3. creates the required `coder-db-url` Secret with a TLS-required database URL;
 4. installs Coder chart `2.33.11` with the NRP HAProxy ingress and NRP-documented control-plane
    resources; and
-5. creates the first owner from `CODER_USER`, `CODER_EMAIL`, and `CODER_PASS` with a one-time Job.
+5. creates the first owner from `CODER_USER`, `CODER_EMAIL`, and `CODER_PASS` with a one-time
+   Job.
 
 The admin bootstrap credential Secret exists only while the Job runs and is deleted after the
 Job completes. The operator-managed PostgreSQL credentials and `coder-db-url` remain in

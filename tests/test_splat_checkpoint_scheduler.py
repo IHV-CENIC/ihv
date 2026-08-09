@@ -75,7 +75,11 @@ def test_checkpoint_scheduler_dispatches_action_and_stops(tmp_path: Path) -> Non
         "upload_checkpoint() { printf 'tick\\n' >>\"${ACTION_LOG}\"; }\n"
         "CHECKPOINT_INTERVAL=1\n"
         "start_checkpoint_loop CHECKPOINT_INTERVAL 1 test upload_checkpoint\n"
-        "/bin/sleep 1.1\n"
+        "for _ in {1..50}; do\n"
+        '  if [[ -s "${ACTION_LOG}" ]]; then break; fi\n'
+        "  /bin/sleep 0.1\n"
+        "done\n"
+        '[[ -s "${ACTION_LOG}" ]]\n'
         "stop_checkpoint_loop\n"
         "printf '%s\\n' \"${checkpoint_loop_pid}\"\n",
         env,
@@ -107,3 +111,13 @@ def test_stage_helpers_do_not_reintroduce_checkpoint_schedulers() -> None:
         "TRAIN_S3_CHECKPOINT_EVERY_SECONDS 60 training upload_training_checkpoint"
         in training_runner
     )
+
+
+def test_colmap_local_scratch_initializes_the_image_destination() -> None:
+    """Keep local-scratch image copies on an explicit run-scoped destination."""
+
+    runner = COLMAP_RUNNER.read_text(encoding="utf-8")
+
+    assert 'local scratch_images=""' in runner
+    assert 'scratch_images="${scratch_root%/}/images"' in runner
+    assert 'rsync -a --delete "${staging_images_dir%/}/" "${scratch_images%/}/"' in runner

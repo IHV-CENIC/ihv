@@ -3,7 +3,20 @@ line-length = 95
 indent-width = 4
 
 # Keep Ruff scoped to our code by default.
-src = ["map", "mcp/src", "mcp/scripts", "scripts"]
+src = [
+  "GIS",
+  "dashboard",
+  "map",
+  "mcp/src",
+  "mcp/scripts",
+  "notebooks",
+  "scripts",
+  "splat",
+  "storage",
+  "tests",
+  "yolo",
+]
+force-exclude = true
 
 # Common non-source dirs to ignore.
 exclude = [
@@ -16,10 +29,19 @@ exclude = [
   "__pycache__",
   "build",
   "dist",
+  "node_modules",
   "qdrant_storage",
   "data",
   "map/data",
   "papers",
+  "reference",
+  "_private",
+  "output",
+  ".playwright-cli",
+  "splat/_vendor",
+  "metadata/iOS_v1.9.2",
+  "metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1",
+  "metadata/sdk_demo_1.9.11",
 ]
 
 [tool.ruff.lint]

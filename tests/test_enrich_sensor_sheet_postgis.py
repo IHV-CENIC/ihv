@@ -176,7 +176,7 @@ def test_merge_rows_with_postgis_replaces_a_stale_unique_eui_name() -> None:
                 "Fix": "RTK",
                 "IDB Device Name": "SDI-12-LS-US915-6",
                 "euid": "a8404117585fd05d",
-            }
+            },
         ],
         fieldnames=[
             "Device Name",
@@ -211,7 +211,7 @@ def test_postgis_boundary_rows_are_the_shared_polygon_reference() -> None:
             (
                 "Ca",
                 '{"type":"Polygon","coordinates":[[[-122.9,38.4],'
-                '[-122.8,38.4],[-122.8,38.5],[-122.9,38.4]]]}',
+                "[-122.8,38.4],[-122.8,38.5],[-122.9,38.4]]]}",
             )
         ]
     )

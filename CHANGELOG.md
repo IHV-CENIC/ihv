@@ -2,9 +2,16 @@
 
 ## 2026-08-09
 
+- Added canonical `make format`, `make lint`, `make build`, and `make all` validation targets;
+  the aggregate gate runs formatting, linting, the frontend build checks, and tests in that
+  order. Explicit dependency, SDK, reference, runtime-data, and vendor exclusions keep the
+  tools on repository-owned files; Better Auth checks and the standalone shell tests are also
+  part of the canonical gate. Restored formatter compliance across Markdown, JSON/GeoJSON, and
+  Python, resolved ShellCheck warnings, and fixed the COLMAP local-scratch destination plus
+  CephFS password-obscuring exit propagation found by the expanded lint gate.
 - Removed the final `IHV_UPLOAD/_sorted_data` compatibility paths from backup upload and local
-  sorted-report alignment. The uploader now validates only the canonical `IHV/SORTED` tree,
-  and completed correction rows outside the configured canonical root are rejected uniformly
+  sorted-report alignment. The uploader now validates only the canonical `IHV/SORTED` tree, and
+  completed correction rows outside the configured canonical root are rejected uniformly
   instead of silently accepting retired-prefix history.
 - Consolidated ChirpStack device-event parsing, fail-closed freshness validation, base64
   decoding, and exact queue-item delivery correlation behind one shared production boundary.
@@ -24,20 +31,20 @@
   GDD, downslope CO2-temperature GDD, downslope soil-temperature GDD, and Weather Station GDD;
   one overview compares all four block-air averages with ATMOS 41 and KSTS, and a second
   compares the corrected block-soil averages with the same references. Air-derived curves are
-  dashed, soil curves are solid, and a bottom guide describes every corrected line. Materialized 216
-  complete vineyard-local days across eight CO2 and eight soil devices (3,456 records) with
-  zero readback mismatches. CO2 units 5, 7, 6, and 8 begin March 26 and use 84 days of KSTS +
-  0 °C pre-start baseline; units 3, 4, 2, and 1 begin January 1 and use none. The report records
-  each exact native start and baseline interval. Later air gaps also use KSTS + 0 °C, while all summer soil gaps use the
-  intentionally simple `KSTS + 4 °C` correction selected from the combined May–July +4.18 °C
-  median/mean and retain explicit `KSTS-corrected(+4C)` provenance. Recovered the July 20–21
-  KSTS handoff gap from official NCEI daily summaries and refreshed both existing GDD sources
-  through August 4.
+  dashed, soil curves are solid, and a bottom guide describes every corrected line.
+  Materialized 216 complete vineyard-local days across eight CO2 and eight soil devices (3,456
+  records) with zero readback mismatches. CO2 units 5, 7, 6, and 8 begin March 26 and use 84
+  days of KSTS + 0 °C pre-start baseline; units 3, 4, 2, and 1 begin January 1 and use none.
+  The report records each exact native start and baseline interval. Later air gaps also use
+  KSTS + 0 °C, while all summer soil gaps use the intentionally simple `KSTS + 4 °C` correction
+  selected from the combined May–July +4.18 °C median/mean and retain explicit
+  `KSTS-corrected(+4C)` provenance. Recovered the July 20–21 KSTS handoff gap from official
+  NCEI daily summaries and refreshed both existing GDD sources through August 4.
 - Embedded synchronized season-year dropdowns directly in both single-season GDD cards and
   removed the standalone year card. The multi-year comparison now highlights the focused or
-  hovered line, mutes its peers, and exposes accessible per-line visibility toggles. Provisioned
-  both tenant widget revisions, updated the live dashboard, and verified selector sync,
-  highlight state, toggling, and anonymous rendering in the browser.
+  hovered line, mutes its peers, and exposes accessible per-line visibility toggles.
+  Provisioned both tenant widget revisions, updated the live dashboard, and verified selector
+  sync, highlight state, toggling, and anonymous rendering in the browser.
 - Planned the active nested-Compose ThingsBoard CE upgrade from 4.2.1 to 4.3.1.3 against the
   official direct-upgrade contract. Added a guarded no-downtime backup command, active
   Kubernetes/Compose configuration snapshot, SHA-256 evidence, complete PostgreSQL restore, and

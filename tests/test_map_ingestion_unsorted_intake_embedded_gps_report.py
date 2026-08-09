@@ -330,10 +330,10 @@ def test_unsorted_intake_groups_daily_same_block_i360_videos_for_actions() -> No
         "ready_candidate_count": 1,
         "approved_candidate_count": 1,
         "pending_candidate_count": 0,
-            "skipped_set_count": 0,
-            "approved_object_count": 4,
-            "approved_generated_object_count": 0,
-        }
+        "skipped_set_count": 0,
+        "approved_object_count": 4,
+        "approved_generated_object_count": 0,
+    }
     assert {
         item["source_key"] for item in approval["approval_candidates"][0]["copy_operations"]
     } == {I360_KEY, I360_LRV_KEY, second_i360_key, second_i360_lrv_key}

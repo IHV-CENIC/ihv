@@ -25,10 +25,7 @@
   "pilot_profile_name": "EM500-CO2 - DR0-DR2 ADR pilot",
   "profile_created": false,
   "profile_reconciled": true,
-  "profile_reconciliation_fields": [
-    "description",
-    "measurements"
-  ],
+  "profile_reconciliation_fields": ["description", "measurements"],
   "profile_reconciliation_required": true,
   "profile_restored": false,
   "queues_after": {

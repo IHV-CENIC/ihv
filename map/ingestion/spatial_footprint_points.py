@@ -87,8 +87,7 @@ def _trim_home_endpoints(
         return indexed
     hits = {index: _field_hits(point, block_polygons) for index, point in indexed}
     if not any(
-        block_ids.difference(TAKEOFF_LANDING_OUTLIER_BLOCKS)
-        for block_ids in hits.values()
+        block_ids.difference(TAKEOFF_LANDING_OUTLIER_BLOCKS) for block_ids in hits.values()
     ):
         return indexed
 
@@ -218,9 +217,7 @@ def _segment_field_hits(
     block_polygons: BlockPolygons,
 ) -> set[str]:
     return {
-        block_id
-        for _, point in segment
-        for block_id in _field_hits(point, block_polygons)
+        block_id for _, point in segment for block_id in _field_hits(point, block_polygons)
     }
 
 
@@ -250,11 +247,7 @@ def _excluded_ranges(excluded_reasons: Mapping[int, str]) -> list[dict[str, Any]
     ranges: list[dict[str, Any]] = []
     for index in sorted(excluded_reasons):
         reason = excluded_reasons[index]
-        if (
-            ranges
-            and ranges[-1]["reason"] == reason
-            and ranges[-1]["end_index"] == index - 1
-        ):
+        if ranges and ranges[-1]["reason"] == reason and ranges[-1]["end_index"] == index - 1:
             ranges[-1]["end_index"] = index
             ranges[-1]["point_count"] += 1
             continue

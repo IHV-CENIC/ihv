@@ -44,10 +44,7 @@
   "kstsRecords": 216,
   "kstsCumulativeEndDate": "2026-08-04",
   "kstsUnresolvedDates": [],
-  "kstsKeys": [
-    "dailyGddBase50F",
-    "cumulativeGddBase50F"
-  ],
+  "kstsKeys": ["dailyGddBase50F", "cumulativeGddBase50F"],
   "baseTemperatureC": 10.0,
   "apply": true,
   "skipKstsWrite": false,

@@ -5,11 +5,23 @@ S3_UNMOUNT_SCRIPT = ./storage/scripts/unmount_s3_local.sh
 S3_BUCKET ?= ihv-s3
 S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount_paths.sh)
 PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
+RUFF = $(PYTHON) -m ruff
+PYTEST = $(PYTHON) -m pytest
+SHELLCHECK_PATHS = '*.sh' \
+	':(exclude)reference/**' \
+	':(exclude)splat/_vendor/**' \
+	':(exclude)metadata/iOS_v1.9.2/**' \
+	':(exclude)metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/**' \
+	':(exclude)metadata/sdk_demo_1.9.11/**'
+SHELL_TESTS = tests/test_macos_install_summary.sh \
+	tests/test_macos_s3_mount_health.sh \
+	tests/test_macos_s3_mount_recovery.sh
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m scripts.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 .DEFAULT_GOAL := help
 
-.PHONY: help s3-mount s3-unmount coder-deploy coder-deploy-wildcard coder-status \
+.PHONY: help all format lint build test map-typecheck map-build s3-mount s3-unmount \
+	coder-deploy coder-deploy-wildcard coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup
 
@@ -17,6 +29,13 @@ THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 help:
 	@printf '%s\n' \
 		"Available make targets:" \
+		"  all         Run format, lint, build, and test in that order." \
+		"  format      Format repository-owned files with Prettier, Markdownlint, and Ruff." \
+		"  lint        Run all configured format and lint checks." \
+		"  build       Type-check and build the map frontend." \
+		"  test        Run all first-party JavaScript, shell, and warning-strict Python tests." \
+		"  map-typecheck  Type-check the map frontend." \
+		"  map-build   Build the map frontend." \
 		"  help        Show this target list." \
 		"  s3-mount    Mount the configured S3 bucket locally." \
 		"  s3-unmount  Unmount the configured S3 bucket." \
@@ -32,6 +51,45 @@ help:
 		"Variables:" \
 		"  S3_BUCKET=$(S3_BUCKET)" \
 		"  S3_MOUNT_POINT=$(S3_MOUNT_POINT)"
+
+
+all:
+	$(MAKE) --no-print-directory format
+	$(MAKE) --no-print-directory lint
+	$(MAKE) --no-print-directory build
+	$(MAKE) --no-print-directory test
+
+format:
+	npm run format
+	npm run lint:markdown:fix
+	$(RUFF) format .
+
+lint:
+	npm run format:check
+	$(RUFF) format --check .
+	$(RUFF) check .
+	npm run lint:markdown
+	npm --prefix map/better_auth run check
+	git ls-files -z -- $(SHELLCHECK_PATHS) | \
+		xargs -0 shellcheck -x -P SCRIPTDIR --severity=warning
+	git diff --check
+
+build:
+	$(MAKE) --no-print-directory map-typecheck
+	$(MAKE) --no-print-directory map-build
+
+test:
+	npm --prefix map/better_auth test
+	@for test_script in $(SHELL_TESTS); do \
+		bash "$$test_script"; \
+	done
+	$(PYTEST) -W error
+
+map-typecheck:
+	npm run map:typecheck
+
+map-build:
+	npm run map:build
 
 
 s3-mount:

@@ -93,6 +93,8 @@ build_gpu_preflight_manifest() {
 	local avoid_node_block="$5"
 	local stage_name="$6"
 
+	# The parent submitter assembles this optional block before invoking the sourced helper.
+	# shellcheck disable=SC2154
 	cat <<EOF
 apiVersion: batch/v1
 kind: Job
@@ -225,6 +227,8 @@ run_gpu_driver_preflight() {
 	while [[ "$attempt" -le "$max_attempts" ]]; do
 		local job_name manifest_path node_selector_block avoid_node_block failed_node
 		job_name="$(make_k8s_job_name "gpu-preflight" "${SCENE_ID}-${stage_name}" "${RUN_ID}-${stage_name}-${attempt}")"
+		# The parent submitter owns the temporary manifest directory for the complete run.
+		# shellcheck disable=SC2154
 		manifest_path="${tmpdir}/gpu-preflight-${stage_name}-${attempt}.yaml"
 		node_selector_block="$(build_node_selector_block "$selector")"
 		avoid_node_block=""

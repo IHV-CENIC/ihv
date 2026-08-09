@@ -61,15 +61,15 @@ credentials.
   dashboard with an overview and four block-specific air/soil comparisons
 - `dashboard/thingsboard/block_gdd_sources.py`: the exact block, slope, CO2-temperature, and
   single- or four-probe soil-temperature source mapping owner
-- `dashboard/thingsboard/block_gdd.py`: corrected air/soil GDD, shared integer KSTS soil-offset,
-  provenance, and per-device materialization policy
+- `dashboard/thingsboard/block_gdd.py`: corrected air/soil GDD, shared integer KSTS
+  soil-offset, provenance, and per-device materialization policy
 - `dashboard/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
   averages plus derived-field readback verification
 - `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first block GDD materialization and
   durable source, correction-date, soil-bias, write, and readback report command
 - `dashboard/thingsboard/block_gdd_dashboard_widgets.py` and
-  `block_gdd_dashboard_generation.py`: stable five-line block-card composition and deterministic
-  dashboard export ownership
+  `block_gdd_dashboard_generation.py`: stable five-line block-card composition and
+  deterministic dashboard export ownership
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
   export metadata, timewindow policy, and package-command JSON I/O
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing
@@ -110,9 +110,9 @@ credentials.
   aggregate adaptation, source selection, and corrected ATMOS/KSTS GDD record policy
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
   command for the ATMOS and KSTS devices
-- `dashboard/thingsboard/ksts_daily_summary_gaps.py` and
-  `backfill_ksts_daily_summary_gaps.py`: official NCEI Data Service recovery and exact-readback
-  ownership for missing KSTS daily summary temperatures
+- `dashboard/thingsboard/ksts_daily_summary_gaps.py` and `backfill_ksts_daily_summary_gaps.py`:
+  official NCEI Data Service recovery and exact-readback ownership for missing KSTS daily
+  summary temperatures
 - `dashboard/thingsboard/weather_gov_station.py`: the station identity, GeoJSON adaptation,
   vineyard-distance ranking, and nearest-station owner
 - `dashboard/thingsboard/weather_gov_observations.py`: the direct Weather.gov HTTP,
@@ -771,14 +771,14 @@ frame-counter loss improved from 25/147 (17.01%) at DR3 to 13/149 (8.72%) at DR2
 at -111 dBm, so this is link-budget improvement rather than a better physical path.
 
 On 2026-08-05, the guarded workflow reconciled that profile with the current shared measurement
-map, then assigned it only to units 6 and 8 after a clean dry run. Unit 8 frame 4038 established
-its correlated ThingsBoard DR2 boundary at `2026-08-05T18:50:06.070Z`; unit 6 frame 4038 did
-the same at `2026-08-05T18:52:39.112Z`. Both independent 24-hour windows remain provisional
-until those times on August 6, and every Milesight queue is empty. A nearer or better-sited
-second gateway remains the strongest physical fix. The server was upgraded from ChirpStack
-4.13.0 to 4.19.0 and the live Docker Desktop runtime was migrated from `johngraham` to admin
-account `ihv`, with an `ihv`-owned rollback bundle and automatic login/start configured on the
-backup Mac. A confirmed status read reached all eight EM500-CO2 devices but
+map, then assigned it only to units 6 and 8 after a clean dry run. Unit 8 frame 4038
+established its correlated ThingsBoard DR2 boundary at `2026-08-05T18:50:06.070Z`; unit 6 frame
+4038 did the same at `2026-08-05T18:52:39.112Z`. Both independent 24-hour windows remain
+provisional until those times on August 6, and every Milesight queue is empty. A nearer or
+better-sited second gateway remains the strongest physical fix. The server was upgraded from
+ChirpStack 4.13.0 to 4.19.0 and the live Docker Desktop runtime was migrated from `johngraham`
+to admin account `ihv`, with an `ihv`-owned rollback bundle and automatic login/start
+configured on the backup Mac. A confirmed status read reached all eight EM500-CO2 devices but
 returned measurements only, so their manual/automatic CO2 calibration configuration is not
 readable OTA and still needs a physical ToolBox NFC/USB check unless a known setting is
 intentionally written. The retained ThingsBoard record itself is structurally intact: 181,113
@@ -1063,12 +1063,13 @@ python -m dashboard.thingsboard.backfill_hybrid_gdd \
 sources and two soil-temperature devices per block for B North, F, Ca-Cc, and P. Its air
 overview plots the equal-weighted upslope/downslope air-temperature GDD for each block beside
 corrected ATMOS 41 and KSTS; its soil overview plots each equal-slope block-soil curve against
-the same air references. Each block card then contains exactly five cumulative lines: upslope CO2
-temperature, upslope soil temperature, downslope CO2 temperature, downslope soil temperature,
-and Weather Station GDD. SE0X devices contribute the equal-weighted mean of their four physical
-temperature probes; SE01 devices contribute their one direct soil-temperature channel. Air
-curves are dashed and soil curves are solid. The bottom `Corrected GDD Line Descriptions` card
-states the source and fallback rule for every line family.
+the same air references. Each block card then contains exactly five cumulative lines: upslope
+CO2 temperature, upslope soil temperature, downslope CO2 temperature, downslope soil
+temperature, and Weather Station GDD. SE0X devices contribute the equal-weighted mean of their
+four physical temperature probes; SE01 devices contribute their one direct soil-temperature
+channel. Air curves are dashed and soil curves are solid. The bottom
+`Corrected GDD Line Descriptions` card states the source and fallback rule for every line
+family.
 
 All source collection uses one exact ThingsBoard `AVG` interval per vineyard-local day, so
 high-frequency soil rows cannot be truncated by a raw-row limit. Missing CO2 temperature uses
@@ -1077,15 +1078,14 @@ is labeled `KSTS-corrected(+0C)` or `EM500-CO2+KSTS-corrected(+0C)`. Units 3, 4,
 on January 1 and therefore have zero pre-start baseline days; units 5, 7, 6, and 8 begin on
 March 26 and have 84 January 1–March 25 baseline days each. The durable report makes each
 device's `nativeDataStartDate`, baseline start/end dates, `preStartBaselineDays`, and later-gap
-fallback count explicit. Every soil gap is in
-the May 9–18 or June 25–July 7 summer windows. Across the physical probes, the combined
-May–July monthly-median distribution has a +4.18 °C median and +4.18 °C mean, so every missing
-soil component uses the intentionally simple `KSTS + 4 °C` rule. Soil gap records are labeled
-`KSTS-corrected(+4C)` or `SE01/SE0X+KSTS-corrected(+4C)`, and the durable report records the
-single `soilKstsOffsetC: 4` policy. Each block-soil overview curve is the equal-weighted mean
-of its already corrected upslope and downslope soil daily temperatures. Cumulative curves stop
-rather than resume after any
-unresolved day.
+fallback count explicit. Every soil gap is in the May 9–18 or June 25–July 7 summer windows.
+Across the physical probes, the combined May–July monthly-median distribution has a +4.18 °C
+median and +4.18 °C mean, so every missing soil component uses the intentionally simple
+`KSTS + 4 °C` rule. Soil gap records are labeled `KSTS-corrected(+4C)` or
+`SE01/SE0X+KSTS-corrected(+4C)`, and the durable report records the single `soilKstsOffsetC: 4`
+policy. Each block-soil overview curve is the equal-weighted mean of its already corrected
+upslope and downslope soil daily temperatures. Cumulative curves stop rather than resume after
+any unresolved day.
 
 Refresh or backfill the complete current season with:
 

@@ -111,6 +111,8 @@ create_env_scaffold_if_absent() {
         return 0
     fi
 
+    # This is a deliberate shared output read by install.sh after the sourced function returns.
+    # shellcheck disable=SC2034
     MACOS_INSTALL_ENV_SCAFFOLD_CREATED=1
 
     if [[ "${only_s3_mount}" -eq 1 ]]; then

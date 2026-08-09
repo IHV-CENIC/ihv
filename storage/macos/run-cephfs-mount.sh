@@ -77,7 +77,8 @@ echo "Mounting WebDAV ${WEBDAV_URL} → ${MOUNT_POINT}" >&2
 export RCLONE_WEBDAV_URL="${WEBDAV_URL}"
 export RCLONE_WEBDAV_VENDOR="other"
 export RCLONE_WEBDAV_USER="${WEBDAV_USER}"
-export RCLONE_WEBDAV_PASS="$(rclone obscure "${WEBDAV_PASS}")"
+RCLONE_WEBDAV_PASS="$(rclone obscure "${WEBDAV_PASS}")"
+export RCLONE_WEBDAV_PASS
 
 # Replace the shell with rclone so launchd tracks the real mount process exit status directly.
 exec rclone mount \

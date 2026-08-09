@@ -56,11 +56,13 @@ main() {
 	local sparse="${colmap_root%/}/sparse"
 	local use_local_scratch="0"
 	local scratch_root=""
+	local scratch_images=""
 	local scratch_colmap=""
 
 	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
 		use_local_scratch="1"
 		scratch_root="/scratch/${RUN_ID:-colmap}"
+		scratch_images="${scratch_root%/}/images"
 		scratch_colmap="${scratch_root%/}/colmap"
 		mkdir -p "$scratch_colmap"
 		colmap_root="$scratch_colmap"

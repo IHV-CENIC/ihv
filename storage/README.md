@@ -189,16 +189,16 @@ set -a && source ~/.config/ihv/upload.env && set +a
 Backs up raw intake from `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/`
 and the required sibling local `IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. Set
 `S3_PREFIX`, `SORTED_LOCAL_DIR`, or `SORTED_S3_PREFIX` only when intentionally changing those
-destinations. The nightly wrapper sets `DELETE_REMOVED=1`; the uploader refuses that mode unless
-the live bucket reports versioning as `Enabled`, so missing local paths become recoverable S3
-delete markers. Delete-enabled uploads use rclone hash-based rename tracking: content-identical
-moves use S3 server-side copies, copies retain both keys, overwrites create new versions, and
-unmatched deletes create delete markers. Existing multipart objects without an MD5 may fall back
-to upload plus versioned deletion; multipart objects uploaded by rclone retain MD5 metadata for
-future move detection. The raw-tree sync excludes the S3-owned `_dagster_artifacts/` and
-`_watch/` namespaces from both comparison and deletion. The uploader skips transient hidden temp
-files that end in `.~*`, local sync metadata files matching `.sync_*.db*`, and macOS AppleDouble
-sidecars matching `._*`.
+destinations. The nightly wrapper sets `DELETE_REMOVED=1`; the uploader refuses that mode
+unless the live bucket reports versioning as `Enabled`, so missing local paths become
+recoverable S3 delete markers. Delete-enabled uploads use rclone hash-based rename tracking:
+content-identical moves use S3 server-side copies, copies retain both keys, overwrites create
+new versions, and unmatched deletes create delete markers. Existing multipart objects without
+an MD5 may fall back to upload plus versioned deletion; multipart objects uploaded by rclone
+retain MD5 metadata for future move detection. The raw-tree sync excludes the S3-owned
+`_dagster_artifacts/` and `_watch/` namespaces from both comparison and deletion. The uploader
+skips transient hidden temp files that end in `.~*`, local sync metadata files matching
+`.sync_*.db*`, and macOS AppleDouble sidecars matching `._*`.
 
 The installed nightly LaunchAgent runs `reconcile_backup_before_upload.py` before invoking
 `upload_ihv_data.sh`. That pre-upload step uses rclone's direct `:s3:` backend, not a MacFUSE
@@ -365,19 +365,19 @@ displaced NVMe-only or changed files under
 `/Volumes/ihv-studio-ext/IHV-UPLOAD-BISYNC-QUARANTINE/`. After that one-time baseline, the
 LaunchAgent runs every 15 minutes. One-sided creates, edits, and deletions propagate in either
 direction. Normal runs track content-identical moves so the corresponding path on the other
-volume can be renamed instead of deleting and recopying the file. If the same non-identical file
-changes on both volumes between runs, the external version wins and the NVMe version is retained
-in that external quarantine. The agent protects against mass deletion
+volume can be renamed instead of deleting and recopying the file. If the same non-identical
+file changes on both volumes between runs, the external version wins and the NVMe version is
+retained in that external quarantine. The agent protects against mass deletion
 (`IHV_UPLOAD_BISYNC_MAX_DELETE=10` by default) and uses rclone recovery state under
 `/Volumes/ihv-studio-ext/.ihv-upload-bisync-state/`. Rclone evaluates the deletion threshold
-before matching renames, so a move affecting more than the configured percentage still stops for
-operator review. The optional final history-list comparison is disabled because it takes hours at
-this tree's scale even though a direct comparison takes seconds; set
+before matching renames, so a move affecting more than the configured percentage still stops
+for operator review. The optional final history-list comparison is disabled because it takes
+hours at this tree's scale even though a direct comparison takes seconds; set
 `IHV_UPLOAD_BISYNC_CHECK_SYNC=true` for an explicitly supervised run. Pre-transfer listing,
 volume, empty-tree, max-delete, locking, resilient-recovery, and conflict safeguards remain in
-force. Files modified within the last 30 minutes are deferred until a later run so active camera
-copies are never treated as stable; set `IHV_UPLOAD_BISYNC_MIN_AGE` to another rclone duration
-only when the intake process has a different proven settling interval.
+force. Files modified within the last 30 minutes are deferred until a later run so active
+camera copies are never treated as stable; set `IHV_UPLOAD_BISYNC_MIN_AGE` to another rclone
+duration only when the intake process has a different proven settling interval.
 
 macOS removable-volume approval is executable-scoped for this background job. Ensure the
 installed rclone binary is readable and executable (normally mode `0755`), then enable

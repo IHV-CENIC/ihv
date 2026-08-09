@@ -207,10 +207,9 @@ The assignment branches are:
 Point-intersection counts remain in the payload as supporting evidence and for single-block
 sources. `block_counts` contains only physical fields; overlapping mission-envelope hits use
 `route_boundary_counts`. For I360, iPhone, phone, and glasses, one field wins directly when it
-is the only hit;
-when several fields have hits, a strict majority of all valid points may select exactly one
-field. A tie or no-majority result stays in review. These sources never receive a route match
-or a multi-block destination.
+is the only hit; when several fields have hits, a strict majority of all valid points may
+select exactly one field. A tie or no-majority result stays in review. These sources never
+receive a route match or a multi-block destination.
 
 After individual drone assignments are assembled into a report, immediate capture-time
 neighbors from the same source and day are compared. If neither footprint contains a boundary

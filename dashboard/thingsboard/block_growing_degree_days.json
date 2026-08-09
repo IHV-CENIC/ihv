@@ -98,9 +98,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -189,9 +187,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -280,9 +276,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -371,9 +365,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -462,9 +454,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -553,9 +543,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -997,9 +985,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -1088,9 +1074,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -1179,9 +1163,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -1270,9 +1252,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -1361,9 +1341,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -1452,9 +1430,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -1896,9 +1872,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -1987,9 +1961,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -2078,9 +2050,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -2169,9 +2139,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -2260,9 +2228,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -2704,9 +2670,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -2795,9 +2759,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -2886,9 +2848,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -2977,9 +2937,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -3068,9 +3026,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -3512,9 +3468,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -3603,9 +3557,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -3694,9 +3646,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -3785,9 +3735,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -3876,9 +3824,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }
@@ -4320,9 +4266,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -4411,9 +4355,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -4502,9 +4444,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -4593,9 +4533,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             },
@@ -4684,9 +4622,7 @@
                 }
               ],
               "alarmFilterConfig": {
-                "statusList": [
-                  "ACTIVE"
-                ]
+                "statusList": ["ACTIVE"]
               },
               "latestDataKeys": []
             }

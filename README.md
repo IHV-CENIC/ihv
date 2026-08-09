@@ -94,6 +94,12 @@ python3 -m venv .venv
 # Make target discovery
 make help
 
+# Format, lint, build, or run the complete ordered validation bundle
+make format
+make lint
+make build
+make all
+
 # Mount or unmount the configured S3 bucket
 make s3-mount
 make s3-unmount
@@ -101,17 +107,20 @@ make s3-unmount
 # Markdown dependencies
 npm install
 
-# Python lint and tests
-./.venv/bin/python -m ruff check map/ingestion mcp/src mcp/scripts scripts tests
-./.venv/bin/python -m pytest -W error
-
-# Markdown formatting/linting
-npm run format:check
-npm run lint:markdown
+# Individual validation components remain available when diagnosing a failure
+make test
+make map-typecheck
+make map-build
 ```
 
+`make all` runs formatting, all lint checks, the frontend typecheck/build, and every Python,
+JavaScript, and shell test in that order. Formatter and linter ignore rules exclude
+dependencies, vendored SDKs, reference material, generated output, and runtime data.
+
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
-out of normal validation unless you opt into them explicitly.
+out of normal validation unless you opt into them explicitly. Ruff and Prettier also exclude
+virtual environments, dependency trees, external SDK/reference material, runtime data, and
+vendored sources; ShellCheck discovers only tracked first-party shell scripts.
 
 ## Local Environment Files
 

@@ -106,6 +106,8 @@ render_scene_manifest_with_perl() {
 
 	# Replace placeholders. Use perl for the multi-line imagePullSecrets block because
 	# BSD/macOS sed can't safely handle embedded newlines in the replacement string.
+	# The parent submitter prepares all four rendering blocks before invoking this sourced helper.
+	# shellcheck disable=SC2154
 	IMAGE_PULL_SECRETS_BLOCK="$image_pull_secrets_block" \
 		COLMAP_GPU_RESOURCES="$colmap_gpu_resources" \
 		COLMAP_NODE_AFFINITY="$colmap_node_affinity" \
@@ -140,6 +142,8 @@ stage_submit_scene_manifests() {
 		src="$1"
 		staged_name="$2"
 		shift 2
+		# The parent submitter owns the temporary manifest directory for the complete run.
+		# shellcheck disable=SC2154
 		render_scene_manifest_for_mode "$mode" "$src" >"${tmpdir}/${staged_name}"
 	done
 }
@@ -150,6 +154,8 @@ stage_submit_scene_manifests_for_mode() {
 
 	case "$mode" in
 		local)
+			# The parent submitter resolves the repository root before sourcing this helper.
+			# shellcheck disable=SC2154
 			manifest_pairs=(
 				"${root}/configs/pvc.yaml" "pvc.yaml"
 				"${root}/k8s/jobs/colmap-sfm.job.yaml" "colmap-sfm.job.yaml"
@@ -159,6 +165,8 @@ stage_submit_scene_manifests_for_mode() {
 			)
 			;;
 		server)
+			# The parent submitter resolves the repository root before sourcing this helper.
+			# shellcheck disable=SC2154
 			manifest_pairs=(
 				"${root}/k8s/rbac/scene-runner.rbac.yaml" "rbac.yaml"
 				"${root}/k8s/jobs/scene-runner.job.yaml" "runner.yaml"

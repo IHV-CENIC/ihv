@@ -215,9 +215,7 @@ def test_checked_in_sensor_export_uses_navd88_asl_and_unknown_placeholders() -> 
     assert apogee[ALTITUDE_ASL_HEADER] == atmos[ALTITUDE_ASL_HEADER] == "62.264"
     assert apogee["IDB Device Name"] == "SDI-12-LS-US915-6"
 
-    spatial_by_name = {
-        record["sensor_name"]: record for record in sensor_records_from_csv()
-    }
+    spatial_by_name = {record["sensor_name"]: record for record in sensor_records_from_csv()}
     for device_name in ("EM500-PP-4842", "SenseCAP-S2103-CO2-1"):
         assert spatial_by_name[device_name]["altitude_asl_m"] == 60.537
         assert spatial_by_name[device_name]["altitude_status"] == (
@@ -226,6 +224,4 @@ def test_checked_in_sensor_export_uses_navd88_asl_and_unknown_placeholders() -> 
         assert spatial_by_name[device_name]["altitude_reference_sensor_id"] == (
             "sensor:sensecap-s2103-co2-2"
         )
-    assert spatial_by_name["Apogee SU-221 UV"]["altitude_status"] == (
-        "derived_co_mounted"
-    )
+    assert spatial_by_name["Apogee SU-221 UV"]["altitude_status"] == ("derived_co_mounted")

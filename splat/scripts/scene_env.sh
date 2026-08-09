@@ -39,7 +39,7 @@ expand_scene_templates() {
 		fi
 		expanded="$(expand_env_value "$raw")"
 		printf -v "$name" '%s' "$expanded"
-		export "$name"
+		export "${name?}"
 	done
 }
 

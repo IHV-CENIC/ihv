@@ -247,14 +247,14 @@ def test_wrap_k8s_job_with_logging_retries_direct_kubectl_and_captures_stderr(
         fake_bin / "kubectl",
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
-        'attempts=0\n'
+        "attempts=0\n"
         'if [[ -f "${KUBECTL_ATTEMPTS_FILE}" ]]; then\n'
         '    attempts="$(<"${KUBECTL_ATTEMPTS_FILE}")"\n'
-        'fi\n'
-        'attempts=$((attempts + 1))\n'
+        "fi\n"
+        "attempts=$((attempts + 1))\n"
         'printf \'%s\\n\' "${attempts}" >"${KUBECTL_ATTEMPTS_FILE}"\n'
         'if ((attempts < 3)); then echo "temporary auth failure" >&2; exit 1; fi\n'
-        'printf \'%s\\n\' "$*"\n',
+        "printf '%s\\n' \"$*\"\n",
     )
     env = os.environ.copy()
     env.update(
@@ -305,17 +305,17 @@ def test_wrap_k8s_job_with_logging_refreshes_incluster_token_between_retries(
         "set -euo pipefail\n"
         'printf \'%s\\n\' "$*" >>"${KUBECTL_LOG}"\n'
         'if [[ "${1:-}" == "config" ]]; then exit 0; fi\n'
-        'attempts=0\n'
+        "attempts=0\n"
         'if [[ -f "${KUBECTL_ATTEMPTS_FILE}" ]]; then\n'
         '    attempts="$(<"${KUBECTL_ATTEMPTS_FILE}")"\n'
-        'fi\n'
-        'attempts=$((attempts + 1))\n'
+        "fi\n"
+        "attempts=$((attempts + 1))\n"
         'printf \'%s\\n\' "${attempts}" >"${KUBECTL_ATTEMPTS_FILE}"\n'
-        'if ((attempts == 1)); then\n'
-        '    printf \'rotated-token\\n\' >"${KUBERNETES_SERVICEACCOUNT_DIR}/token"\n'
+        "if ((attempts == 1)); then\n"
+        "    printf 'rotated-token\\n' >\"${KUBERNETES_SERVICEACCOUNT_DIR}/token\"\n"
         '    echo "expired credential" >&2\n'
-        '    exit 1\n'
-        'fi\n',
+        "    exit 1\n"
+        "fi\n",
     )
     env = os.environ.copy()
     env.update(

@@ -105,11 +105,11 @@ first reconciles the local backup, then synchronizes raw intake from
 `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` and the sibling
 `/Volumes/ihv-studio-ext/IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. The former direct
 two-way S3 agents are retired: their NVMe sorted root no longer exists, and the raw agent would
-compete with the external-volume upload owner. Missing Mac-owned keys receive S3 delete markers;
-the S3-owned `IHV_UPLOAD/_dagster_artifacts/` and `IHV_UPLOAD/_watch/` namespaces are excluded
-from local mirror comparison and deletion. The `ihv-s3-to-cephfs-nightly` CronJob continues to
-mirror the operational intake prefix to `/home/shared/ihv-data/IHV_UPLOAD` on the shared CephFS
-PVC.
+compete with the external-volume upload owner. Missing Mac-owned keys receive S3 delete
+markers; the S3-owned `IHV_UPLOAD/_dagster_artifacts/` and `IHV_UPLOAD/_watch/` namespaces are
+excluded from local mirror comparison and deletion. The `ihv-s3-to-cephfs-nightly` CronJob
+continues to mirror the operational intake prefix to `/home/shared/ihv-data/IHV_UPLOAD` on the
+shared CephFS PVC.
 
 S3 remains the durable media authority. The CephFS copy, Dagster PVC, local rclone report
 mount, and browser cache are operational replicas or views and must not be treated as

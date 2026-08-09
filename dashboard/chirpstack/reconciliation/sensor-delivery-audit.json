@@ -1,60 +1,16 @@
 {
   "application_integrations": {
-    "EM300-DI": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "EM500-CO2-915M": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "EM500-PP-4842": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "RAK12027 WisBlock Seismic Sensor": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "SDI-12-LS": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "SE01-LS-1": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "SE01-LS-2": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "SE01-LS-3": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "SE01-LS-4": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "SE0X-LS": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ],
-    "SenseCAP S2103 CO2": [
-      "INFLUX_DB",
-      "MQTT_GLOBAL",
-      "THINGS_BOARD"
-    ]
+    "EM300-DI": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "EM500-CO2-915M": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "EM500-PP-4842": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "RAK12027 WisBlock Seismic Sensor": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "SDI-12-LS": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "SE01-LS-1": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "SE01-LS-2": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "SE01-LS-3": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "SE01-LS-4": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "SE0X-LS": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"],
+    "SenseCAP S2103 CO2": ["INFLUX_DB", "MQTT_GLOBAL", "THINGS_BOARD"]
   },
   "current_window_seconds": 5400,
   "devices": [
