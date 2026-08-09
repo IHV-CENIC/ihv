@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +11,11 @@ from storage.scripts.align_local_sorted_to_s3_report import (
     PrefixMove,
     load_prefix_moves_from_report,
     prefix_move_from_report_sync,
+)
+
+
+REPORT_PARSER = (
+    Path(__file__).parents[1] / "storage/scripts/align_local_sorted_to_s3_report.py"
 )
 
 
@@ -74,32 +80,37 @@ def test_prefix_move_from_report_sync_supports_creek_sibling_root() -> None:
     assert prefix_move == PrefixMove("BLOCKS/H4/set", "CREEK/set")
 
 
-def test_prefix_move_from_report_sync_ignores_wholly_retired_legacy_rows() -> None:
-    """A historical report cannot block the canonical sorted-tree uploader."""
-
-    assert (
-        prefix_move_from_report_sync(
-            {
-                "status": "synced",
-                "source_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/Cd/",
-                "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/Ce/",
-            },
-            bucket="ihv-cenic",
-            root_prefix="IHV/SORTED/BLOCKS/",
-        )
-        is None
-    )
+@pytest.mark.parametrize(
+    "destination_uri",
+    [
+        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/Ce/",
+        "s3://ihv-cenic/IHV/SORTED/BLOCKS/Ce/",
+    ],
+)
+def test_prefix_move_from_report_sync_rejects_noncanonical_source(
+    destination_uri: str,
+) -> None:
+    """Every completed move must originate inside the configured canonical root."""
 
     with pytest.raises(ValueError, match="outside sorted root"):
         prefix_move_from_report_sync(
             {
                 "status": "synced",
                 "source_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/Cd/",
-                "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/Ce/",
+                "destination_uri": destination_uri,
             },
             bucket="ihv-cenic",
             root_prefix="IHV/SORTED/BLOCKS/",
         )
+
+
+def test_report_parser_source_has_no_retired_prefix_contract() -> None:
+    """The report parser must not recognize the superseded sorted prefix."""
+
+    source = REPORT_PARSER.read_text(encoding="utf-8")
+
+    assert "IHV_UPLOAD/_sorted_data" not in source
+    assert "RETIRED_SORTED_PREFIX" not in source
 
 
 def test_load_prefix_moves_from_report_deduplicates_synced_prefixes(tmp_path) -> None:

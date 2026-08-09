@@ -123,15 +123,9 @@ verify_expected_volume() {
 verify_expected_volume
 
 sorted_local_dir="${SORTED_LOCAL_DIR:-/Volumes/ihv-studio-ext/IHV/SORTED}"
-legacy_sorted_dir="${local_dir%/}/_sorted_data"
 if [[ ! -d "${sorted_local_dir}" ]]; then
     echo "Canonical sorted directory not found: ${sorted_local_dir}" >&2
-    echo "Migrate the backup machine to SORTED before deploying this synchronized upload change." >&2
-    exit 2
-fi
-if [[ -e "${legacy_sorted_dir}" ]]; then
-    echo "Legacy sorted directory remains: ${legacy_sorted_dir}" >&2
-    echo "Move its verified contents to ${sorted_local_dir} before this upload can run." >&2
+    echo "SORTED_LOCAL_DIR must identify the mounted canonical sorted tree." >&2
     exit 2
 fi
 

@@ -2,6 +2,10 @@
 
 ## 2026-08-09
 
+- Removed the final `IHV_UPLOAD/_sorted_data` compatibility paths from backup upload and local
+  sorted-report alignment. The uploader now validates only the canonical `IHV/SORTED` tree,
+  and completed correction rows outside the configured canonical root are rejected uniformly
+  instead of silently accepting retired-prefix history.
 - Consolidated ChirpStack device-event parsing, fail-closed freshness validation, base64
   decoding, and exact queue-item delivery correlation behind one shared production boundary.
   Split the duplicated initial/resume EM500 status state machine from CLI and fleet

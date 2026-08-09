@@ -384,6 +384,11 @@
 
 ## Maintenance
 
+- [x] Retire the obsolete `_sorted_data` upload and correction-report compatibility paths.
+  - [x] Remove the migration-era local directory gate and reject every report URI outside the
+        canonical `IHV/SORTED/` root through the standard parser contract.
+  - [x] Migrate focused tests, add source-absence coverage, and run repository-native checks.
+
 - [x] Consolidate ChirpStack downlink event correlation and split EM500 status capture from
       CLI orchestration.
   - [x] Give streamed-event parsing, freshness checks, payload decoding, and queue-item

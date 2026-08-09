@@ -78,7 +78,7 @@ def test_delete_mode_rejects_a_bucket_without_enabled_versioning(tmp_path: Path)
 def test_uploader_rejects_missing_canonical_sorted_directory(
     tmp_path: Path,
 ) -> None:
-    """An incomplete local migration cannot start just the raw-intake sync."""
+    """The uploader requires the canonical sorted tree before syncing raw intake."""
 
     upload_root = tmp_path / "IHV-UPLOAD"
     upload_root.mkdir()
@@ -86,7 +86,16 @@ def test_uploader_rejects_missing_canonical_sorted_directory(
 
     assert result.returncode == 2
     assert "Canonical sorted directory not found" in result.stderr
-    assert "before deploying this synchronized upload change" in result.stderr
+    assert "SORTED_LOCAL_DIR must identify the mounted canonical sorted tree" in result.stderr
+
+
+def test_uploader_source_has_no_retired_sorted_tree_contract() -> None:
+    """The active uploader must not inspect the superseded intake-local sorted tree."""
+
+    source = SCRIPT.read_text(encoding="utf-8")
+
+    assert "_sorted_data" not in source
+    assert "legacy_sorted_dir" not in source
 
 
 def _run_uploader(
@@ -103,7 +112,7 @@ def _run_uploader(
     aws = fake_bin / "aws"
     aws.write_text(
         "#!/usr/bin/env bash\n"
-        "if [[ \"$*\" == *\"get-bucket-versioning\"* ]]; then\n"
+        'if [[ "$*" == *"get-bucket-versioning"* ]]; then\n'
         "    printf '%s\\n' \"${FAKE_VERSIONING_STATUS:-Enabled}\"\n"
         "fi\n",
         encoding="utf-8",
