@@ -2,6 +2,11 @@
 
 ## 2026-08-09
 
+- Retired the completed ATMOS 41 historical replay and legacy calculated-field reconciliation
+  stack. The one-time command, orchestration, packet-planning, shifted-row matcher, and their
+  implementation-specific tests are gone; shared telemetry-write coverage now lives with its
+  active transport owner, source-absence coverage protects the boundary, and the deployed
+  JavaScript normalizer plus durable replay evidence remain canonical.
 - Retired review-sheet action compatibility aliases and implicit approval behavior. The
   operator decision parser now accepts only `approve`, `ignore`, `reject`, `set_block`, and
   `split`; blank or noncanonical actions make no decision, refresh filtering uses that same

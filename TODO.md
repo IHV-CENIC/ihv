@@ -448,6 +448,13 @@
 
 ## Maintenance
 
+- [x] Retire completed ATMOS 41 historical replay and legacy reconciliation tooling.
+  - [x] Remove the one-time replay command, orchestration, planning, and shifted-row matching
+        modules while preserving the deployed telemetry normalizer and durable reconciliation
+        evidence.
+  - [x] Migrate shared telemetry-write coverage, add source-absence boundaries, reconcile
+    operator/test documentation, and run repository-native validation.
+
 - [x] Retire review-sheet action aliases and accept only canonical decision tokens.
   - [x] Remove migration-era synonyms, blank-action inference, and token normalization from the
         decision parser and refresh consumer.

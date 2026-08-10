@@ -222,12 +222,6 @@ credentials.
 - `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests
   the decoder in the tenant JavaScript engine, snapshots the root chain, and installs only the
   `SDI-12-LS-US915-3` normalization branch
-- `dashboard/thingsboard/atmos41_legacy_reconciliation.py`: pure one-to-one matching for
-  near-window and bounded delayed legacy calculated-field rows
-- `dashboard/thingsboard/atmos41_replay_planning.py`: pure signed-packet decoding, exact
-  timestamp indexing, and missing-only replay planning
-- `dashboard/thingsboard/atmos41_backfill.py`: ATMOS-specific replay progress and optional
-  missing-value write orchestration
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
   series, imperial conversion scripts, and stable chart-axis assignments
 - `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported chart
@@ -975,10 +969,10 @@ durable apply, verification, and February audit counts are recorded in
 `dashboard/thingsboard/reconciliation/atmos41_historical_replay.json`. Periods with no retained
 raw packet remain absent; the replay does not invent zero-rainfall observations.
 
-The final missing-only replay also covers the active legacy-named `Solar`, `windSpeed`,
-`windDirection`, and `airTemperature` series. Their retired calculated fields stored values a
-few milliseconds after the source packet and sometimes produced delayed duplicates, so replay
-reconciliation uses a 10-second nearby-timestamp match plus a value-identical delayed match
+The final missing-only replay also covered the existing `Solar`, `windSpeed`, `windDirection`,
+and `airTemperature` series. Their retired calculated fields stored values a few milliseconds
+after the source packet and sometimes produced delayed duplicates, so the completed
+reconciliation used a 10-second nearby-timestamp match plus a value-identical delayed match
 bounded to 10 minutes. The 2026-07-29 apply wrote 6,687 values across 3,413 source timestamps
 with zero retries: 1,075 solar, 1,115 wind speed, 1,139 wind direction, and 3,358 air
 temperature values. A fresh full-range pass found zero missing values across every replay key
@@ -1224,25 +1218,15 @@ read-only chart. The public link must include the Public customer ID:
 Before adding a later season, extend the selector windows, materialize the new January 1-based
 GDD telemetry, then rerun the generator and tests.
 
-`dashboard/thingsboard/atmos41_replay_planning.py` owns raw-packet decoding, exact timestamp
-indexing, and missing-record construction without network or progress side effects. Historical
-calculated-field rows that drifted from their raw source timestamps are reconciled directly by
-`dashboard/thingsboard/atmos41_legacy_reconciliation.py`, which performs one-to-one near-window
-matching before bounded exact-value delayed matching. Authenticated timeseries construction,
-inclusive read windows, and response normalization are shared through
-`dashboard/thingsboard/thingsboard_telemetry_reads.py`; ATMOS replay and daily GDD aggregation
-import that owner directly instead of routing transport through another domain workflow.
-`dashboard/thingsboard/atmos41_backfill.py` owns chunk-level replay progress.
-Timestamped-record partitioning is shared through
-`dashboard/thingsboard/thingsboard_telemetry_batches.py`, while authenticated retry transport
-remains in `dashboard/thingsboard/thingsboard_telemetry_writes.py`; ATMOS and GDD modules
-import their matching owner directly instead of routing writes through the replay module.
-`dashboard/thingsboard/backfill_atmos41_telemetry.py` remains the package command for
-authentication, argument validation, durable report persistence, and exit status. The replay
-writes only absent derived values at their original raw-packet timestamps. Applied runs require
-a report path; every completed chunk, bounded write retry, and terminal failure is persisted
-there. Resume from one millisecond after `last_processed_ts` only when `complete` is `false`
-and `failure` has been reviewed.
+The completed ATMOS historical replay and shifted calculated-field reconciliation tools have
+been retired. Their durable result remains in
+`dashboard/thingsboard/reconciliation/atmos41_historical_replay.json`; current packets use only
+the deployed `atmos41_telemetry_normalizer.js` rule-chain transform. Shared authenticated
+timeseries reads, timestamped-record partitioning, and retrying writes remain available to
+current GDD, Apogee, and Milesight workflows through
+`dashboard/thingsboard/thingsboard_telemetry_reads.py`,
+`dashboard/thingsboard/thingsboard_telemetry_batches.py`, and
+`dashboard/thingsboard/thingsboard_telemetry_writes.py`.
 
 ### Probe Artifact
 

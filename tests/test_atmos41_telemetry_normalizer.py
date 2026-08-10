@@ -124,14 +124,23 @@ def test_normalizer_does_not_emit_documented_atmos_error_codes_as_measurements()
 
 
 def test_completed_atmos_cleanup_surfaces_stay_retired() -> None:
-    """Prevent obsolete calculated-field and persisted-rainfall cleanup from returning."""
+    """Prevent completed ATMOS migration and replay tooling from returning."""
 
-    retired_owner = Path("dashboard/thingsboard/atmos41_calculated_fields.py")
-    production_source = "\n".join(
-        path.read_text(encoding="utf-8") for path in Path("dashboard/thingsboard").glob("*.py")
+    retired_owners = (
+        "atmos41_backfill.py",
+        "atmos41_calculated_fields.py",
+        "atmos41_legacy_reconciliation.py",
+        "atmos41_replay_planning.py",
+        "backfill_atmos41_telemetry.py",
     )
-    assert not retired_owner.exists()
+    source_directory = Path("dashboard/thingsboard")
+    production_source = "\n".join(
+        path.read_text(encoding="utf-8") for path in source_directory.glob("*.py")
+    )
+    assert all(not (source_directory / name).exists() for name in retired_owners)
     assert "atmos41_calculated_fields" not in production_source
+    assert "atmos41_legacy_reconciliation" not in production_source
+    assert "backfill_atmos41_telemetry" not in production_source
     assert "--retire-legacy-calculated-fields" not in production_source
     assert "ATMOS 41 24-hour rainfall history" not in production_source
     assert "ATMOS 41 24-hour rainfall total" not in production_source

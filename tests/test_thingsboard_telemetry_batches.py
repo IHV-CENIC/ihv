@@ -1,8 +1,9 @@
-"""Regression coverage for pure ThingsBoard telemetry batch partitioning."""
+"""Regression coverage for shared ThingsBoard telemetry batching and writes."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.error import HTTPError
 
 import pytest
 
@@ -10,6 +11,7 @@ from dashboard.thingsboard import thingsboard_device_telemetry
 from dashboard.thingsboard import thingsboard_telemetry_batches
 from dashboard.thingsboard import thingsboard_telemetry_writes
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
+from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 
 
 def test_batches_preserve_order_and_accept_an_empty_record_set() -> None:
@@ -31,6 +33,63 @@ def test_batches_reject_non_positive_sizes(batch_size: int) -> None:
 
     with pytest.raises(ValueError, match="batch_size must be positive"):
         list(iter_telemetry_batches([], batch_size))
+
+
+def test_write_batch_retries_a_transient_http_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retry a failed write with bounded exponential delay before marking it durable."""
+
+    attempts = 0
+    delays: list[float] = []
+
+    def fake_request(*_args: object, **_kwargs: object) -> None:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise HTTPError("https://thingsboard.invalid", 500, "error", {}, None)
+
+    monkeypatch.setattr(thingsboard_telemetry_writes, "_session_request", fake_request)
+
+    retries, failure = write_batch_with_retries(
+        object(),
+        path="/api/test",
+        batch=[{"ts": 1, "values": {"gustWindSpeed": 1.0}}],
+        max_attempts=3,
+        retry_delay_seconds=2,
+        sleep=delays.append,
+    )
+
+    assert retries == 1
+    assert failure is None
+    assert attempts == 2
+    assert delays == [2]
+
+
+def test_write_batch_reports_the_terminal_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Preserve the final write error after the configured retry bound is exhausted."""
+
+    monkeypatch.setattr(
+        thingsboard_telemetry_writes,
+        "_session_request",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            HTTPError("https://thingsboard.invalid", 503, "unavailable", {}, None)
+        ),
+    )
+
+    retries, failure = write_batch_with_retries(
+        object(),
+        path="/api/test",
+        batch=[{"ts": 1, "values": {"gustWindSpeed": 1.0}}],
+        max_attempts=2,
+        retry_delay_seconds=0,
+        sleep=lambda _: None,
+    )
+
+    assert retries == 1
+    assert failure == "HTTPError: HTTP Error 503: unavailable"
 
 
 def test_transports_do_not_restore_batch_partitioning_or_exports() -> None:
