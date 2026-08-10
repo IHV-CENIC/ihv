@@ -6,6 +6,9 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import dashboard.thingsboard.block_gdd_dashboard_charts as chart_owner
+import dashboard.thingsboard.block_gdd_dashboard_guide as guide_owner
+import dashboard.thingsboard.block_gdd_dashboard_widgets as composition_owner
 from dashboard.thingsboard.block_gdd import (
     BLOCK_CUMULATIVE_GDD_KEY,
     BLOCK_SOIL_CUMULATIVE_GDD_KEY,
@@ -15,12 +18,14 @@ from dashboard.thingsboard.block_gdd_dashboard_generation import (
     DASHBOARD_DESCRIPTION,
     build_block_gdd_dashboard,
 )
-from dashboard.thingsboard.block_gdd_dashboard_widgets import (
-    CORRECTION_GUIDE_HTML,
-    CORRECTION_GUIDE_WIDGET_ID,
+from dashboard.thingsboard.block_gdd_dashboard_charts import (
     OVERVIEW_WIDGET_ID,
     SOIL_OVERVIEW_WIDGET_ID,
     block_widget_id,
+)
+from dashboard.thingsboard.block_gdd_dashboard_guide import (
+    CORRECTION_GUIDE_HTML,
+    CORRECTION_GUIDE_WIDGET_ID,
 )
 from dashboard.thingsboard.gdd_dashboard_widgets import (
     DAY_MS,
@@ -40,6 +45,30 @@ DASHBOARD_PATH = Path("dashboard/thingsboard/block_growing_degree_days.json")
 SOURCE_PATH = Path("dashboard/thingsboard/growing_degree_days.json")
 INVENTORY_PATH = Path("dashboard/thingsboard/thingsboard_telemetry_keys.json")
 MAPPING_PATH = Path("dashboard/device_block_map.json")
+
+
+def test_block_gdd_dashboard_modules_expose_direct_owner_surfaces() -> None:
+    """Keep moved chart and guide APIs off the composition module."""
+
+    assert set(chart_owner.__all__) == {
+        "OVERVIEW_WIDGET_ID",
+        "SOIL_OVERVIEW_WIDGET_ID",
+        "block_widget_id",
+        "build_block_widget",
+        "build_overview_widgets",
+    }
+    assert set(guide_owner.__all__) == {
+        "CORRECTION_GUIDE_CSS",
+        "CORRECTION_GUIDE_HTML",
+        "CORRECTION_GUIDE_WIDGET_ID",
+        "build_correction_guide_widget",
+    }
+    assert composition_owner.__all__ == [
+        "BlockGddDashboardContent",
+        "build_block_gdd_dashboard_content",
+    ]
+    for moved_name in (*chart_owner.__all__, *guide_owner.__all__):
+        assert not hasattr(composition_owner, moved_name)
 
 
 def _widget(payload: dict[str, object], widget_id: str) -> dict[str, object]:

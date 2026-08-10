@@ -2,6 +2,10 @@
 
 ## 2026-08-09
 
+- Split the 468-line block-GDD dashboard widget builder into direct chart, static-guide, and
+  layout-composition owners. Air and soil overview construction now shares one canonical chart
+  path, moved APIs are absent from the composition surface, and the tracked dashboard export
+  remains exactly reproducible.
 - Retired the completed ATMOS 41 historical replay and legacy calculated-field reconciliation
   stack. The one-time command, orchestration, packet-planning, shifted-row matcher, and their
   implementation-specific tests are gone; shared telemetry-write coverage now lives with its

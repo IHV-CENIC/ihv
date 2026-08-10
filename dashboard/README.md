@@ -67,9 +67,15 @@ credentials.
   averages plus derived-field readback verification
 - `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first block GDD materialization and
   durable source, correction-date, soil-bias, write, and readback report command
-- `dashboard/thingsboard/block_gdd_dashboard_widgets.py` and
-  `block_gdd_dashboard_generation.py`: stable five-line block-card composition and
-  deterministic dashboard export ownership
+- `dashboard/thingsboard/block_gdd_dashboard_charts.py`: stable overview/detail IDs, datasource
+  binding, shared reference-line policy, and five-line block chart construction
+- `dashboard/thingsboard/block_gdd_dashboard_guide.py`: the static responsive correction-guide
+  HTML, CSS, stable ID, and ThingsBoard card payload
+- `dashboard/thingsboard/block_gdd_dashboard_widgets.py`: thin chart/guide composition with
+  matching main-layout cells
+- `dashboard/thingsboard/block_gdd_dashboard_generation.py`: source resolution, export
+  metadata, timewindow configuration, generated-widget replacement, and package-command JSON
+  I/O
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
   export metadata, timewindow policy, and package-command JSON I/O
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing

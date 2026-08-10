@@ -1,4 +1,9 @@
-"""Generate the vineyard block growing-degree-day dashboard."""
+"""Generate the deterministic vineyard block growing-degree-day dashboard.
+
+The command composes source resolution, shared season-timewindow policy, block
+chart/layout construction, and generated-export replacement. Each lower-level
+payload surface remains owned by its dedicated module.
+"""
 
 from __future__ import annotations
 
@@ -49,7 +54,19 @@ def build_block_gdd_dashboard(
     telemetry_inventory: dict[str, Any],
     mapping: dict[str, Any],
 ) -> dict[str, Any]:
-    """Build a deterministic seven-card dashboard from tracked live schemas."""
+    """Build a deterministic seven-card dashboard from tracked live schemas.
+
+    Args:
+        source: Export whose chart and layout fragments provide the template.
+        telemetry_inventory: Tracked ThingsBoard device and telemetry-key inventory.
+        mapping: Canonical device-to-block and slope mapping.
+
+    Returns:
+        A detached dashboard export with generated block-GDD widgets and layouts.
+
+    Raises:
+        ValueError: If required source devices, telemetry keys, or template parts are missing.
+    """
 
     sources = resolve_block_gdd_sources(telemetry_inventory, mapping)
     prepared = prepare_generated_dashboard_export(
@@ -77,7 +94,11 @@ def build_block_gdd_dashboard(
 
 
 def main() -> int:
-    """Generate and write the tracked block GDD dashboard export."""
+    """Generate and write the tracked block-GDD dashboard export.
+
+    Returns:
+        Zero after the generated JSON is written successfully.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
