@@ -122,10 +122,10 @@ def test_parse_review_sheet_extracts_split_block_decisions(tmp_path: Path) -> No
     assert decisions.block_overrides == {}
 
 
-def test_parse_review_sheet_accept_uses_suggested_block_and_tracks_ignore(
+def test_parse_review_sheet_applies_set_block_and_tracks_ignore(
     tmp_path: Path,
 ) -> None:
-    """Accept rows should approve suggested blocks and ignore rows should keep exact paths."""
+    """Canonical block and ignore rows should retain their distinct effects."""
 
     sheet = tmp_path / "review-table-decisions.csv"
     sheet.write_text(
@@ -136,7 +136,7 @@ def test_parse_review_sheet_accept_uses_suggested_block_and_tracks_ignore(
                     "relative_set_path,suggested_block_id"
                 ),
                 (
-                    "accept,,operator@example.com,looks right,m3m-2026-03-25-dji-001,"
+                    "set_block,H5,operator@example.com,looks right,m3m-2026-03-25-dji-001,"
                     "M3M/DJI_202603251450_001,H5"
                 ),
                 (
@@ -151,97 +151,77 @@ def test_parse_review_sheet_accept_uses_suggested_block_and_tracks_ignore(
 
     decisions = parse_review_sheet(sheet)
 
-    assert decisions.approve_set_ids == ["m3m-2026-03-25-dji-001"]
+    assert decisions.approve_set_ids == []
     assert decisions.block_overrides == {"m3m-2026-03-25-dji-001": "H5"}
     assert decisions.ignored_set_ids == ["i360-2026-01-07-vid-022"]
     assert decisions.ignored_relative_set_paths == ["I360/DCIM/Camera01/20260107_120100_022"]
 
 
-@pytest.mark.parametrize("action", ["approve", "approved", "reviewed"])
-def test_parse_review_sheet_preserves_approval_aliases(
-    tmp_path: Path,
-    action: str,
-) -> None:
-    """Every maintained approval token should approve and assign its reviewed block."""
-
-    sheet = write_review_sheet(
-        tmp_path / f"{action}.csv",
-        [f"{action},H5,operator@example.com,,set-a"],
-    )
-
-    decisions = parse_review_sheet(sheet)
-
-    assert decisions.approve_set_ids == ["set-a"]
-    assert decisions.block_overrides == {"set-a": "H5"}
-
-
 @pytest.mark.parametrize(
-    "action",
-    ["", "set_block", "block_override", "override_block"],
+    ("action", "reviewed_block_id"),
+    [
+        ("accept", "H5"),
+        ("approved", "H5"),
+        ("reviewed", "H5"),
+        ("ignored", ""),
+        ("rejected", ""),
+        ("", "H5"),
+        ("block_override", "H5"),
+        ("override_block", "H5"),
+        ("split_blocks", "H4,H5"),
+        ("split_block", "H4,H5"),
+        ("APPROVE", "H5"),
+        (" approve ", "H5"),
+    ],
 )
-def test_parse_review_sheet_preserves_block_override_aliases(
+def test_parse_review_sheet_ignores_retired_action_tokens(
     tmp_path: Path,
     action: str,
+    reviewed_block_id: str,
 ) -> None:
-    """Every maintained override token should assign a block without approving."""
+    """Migration-era tokens and blank-action inference must not change decisions."""
 
     sheet = write_review_sheet(
         tmp_path / f"{action or 'blank'}.csv",
-        [f"{action},H5,operator@example.com,,set-a"],
+        [f'{action},"{reviewed_block_id}",operator@example.com,,set-a'],
     )
 
     decisions = parse_review_sheet(sheet)
 
     assert decisions.approve_set_ids == []
-    assert decisions.block_overrides == {"set-a": "H5"}
+    assert decisions.reject_set_ids == []
+    assert decisions.ignored_set_ids == []
+    assert decisions.block_overrides == {}
+    assert decisions.split_block_overrides == {}
 
 
-@pytest.mark.parametrize("action", ["ignore", "ignored"])
-def test_parse_review_sheet_preserves_ignore_aliases(
-    tmp_path: Path,
-    action: str,
-) -> None:
-    """Every maintained ignore token should exclude the reviewed set."""
+def test_review_sheet_parser_source_excludes_retired_action_vocabulary() -> None:
+    """Keep compatibility collections and retired action literals out of the parser."""
 
-    sheet = write_review_sheet(
-        tmp_path / f"{action}.csv",
-        [f"{action},,operator@example.com,,set-a"],
-    )
+    source = Path("map/ingestion/review_sheet_decisions.py").read_text(encoding="utf-8")
 
-    assert parse_review_sheet(sheet).ignored_set_ids == ["set-a"]
-
-
-@pytest.mark.parametrize("action", ["reject", "rejected"])
-def test_parse_review_sheet_preserves_reject_aliases(
-    tmp_path: Path,
-    action: str,
-) -> None:
-    """Every maintained rejection token should reject the reviewed set."""
-
-    sheet = write_review_sheet(
-        tmp_path / f"{action}.csv",
-        [f"{action},,operator@example.com,,set-a"],
-    )
-
-    assert parse_review_sheet(sheet).reject_set_ids == ["set-a"]
-
-
-@pytest.mark.parametrize("action", ["split", "split_blocks", "split_block"])
-def test_parse_review_sheet_preserves_split_aliases(
-    tmp_path: Path,
-    action: str,
-) -> None:
-    """Every maintained split token should generate one candidate per block."""
-
-    sheet = write_review_sheet(
-        tmp_path / f"{action}.csv",
-        [f'{action},"H4,H5",operator@example.com,,set-a'],
-    )
-
-    decisions = parse_review_sheet(sheet)
-
-    assert decisions.approve_set_ids == ["set-a-split-h4", "set-a-split-h5"]
-    assert decisions.split_block_overrides == {"set-a": ["H4", "H5"]}
+    assert ".strip().lower()" not in source
+    for collection in (
+        "APPROVE_ACTIONS",
+        "IGNORE_ACTIONS",
+        "REJECT_ACTIONS",
+        "BLOCK_OVERRIDE_ACTIONS",
+        "SPLIT_ACTIONS",
+        "suggested_block_id",
+    ):
+        assert collection not in source
+    for token in (
+        "accept",
+        "approved",
+        "reviewed",
+        "ignored",
+        "rejected",
+        "block_override",
+        "override_block",
+        "split_blocks",
+        "split_block",
+    ):
+        assert f'"{token}"' not in source
 
 
 def test_review_sheet_parser_has_one_direct_owner() -> None:

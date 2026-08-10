@@ -2,6 +2,10 @@
 
 ## 2026-08-09
 
+- Retired review-sheet action compatibility aliases and implicit approval behavior. The
+  operator decision parser now accepts only `approve`, `ignore`, `reject`, `set_block`, and
+  `split`; blank or noncanonical actions make no decision, refresh filtering uses that same
+  exact contract, and the map operator guide documents the complete active vocabulary.
 - Retired the completed SE0X strict-JavaScript and Apogee UV legacy-codec migration commands.
   Current Apogee identities and its canonical field now live in one direct contract owner used
   by runtime auditing and historical replay; source-absence coverage prevents either old-codec

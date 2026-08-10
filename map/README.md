@@ -1170,7 +1170,8 @@ Review decisions should usually be entered by editing
 `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv`, which contains all
 review rows plus editable columns:
 
-- `review_action`: `approve`, `reject`, `set_block`, or `split`.
+- `review_action`: `approve`, `ignore`, `reject`, `set_block`, or `split`. These are the only
+  accepted values; leave the field blank to make no decision for that row.
 - `reviewed_block_id`: operator-selected block ID such as `H4`; for `split`, use a comma or
   newline separated block list such as `H4,H5`.
 - `reviewed_by`: operator name or email.

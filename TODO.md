@@ -448,6 +448,12 @@
 
 ## Maintenance
 
+- [x] Retire review-sheet action aliases and accept only canonical decision tokens.
+  - [x] Remove migration-era synonyms, blank-action inference, and token normalization from the
+        decision parser and refresh consumer.
+  - [x] Migrate tests and operator documentation to the five canonical actions, with
+        source-absence coverage for the retired tokens.
+
 - [x] Retire completed patch-based ChirpStack codec migration tooling.
   - [x] Remove the deployed SE0X strict-JavaScript and Apogee UV legacy-codec transformation
         commands while preserving their durable rollout evidence and current runtime audits.

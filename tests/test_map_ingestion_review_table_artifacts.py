@@ -5,6 +5,8 @@ from __future__ import annotations
 import csv
 import json
 
+import pytest
+
 from map.ingestion.review_table import write_unsorted_review_table_artifacts
 from test_map_ingestion_review_table_support import duplicate_ready_report, review_report
 
@@ -131,8 +133,17 @@ def test_write_unsorted_review_table_ignores_set_only_legacy_decisions(tmp_path)
     assert review_row["review_action"] == ""
 
 
-def test_write_unsorted_review_table_filters_exact_ignored_paths(tmp_path) -> None:
-    """Ignore decisions should suppress only the exact reviewed set path."""
+@pytest.mark.parametrize(
+    ("action", "expected_row_count", "parent_is_visible"),
+    [("ignore", 2, False), ("IGNORE", 3, True), (" ignore ", 3, True)],
+)
+def test_write_unsorted_review_table_honors_only_exact_ignore_action(
+    tmp_path,
+    action: str,
+    expected_row_count: int,
+    parent_is_visible: bool,
+) -> None:
+    """Only canonical ``ignore`` should suppress an exact reviewed set path."""
 
     report = review_report()
     report["sets"].append(
@@ -152,10 +163,8 @@ def test_write_unsorted_review_table_filters_exact_ignored_paths(tmp_path) -> No
                     "review_action,reviewed_block_id,reviewed_by,review_notes,review_row_id,"
                     "set_id,relative_set_path"
                 ),
-                (
-                    "ignore,,operator@example.com,not a set,i360-review,i360-review,"
-                    "I360/DCIM/Camera01/20260107_120100_022"
-                ),
+                f"{action},,operator@example.com,not a set,i360-review,i360-review,"
+                "I360/DCIM/Camera01/20260107_120100_022",
                 "",
             ]
         ),
@@ -167,15 +176,11 @@ def test_write_unsorted_review_table_filters_exact_ignored_paths(tmp_path) -> No
     table = json.loads((tmp_path / "review-table.json").read_text(encoding="utf-8"))
     decisions_text = decisions_path.read_text(encoding="utf-8")
     decision_rows = list(csv.DictReader(decisions_text.splitlines()))
-    assert result["summary"]["row_count"] == 2
-    assert "I360/DCIM/Camera01/20260107_120100_022,360" not in (
-        (tmp_path / "review-table.csv").read_text(encoding="utf-8")
-    )
-    assert table["rows"][0]["relative_set_path"] == (
-        "I360/DCIM/Camera01/20260107_120100_022/child"
-    )
+    relative_paths = [row["relative_set_path"] for row in table["rows"]]
+    assert result["summary"]["row_count"] == expected_row_count
+    assert ("I360/DCIM/Camera01/20260107_120100_022" in relative_paths) is parent_is_visible
     assert any(
-        row["review_action"] == "ignore"
+        row["review_action"] == action
         and row["reviewed_by"] == "operator@example.com"
         and row["set_id"] == "i360-review"
         and row["relative_set_path"] == "I360/DCIM/Camera01/20260107_120100_022"

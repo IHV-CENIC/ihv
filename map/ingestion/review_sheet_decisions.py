@@ -15,12 +15,6 @@ from typing import Any
 
 from map.ingestion.review_decisions import parse_set_id_list, split_review_set_id
 
-APPROVE_ACTIONS = frozenset({"approve", "approved", "reviewed"})
-IGNORE_ACTIONS = frozenset({"ignore", "ignored"})
-REJECT_ACTIONS = frozenset({"reject", "rejected"})
-BLOCK_OVERRIDE_ACTIONS = frozenset({"", "set_block", "block_override", "override_block"})
-SPLIT_ACTIONS = frozenset({"split", "split_blocks", "split_block"})
-
 
 @dataclass
 class ReviewSheetActions:
@@ -50,12 +44,20 @@ class ReviewSheetActions:
 
 @dataclass(frozen=True)
 class _ReviewSheetRow:
-    """Normalized decision fields from one non-empty review-sheet row."""
+    """Parsed decision fields from one non-empty review-sheet row.
+
+    Attributes:
+        set_id: Stable identifier for the reviewed source set.
+        action: Unmodified operator action token.
+        block_id: Operator-selected block or comma-separated split blocks.
+        relative_set_path: Exact intake path used by ``ignore`` decisions.
+        note: Optional operator explanation.
+        reviewer: Optional operator identity.
+    """
 
     set_id: str
     action: str
     block_id: str
-    suggested_block_id: str
     relative_set_path: str
     note: str
     reviewer: str
@@ -65,8 +67,8 @@ def parse_review_sheet(path: str | Path | None) -> ReviewSheetActions:
     """Parse editable review CSV decisions generated from the review table.
 
     Missing paths produce an empty typed result so Dagster defaults can run
-    before an editable sheet exists. Accepted rows retain their suggested
-    block, explicit approvals retain their reviewed block, and split rows
+    before an editable sheet exists. The parser accepts only ``approve``,
+    ``ignore``, ``reject``, ``set_block``, and ``split`` actions. Split rows
     generate one approved candidate ID per reviewed destination.
 
     Args:
@@ -104,13 +106,13 @@ def parse_review_sheet(path: str | Path | None) -> ReviewSheetActions:
 def _normalized_review_sheet_row(
     row: Mapping[str, Any],
 ) -> _ReviewSheetRow | None:
-    """Return normalized fields for a row with a non-empty set ID.
+    """Return parsed fields for a row with a non-empty set ID.
 
     Args:
         row: CSV field mapping from :class:`csv.DictReader`.
 
     Returns:
-        Normalized row values, or ``None`` when the row has no set ID.
+        Parsed row values, or ``None`` when the row has no set ID.
     """
 
     set_id = str(row.get("set_id") or "").strip()
@@ -118,9 +120,8 @@ def _normalized_review_sheet_row(
         return None
     return _ReviewSheetRow(
         set_id=set_id,
-        action=str(row.get("review_action") or "").strip().lower(),
+        action=str(row.get("review_action") or ""),
         block_id=str(row.get("reviewed_block_id") or "").strip(),
-        suggested_block_id=str(row.get("suggested_block_id") or "").strip(),
         relative_set_path=str(row.get("relative_set_path") or "").strip(),
         note=str(row.get("review_notes") or "").strip(),
         reviewer=str(row.get("reviewed_by") or "").strip(),
@@ -149,25 +150,26 @@ def _apply_review_action(
     actions: ReviewSheetActions,
     row: _ReviewSheetRow,
 ) -> None:
-    """Apply one row's accept, approval, ignore, reject, override, or split policy."""
+    """Apply one row when its action uses the canonical decision vocabulary.
 
-    if row.action == "accept":
-        actions.approve_set_ids.append(row.set_id)
-        if row.suggested_block_id:
-            actions.block_overrides[row.set_id] = row.suggested_block_id
-    elif row.action in APPROVE_ACTIONS:
+    Args:
+        actions: Mutable typed result receiving the decision.
+        row: Normalized review-sheet row.
+    """
+
+    if row.action == "approve":
         actions.approve_set_ids.append(row.set_id)
         if row.block_id:
             actions.block_overrides[row.set_id] = row.block_id
-    elif row.action in IGNORE_ACTIONS:
+    elif row.action == "ignore":
         actions.ignored_set_ids.append(row.set_id)
         if row.relative_set_path:
             actions.ignored_relative_set_paths.append(row.relative_set_path)
-    elif row.action in REJECT_ACTIONS:
+    elif row.action == "reject":
         actions.reject_set_ids.append(row.set_id)
-    elif row.action in BLOCK_OVERRIDE_ACTIONS and row.block_id:
+    elif row.action == "set_block" and row.block_id:
         actions.block_overrides[row.set_id] = row.block_id
-    elif row.action in SPLIT_ACTIONS and row.block_id:
+    elif row.action == "split" and row.block_id:
         _apply_split_action(actions, row)
 
 

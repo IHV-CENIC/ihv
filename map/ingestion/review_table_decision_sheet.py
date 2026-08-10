@@ -151,16 +151,16 @@ def _decision_key(item: Mapping[str, Any]) -> str | None:
 
 
 def _review_action(item: Mapping[str, str]) -> str:
-    """Return a normalized editable review action value.
+    """Return the exact editable review action value.
 
     Args:
         item: Existing decision-sheet row.
 
     Returns:
-        Lowercase, stripped review action text.
+        Unmodified review action text, or an empty string when absent.
     """
 
-    return str(item.get("review_action") or "").strip().lower()
+    return str(item.get("review_action") or "")
 
 
 __all__ = [
