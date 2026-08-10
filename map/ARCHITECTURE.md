@@ -575,10 +575,12 @@ retired mixed `cli_report_commands.py` module is not a compatibility surface.
 `direct_odm_batch_jobs.py` owns direct-ODM source transfer, processing, and workspace
 publication. `direct_odm_batch_transitions.py` owns the typed transition view plus queued,
 source-download, and ODM processor advancement; `direct_odm_batch_publication.py` consumes that
-structural contract and owns every later workspace-upload, COG, bounded-retry, verification,
-and catalog-registration state. `sorted_odm_publication.py` owns the shared HTTP reachability,
-range-read, TiTiler metadata, and GDAL spatial-evidence policy used by that state machine and
-selected-set registration. `direct_odm_batch_process_scripts.py` owns the ordinary
+structural contract and owns the later workspace-upload and COG state registry and Job
+observation. `direct_odm_batch_publication_retries.py` owns bounded automatic publication retry
+policy and replacement submission, while `direct_odm_batch_registration.py` owns public COG
+evidence persistence and catalog registration. `sorted_odm_publication.py` owns the shared HTTP
+reachability, range-read, TiTiler metadata, and GDAL spatial-evidence policy used by that state
+machine and selected-set registration. `direct_odm_batch_process_scripts.py` owns the ordinary
 full-workspace processor invocation and dispatches explicitly selected recovery strategies;
 `direct_odm_orthophoto_recovery.py` owns measured recovery-setting validation, sequential and
 spatially tiled band rendering, the embedded OBJ mesh tiler, and the shared GDAL capability

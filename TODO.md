@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split direct-ODM publication retry and registration ownership so the durable state
+      registry retains only workspace-upload and COG observation.
+
 - [x] Updated INFLUXDB_TOKEN added to .env; verify that it is working and that we can
       read/write to the ihv bucket in influxdb; finish pending tasks that are waiting for
       updated influxdb credentials

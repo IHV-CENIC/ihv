@@ -10,6 +10,8 @@ from typing import Any
 import map.ingestion.direct_odm_batch_entry as direct_odm_batch_entry
 import map.ingestion.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
 import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
+import map.ingestion.direct_odm_batch_publication_retries as publication_retries
+import map.ingestion.direct_odm_batch_registration as direct_odm_batch_registration
 import map.ingestion.direct_odm_batch_runner as direct_odm_batch_runner
 import map.ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
 import map.ingestion.sorted_odm_publication as sorted_odm_publication
@@ -80,9 +82,9 @@ def test_direct_odm_batch_uses_the_shared_json_owner_without_writer_facades() ->
 
     for module_path in (
         "map/ingestion/direct_odm_batch_entry.py",
+        "map/ingestion/direct_odm_batch_registration.py",
         "map/ingestion/direct_odm_batch_retries.py",
         "map/ingestion/direct_odm_batch_runner.py",
-        "map/ingestion/direct_odm_batch_publication.py",
     ):
         source = Path(module_path).read_text(encoding="utf-8")
         assert "direct_odm_batch_documents" not in source
@@ -92,8 +94,12 @@ def test_direct_odm_batch_uses_the_shared_json_owner_without_writer_facades() ->
     publication_source = Path("map/ingestion/direct_odm_batch_publication.py").read_text(
         encoding="utf-8"
     )
+    registration_source = Path("map/ingestion/direct_odm_batch_registration.py").read_text(
+        encoding="utf-8"
+    )
     assert "write_object=_write_json_object_atomically" not in entry_source
     assert "write_object:" not in publication_source
+    assert "from scripts.json_helpers import" in registration_source
 
 
 def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
@@ -119,6 +125,10 @@ def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> 
     publication_source = Path(direct_odm_batch_publication.__file__).read_text(
         encoding="utf-8"
     )
+    publication_retry_source = Path(publication_retries.__file__).read_text(encoding="utf-8")
+    registration_source = Path(direct_odm_batch_registration.__file__).read_text(
+        encoding="utf-8"
+    )
 
     assert direct_odm_batch_transitions.__all__ == ["advance_execution_state"]
     assert set(direct_odm_batch_transitions._STATE_HANDLERS) == {
@@ -130,6 +140,11 @@ def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> 
         "PUBLICATION_STATES",
         "advance_publication_state",
     ]
+    assert publication_retries.__all__ == [
+        "queue_publication_retry",
+        "resume_publication_retry",
+    ]
+    assert direct_odm_batch_registration.__all__ == ["register_publication"]
     assert direct_odm_batch_publication.PUBLICATION_STATES == {
         "awaiting_public_cog",
         "cog_retry_queued",
@@ -145,6 +160,10 @@ def test_direct_odm_entry_delegates_execution_states_to_the_registry_owner() -> 
     assert "def _advance_cog_submitted" not in transition_source
     assert "def _advance_workspace_upload_submitted" in publication_source
     assert "def _advance_cog_submitted" in publication_source
+    assert "def queue_publication_retry" not in publication_source
+    assert "def resume_publication_retry" in publication_retry_source
+    assert "def register_publication" not in publication_source
+    assert "def register_publication" in registration_source
 
 
 def test_direct_odm_transition_registry_fails_closed_for_an_unknown_state() -> None:
@@ -227,6 +246,9 @@ def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> N
     publication_source = Path(direct_odm_batch_publication.__file__).read_text(
         encoding="utf-8"
     )
+    registration_source = Path(direct_odm_batch_registration.__file__).read_text(
+        encoding="utf-8"
+    )
     transport_source = Path(direct_odm_batch_kubernetes.__file__).read_text(encoding="utf-8")
     retry_script_source = (
         Path(__file__).resolve().parents[1] / "scripts" / "retry_direct_odm_batch.py"
@@ -246,6 +268,7 @@ def test_direct_odm_runner_keeps_manifest_and_entry_state_surfaces_direct() -> N
     ]
     assert "def advance_direct_odm_batch_entry" in entry_source
     assert "def advance_execution_state" in transition_source
-    assert "verify_public_cog as _verify_public_cog" in publication_source
+    assert "verify_public_cog as _verify_public_cog" not in publication_source
+    assert "verify_public_cog as _verify_public_cog" in registration_source
     assert "def job_state" in transport_source
     assert "from map.ingestion.direct_odm_batch_retries import" in retry_script_source

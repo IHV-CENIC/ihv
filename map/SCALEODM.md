@@ -84,9 +84,10 @@ then advances it to workspace upload, COG publication, and registration after su
 `direct_odm_batch_entry` owns terminal-state handling plus deterministic plan persistence;
 `direct_odm_batch_transitions` owns the typed transition view plus queued, source-download, and
 ODM processor advancement; and `direct_odm_batch_publication` consumes that structural contract
-while owning workspace-upload and COG observation, bounded retries, evidence gating, and
-catalog registration. Shared HTTP range, TiTiler, and spatial COG evidence comes directly from
-`sorted_odm_publication`.
+while owning the later workspace-upload and COG state registry and Job observation. Bounded
+automatic publication retries belong to `direct_odm_batch_publication_retries`; public COG
+evidence persistence and catalog registration belong to `direct_odm_batch_registration`. Shared
+HTTP range, TiTiler, and spatial COG evidence comes directly from `sorted_odm_publication`.
 
 ## Map report flow
 

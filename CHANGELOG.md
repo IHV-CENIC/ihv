@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split the direct-ODM publication state machine into direct observation, automatic-retry, and
+  verified-registration owners. The durable state registry now delegates bounded retry history
+  and replacement submission plus public COG evidence and catalog writes without forwarding
+  exports or changing manifest states, report schemas, or Job behavior.
+
 - Split corrected block-GDD mathematics from per-device materialization planning. The numerical
   core now owns only finite-value, KSTS fallback, provenance, and cumulative-series policy;
   typed key families and decomposed air/soil placement live in a direct plan owner consumed by
