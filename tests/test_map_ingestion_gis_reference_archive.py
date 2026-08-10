@@ -13,7 +13,12 @@ from map.ingestion.gis_reference_archive import (
     archive_summary,
     build_gis_reference_archive,
 )
+from map.ingestion.gis_reference_kml import parse_gis_reference_kml
 from map.ingestion.live_catalog import LiveCatalogStore
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE_MODULE = REPO_ROOT / "map" / "ingestion" / "gis_reference_archive.py"
 
 
 class _Cursor:
@@ -45,6 +50,61 @@ class _Connection:
 
     def cursor(self) -> _Cursor:
         return _Cursor(self)
+
+
+def test_kml_parser_owns_hierarchy_geometry_and_embedded_references() -> None:
+    """Normalize KML projections without involving ZIP retention or PostGIS."""
+    payload = b"""\
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Fixture GIS</name>
+    <Style id="style-1" />
+    <Schema id="schema-1" name="fixture" />
+    <Folder id="folder-1">
+      <name>Block F</name>
+      <Placemark id="feature-1">
+        <name>Mixed capture</name>
+        <styleUrl>#style-1</styleUrl>
+        <description><![CDATA[<img src="./files/photo.jpg">]]></description>
+        <ExtendedData><Data name="acreage"><value>4.5</value></Data></ExtendedData>
+        <MultiGeometry>
+          <Point><coordinates>-122.1,38.1,10</coordinates></Point>
+          <LineString><coordinates>-122.1,38.1 -122.2,38.2,20</coordinates></LineString>
+        </MultiGeometry>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>
+"""
+
+    parsed = parse_gis_reference_kml(payload, archive_id="fixture-archive")
+
+    assert parsed.document_name == "Fixture GIS"
+    assert [container["path"] for container in parsed.containers] == [
+        ["Fixture GIS"],
+        ["Fixture GIS", "Block F"],
+    ]
+    assert parsed.geometry_counts == {"GeometryCollection": 1}
+    assert [style["id"] for style in parsed.styles] == ["style-1"]
+    assert [schema["id"] for schema in parsed.schemas] == ["schema-1"]
+    feature = parsed.features[0]
+    assert feature["archive_id"] == "fixture-archive"
+    assert feature["feature_kind"] == "GeometryCollection"
+    assert feature["container_path"] == ["Fixture GIS", "Block F"]
+    assert feature["coordinate_count"] == 3
+    assert feature["resource_references"] == ["files/photo.jpg"]
+    assert feature["extended_data"] == [{"kind": "Data", "name": "acreage", "value": "4.5"}]
+
+
+def test_archive_owner_delegates_all_xml_normalization() -> None:
+    """Prevent KML parsing helpers from returning to the ZIP archive owner."""
+    source = ARCHIVE_MODULE.read_text(encoding="utf-8")
+
+    assert "parse_gis_reference_kml" in source
+    assert "import xml.etree.ElementTree" not in source
+    assert "ET." not in source
+    assert "def _feature_records" not in source
+    assert "def _geometry(" not in source
 
 
 def test_checked_in_kmz_builds_a_complete_queryable_archive() -> None:

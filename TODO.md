@@ -448,6 +448,13 @@
 
 ## Maintenance
 
+- [x] Split GIS reference KML parsing from KMZ archive ownership.
+  - [x] Move feature, container, geometry, style, and schema normalization into a typed KML
+        parser while keeping ZIP integrity and embedded-resource retention in the archive
+        owner.
+  - [x] Migrate direct-owner tests, document the boundary, and run repository-native
+        validation.
+
 - [x] Split Dagster run-pod health analysis from command orchestration.
   - [x] Move payload loading, argument parsing, process output, and exit-status handling into a
         deployed CLI owner while keeping pod/event classification pure.

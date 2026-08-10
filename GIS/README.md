@@ -149,6 +149,12 @@ field-GPS projections. `gis.map_catalog_gis_archives`, `gis.map_catalog_gis_feat
 placemarks. Use `python -m map.ingestion.cli --store-kind live migrate-gis-reference` only to
 repeat or verify the historical migration; downstream workflows read PostGIS.
 
+`map.ingestion.gis_reference_archive` owns KMZ integrity, entry manifests, original binary
+payloads, and embedded-resource retention. Its `map.ingestion.gis_reference_kml` companion owns
+KML hierarchy, feature geometry, extended data, style/schema serialization, and resource
+reference normalization. The archive command composes those direct owners without exposing KML
+parsing through the ZIP boundary.
+
 ### field_capture/
 
 Checked-in planning and validation assets used by

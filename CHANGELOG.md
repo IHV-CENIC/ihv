@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split GIS reference KML normalization from KMZ archive retention. A typed KML owner now
+  builds hierarchy, feature geometry, metadata, and resource-reference projections, while the
+  archive owner retains ZIP validation, binary parity, manifests, and embedded payloads behind
+  the unchanged migration and PostGIS contract.
+
 - Split Dagster run-pod health classification from its deployed command owner. Kubernetes
   pod/event policy now remains a pure importable module, while the colocated CLI exclusively
   owns JSON loading, diagnostics, and process status; the health-check ConfigMap mounts both
