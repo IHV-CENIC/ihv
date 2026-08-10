@@ -126,8 +126,9 @@ external-tool execution over every object.
   `map.ingestion.stac` owns local FeatureCollection assembly and dataset-record matching.
 - `map.ingestion.live_catalog_related_records` owns live asset/product reads, upserts, and
   their audit writes. `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and
-  SQL-parameter serialization; `map.ingestion.live_catalog_sql` owns connection-backed lookups,
-  boundary/sensor upserts, and shared audit writes used by the live catalog store.
+  SQL-parameter serialization; `map.ingestion.live_catalog_record_queries` owns current-record
+  reads; `map.ingestion.live_catalog_audit` owns shared audit writes; and
+  `map.ingestion.live_catalog_spatial` owns boundary/sensor persistence and taxonomy repair.
 - `map.ingestion.publish_service` applies registration-report publish decisions, either
   promoting selected datasets to `published` or recording catalog-only audit events while
   preserving current dataset state.
@@ -261,7 +262,9 @@ external-tool execution over every object.
 - [map/ingestion/stac.py](ingestion/stac.py)
 - [map/ingestion/stac_registrar.py](ingestion/stac_registrar.py)
 - [map/ingestion/live_catalog_sql_params.py](ingestion/live_catalog_sql_params.py)
-- [map/ingestion/live_catalog_sql.py](ingestion/live_catalog_sql.py)
+- [map/ingestion/live_catalog_record_queries.py](ingestion/live_catalog_record_queries.py)
+- [map/ingestion/live_catalog_audit.py](ingestion/live_catalog_audit.py)
+- [map/ingestion/live_catalog_spatial.py](ingestion/live_catalog_spatial.py)
 - [map/ingestion/live_catalog_related_records.py](ingestion/live_catalog_related_records.py)
 - [map/ingestion/publish_service.py](ingestion/publish_service.py)
 - [map/ingestion/spatial_classifier.py](ingestion/spatial_classifier.py)

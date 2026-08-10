@@ -1,8 +1,11 @@
-"""Generate ThingsBoard device-health dashboard exports."""
+"""Generate ThingsBoard device-health dashboard exports.
+
+Metric selection and chart rendering remain local while the shared generated-dashboard helper
+owns export normalization, metadata, and widget/layout replacement.
+"""
 
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass
 from typing import Any
 
@@ -22,10 +25,16 @@ from dashboard.thingsboard.thingsboard_device_health_metrics import (
 )
 from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
     chart_widget_template_parts,
-    configure_generated_dashboard,
+    prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_telemetry_helpers import telemetry_devices
+
+
+DASHBOARD_TITLE = "Device Health"
+DASHBOARD_DESCRIPTION = (
+    "Fleet health dashboard for battery, uplink quality, and device status telemetry."
+)
 
 
 @dataclass(frozen=True)
@@ -113,35 +122,15 @@ def generate_dashboard(
     Raises:
         ValueError: If the template configuration is missing or malformed.
     """
-    configuration = template.get("configuration")
-    if not isinstance(configuration, dict):
-        raise ValueError("Template dashboard configuration is missing")
     devices = telemetry_devices(telemetry_inventory)
-
-    template_parts = chart_widget_template_parts(configuration)
-
-    generated_configuration = copy.deepcopy(configuration)
-    if not isinstance(generated_configuration, dict):
-        raise ValueError("Generated dashboard configuration is not an object")
-
-    generated = {
-        "title": "Device Health",
-        "image": None,
-        "mobileHide": False,
-        "mobileOrder": None,
-        "configuration": generated_configuration,
-        "name": "Device Health",
-        "resources": None,
-    }
-    layout_sections = configure_generated_dashboard(
-        generated_configuration,
-        state_name="Device Health",
-        description=(
-            "Fleet health dashboard for battery, uplink quality, and device status telemetry."
-        ),
-        error_prefix="Template dashboard",
+    prepared = prepare_generated_dashboard_export(
+        template,
+        title=DASHBOARD_TITLE,
+        description=DASHBOARD_DESCRIPTION,
+        error_prefix="Device health dashboard",
         show_entities_select=False,
     )
+    template_parts = chart_widget_template_parts(prepared.configuration)
 
     widget_map: dict[str, Any] = {}
     layout_map: dict[str, Any] = {}
@@ -169,9 +158,9 @@ def generate_dashboard(
         )
 
     replace_generated_dashboard_widgets(
-        generated_configuration,
-        layout_sections,
+        prepared.configuration,
+        prepared.layout_sections,
         widgets=widget_map,
         layout_widgets=layout_map,
     )
-    return generated
+    return prepared.dashboard

@@ -1,4 +1,9 @@
-"""Helpers for mutating generated ThingsBoard dashboard exports."""
+"""Own deterministic composition of generated ThingsBoard dashboard exports.
+
+Dashboard builders use this module to select a chart template, remove live-server identity
+fields, apply shared metadata, and replace widget/layout maps without duplicating export-shape
+logic.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +17,18 @@ from dashboard.thingsboard.thingsboard_dashboard_templates import (
     first_layout_payload,
     required_mapping,
 )
+
+
+_SERVER_ASSIGNED_DASHBOARD_FIELDS = {
+    "assignedCustomers",
+    "createdTime",
+    "customerId",
+    "externalId",
+    "id",
+    "publicCustomerId",
+    "tenantId",
+    "version",
+}
 
 
 @dataclass(frozen=True)
@@ -61,15 +78,21 @@ class ChartWidgetTemplateParts:
 
 def chart_widget_template_parts(
     configuration: dict[str, Any],
+    *,
+    type_full_fqn: str | None = None,
 ) -> ChartWidgetTemplateParts:
     """Return the first chart widget, layout cell, datasource, and data key.
 
     Generated dashboard scripts use these four payloads together when cloning a
     ThingsBoard chart template into many concrete widgets. Widgets without a
-    datasource, such as dashboard controls, are skipped.
+    datasource, such as dashboard controls, are skipped. Callers that require a
+    particular ThingsBoard widget implementation can restrict selection by its
+    full FQN.
 
     Args:
         configuration: ThingsBoard dashboard ``configuration`` object to inspect.
+        type_full_fqn: Optional exact ``typeFullFqn`` value required on the selected
+            widget.
 
     Returns:
         The first chart widget and its associated layout, datasource, and data key.
@@ -84,7 +107,9 @@ def chart_widget_template_parts(
         "Template dashboard has no widgets",
     )
     for widget_id, widget in widgets.items():
-        if not isinstance(widget, dict):
+        if not isinstance(widget, dict) or (
+            type_full_fqn is not None and widget.get("typeFullFqn") != type_full_fqn
+        ):
             continue
         try:
             datasource = first_datasource(widget)
@@ -97,7 +122,8 @@ def chart_widget_template_parts(
             datasource=datasource,
             datakey=datakey,
         )
-    raise ValueError("Template dashboard has no chart widget with a data key")
+    required_type = f" with type {type_full_fqn!r}" if type_full_fqn is not None else ""
+    raise ValueError(f"Template dashboard has no chart widget{required_type} with a data key")
 
 
 def dashboard_layout_sections(
@@ -185,7 +211,12 @@ def prepare_generated_dashboard_export(
     error_prefix: str,
     show_entities_select: bool | None = None,
 ) -> GeneratedDashboardExport:
-    """Clone a dashboard template and apply shared generated-dashboard metadata.
+    """Clone and normalize a dashboard template for deterministic generation.
+
+    The returned create payload excludes server-assigned identity and ownership
+    fields while retaining repository-controlled extensions from the source export.
+    Standard optional create fields are normalized so every builder emits the same
+    payload shape.
 
     Args:
         template: Dashboard export to deep-copy before mutation.
@@ -205,6 +236,12 @@ def prepare_generated_dashboard_export(
     dashboard = copy.deepcopy(template)
     dashboard["title"] = title
     dashboard["name"] = title
+    dashboard["image"] = None
+    dashboard["mobileHide"] = False
+    dashboard["mobileOrder"] = None
+    dashboard["resources"] = None
+    for field in _SERVER_ASSIGNED_DASHBOARD_FIELDS:
+        dashboard.pop(field, None)
     configuration = required_mapping(
         dashboard,
         "configuration",

@@ -30,15 +30,6 @@ DASHBOARD_DESCRIPTION = (
     "each substitution auditable. GDD uses mean air temperature, a 50 °F (10 °C) base, and "
     "no upper cap."
 )
-SERVER_ASSIGNED_TEMPLATE_FIELDS = {
-    "assignedCustomers",
-    "createdTime",
-    "externalId",
-    "id",
-    "publicCustomerId",
-    "tenantId",
-    "version",
-}
 
 
 def build_growing_degree_days_dashboard(source: dict[str, Any]) -> dict[str, Any]:
@@ -74,8 +65,6 @@ def build_growing_degree_days_dashboard(source: dict[str, Any]) -> dict[str, Any
         widgets=content.widgets,
         layout_widgets=content.layouts,
     )
-    for field in SERVER_ASSIGNED_TEMPLATE_FIELDS:
-        prepared.dashboard.pop(field, None)
     return prepared.dashboard
 
 

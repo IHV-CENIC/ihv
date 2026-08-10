@@ -1,0 +1,203 @@
+"""Tests for Milesight profile gRPC and command-line adapters."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from unittest.mock import Mock
+
+from chirpstack_api.api import device_profile_pb2
+import pytest
+
+from dashboard.chirpstack import (
+    milesight_profile_sync,
+    sync_em300_di_profile,
+    sync_em500_pp_profile,
+)
+from dashboard.chirpstack.client import ChirpStackSettings
+from dashboard.chirpstack.milesight_profile_sync import (
+    ChirpStackProfileManager,
+    run_profile_sync_cli,
+)
+
+
+def test_chirpstack_manager_uses_the_bound_contract(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drive discovery, assignment, queue, and update calls through the direct gRPC owner."""
+
+    contract = sync_em300_di_profile.PROFILE_CONTRACT
+    channel = object()
+    applications = Mock()
+    devices = Mock()
+    profiles = Mock()
+    tenants = Mock()
+    applications.List.return_value = SimpleNamespace(
+        result=[
+            SimpleNamespace(id="app-z", name="Other"),
+            SimpleNamespace(id="app-a", name=contract.application_name),
+        ]
+    )
+
+    def listed_devices(request: object, **_kwargs: object) -> SimpleNamespace:
+        """Return target and unrelated devices for the requested application."""
+
+        if request.application_id == "app-a":
+            return SimpleNamespace(
+                result=[
+                    SimpleNamespace(
+                        device_profile_id="profile-id",
+                        name=contract.device_name,
+                        dev_eui=contract.dev_eui,
+                    ),
+                    SimpleNamespace(
+                        device_profile_id="other-profile",
+                        name="Ignored",
+                        dev_eui="ffffffffffffffff",
+                    ),
+                ]
+            )
+        return SimpleNamespace(result=[])
+
+    devices.List.side_effect = listed_devices
+    devices.GetQueue.return_value = SimpleNamespace(total_count=2)
+    profile_response = object()
+    profiles.List.return_value = SimpleNamespace(
+        result=[
+            SimpleNamespace(id="wrong", name="Prefix only"),
+            SimpleNamespace(id="profile-id", name=contract.profile_name),
+        ]
+    )
+    profiles.Get.return_value = profile_response
+    tenants.Get.return_value = SimpleNamespace(
+        tenant=SimpleNamespace(id="tenant-id", name="Iron Horse Vineyards")
+    )
+    monkeypatch.setattr(
+        milesight_profile_sync.grpc,
+        "insecure_channel",
+        Mock(return_value=channel),
+    )
+    monkeypatch.setattr(
+        milesight_profile_sync.application_pb2_grpc,
+        "ApplicationServiceStub",
+        Mock(return_value=applications),
+    )
+    monkeypatch.setattr(
+        milesight_profile_sync.device_pb2_grpc,
+        "DeviceServiceStub",
+        Mock(return_value=devices),
+    )
+    monkeypatch.setattr(
+        milesight_profile_sync.device_profile_pb2_grpc,
+        "DeviceProfileServiceStub",
+        Mock(return_value=profiles),
+    )
+    monkeypatch.setattr(
+        milesight_profile_sync.tenant_pb2_grpc,
+        "TenantServiceStub",
+        Mock(return_value=tenants),
+    )
+    settings = ChirpStackSettings(
+        api_url="http://chirpstack.example:8080",
+        api_key="secret",
+        tenant_id="tenant-id",
+    )
+
+    manager = ChirpStackProfileManager(settings, contract)
+
+    assert manager.channel is channel
+    assert manager.tenant_identity() == {
+        "id": "tenant-id",
+        "name": "Iron Horse Vineyards",
+    }
+    assert manager.profile_response() is profile_response
+    assert manager.assigned_devices("profile-id") == contract.expected_assignment()
+    assert manager.queue_count() == 2
+    profile = device_profile_pb2.DeviceProfile(id="profile-id")
+    manager.update_profile(profile)
+    assert profiles.Update.call_args.args[0].device_profile == profile
+
+    profiles.List.return_value = SimpleNamespace(result=[])
+    with pytest.raises(ValueError, match="Expected one EM300-DI profile, found 0"):
+        manager.profile_response()
+
+
+def test_cli_writes_report_and_returns_operational_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep shared report output and device-labeled failure behavior stable."""
+
+    contract = sync_em300_di_profile.PROFILE_CONTRACT
+    validator = sync_em300_di_profile.validate_decoder
+    manager = object()
+    monkeypatch.setattr(milesight_profile_sync, "load_settings", lambda _path: "settings")
+    monkeypatch.setattr(
+        milesight_profile_sync,
+        "ChirpStackProfileManager",
+        lambda settings, selected: manager,
+    )
+    monkeypatch.setattr(
+        milesight_profile_sync,
+        "prepare_profile",
+        lambda selected, **_kwargs: {"operation": contract.operation, "updated": False},
+    )
+    report_path = tmp_path / "report.json"
+
+    assert (
+        run_profile_sync_cli(
+            contract,
+            validator,
+            ["--report", str(report_path)],
+        )
+        == 0
+    )
+    assert json.loads(report_path.read_text(encoding="utf-8"))["updated"] is False
+    assert json.loads(capsys.readouterr().out)["operation"] == contract.operation
+
+    def raise_error(_manager: object, **_kwargs: object) -> dict[str, object]:
+        """Raise the operational error handled by the shared CLI."""
+
+        raise ValueError("profile drift")
+
+    monkeypatch.setattr(milesight_profile_sync, "prepare_profile", raise_error)
+    assert run_profile_sync_cli(contract, validator, []) == 1
+    assert "EM300-DI profile synchronization failed: profile drift" in capsys.readouterr().err
+
+
+def test_device_commands_do_not_forward_shared_profile_operations() -> None:
+    """Keep shared operations directly owned instead of preserving command facades."""
+
+    removed_names = {
+        "decode_payload",
+        "load_official_decoder",
+        "prepare_profile",
+        "ProfileManager",
+        "Em300ProfileManager",
+        "Em500PpProfileManager",
+    }
+    for module in (sync_em300_di_profile, sync_em500_pp_profile):
+        assert removed_names.isdisjoint(vars(module))
+
+
+@pytest.mark.parametrize(
+    "module",
+    (sync_em300_di_profile, sync_em500_pp_profile),
+)
+def test_device_main_delegates_to_shared_cli(
+    module: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep each module entrypoint bound to its own contract and validator."""
+
+    delegated: list[tuple[object, object]] = []
+
+    def fake_cli(contract: object, validator: object) -> int:
+        """Capture the device-specific values delegated by ``main``."""
+
+        delegated.append((contract, validator))
+        return 23
+
+    monkeypatch.setattr(module, "run_profile_sync_cli", fake_cli)
+    assert module.main() == 23
+    assert delegated == [(module.PROFILE_CONTRACT, module.validate_decoder)]

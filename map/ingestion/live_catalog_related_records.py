@@ -9,10 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from map.ingestion.live_catalog_sql import (
-    load_related as _load_related,
+from map.ingestion.live_catalog_audit import write_audit as _write_audit
+from map.ingestion.live_catalog_record_queries import (
+    load_related_records as _load_related_records,
     previous_record as _previous_record,
-    write_audit as _write_audit,
 )
 from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
 
@@ -82,10 +82,23 @@ class LiveRelatedRecordCatalog:
 
 @dataclass(frozen=True)
 class _LiveRelatedRecordWrite:
-    """Bundle the persistence and audit details for one related catalog record."""
+    """Bundle persistence and audit details for one related catalog record.
+
+    Attributes:
+        dataset_id: Dataset that owns the related record.
+        record_id: Stable asset or product identity.
+        record_id_column: Trusted table column containing ``record_id``.
+        table: Trusted related-record table name.
+        record_type: Logical audit record category.
+        action: Audit action for the write.
+        payload: New JSON-compatible record state.
+        query: Parameterized upsert SQL.
+        params: Driver parameters for ``query``.
+    """
 
     dataset_id: str
     record_id: str
+    record_id_column: str
     table: str
     record_type: str
     action: str
@@ -121,6 +134,7 @@ def save_live_asset(
             write=_LiveRelatedRecordWrite(
                 dataset_id=dataset_id,
                 record_id=asset_id,
+                record_id_column="asset_id",
                 table="map_catalog_assets",
                 record_type="asset",
                 action="asset_attached",
@@ -163,7 +177,7 @@ def load_live_assets(
         Asset records in the stable order used by the shared SQL reader.
     """
 
-    return _load_related(connection, schema, "map_catalog_assets", dataset_id)
+    return _load_related_records(connection, schema, "map_catalog_assets", dataset_id)
 
 
 def save_live_product(
@@ -193,6 +207,7 @@ def save_live_product(
             write=_LiveRelatedRecordWrite(
                 dataset_id=dataset_id,
                 record_id=product_name,
+                record_id_column="product_name",
                 table="map_catalog_products",
                 record_type="product",
                 action="asset_processed",
@@ -233,7 +248,7 @@ def load_live_products(
         Product records in the stable order used by the shared SQL reader.
     """
 
-    return _load_related(connection, schema, "map_catalog_products", dataset_id)
+    return _load_related_records(connection, schema, "map_catalog_products", dataset_id)
 
 
 def _save_live_related_record(
@@ -242,9 +257,24 @@ def _save_live_related_record(
     schema: str,
     write: _LiveRelatedRecordWrite,
 ) -> str:
-    """Write one related record and its previous-state-aware catalog audit row."""
+    """Write one related record and its previous-state-aware catalog audit row.
 
-    previous = _previous_record(cursor, schema, write.table, write.dataset_id, write.record_id)
+    Args:
+        cursor: Open database cursor participating in the caller's transaction.
+        schema: Trusted live catalog schema name.
+        write: Complete related-record persistence request.
+
+    Returns:
+        Stable Postgres-style related-record URI.
+    """
+
+    previous = _previous_record(
+        cursor,
+        schema,
+        write.table,
+        ("dataset_id", write.record_id_column),
+        (write.dataset_id, write.record_id),
+    )
     cursor.execute(write.query, write.params)
     _write_audit(
         cursor,

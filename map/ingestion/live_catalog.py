@@ -11,14 +11,14 @@ import os
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.live_catalog_audit import LiveCatalogAudit
 from map.ingestion.live_catalog_datasets import LiveDatasetCatalog
 from map.ingestion.live_catalog_gis_reference import LiveGisReferenceCatalog
 from map.ingestion.live_catalog_related_records import LiveRelatedRecordCatalog
 from map.ingestion.live_catalog_schema import (
     initialize_live_catalog_schema as _initialize_live_catalog_schema,
 )
-from map.ingestion.live_catalog_sql import (
-    LiveCatalogAudit,
+from map.ingestion.live_catalog_spatial import (
     reconcile_boundary_taxonomy as _reconcile_boundary_taxonomy,
     upsert_boundary as _upsert_boundary,
     upsert_sensor as _upsert_sensor,
@@ -148,7 +148,14 @@ class LiveCatalogStore:
         self,
         boundaries: Sequence[Mapping[str, Any]],
     ) -> list[str]:
-        """Remove superseded same-name rows left by the former one-type import."""
+        """Remove superseded same-name rows left by the former one-type import.
+
+        Args:
+            boundaries: Current typed boundary records.
+
+        Returns:
+            Removed boundary IDs in database traversal order.
+        """
 
         return _reconcile_boundary_taxonomy(self.connection, self.schema, boundaries)
 

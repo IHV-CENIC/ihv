@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import sys
 from importlib import import_module
+from importlib.util import find_spec
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
+from map.ingestion.live_catalog_record_queries import previous_record
 from map.ingestion.live_catalog_sql_params import geojson_text, json_adapter
 
 
@@ -40,25 +44,37 @@ def test_live_catalog_json_adapter_requires_the_packaged_psycopg_driver(
     assert "except ImportError" not in source
 
 
-def test_live_catalog_sql_does_not_reexport_parameter_helpers() -> None:
-    """Connection-backed SQL operations should expose only their own public helpers."""
+def test_live_catalog_sql_owners_are_direct_and_aggregate_is_retired() -> None:
+    """Keep audit, record-query, and spatial operations in direct modules."""
 
-    module = import_module("map.ingestion.live_catalog_sql")
+    audit = import_module("map.ingestion.live_catalog_audit")
+    queries = import_module("map.ingestion.live_catalog_record_queries")
+    spatial = import_module("map.ingestion.live_catalog_spatial")
 
-    assert module.__all__ == [
-        "LiveCatalogAudit",
-        "load_related",
-        "previous_dataset_geometry",
-        "previous_record",
+    assert find_spec("map.ingestion.live_catalog_sql") is None
+    assert audit.__all__ == ["LiveCatalogAudit", "write_audit"]
+    assert queries.__all__ == ["load_related_records", "previous_record"]
+    assert spatial.__all__ == [
         "reconcile_boundary_taxonomy",
         "upsert_boundary",
         "upsert_sensor",
-        "write_audit",
     ]
-    assert not hasattr(module, "dataset_params")
-    assert not hasattr(module, "geojson_text")
-    assert not hasattr(module, "json_adapter")
-    assert not hasattr(module, "change_source")
+    assert not hasattr(audit, "previous_record")
+    assert not hasattr(queries, "write_audit")
+    assert not hasattr(spatial, "LiveCatalogAudit")
+
+
+def test_previous_record_rejects_mismatched_key_columns() -> None:
+    """Fail before SQL execution when a caller supplies an incomplete key."""
+
+    with pytest.raises(ValueError, match=r"expected 2 key\(s\), got 1"):
+        previous_record(
+            object(),
+            "gis",
+            "map_catalog_assets",
+            ("dataset_id", "asset_id"),
+            ("dataset-1",),
+        )
 
 
 def test_live_catalog_sql_params_does_not_reexport_dataset_contract() -> None:

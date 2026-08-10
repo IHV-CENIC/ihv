@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-08-10
+
+- Consolidated the duplicated EM300-DI and EM500-PP profile synchronization transactions into
+  one contract-driven ChirpStack owner. Device commands now retain only their exact identity
+  and payload validation while shared discovery, decoder execution, mutation guards, rollback,
+  and readback preserve the existing CLI and evidence schemas without forwarding exports.
+
+- Split the mixed live-catalog SQL aggregate into direct audit, current-record query, and
+  boundary/sensor persistence owners. Dataset, related-record, GIS-reference, STAC, and store
+  composition callers now import those canonical modules directly; duplicate previous-record
+  wrappers and the old aggregate module are gone without changing PostGIS or pgSTAC behavior.
+
+- Consolidated PurpleAir, device-health, block-GDD, and vineyard-GDD export composition behind
+  the shared generated-dashboard owner. Exact chart-template selection and server-assigned
+  field removal now have one documented contract; duplicate template parsing, export-shell
+  construction, and per-builder field lists are gone while all tracked payloads remain
+  reproducible.
+
 ## 2026-08-09
 
 - Split the 468-line block-GDD dashboard widget builder into direct chart, static-guide, and

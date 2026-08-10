@@ -37,16 +37,6 @@ DASHBOARD_DESCRIPTION = (
     "corrected. Air-derived curves are dashed, soil curves are solid, and the bottom guide "
     "card describes every line family's source and correction."
 )
-SERVER_ASSIGNED_FIELDS = {
-    "assignedCustomers",
-    "createdTime",
-    "customerId",
-    "externalId",
-    "id",
-    "publicCustomerId",
-    "tenantId",
-    "version",
-}
 
 
 def build_block_gdd_dashboard(
@@ -88,8 +78,6 @@ def build_block_gdd_dashboard(
         widgets=content.widgets,
         layout_widgets=content.layouts,
     )
-    for field in SERVER_ASSIGNED_FIELDS:
-        prepared.dashboard.pop(field, None)
     return prepared.dashboard
 
 

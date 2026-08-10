@@ -15,11 +15,8 @@ from map.ingestion.dataset_contracts import (
     dataset_review_reasons as _dataset_review_reasons,
     validate_dataset_record as _validate_dataset_record,
 )
-from map.ingestion.live_catalog_sql import (
-    previous_dataset_geometry as _previous_dataset_geometry,
-    previous_record as _previous_record,
-    write_audit as _write_audit,
-)
+from map.ingestion.live_catalog_audit import write_audit as _write_audit
+from map.ingestion.live_catalog_record_queries import previous_record as _previous_record
 from map.ingestion.live_catalog_sql_params import (
     dataset_geometry_params as _dataset_geometry_params,
     dataset_params as _dataset_params,
@@ -103,7 +100,16 @@ class LiveDatasetCatalog:
 
 
 def save_live_dataset(connection: Any, schema: str, record: _DatasetRecord) -> str:
-    """Upsert a dataset row, spatial geometries, review row, and audit entry."""
+    """Upsert a dataset row, spatial geometries, review row, and audit entry.
+
+    Args:
+        connection: Open Postgres connection that owns the transaction.
+        schema: Trusted live catalog schema name.
+        record: Validated dataset state to persist.
+
+    Returns:
+        Stable Postgres-style dataset URI.
+    """
 
     payload = record.to_dict()
     with connection, connection.cursor() as cursor:
@@ -111,7 +117,8 @@ def save_live_dataset(connection: Any, schema: str, record: _DatasetRecord) -> s
             cursor,
             schema,
             "map_catalog_datasets",
-            record.dataset_id,
+            ("dataset_id",),
+            (record.dataset_id,),
         )
         cursor.execute(
             f"""
@@ -193,16 +200,28 @@ def _upsert_dataset_geometry(
     record_type: str,
     action: str,
 ) -> None:
-    """Upsert one dataset geometry side table and append its audit row."""
+    """Upsert one dataset geometry side table and append its audit row.
+
+    Args:
+        cursor: Open database cursor participating in the dataset transaction.
+        schema: Trusted live catalog schema name.
+        record: Dataset that owns the geometry.
+        payload: Serialized dataset fields containing the geometry.
+        table: Trusted geometry side-table name.
+        field: Dataset payload field containing GeoJSON.
+        record_type: Logical audit record category.
+        action: Audit action for the geometry write.
+    """
 
     geometry = _geojson_text(payload.get(field))
     if geometry is None:
         return
-    previous = _previous_dataset_geometry(
+    previous = _previous_record(
         cursor,
         schema,
         table,
-        record.dataset_id,
+        ("dataset_id",),
+        (record.dataset_id,),
     )
     geometry_record = {
         "dataset_id": record.dataset_id,

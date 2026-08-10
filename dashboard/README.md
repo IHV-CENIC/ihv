@@ -37,6 +37,10 @@ credentials.
   existing-dashboard widgets, layout cells, titles, and dimensions used to preserve layouts
 - `dashboard/thingsboard/thingsboard_dashboard_templates.py`: strict template widget, layout,
   datasource, and data-key extraction used by generated dashboard builders
+- `dashboard/thingsboard/thingsboard_generated_dashboard_helpers.py`: canonical generated
+  export normalization, exact chart-template selection, live-server field removal, shared
+  metadata, and widget/layout replacement used by the PurpleAir, device-health, and GDD
+  builders
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
 - `dashboard/thingsboard/thingsboard_device_queries.py`: authenticated device-info pagination,
@@ -207,8 +211,11 @@ credentials.
 - `dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`: authenticated
   tenant/application lookup proving the canonical device is assigned to Iron Horse and the live
   legacy application is absent from the current server
-- `dashboard/chirpstack/sync_em300_di_profile.py`: dry-run-first, exact-assignment profile
-  synchronizer for the canonical Iron Horse EM300-DI decoder and cadence contract
+- `dashboard/chirpstack/milesight_profile_sync.py`: shared direct owner for exact profile
+  discovery, pinned-decoder execution, assignment and queue guards, rollback snapshots,
+  persisted readback, evidence reports, and dry-run-first CLI orchestration
+- `dashboard/chirpstack/sync_em300_di_profile.py`: EM300-DI identity and retained-payload
+  validation supplied to the shared profile synchronization owner
 - `dashboard/chirpstack/reconciliation/em500-pp-profile-rollout.json` and
   `em500-pp-profile-before.json`: exact isolated Iron Horse assignment, pinned Milesight
   decoder, 600-second cadence, complete decode fixtures and readback evidence, plus the
@@ -216,8 +223,8 @@ credentials.
 - `dashboard/chirpstack/reconciliation/em500-pp-runtime-audit.json`: credential-free first
   post-update three-sink correlation, retained-payload legacy/current equivalence, and the
   evidence-backed no-historical-redecode decision
-- `dashboard/chirpstack/sync_em500_pp_profile.py`: dry-run-first, exact-assignment profile
-  synchronizer for the Iron Horse EM500-PP decoder and cadence contract
+- `dashboard/chirpstack/sync_em500_pp_profile.py`: EM500-PP identity and retained-payload
+  validation supplied to the shared profile synchronization owner
 - `dashboard/thingsboard/reconciliation/apogee-uv-historical-backfill.json`: credential-free
   150,210-row write result and complete zero-missing post-apply reread for retained SU-221 raw
   telemetry

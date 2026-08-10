@@ -448,11 +448,31 @@
 
 ## Maintenance
 
+- [x] Consolidate Milesight profile synchronization ownership.
+  - [x] Move shared ChirpStack discovery, decoder execution, guarded mutation, rollback, and
+        report assembly out of the EM300-DI and EM500-PP commands into one direct owner.
+  - [x] Keep device-specific payload validation in each command, migrate tests without
+        compatibility exports, document the boundary, and run repository-native validation.
+
+- [x] Split live-catalog SQL audit, record-query, and spatial ownership.
+  - [x] Replace the mixed SQL aggregate with direct audit, record-query, and spatial-write
+        modules, then migrate every production caller without compatibility exports.
+  - [x] Document the new persistence boundaries and run focused plus repository-native
+        validation.
+
+- [x] Consolidate generated ThingsBoard dashboard composition across production builders.
+  - [x] Make the shared helper own chart-template selection and removal of server-assigned
+        export fields.
+  - [x] Migrate PurpleAir, device-health, block-GDD, and vineyard-GDD builders to the canonical
+        composition flow without changing their generated payloads.
+  - [x] Document the direct ownership boundary and run focused plus repository-native
+        validation.
+
 - [x] Split block GDD chart, correction-guide, and dashboard composition ownership.
   - [x] Move timeseries construction and the static guide payload into direct production owners
         while reducing duplicated overview construction.
   - [x] Keep dashboard generation deterministic, migrate consumers without compatibility
-    exports, and document and validate the new boundaries.
+        exports, and document and validate the new boundaries.
 
 - [x] Retire completed ATMOS 41 historical replay and legacy reconciliation tooling.
   - [x] Remove the one-time replay command, orchestration, planning, and shifted-row matching

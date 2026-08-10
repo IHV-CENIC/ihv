@@ -1,8 +1,11 @@
-"""Generate the public PurpleAir ThingsBoard dashboard from a live chart template."""
+"""Generate the public PurpleAir ThingsBoard dashboard from a live chart template.
+
+PurpleAir owns its chart and datasource policy while the shared generated-dashboard helper
+validates the template and composes the deterministic create payload.
+"""
 
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass
 from typing import Any
 
@@ -12,6 +15,11 @@ from dashboard.thingsboard.thingsboard_datasource_helpers import (
     clone_timeseries_widget_shell,
     retarget_datasource,
     stable_widget_id,
+)
+from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
+    chart_widget_template_parts,
+    prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets,
 )
 
 
@@ -32,7 +40,15 @@ return isFinite(celsius) ? (celsius * 9 / 5) + 32 : null;"""
 
 @dataclass(frozen=True)
 class SeriesSpec:
-    """One telemetry series rendered by a generated chart."""
+    """One telemetry series rendered by a generated chart.
+
+    Attributes:
+        key: ThingsBoard telemetry key.
+        label: Human-readable legend label.
+        color: CSS color used for the plotted series.
+        source: Datasource family, either ``purpleair`` or ``atmos41``.
+        post_func_body: Optional ThingsBoard value post-processing body.
+    """
 
     key: str
     label: str
@@ -43,7 +59,19 @@ class SeriesSpec:
 
 @dataclass(frozen=True)
 class ChartSpec:
-    """One generated chart and its deterministic grid placement."""
+    """One generated chart and its deterministic grid placement.
+
+    Attributes:
+        slug: Stable widget-ID suffix.
+        title: Chart title.
+        units: Display units shared by the chart series.
+        decimals: Number of decimal places shown for values.
+        size_x: Dashboard grid width.
+        size_y: Dashboard grid height.
+        row: Dashboard grid row.
+        col: Dashboard grid column.
+        series: Ordered telemetry series rendered by the chart.
+    """
 
     slug: str
     title: str
@@ -177,52 +205,16 @@ CHART_SPECS = (
 )
 
 
-def _template_parts(
-    source: dict[str, Any],
-) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
-    """Return validated chart, datasource, data-key, and layout templates."""
-
-    configuration = source.get("configuration")
-    if not isinstance(configuration, dict):
-        raise ValueError("Dashboard template has no object-shaped configuration")
-    widgets = configuration.get("widgets")
-    if not isinstance(widgets, dict):
-        raise ValueError("Dashboard template has no object-shaped widgets")
-    for widget_id, candidate in widgets.items():
-        if (
-            not isinstance(candidate, dict)
-            or candidate.get("typeFullFqn") != "system.line_chart"
-        ):
-            continue
-        config = candidate.get("config")
-        if not isinstance(config, dict):
-            continue
-        datasources = config.get("datasources")
-        if not isinstance(datasources, list) or not datasources:
-            continue
-        datasource = datasources[0]
-        if not isinstance(datasource, dict):
-            continue
-        data_keys = datasource.get("dataKeys")
-        if (
-            not isinstance(data_keys, list)
-            or not data_keys
-            or not isinstance(data_keys[0], dict)
-        ):
-            continue
-        try:
-            layouts = configuration["states"]["default"]["layouts"]["main"]["widgets"]
-        except KeyError as error:
-            raise ValueError("Dashboard template has no default main layout") from error
-        layout = layouts.get(widget_id) if isinstance(layouts, dict) else None
-        if not isinstance(layout, dict):
-            raise ValueError("Dashboard template chart has no main-layout cell")
-        return candidate, datasource, data_keys[0], layout
-    raise ValueError("Dashboard template has no usable system.line_chart widget")
-
-
 def _configure_axis(config: dict[str, Any], spec: ChartSpec) -> None:
-    """Give both supported line-chart axis schemas the same units and label."""
+    """Give both supported line-chart axis schemas the same units and label.
+
+    Args:
+        config: Mutable ThingsBoard widget configuration.
+        spec: Chart units, precision, and legend policy source.
+
+    Raises:
+        ValueError: If the chart has no object-shaped settings payload.
+    """
 
     settings = config.get("settings")
     if not isinstance(settings, dict):
@@ -258,7 +250,19 @@ def _build_chart(
     atmos41_device_id: str,
     spec: ChartSpec,
 ) -> tuple[str, dict[str, Any], dict[str, Any]]:
-    """Build one device-bound chart plus its detached layout cell."""
+    """Build one device-bound chart plus its detached layout cell.
+
+    Args:
+        chart_template: Line-chart widget payload to clone.
+        datasource_template: Direct-device datasource payload to clone.
+        data_key_template: Telemetry data-key payload to clone.
+        device_id: PurpleAir ThingsBoard device ID.
+        atmos41_device_id: ATMOS 41 comparison device ID.
+        spec: Chart series and deterministic grid placement.
+
+    Returns:
+        Stable widget ID, generated chart payload, and matching layout cell.
+    """
 
     widget_id = stable_widget_id("purpleair", spec.slug)
     parts = clone_timeseries_widget_shell(
@@ -321,24 +325,44 @@ def build_public_dashboard(
     device_id: str,
     atmos41_device_id: str,
 ) -> dict[str, Any]:
-    """Build the deterministic public PurpleAir dashboard create payload."""
+    """Build the deterministic public PurpleAir dashboard create payload.
+
+    Args:
+        source: ThingsBoard export containing a ``system.line_chart`` template.
+        device_id: PurpleAir ThingsBoard device ID.
+        atmos41_device_id: ATMOS 41 comparison device ID.
+
+    Returns:
+        A detached create payload with seven stable chart widgets and no
+        server-assigned dashboard fields.
+
+    Raises:
+        ValueError: If either device ID is blank or required dashboard, chart,
+            timewindow, settings, or layout sections are missing.
+    """
 
     if not device_id.strip():
         raise ValueError("PurpleAir dashboard requires a non-empty device ID")
     if not atmos41_device_id.strip():
         raise ValueError("PurpleAir dashboard requires a non-empty ATMOS 41 device ID")
-    chart_template, datasource_template, data_key_template, _ = _template_parts(source)
-    source_configuration = source.get("configuration")
-    if not isinstance(source_configuration, dict):
-        raise ValueError("Dashboard template has no object-shaped configuration")
-    configuration = copy.deepcopy(source_configuration)
+    prepared = prepare_generated_dashboard_export(
+        source,
+        title=DASHBOARD_TITLE,
+        description=DASHBOARD_DESCRIPTION,
+        error_prefix="PurpleAir dashboard",
+        show_entities_select=False,
+    )
+    template = chart_widget_template_parts(
+        prepared.configuration,
+        type_full_fqn="system.line_chart",
+    )
     widgets: dict[str, dict[str, Any]] = {}
     layouts: dict[str, dict[str, Any]] = {}
     for spec in CHART_SPECS:
         widget_id, widget, layout = _build_chart(
-            chart_template,
-            datasource_template,
-            data_key_template,
+            template.widget,
+            template.datasource,
+            template.datakey,
             device_id=device_id,
             atmos41_device_id=atmos41_device_id,
             spec=spec,
@@ -346,8 +370,7 @@ def build_public_dashboard(
         widgets[widget_id] = widget
         layouts[widget_id] = layout
 
-    configuration["description"] = DASHBOARD_DESCRIPTION
-    configuration["widgets"] = widgets
+    configuration = prepared.configuration
     configuration["entityAliases"] = {}
     timewindow = configuration.get("timewindow")
     if not isinstance(timewindow, dict):
@@ -371,25 +394,14 @@ def build_public_dashboard(
             "toolbarAlwaysOpen": True,
         }
     )
-    try:
-        default_state = configuration["states"]["default"]
-        main_layout = default_state["layouts"]["main"]
-    except KeyError as error:
-        raise ValueError("Dashboard template has no default main layout") from error
-    if not isinstance(default_state, dict) or not isinstance(main_layout, dict):
-        raise ValueError("Dashboard template default state is malformed")
-    default_state.update({"name": DASHBOARD_TITLE, "root": True})
-    main_layout["widgets"] = layouts
-
-    return {
-        "title": DASHBOARD_TITLE,
-        "name": DASHBOARD_TITLE,
-        "image": None,
-        "mobileHide": False,
-        "mobileOrder": None,
-        "configuration": configuration,
-        "resources": None,
-    }
+    prepared.layout_sections.default_state["root"] = True
+    replace_generated_dashboard_widgets(
+        configuration,
+        prepared.layout_sections,
+        widgets=widgets,
+        layout_widgets=layouts,
+    )
+    return prepared.dashboard
 
 
 __all__ = [

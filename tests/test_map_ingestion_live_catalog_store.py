@@ -233,6 +233,23 @@ def test_live_catalog_save_boundary_upserts_geometry_and_audit_row() -> None:
     assert _has_audit_action(connection, "boundary_loaded")
 
 
+def test_live_catalog_audit_component_writes_source_attributed_events() -> None:
+    """The connection-bound audit owner delegates to the canonical audit insert."""
+
+    connection = FakeConnection()
+
+    LiveCatalogStore(connection).audit.write_event(
+        "dataset_reviewed",
+        "dataset-1",
+        {"status": "approved"},
+        previous_state={"status": "pending"},
+    )
+
+    queries = _queries(connection)
+    assert "insert into gis.map_catalog_audit" in queries
+    assert _has_audit_action(connection, "dataset_reviewed")
+
+
 def test_live_catalog_reconciles_only_superseded_same_name_boundary_rows() -> None:
     """Typed loads remove and audit the former all-vineyard-block route record."""
 
