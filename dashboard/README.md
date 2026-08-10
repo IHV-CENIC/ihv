@@ -65,8 +65,10 @@ credentials.
   dashboard with an overview and four block-specific air/soil comparisons
 - `dashboard/thingsboard/block_gdd_sources.py`: the exact block, slope, CO2-temperature, and
   single- or four-probe soil-temperature source mapping owner
-- `dashboard/thingsboard/block_gdd.py`: corrected air/soil GDD, shared integer KSTS
-  soil-offset, provenance, and per-device materialization policy
+- `dashboard/thingsboard/block_gdd.py`: corrected air/soil series mathematics, shared integer
+  KSTS offsets, provenance, and complete-until-gap cumulative policy
+- `dashboard/thingsboard/block_gdd_plan.py`: typed telemetry key families plus deterministic
+  block, slope, quad-soil, and per-device materialization planning
 - `dashboard/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
   averages plus derived-field readback verification
 - `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first block GDD materialization and

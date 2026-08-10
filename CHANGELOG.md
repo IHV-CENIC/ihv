@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split corrected block-GDD mathematics from per-device materialization planning. The numerical
+  core now owns only finite-value, KSTS fallback, provenance, and cumulative-series policy;
+  typed key families and decomposed air/soil placement live in a direct plan owner consumed by
+  the backfill, verifier, dashboard charts, and tests without compatibility exports.
+
 - Split GIS reference KML normalization from KMZ archive retention. A typed KML owner now
   builds hierarchy, feature geometry, metadata, and resource-reference projections, while the
   archive owner retains ZIP validation, binary parity, manifests, and embedded payloads behind

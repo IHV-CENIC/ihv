@@ -448,6 +448,12 @@
 
 ## Maintenance
 
+- [x] Split block-GDD series math from per-device materialization planning.
+  - [x] Move telemetry key families and block/slope composition into a typed plan owner,
+        leaving corrected-series and KSTS fallback mathematics in the numerical core.
+  - [x] Migrate every producer, verifier, dashboard consumer, and focused test without
+        compatibility exports; document and validate the boundary.
+
 - [x] Split GIS reference KML parsing from KMZ archive ownership.
   - [x] Move feature, container, geometry, style, and schema normalization into a typed KML
         parser while keeping ZIP integrity and embedded-resource retention in the archive

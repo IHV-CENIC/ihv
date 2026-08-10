@@ -15,8 +15,8 @@ from dashboard.thingsboard.block_gdd import (
     CorrectedGddSeries,
     KSTS_CO2_CORRECTED_SOURCE,
     SOIL_KSTS_OFFSET_C,
-    build_block_gdd_plan,
 )
+from dashboard.thingsboard.block_gdd_plan import build_block_gdd_plan
 from dashboard.thingsboard.block_gdd_sources import (
     BlockGddSources,
     resolve_block_gdd_sources,

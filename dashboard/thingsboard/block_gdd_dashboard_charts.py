@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from dashboard.thingsboard.block_gdd import (
+from dashboard.thingsboard.block_gdd_plan import (
     BLOCK_CUMULATIVE_GDD_KEY,
     BLOCK_SOIL_CUMULATIVE_GDD_KEY,
     SOIL_CUMULATIVE_GDD_KEY,

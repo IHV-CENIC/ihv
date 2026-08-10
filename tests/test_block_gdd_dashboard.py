@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import dashboard.thingsboard.block_gdd_dashboard_charts as chart_owner
 import dashboard.thingsboard.block_gdd_dashboard_guide as guide_owner
 import dashboard.thingsboard.block_gdd_dashboard_widgets as composition_owner
-from dashboard.thingsboard.block_gdd import (
+from dashboard.thingsboard.block_gdd_plan import (
     BLOCK_CUMULATIVE_GDD_KEY,
     BLOCK_SOIL_CUMULATIVE_GDD_KEY,
     SOIL_CUMULATIVE_GDD_KEY,
