@@ -7,10 +7,8 @@ from typing import Any
 from urllib.parse import urlencode
 
 from dashboard.purpleair import thingsboard_device
-from dashboard.purpleair.dashboard_generation import (
-    DASHBOARD_TITLE,
-    build_public_dashboard,
-)
+from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
+from dashboard.purpleair.dashboard_generation import build_public_dashboard
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession, session_request
 from dashboard.thingsboard.thingsboard_dashboard_payloads import prepare_dashboard_payload
 from dashboard.thingsboard.thingsboard_dashboards import (

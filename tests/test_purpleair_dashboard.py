@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import FrozenInstanceError
 from pathlib import Path
 
-from dashboard.purpleair import dashboard_provisioning
-from dashboard.purpleair.dashboard_generation import (
-    CHART_SPECS,
-    DASHBOARD_TITLE,
-    ESTIMATED_HUMIDITY_POST_FUNC,
-    ESTIMATED_TEMPERATURE_POST_FUNC,
-    build_public_dashboard,
-)
+import pytest
+
+from dashboard.purpleair import dashboard_chart_specs as specs
+from dashboard.purpleair import dashboard_generation, dashboard_provisioning
+from dashboard.purpleair.dashboard_generation import build_public_dashboard
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from scripts.json_helpers import load_json_object
 
@@ -32,6 +30,29 @@ def _session() -> ThingsBoardSession:
     )
 
 
+def test_chart_specs_are_immutable_and_absent_from_the_generation_surface() -> None:
+    """Keep chart policy on its direct owner without generator forwarding exports."""
+
+    generation_source = Path(dashboard_generation.__file__).read_text(encoding="utf-8")
+
+    assert [chart.slug for chart in specs.CHART_SPECS] == [
+        "pm2-5",
+        "pm1-0",
+        "pm10-0",
+        "temperature",
+        "humidity",
+        "pressure",
+        "confidence",
+    ]
+    assert all(isinstance(chart, specs.ChartSpec) for chart in specs.CHART_SPECS)
+    with pytest.raises(FrozenInstanceError):
+        specs.CHART_SPECS[0].title = "Changed"
+    assert dashboard_generation.__all__ == ["build_public_dashboard"]
+    assert "ChartSpec(" not in generation_source
+    for name in specs.__all__:
+        assert name not in dashboard_generation.__dict__
+
+
 def test_generated_public_dashboard_preserves_independent_particulate_channels() -> None:
     """Keep every particulate chart bound to both source laser-counter channels."""
 
@@ -41,7 +62,7 @@ def test_generated_public_dashboard_preserves_independent_particulate_channels()
         atmos41_device_id=ATMOS41_DEVICE_ID,
     )
 
-    assert payload["title"] == DASHBOARD_TITLE
+    assert payload["title"] == specs.DASHBOARD_TITLE
     assert set(payload) == {
         "title",
         "name",
@@ -53,7 +74,7 @@ def test_generated_public_dashboard_preserves_independent_particulate_channels()
     }
     configuration = payload["configuration"]
     widgets = configuration["widgets"]
-    assert len(widgets) == len(CHART_SPECS) == 7
+    assert len(widgets) == len(specs.CHART_SPECS) == 7
     particulate_names: set[str] = set()
     for widget_id, widget in widgets.items():
         assert widget["id"] == widget_id
@@ -128,7 +149,7 @@ def test_environment_charts_add_estimates_and_the_proximal_atmos41_reference() -
     atmos_temp = temperature[1]["dataKeys"][0]
     assert operating_temp["usePostProcessing"] is False
     assert "postFuncBody" not in operating_temp
-    assert estimated_temp["postFuncBody"] == ESTIMATED_TEMPERATURE_POST_FUNC
+    assert estimated_temp["postFuncBody"] == specs.ESTIMATED_TEMPERATURE_POST_FUNC
     assert atmos_temp["name"] == "airTemperature"
     assert atmos_temp["label"] == "ATMOS 41 reference"
 
@@ -136,7 +157,7 @@ def test_environment_charts_add_estimates_and_the_proximal_atmos41_reference() -
     operating_humidity, estimated_humidity = humidity[0]["dataKeys"]
     atmos_humidity = humidity[1]["dataKeys"][0]
     assert operating_humidity["usePostProcessing"] is False
-    assert estimated_humidity["postFuncBody"] == ESTIMATED_HUMIDITY_POST_FUNC
+    assert estimated_humidity["postFuncBody"] == specs.ESTIMATED_HUMIDITY_POST_FUNC
     assert atmos_humidity["name"] == "relativeHumidity"
     assert atmos_humidity["usePostProcessing"] is False
 

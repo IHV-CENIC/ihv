@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split immutable PurpleAir chart specifications from mutable ThingsBoard dashboard generation.
+  Dashboard identity, telemetry bindings, display corrections, and grid placement now have one
+  typed owner consumed directly by generation, provisioning, commands, and tests without
+  compatibility exports; the tracked seven-chart payload remains reproducible.
+
 - Split the direct-ODM publication state machine into direct observation, automatic-retry, and
   verified-registration owners. The durable state registry now delegates bounded retry history
   and replacement submission plus public COG evidence and catalog writes without forwarding

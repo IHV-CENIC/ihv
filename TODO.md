@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split immutable PurpleAir chart specifications from mutable ThingsBoard dashboard
+      generation and migrate callers to the direct owner.
+
 - [x] Split direct-ODM publication retry and registration ownership so the durable state
       registry retains only workspace-upload and COG observation.
 

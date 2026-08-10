@@ -149,8 +149,8 @@ credentials.
   KSTS archive CronJob deployed in `ihv-cenic`
 - `dashboard/purpleair/`: the live and tiered historical PurpleAir API sources, shared
   A/B-preserving telemetry contract, least-privilege ThingsBoard and InfluxDB provisioning,
-  dual-sink replay verification, public-dashboard generation/provisioning, proximal ATMOS 41
-  environmental comparison, and deployment commands
+  dual-sink replay verification, typed chart specifications, public-dashboard
+  generation/provisioning, proximal ATMOS 41 environmental comparison, and deployment commands
 - `dashboard/thingsboard/purpleair.json`: the live-exported public PurpleAir dashboard with
   seven charts for particulate A/B channels and raw, estimated, and ATMOS-referenced
   environmental readings

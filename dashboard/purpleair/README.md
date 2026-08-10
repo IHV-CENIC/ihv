@@ -29,6 +29,10 @@ device and dashboard separately, exports the live result to
 `dashboard/thingsboard/purpleair.json`, and records the anonymous route in
 `reconciliation/public_dashboard.json`.
 
+`dashboard_chart_specs.py` owns the immutable title, telemetry bindings, display corrections,
+and grid placement. `dashboard_generation.py` consumes those specifications while owning only
+the mutable ThingsBoard widget and dashboard transformation.
+
 ```bash
 ./.venv/bin/python -m dashboard.purpleair.provision_dashboard
 ./.venv/bin/python -m dashboard.purpleair.provision_dashboard --apply

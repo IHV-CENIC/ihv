@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from urllib.error import HTTPError, URLError
 
-from dashboard.purpleair.dashboard_generation import DASHBOARD_TITLE
+from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from dashboard.purpleair.dashboard_provisioning import provision_public_dashboard
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 
