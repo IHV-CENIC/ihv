@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from dashboard.chirpstack import em500_local_history_comparison
+from dashboard.chirpstack import em500_local_history_resume
 from dashboard.chirpstack import probe_em500_status
 from dashboard.chirpstack import verify_em500_local_history
 from dashboard.chirpstack.audit_em500_dr2_extension import correlate_uplink
@@ -20,7 +22,6 @@ from dashboard.chirpstack.audit_em500_rf import analyze_frame_counters
 from dashboard.chirpstack.audit_em500_rf import extension_pilot_starts
 from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.milesight_reliability_features import TARGETS
-from dashboard.chirpstack.verify_em500_local_history import _matching_records
 
 
 class FakeEvents:
@@ -360,7 +361,7 @@ def test_local_history_matching_uses_values_within_device_clock_tolerance() -> N
         {"ts": 123_000, "values": expected[0]["values"]},
     ]
 
-    assert _matching_records(expected, decoded) == [
+    assert em500_local_history_comparison.match_history_records(expected, decoded) == [
         {
             "thingsboard_timestamp_ms": 100_000,
             "device_timestamp_ms": 123_000,
@@ -419,8 +420,8 @@ def test_local_history_resume_preserves_the_existing_queue_item(monkeypatch) -> 
         def queue_count(self, _dev_eui: str) -> int:
             return 0
 
-    monkeypatch.setattr(verify_em500_local_history, "ChirpStackClient", ResumeClient)
-    result = verify_em500_local_history._resume_target(
+    monkeypatch.setattr(em500_local_history_resume, "ChirpStackClient", ResumeClient)
+    result = em500_local_history_resume.resume_target_history(
         settings=ChirpStackSettings("http://localhost:8080", "secret", "tenant"),
         result={
             "name": "EM500-CO2-915M-7",
@@ -454,6 +455,21 @@ def test_local_history_resume_preserves_the_existing_queue_item(monkeypatch) -> 
     assert result["probe"]["queue_item_id"] == queue_id
     assert result["verified"] is True
     assert events.cancelled is True
+
+
+def test_local_history_direct_owners_stay_out_of_fleet_orchestration() -> None:
+    """Prevent comparison and resume implementations returning to the command module."""
+
+    source = Path(verify_em500_local_history.__file__).read_text(encoding="utf-8")
+
+    assert verify_em500_local_history.__all__ == ["verify_fleet_history"]
+    for moved_definition in (
+        "def _matching_records(",
+        "def _finalize_result(",
+        "def _resume_target(",
+        "def resume_fleet_history(",
+    ):
+        assert moved_definition not in source
 
 
 def test_live_status_report_proves_calibration_is_not_reported() -> None:

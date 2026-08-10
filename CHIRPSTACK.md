@@ -518,8 +518,12 @@ not add an undocumented SE0X history protocol.
   with its exact ThingsBoard timestamp and establishes the per-device 24-hour evaluation gate.
 - `dashboard/chirpstack/audit_em500_history_integrity.py` owns full-retention, four-measurement
   timestamp parity and setting-echo verification in ThingsBoard.
-- `dashboard/chirpstack/verify_em500_local_history.py` owns bounded recent device-local history
-  readback and exact-value comparison with retained ThingsBoard observations.
+- `dashboard/chirpstack/em500_local_history_comparison.py` owns the read-only ThingsBoard
+  observation projection plus exact-value and device-clock-tolerance matching.
+- `dashboard/chirpstack/em500_local_history_resume.py` owns retained queue-item reconnection,
+  resumable stream capture, and fleet result finalization without new queue mutation.
+- `dashboard/chirpstack/verify_em500_local_history.py` owns target selection, guarded new
+  queries, fleet concurrency, CLI validation, and durable report output.
 - `dashboard/chirpstack/milesight_dr2_pilot_planning.py` owns read-only fleet discovery, the
   isolated profile contract, weak-node allowlisting, queue preflight, and the stable report
   plan.

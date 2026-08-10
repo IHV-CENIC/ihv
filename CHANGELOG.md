@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split EM500 local-history comparison and queued-capture resume ownership from fleet query
+  orchestration. ThingsBoard projection, exact device-record matching, and retained queue
+  reconnection now have direct documented modules; the existing dry-run, query, resume, and
+  report command behavior remains unchanged without forwarding exports.
+
 - Split review-action mutation into direct candidate-update and split-child materialization
   owners. The top-level decision loop now retains only ignore, override, split, and rejection
   routing without forwarding exports; approval manifests, split lineage, and guarded write
