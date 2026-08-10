@@ -581,23 +581,24 @@ policy and replacement submission, while `direct_odm_batch_registration.py` owns
 evidence persistence and catalog registration. `sorted_odm_publication.py` owns the shared HTTP
 reachability, range-read, TiTiler metadata, and GDAL spatial-evidence policy used by that state
 machine and selected-set registration. `direct_odm_batch_process_scripts.py` owns the ordinary
-full-workspace processor invocation and dispatches explicitly selected recovery strategies;
-`direct_odm_orthophoto_recovery.py` owns measured recovery-setting validation, sequential and
-spatially tiled band rendering, the embedded OBJ mesh tiler, and the shared GDAL capability
-preflight. `fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and
-verified COG upload. I360 source download and verified publication belong to
-`i360_stitch_transfer_jobs.py`; the GPU-scheduled Media SDK stage belongs to
-`i360_stitch_process_job.py`; and `i360_stitch_job_support.py` owns only their shared
-derivative validation, workspace, PVC, and naming contracts. `i360_stitch_manifest.py` composes
-those direct stage owners without an aggregate renderer facade. `derivative_products.py` owns
-the supported asset-class product catalog, deterministic planned Job rows, and the I360
-MediaSDK output and processing contracts. `derivative_planning.py` retains set eligibility,
-canonical source extraction, report metadata, events, and summaries without re-exporting the
-product-policy surface. `value_helpers.py` owns neutral value normalization shared by sorted
-metadata merging, source/day/block grouping, split planning, mismatch artifacts,
-split-candidate reports, and spatial analysis. Its mapping, false-like text, non-negative
-integer, zero-clamping positive-count, and guarded one-decimal percentage contracts keep
-malformed payload handling and report rounding consistent without changing those owners' report
-or review behavior. `filename_metadata.py` owns capture-token parsing, date/timestamp
-rendering, and stable report-file ordering for scanners, review tables, and split-candidate
-planning.
+full-workspace processor invocation and dispatches explicitly selected recovery strategies.
+`direct_odm_gdal_preflight.py` owns the GDAL capability check shared by every processor path;
+`direct_odm_orthophoto_recovery.py` validates measured settings and selects the approved
+strategy; `direct_odm_orthophoto_sequential.py` renders one aligned band at a time; and
+`direct_odm_orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band rendering.
+`fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and verified COG
+upload. I360 source download and verified publication belong to `i360_stitch_transfer_jobs.py`;
+the GPU-scheduled Media SDK stage belongs to `i360_stitch_process_job.py`; and
+`i360_stitch_job_support.py` owns only their shared derivative validation, workspace, PVC, and
+naming contracts. `i360_stitch_manifest.py` composes those direct stage owners without an
+aggregate renderer facade. `derivative_products.py` owns the supported asset-class product
+catalog, deterministic planned Job rows, and the I360 MediaSDK output and processing contracts.
+`derivative_planning.py` retains set eligibility, canonical source extraction, report metadata,
+events, and summaries without re-exporting the product-policy surface. `value_helpers.py` owns
+neutral value normalization shared by sorted metadata merging, source/day/block grouping, split
+planning, mismatch artifacts, split-candidate reports, and spatial analysis. Its mapping,
+false-like text, non-negative integer, zero-clamping positive-count, and guarded one-decimal
+percentage contracts keep malformed payload handling and report rounding consistent without
+changing those owners' report or review behavior. `filename_metadata.py` owns capture-token
+parsing, date/timestamp rendering, and stable report-file ordering for scanners, review tables,
+and split-candidate planning.

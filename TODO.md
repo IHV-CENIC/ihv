@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split sequential and spatially tiled direct-ODM recovery strategies from validated
+      dispatch.
+
 - [x] Split EM500 local-history comparison and resume ownership from fleet orchestration.
 
 - [x] Split review-action block mutation and split-set materialization from top-level decision

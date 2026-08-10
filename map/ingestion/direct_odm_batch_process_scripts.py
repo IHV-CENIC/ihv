@@ -2,7 +2,7 @@
 
 The Job-manifest module supplies entry metadata and resource reservations. This module owns
 the standard full-workspace ODM invocation and dispatches explicitly selected orthophoto
-recovery strategies to ``direct_odm_orthophoto_recovery``.
+recovery strategies to :mod:`map.ingestion.direct_odm_orthophoto_recovery`.
 """
 
 # ruff: noqa: E501
@@ -14,6 +14,7 @@ from typing import Any
 
 from map.ingestion import direct_odm_orthophoto_recovery
 from map.ingestion.direct_odm_batch_profiles import DirectOdmResourceProfile
+from map.ingestion.direct_odm_gdal_preflight import gdal_tool_preflight
 
 
 def build_process_script(
@@ -69,7 +70,7 @@ def _standard_process_script(
 
     return (
         "set -euo pipefail\n"
-        + direct_odm_orthophoto_recovery.gdal_tool_preflight()
+        + gdal_tool_preflight()
         + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
         + "python3 - <<'PY'\n"
         + "from pathlib import Path\n"

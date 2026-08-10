@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from map.ingestion.direct_odm_batch_profiles import direct_odm_resource_profile
-import map.ingestion.direct_odm_orthophoto_recovery as direct_odm_orthophoto_recovery
+import map.ingestion.direct_odm_orthophoto_tiled as direct_odm_orthophoto_tiled
 from map.ingestion.direct_odm_orthophoto_recovery import build_recovery_process_script
 
 
@@ -71,7 +71,7 @@ def test_spatially_tiled_band_recovery_preserves_odm_mesh_layout(
         [
             sys.executable,
             "-c",
-            direct_odm_orthophoto_recovery._mesh_tile_script(),
+            direct_odm_orthophoto_tiled.mesh_tile_script(),
             str(source),
             str(tiles),
             "2",

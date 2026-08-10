@@ -17,7 +17,10 @@ from map.ingestion.direct_odm_batch_jobs import (
 )
 import map.ingestion.direct_odm_batch_jobs as direct_odm_batch_jobs
 import map.ingestion.direct_odm_batch_process_scripts as direct_odm_batch_process_scripts
+import map.ingestion.direct_odm_gdal_preflight as direct_odm_gdal_preflight
 import map.ingestion.direct_odm_orthophoto_recovery as direct_odm_orthophoto_recovery
+import map.ingestion.direct_odm_orthophoto_sequential as direct_odm_orthophoto_sequential
+import map.ingestion.direct_odm_orthophoto_tiled as direct_odm_orthophoto_tiled
 import map.ingestion.fullres_cog_jobs as fullres_cog_jobs
 import map.ingestion.i360_stitch_process_job as i360_stitch_process_job
 import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
@@ -201,23 +204,33 @@ def test_direct_odm_job_dispatches_selected_orthophoto_recovery() -> None:
     assert "python3 run.py" not in script
 
 
-def test_direct_odm_modules_keep_standard_and_recovery_scripts_on_their_owners() -> None:
-    """Keep profile, standard-process, and recovery script ownership separate."""
+def test_direct_odm_modules_keep_recovery_strategies_on_their_owners() -> None:
+    """Keep ordinary, recovery-dispatch, strategy, and preflight ownership separate."""
 
     job_source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
     process_source = Path(direct_odm_batch_process_scripts.__file__).read_text(
         encoding="utf-8"
     )
     recovery_source = Path(direct_odm_orthophoto_recovery.__file__).read_text(encoding="utf-8")
+    sequential_source = Path(direct_odm_orthophoto_sequential.__file__).read_text(
+        encoding="utf-8"
+    )
+    tiled_source = Path(direct_odm_orthophoto_tiled.__file__).read_text(encoding="utf-8")
+    gdal_source = Path(direct_odm_gdal_preflight.__file__).read_text(encoding="utf-8")
 
     assert not hasattr(direct_odm_batch_jobs, "_MESH_TILE_SCRIPT")
+    assert not hasattr(direct_odm_orthophoto_recovery, "gdal_tool_preflight")
     assert "def _direct_odm_resource_profile" not in job_source
     assert "def _standard_process_script" not in job_source
     assert "_MESH_TILE_SCRIPT" not in process_source
-    assert "def _sequential_band_orthophoto_process_script" not in process_source
-    assert "def _spatially_tiled_band_orthophoto_process_script" not in process_source
+    assert "def build_sequential_band_recovery_script" not in process_source
+    assert "def build_spatially_tiled_band_recovery_script" not in process_source
     assert "def build_recovery_process_script" in recovery_source
-    assert "_MESH_TILE_SCRIPT" in recovery_source
+    assert "_MESH_TILE_SCRIPT" not in recovery_source
+    assert "def build_sequential_band_recovery_script" in sequential_source
+    assert "_MESH_TILE_SCRIPT" in tiled_source
+    assert "def build_spatially_tiled_band_recovery_script" in tiled_source
+    assert "def gdal_tool_preflight" in gdal_source
 
 
 def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() -> None:

@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split direct-ODM orthophoto recovery into validated dispatch, shared GDAL preflight,
+  sequential-band rendering, and spatially tiled mesh/render owners. Ordinary and recovery
+  callers now import their direct implementations without compatibility exports, while both
+  generated recovery scripts remain byte-identical.
+
 - Split EM500 local-history comparison and queued-capture resume ownership from fleet query
   orchestration. ThingsBoard projection, exact device-record matching, and retained queue
   reconnection now have direct documented modules; the existing dry-run, query, resume, and
