@@ -415,6 +415,9 @@ The behavior in this document is distributed across these focused owners:
   section evidence serialization.
 - `review_decisions.py`, `review_sheet_decisions.py`, and `review_action_inputs.py` — direct
   form normalization, typed editable-sheet action policy, and workflow-input merging.
+- `review_action_candidate_updates.py`, `review_action_split_sets.py`, and
+  `review_action_updates.py` — reviewed block destination mutation, safe split-child
+  materialization, and top-level decision routing.
 - `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval
   manifests.
 - `review_action_execution_reports.py`, `review_action_copy_move.py`,

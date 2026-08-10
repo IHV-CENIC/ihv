@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split review-action block mutation and split-set materialization from top-level decision
+      application, with all callers migrated to direct owners.
+
 - [x] Split route-footprint evidence and disconnected-boundary fallback from split-candidate
       payload assembly without compatibility exports.
 

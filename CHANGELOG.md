@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split review-action mutation into direct candidate-update and split-child materialization
+  owners. The top-level decision loop now retains only ignore, override, split, and rejection
+  routing without forwarding exports; approval manifests, split lineage, and guarded write
+  behavior remain unchanged.
+
 - Split route-footprint evidence from split-candidate payload assembly. A direct spatial-route
   owner now expands ordered section windows, measures independent target containment, and
   recognizes disconnected fully contained field blocks; the report owner retains eligibility,

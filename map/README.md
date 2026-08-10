@@ -1186,6 +1186,10 @@ keep separate decision-sheet rows through their path-qualified `review_row_id` v
 rollback, and copy reports to the report PVC. The Dagster Launchpad still provides override
 fields for small manual adjustments:
 
+Internally, candidate mutation, safe split-child materialization, and top-level decision
+routing have separate direct owners; the operator-facing review contract and report schemas
+remain shared across the editable sheet and Launchpad inputs.
+
 - `approve_set_ids`: newline or comma separated set IDs to approve.
 - `reject_set_ids`: newline or comma separated set IDs to reject.
 - `block_overrides_json`: a JSON object mapping set IDs to operator-selected block IDs, for
