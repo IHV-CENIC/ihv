@@ -404,8 +404,9 @@ The behavior in this document is distributed across these focused owners:
 - `sorted_mismatch_contracts.py`, `sorted_mismatch_plan_builder.py`, and
   `sorted_mismatch_plan_split.py` — shared S3 identity contracts, ordinary move planning, and
   approved split-candidate object routing.
-- `sorted_mismatch_s3.py` and `sorted_mismatch_corrections.py` — approval-gated S3 execution
-  and report assembly for those plans.
+- `sorted_mismatch_s3.py`, `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py`
+  — direct AWS transport, guarded backup/copy/verify/delete execution, and report-lifecycle
+  coordination for those plans.
 - `review_queue.py`, `review_table_base_rows.py`, and `review_table_rows.py` — operator-facing
   review routing, base evidence cells, and duplicate/sort/count row orchestration.
 - `review_table_split_rows.py` — split-row eligibility, identity, and destination decisions.

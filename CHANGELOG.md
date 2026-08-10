@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split guarded sorted-mismatch S3 plan execution from report lifecycle coordination. A typed
+  execution owner now preserves conflict backups, prefix sync, copy and marker verification,
+  and delete-after-verification ordering while the correction entry point retains input,
+  planning, summary, failure, and durable report ownership without forwarding exports.
+
 - Split immutable PurpleAir chart specifications from mutable ThingsBoard dashboard generation.
   Dashboard identity, telemetry bindings, display corrections, and grid placement now have one
   typed owner consumed directly by generation, provisioning, commands, and tests without

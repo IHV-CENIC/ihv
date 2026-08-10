@@ -1337,7 +1337,9 @@ for operator review. Approved split-candidate rows can be applied through
 destination folders, including the sibling `OFFICE` and `CREEK` roots when selected, duplicates
 complete sidecar files across each split destination, writes and verifies a plaintext split
 lineage marker in every child, verifies destination objects, and deletes only source objects
-that are not supposed to remain in the original block folder.
+that are not supposed to remain in the original block folder. The report coordinator delegates
+that backup/copy/verify/delete sequence to `sorted_mismatch_execution.py`; raw AWS CLI
+transport remains in `sorted_mismatch_s3.py`.
 
 Potential sections do not become executable solely from point percentages. Each section gets an
 independent route footprint; its target boundary must be fully contained or its missing

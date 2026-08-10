@@ -11,7 +11,9 @@ from typing import Any
 import pytest
 
 from map.ingestion import (
+    sorted_mismatch_corrections,
     sorted_mismatch_contracts,
+    sorted_mismatch_execution,
     sorted_mismatch_plan_builder,
     sorted_mismatch_plan_split,
     sorted_mismatch_s3 as mismatch_s3,
@@ -43,6 +45,14 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     ]
     assert sorted_mismatch_plan_builder.__all__ == ["build_sorted_mismatch_correction_plan"]
     assert sorted_mismatch_plan_split.__all__ == ["add_split_candidate_plan"]
+    assert sorted_mismatch_execution.__all__ == [
+        "SortedMismatchExecution",
+        "apply_sorted_mismatch_plan",
+    ]
+    correction_source = Path(sorted_mismatch_corrections.__file__).read_text(encoding="utf-8")
+    execution_source = Path(sorted_mismatch_execution.__file__).read_text(encoding="utf-8")
+    assert "def _prepare_destination_conflicts" not in correction_source
+    assert "def _prepare_destination_conflicts" in execution_source
     for module in (
         sorted_mismatch_contracts,
         sorted_mismatch_plan_builder,
@@ -50,6 +60,127 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     ):
         for name in ("Callable", "dataclass", "json", "sorted_mismatch_plan"):
             assert name not in module.__dict__
+
+
+def test_sorted_mismatch_execution_verifies_before_deleting_sources(
+    monkeypatch: Any,
+) -> None:
+    """Destructive execution should verify copies and markers before source deletion."""
+
+    root = SortedMismatchS3Root("ihv-cenic", "IHV/SORTED/BLOCKS")
+    runtime = mismatch_s3.SortedMismatchRuntime(aws="aws", endpoint_url=None)
+    source_key = f"{root.prefix}/H4/set/image.JPG"
+    destination_key = f"{root.prefix}/H5/set/image.JPG"
+    source = {"Key": source_key, "Size": 10, "ETag": '"etag"'}
+    copy_item = {
+        "source": source,
+        "source_key": source_key,
+        "destination_key": destination_key,
+    }
+    plan = sorted_mismatch_contracts.SortedMismatchCorrectionPlan(
+        copy_operations=[],
+        generated_objects=[
+            {
+                "content": "relation: split\n",
+                "content_type": "text/plain; charset=utf-8",
+                "destination_key": f"{root.prefix}/H5/set/_SPLIT.txt",
+                "relation_type": "split",
+            }
+        ],
+        source_prefixes=[
+            {
+                "source": "H4/set",
+                "source_prefix": f"{root.prefix}/H4/set/",
+                "destination_prefix": f"{root.prefix}/H5/set/",
+                "operation": "prefix_sync",
+                "object_count": "1",
+            }
+        ],
+        destination_prefixes=[f"{root.prefix}/H5/set/"],
+        kept_source_keys=[],
+        planned_by_dest_key={destination_key: copy_item},
+        source_delete_keys=[source_key],
+    )
+    calls: list[str] = []
+    monkeypatch.setattr(
+        mismatch_s3,
+        "destination_objects",
+        lambda *_args: calls.append("list-destinations") or {},
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "sync_prefix",
+        lambda *_args: calls.append("sync"),
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "mismatched_after_sync",
+        lambda *_args, **_kwargs: calls.append("find-repairs") or [copy_item],
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "copy_object",
+        lambda *_args, **_kwargs: calls.append("copy"),
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "verify_key_matches",
+        lambda *_args: calls.append("verify-copy"),
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "verify_all_destinations",
+        lambda *_args, **_kwargs: calls.append("verify-all"),
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "put_text_object",
+        lambda *_args, **_kwargs: calls.append("write-marker"),
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "verify_text_object",
+        lambda *_args, **_kwargs: calls.append("verify-marker"),
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "delete_keys",
+        lambda *_args, **_kwargs: calls.append("delete-sources") or 1,
+    )
+    monkeypatch.setattr(
+        mismatch_s3,
+        "list_objects",
+        lambda *_args: calls.append("check-sources") or [],
+    )
+    report = {
+        key: [] for key in ("syncs", "backups", "copies", "generated_objects", "deletions")
+    }
+
+    remaining = sorted_mismatch_execution.apply_sorted_mismatch_plan(
+        sorted_mismatch_execution.SortedMismatchExecution(
+            root=root,
+            runtime=runtime,
+            backup_prefix=f"{root.prefix}/_backups/run",
+            execute=True,
+            report=report,
+        ),
+        plan,
+    )
+
+    assert remaining == {"H4/set": 0}
+    assert calls == [
+        "list-destinations",
+        "sync",
+        "find-repairs",
+        "copy",
+        "verify-copy",
+        "verify-all",
+        "write-marker",
+        "verify-marker",
+        "delete-sources",
+        "check-sources",
+    ]
+    assert report["deletions"] == [{"action": "delete_source_objects", "count": 1}]
 
 
 def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(

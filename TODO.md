@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split sorted-mismatch S3 plan execution from report lifecycle coordination behind a typed
+      direct owner with destructive-operation coverage.
+
 - [x] Split immutable PurpleAir chart specifications from mutable ThingsBoard dashboard
       generation and migrate callers to the direct owner.
 
