@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split route-footprint evidence from split-candidate payload assembly. A direct spatial-route
+  owner now expands ordered section windows, measures independent target containment, and
+  recognizes disconnected fully contained field blocks; the report owner retains eligibility,
+  overlap policy, shared context, and payload composition without forwarding exports.
+
 - Split guarded sorted-mismatch S3 plan execution from report lifecycle coordination. A typed
   execution owner now preserves conflict backups, prefix sync, copy and marker verification,
   and delete-after-verification ordering while the correction entry point retains input,

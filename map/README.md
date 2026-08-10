@@ -1346,7 +1346,9 @@ independent route footprint; its target boundary must be fully contained or its 
 coverage must be proven by a time-adjacent combination candidate. Combination-only rows live in
 `sorted-media-set-relations.*`, together with reciprocal `_COMBINED SET - continues ..._.txt`
 marker plans and exact relative-path/size duplicate classifications, rather than in
-`sorted-media-tag-mismatches.*`.
+`sorted-media-tag-mismatches.*`. `split_candidate_routes.py` owns those per-section footprint
+windows and the disconnected-contained-boundary fallback; `split_candidates.py` retains report
+eligibility and payload composition.
 
 Repeated sorted metadata runs avoid redundant extraction work where the sorted inventory is
 unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under

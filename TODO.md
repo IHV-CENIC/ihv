@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split route-footprint evidence and disconnected-boundary fallback from split-candidate
+      payload assembly without compatibility exports.
+
 - [x] Split sorted-mismatch S3 plan execution from report lifecycle coordination behind a typed
       direct owner with destructive-operation coverage.
 

@@ -1,4 +1,4 @@
-"""Report-level split-candidate detection for multi-block GPS sets."""
+"""Assemble report-level split candidates for multi-block GPS sets."""
 
 from __future__ import annotations
 
@@ -14,14 +14,11 @@ from map.ingestion.split_candidate_evidence import (
     ordered_gps_evidence,
 )
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
+from map.ingestion import split_candidate_routes as _routes
 from map.ingestion.split_candidate_sections import (
     block_sections,
     revisited_point_count,
     shared_context_payload,
-)
-from map.ingestion.spatial_boundary_fit import (
-    boundary_match_by_id,
-    build_boundary_fit_analysis,
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import BlockPolygons
@@ -67,7 +64,7 @@ def build_split_candidate(
     context = capture_context or SpatialCaptureContext()
     if context.requires_single_block():
         return None
-    boundary_candidate = _nonadjacent_boundary_candidate(spatial_assignment)
+    boundary_candidate = _routes.nonadjacent_boundary_candidate(spatial_assignment)
     assignment_polygons = context.applicable_polygons(block_polygons)
     if not assignment_polygons:
         return boundary_candidate
@@ -94,7 +91,7 @@ def build_split_candidate(
     if overlap_ratio > settings.max_overlap_ratio:
         return boundary_candidate
 
-    sections = _with_route_footprints(
+    sections = _routes.attach_route_footprints(
         sections,
         evidence,
         assignment_polygons,
@@ -195,104 +192,6 @@ def _is_multi_block_review(spatial_assignment: Mapping[str, Any] | None) -> bool
         return False
     components = fit.get("contained_field_block_components")
     return isinstance(components, Sequence) and len(components) > 1
-
-
-def _with_route_footprints(
-    sections: Sequence[Mapping[str, Any]],
-    evidence: Sequence[Any],
-    block_polygons: BlockPolygons,
-) -> list[dict[str, Any]]:
-    """Attach per-section footprint containment evidence.
-
-    Ordered block labels identify a possible media boundary.  They are not
-    sufficient to authorize a file split: each section receives an independent
-    footprint analysis so later planning can require complete containment or a
-    proven time-adjacent combination for a partial route.
-    """
-
-    points_by_index = {index: item.point for index, item in enumerate(evidence)}
-    enriched: list[dict[str, Any]] = []
-    for section_index, raw_section in enumerate(sections):
-        section = dict(raw_section)
-        block_id = str(section.get("block_id") or "")
-        anchor_start = int(section.get("start_index", 0))
-        anchor_end = int(section.get("end_index", -1))
-        if section_index == 0:
-            start = 0
-        else:
-            previous_end = int(sections[section_index - 1].get("end_index", anchor_start))
-            start = (previous_end + anchor_start) // 2 + 1
-        if section_index == len(sections) - 1:
-            end = len(evidence) - 1
-        else:
-            next_start = int(sections[section_index + 1].get("start_index", anchor_end))
-            end = (anchor_end + next_start) // 2
-        points = [
-            points_by_index[index]
-            for index in range(start, end + 1)
-            if index in points_by_index
-        ]
-        polygons = block_polygons.get(block_id)
-        fit = build_boundary_fit_analysis(points, {block_id: polygons}) if polygons else None
-        match = boundary_match_by_id(fit, block_id)
-        section["route_footprint"] = {
-            "block_id": block_id,
-            "coverage_percent": (
-                float(match.get("coverage_percent") or 0.0) if match else 0.0
-            ),
-            "footprint_point_count": int(_mapping(fit).get("footprint_point_count") or 0),
-            "footprint_segment_count": int(_mapping(fit).get("footprint_segment_count") or 0),
-            "method": "ordered_section_gps_footprint",
-            "route_end_index": end,
-            "route_start_index": start,
-            "status": (
-                "contained"
-                if match and match.get("contained")
-                else "partial"
-                if match
-                else "insufficient_footprint"
-            ),
-            "target_boundary_contained": bool(match and match.get("contained")),
-        }
-        enriched.append(section)
-    return enriched
-
-
-def _nonadjacent_boundary_candidate(
-    spatial_assignment: Mapping[str, Any] | None,
-) -> dict[str, Any] | None:
-    """Return a split marker for disconnected fully contained field blocks."""
-
-    if not isinstance(spatial_assignment, Mapping):
-        return None
-    fit = spatial_assignment.get("boundary_fit")
-    if not isinstance(fit, Mapping):
-        return None
-    raw_components = fit.get("contained_field_block_components")
-    if not isinstance(raw_components, Sequence) or isinstance(raw_components, str):
-        return None
-    components = [
-        [str(block) for block in component if str(block).strip()]
-        for component in raw_components
-        if isinstance(component, Sequence) and not isinstance(component, str)
-    ]
-    components = [component for component in components if component]
-    if len(components) <= 1:
-        return None
-    blocks = sorted({block for component in components for block in component})
-    return {
-        "action": "split_block",
-        "candidate": True,
-        "boundary_fit_only": True,
-        "blocks": blocks,
-        "block_components": components,
-        "section_count": 0,
-        "sections": [],
-        "message": (
-            "GPS footprint fully contains physically nonadjacent field blocks; "
-            f"split review required: {', '.join(blocks)}"
-        ),
-    }
 
 
 def _candidate_message(

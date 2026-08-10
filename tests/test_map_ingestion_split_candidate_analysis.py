@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion import split_candidate_analysis, split_candidates
+from map.ingestion import split_candidate_analysis, split_candidate_routes, split_candidates
 from map.ingestion.split_candidate_analysis import (
     SplitCandidatePointMatches,
     analyze_split_candidate_points,
@@ -78,15 +78,20 @@ def test_analyze_split_candidate_points_separates_route_and_home_context() -> No
     assert analysis.route_boundary_counts == {"Big 1/Still boundary": 1}
 
 
-def test_split_candidate_orchestrator_does_not_own_spatial_matching() -> None:
-    """Keep boundary traversal in the direct typed analysis owner."""
+def test_split_candidate_orchestrator_uses_direct_spatial_evidence_owners() -> None:
+    """Keep boundary traversal and route footprints on their direct owners."""
 
     assert "blocks_for_point" not in split_candidates.__dict__
     assert "build_block_bounds" not in split_candidates.__dict__
     assert "preferred_point_boundary" not in split_candidates.__dict__
+    assert "build_boundary_fit_analysis" not in split_candidates.__dict__
     assert split_candidate_analysis.__all__ == [
         "SplitCandidatePointAnalysis",
         "SplitCandidatePointMatches",
         "analyze_split_candidate_points",
         "match_split_candidate_points",
+    ]
+    assert split_candidate_routes.__all__ == [
+        "attach_route_footprints",
+        "nonadjacent_boundary_candidate",
     ]

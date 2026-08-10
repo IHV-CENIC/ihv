@@ -391,8 +391,9 @@ The behavior in this document is distributed across these focused owners:
   payload.
 - `split_candidate_evidence.py` and `split_candidate_analysis.py` — ordered GPS/capture
   evidence plus preferred-boundary matching, route/context filtering, and policy selection.
-- `split_candidate_sections.py`, `split_candidates.py`, and `split_candidate_policy.py` —
-  contiguous section details, report eligibility/payload assembly, and tunable thresholds.
+- `split_candidate_sections.py`, `split_candidate_routes.py`, `split_candidates.py`, and
+  `split_candidate_policy.py` — contiguous section details, independent route-footprint and
+  disconnected-boundary evidence, report eligibility/payload assembly, and tunable thresholds.
 - `filename_metadata.py` — capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
 - `value_helpers.py` — direct mapping, false-like text, and non-negative integer normalization
