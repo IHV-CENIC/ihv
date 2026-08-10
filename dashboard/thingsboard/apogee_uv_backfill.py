@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timezone
 from typing import Any
 
-from dashboard.chirpstack.sync_apogee_uv_codec import UV_FIELD
+from dashboard.chirpstack.apogee_uv_contract import THINGSBOARD_DEVICE_NAME, UV_FIELD
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
@@ -20,7 +20,6 @@ from dashboard.thingsboard.thingsboard_telemetry_reads import (
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 
 
-DEVICE_NAME = "Apogee SU-221 UV"
 RAW_KEY = "data_data_sum"
 TARGET_KEY = f"data_{UV_FIELD}"
 ROW_LIMIT = 5000
@@ -93,13 +92,15 @@ def resolve_device_id(session: ThingsBoardSession) -> str:
     matches = [
         item
         for item in fetch_device_infos(session, page_size=100)
-        if item.get("name") == DEVICE_NAME
+        if item.get("name") == THINGSBOARD_DEVICE_NAME
     ]
     if len(matches) != 1:
-        raise ValueError(f"Expected one {DEVICE_NAME} device, found {len(matches)}")
+        raise ValueError(
+            f"Expected one {THINGSBOARD_DEVICE_NAME} device, found {len(matches)}"
+        )
     resolved = device_id(matches[0])
     if resolved is None:
-        raise ValueError(f"{DEVICE_NAME} has no ThingsBoard ID")
+        raise ValueError(f"{THINGSBOARD_DEVICE_NAME} has no ThingsBoard ID")
     return resolved
 
 
@@ -116,7 +117,7 @@ def first_raw_timestamp(session: ThingsBoardSession, *, current_device_id: str) 
     )
     rows = payload.get(RAW_KEY, [])
     if not rows or not isinstance(rows[0].get("ts"), int):
-        raise ValueError(f"{DEVICE_NAME} has no retained raw telemetry")
+        raise ValueError(f"{THINGSBOARD_DEVICE_NAME} has no retained raw telemetry")
     return rows[0]["ts"]
 
 
@@ -141,7 +142,7 @@ def backfill_apogee_uv(
         "schema_version": 1,
         "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "device_id": current_device_id,
-        "device_name": DEVICE_NAME,
+        "device_name": THINGSBOARD_DEVICE_NAME,
         "raw_key": RAW_KEY,
         "target_key": TARGET_KEY,
         "unit": "W/m2",
@@ -229,9 +230,9 @@ def backfill_apogee_uv(
 
 
 __all__ = [
-    "DEVICE_NAME",
     "RAW_KEY",
     "TARGET_KEY",
+    "THINGSBOARD_DEVICE_NAME",
     "backfill_apogee_uv",
     "first_raw_timestamp",
     "parse_uv_w_m2",

@@ -156,16 +156,18 @@ emitted its attempted UV field. The corrected codec filters those control bytes,
 `uv_a_irradiance_w_m2` number. Small negative nighttime readings remain unmodified; a malformed
 response omits the canonical field instead of inventing zero.
 
-Run `PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.sync_apogee_uv_codec` for the
-guarded dry-run. A live apply additionally requires `--apply`, `--snapshot`, and `--report`; it
-refuses unexpected profile assignments or a non-empty downlink queue, tests retained positive
-and negative payloads in JavaScript, and rolls back a failed readback. Run
-`PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.audit_apogee_uv` to correlate the newest
-ChirpStack object with ThingsBoard. ThingsBoard stores the value as
-`data_uv_a_irradiance_w_m2`; ChirpStack's InfluxDB integration maps it to
-`device_frmpayload_data_uv_a_irradiance_w_m2`. The repaired integration delivered frame 76673
-to InfluxDB at `2026-08-09T15:43:17.406847815Z`; ThingsBoard retained the same 18.5823 W/m²
-value and frame counter 20 ms later.
+The guarded codec rollout is complete; its assignment, retained-payload decode, hashes, and
+live readback remain in `dashboard/chirpstack/reconciliation/apogee-uv-codec-rollout.json`.
+Correlate the newest ChirpStack object with ThingsBoard through the current runtime audit:
+
+```bash
+PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.audit_apogee_uv
+```
+
+ThingsBoard stores the value as `data_uv_a_irradiance_w_m2`; ChirpStack's InfluxDB integration
+maps it to `device_frmpayload_data_uv_a_irradiance_w_m2`. The repaired integration delivered
+frame 76673 to InfluxDB at `2026-08-09T15:43:17.406847815Z`; ThingsBoard retained the same
+18.5823 W/m² value and frame counter 20 ms later.
 
 ThingsBoard retained 150,239 raw rows from `2026-05-28T21:08:49.769Z` through the live codec
 repair. The missing-only replay wrote 150,210 canonical values at their exact raw timestamps;
@@ -530,8 +532,8 @@ not add an undocumented SE0X history protocol.
   targets and composes the direct manager with one policy owner.
 - `dashboard/chirpstack/adr_plugins/default_dr2_cap.js` preserves ChirpStack v4.19 default ADR
   behavior while clamping the selected profile's output to DR2.
-- `dashboard/chirpstack/se0x_codec_compatibility.py` owns the strict-JavaScript SE0X codec
-  preflight and narrowly scoped declaration patch.
+- `dashboard/chirpstack/apogee_uv_contract.py` owns the current Apogee device identities and
+  canonical ChirpStack telemetry field shared by runtime auditing and historical replay.
 - `dashboard/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
   InfluxDB v2 token synchronization and post-apply authentication checks.
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json` preserves the redacted,

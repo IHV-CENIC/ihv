@@ -14,8 +14,12 @@ from urllib.parse import urlencode
 import grpc
 from chirpstack_api.api import internal_pb2, internal_pb2_grpc
 
+from dashboard.chirpstack.apogee_uv_contract import (
+    CHIRPSTACK_DEV_EUI,
+    THINGSBOARD_DEVICE_NAME,
+    UV_FIELD,
+)
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
-from dashboard.chirpstack.sync_apogee_uv_codec import DEV_EUI, UV_FIELD
 from dashboard.chirpstack.sync_influxdb_integration_token import (
     InfluxIntegrationSynchronizer,
     probe_v2_token,
@@ -31,7 +35,6 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 from scripts.json_helpers import write_json
 
 
-THINGSBOARD_DEVICE_NAME = "Apogee SU-221 UV"
 THINGSBOARD_FIELD = f"data_{UV_FIELD}"
 INFLUX_MEASUREMENT = f"device_frmpayload_data_{UV_FIELD}"
 MAX_THINGSBOARD_LAG_MS = 1000
@@ -55,7 +58,7 @@ def latest_chirpstack_uplink(
     latest: dict[str, Any] | None = None
     try:
         stream = internal.StreamDeviceEvents(
-            internal_pb2.StreamDeviceEventsRequest(dev_eui=DEV_EUI),
+            internal_pb2.StreamDeviceEventsRequest(dev_eui=CHIRPSTACK_DEV_EUI),
             metadata=settings.metadata,
             timeout=timeout_seconds,
         )
@@ -194,7 +197,7 @@ def correlate_runtime(
         "device": {
             "chirpstack_name": chirpstack.get("deviceInfo", {}).get("deviceName"),
             "thingsboard_name": THINGSBOARD_DEVICE_NAME,
-            "dev_eui": DEV_EUI,
+            "dev_eui": CHIRPSTACK_DEV_EUI,
         },
         "uplink": {
             "time": event_time,

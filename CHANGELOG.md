@@ -2,6 +2,10 @@
 
 ## 2026-08-09
 
+- Retired the completed SE0X strict-JavaScript and Apogee UV legacy-codec migration commands.
+  Current Apogee identities and its canonical field now live in one direct contract owner used
+  by runtime auditing and historical replay; source-absence coverage prevents either old-codec
+  transformation path from returning while durable rollout evidence remains tracked.
 - Completed the physical EM500-CO2 calibration audit from Milesight ToolBox NFC screenshots.
   All eight identified units have CO2 and barometric-pressure compensation enabled, with Auto
   Background Calibration, Numerical Calibration, and all three numerical offset channels

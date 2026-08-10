@@ -448,6 +448,12 @@
 
 ## Maintenance
 
+- [x] Retire completed patch-based ChirpStack codec migration tooling.
+  - [x] Remove the deployed SE0X strict-JavaScript and Apogee UV legacy-codec transformation
+        commands while preserving their durable rollout evidence and current runtime audits.
+  - [x] Replace old-codec migration tests with source-absence coverage and run
+        repository-native validation.
+
 - [x] Add canonical `make format`, `make lint`, `make build`, and ordered `make all` targets
       with first-party-only scopes, restore repository-wide formatter compliance, and resolve
       all configured lint warnings.

@@ -528,24 +528,6 @@ def test_dr2_pilot_restores_a_reconciled_profile_after_failed_extension() -> Non
     assert manager.updated_profiles == [manager.pilot_profile_id, manager.pilot_profile_id]
 
 
-def test_se0x_codec_patch_is_exact_and_idempotent() -> None:
-    """Declare only the implicit locals required by strict JavaScript."""
-
-    from dashboard.chirpstack.se0x_codec_compatibility import patch_codec_script
-
-    source = "function decodeUplink(input) {\n\tvar value;\n\ttype = input.bytes[0];\n}\n"
-    expected = (
-        "function decodeUplink(input) {\n"
-        "\tvar value;\n"
-        "\tvar type, i, j, k;\n"
-        "\ttype = input.bytes[0];\n"
-        "}\n"
-    )
-
-    assert patch_codec_script(source) == expected
-    assert patch_codec_script(expected) == expected
-
-
 def test_custom_adr_plugin_caps_only_adr_enabled_requests_at_dr2() -> None:
     """Execute the deployed module contract instead of trusting its source text."""
 

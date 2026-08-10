@@ -152,8 +152,8 @@ credentials.
   collector CronJob deployed in `ihv-cenic`
 - `dashboard/chirpstack/`: direct ChirpStack device/profile management, guarded Milesight
   history probing and timestamp-preserving reconciliation, separate read-only DR2 planning,
-  guarded DR2 execution, device-feature rollout policy, thin package commands, and strict-codec
-  maintenance; see the root [ChirpStack runbook](../CHIRPSTACK.md)
+  guarded DR2 execution, device-feature rollout policy, thin package commands, and current
+  runtime audits; see the root [ChirpStack runbook](../CHIRPSTACK.md)
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json`: redacted gateway
   transmission, confirmed device acknowledgement, ThingsBoard observation, and Milesight
   no-data response evidence for the bounded EM500-CO2 storage probe
@@ -688,12 +688,12 @@ active session. That proof is retained in
 The Apogee SU-221 audit targets `SDI-12-LS-US915-6` / `a8404117585fd05d`. Its isolated profile
 now preserves the raw SDI-12 response and emits `uv_a_irradiance_w_m2`; the sink keys are
 `data_uv_a_irradiance_w_m2` in ThingsBoard and `device_frmpayload_data_uv_a_irradiance_w_m2` in
-InfluxDB. The guarded codec synchronizer and runtime correlation commands are
-`dashboard.chirpstack.sync_apogee_uv_codec` and `dashboard.chirpstack.audit_apogee_uv`. The
-missing-only `dashboard.thingsboard.backfill_apogee_uv` command replayed all 150,210 decodable
-raw rows that lacked the canonical key and proved zero remained missing. ThingsBoard has no
-earlier source: the current device was created 47.834 seconds before its first packet on
-2026-05-28.
+InfluxDB. The deployed codec correction is complete and retained in
+`reconciliation/apogee-uv-codec-rollout.json`; use `dashboard.chirpstack.audit_apogee_uv` for
+current runtime correlation. The missing-only `dashboard.thingsboard.backfill_apogee_uv`
+command replayed all 150,210 decodable raw rows that lacked the canonical key and proved zero
+remained missing. ThingsBoard has no earlier source: the current device was created 47.834
+seconds before its first packet on 2026-05-28.
 
 The repaired integration has fresh exact-value/frame-counter correlations for EM500-CO2 unit 6,
 ATMOS 41, and Apogee UV in `dashboard/chirpstack/reconciliation/influxdb-live-recovery.json`.
