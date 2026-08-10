@@ -25,7 +25,7 @@ now_epoch="${MAP_DAGSTER_RUN_POD_HEALTH_NOW_EPOCH:-}"
 python_bin="${PYTHON:-python3}"
 check_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-health_analyzer="${MAP_DAGSTER_RUN_POD_HEALTH_ANALYZER:-${script_dir}/dagster_run_pod_health.py}"
+health_analyzer="${MAP_DAGSTER_RUN_POD_HEALTH_ANALYZER:-${script_dir}/dagster_run_pod_health_cli.py}"
 freshness_analyzer="${MAP_DAGSTER_RUN_POD_FRESHNESS_ANALYZER:-${script_dir}/dagster_run_pod_freshness.py}"
 
 tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.json")"

@@ -517,9 +517,9 @@ already-terminating pod binding has been revoked, so a delayed pod can neither b
 checks nor misreport its credentials as an RBAC regression. `check_dagster_run_pods.sh` owns
 the preflight, service-account kubeconfig setup, bounded Kubernetes reads, and temporary JSON
 payloads. It invokes the colocated `dagster_run_pod_freshness.py` owner for scheduled-run and
-projected-token classification, then `dagster_run_pod_health.py` for pod/event evaluation and
-deterministic diagnostics; all three files are required in the `map-dagster-health-scripts`
-ConfigMap.
+projected-token classification, `dagster_run_pod_health.py` for pure pod/event evaluation, and
+`dagster_run_pod_health_cli.py` for payload loading and deterministic process diagnostics; all
+four files are required in the `map-dagster-health-scripts` ConfigMap.
 
 Do not treat a healthy TiTiler, a successful STAC search, or a completed intake report as proof
 that a browser-visible layer is useful. Verify the named map surface after a deployment, and

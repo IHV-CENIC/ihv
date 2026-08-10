@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import base64
 import json
+import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -17,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SHELL_WRAPPER = REPO_ROOT / "map" / "scripts" / "check_dagster_run_pods.sh"
 FRESHNESS_ANALYZER = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_freshness.py"
 HEALTH_ANALYZER = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_health.py"
+HEALTH_CLI = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_health_cli.py"
 
 
 def _unsigned_jwt(claims: dict[str, object]) -> str:
@@ -178,13 +181,56 @@ def test_schedule_state_cli_preserves_shell_facing_output(
     assert captured.err == ""
 
 
+def test_health_cli_preserves_shell_facing_diagnostics(tmp_path: Path) -> None:
+    """Exercise the same flat-file import and output contract used by the ConfigMap."""
+    pods_path = tmp_path / "pods.json"
+    events_path = tmp_path / "events.json"
+    pods_path.write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "metadata": {"name": "unknown-run"},
+                        "status": {"phase": "Unknown"},
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    events_path.write_text('{"items": []}', encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(HEALTH_CLI),
+            str(pods_path),
+            str(events_path),
+            "900",
+            "1700000000",
+            "2023-11-14T22:13:20Z",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert result.stderr == (
+        "Dagster run pod health check found 1 issue(s) at 2023-11-14T22:13:20Z:\n"
+        "- pod/unknown-run phase=Unknown\n"
+    )
+
+
 def test_shell_wrapper_delegates_to_direct_policy_owners() -> None:
     """Keep Kubernetes transport, freshness policy, and health policy separate."""
     source = SHELL_WRAPPER.read_text(encoding="utf-8")
     freshness_source = FRESHNESS_ANALYZER.read_text(encoding="utf-8")
     health_source = HEALTH_ANALYZER.read_text(encoding="utf-8")
+    health_cli_source = HEALTH_CLI.read_text(encoding="utf-8")
 
-    assert "dagster_run_pod_health.py" in source
+    assert "dagster_run_pod_health_cli.py" in source
     assert "dagster_run_pod_freshness.py" in source
     assert '"${health_analyzer}"' in source
     assert '"${freshness_analyzer}"' in source
@@ -197,10 +243,10 @@ def test_shell_wrapper_delegates_to_direct_policy_owners() -> None:
     assert "def scheduled_job_state" in freshness_source
     assert "def projected_token_state" not in health_source
     assert "def scheduled_job_state" not in health_source
-    assert health.__all__ == [
-        "health_problems",
-        "main",
-    ]
+    assert "from dagster_run_pod_health import health_problems" in health_cli_source
+    assert "def main" in health_cli_source
+    assert "def main" not in health_source
+    assert health.__all__ == ["health_problems"]
     assert freshness.__all__ == [
         "main",
         "projected_token_state",

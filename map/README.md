@@ -1476,6 +1476,7 @@ kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
   --from-file=map/scripts/check_dagster_run_pods.sh \
   --from-file=map/scripts/dagster_run_pod_freshness.py \
   --from-file=map/scripts/dagster_run_pod_health.py \
+  --from-file=map/scripts/dagster_run_pod_health_cli.py \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
@@ -1511,8 +1512,9 @@ terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so reta
 history does not turn the health check into a large completed-pod scan.
 `check_dagster_run_pods.sh` owns service-account kubeconfig, bounded `kubectl` retries, and
 temporary payload files; `dagster_run_pod_freshness.py` owns scheduled-run and token-age
-classification; and `dagster_run_pod_health.py` owns pod/event analysis and diagnostic
-rendering. Mount all three files from `map-dagster-health-scripts`.
+classification; `dagster_run_pod_health.py` owns pure pod/event analysis; and
+`dagster_run_pod_health_cli.py` owns payload loading, deterministic diagnostics, and process
+status. Mount all four files from `map-dagster-health-scripts`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
 node cannot block every later ten-minute check. Before configuring `kubectl`, the checker first

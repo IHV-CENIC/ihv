@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split Dagster run-pod health classification from its deployed command owner. Kubernetes
+  pod/event policy now remains a pure importable module, while the colocated CLI exclusively
+  owns JSON loading, diagnostics, and process status; the health-check ConfigMap mounts both
+  files without changing probe behavior.
+
 - Consolidated the duplicated EM300-DI and EM500-PP profile synchronization transactions into
   one contract-driven ChirpStack owner. Device commands now retain only their exact identity
   and payload validation while shared discovery, decoder execution, mutation guards, rollback,

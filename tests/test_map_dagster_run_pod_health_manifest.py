@@ -17,6 +17,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert "--from-file=map/scripts/check_dagster_run_pods.sh" in manifest_text
     assert "--from-file=map/scripts/dagster_run_pod_freshness.py" in manifest_text
     assert "--from-file=map/scripts/dagster_run_pod_health.py" in manifest_text
+    assert "--from-file=map/scripts/dagster_run_pod_health_cli.py" in manifest_text
     documents = [document for document in yaml.safe_load_all(manifest_text) if document]
     instance = next(
         item

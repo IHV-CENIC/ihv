@@ -1,19 +1,16 @@
-"""Evaluate Dagster run-pod health from Kubernetes pod and event payloads.
+"""Classify Dagster run-pod health from Kubernetes pod and event payloads.
 
 The companion :mod:`check_dagster_run_pods.sh` wrapper owns in-cluster
 kubeconfig setup, bounded ``kubectl`` retries, and temporary payload files.
 :mod:`dagster_run_pod_freshness` owns preflight schedule and token decisions;
-this module owns deterministic pod/event analysis and diagnostic rendering.
+this module owns deterministic pod/event analysis. The colocated
+``dagster_run_pod_health_cli.py`` command owns payload loading and rendering.
 """
 
 from __future__ import annotations
 
-import argparse
-import json
-import sys
-from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
-from pathlib import Path
+from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 
@@ -327,95 +324,4 @@ def health_problems(
     return problems
 
 
-def _mapping_items(path: Path) -> list[Mapping[str, Any]]:
-    """Load object-shaped items from one Kubernetes list payload.
-
-    Args:
-        path: JSON file containing a Kubernetes list object.
-
-    Returns:
-        Object-shaped entries from ``items``; malformed entry shapes are ignored.
-    """
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    items = payload.get("items") if isinstance(payload, Mapping) else []
-    return [item for item in items if isinstance(item, Mapping)]
-
-
-def _check(arguments: argparse.Namespace) -> int:
-    """Evaluate pod and event payload files and render the probe result.
-
-    Args:
-        arguments: Parsed payload paths, pending-age bound, and timestamps.
-
-    Returns:
-        Zero when no problems are found, or one after rendering problems.
-    """
-    raw_now_epoch = str(arguments.now_epoch)
-    if raw_now_epoch:
-        now = datetime.fromtimestamp(int(raw_now_epoch), tz=timezone.utc)
-    else:
-        now = datetime.now(timezone.utc)
-    check_timestamp = str(arguments.check_timestamp)
-    if not check_timestamp:
-        check_timestamp = now.isoformat().replace("+00:00", "Z")
-    pods = _mapping_items(arguments.pods_path)
-    events = _mapping_items(arguments.events_path)
-    problems = health_problems(
-        pods,
-        events=events,
-        now=now,
-        max_pending_seconds=int(arguments.max_pending_seconds),
-    )
-    if problems:
-        print(
-            f"Dagster run pod health check found {len(problems)} issue(s) "
-            f"at {check_timestamp}:",
-            file=sys.stderr,
-        )
-        for problem in problems:
-            print(f"- {problem}", file=sys.stderr)
-        return 1
-    print(
-        f"Checked {len(pods)} Dagster run pod(s) at {check_timestamp}; "
-        "no launcher pod health issues found."
-    )
-    return 0
-
-
-def _build_argument_parser() -> argparse.ArgumentParser:
-    """Build the dependency-free run-pod health command-line parser.
-
-    Returns:
-        Parser for the pod payload, event payload, age bound, and timestamps.
-    """
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pods_path", type=Path)
-    parser.add_argument("events_path", type=Path)
-    parser.add_argument("max_pending_seconds")
-    parser.add_argument("now_epoch")
-    parser.add_argument("check_timestamp")
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> int:
-    """Evaluate Kubernetes pod and Warning-event payload files.
-
-    Args:
-        argv: Optional command arguments excluding the executable name.
-
-    Returns:
-        Process exit status: zero for a healthy pod set, one when health
-        problems are found, and argparse's status for invalid input.
-    """
-    arguments = _build_argument_parser().parse_args(argv)
-    return _check(arguments)
-
-
-__all__ = [
-    "health_problems",
-    "main",
-]
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+__all__ = ["health_problems"]

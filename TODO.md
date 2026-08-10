@@ -448,6 +448,12 @@
 
 ## Maintenance
 
+- [x] Split Dagster run-pod health analysis from command orchestration.
+  - [x] Move payload loading, argument parsing, process output, and exit-status handling into a
+        deployed CLI owner while keeping pod/event classification pure.
+  - [x] Mount both direct owners, migrate focused tests, document the boundary, and run
+        repository-native validation.
+
 - [x] Consolidate Milesight profile synchronization ownership.
   - [x] Move shared ChirpStack discovery, decoder execution, guarded mutation, rollback, and
         report assembly out of the EM300-DI and EM500-PP commands into one direct owner.
