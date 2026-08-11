@@ -20,6 +20,168 @@ from map.field_capture.storage import S3Presigner
 from map.field_capture.worker import MediaWorker, MediaWorkerSettings
 
 
+class _RecordingScoutRepository:
+    """Serve deterministic private/public Scout records through direct owner surfaces."""
+
+    def __init__(
+        self,
+        *,
+        event_id: object,
+        session_id: object,
+        media_id: object,
+        observed_at: datetime,
+    ) -> None:
+        """Store stable identifiers and initialize private-list call history."""
+
+        self.event_id = event_id
+        self.session_id = session_id
+        self.media_id = media_id
+        self.observed_at = observed_at
+        self.list_calls: list[tuple[object, dict[str, object]]] = []
+
+    @property
+    def media_records(self) -> "_RecordingScoutRepository":
+        """Expose the direct private-media test double."""
+
+        return self
+
+    @property
+    def scout_events(self) -> "_RecordingScoutRepository":
+        """Expose the Scout-event test double through the composition boundary."""
+
+        return self
+
+    @property
+    def scout_routes(self) -> "_RecordingScoutRepository":
+        """Expose the Scout-route test double through the composition boundary."""
+
+        return self
+
+    def list_scout_events(self, owner_id: str, **kwargs: object) -> list[ScoutEvent]:
+        """Record the private query and return its owner-scoped event."""
+
+        self.list_calls.append((owner_id, kwargs))
+        return [
+            ScoutEvent(
+                event_id=self.event_id,
+                session_id=self.session_id,
+                owner_id=owner_id,
+                event_type="scout_observation",
+                severity="high",
+                visibility="private",
+                observed_at=self.observed_at,
+                text="Leafroll pressure",
+                longitude=-122.4,
+                latitude=38.5,
+                source="scout-mode",
+                media=[
+                    {
+                        "media_id": str(self.media_id),
+                        "media_kind": "audio",
+                        "processing_status": "processed",
+                    }
+                ],
+            )
+        ]
+
+    def list_track_points(self, *args: object) -> list[dict[str, object]]:
+        """Return the private route only for the expected session and owner."""
+
+        assert args[:2] == (self.session_id, "user_123")
+        return [{"latitude": 38.5, "longitude": -122.4}]
+
+    def list_public_scout_events(self, **kwargs: object) -> list[ScoutEvent]:
+        """Return the stable public event for the complete public filter contract."""
+
+        assert kwargs == {
+            "date_from": None,
+            "date_to": None,
+            "event_type": "scout_observation",
+            "severity": "high",
+            "source": "scout-mode",
+            "user": "public_scout",
+        }
+        return [
+            ScoutEvent(
+                event_id=self.event_id,
+                session_id=self.session_id,
+                owner_id="public_scout",
+                event_type="scout_observation",
+                severity="high",
+                visibility="public",
+                observed_at=self.observed_at,
+                text="Shared leafroll pressure",
+                longitude=-122.4,
+                latitude=38.5,
+                source="scout-mode",
+                media=[],
+            )
+        ]
+
+    def set_event_visibility(
+        self,
+        requested_event_id: object,
+        owner_id: str,
+        visibility: str,
+    ) -> str:
+        """Require the verified owner when changing event visibility."""
+
+        assert (requested_event_id, owner_id, visibility) == (
+            self.event_id,
+            "user_123",
+            "public",
+        )
+        return visibility
+
+    def list_public_track_points(
+        self,
+        requested_event_id: object,
+    ) -> list[dict[str, object]]:
+        """Return the public route only for the expected event."""
+
+        assert requested_event_id == self.event_id
+        return [{"latitude": 38.5, "longitude": -122.4}]
+
+    def media_storage(
+        self,
+        requested_media_id: object,
+        owner_id: str,
+    ) -> dict[str, object]:
+        """Return private media storage only for the verified media owner."""
+
+        assert requested_media_id == self.media_id
+        assert owner_id == "user_123"
+        return {
+            "bucket": "ihv-cenic",
+            "object_key": "IHV/SCOUT/user_123/private.wav",
+            "processing_status": "processed",
+        }
+
+    def public_media_storage(self, requested_media_id: object) -> dict[str, object]:
+        """Return public media storage without accepting a caller-selected owner."""
+
+        assert requested_media_id == self.media_id
+        return {
+            "bucket": "ihv-cenic",
+            "object_key": "IHV/SCOUT/public_scout/public.wav",
+            "processing_status": "processed",
+        }
+
+
+class _RecordingScoutPresigner:
+    """Return one expiring URL for the expected private and public object keys."""
+
+    def create_download(self, bucket: str, object_key: str) -> str:
+        """Validate the server-owned storage target before signing it."""
+
+        assert bucket == "ihv-cenic"
+        assert object_key in {
+            "IHV/SCOUT/user_123/private.wav",
+            "IHV/SCOUT/public_scout/public.wav",
+        }
+        return "https://s3.example.test/expiring-playback-url"
+
+
 def test_media_worker_finalizes_photo_without_starting_stt() -> None:
     """Photo jobs drain from the durable queue without a needless GPU cold start."""
 
@@ -126,131 +288,16 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     media_id = uuid4()
     observed_at = datetime.fromisoformat("2026-07-19T12:00:00+00:00")
 
-    class RecordingRepository:
-        list_calls: list[tuple[object, dict[str, object]]] = []
-
-        @property
-        def media_records(self) -> "RecordingRepository":
-            """Expose the direct private-media test double."""
-
-            return self
-
-        @property
-        def scout_events(self) -> "RecordingRepository":
-            """Expose the Scout-event test double through the composition boundary."""
-
-            return self
-
-        @property
-        def scout_routes(self) -> "RecordingRepository":
-            """Expose the Scout-route test double through the composition boundary."""
-
-            return self
-
-        def list_scout_events(self, owner_id: str, **kwargs: object) -> list[ScoutEvent]:
-            self.list_calls.append((owner_id, kwargs))
-            return [
-                ScoutEvent(
-                    event_id=event_id,
-                    session_id=session_id,
-                    owner_id=owner_id,
-                    event_type="scout_observation",
-                    severity="high",
-                    visibility="private",
-                    observed_at=observed_at,
-                    text="Leafroll pressure",
-                    longitude=-122.4,
-                    latitude=38.5,
-                    source="scout-mode",
-                    media=[
-                        {
-                            "media_id": str(media_id),
-                            "media_kind": "audio",
-                            "processing_status": "processed",
-                        }
-                    ],
-                )
-            ]
-
-        def list_track_points(self, *args: object) -> list[dict[str, object]]:
-            assert args[:2] == (session_id, "user_123")
-            return [{"latitude": 38.5, "longitude": -122.4}]
-
-        def list_public_scout_events(self, **kwargs: object) -> list[ScoutEvent]:
-            assert kwargs == {
-                "date_from": None,
-                "date_to": None,
-                "event_type": "scout_observation",
-                "severity": "high",
-                "source": "scout-mode",
-                "user": "public_scout",
-            }
-            return [
-                ScoutEvent(
-                    event_id=event_id,
-                    session_id=session_id,
-                    owner_id="public_scout",
-                    event_type="scout_observation",
-                    severity="high",
-                    visibility="public",
-                    observed_at=observed_at,
-                    text="Shared leafroll pressure",
-                    longitude=-122.4,
-                    latitude=38.5,
-                    source="scout-mode",
-                    media=[],
-                )
-            ]
-
-        def set_event_visibility(
-            self, requested_event_id: object, owner_id: str, visibility: str
-        ) -> str:
-            assert (requested_event_id, owner_id, visibility) == (
-                event_id,
-                "user_123",
-                "public",
-            )
-            return visibility
-
-        def list_public_track_points(
-            self, requested_event_id: object
-        ) -> list[dict[str, object]]:
-            assert requested_event_id == event_id
-            return [{"latitude": 38.5, "longitude": -122.4}]
-
-        def media_storage(
-            self, requested_media_id: object, owner_id: str
-        ) -> dict[str, object]:
-            assert requested_media_id == media_id
-            assert owner_id == "user_123"
-            return {
-                "bucket": "ihv-cenic",
-                "object_key": "IHV/SCOUT/user_123/private.wav",
-                "processing_status": "processed",
-            }
-
-        def public_media_storage(self, requested_media_id: object) -> dict[str, object]:
-            assert requested_media_id == media_id
-            return {
-                "bucket": "ihv-cenic",
-                "object_key": "IHV/SCOUT/public_scout/public.wav",
-                "processing_status": "processed",
-            }
-
-    class RecordingPresigner:
-        def create_download(self, bucket: str, object_key: str) -> str:
-            assert bucket == "ihv-cenic"
-            assert object_key in {
-                "IHV/SCOUT/user_123/private.wav",
-                "IHV/SCOUT/public_scout/public.wav",
-            }
-            return "https://s3.example.test/expiring-playback-url"
-
-    repository = RecordingRepository()
+    repository = _RecordingScoutRepository(
+        event_id=event_id,
+        session_id=session_id,
+        media_id=media_id,
+        observed_at=observed_at,
+    )
     media_service = FieldCaptureMediaService(
         FieldCaptureSettings.from_env(field_capture_settings_values()),
         repository,  # type: ignore[arg-type]
-        RecordingPresigner(),  # type: ignore[arg-type]
+        _RecordingScoutPresigner(),  # type: ignore[arg-type]
     )
 
     records = [
@@ -337,6 +384,10 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
         {"latitude": 38.5, "longitude": -122.4}
     ]
     assert media_service.presign_public_media_download(media_id).endswith("playback-url")
+
+
+def test_scout_owner_boundaries_remain_direct_across_backend_and_frontend() -> None:
+    """Keep owner filtering and private/public orchestration at their direct sources."""
 
     repository_source = Path("map/field_capture/repository.py").read_text()
     scout_events_source = Path("map/field_capture/scout_events.py").read_text()

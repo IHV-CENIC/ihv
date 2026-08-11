@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split the mixed Scout owner-scope workflow regression into direct private/public behavior and
+  backend/frontend source-boundary tests. Deterministic module-level repository and presigner
+  doubles retain every event, route, visibility, playback, SQL, API, and browser assertion
+  while removing the final repository-wide complexity finding.
+
 - Split shared CVAT shim contracts and discovery, invocation, and health route registrars from
   application lifecycle/backend composition. SAM3 and YOLO26 now import their contract owner
   directly, both image contexts stage every new runtime dependency, and the factory exposes no

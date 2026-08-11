@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split mixed Scout owner-scope behavior and source-boundary regression, with deterministic
+      module-level test doubles and unchanged private/public coverage.
+
 - [x] Split CVAT shim contracts and focused route registrars from application factory
       lifecycle/backend composition, including deployed image sources and direct coverage.
 

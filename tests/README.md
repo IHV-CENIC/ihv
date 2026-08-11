@@ -189,7 +189,9 @@ contract, and keeps the retired mixed `api_routes` and `api_media_routes` module
 registrar imports the shared HTTP response contract without re-exporting another route owner.
 The media-workflow boundary also requires both private and public Scout browsers to use the
 direct shared filter/list/media presentation owner while keeping authenticated and
-unauthenticated request orchestration outside it.
+unauthenticated request orchestration outside it. Owner-scoped private/public behavior uses
+deterministic module-level repository and presigner doubles, while backend/frontend source
+ownership is asserted in a separate regression.
 
 Direct-ODM batch-runner regressions are separated by lifecycle, publication/operator retry, and
 owner-boundary coverage. Their focused `direct_odm_batch_runner_test_support.py` owner provides
