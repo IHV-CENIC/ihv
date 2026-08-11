@@ -1,4 +1,4 @@
-"""Register public and authenticated Field Capture media workflow routes."""
+"""Register authenticated Field Capture media upload and playback routes."""
 
 from __future__ import annotations
 
@@ -14,31 +14,19 @@ from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.storage import UploadValidationError
 
 
-def register_media_routes(
+def register_authenticated_media_routes(
     app: FastAPI,
     *,
     media_service: FieldCaptureMediaService,
     current_identity: IdentityDependency,
 ) -> None:
-    """Register public playback plus authenticated upload and playback routes.
+    """Register owner-scoped media upload, completion, and playback routes.
 
     Args:
         app: FastAPI application that receives the route bindings.
         media_service: Cross-boundary upload, queue, and playback workflow owner.
         current_identity: Dependency that verifies the caller's bearer token.
     """
-
-    @app.get("/v1/public/scout/media/{media_id}/download")
-    def download_public_scout_media(media_id: UUID) -> dict[str, str]:
-        """Issue one short-lived playback URL for media attached to a public entry."""
-
-        try:
-            url = media_service.presign_public_media_download(media_id)
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
-        except UploadValidationError as exc:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-        return {"download_url": url}
 
     @app.post("/v1/media/presign", status_code=status.HTTP_201_CREATED)
     def presign_media(
@@ -95,4 +83,4 @@ def register_media_routes(
         return {"download_url": url}
 
 
-__all__ = ["register_media_routes"]
+__all__ = ["register_authenticated_media_routes"]

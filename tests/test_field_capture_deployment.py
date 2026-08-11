@@ -313,7 +313,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
 
     dockerfile = Path("map/k8s/Dockerfile.field-capture").read_text()
     api = Path("map/field_capture/api.py").read_text()
-    media_routes = Path("map/field_capture/api_media_routes.py").read_text()
+    media_routes = Path("map/field_capture/api_authenticated_media_routes.py").read_text()
 
     assert '"fastapi>=0.115.0,<1"' in dockerfile
     assert '"PyJWT[crypto]>=2.10.0,<3"' in dockerfile

@@ -346,7 +346,13 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     api_source = Path("map/field_capture/api.py").read_text()
     capture_route_source = Path("map/field_capture/api_capture_routes.py").read_text()
     scout_route_source = Path("map/field_capture/api_scout_routes.py").read_text()
-    media_route_source = Path("map/field_capture/api_media_routes.py").read_text()
+    authenticated_media_route_source = Path(
+        "map/field_capture/api_authenticated_media_routes.py"
+    ).read_text()
+    public_media_route_source = Path(
+        "map/field_capture/api_public_media_routes.py"
+    ).read_text()
+    media_route_source = authenticated_media_route_source + public_media_route_source
     schema_source = Path("map/field_capture/schema.py").read_text()
     frontend_api = Path("map/frontend/src/fieldCaptureApi.ts").read_text()
     public_controls = Path(
@@ -378,7 +384,9 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     assert '@app.patch("/v1/events/{event_id}/visibility")' in capture_route_source
     assert "identity: BetterAuthIdentity = Depends(current_identity)" in scout_route_source
     assert "user != identity.user_id" in scout_route_source
-    assert '@app.get("/v1/media/{media_id}/download")' in media_route_source
+    assert '@app.get("/v1/media/{media_id}/download")' in authenticated_media_route_source
+    assert "/v1/public/scout/media" not in authenticated_media_route_source
+    assert "/v1/media/presign" not in public_media_route_source
     assert "fetch(`/field-capture-api/v1/public${path}`" in frontend_api
     assert 'credentials: "omit"' in frontend_api
     assert "listPublicScoutRecords" in public_controls

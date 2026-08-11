@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split public Scout media playback from authenticated upload/playback routes, migrate
+      application composition directly, and remove the mixed media registrar.
+
 - [x] Split Weather.gov observation-page decoding from bounded history orchestration, stage the
       direct owner in Kubernetes, and migrate coverage without forwarding APIs.
 

@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split Field Capture public-media playback from authenticated upload, completion, and playback
+  routes. Application assembly now composes both direct registrars and removes the mixed media
+  route module without a forwarding surface, while preserving URLs, auth dependencies, status
+  codes, not-found behavior, validation errors, and service calls.
+
 - Split Weather.gov observation-page schema decoding from bounded history orchestration. The
   collector now imports the direct page owner without forwarding it, and the Kubernetes source
   bundle mounts that dependency while preserving response errors, malformed-feature filtering,

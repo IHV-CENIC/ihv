@@ -150,9 +150,10 @@ by date, public user ID, source, event type, and severity, renders points colore
 and opens a selected entry's note, processed media, and bounded route context. Making an event
 public intentionally publishes its event note, coordinates, display metadata, processed
 attachments, and the 15-minute route context; it also exposes the stable owner ID needed for
-the public user filter. The public route/media handlers independently recheck that event
-visibility before returning route points or an expiring download URL. No private event, route,
-or media is included in this public path.
+the public user filter. The public Scout route and public-media owners independently recheck
+that event visibility before returning route points or an expiring download URL. The
+authenticated-media owner separately binds uploads, completion, and private playback to the
+verified identity. No private event, route, or media is included in the public path.
 
 The public map and its STAC/TiTiler requests remain usable with no session or with an expired
 cookie: those public source requests explicitly omit credentials, while the Nginx proxy strips
