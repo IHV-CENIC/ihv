@@ -1291,10 +1291,13 @@ report type. Review-action publication uses the separate
 reports still write to `/var/lib/map-ingestion/reports` so they remain available through the
 reports PVC/WebDAV mount.
 
-Map S3 command owners use `MAP_AWS_CLI` when the runtime supplies an explicit executable; local
-commands otherwise resolve `aws` from `PATH`. Dagster run pods set `MAP_AWS_CLI` in their
-launcher configuration, so they do not infer an executable from the Dagster home, virtual
-environment, or an image-specific path.
+Repository-wide `scripts.s3_cli` owns AWS executable and endpoint selection, captured text
+execution, checked object-shaped JSON decoding, and paginated raw-object listing for both map
+ingestion and the sorter. It uses `MAP_AWS_CLI` when the runtime supplies an explicit
+executable; local commands otherwise resolve `aws` from `PATH`. Dagster run pods set
+`MAP_AWS_CLI` in their launcher configuration, so they do not infer an executable from the
+Dagster home, virtual environment, or an image-specific path. Map and sorter inventory owners
+apply their own media and placeholder policy after that shared raw listing.
 
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
@@ -1366,8 +1369,9 @@ lineage marker in every child, verifies destination objects, and deletes only so
 that are not supposed to remain in the original block folder. The report coordinator delegates
 the immutable runtime/report envelope to `sorted_mismatch_execution_context.py`, destination
 inventory and conflict backups to `sorted_mismatch_destination_preflight.py`, and the later
-copy/verify/delete sequence to `sorted_mismatch_execution.py`. Raw AWS CLI and object mutation
-belong to `sorted_mismatch_s3_transport.py`, while destination evidence belongs to
+copy/verify/delete sequence to `sorted_mismatch_execution.py`. Operation-specific object
+mutation belongs to `sorted_mismatch_s3_transport.py`, while common AWS command construction
+comes from `scripts.s3_cli` and destination evidence belongs to
 `sorted_mismatch_s3_verification.py`. That sequence is one logical move: general-purpose S3 has
 no separate move operation, so both versioned and non-versioned buckets copy and verify before
 deleting the source. Versioning makes that deletion recoverable; it does not change the move

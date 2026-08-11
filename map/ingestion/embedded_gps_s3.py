@@ -15,7 +15,7 @@ from typing import Any
 
 import map.ingestion.embedded_gps as _embedded_gps
 import map.ingestion.embedded_gps_local as _embedded_gps_local
-import map.ingestion.s3_cli as _s3_cli
+import scripts.s3_cli as _s3_cli
 
 DEFAULT_IMAGE_HEADER_RANGE_BYTES = 4 * 1024 * 1024
 

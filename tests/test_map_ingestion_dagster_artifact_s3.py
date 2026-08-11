@@ -11,7 +11,7 @@ import pytest
 
 from map.ingestion import dagster_artifact_s3 as artifact_s3
 from map.ingestion import dagster_artifact_io as artifact_io
-from map.ingestion import s3_cli
+from scripts import s3_cli
 
 
 def test_publish_local_artifacts_to_s3_copies_finished_reports(

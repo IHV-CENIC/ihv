@@ -66,7 +66,6 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
         "map/ingestion/review_action_s3_operations.py",
         "map/ingestion/review_action_s3_transport.py",
         "map/ingestion/review_action_s3_destinations.py",
-        "map/ingestion/s3_inventory.py",
         "map/ingestion/s3_scanner.py",
         "map/ingestion/sorted_mismatch_contracts.py",
         "scripts/ihv_sorter/scan_inventory.py",
@@ -79,10 +78,10 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
         assert ".strip('\"')" not in source
 
     ignored_path_callers = (
-        "map/ingestion/s3_inventory.py",
         "map/ingestion/s3_scanner.py",
         "map/ingestion/sorted_metadata_report_inventory.py",
         "map/ingestion/unsorted_intake_sets.py",
+        "scripts/s3_cli.py",
         "scripts/ihv_sorter/runtime_s3.py",
         "storage/scripts/align_local_sorted_to_s3_folder_structure.py",
         "storage/scripts/align_local_sorted_to_s3_inventory.py",

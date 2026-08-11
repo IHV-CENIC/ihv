@@ -1,4 +1,4 @@
-"""Tests for the shared map-ingestion AWS CLI command owner."""
+"""Tests for shared AWS CLI transport and map-ingestion ownership boundaries."""
 
 from __future__ import annotations
 
@@ -23,27 +23,40 @@ from map.ingestion import (
     review_action_rollback_requests,
     review_action_s3_operations,
     review_action_s3_transport,
-    s3_inventory,
+    s3_scanner,
     sorted_mismatch_corrections,
     sorted_mismatch_s3_transport,
 )
-from map.ingestion import s3_cli
-from map.ingestion.s3_inventory import list_s3_objects
+from scripts import s3_cli
+from scripts.ihv_sorter import runtime_s3
+from scripts.s3_cli import list_s3_objects
 
 
 def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
     """Keep shared AWS CLI setup and text execution out of operation modules."""
 
-    assert s3_cli.__all__ == ["AwsCliTextRunner", "aws_cli_base", "run_aws_cli"]
+    assert s3_cli.__all__ == [
+        "AwsCliTextRunner",
+        "aws_cli_base",
+        "aws_cli_json",
+        "list_s3_objects",
+        "run_aws_cli",
+    ]
     for module in (
-        s3_inventory,
+        s3_scanner,
         extractor_s3_materialization,
         embedded_gps_s3,
         dagster_artifact_io,
         dagster_artifact_s3,
         dagster_report_writers,
+        runtime_s3,
     ):
         assert "subprocess" not in module.__dict__
+
+    assert find_spec("map.ingestion.s3_cli") is None
+    assert find_spec("map.ingestion.s3_inventory") is None
+    for retired_name in ("aws_cli_base_cmd", "aws_cli_json", "list_s3_objects"):
+        assert retired_name not in runtime_s3.__dict__
 
 
 def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
@@ -106,6 +119,32 @@ def test_run_aws_cli_captures_decoded_output(monkeypatch: pytest.MonkeyPatch) ->
     }
 
 
+@pytest.mark.parametrize(
+    ("result", "message"),
+    (
+        (subprocess.CompletedProcess(["aws"], 2, "", "access denied"), "access denied"),
+        (
+            subprocess.CompletedProcess(["aws"], 0, "not-json", ""),
+            "Failed to decode AWS CLI JSON output",
+        ),
+        (
+            subprocess.CompletedProcess(["aws"], 0, "[]", ""),
+            "AWS CLI JSON output was not an object",
+        ),
+    ),
+)
+def test_aws_cli_json_rejects_failed_or_invalid_responses(
+    monkeypatch: pytest.MonkeyPatch,
+    result: subprocess.CompletedProcess[str],
+    message: str,
+) -> None:
+    """Fail closed before paginated consumers inspect unusable AWS responses."""
+    monkeypatch.setattr(s3_cli, "run_aws_cli", lambda _command: result)
+
+    with pytest.raises(RuntimeError, match=message):
+        s3_cli.aws_cli_json(["aws", "s3api", "list-objects-v2"])
+
+
 def test_list_s3_objects_uses_configured_aws_cli(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -118,7 +157,7 @@ def test_list_s3_objects_uses_configured_aws_cli(
         commands.append(command)
         return {"Contents": [], "IsTruncated": False}
 
-    monkeypatch.setattr(s3_inventory, "_aws_cli_json", fake_aws_cli_json)
+    monkeypatch.setattr(s3_cli, "aws_cli_json", fake_aws_cli_json)
 
     assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
     assert commands[0][:4] == [
@@ -143,7 +182,7 @@ def test_list_s3_objects_uses_path_aws_without_an_explicit_override(
         commands.append(command)
         return {"Contents": [], "IsTruncated": False}
 
-    monkeypatch.setattr(s3_inventory, "_aws_cli_json", fake_aws_cli_json)
+    monkeypatch.setattr(s3_cli, "aws_cli_json", fake_aws_cli_json)
 
     assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
     assert commands[0][0] == "aws"
@@ -151,6 +190,61 @@ def test_list_s3_objects_uses_path_aws_without_an_explicit_override(
     assert "DAGSTER_HOME" not in source
     assert "VIRTUAL_ENV" not in source
     assert "/opt/map-dagster-venv/bin/aws" not in source
+
+
+def test_list_s3_objects_returns_raw_dictionaries_across_every_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep pagination shared while leaving placeholder filtering to consumers."""
+    monkeypatch.delenv("MAP_AWS_CLI", raising=False)
+    commands: list[list[str]] = []
+    responses = iter(
+        [
+            {
+                "Contents": [
+                    {"Key": "IHV_UPLOAD/_unsorted/set/a.jpg"},
+                    {"Key": "IHV_UPLOAD/_unsorted/set/._a.jpg"},
+                    "malformed",
+                ],
+                "IsTruncated": True,
+                "NextContinuationToken": "next-page",
+            },
+            {
+                "Contents": [{"Key": "IHV_UPLOAD/_unsorted/set/b.jpg"}],
+                "IsTruncated": False,
+            },
+        ]
+    )
+
+    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
+        commands.append(command)
+        return next(responses)
+
+    monkeypatch.setattr(s3_cli, "aws_cli_json", fake_aws_cli_json)
+
+    objects = list_s3_objects(
+        "ihv-cenic",
+        "IHV_UPLOAD/_unsorted",
+        "https://s3.example.test",
+    )
+
+    assert [item["Key"] for item in objects] == [
+        "IHV_UPLOAD/_unsorted/set/a.jpg",
+        "IHV_UPLOAD/_unsorted/set/._a.jpg",
+        "IHV_UPLOAD/_unsorted/set/b.jpg",
+    ]
+    assert commands[0] == [
+        "aws",
+        "--endpoint-url",
+        "https://s3.example.test",
+        "s3api",
+        "list-objects-v2",
+        "--bucket",
+        "ihv-cenic",
+        "--prefix",
+        "IHV_UPLOAD/_unsorted",
+    ]
+    assert commands[1][-2:] == ["--continuation-token", "next-page"]
 
 
 def test_sorted_mismatch_runtime_uses_the_shared_aws_cli_owner(

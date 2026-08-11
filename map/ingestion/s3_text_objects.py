@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 
-import map.ingestion.s3_cli as _s3_cli
+import scripts.s3_cli as _s3_cli
 
 
 def load_s3_text_object(

@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from map.ingestion import s3_scanner
-from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI,
     SortedMediaObject,
@@ -46,68 +43,6 @@ def test_sorted_media_object_from_s3_object_normalizes_relative_path_and_etag() 
         last_modified="2026-03-23T19:14:33+00:00",
         etag="etag-1",
     )
-
-
-def test_list_s3_objects_paginates_until_listing_is_complete(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Follow AWS continuation tokens until the object listing is exhausted."""
-    commands: list[list[str]] = []
-    responses = iter(
-        [
-            {
-                "Contents": [{"Key": "prefix/file-1.jpg"}],
-                "IsTruncated": True,
-                "NextContinuationToken": "token-1",
-            },
-            {
-                "Contents": [{"Key": "prefix/file-2.jpg"}],
-                "IsTruncated": False,
-            },
-        ]
-    )
-
-    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
-        """Stub AWS CLI JSON caller that records commands and returns staged responses."""
-        commands.append(command)
-        return next(responses)
-
-    monkeypatch.setattr("map.ingestion.s3_inventory._aws_cli_json", fake_aws_cli_json)
-
-    objects = list_s3_objects(
-        "ihv-cenic",
-        "IHV/SORTED/BLOCKS",
-        "https://s3-west.nrp-nautilus.io",
-    )
-
-    assert objects == [
-        {"Key": "prefix/file-1.jpg"},
-        {"Key": "prefix/file-2.jpg"},
-    ]
-    assert commands[0] == [
-        "aws",
-        "--endpoint-url",
-        "https://s3-west.nrp-nautilus.io",
-        "s3api",
-        "list-objects-v2",
-        "--bucket",
-        "ihv-cenic",
-        "--prefix",
-        "IHV/SORTED/BLOCKS",
-    ]
-    assert commands[1] == [
-        "aws",
-        "--endpoint-url",
-        "https://s3-west.nrp-nautilus.io",
-        "s3api",
-        "list-objects-v2",
-        "--bucket",
-        "ihv-cenic",
-        "--prefix",
-        "IHV/SORTED/BLOCKS",
-        "--continuation-token",
-        "token-1",
-    ]
 
 
 def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:

@@ -14,7 +14,12 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     """Keep manual and nightly sorter templates on the live PostGIS source."""
     repo_root = Path(__file__).resolve().parents[1]
     dockerfile = (repo_root / "mcp" / "Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+    build_script = (repo_root / "mcp" / "scripts" / "build_mcp_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
     assert "psycopg2-binary>=2.9.9,<3" in dockerfile
+    assert "scripts/s3_cli.py" in dockerfile
+    assert 'cp "${root}/scripts/s3_cli.py"' in build_script
     assert "COPY scripts/ihv_sorter/ /work/repo/scripts/ihv_sorter/" in dockerfile
     assert "COPY mcp/src/ihv/ /work/repo/ihv/" in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile

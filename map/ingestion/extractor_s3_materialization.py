@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import map.ingestion.s3_cli as _s3_cli
+import scripts.s3_cli as _s3_cli
 
 
 def download_s3_object(

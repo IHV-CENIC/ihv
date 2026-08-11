@@ -10,11 +10,8 @@ from map.ingestion.grouping_helpers import (
     group_items_by_key as _group_items_by_key,
     latest_timestamp as _latest_timestamp,
 )
-from map.ingestion.s3_inventory import (
-    _relative_key,
-    list_s3_objects,
-)
 from map.ingestion.value_helpers import optional_str as _optional_str
+import scripts.s3_cli as _s3_cli
 from scripts.s3_object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
@@ -25,6 +22,14 @@ DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
 DEFAULT_SAMPLE_LIMIT = 5
 
 ObjectLister = Callable[[str, str, str | None], list[dict[str, Any]]]
+
+
+def _relative_key(key: str, prefix: str) -> str:
+    """Return an object key relative to the configured sorted-media prefix."""
+    normalized_prefix = prefix.strip("/")
+    if normalized_prefix and key.startswith(f"{normalized_prefix}/"):
+        return key[len(normalized_prefix) + 1 :]
+    return key
 
 
 @dataclass(frozen=True)
@@ -155,7 +160,7 @@ def scan_sorted_media(
 
     bucket, prefix = _parse_s3_uri(uri)
     sorted_prefix = prefix.strip("/")
-    lister = object_lister or list_s3_objects
+    lister = object_lister or _s3_cli.list_s3_objects
     objects = [
         SortedMediaObject.from_s3_object(
             bucket=bucket,

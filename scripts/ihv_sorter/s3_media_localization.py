@@ -11,9 +11,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from scripts.ihv_sorter.models import S3Context
-from scripts.ihv_sorter.runtime_s3 import aws_cli_base_cmd
 from ihv.subprocess_helpers import run_text_command
+from scripts.ihv_sorter.models import S3Context
+from scripts.s3_cli import aws_cli_base as _aws_cli_base
 
 S3_DOWNLOAD_ATTEMPTS = 5
 S3_DOWNLOAD_RETRY_DELAYS_SECONDS = (1.0, 2.0, 4.0, 8.0)
@@ -88,7 +88,7 @@ def s3_download_rel(s3ctx: S3Context, rel_posix: str) -> Path:
     key = s3_key_from_rel(s3ctx.prefix, rel)
     source = f"s3://{s3ctx.bucket}/{key}"
     cmd = [
-        *aws_cli_base_cmd(s3ctx.endpoint_url),
+        *_aws_cli_base(s3ctx.endpoint_url),
         "s3",
         "cp",
         "--no-progress",

@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Consolidated duplicated map-ingestion and sorter AWS CLI command construction, checked JSON
+  decoding, and paginated raw-object listing in `scripts.s3_cli`. All map consumers and sorter
+  S3 runtime paths now import the repository-wide owner directly, both runtime images stage it,
+  and the two map-local modules plus sorter-local transport copies are removed without
+  forwarding aliases while consumer-specific placeholder filtering remains unchanged.
+
 - Consolidated the byte-identical PurpleAir and Weather.gov kubectl subprocess wrappers in one
   dashboard transport owner. Both deployment commands now share checked output capture and
   stdin-only rendered-manifest application without forwarding aliases while retaining their

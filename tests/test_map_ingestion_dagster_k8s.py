@@ -39,6 +39,8 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     )
     for copy_instruction in expected_copies:
         assert copy_instruction in dockerfile
+    assert "scripts/s3_cli.py" in dockerfile
+    assert 'cp "${root}/scripts/s3_cli.py"' in build_script
     assert 'cp "${root}/scripts/s3_uri.py"' in build_script
     assert 'cp "${root}/map/environment.py"' in build_script
     assert 'cp -R "${root}/mcp/src/ihv"' in build_script

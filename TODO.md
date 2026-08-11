@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Consolidate duplicated map and sorter AWS CLI command, JSON decoding, and paginated
+      raw-object listing mechanics in one repository-wide S3 CLI owner, migrate all consumers
+      and runtime images directly, and remove the map-local and sorter-local copies.
+
 - [x] Consolidate duplicated PurpleAir and Weather.gov kubectl subprocess and rendered-manifest
       application mechanics in one dashboard transport owner, migrate both deployment commands
       and tests directly, and remove their private transport copies.

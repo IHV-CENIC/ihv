@@ -590,6 +590,10 @@ remote dispatch, and best-effort optional-cache behavior. `dagster_artifact_s3.p
 transfer, same-parent batch downloads, final report publication, endpoint selection, and
 bounded AWS CLI retries; review-action, mismatch-correction, and parallel report publishers
 import that transport directly instead of routing publication through the generic IO owner.
+Repository-wide `scripts.s3_cli` owns AWS executable/endpoint selection, captured command
+execution, object-shaped JSON validation, and paginated raw-object listing shared with the
+sorter. Map scanner and intake owners retain placeholder filtering and object adaptation; the
+retired map-local `s3_cli` and `s3_inventory` modules are not compatibility surfaces.
 
 The map-ingestion CLI keeps process composition separate from command-family details.
 `cli_parser.py` preserves the stable global flags and command order while composing parser

@@ -213,7 +213,10 @@ names are not supported.
 Internally, `s3_media_localization` owns virtual-path conversion, object-key construction,
 download retries, and temporary staging cleanup. `gps_localization` owns only per-file and
 folder-sidecar point discovery, so sorter orchestration, inventory, and GPS media analysis
-import S3 staging directly without making GPS parsing a compatibility surface.
+import S3 staging directly without making GPS parsing a compatibility surface. Repository-wide
+`scripts.s3_cli` owns AWS executable/endpoint selection, checked JSON decoding, and paginated
+raw-object listing; `runtime_s3` filters that inventory and builds only the sorter input
+context.
 
 ## Report Behavior
 
@@ -255,7 +258,7 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 
 - `sort_unsorted_media_by_block.py` - CLI entrypoint
 - `sorter_cli.py` - CLI parsing and repository-relative local defaults
-- `runtime_s3.py` - AWS CLI transport and S3 input-context construction
+- `runtime_s3.py` - sorter-specific S3 inventory filtering and input-context construction
 - `orchestration_discovery.py`, `orchestration_run_setup.py`, `orchestration_gps_settings.py`,
   `orchestration_inventory.py`, `orchestration_initial_outputs.py`,
   `orchestration_final_outputs.py`, `orchestration_set_processing.py`,

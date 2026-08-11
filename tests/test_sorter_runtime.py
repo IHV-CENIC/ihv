@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from scripts import s3_cli
 from scripts.ihv_sorter import sorter_cli
 from scripts.ihv_sorter.sorter_cli import (
     build_argument_parser,
     default_unsorted_root,
 )
-from scripts.ihv_sorter.runtime_s3 import (
-    list_s3_objects,
-    resolve_sorter_input_context,
-)
+from scripts.ihv_sorter.runtime_s3 import resolve_sorter_input_context
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -97,54 +95,6 @@ def test_sorter_uses_direct_runtime_owners() -> None:
     assert "class ExiftoolRuntime" not in models_source
 
 
-def test_list_s3_objects_follows_pagination(monkeypatch) -> None:
-    """List S3 objects across continuation-token pages."""
-
-    calls: list[list[str]] = []
-    responses = iter(
-        [
-            {
-                "Contents": [
-                    {"Key": "IHV_UPLOAD/_unsorted/set/a.jpg"},
-                    {"Key": "IHV_UPLOAD/_unsorted/set/._a.jpg"},
-                ],
-                "IsTruncated": True,
-                "NextContinuationToken": "next-page",
-            },
-            {
-                "Contents": [{"Key": "IHV_UPLOAD/_unsorted/set/b.jpg"}],
-                "IsTruncated": False,
-            },
-        ]
-    )
-
-    def fake_aws_cli_json(cmd: list[str]) -> dict[str, object]:
-        """Stub AWS CLI JSON caller that records commands and returns staged responses."""
-        calls.append(cmd)
-        return next(responses)
-
-    monkeypatch.setitem(list_s3_objects.__globals__, "aws_cli_json", fake_aws_cli_json)
-
-    objects = list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted", "http://minio")
-
-    assert [object_["Key"] for object_ in objects] == [
-        "IHV_UPLOAD/_unsorted/set/a.jpg",
-        "IHV_UPLOAD/_unsorted/set/b.jpg",
-    ]
-    assert calls[0] == [
-        "aws",
-        "--endpoint-url",
-        "http://minio",
-        "s3api",
-        "list-objects-v2",
-        "--bucket",
-        "ihv-cenic",
-        "--prefix",
-        "IHV_UPLOAD/_unsorted",
-    ]
-    assert calls[1][-2:] == ["--continuation-token", "next-page"]
-
-
 def test_resolve_sorter_input_context_builds_s3_context(monkeypatch) -> None:
     """Build the staged S3 context when the sorter runs against an S3 URI."""
 
@@ -161,14 +111,11 @@ def test_resolve_sorter_input_context_builds_s3_context(monkeypatch) -> None:
         )
         return [
             {"Key": "IHV_UPLOAD/_unsorted/set/a.jpg", "ETag": '"abc"'},
+            {"Key": "IHV_UPLOAD/_unsorted/set/._a.jpg", "ETag": '"ignored"'},
             {"Key": "IHV_UPLOAD/_unsorted/set/b.jpg", "ETag": '"def"'},
         ]
 
-    monkeypatch.setitem(
-        resolve_sorter_input_context.__globals__,
-        "list_s3_objects",
-        fake_list_s3_objects,
-    )
+    monkeypatch.setattr(s3_cli, "list_s3_objects", fake_list_s3_objects)
 
     context = resolve_sorter_input_context(
         "s3://ihv-cenic/IHV_UPLOAD/_unsorted",

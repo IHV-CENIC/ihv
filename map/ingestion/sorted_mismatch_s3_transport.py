@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
-from map.ingestion.s3_cli import aws_cli_base as _aws_cli_base
+from scripts.s3_cli import aws_cli_base as _aws_cli_base
 from map.ingestion.sorted_mismatch_contracts import SortedMismatchS3Root
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 

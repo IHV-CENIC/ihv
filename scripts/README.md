@@ -57,9 +57,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `scripts.json_helpers`: canonical object-shaped JSON readers and writers for reusable Python
   workflows. Its atomic object writer uses a unique same-directory temporary file, so
   concurrent direct-ODM lifecycle writes cannot share a replace target.
-- `scripts.s3_uri` and `scripts.s3_object_metadata`: canonical S3 URI parsing, ETag
-  normalization, and Finder/repository-placeholder filtering shared by map ingestion, the
-  sorter, and storage reconciliation.
+- `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
+  command/JSON/paginated raw-listing transport, S3 URI parsing, ETag normalization, and
+  Finder/repository-placeholder filtering shared by map ingestion, the sorter, and storage
+  reconciliation. Raw listing does not hide placeholders; each workflow applies the shared
+  metadata predicate at its own inventory boundary.
 
 Developer-only diagnostics live under `scripts/dev/`.
 
