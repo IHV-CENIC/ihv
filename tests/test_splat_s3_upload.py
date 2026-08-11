@@ -13,7 +13,9 @@ PIPELINE_COMMON = REPO_ROOT / "splat" / "images" / "splat-trainer" / "pipeline_c
 COLMAP_OUTPUT_HELPERS = (
     REPO_ROOT / "splat" / "images" / "colmap-runner" / "colmap_output_helpers.sh"
 )
-TRAINING_HELPERS = REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_helpers.sh"
+TRAINING_OUTPUT_HELPERS = (
+    REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_output_helpers.sh"
+)
 UPLOAD_ENV_NAMES = ("UPLOAD_S3", "S3_BUCKET", "S3_PREFIX_OUT", "S3_ENDPOINT_URL")
 
 
@@ -162,7 +164,7 @@ sync_s3_output_tree() {
 maybe_upload_s3 "/work/out" "exports"
 maybe_upload_logs_s3
 """,
-        helper=TRAINING_HELPERS,
+        helper=TRAINING_OUTPUT_HELPERS,
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -184,7 +186,7 @@ def test_stage_helpers_do_not_reintroduce_shared_upload_policy() -> None:
     common_source = PIPELINE_COMMON.read_text(encoding="utf-8")
     stage_sources = [
         COLMAP_OUTPUT_HELPERS.read_text(encoding="utf-8"),
-        TRAINING_HELPERS.read_text(encoding="utf-8"),
+        TRAINING_OUTPUT_HELPERS.read_text(encoding="utf-8"),
     ]
 
     assert "resolve_s3_output_base()" in common_source

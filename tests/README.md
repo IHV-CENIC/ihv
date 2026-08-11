@@ -145,8 +145,12 @@ elsewhere in the repo do not run during normal validation.
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions         |
 | `test_common_sh_helpers.py`                               | direct splat identity/Kubernetes shell helpers       |
 | `test_colmap_helper_ownership.py`                         | COLMAP input/output and image-context boundaries     |
-| `test_splat_checkpoint_scheduler.py`                      | shared COLMAP/Nerfstudio checkpoint scheduler        |
-| `test_splat_s3_upload.py`                                 | shared splat S3 upload policy and stage boundaries   |
+| `test_nerfstudio_helper_ownership.py`                     | Nerfstudio runtime/output and context boundaries     |
+| `test_nerfstudio_helpers_entrypoints.py`                  | direct Nerfstudio command-entrypoint behavior        |
+| `test_nerfstudio_checkpoint_args.py`                      | direct Nerfstudio checkpoint-flag selection          |
+| `test_run_nerfstudio_standalone_assets.py`                | standalone direct-helper asset loading               |
+| `test_splat_checkpoint_scheduler.py`                      | shared scheduler and direct output-owner boundary    |
+| `test_splat_s3_upload.py`                                 | shared transport and direct stage-output policy      |
 | `test_k8s_image_build_common.py`                          | shared in-cluster image-build helper contracts       |
 | `test_failure_log_upload.py`                              | Python-native S3 failure-log upload helper           |
 | `test_job_failure_logging_common.py`                      | shared job failure-logging shell helpers             |

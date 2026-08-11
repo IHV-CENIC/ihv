@@ -7,14 +7,16 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-HELPERS_SH = REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_helpers.sh"
+RUNTIME_HELPERS = (
+    REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_runtime_helpers.sh"
+)
 
 
 def resolve_checkpoint_args(help_out: str) -> list[str]:
     """Run the shell helper and collect its checkpoint args as one Python list."""
     script = (
         "set -euo pipefail\n"
-        f"source '{HELPERS_SH}'\n"
+        f"source '{RUNTIME_HELPERS}'\n"
         "help_out=$(cat <<'EOF'\n"
         f"{help_out}\n"
         "EOF\n"

@@ -67,7 +67,8 @@ assets_configmap="nerfstudio-standalone-assets-${run_token}"
 template_path="${root}/k8s/jobs/nerfstudio-standalone.job.yaml"
 runner_script="${root}/scripts/run_nerfstudio_standalone.sh"
 pipeline_common_script="${root}/images/splat-trainer/pipeline_common.sh"
-nerfstudio_helper_script="${root}/images/splat-trainer/nerfstudio_helpers.sh"
+nerfstudio_runtime_helpers_script="${root}/images/splat-trainer/nerfstudio_runtime_helpers.sh"
+nerfstudio_output_helpers_script="${root}/images/splat-trainer/nerfstudio_output_helpers.sh"
 
 # Package the exact runner/helper scripts into a ConfigMap so the in-cluster Job executes the same
 # checked-in shell logic the operator reviewed locally, not whatever might already be baked into an image.
@@ -76,7 +77,8 @@ apply_file_configmap \
 	"${assets_configmap}" \
 	--from-file=run_nerfstudio_standalone.sh="${runner_script}" \
 	--from-file=pipeline_common.sh="${pipeline_common_script}" \
-	--from-file=nerfstudio_helpers.sh="${nerfstudio_helper_script}"
+	--from-file=nerfstudio_runtime_helpers.sh="${nerfstudio_runtime_helpers_script}" \
+	--from-file=nerfstudio_output_helpers.sh="${nerfstudio_output_helpers_script}"
 
 # Delete any prior Job with the same deterministic name before apply so a rerun refreshes the
 # pod spec and reuses the same correlated Job/ConfigMap naming without an immutable-field error.

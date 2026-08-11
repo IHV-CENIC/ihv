@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split Nerfstudio command entrypoints, checkpoint flag selection, and dataset/cache validation
+  from provenance, failure reporting, checkpoint/output uploads, and guarded input cleanup,
+  then removed the mixed helper module. The trainer image and standalone ConfigMap now stage
+  both direct owners without a compatibility shim while preserving command fallback, cache
+  repair, version metadata, diagnostics, S3 destinations, checkpoint scheduling, and cleanup
+  safety.
+
 - Split versioned browser UI-state decoding/persistence from catalog-record restoration and
   removed the mixed state aggregate. `MapApp` now consumes the direct storage owner while the
   catalog-record owner privately restores selection, draw order, vegetation indices, and RGB

@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Nerfstudio command entrypoints and dataset/cache validation from provenance,
+      failure reporting, upload, and cleanup helpers, remove the mixed aggregate, and stage
+      both direct owners through container and standalone contexts without compatibility shims.
+
 - [x] Split browser UI-state serialization/persistence from catalog-record restoration, move
       one-consumer restoration policy into the catalog owner, remove the mixed aggregate, and
       migrate direct consumers without compatibility exports.

@@ -35,15 +35,19 @@ def test_run_nerfstudio_standalone_uses_sibling_helper_assets(tmp_path: Path) ->
         '  local name="$1"\n'
         '  [[ -n "${!name:-}" ]] || die "Missing required env var: ${name}"\n'
         "}\n"
-        'write_versions_json() { mkdir -p "$(dirname "$1")"; printf \'{}\\n\' >"$1"; }\n'
-        "timing_log() { :; }\n"
-        "report_failure_context() { :; }\n",
+        "timing_log() { :; }\n",
     )
     write_executable(
-        runner_dir / "nerfstudio_helpers.sh",
+        runner_dir / "nerfstudio_runtime_helpers.sh",
         "#!/usr/bin/env bash\n"
         "ns_process_data() { echo process-ok; }\n"
         "ns_train() { echo train-ok; }\n",
+    )
+    write_executable(
+        runner_dir / "nerfstudio_output_helpers.sh",
+        "#!/usr/bin/env bash\n"
+        'write_versions_json() { mkdir -p "$(dirname "$1")"; printf \'{}\\n\' >"$1"; }\n'
+        "report_failure_context() { :; }\n",
     )
 
     input_dir = tmp_path / "input"
@@ -92,7 +96,12 @@ def test_run_nerfstudio_standalone_rejects_removed_image_helper_layout(
     removed_layout_dir = tmp_path / "images" / "splat-trainer"
     removed_layout_dir.mkdir(parents=True)
     write_executable(removed_layout_dir / "pipeline_common.sh", "#!/usr/bin/env bash\n")
-    write_executable(removed_layout_dir / "nerfstudio_helpers.sh", "#!/usr/bin/env bash\n")
+    write_executable(
+        removed_layout_dir / "nerfstudio_runtime_helpers.sh", "#!/usr/bin/env bash\n"
+    )
+    write_executable(
+        removed_layout_dir / "nerfstudio_output_helpers.sh", "#!/usr/bin/env bash\n"
+    )
 
     proc = subprocess.run(
         ["bash", str(runner_script)],

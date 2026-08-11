@@ -17,8 +17,10 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./pipeline_common.sh
 source "${script_dir}/pipeline_common.sh"
-# shellcheck source=./nerfstudio_helpers.sh
-source "${script_dir}/nerfstudio_helpers.sh"
+# shellcheck source=./nerfstudio_runtime_helpers.sh
+source "${script_dir}/nerfstudio_runtime_helpers.sh"
+# shellcheck source=./nerfstudio_output_helpers.sh
+source "${script_dir}/nerfstudio_output_helpers.sh"
 
 # run_nerfstudio trains and exports a Nerfstudio scene using precomputed COLMAP outputs.
 #

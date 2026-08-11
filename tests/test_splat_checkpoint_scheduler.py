@@ -11,7 +11,9 @@ PIPELINE_COMMON = REPO_ROOT / "splat" / "images" / "splat-trainer" / "pipeline_c
 COLMAP_OUTPUT_HELPERS = (
     REPO_ROOT / "splat" / "images" / "colmap-runner" / "colmap_output_helpers.sh"
 )
-TRAINING_HELPERS = REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_helpers.sh"
+TRAINING_OUTPUT_HELPERS = (
+    REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_output_helpers.sh"
+)
 COLMAP_RUNNER = REPO_ROOT / "splat" / "images" / "colmap-runner" / "run_colmap.sh"
 TRAINING_RUNNER = REPO_ROOT / "splat" / "images" / "splat-trainer" / "run_train.sh"
 
@@ -96,7 +98,7 @@ def test_stage_helpers_do_not_reintroduce_checkpoint_schedulers() -> None:
     """Keep scheduling centralized while each runtime retains its own upload action."""
 
     colmap_source = COLMAP_OUTPUT_HELPERS.read_text(encoding="utf-8")
-    training_source = TRAINING_HELPERS.read_text(encoding="utf-8")
+    training_source = TRAINING_OUTPUT_HELPERS.read_text(encoding="utf-8")
     colmap_runner = COLMAP_RUNNER.read_text(encoding="utf-8")
     training_runner = TRAINING_RUNNER.read_text(encoding="utf-8")
 

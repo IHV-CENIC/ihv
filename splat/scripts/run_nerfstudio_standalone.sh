@@ -15,12 +15,15 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 pipeline_common_path="${script_dir}/pipeline_common.sh"
-nerfstudio_helper_path="${script_dir}/nerfstudio_helpers.sh"
+nerfstudio_runtime_helpers_path="${script_dir}/nerfstudio_runtime_helpers.sh"
+nerfstudio_output_helpers_path="${script_dir}/nerfstudio_output_helpers.sh"
 
 # shellcheck source=./pipeline_common.sh
 source "${pipeline_common_path}"
-# shellcheck source=./nerfstudio_helpers.sh
-source "${nerfstudio_helper_path}"
+# shellcheck source=./nerfstudio_runtime_helpers.sh
+source "${nerfstudio_runtime_helpers_path}"
+# shellcheck source=./nerfstudio_output_helpers.sh
+source "${nerfstudio_output_helpers_path}"
 
 STATUS_FILE="${STATUS_FILE:-/status/train.status}"
 
