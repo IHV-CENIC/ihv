@@ -18,7 +18,8 @@ from map.ingestion import (
     sorted_mismatch_plan_split,
 )
 from map.ingestion import (
-    sorted_mismatch_s3 as mismatch_s3,
+    sorted_mismatch_s3_transport as s3_transport,
+    sorted_mismatch_s3_verification as s3_verification,
 )
 from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root,
@@ -36,6 +37,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     """Planning contracts, moves, and splits should have direct focused modules."""
 
     assert importlib.util.find_spec("map.ingestion.sorted_mismatch_plan") is None
+    assert importlib.util.find_spec("map.ingestion.sorted_mismatch_s3") is None
     assert sorted_mismatch_contracts.__all__ == [
         "ObjectLister",
         "SortedMismatchCorrectionPlan",
@@ -52,6 +54,27 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     assert sorted_mismatch_execution.__all__ == [
         "SortedMismatchExecution",
         "apply_sorted_mismatch_plan",
+    ]
+    assert s3_transport.__all__ == [
+        "SortedMismatchRuntime",
+        "backup_prefix",
+        "copy_object",
+        "delete_keys",
+        "head_object",
+        "list_objects",
+        "parse_s3_root",
+        "put_text_object",
+        "run_aws",
+        "run_aws_json",
+        "runtime_from_request",
+        "sync_prefix",
+    ]
+    assert s3_verification.__all__ == [
+        "destination_objects",
+        "mismatched_after_sync",
+        "verify_all_destinations",
+        "verify_key_matches",
+        "verify_text_object",
     ]
     correction_source = Path(sorted_mismatch_corrections.__file__).read_text(encoding="utf-8")
     execution_source = Path(sorted_mismatch_execution.__file__).read_text(encoding="utf-8")
@@ -111,7 +134,7 @@ def test_sorted_mismatch_execution_verifies_before_deleting_sources(
     """Destructive execution should verify copies and markers before source deletion."""
 
     root = SortedMismatchS3Root("ihv-cenic", "IHV/SORTED/BLOCKS")
-    runtime = mismatch_s3.SortedMismatchRuntime(aws="aws", endpoint_url=None)
+    runtime = s3_transport.SortedMismatchRuntime(aws="aws", endpoint_url=None)
     source_key = f"{root.prefix}/H4/set/image.JPG"
     destination_key = f"{root.prefix}/H5/set/image.JPG"
     source = {"Key": source_key, "Size": 10, "ETag": '"etag"'}
@@ -146,52 +169,52 @@ def test_sorted_mismatch_execution_verifies_before_deleting_sources(
     )
     calls: list[str] = []
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_verification,
         "destination_objects",
         lambda *_args: calls.append("list-destinations") or {},
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_transport,
         "sync_prefix",
         lambda *_args: calls.append("sync"),
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_verification,
         "mismatched_after_sync",
         lambda *_args, **_kwargs: calls.append("find-repairs") or [copy_item],
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_transport,
         "copy_object",
         lambda *_args, **_kwargs: calls.append("copy"),
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_verification,
         "verify_key_matches",
         lambda *_args: calls.append("verify-copy"),
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_verification,
         "verify_all_destinations",
         lambda *_args, **_kwargs: calls.append("verify-all"),
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_transport,
         "put_text_object",
         lambda *_args, **_kwargs: calls.append("write-marker"),
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_verification,
         "verify_text_object",
         lambda *_args, **_kwargs: calls.append("verify-marker"),
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_transport,
         "delete_keys",
         lambda *_args, **_kwargs: calls.append("delete-sources") or 1,
     )
     monkeypatch.setattr(
-        mismatch_s3,
+        s3_transport,
         "list_objects",
         lambda *_args: calls.append("check-sources") or [],
     )
@@ -231,15 +254,15 @@ def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
 ) -> None:
     """S3 helper ownership should preserve root parsing and paginated listing."""
 
-    root = mismatch_s3.parse_s3_root("s3://ihv-cenic/IHV/SORTED/BLOCKS/")
-    runtime = mismatch_s3.SortedMismatchRuntime(
+    root = s3_transport.parse_s3_root("s3://ihv-cenic/IHV/SORTED/BLOCKS/")
+    runtime = s3_transport.SortedMismatchRuntime(
         aws="aws",
         endpoint_url="https://s3-west.nrp-nautilus.io",
     )
     calls: list[tuple[str, ...]] = []
 
     def fake_run_aws_json(
-        seen_runtime: mismatch_s3.SortedMismatchRuntime,
+        seen_runtime: s3_transport.SortedMismatchRuntime,
         *args: str,
     ) -> dict[str, object]:
         assert seen_runtime == runtime
@@ -255,9 +278,9 @@ def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
             "NextContinuationToken": "token-2",
         }
 
-    monkeypatch.setattr(mismatch_s3, "run_aws_json", fake_run_aws_json)
+    monkeypatch.setattr(s3_transport, "run_aws_json", fake_run_aws_json)
 
-    objects = mismatch_s3.list_objects(f"{root.prefix}/H5/", root, runtime)
+    objects = s3_transport.list_objects(f"{root.prefix}/H5/", root, runtime)
 
     assert root == SortedMismatchS3Root(
         bucket="ihv-cenic",
@@ -268,7 +291,7 @@ def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
         f"{root.prefix}/H5/file-b.JPG",
     ]
     assert "--continuation-token" in calls[1]
-    assert mismatch_s3.backup_prefix(root, "", "2026-06-24T12:34:56Z") == (
+    assert s3_transport.backup_prefix(root, "", "2026-06-24T12:34:56Z") == (
         "IHV/SORTED/_correction_backups/sorted-media-tag-mismatches-20260624T123456Z"
     )
 
@@ -277,9 +300,9 @@ def test_sorted_mismatch_root_parser_keeps_operation_specific_errors() -> None:
     """Correction input should preserve its root-URI error contract after sharing parsing."""
 
     with pytest.raises(ValueError, match="root_uri must be an S3 URI"):
-        mismatch_s3.parse_s3_root("bucket/IHV/SORTED/BLOCKS")
+        s3_transport.parse_s3_root("bucket/IHV/SORTED/BLOCKS")
     with pytest.raises(ValueError, match="root_uri is missing bucket"):
-        mismatch_s3.parse_s3_root("s3:///IHV/SORTED/BLOCKS")
+        s3_transport.parse_s3_root("s3:///IHV/SORTED/BLOCKS")
 
 
 def test_build_sorted_mismatch_correction_plan_maps_spatial_rows() -> None:
@@ -430,7 +453,7 @@ def test_apply_sorted_mismatch_corrections_plans_split_candidate(
             return source_objects
         return []
 
-    monkeypatch.setattr(mismatch_s3, "list_objects", fake_list_objects)
+    monkeypatch.setattr(s3_transport, "list_objects", fake_list_objects)
     csv_path = tmp_path / "sorted-media-tag-mismatches.csv"
     output_path = tmp_path / "apply-report.json"
     _write_rows(
@@ -516,7 +539,7 @@ def test_combination_relation_rows_plan_plaintext_markers_without_media_moves(
         "relation_type": "combination",
         "relative_set_path": relative_path,
     }
-    monkeypatch.setattr(mismatch_s3, "list_objects", lambda *_args: [])
+    monkeypatch.setattr(s3_transport, "list_objects", lambda *_args: [])
     _write_rows(
         csv_path,
         [

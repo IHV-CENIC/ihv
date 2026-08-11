@@ -8,8 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import map.ingestion.sorted_mismatch_s3 as mismatch_s3
 from map.ingestion import sorted_mismatch_execution as _execution
+from map.ingestion import sorted_mismatch_s3_transport as _s3_transport
 from map.ingestion.sorted_mismatch_plan_builder import (
     build_sorted_mismatch_correction_plan as _build_sorted_mismatch_correction_plan,
 )
@@ -58,9 +58,9 @@ def apply_sorted_mismatch_corrections(
     """
 
     started_at = _utc_now()
-    root = mismatch_s3.parse_s3_root(request.root_uri)
-    runtime = mismatch_s3.runtime_from_request(endpoint_url=request.endpoint_url)
-    backup_prefix = mismatch_s3.backup_prefix(root, request.backup_prefix, started_at)
+    root = _s3_transport.parse_s3_root(request.root_uri)
+    runtime = _s3_transport.runtime_from_request(endpoint_url=request.endpoint_url)
+    backup_prefix = _s3_transport.backup_prefix(root, request.backup_prefix, started_at)
     report: dict[str, Any] = {
         "schema_version": 1,
         "started_at": started_at,
@@ -86,7 +86,7 @@ def apply_sorted_mismatch_corrections(
         plan = _build_sorted_mismatch_correction_plan(
             rows,
             root,
-            lambda prefix, plan_root: mismatch_s3.list_objects(prefix, plan_root, runtime),
+            lambda prefix, plan_root: _s3_transport.list_objects(prefix, plan_root, runtime),
         )
         report["source_prefixes"] = plan.source_prefixes
         remaining_sources = _execution.apply_sorted_mismatch_plan(

@@ -2,6 +2,12 @@
 
 ## 2026-08-10
 
+- Split sorted-mismatch AWS process/object transport from correction-specific destination
+  verification and removed the former aggregate S3 owner. Report coordination, guarded
+  execution, and tests now import the two direct owners without compatibility exports while
+  preserving root parsing, pagination, backups, repairs, marker writes, verify-before-delete
+  ordering, source cleanup, AWS timeouts, and report evidence.
+
 - Split Apogee UV exact-device discovery, first-retained timestamp lookup, bounded dual-key
   history reads, row-limit protection, and missing-record chunk planning from replay writes and
   checkpoint orchestration. The command and tests import the acquisition owner directly without

@@ -21,7 +21,7 @@ from map.ingestion import (
     review_action_requests,
     s3_inventory,
     sorted_mismatch_corrections,
-    sorted_mismatch_s3,
+    sorted_mismatch_s3_transport,
 )
 from map.ingestion import s3_cli
 from map.ingestion.s3_inventory import list_s3_objects
@@ -152,13 +152,13 @@ def test_sorted_mismatch_runtime_uses_the_shared_aws_cli_owner(
 
     monkeypatch.setenv("MAP_AWS_CLI", "/configured/map-aws")
 
-    runtime = sorted_mismatch_s3.runtime_from_request(
+    runtime = sorted_mismatch_s3_transport.runtime_from_request(
         endpoint_url="https://s3.example.test",
     )
 
     assert runtime.aws == "/configured/map-aws"
     assert runtime.endpoint_url == "https://s3.example.test"
-    source = Path(sorted_mismatch_s3.__file__).read_text(encoding="utf-8")
+    source = Path(sorted_mismatch_s3_transport.__file__).read_text(encoding="utf-8")
     assert "MAP_AWS_CLI" not in source
     dagster_source = Path("map/ingestion/dagster_sorted_mismatch_corrections.py").read_text(
         encoding="utf-8"

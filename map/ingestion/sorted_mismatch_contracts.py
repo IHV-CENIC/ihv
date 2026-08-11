@@ -2,7 +2,7 @@
 
 The correction planner and AWS executor both use these S3 root, object-identity, and planned
 destination contracts. Planning behavior belongs to the focused plan-builder modules, while
-network execution belongs to :mod:`map.ingestion.sorted_mismatch_s3`.
+network transport and verification belong to the direct ``sorted_mismatch_s3_*`` owners.
 """
 
 from __future__ import annotations

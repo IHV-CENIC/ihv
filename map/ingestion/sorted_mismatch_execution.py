@@ -10,7 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-import map.ingestion.sorted_mismatch_s3 as mismatch_s3
+from map.ingestion import sorted_mismatch_s3_transport as s3_transport
+from map.ingestion import sorted_mismatch_s3_verification as s3_verification
 from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchCorrectionPlan,
     SortedMismatchS3Root,
@@ -31,7 +32,7 @@ class SortedMismatchExecution:
     """
 
     root: SortedMismatchS3Root
-    runtime: mismatch_s3.SortedMismatchRuntime
+    runtime: s3_transport.SortedMismatchRuntime
     backup_prefix: str
     execute: bool
     report: dict[str, Any]
@@ -54,7 +55,7 @@ def apply_sorted_mismatch_plan(
         RuntimeError: If destination verification or source cleanup is incomplete.
     """
 
-    destination_objects = mismatch_s3.destination_objects(
+    destination_objects = s3_verification.destination_objects(
         plan.destination_prefixes,
         execution.root,
         execution.runtime,
@@ -74,7 +75,7 @@ def apply_sorted_mismatch_plan(
         return {item["source"]: int(item["object_count"]) for item in plan.source_prefixes}
 
     copy_repairs.extend(
-        mismatch_s3.mismatched_after_sync(
+        s3_verification.mismatched_after_sync(
             plan.planned_by_dest_key,
             plan.destination_prefixes,
             root=execution.root,
@@ -85,14 +86,14 @@ def apply_sorted_mismatch_plan(
         _unique_copy_items([*copy_repairs, *plan.copy_operations]),
         execution,
     )
-    mismatch_s3.verify_all_destinations(
+    s3_verification.verify_all_destinations(
         plan.planned_by_dest_key,
         plan.destination_prefixes,
         root=execution.root,
         runtime=execution.runtime,
     )
     _write_generated_objects(plan, execution)
-    deleted_sources = mismatch_s3.delete_keys(
+    deleted_sources = s3_transport.delete_keys(
         list(plan.source_delete_keys),
         root=execution.root,
         runtime=execution.runtime,
@@ -122,7 +123,7 @@ def _sync_prefixes(
             }
         )
         if execution.execute:
-            mismatch_s3.sync_prefix(source_uri, destination_uri, execution.runtime)
+            s3_transport.sync_prefix(source_uri, destination_uri, execution.runtime)
             execution.report["syncs"][-1]["status"] = "synced"
 
 
@@ -134,13 +135,13 @@ def _copy_and_verify(
 
     for item in items:
         if item["source_key"] != item["destination_key"]:
-            mismatch_s3.copy_object(
+            s3_transport.copy_object(
                 item["source_key"],
                 item["destination_key"],
                 root=execution.root,
                 runtime=execution.runtime,
             )
-        mismatch_s3.verify_key_matches(
+        s3_verification.verify_key_matches(
             item["source"],
             item["destination_key"],
             execution.root,
@@ -161,14 +162,14 @@ def _write_generated_objects(
     """Write and verify every planned lineage-marker object."""
 
     for item in plan.generated_objects:
-        mismatch_s3.put_text_object(
+        s3_transport.put_text_object(
             item["destination_key"],
             item["content"],
             content_type=item["content_type"],
             root=execution.root,
             runtime=execution.runtime,
         )
-        mismatch_s3.verify_text_object(
+        s3_verification.verify_text_object(
             item["destination_key"],
             item["content"],
             root=execution.root,
@@ -193,7 +194,7 @@ def _remaining_sources_after_delete(
     remaining_sources: dict[str, int] = {}
     unexpected_remaining: dict[str, list[str]] = {}
     for item in plan.source_prefixes:
-        remaining = mismatch_s3.list_objects(
+        remaining = s3_transport.list_objects(
             item["source_prefix"],
             execution.root,
             execution.runtime,
@@ -247,13 +248,13 @@ def _prepare_destination_conflicts(
             }
         )
         if execution.execute:
-            mismatch_s3.copy_object(
+            s3_transport.copy_object(
                 destination_key,
                 backup_key,
                 root=execution.root,
                 runtime=execution.runtime,
             )
-            mismatch_s3.verify_key_matches(
+            s3_verification.verify_key_matches(
                 existing,
                 backup_key,
                 execution.root,
@@ -286,13 +287,13 @@ def _prepare_generated_object_conflicts(
             }
         )
         if execution.execute:
-            mismatch_s3.copy_object(
+            s3_transport.copy_object(
                 destination_key,
                 backup_key,
                 root=execution.root,
                 runtime=execution.runtime,
             )
-            mismatch_s3.verify_key_matches(
+            s3_verification.verify_key_matches(
                 existing,
                 backup_key,
                 execution.root,

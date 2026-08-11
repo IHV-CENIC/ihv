@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split raw sorted-mismatch AWS transport from destination verification, remove the
+      aggregate S3 owner, and migrate direct consumers without compatibility exports.
+
 - [x] Split Apogee replay device/history acquisition from write and checkpoint orchestration,
       migrating direct consumers without compatibility exports.
 
