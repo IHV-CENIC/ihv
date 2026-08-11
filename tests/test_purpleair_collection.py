@@ -7,7 +7,14 @@ import json
 
 import pytest
 
-from dashboard.purpleair import influxdb_sink, source, sync, telemetry
+from dashboard.purpleair import (
+    api_telemetry,
+    influxdb_sink,
+    source,
+    sync,
+    telemetry,
+    telemetry_values,
+)
 
 
 def _payload() -> dict[str, object]:
@@ -124,7 +131,7 @@ def test_api_source_and_telemetry_preserve_exact_sensor_and_channels() -> None:
         "api-key",
         fetch_json=lambda url, key: calls.append((url, key)) or {"sensor": _api_sample()},
     )
-    record = telemetry.api_telemetry_record(sample)
+    record = api_telemetry.api_telemetry_record(sample)
 
     assert calls == [(source.api_sensor_url(), "api-key")]
     assert record["ts"] == 1785781103000
@@ -230,3 +237,16 @@ def test_sync_dry_run_fetches_without_requiring_sink_credentials(monkeypatch, ca
     assert report["sensorIndex"] == 286076
     assert report["thingsboardWritten"] == 0
     assert report["influxdbWritten"] == 0
+
+
+def test_local_and_api_telemetry_owners_do_not_forward_each_other() -> None:
+    """Keep local and API record formats public only from their direct owners."""
+
+    assert telemetry.__all__ == ["canonical_values", "telemetry_record"]
+    assert api_telemetry.__all__ == [
+        "api_telemetry_record",
+        "historical_telemetry_record",
+    ]
+    assert telemetry_values.__all__ == ["finite_number"]
+    assert not hasattr(telemetry, "api_telemetry_record")
+    assert not hasattr(telemetry, "historical_telemetry_record")

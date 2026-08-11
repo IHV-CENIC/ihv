@@ -76,9 +76,11 @@ and
 
 ## Field contract
 
-`telemetry.py` keeps the live API and historical replay on one stable contract. It stores the
-documented A and B laser-counter channels separately so channel drift can be detected instead
-of being hidden by a precomputed average. The primary groups are:
+`telemetry.py` directly owns local `/json` normalization, while `api_telemetry.py` directly
+owns the real-time and historical API record formats. Both depend on `telemetry_values.py` only
+for finite, non-boolean numeric filtering; neither telemetry owner forwards the other's APIs.
+The API contract stores the documented A and B laser-counter channels separately so channel
+drift can be detected instead of being hidden by a precomputed average. The primary groups are:
 
 - `pm1_0*`, `pm2_5*`, and `pm10_0*` mass concentrations for CF=1 and atmospheric estimates;
 - six particle-count thresholds for each channel;

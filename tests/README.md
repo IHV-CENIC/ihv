@@ -26,10 +26,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_apogee_uv_codec.py`                      | current UV runtime and retired migration boundaries  |
 | `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries   |
 | `test_weather_gov_provisioning.py`                        | device provisioning and Kubernetes deployment        |
-| `test_purpleair_collection.py`                            | source, A/B normalization, and dual-sink collection  |
+| `test_purpleair_collection.py`                            | local/API normalization owners and dual-sink flow    |
 | `test_purpleair_provisioning.py`                          | sink identities and private environment generation   |
 | `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment        |
-| `test_purpleair_backfill.py`                              | tiered history, replay, and exact parity boundaries  |
+| `test_purpleair_backfill.py`                              | API history records, replay, and parity boundaries   |
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |
 | `test_purpleair_atmos41_comparison.py`                    | aligned correction, bias, and siting assessment      |
 | `test_thingsboard_device_telemetry.py`                    | device-token telemetry transport contract            |

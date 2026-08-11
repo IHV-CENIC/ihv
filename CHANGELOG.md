@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split PurpleAir local sensor telemetry from real-time and historical API record ownership.
+  Sync and replay now import the direct API owner, both formats share only finite-number
+  normalization, and the local module no longer forwards API functions while preserving field
+  names, numeric types, timestamps, validation errors, placement, uptime, and A/B channels.
+
 - Split dashboard sensor-location identity resolution and coordinate-drift classification from
   CLI file I/O and reporting. The command composes the direct policy owner without forwarding
   its API, preserving canonical-name/EUI precedence, missing-coordinate reasons, tolerance,

@@ -7,11 +7,11 @@ from urllib.error import URLError
 from urllib.parse import parse_qs, urlparse
 
 from dashboard.purpleair import (
+    api_telemetry,
     backfill_historical,
     historical_live_tail,
     historical_replay,
     historical_source,
-    telemetry,
     verify_historical,
 )
 
@@ -133,7 +133,7 @@ def test_download_discards_only_utc_aligned_edge_duplicates() -> None:
 def test_historical_adapter_uses_stable_numeric_types_and_resolution() -> None:
     """Retain averaged precision without changing integer metadata field types."""
 
-    record = telemetry.historical_telemetry_record(
+    record = api_telemetry.historical_telemetry_record(
         _history_row(123, value_a=1.1, value_b=9.9),
         sensor_index=286076,
         average_minutes=60,

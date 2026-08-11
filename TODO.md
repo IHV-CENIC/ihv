@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split PurpleAir local telemetry from real-time/historical API record ownership, share
+      only finite-number normalization, and migrate direct consumers without compatibility
+      exports.
+
 - [x] Split reusable sensor-location identity and mismatch policy from dashboard comparison CLI
       I/O and reporting, then migrate direct coverage.
 

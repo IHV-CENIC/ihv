@@ -9,10 +9,10 @@ import sys
 from typing import Any
 from urllib.error import HTTPError, URLError
 
+from dashboard.purpleair.api_telemetry import api_telemetry_record as _telemetry_record
 from dashboard.purpleair.influxdb_sink import write_telemetry as _write_influxdb
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
 from dashboard.purpleair.source import fetch_api_sample as _fetch_api_sample
-from dashboard.purpleair.telemetry import api_telemetry_record as _telemetry_record
 from dashboard.thingsboard.thingsboard_device_telemetry import (
     upload_telemetry as _write_thingsboard,
 )
