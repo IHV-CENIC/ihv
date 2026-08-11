@@ -6,14 +6,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from dashboard.chirpstack.milesight_profile_sync import (
-    MilesightProfileContract,
-    execute_decoder,
-    run_profile_sync_cli,
-)
+import dashboard.chirpstack.milesight_profile_contracts as _profile_contracts
+import dashboard.chirpstack.milesight_profile_decoder as _profile_decoder
+from dashboard.chirpstack.milesight_profile_sync import run_profile_sync_cli
 
 
-PROFILE_CONTRACT = MilesightProfileContract(
+PROFILE_CONTRACT = _profile_contracts.MilesightProfileContract(
     device_label="EM500-PP",
     operation="synchronize-em500-pp-profile",
     application_name="EM500-PP-4842",
@@ -48,7 +46,7 @@ def validate_decoder(script: str) -> dict[str, dict[str, Any]]:
     """
 
     outputs = {
-        label: execute_decoder(
+        label: _profile_decoder.execute_decoder(
             script,
             payload,
             device_label=PROFILE_CONTRACT.device_label,

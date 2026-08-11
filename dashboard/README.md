@@ -223,9 +223,14 @@ credentials.
 - `dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`: authenticated
   tenant/application lookup proving the canonical device is assigned to Iron Horse and the live
   legacy application is absent from the current server
-- `dashboard/chirpstack/milesight_profile_sync.py`: shared direct owner for exact profile
-  discovery, pinned-decoder execution, assignment and queue guards, rollback snapshots,
-  persisted readback, evidence reports, and dry-run-first CLI orchestration
+- `dashboard/chirpstack/milesight_profile_contracts.py`: typed device/profile identity,
+  validator, and guarded-manager contracts shared by isolated Milesight commands
+- `dashboard/chirpstack/milesight_profile_client.py`: direct ChirpStack profile discovery,
+  assignment inventory, downlink queue, tenant identity, and complete-profile mutation owner
+- `dashboard/chirpstack/milesight_profile_decoder.py`: reviewed decoder hash verification and
+  isolated JavaScript payload execution
+- `dashboard/chirpstack/milesight_profile_sync.py`: rollback-safe mutation, persisted readback,
+  evidence report, and dry-run-first CLI composition over the direct owners
 - `dashboard/chirpstack/sync_em300_di_profile.py`: EM300-DI identity and retained-payload
   validation supplied to the shared profile synchronization owner
 - `dashboard/chirpstack/reconciliation/em500-pp-profile-rollout.json` and

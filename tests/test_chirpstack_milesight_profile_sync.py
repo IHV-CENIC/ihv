@@ -13,13 +13,15 @@ from dashboard.chirpstack import (
     sync_em300_di_profile,
     sync_em500_pp_profile,
 )
-from dashboard.chirpstack.milesight_profile_sync import (
+from dashboard.chirpstack.milesight_profile_contracts import (
     DecoderValidator,
     MilesightProfileContract,
+)
+from dashboard.chirpstack.milesight_profile_decoder import (
     execute_decoder,
     load_pinned_decoder,
-    prepare_profile,
 )
+from dashboard.chirpstack.milesight_profile_sync import prepare_profile
 
 
 LEGACY_SCRIPT = "function decodeUplink(input) { return {data: {}}; }\n"
@@ -331,6 +333,6 @@ def test_device_validators_reject_each_invalid_sample_contract(
 
         return {"data": outputs[labels_by_payload[payload]]}
 
-    monkeypatch.setattr(module, "execute_decoder", fake_execute_decoder)
+    monkeypatch.setattr(module._profile_decoder, "execute_decoder", fake_execute_decoder)
     with pytest.raises(ValueError, match=message):
         module.validate_decoder("ignored")

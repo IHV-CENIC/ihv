@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from dashboard.chirpstack.em300_di_audit_contract import DEVICE_NAME, DEV_EUI
-from dashboard.chirpstack.milesight_profile_sync import load_pinned_decoder
+from dashboard.chirpstack.milesight_profile_decoder import load_pinned_decoder
 from dashboard.chirpstack.sync_em300_di_profile import (
     PROFILE_CONTRACT,
     validate_decoder,

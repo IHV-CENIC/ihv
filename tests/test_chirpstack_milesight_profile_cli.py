@@ -11,15 +11,38 @@ from chirpstack_api.api import device_profile_pb2
 import pytest
 
 from dashboard.chirpstack import (
+    milesight_profile_client,
+    milesight_profile_contracts,
+    milesight_profile_decoder,
     milesight_profile_sync,
     sync_em300_di_profile,
     sync_em500_pp_profile,
 )
 from dashboard.chirpstack.client import ChirpStackSettings
-from dashboard.chirpstack.milesight_profile_sync import (
-    ChirpStackProfileManager,
-    run_profile_sync_cli,
-)
+from dashboard.chirpstack.milesight_profile_client import ChirpStackProfileManager
+from dashboard.chirpstack.milesight_profile_sync import run_profile_sync_cli
+
+
+def test_milesight_profile_owners_are_direct_without_sync_reexports() -> None:
+    """Keep contracts, gRPC access, and decoder execution at their direct owners."""
+
+    assert milesight_profile_contracts.__all__ == [
+        "DecoderValidator",
+        "MilesightProfileContract",
+        "ProfileManager",
+    ]
+    assert milesight_profile_client.__all__ == ["ChirpStackProfileManager"]
+    assert milesight_profile_decoder.__all__ == ["execute_decoder", "load_pinned_decoder"]
+    assert milesight_profile_sync.__all__ == ["prepare_profile", "run_profile_sync_cli"]
+    moved_names = {
+        *milesight_profile_contracts.__all__,
+        *milesight_profile_client.__all__,
+        *milesight_profile_decoder.__all__,
+    }
+    assert moved_names.isdisjoint(vars(milesight_profile_sync))
+    source = Path(milesight_profile_sync.__file__).read_text(encoding="utf-8")
+    assert "_profile_client.ChirpStackProfileManager(" in source
+    assert "_profile_decoder.load_pinned_decoder(" in source
 
 
 def test_chirpstack_manager_uses_the_bound_contract(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -72,27 +95,27 @@ def test_chirpstack_manager_uses_the_bound_contract(monkeypatch: pytest.MonkeyPa
         tenant=SimpleNamespace(id="tenant-id", name="Iron Horse Vineyards")
     )
     monkeypatch.setattr(
-        milesight_profile_sync.grpc,
+        milesight_profile_client.grpc,
         "insecure_channel",
         Mock(return_value=channel),
     )
     monkeypatch.setattr(
-        milesight_profile_sync.application_pb2_grpc,
+        milesight_profile_client.application_pb2_grpc,
         "ApplicationServiceStub",
         Mock(return_value=applications),
     )
     monkeypatch.setattr(
-        milesight_profile_sync.device_pb2_grpc,
+        milesight_profile_client.device_pb2_grpc,
         "DeviceServiceStub",
         Mock(return_value=devices),
     )
     monkeypatch.setattr(
-        milesight_profile_sync.device_profile_pb2_grpc,
+        milesight_profile_client.device_profile_pb2_grpc,
         "DeviceProfileServiceStub",
         Mock(return_value=profiles),
     )
     monkeypatch.setattr(
-        milesight_profile_sync.tenant_pb2_grpc,
+        milesight_profile_client.tenant_pb2_grpc,
         "TenantServiceStub",
         Mock(return_value=tenants),
     )
@@ -133,7 +156,7 @@ def test_cli_writes_report_and_returns_operational_errors(
     manager = object()
     monkeypatch.setattr(milesight_profile_sync, "load_settings", lambda _path: "settings")
     monkeypatch.setattr(
-        milesight_profile_sync,
+        milesight_profile_sync._profile_client,
         "ChirpStackProfileManager",
         lambda settings, selected: manager,
     )
@@ -175,6 +198,8 @@ def test_device_commands_do_not_forward_shared_profile_operations() -> None:
         "ProfileManager",
         "Em300ProfileManager",
         "Em500PpProfileManager",
+        "MilesightProfileContract",
+        "execute_decoder",
     }
     for module in (sync_em300_di_profile, sync_em500_pp_profile):
         assert removed_names.isdisjoint(vars(module))

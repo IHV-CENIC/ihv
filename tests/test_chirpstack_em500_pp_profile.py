@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dashboard.chirpstack.milesight_profile_sync import (
+from dashboard.chirpstack.milesight_profile_decoder import (
     execute_decoder,
     load_pinned_decoder,
 )

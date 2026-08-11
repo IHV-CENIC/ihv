@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split Milesight profile contracts, gRPC access, and decoder execution from guarded
+      transaction/CLI orchestration, migrating direct consumers without re-exports.
+
 - [x] Split the static local-alignment Bash template and approved-move rendering from
       executable file output, with byte-for-byte artifact parity and direct coverage.
 
