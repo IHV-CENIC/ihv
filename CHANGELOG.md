@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split polygon interior search from KML parsing and shared planar primitives without
+  forwarding exports. Label placement now plans one placemark at a time through dedicated
+  anchor, rotated, and stacked-label helpers, removing both former complexity violations while
+  preserving the archived 46-label KMZ byte for byte.
+
 - Split the pure I360 metadata-attachment codec and validation contract from filesystem and CLI
   orchestration. Generated processor validation now imports the decoder directly, the MediaSDK
   image and build context package both owners, and the runtime no longer forwards schema or

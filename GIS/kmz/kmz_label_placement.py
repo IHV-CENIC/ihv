@@ -5,11 +5,17 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 
 from GIS.kmz.kml_polygon_geometry import (
-    nearest_inside_to_target,
     polygon_bounds,
     polygon_centroid,
     polygon_outer_rings,
     polygon_signed_area,
+)
+from GIS.kmz.kml_tree_helpers import (
+    KML,
+    child_text,
+    iter_kml_children,
+    iter_placemarks,
+    visible_name,
 )
 from GIS.kmz.kmz_label_geometry import (
     best_interior_point,
@@ -23,13 +29,7 @@ from GIS.kmz.kmz_label_styles import (
     LineLabelEntry,
     PointLabelEntry,
 )
-from GIS.kmz.kml_tree_helpers import (
-    KML,
-    child_text,
-    iter_kml_children,
-    iter_placemarks,
-    visible_name,
-)
+from GIS.kmz.polygon_interior_search import nearest_inside_to_target
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
 
 BLOCK_TEXT_OVERRIDES: dict[str, str] = {}
@@ -87,77 +87,111 @@ def collect_block_labels(
     overrides = manual_point_overrides or {}
     labels: list[LabelEntry] = []
     for placemark in iter_placemarks(container):
-        rings = polygon_outer_rings(placemark)
-        if not rings:
-            continue
+        labels.extend(_labels_for_placemark(placemark, overrides))
 
-        block_name = visible_name(placemark)
-        if not block_name:
-            continue
+    labels.sort(key=lambda item: item.block_name)
+    return labels
 
-        ring = max(rings, key=lambda pts: abs(polygon_signed_area(pts)))
-        lon, lat = best_interior_point(ring)
 
-        if block_name in CENTROID_ANCHOR_BLOCKS:
-            centroid = polygon_centroid(ring)
-            if centroid is not None:
-                lon, lat = nearest_inside_to_target(ring, centroid[0], centroid[1])
+def _labels_for_placemark(
+    placemark: ET.Element,
+    manual_point_overrides: dict[str, tuple[float, float]],
+) -> list[LabelEntry]:
+    """Plan the complete label representation for one polygon placemark."""
+    rings = polygon_outer_rings(placemark)
+    block_name = visible_name(placemark)
+    if not rings or not block_name:
+        return []
 
-        if block_name in BLOCK_AXIS_STAGGER:
-            ux, uy, span = major_axis_unit(ring)
-            delta = BLOCK_AXIS_STAGGER[block_name] * span
-            lon, lat = nearest_inside_to_target(ring, lon + ux * delta, lat + uy * delta)
+    ring = max(rings, key=lambda points: abs(polygon_signed_area(points)))
+    lon, lat = _label_anchor(block_name, ring, manual_point_overrides)
+    text = BLOCK_TEXT_OVERRIDES.get(block_name, block_name)
+    scale = BLOCK_SCALE_OVERRIDES.get(block_name, DEFAULT_LABEL_SCALE)
 
-        if block_name in overrides:
-            override_lon, override_lat = overrides[block_name]
-            lon, lat = nearest_inside_to_target(ring, override_lon, override_lat)
-
-        text = BLOCK_TEXT_OVERRIDES.get(block_name, block_name)
-        scale = BLOCK_SCALE_OVERRIDES.get(block_name, DEFAULT_LABEL_SCALE)
-
-        if block_name in ROTATED_LINE_LABEL_BLOCKS:
-            line_coords = line_endpoints_within_polygon(ring, lon, lat)
-            if line_coords is not None:
-                line_entry = LineLabelEntry(
-                    block_name=block_name,
-                    text=text,
-                    scale=scale,
-                    line_coords=line_coords,
-                )
-                labels.append(line_entry)
-                continue
-
-        if block_name in BLOCK_STACKED_LABELS:
-            _, _, min_lat, max_lat = polygon_bounds(ring)
-            span_lat = max_lat - min_lat
-            parts = BLOCK_STACKED_LABELS[block_name]
-            for index, part in enumerate(parts):
-                offset_factor = (
-                    BLOCK_STACKED_OFFSETS[index] if index < len(BLOCK_STACKED_OFFSETS) else 0.0
-                )
-                point_lon, point_lat = nearest_inside_to_target(
-                    ring,
-                    lon,
-                    lat + offset_factor * span_lat,
-                )
-                stacked_point_entry = PointLabelEntry(
-                    block_name=block_name,
-                    text=part,
-                    scale=scale,
-                    point=(point_lon, point_lat),
-                )
-                labels.append(stacked_point_entry)
-            continue
-
-        point_entry = PointLabelEntry(
+    line_label = _rotated_line_label(block_name, text, scale, ring, lon, lat)
+    if line_label is not None:
+        return [line_label]
+    if block_name in BLOCK_STACKED_LABELS:
+        return _stacked_point_labels(block_name, scale, ring, lon, lat)
+    return [
+        PointLabelEntry(
             block_name=block_name,
             text=text,
             scale=scale,
             point=(lon, lat),
         )
-        labels.append(point_entry)
+    ]
 
-    labels.sort(key=lambda item: item.block_name)
+
+def _label_anchor(
+    block_name: str,
+    ring: list[tuple[float, float]],
+    manual_point_overrides: dict[str, tuple[float, float]],
+) -> tuple[float, float]:
+    """Resolve automatic, block-specific, and manual anchor policy in precedence order."""
+    lon, lat = best_interior_point(ring)
+    if block_name in CENTROID_ANCHOR_BLOCKS:
+        centroid = polygon_centroid(ring)
+        if centroid is not None:
+            lon, lat = nearest_inside_to_target(ring, centroid[0], centroid[1])
+
+    if block_name in BLOCK_AXIS_STAGGER:
+        ux, uy, span = major_axis_unit(ring)
+        delta = BLOCK_AXIS_STAGGER[block_name] * span
+        lon, lat = nearest_inside_to_target(ring, lon + ux * delta, lat + uy * delta)
+
+    if block_name in manual_point_overrides:
+        override_lon, override_lat = manual_point_overrides[block_name]
+        lon, lat = nearest_inside_to_target(ring, override_lon, override_lat)
+    return lon, lat
+
+
+def _rotated_line_label(
+    block_name: str,
+    text: str,
+    scale: float,
+    ring: list[tuple[float, float]],
+    lon: float,
+    lat: float,
+) -> LineLabelEntry | None:
+    """Build a rotated line label when the block and geometry support one."""
+    if block_name not in ROTATED_LINE_LABEL_BLOCKS:
+        return None
+    line_coords = line_endpoints_within_polygon(ring, lon, lat)
+    if line_coords is None:
+        return None
+    return LineLabelEntry(
+        block_name=block_name,
+        text=text,
+        scale=scale,
+        line_coords=line_coords,
+    )
+
+
+def _stacked_point_labels(
+    block_name: str,
+    scale: float,
+    ring: list[tuple[float, float]],
+    lon: float,
+    lat: float,
+) -> list[PointLabelEntry]:
+    """Build the vertically offset point labels configured for one block."""
+    _, _, min_lat, max_lat = polygon_bounds(ring)
+    span_lat = max_lat - min_lat
+    labels: list[PointLabelEntry] = []
+    for index, part in enumerate(BLOCK_STACKED_LABELS[block_name]):
+        offset_factor = (
+            BLOCK_STACKED_OFFSETS[index] if index < len(BLOCK_STACKED_OFFSETS) else 0.0
+        )
+        point = nearest_inside_to_target(ring, lon, lat + offset_factor * span_lat)
+        labels.append(
+            PointLabelEntry(
+                block_name=block_name,
+                text=part,
+                scale=scale,
+                point=point,
+            )
+        )
     return labels
 
 

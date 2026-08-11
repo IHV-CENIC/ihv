@@ -52,10 +52,12 @@ Rebuild the archived snapshot's `Block Labels` folder inside `IHV-2026-06-24.kmz
 block polygons, preserves the dedicated block-label styles, and consumes any temporary
 `<Block> Label Here` point placemarks that operators used as one-off manual anchors.
 
-Internally, `GIS.kmz.kml_polygon_geometry` owns KML ring parsing, containment, bounds, and
-interior-point candidates shared with the sorter and map boundary loader.
-`GIS.kmz.kmz_label_geometry` retains only label-anchor and guide-line placement, so the command
-above has one direct geometry contract.
+Internally, `GIS.kmz.kml_polygon_geometry` owns KML ring parsing plus shared planar
+containment, bounds, centroid, and segment-distance primitives used by the sorter and map
+boundary loader. `GIS.kmz.polygon_interior_search` directly owns signed edge distance,
+polylabel search, and sampled target clamping. `GIS.kmz.kmz_label_geometry` retains
+label-anchor and guide-line math, while `GIS.kmz.kmz_label_placement` resolves each placemark's
+point, stacked, or rotated-line representation before rendering.
 
 Group direct photo placemarks into per-block `<block> Photos` folders with
 `python3 -m GIS.kmz.organize_ihv_kmz_photos 'GIS/IHV-2026-06-24.kmz'`. The helper moves photo

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split polygon interior-search ownership from KML parsing and decompose per-placemark
+      block-label planning.
+
 - [x] Split the pure I360 metadata-attachment codec and validation contract from filesystem and
       CLI ownership, then migrate processor imports and image packaging.
 

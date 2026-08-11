@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
+from GIS.kmz import kml_polygon_geometry, polygon_interior_search
 from GIS.kmz.kml_polygon_geometry import (
     coordinate_rings_from_element,
-    nearest_inside_to_target,
     point_in_polygon,
     polygon_bounds,
     polygon_centroid,
     polygon_signed_area,
-    polylabel_point,
 )
 from GIS.kmz.kmz_label_geometry import best_interior_point
+from GIS.kmz.polygon_interior_search import (
+    nearest_inside_to_target,
+    point_to_polygon_signed_distance,
+    polylabel_point,
+)
 from scripts.ihv_sorter.kml_blocks import blocks_for_point
 from tests.kmz_test_support import REPO_ROOT
 
@@ -53,7 +57,8 @@ def test_polygon_owner_extracts_map_ready_coordinate_rings() -> None:
 
 
 def test_label_anchor_consumers_keep_concave_points_inside() -> None:
-    """Keep the generic fallback and label-specific anchor owner on the same geometry rules."""
+    """Keep interior search and label-specific anchors on the same geometry rules."""
+    assert point_to_polygon_signed_distance(2.0, 2.0, SQUARE) == 2.0
     polylabel = polylabel_point(CONCAVE)
     assert polylabel is not None
     assert point_in_polygon(*polylabel, CONCAVE)
@@ -67,6 +72,9 @@ def test_label_anchor_consumers_keep_concave_points_inside() -> None:
 
 def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
     """Reject generic polygon definitions or leaked imports from the retired owners."""
+    geometry_source = (REPO_ROOT / "GIS" / "kmz" / "kml_polygon_geometry.py").read_text(
+        encoding="utf-8"
+    )
     sorter_source = (REPO_ROOT / "scripts" / "ihv_sorter" / "kml_blocks.py").read_text(
         encoding="utf-8"
     )
@@ -88,9 +96,26 @@ def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
     )
     assert "def point_in_polygon" not in sorter_source
     assert "def polygon_bounds" not in sorter_source
+    assert "polylabel_point" not in kml_polygon_geometry.__dict__
+    assert "nearest_inside_to_target" not in kml_polygon_geometry.__dict__
+    assert "point_to_polygon_signed_distance" not in kml_polygon_geometry.__dict__
+    assert polygon_interior_search.__all__ == [
+        "nearest_inside_to_target",
+        "point_to_polygon_signed_distance",
+        "polylabel_point",
+    ]
+    assert "def polylabel_point" not in geometry_source
+    assert "def nearest_inside_to_target" not in geometry_source
     assert "def polylabel_point" not in label_source
     assert "def nearest_inside_to_target" not in label_source
     assert "from GIS.kmz.kml_polygon_geometry import (" in placement_source
+    assert "from GIS.kmz.polygon_interior_search import nearest_inside_to_target" in (
+        placement_source
+    )
+    assert (
+        "from GIS.kmz.polygon_interior_search import nearest_inside_to_target, polylabel_point"
+        in label_source
+    )
     assert "def coordinate_rings_from_element" not in tree_source
     assert "coordinate_rings_from_element" not in tree_source
     assert "from GIS.kmz.kml_polygon_geometry import coordinate_rings_from_element" in (
