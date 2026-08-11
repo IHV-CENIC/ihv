@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split upload-watcher environment settings from durable cursor and decision state, remove
+      the mixed core module, and migrate the Dagster adapter without compatibility exports.
+
 - [x] Split related-record queries from audited writes across local and live catalog backends,
       remove the mixed related-record owners, and migrate direct consumers without
       compatibility properties.

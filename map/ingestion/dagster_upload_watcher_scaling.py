@@ -1,14 +1,19 @@
 """Own durable media-queue inspection and Kubernetes scaling for the upload watcher.
 
-The watcher state machine consumes these typed values without importing Postgres or Kubernetes.
-The Dagster adapter supplies this module's client only when a replica change is required.
+The state owner defines queue-count and scale-decision values without importing Postgres or
+Kubernetes. The Dagster adapter supplies this module's client only when a replica change is
+required.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
 from typing import Any, Mapping, Protocol
+
+from map.ingestion.dagster_upload_watcher_state import (
+    MediaQueueCounts as _MediaQueueCounts,
+    ScaleDecision as _ScaleDecision,
+)
 
 _FIELD_CAPTURE_WORKER_DEPLOYMENT = "map-field-capture-media-worker"
 _FIELD_CAPTURE_STT_DEPLOYMENT = "map-field-capture-stt"
@@ -26,23 +31,7 @@ class DeploymentScaleClient(Protocol):
         """Patch a Deployment's desired replica count through its scale subresource."""
 
 
-@dataclass(frozen=True)
-class MediaQueueCounts:
-    """Split pending field-capture jobs by generic-worker and GPU-STT requirements."""
-
-    worker_jobs: int
-    stt_jobs: int
-
-
-@dataclass(frozen=True)
-class ScaleDecision:
-    """Record only Deployment replica changes required during one sensor evaluation."""
-
-    worker_replicas: int | None
-    stt_replicas: int | None
-
-
-def read_media_queue_counts() -> MediaQueueCounts:
+def read_media_queue_counts() -> _MediaQueueCounts:
     """Read durable pending-work counts from the field-capture Postgres queue.
 
     Returns:
@@ -76,12 +65,12 @@ def read_media_queue_counts() -> MediaQueueCounts:
                 """
             )
             worker_jobs, stt_jobs = cursor.fetchone()
-    return MediaQueueCounts(worker_jobs=int(worker_jobs), stt_jobs=int(stt_jobs))
+    return _MediaQueueCounts(worker_jobs=int(worker_jobs), stt_jobs=int(stt_jobs))
 
 
 def apply_scale_decision(
     client: DeploymentScaleClient,
-    decision: ScaleDecision,
+    decision: _ScaleDecision,
     *,
     namespace: str,
 ) -> None:
@@ -108,8 +97,6 @@ def apply_scale_decision(
 
 __all__ = [
     "DeploymentScaleClient",
-    "MediaQueueCounts",
-    "ScaleDecision",
     "apply_scale_decision",
     "read_media_queue_counts",
 ]

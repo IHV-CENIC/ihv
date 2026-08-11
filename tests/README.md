@@ -98,6 +98,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_unsorted_intake_grouping.py`          | direct source-specific capture grouping              |
 | `test_map_ingestion_unsorted_intake_paths.py`             | source identity and set-listing path contracts       |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces                     |
+| `test_map_upload_watcher.py`                              | watcher settings, snapshot, state, and scaling       |
 | `test_mcp_server.py`                                      | FastMCP v2 tool-registry contract                    |
 | `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary          |
 | `test_preupload_reconcile_reports.py`                     | pre-upload report retrieval and public owners        |

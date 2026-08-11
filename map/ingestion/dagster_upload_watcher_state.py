@@ -1,120 +1,42 @@
-"""Own framework-free upload watcher settings and durable state-machine contracts.
-
-The Dagster adapter supplies daemon time, while the snapshot owner performs
-bounded S3 listing. This module keeps environment settings and durable cursor
-behavior independently testable without importing Dagster. Postgres queue access
-and Kubernetes scaling live in
-``dagster_upload_watcher_scaling``.
-"""
+"""Own durable upload-watcher cursor decoding and pure state transitions."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 import json
-import os
-from typing import Any, Mapping
+from typing import Any, Mapping, Protocol
 
-from map.environment import bounded_int
-from map.ingestion.dagster_upload_watcher_scaling import (
-    MediaQueueCounts,
-    ScaleDecision,
-)
-from map.ingestion.dagster_upload_watcher_snapshot import (
-    UploadSnapshot as _UploadSnapshot,
-)
-from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
-_DEFAULT_MAX_OBJECTS = 5_000
-_DEFAULT_SETTLE_SECONDS = 90
-_DEFAULT_POLL_SECONDS = 15
-_DEFAULT_COOLDOWN_SECONDS = 300
-_DEFAULT_READY_MARKER_URI = "s3://ihv-cenic/IHV_UPLOAD/_watch/"
+class _SnapshotState(Protocol):
+    """Describe the settled-upload identity consumed by the state machine."""
+
+    fingerprint: str
 
 
 @dataclass(frozen=True)
-class UploadWatcherSettings:
-    """Keep the bounded upload and queue-scaling configuration owned by the daemon.
+class MediaQueueCounts:
+    """Split pending media work by generic-worker and GPU-STT requirements.
 
     Attributes:
-        bucket: S3 bucket containing immutable ready markers.
-        prefix: Marker prefix scanned by the watcher.
-        max_objects: Maximum settled markers accepted in one complete scan.
-        settle_seconds: Minimum marker age before the watcher treats it as complete.
-        poll_seconds: Dagster sensor interval.
-        cooldown_seconds: Queue-idle time before both workers scale to zero.
-        namespace: Namespace containing the two field-capture Deployments.
+        worker_jobs: Jobs requiring the generic field-capture worker.
+        stt_jobs: Audio or video jobs that also require the STT Deployment.
     """
 
-    bucket: str
-    prefix: str
-    max_objects: int
-    settle_seconds: int
-    poll_seconds: int
-    cooldown_seconds: int
-    namespace: str
+    worker_jobs: int
+    stt_jobs: int
 
-    @classmethod
-    def from_env(
-        cls,
-        environ: Mapping[str, str] | None = None,
-    ) -> "UploadWatcherSettings":
-        """Load the marker and queue-scaling contract from daemon configuration.
 
-        Args:
-            environ: Optional environment mapping for deterministic tests. The process
-                environment is used when omitted.
+@dataclass(frozen=True)
+class ScaleDecision:
+    """Record only Deployment replica changes required during one evaluation.
 
-        Returns:
-            Validated deployment settings for one watcher instance.
+    Attributes:
+        worker_replicas: New generic-worker target, or ``None`` when unchanged.
+        stt_replicas: New STT target, or ``None`` when unchanged.
+    """
 
-        Raises:
-            ValueError: If the marker URI or a bounded integer setting is invalid.
-        """
-
-        values = os.environ if environ is None else environ
-        marker_uri = values.get("MAP_UPLOAD_WATCHER_URI", _DEFAULT_READY_MARKER_URI)
-        try:
-            bucket, prefix = _parse_s3_uri(
-                marker_uri,
-                preserve_trailing_slash=True,
-            )
-        except ValueError as exc:
-            raise ValueError(
-                "MAP_UPLOAD_WATCHER_URI must be an s3://bucket/prefix URI"
-            ) from exc
-        return cls(
-            bucket=bucket,
-            prefix=prefix,
-            max_objects=bounded_int(
-                values,
-                "MAP_UPLOAD_WATCHER_MAX_OBJECTS",
-                default=_DEFAULT_MAX_OBJECTS,
-                minimum=1,
-                maximum=50_000,
-            ),
-            settle_seconds=bounded_int(
-                values,
-                "MAP_UPLOAD_WATCHER_SETTLE_SECONDS",
-                default=_DEFAULT_SETTLE_SECONDS,
-                minimum=0,
-                maximum=3_600,
-            ),
-            poll_seconds=bounded_int(
-                values,
-                "MAP_UPLOAD_WATCHER_POLL_SECONDS",
-                default=_DEFAULT_POLL_SECONDS,
-                minimum=5,
-                maximum=300,
-            ),
-            cooldown_seconds=bounded_int(
-                values,
-                "MAP_UPLOAD_WATCHER_COOLDOWN_SECONDS",
-                default=_DEFAULT_COOLDOWN_SECONDS,
-                minimum=0,
-                maximum=3_600,
-            ),
-            namespace=values.get("POD_NAMESPACE", "ihv-cenic").strip() or "ihv-cenic",
-        )
+    worker_replicas: int | None
+    stt_replicas: int | None
 
 
 @dataclass(frozen=True)
@@ -180,7 +102,7 @@ class UploadWatcherState:
 
 def next_watcher_state(
     state: UploadWatcherState,
-    snapshot: _UploadSnapshot,
+    snapshot: _SnapshotState,
     queue_counts: MediaQueueCounts,
     *,
     now_epoch: int,
@@ -292,7 +214,8 @@ def _optional_replica_count(value: Any) -> int | None:
 
 
 __all__ = [
-    "UploadWatcherSettings",
+    "MediaQueueCounts",
+    "ScaleDecision",
     "UploadWatcherState",
     "next_watcher_state",
 ]

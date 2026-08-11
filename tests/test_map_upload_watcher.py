@@ -1,4 +1,4 @@
-"""Focused regression coverage for the upload-watcher core and its deployment boundary."""
+"""Focused regression coverage for direct upload-watcher owners and deployment boundaries."""
 
 from __future__ import annotations
 
@@ -8,10 +8,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-import map.ingestion.dagster_upload_watcher_core as watcher_core
+import map.ingestion.dagster_upload_watcher_scaling as watcher_scaling
+import map.ingestion.dagster_upload_watcher_settings as watcher_settings
 import map.ingestion.dagster_upload_watcher_snapshot as watcher_snapshot
-from map.ingestion.dagster_upload_watcher_core import (
-    UploadWatcherSettings,
+import map.ingestion.dagster_upload_watcher_state as watcher_state
+from map.ingestion.dagster_upload_watcher_settings import UploadWatcherSettings
+from map.ingestion.dagster_upload_watcher_state import (
+    MediaQueueCounts,
+    ScaleDecision,
     UploadWatcherState,
     next_watcher_state,
 )
@@ -20,8 +24,6 @@ from map.ingestion.dagster_upload_watcher_snapshot import (
     stable_upload_snapshot,
 )
 from map.ingestion.dagster_upload_watcher_scaling import (
-    MediaQueueCounts,
-    ScaleDecision,
     apply_scale_decision,
 )
 
@@ -247,30 +249,45 @@ def test_scale_decision_touches_only_the_two_allowed_deployments() -> None:
     ]
 
 
-def test_watcher_owners_keep_snapshot_transport_out_of_durable_cursor_state() -> None:
-    """Snapshot transport and durable cursor state should retain direct boundaries."""
+def test_watcher_owners_keep_settings_snapshot_and_state_separate() -> None:
+    """Keep configuration, S3 transport, and durable state on direct owners."""
 
-    core_source = Path(watcher_core.__file__).read_text(encoding="utf-8")
+    settings_source = Path(watcher_settings.__file__).read_text(encoding="utf-8")
     snapshot_source = Path(watcher_snapshot.__file__).read_text(encoding="utf-8")
+    state_source = Path(watcher_state.__file__).read_text(encoding="utf-8")
 
-    assert "from dagster import" not in core_source
-    assert "from dagster import" not in snapshot_source
-    assert "build_unified_upload_watcher_sensor" not in core_source
-    assert "def stable_upload_snapshot" not in core_source
+    for source in (settings_source, snapshot_source, state_source):
+        assert "from dagster import" not in source
+        assert "build_unified_upload_watcher_sensor" not in source
+    assert "def stable_upload_snapshot" not in settings_source
+    assert "def stable_upload_snapshot" not in state_source
+    assert "def next_watcher_state" not in settings_source
     assert "def next_watcher_state" not in snapshot_source
     for name in ("S3ListClient", "UploadObject", "UploadSnapshot", "stable_upload_snapshot"):
-        assert name not in watcher_core.__dict__
-    assert watcher_core.__all__ == [
-        "UploadWatcherSettings",
-        "UploadWatcherState",
-        "next_watcher_state",
-    ]
+        assert name not in watcher_settings.__dict__
+        assert name not in watcher_state.__dict__
+    assert watcher_settings.__all__ == ["UploadWatcherSettings"]
     assert watcher_snapshot.__all__ == [
         "S3ListClient",
         "UploadSnapshot",
         "stable_upload_snapshot",
     ]
-    assert not Path(watcher_core.__file__).with_name("dagster_upload_watcher.py").exists()
+    assert watcher_state.__all__ == [
+        "MediaQueueCounts",
+        "ScaleDecision",
+        "UploadWatcherState",
+        "next_watcher_state",
+    ]
+    assert watcher_scaling.__all__ == [
+        "DeploymentScaleClient",
+        "apply_scale_decision",
+        "read_media_queue_counts",
+    ]
+    assert "MediaQueueCounts" not in watcher_scaling.__dict__
+    assert "ScaleDecision" not in watcher_scaling.__dict__
+    module_dir = Path(watcher_state.__file__).parent
+    assert not (module_dir / "dagster_upload_watcher.py").exists()
+    assert not (module_dir / "dagster_upload_watcher_core.py").exists()
 
 
 def test_dagster_daemon_has_only_the_watcher_scale_permission() -> None:

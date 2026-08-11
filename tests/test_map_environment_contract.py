@@ -130,7 +130,7 @@ def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> Non
         "map/field_capture/settings.py",
         "map/field_capture/stt_runtime.py",
         "map/field_capture/worker.py",
-        "map/ingestion/dagster_upload_watcher_core.py",
+        "map/ingestion/dagster_upload_watcher_settings.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "from map.environment import bounded_int" in source

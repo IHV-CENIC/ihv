@@ -1,7 +1,7 @@
-"""Adapt the upload-watcher core to the production Dagster daemon.
+"""Compose direct upload-watcher owners in the production Dagster daemon.
 
 This module is the only watcher owner that imports Dagster or creates in-cluster clients. Its
-framework-free cursor and S3 snapshot contracts live in their direct watcher modules.
+framework-free settings, cursor, and S3 snapshot contracts live in direct watcher modules.
 """
 
 from __future__ import annotations
@@ -9,8 +9,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from map.ingestion.dagster_upload_watcher_core import (
-    UploadWatcherSettings,
+from map.ingestion.dagster_upload_watcher_settings import UploadWatcherSettings
+from map.ingestion.dagster_upload_watcher_state import (
     UploadWatcherState,
     next_watcher_state,
 )
@@ -23,7 +23,7 @@ from map.ingestion.dagster_upload_watcher_scaling import (
 
 
 def build_unified_upload_watcher_sensor(job: Any) -> Any:
-    """Build the production-only Dagster sensor around the tested watcher core.
+    """Build the production-only Dagster sensor from direct watcher owners.
 
     Args:
         job: Catalog-only production pipeline launched after a settled upload change.
@@ -52,8 +52,8 @@ def build_unified_upload_watcher_sensor(job: Any) -> Any:
     def map_unified_upload_watcher(context: Any) -> Any:
         """Evaluate both durable sources in one bounded Dagster daemon tick.
 
-        The sensor persists its core state before returning, so an upload change maps to one
-        stable run key even when a daemon process restarts between evaluations.
+        The sensor persists its durable state before returning, so an upload change maps to
+        one stable run key even when a daemon process restarts between evaluations.
         """
 
         settings = UploadWatcherSettings.from_env()

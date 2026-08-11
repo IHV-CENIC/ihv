@@ -2,6 +2,12 @@
 
 ## 2026-08-10
 
+- Split upload-watcher environment settings from durable cursor decoding and pure queue/scale
+  decisions, and removed the mixed core module. The Dagster sensor and tests now import the
+  direct settings and state owners without compatibility exports while preserving bounded
+  marker configuration, stable cursor JSON, first-observation arming, fingerprint change
+  detection, idle cooldowns, idempotent replica decisions, and daemon-only runtime imports.
+
 - Split asset and processed-product reads from audited mutations across both filesystem and
   PostGIS catalog backends, and removed the mixed local and live related-record modules. The
   shared backend protocol, composition roots, lifecycle pipeline, and tests now consume direct

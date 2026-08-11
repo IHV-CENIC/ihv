@@ -1,8 +1,8 @@
 """Build bounded, settled S3 ready-marker snapshots for the upload watcher.
 
-The Dagster adapter provides time and the S3 client, while the watcher core
-owns environment settings and durable cursor transitions. Keeping snapshot
-transport here makes the S3 listing contract independently testable.
+The Dagster adapter provides time and the S3 client, while separate settings and state owners
+define configuration and durable cursor transitions. Keeping snapshot transport here makes the
+S3 listing contract independently testable.
 """
 
 from __future__ import annotations
