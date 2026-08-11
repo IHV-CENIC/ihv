@@ -164,6 +164,10 @@ rebuilding them inline.
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
 
+GitLab registry probe coverage imports parser/filter and typed report owners directly, verifies
+stable operator rendering, and keeps the command module limited to acquisition and composition
+without forwarding the report API.
+
 Weather.gov regressions separate observation-page decoding, bounded history orchestration,
 rolling collector composition, reference-device ownership, and Kubernetes provisioning. The
 deployment suite proves every direct Python owner is staged in the mounted namespace package,

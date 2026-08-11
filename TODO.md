@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split GitLab registry probe acquisition from report rendering, reduce the CLI to
+      composition, and migrate direct coverage without forwarding APIs.
+
 - [x] Split public Scout media playback from authenticated upload/playback routes, migrate
       application composition directly, and remove the mixed media registrar.
 

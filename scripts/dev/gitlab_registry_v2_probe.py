@@ -13,6 +13,7 @@ Examples:
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import subprocess
@@ -35,6 +36,7 @@ from scripts.dev.registry_secret_helpers import (
     extract_registry_credentials,
     load_secret,
 )
+import scripts.dev.gitlab_registry_v2_probe_report as _probe_report
 
 
 def fetch_registry_token(manifest_url: str, username: str, password: str) -> tuple[str, str]:
@@ -142,6 +144,44 @@ def fetch_blob_trace(blob_url: str, token: str) -> list[str]:
     return filter_trace_lines(result.stdout)
 
 
+def _acquire_registry_probe_report(
+    args: argparse.Namespace,
+    manifest_url: str,
+) -> _probe_report.RegistryProbeReport:
+    """Acquire authenticated manifest and blob evidence for one parsed CLI request.
+
+    Args:
+        args: Parsed registry host, repository, Secret, tag, and layer-limit options.
+        manifest_url: Absolute manifest URL built from the parsed request.
+
+    Returns:
+        Typed evidence ready for the direct report renderer.
+    """
+
+    secret = load_secret(run_text_command, args.secret_namespace, args.secret_name)
+    username, password = extract_registry_credentials(secret, args.registry_host)
+    token, challenge_header = fetch_registry_token(manifest_url, username, password)
+    manifest, headers, calculated_digest = fetch_manifest(manifest_url, token)
+    blob_traces = tuple(
+        _probe_report.RegistryBlobTrace(
+            digest=digest,
+            lines=tuple(
+                fetch_blob_trace(
+                    f"https://{args.registry_host}/v2/{args.registry_repo}/blobs/{digest}",
+                    token,
+                )
+            ),
+        )
+        for digest in collect_blob_digests(manifest, args.layer_limit)
+    )
+    return _probe_report.RegistryProbeReport(
+        challenge_header=challenge_header,
+        manifest_headers=headers,
+        calculated_manifest_digest=calculated_digest,
+        blob_traces=blob_traces,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the registry v2 manifest/blob probe CLI.
 
@@ -160,10 +200,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     try:
-        secret = load_secret(run_text_command, args.secret_namespace, args.secret_name)
-        username, password = extract_registry_credentials(secret, args.registry_host)
-        token, challenge_header = fetch_registry_token(manifest_url, username, password)
-        manifest, headers, calculated_digest = fetch_manifest(manifest_url, token)
+        report = _acquire_registry_probe_report(args, manifest_url)
     except FileNotFoundError as exc:
         sys.stderr.write(f"{exc}\n")
         return 1
@@ -177,35 +214,8 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(exc.stdout)
         return exc.returncode
 
-    print(f"CHALLENGE {challenge_header}")
-    challenge = parse_www_authenticate(challenge_header)
-    if challenge.get("realm"):
-        print(f"REALM {challenge['realm']}")
-    if challenge.get("service"):
-        print(f"SERVICE {challenge['service']}")
-    if challenge.get("scope"):
-        print(f"SCOPE {challenge['scope']}")
-
-    manifest_digest = next(
-        (value for key, value in headers.items() if key.lower() == "docker-content-digest"),
-        calculated_digest,
-    )
-    print(
-        "MANIFEST_GET",
-        headers.get(":status", "200"),
-        manifest_digest,
-        headers.get("Content-Length"),
-        headers.get("Content-Type"),
-    )
-
-    for digest in collect_blob_digests(
-        manifest,
-        args.layer_limit,
-    ):
-        blob_url = f"https://{args.registry_host}/v2/{args.registry_repo}/blobs/{digest}"
-        print(f"BLOB_HEAD {digest}")
-        for line in fetch_blob_trace(blob_url, token)[:8]:
-            print(line)
+    for line in _probe_report.render_registry_probe_report(report):
+        print(line)
 
     return 0
 

@@ -159,6 +159,9 @@ Use
 `PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`
 when you need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace
 from the `gitlab-registry-push` Secret rather than the higher-level GitLab API metadata check.
+The command owns authenticated acquisition and composes the direct
+`gitlab_registry_v2_probe_report` renderer, which owns stable challenge, manifest, and bounded
+blob-trace output without exposing credentials.
 
 ## Maintenance Notes
 

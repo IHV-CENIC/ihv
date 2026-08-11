@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import base64
 import json
+from pathlib import Path
 
+from scripts.dev import gitlab_registry_v2_probe as probe
+from scripts.dev import gitlab_registry_v2_probe_report as probe_report
 from scripts.dev.registry_secret_helpers import extract_registry_credentials
 from scripts.dev.gitlab_registry_diagnose import (
     RegistryAuthOutcome,
@@ -170,3 +173,48 @@ def test_filter_trace_lines_keeps_redirect_and_content_headers() -> None:
         "docker-content-digest: sha256:abc",
         "content-length: 31519697",
     ]
+
+
+def test_registry_probe_report_renders_direct_typed_evidence() -> None:
+    """Keep deterministic operator output in its direct owner without CLI forwarding."""
+
+    challenge = (
+        'Bearer realm="https://gitlab.example/jwt/auth",'
+        'service="container_registry",scope="repository:ihv/image:pull"'
+    )
+    lines = probe_report.render_registry_probe_report(
+        probe_report.RegistryProbeReport(
+            challenge_header=challenge,
+            manifest_headers={
+                ":status": "200",
+                "Docker-Content-Digest": "sha256:registry",
+                "Content-Length": "123",
+                "Content-Type": "application/json",
+            },
+            calculated_manifest_digest="sha256:calculated",
+            blob_traces=(
+                probe_report.RegistryBlobTrace(
+                    digest="sha256:config",
+                    lines=tuple(f"trace-{index}" for index in range(9)),
+                ),
+            ),
+        )
+    )
+
+    assert lines == [
+        f"CHALLENGE {challenge}",
+        "REALM https://gitlab.example/jwt/auth",
+        "SERVICE container_registry",
+        "SCOPE repository:ihv/image:pull",
+        "MANIFEST_GET 200 sha256:registry 123 application/json",
+        "BLOB_HEAD sha256:config",
+        *[f"trace-{index}" for index in range(8)],
+    ]
+    assert probe_report.__all__ == [
+        "RegistryBlobTrace",
+        "RegistryProbeReport",
+        "render_registry_probe_report",
+    ]
+    assert not hasattr(probe, "render_registry_probe_report")
+    source = Path(probe.__file__).read_text(encoding="utf-8")
+    assert "_probe_report.render_registry_probe_report(report)" in source

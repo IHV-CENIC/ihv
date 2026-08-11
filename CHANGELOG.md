@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split GitLab registry v2 probe acquisition from deterministic report rendering. The command
+  now composes a typed direct report owner without forwarding its API, while preserving Secret
+  loading, Bearer exchange, manifest-digest fallback, blob order and limits, trace truncation,
+  operator output, and failure exit behavior.
+
 - Split Field Capture public-media playback from authenticated upload, completion, and playback
   routes. Application assembly now composes both direct registrars and removes the mixed media
   route module without a forwarding surface, while preserving URLs, auth dependencies, status
