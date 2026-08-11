@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion import sorted_mismatch_execution as _execution
+from map.ingestion import sorted_mismatch_execution_context as _execution_context
 from map.ingestion import sorted_mismatch_s3_transport as _s3_transport
 from map.ingestion.sorted_mismatch_plan_builder import (
     build_sorted_mismatch_correction_plan as _build_sorted_mismatch_correction_plan,
@@ -90,7 +91,7 @@ def apply_sorted_mismatch_corrections(
         )
         report["source_prefixes"] = plan.source_prefixes
         remaining_sources = _execution.apply_sorted_mismatch_plan(
-            _execution.SortedMismatchExecution(
+            _execution_context.SortedMismatchExecutionContext(
                 root=root,
                 runtime=runtime,
                 backup_prefix=backup_prefix,

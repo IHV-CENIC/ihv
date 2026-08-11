@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split sorted-mismatch execution context and destination-conflict backup preflight from
+      copy/verify/delete execution, migrate consumers to direct owners, and remove the
+      execution-module context export without compatibility aliases.
+
 - [x] Split Nerfstudio training runtime and artifact export mechanics from the public mode
       runner, stage both direct owners only in the trainer image, and preserve
       input/finalization composition without compatibility wrappers.

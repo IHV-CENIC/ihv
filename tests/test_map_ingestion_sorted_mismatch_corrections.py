@@ -11,8 +11,9 @@ from typing import Any
 import pytest
 from map.ingestion import (
     sorted_mismatch_contracts,
-    sorted_mismatch_corrections,
+    sorted_mismatch_destination_preflight,
     sorted_mismatch_execution,
+    sorted_mismatch_execution_context,
     sorted_mismatch_generated_objects,
     sorted_mismatch_plan_builder,
     sorted_mismatch_plan_split,
@@ -51,10 +52,9 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     assert sorted_mismatch_plan_builder.__all__ == ["build_sorted_mismatch_correction_plan"]
     assert sorted_mismatch_plan_split.__all__ == ["add_split_candidate_plan"]
     assert sorted_mismatch_generated_objects.__all__ == ["record_generated_text_object"]
-    assert sorted_mismatch_execution.__all__ == [
-        "SortedMismatchExecution",
-        "apply_sorted_mismatch_plan",
-    ]
+    assert sorted_mismatch_execution_context.__all__ == ["SortedMismatchExecutionContext"]
+    assert sorted_mismatch_destination_preflight.__all__ == ["prepare_destination_conflicts"]
+    assert sorted_mismatch_execution.__all__ == ["apply_sorted_mismatch_plan"]
     assert s3_transport.__all__ == [
         "SortedMismatchRuntime",
         "backup_prefix",
@@ -76,20 +76,32 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
         "verify_key_matches",
         "verify_text_object",
     ]
-    correction_source = Path(sorted_mismatch_corrections.__file__).read_text(encoding="utf-8")
+    context_source = Path(sorted_mismatch_execution_context.__file__).read_text(
+        encoding="utf-8"
+    )
+    preflight_source = Path(sorted_mismatch_destination_preflight.__file__).read_text(
+        encoding="utf-8"
+    )
     execution_source = Path(sorted_mismatch_execution.__file__).read_text(encoding="utf-8")
     builder_source = Path(sorted_mismatch_plan_builder.__file__).read_text(encoding="utf-8")
     split_source = Path(sorted_mismatch_plan_split.__file__).read_text(encoding="utf-8")
     generated_source = Path(sorted_mismatch_generated_objects.__file__).read_text(
         encoding="utf-8"
     )
-    assert "def _prepare_destination_conflicts" not in correction_source
-    assert "def _prepare_destination_conflicts" in execution_source
+    assert "class SortedMismatchExecutionContext" in context_source
+    assert "class SortedMismatchExecution" not in execution_source
+    assert "def prepare_destination_conflicts" in preflight_source
+    assert "def _prepare_copy_conflicts" in preflight_source
+    assert "def _prepare_copy_conflicts" not in execution_source
+    assert "def _prepare_generated_object_conflicts" not in execution_source
+    assert not hasattr(sorted_mismatch_execution, "SortedMismatchExecution")
     assert "class _SortedMismatchPlanState" not in builder_source
     assert "planned generated-object collision" not in split_source
     assert "planned generated-object collision" in generated_source
     for module in (
         sorted_mismatch_contracts,
+        sorted_mismatch_destination_preflight,
+        sorted_mismatch_execution_context,
         sorted_mismatch_generated_objects,
         sorted_mismatch_plan_builder,
         sorted_mismatch_plan_split,
@@ -126,6 +138,86 @@ def test_generated_text_object_owner_is_idempotent_and_collision_safe() -> None:
             content="different\n",
             relation_type="combination",
         )
+
+
+def test_destination_preflight_backs_up_copy_and_marker_conflicts(
+    monkeypatch: Any,
+) -> None:
+    """Preserve conflicting ordinary and generated destinations before execution."""
+
+    root = SortedMismatchS3Root("ihv-cenic", "IHV/SORTED/BLOCKS")
+    runtime = s3_transport.SortedMismatchRuntime(aws="aws", endpoint_url=None)
+    source_key = f"{root.prefix}/H4/set/image.JPG"
+    destination_key = f"{root.prefix}/H5/set/image.JPG"
+    marker_key = f"{root.prefix}/H5/set/_SPLIT.txt"
+    source = {"Key": source_key, "Size": 10, "ETag": '"source"'}
+    copy_item = {
+        "source": source,
+        "source_key": source_key,
+        "destination_key": destination_key,
+    }
+    plan = sorted_mismatch_contracts.SortedMismatchCorrectionPlan(
+        copy_operations=[],
+        generated_objects=[
+            {
+                "content": "relation: split\n",
+                "content_type": "text/plain; charset=utf-8",
+                "destination_key": marker_key,
+                "relation_type": "split",
+            }
+        ],
+        source_prefixes=[],
+        destination_prefixes=[f"{root.prefix}/H5/set/"],
+        kept_source_keys=[],
+        planned_by_dest_key={destination_key: copy_item},
+        source_delete_keys=[],
+    )
+    existing_objects = {
+        destination_key: {"Key": destination_key, "Size": 9, "ETag": '"old"'},
+        marker_key: {"Key": marker_key, "Size": 12, "ETag": '"marker"'},
+    }
+    calls: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(
+        s3_verification,
+        "destination_objects",
+        lambda *_args: existing_objects,
+    )
+    monkeypatch.setattr(
+        s3_transport,
+        "copy_object",
+        lambda source, destination, **_kwargs: calls.append(("copy", source, destination)),
+    )
+    monkeypatch.setattr(
+        s3_verification,
+        "verify_key_matches",
+        lambda source, destination, *_args: calls.append(
+            ("verify", str(source["Key"]), destination)
+        ),
+    )
+    report: dict[str, Any] = {"backups": []}
+    execution = sorted_mismatch_execution_context.SortedMismatchExecutionContext(
+        root=root,
+        runtime=runtime,
+        backup_prefix=f"{root.prefix}/_backups/run",
+        execute=True,
+        report=report,
+    )
+
+    repairs = sorted_mismatch_destination_preflight.prepare_destination_conflicts(
+        plan,
+        execution,
+    )
+
+    assert repairs == [copy_item]
+    assert [item["action"] for item in report["backups"]] == [
+        "backup_size_conflict_destination",
+        "backup_generated_marker_destination",
+    ]
+    assert [item["status"] for item in report["backups"]] == [
+        "backed_up",
+        "backed_up",
+    ]
+    assert [call[0] for call in calls] == ["copy", "verify", "copy", "verify"]
 
 
 def test_sorted_mismatch_execution_verifies_before_deleting_sources(
@@ -223,7 +315,7 @@ def test_sorted_mismatch_execution_verifies_before_deleting_sources(
     }
 
     remaining = sorted_mismatch_execution.apply_sorted_mismatch_plan(
-        sorted_mismatch_execution.SortedMismatchExecution(
+        sorted_mismatch_execution_context.SortedMismatchExecutionContext(
             root=root,
             runtime=runtime,
             backup_prefix=f"{root.prefix}/_backups/run",

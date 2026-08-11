@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split sorted-mismatch execution context and destination inventory/conflict backups from the
+  later copy/verify/marker/delete transaction, and removed the execution module's context
+  export. The report coordinator and focused tests now consume the two direct owners without a
+  compatibility alias while preserving dry-run evidence, size-conflict and reserved-marker
+  backups, backup verification, repair ordering, and verify-before-delete source cleanup.
+
 - Split required Nerfstudio checkpoint/GPU/training execution and optional artifact exports
   from the public mode runner into direct owners staged only in the precomputed-COLMAP trainer
   image. `run_train.sh` now retains mode, input, checkpoint-loop, provenance, upload, and

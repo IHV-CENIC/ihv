@@ -1356,9 +1356,14 @@ destination folders, including the sibling `OFFICE` and `CREEK` roots when selec
 complete sidecar files across each split destination, writes and verifies a plaintext split
 lineage marker in every child, verifies destination objects, and deletes only source objects
 that are not supposed to remain in the original block folder. The report coordinator delegates
-that backup/copy/verify/delete sequence to `sorted_mismatch_execution.py`; raw AWS CLI and
-object mutation belong to `sorted_mismatch_s3_transport.py`, while destination evidence belongs
-to `sorted_mismatch_s3_verification.py`.
+the immutable runtime/report envelope to `sorted_mismatch_execution_context.py`, destination
+inventory and conflict backups to `sorted_mismatch_destination_preflight.py`, and the later
+copy/verify/delete sequence to `sorted_mismatch_execution.py`. Raw AWS CLI and object mutation
+belong to `sorted_mismatch_s3_transport.py`, while destination evidence belongs to
+`sorted_mismatch_s3_verification.py`. That sequence is one logical move: general-purpose S3 has
+no separate move operation, so both versioned and non-versioned buckets copy and verify before
+deleting the source. Versioning makes that deletion recoverable; it does not change the move
+mechanics.
 
 Potential sections do not become executable solely from point percentages. Each section gets an
 independent route footprint; its target boundary must be fully contained or its missing

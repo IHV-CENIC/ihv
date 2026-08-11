@@ -1,45 +1,28 @@
 """Execute approved sorted-media mismatch plans with guarded S3 mutations.
 
-The report coordinator supplies a complete correction plan and mutable evidence envelope.
-This owner backs up conflicts, synchronizes and verifies destinations, writes lineage markers,
-and deletes source objects only after every destination is ready.
+The report coordinator supplies a complete correction plan and direct execution context.
+Destination preflight backs up conflicts first; this owner then synchronizes and verifies
+destinations, writes lineage markers, and deletes sources only after every destination is
+ready.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
+from map.ingestion import sorted_mismatch_destination_preflight as _destination_preflight
 from map.ingestion import sorted_mismatch_s3_transport as s3_transport
 from map.ingestion import sorted_mismatch_s3_verification as s3_verification
 from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchCorrectionPlan,
-    SortedMismatchS3Root,
-    same_size as _same_size,
+)
+from map.ingestion.sorted_mismatch_execution_context import (
+    SortedMismatchExecutionContext as _SortedMismatchExecutionContext,
 )
 
 
-@dataclass(frozen=True)
-class SortedMismatchExecution:
-    """Hold the S3 runtime and mutable evidence for one correction plan.
-
-    Attributes:
-        root: Bucket and prefix containing sorted-media objects.
-        runtime: AWS CLI executable and endpoint settings.
-        backup_prefix: S3 prefix for overwritten destination backups.
-        execute: Whether mutations should run or remain a dry run.
-        report: Mutable report envelope receiving operation evidence.
-    """
-
-    root: SortedMismatchS3Root
-    runtime: s3_transport.SortedMismatchRuntime
-    backup_prefix: str
-    execute: bool
-    report: dict[str, Any]
-
-
 def apply_sorted_mismatch_plan(
-    execution: SortedMismatchExecution,
+    execution: _SortedMismatchExecutionContext,
     plan: SortedMismatchCorrectionPlan,
 ) -> dict[str, int]:
     """Apply one correction plan and return remaining object counts by source set.
@@ -55,19 +38,8 @@ def apply_sorted_mismatch_plan(
         RuntimeError: If destination verification or source cleanup is incomplete.
     """
 
-    destination_objects = s3_verification.destination_objects(
-        plan.destination_prefixes,
-        execution.root,
-        execution.runtime,
-    )
-    copy_repairs = _prepare_destination_conflicts(
-        plan.planned_by_dest_key,
-        destination_objects,
-        execution,
-    )
-    _prepare_generated_object_conflicts(
-        plan.generated_objects,
-        destination_objects,
+    copy_repairs = _destination_preflight.prepare_destination_conflicts(
+        plan,
         execution,
     )
     _sync_prefixes(plan, execution)
@@ -106,7 +78,7 @@ def apply_sorted_mismatch_plan(
 
 def _sync_prefixes(
     plan: SortedMismatchCorrectionPlan,
-    execution: SortedMismatchExecution,
+    execution: _SortedMismatchExecutionContext,
 ) -> None:
     """Record each prefix sync and execute it when mutation is enabled."""
 
@@ -129,7 +101,7 @@ def _sync_prefixes(
 
 def _copy_and_verify(
     items: list[dict[str, Any]],
-    execution: SortedMismatchExecution,
+    execution: _SortedMismatchExecutionContext,
 ) -> None:
     """Copy unique repair items and verify every resulting destination key."""
 
@@ -157,7 +129,7 @@ def _copy_and_verify(
 
 def _write_generated_objects(
     plan: SortedMismatchCorrectionPlan,
-    execution: SortedMismatchExecution,
+    execution: _SortedMismatchExecutionContext,
 ) -> None:
     """Write and verify every planned lineage-marker object."""
 
@@ -186,7 +158,7 @@ def _write_generated_objects(
 
 def _remaining_sources_after_delete(
     plan: SortedMismatchCorrectionPlan,
-    execution: SortedMismatchExecution,
+    execution: _SortedMismatchExecutionContext,
 ) -> dict[str, int]:
     """Return remaining counts after rejecting unexpected undeleted source keys."""
 
@@ -226,80 +198,4 @@ def _unique_copy_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return list(unique.values())
 
 
-def _prepare_destination_conflicts(
-    planned_by_dest_key: dict[str, dict[str, Any]],
-    destination_objects: dict[str, dict[str, Any]],
-    execution: SortedMismatchExecution,
-) -> list[dict[str, Any]]:
-    """Back up size-conflicting destinations and return their repair plans."""
-
-    copy_repairs: list[dict[str, Any]] = []
-    for destination_key, item in planned_by_dest_key.items():
-        existing = destination_objects.get(destination_key)
-        if existing is None or _same_size(item["source"], existing):
-            continue
-        backup_key = f"{execution.backup_prefix}/size-conflict/{destination_key}"
-        execution.report["backups"].append(
-            {
-                "action": "backup_size_conflict_destination",
-                "key": destination_key,
-                "backup_key": backup_key,
-                "status": "dry_run",
-            }
-        )
-        if execution.execute:
-            s3_transport.copy_object(
-                destination_key,
-                backup_key,
-                root=execution.root,
-                runtime=execution.runtime,
-            )
-            s3_verification.verify_key_matches(
-                existing,
-                backup_key,
-                execution.root,
-                execution.runtime,
-            )
-            execution.report["backups"][-1]["status"] = "backed_up"
-        copy_repairs.append(item)
-    return copy_repairs
-
-
-def _prepare_generated_object_conflicts(
-    generated_objects: list[dict[str, str]],
-    destination_objects: dict[str, dict[str, Any]],
-    execution: SortedMismatchExecution,
-) -> None:
-    """Back up any pre-existing key before writing a reserved lineage marker."""
-
-    for item in generated_objects:
-        destination_key = item["destination_key"]
-        existing = destination_objects.get(destination_key)
-        if existing is None:
-            continue
-        backup_key = f"{execution.backup_prefix}/generated-marker-conflict/{destination_key}"
-        execution.report["backups"].append(
-            {
-                "action": "backup_generated_marker_destination",
-                "key": destination_key,
-                "backup_key": backup_key,
-                "status": "dry_run",
-            }
-        )
-        if execution.execute:
-            s3_transport.copy_object(
-                destination_key,
-                backup_key,
-                root=execution.root,
-                runtime=execution.runtime,
-            )
-            s3_verification.verify_key_matches(
-                existing,
-                backup_key,
-                execution.root,
-                execution.runtime,
-            )
-            execution.report["backups"][-1]["status"] = "backed_up"
-
-
-__all__ = ["SortedMismatchExecution", "apply_sorted_mismatch_plan"]
+__all__ = ["apply_sorted_mismatch_plan"]
