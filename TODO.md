@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split sensor-sanitizer rule-chain planning from authenticated tenant tests, snapshots,
+      apply, and CLI orchestration, migrating consumers to the direct planner without
+      compatibility exports.
+
 - [x] Split soil-by-block existing-dashboard reconciliation and widget construction into direct
       owners, remove the underspecified generation helper, and leave layout as composition
       without compatibility exports.

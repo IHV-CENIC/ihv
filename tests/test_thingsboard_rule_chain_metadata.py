@@ -120,25 +120,32 @@ def test_synchronizers_use_the_shared_rule_chain_metadata_owner() -> None:
     normalizer_command_source = Path(
         "dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py"
     ).read_text(encoding="utf-8")
-    sanitizer_source = Path(
+    sanitizer_plan_source = Path(
+        "dashboard/thingsboard/sensor_telemetry_sanitizer_rule_chain.py"
+    ).read_text(encoding="utf-8")
+    sanitizer_command_source = Path(
         "dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py"
     ).read_text(encoding="utf-8")
 
-    for source in (normalizer_plan_source, sanitizer_source):
+    for source in (normalizer_plan_source, sanitizer_plan_source):
         assert "def _node_index" not in source
         assert "def _new_node" not in source
         assert "append_missing_connections as _append_missing_connections" in source
         assert "rule_chain_node as _rule_chain_node" in source
         assert "rule_node_index as _rule_node_index" in source
-    for source in (normalizer_command_source, sanitizer_source):
+    for source in (normalizer_command_source, sanitizer_command_source):
         assert "fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata" in source
         assert "run_update_script_test as _run_update_script_test" in source
         assert "/api/ruleChain/testScript" not in source
     assert "rule_chain_connection_exists as _rule_chain_connection_exists" not in (
         normalizer_plan_source
     )
-    assert "rule_chain_connection_exists as _rule_chain_connection_exists" in sanitizer_source
-    assert "sync_atmos41_telemetry_normalizer import" not in sanitizer_source
+    assert (
+        "rule_chain_connection_exists as _rule_chain_connection_exists"
+        in sanitizer_plan_source
+    )
+    assert "sync_atmos41_telemetry_normalizer import" not in sanitizer_plan_source
+    assert "def sanitizer_metadata_update" not in sanitizer_command_source
     assert "def fetch_root_rule_chain_metadata" not in normalizer_plan_source
     for symbol in (
         "append_missing_connections",

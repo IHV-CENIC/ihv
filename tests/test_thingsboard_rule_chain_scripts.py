@@ -11,11 +11,13 @@ from dashboard.thingsboard.atmos41_normalizer_rule_chain import (
     DEVICE_NAME,
     load_normalizer_script,
 )
+from dashboard.thingsboard.sensor_telemetry_sanitizer_rule_chain import (
+    load_sanitizer_script,
+)
 from dashboard.thingsboard.sync_atmos41_telemetry_normalizer import (
     test_normalizer_script as run_normalizer_script_test,
 )
 from dashboard.thingsboard.sync_sensor_telemetry_sanitizer import (
-    load_sanitizer_script,
     test_sanitizer_script as run_sanitizer_script_test,
 )
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession

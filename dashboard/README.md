@@ -267,6 +267,13 @@ credentials.
   filter ownership plus consolidated, idempotent filter/transform node and connection planning
 - `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: authenticated tenant test,
   root-chain readback, snapshot-protected apply, and CLI output orchestration
+- `dashboard/thingsboard/sensor_telemetry_sanitizer.js`: the versioned transform that removes
+  documented unavailable-value sentinels before telemetry persistence
+- `dashboard/thingsboard/sensor_telemetry_sanitizer_rule_chain.py`: checked-in script
+  ownership, idempotent sanitizer-node/connection planning, and guarded obsolete-TEROS route
+  removal
+- `dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py`: authenticated tenant test,
+  root-chain readback, snapshot-protected apply, and CLI output orchestration
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
   series, imperial conversion scripts, and stable chart-axis assignments
 - `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported chart
@@ -945,11 +952,12 @@ The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, 
 ### Root Rule-Chain Health
 
 The canonical telemetry route is `Message Type Switch` → `Documented sensor sentinel sanitizer`
-→ `Save Timeseries`. The snapshot-protected sanitizer synchronizer also disconnects the
-obsolete post-save `TEROS-22` child branch. That child inspected a stale `temperature` key,
-received every device's telemetry after it had already been saved, and omitted the JavaScript
-transform return envelope, causing one rule-engine failure per message without contributing
-current telemetry.
+→ `Save Timeseries`. The direct sanitizer rule-chain owner plans that branch and guarded
+removal of the obsolete post-save `TEROS-22` child route; the synchronizer owns authenticated
+readback, tenant script tests, snapshot-protected apply, and CLI output. The retired child
+inspected a stale `temperature` key, received every device's telemetry after it had already
+been saved, and omitted the JavaScript transform return envelope, causing one rule-engine
+failure per message without contributing current telemetry.
 
 Preview or apply the idempotent repair from the repository root:
 

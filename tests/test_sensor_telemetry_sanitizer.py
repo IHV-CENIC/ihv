@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard.sync_sensor_telemetry_sanitizer import (
+from dashboard.thingsboard import sensor_telemetry_sanitizer_rule_chain as rule_chain_owner
+from dashboard.thingsboard import sync_sensor_telemetry_sanitizer as command_owner
+from dashboard.thingsboard.sensor_telemetry_sanitizer_rule_chain import (
     RULE_CHAIN_INPUT_NODE_TYPE,
     SANITIZER_NODE_NAME,
     sanitizer_metadata_update,
@@ -197,3 +199,17 @@ def test_rule_chain_update_rejects_an_unexpected_teros_route() -> None:
 
     with pytest.raises(ValueError, match="unexpected inbound path"):
         sanitizer_metadata_update(metadata)
+
+
+def test_sanitizer_planning_has_a_direct_owner_without_command_reexports() -> None:
+    """Keep pure graph planning off the authenticated synchronizer surface."""
+
+    assert rule_chain_owner.__all__ == [
+        "RULE_CHAIN_INPUT_NODE_TYPE",
+        "SANITIZER_NODE_NAME",
+        "load_sanitizer_script",
+        "sanitizer_metadata_update",
+    ]
+    assert command_owner.__all__ == ["main", "test_sanitizer_script"]
+    for moved_name in rule_chain_owner.__all__:
+        assert moved_name not in vars(command_owner)

@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split checked-in sensor-sanitizer script loading and pure root-rule-chain reconciliation from
+  authenticated tenant tests, snapshots, apply, and CLI output. The synchronizer now consumes
+  the direct planner without forwarding exports while preserving sentinel policy, idempotent
+  node/script/connection updates, fail-closed telemetry-path replacement, guarded obsolete
+  TEROS-route removal, dry runs, snapshot-required mutation, and the public command.
+
 - Split soil-by-block existing-dashboard reconciliation and widget construction from final
   layout composition, replaced the tuple-shaped existing lookup with a typed direct-owner
   record, removed the underspecified dashboard-generation helper, and migrated the CLI and
