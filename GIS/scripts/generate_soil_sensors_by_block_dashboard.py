@@ -4,35 +4,21 @@
 from __future__ import annotations
 
 import argparse
-import copy
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_helpers import (
-    main_layout_from_dashboard,
-)
 from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
     prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets,
 )
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
-    widget_id_for_block,
-)
 from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (
     is_supported_soil_entry,
-    ordered_widget_groups,
     widget_entries,
 )
 from dashboard.thingsboard.thingsboard_soil_block_quad_entries import quad_entries
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
-    configured_widget,
-    existing_widget_id_for_group,
-    existing_widget_maps,
-    layout_payload,
-    preferred_widget_size,
-)
-from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
-    widget_group_for_block,
+    generated_widget_maps,
+    preserve_existing_layout_settings,
 )
 from scripts.json_helpers import load_json_object, load_json_object_if_exists, write_json
 
@@ -51,7 +37,22 @@ def generate_dashboard(
     *,
     existing_dashboard: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Generate a new dashboard export with widgets grouped by block."""
+    """Generate a soil-sensor dashboard with widgets grouped by block.
+
+    Args:
+        template: Source ThingsBoard soil dashboard export.
+        telemetry_inventory: Live device IDs and available telemetry keys.
+        mapping: Canonical device-to-block and block-order mapping.
+        existing_dashboard: Optional prior export whose layout and widget sizing
+            should be retained.
+
+    Returns:
+        Generated ``Soil Sensors by Block`` dashboard export.
+
+    Raises:
+        ValueError: If required template, telemetry, mapping, or layout payloads
+            are missing or malformed.
+    """
     prepared_dashboard = prepare_generated_dashboard_export(
         template,
         title="Soil Sensors by Block",
@@ -66,11 +67,7 @@ def generate_dashboard(
     layout_sections = prepared_dashboard.layout_sections
     main_layout = layout_sections.main_layout
 
-    existing_main_layout = main_layout_from_dashboard(existing_dashboard)
-    if isinstance(existing_main_layout, dict):
-        for key, value in existing_main_layout.items():
-            if key != "widgets":
-                main_layout[key] = copy.deepcopy(value)
+    preserve_existing_layout_settings(main_layout, existing_dashboard)
 
     template_entries = widget_entries(template, telemetry_inventory, mapping)
     entries = [entry for entry in template_entries if is_supported_soil_entry(entry)]
@@ -82,73 +79,13 @@ def generate_dashboard(
         )
     )
 
-    preferred_size = preferred_widget_size(existing_dashboard)
-    existing_widgets, existing_layout_widgets, title_to_widget_id = existing_widget_maps(
-        existing_dashboard
-    )
-
-    widget_map: dict[str, Any] = {}
-    layout_map: dict[str, Any] = {}
-    next_row = 0
-    if existing_layout_widgets:
-        next_row = max(
-            (
-                cell.get("row", 0) + cell.get("sizeY", preferred_size[1])
-                for cell in existing_layout_widgets.values()
-                if isinstance(cell, dict)
-            ),
-            default=0,
-        )
-    for group_name in ordered_widget_groups(mapping, entries):
-        group_entries = [
-            entry for entry in entries if widget_group_for_block(entry.block) == group_name
-        ]
-        if not group_entries:
-            continue
-        existing_widget_id = existing_widget_id_for_group(
-            group_name,
-            existing_widget_ids=set(existing_widgets) | set(existing_layout_widgets),
-            title_to_widget_id=title_to_widget_id,
-        )
-        widget_id = widget_id_for_block(group_name)
-        existing_widget = None
-        existing_cell = None
-        if isinstance(existing_widget_id, str):
-            existing_widget = existing_widgets.get(existing_widget_id)
-            existing_cell = existing_layout_widgets.get(existing_widget_id)
-        widget = configured_widget(
-            group_name,
-            group_entries,
-            widget_id=widget_id,
-            existing_widget=existing_widget,
-            default_size=preferred_size,
-        )
-        widget_map[widget_id] = widget
-
-        row = next_row
-        col = 0
-        if isinstance(existing_cell, dict):
-            existing_row = existing_cell.get("row")
-            existing_col = existing_cell.get("col")
-            if isinstance(existing_row, int):
-                row = existing_row
-            if isinstance(existing_col, int):
-                col = existing_col
-        layout_map[widget_id] = layout_payload(
-            row=row,
-            col=col,
-            size_x=widget["sizeX"],
-            size_y=widget["sizeY"],
-            existing_cell=existing_cell if isinstance(existing_cell, dict) else None,
-        )
-        if not isinstance(existing_cell, dict):
-            next_row += widget["sizeY"]
+    generated_maps = generated_widget_maps(mapping, entries, existing_dashboard)
 
     replace_generated_dashboard_widgets(
         configuration,
         layout_sections,
-        widgets=widget_map,
-        layout_widgets=layout_map,
+        widgets=generated_maps.widgets,
+        layout_widgets=generated_maps.layout_widgets,
     )
     return generated
 

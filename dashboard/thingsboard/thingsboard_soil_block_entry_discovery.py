@@ -1,15 +1,22 @@
 """Discover and classify template entries for soil-by-block dashboards.
 
-The generator and layout owner share ``WidgetEntry`` records from this module.
-Quad-device datasource cloning and telemetry expansion live in
-``thingsboard_soil_block_quad_entries``.
+The shared entry record lives in ``thingsboard_soil_block_entry_contract``;
+this module owns only template resolution, block ordering, and soil policy.
+Quad-device enrichment lives in ``thingsboard_soil_block_quad_entries``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    first_datasource,
+    required_mapping,
+    widget_datasources,
+)
+from dashboard.thingsboard.thingsboard_soil_block_entry_contract import (
+    WidgetEntry as _WidgetEntry,
+)
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,
     widget_group_for_block,
@@ -22,32 +29,11 @@ SOIL_DEVICE_PREFIX = "SE01-LS-"
 QUAD_DEVICE_PREFIX = "SE0X-LS-"
 
 
-@dataclass(frozen=True)
-class WidgetEntry:
-    """Represent one template widget and its resolved live device metadata.
-
-    Attributes:
-        widget_id: Source widget identifier from the template dashboard.
-        widget: Original ThingsBoard widget payload.
-        device_name: Resolved ThingsBoard device name.
-        block: Canonical block or ``UNASSIGNED`` when no mapping exists.
-        label: Optional mapped device label.
-        current_title: Existing widget title, falling back to ``device_name``.
-    """
-
-    widget_id: str
-    widget: dict[str, Any]
-    device_name: str
-    block: str
-    label: str | None
-    current_title: str
-
-
 def widget_entries(
     template: dict[str, Any],
     telemetry_inventory: dict[str, Any],
     mapping: dict[str, Any],
-) -> list[WidgetEntry]:
+) -> list[_WidgetEntry]:
     """Resolve template widgets into device/block entry records.
 
     Args:
@@ -75,54 +61,67 @@ def widget_entries(
         raise ValueError("Device block map is missing by_device_name")
 
     names_by_id = telemetry_device_names_by_id(telemetry_inventory)
-    entries: list[WidgetEntry] = []
+    entries: list[_WidgetEntry] = []
     for widget_id, widget in widgets.items():
         if not isinstance(widget_id, str) or not isinstance(widget, dict):
             continue
-        config = widget.get("config")
-        if not isinstance(config, dict):
-            raise ValueError(f"Widget {widget_id} is missing config")
-        datasources = config.get("datasources")
-        if not isinstance(datasources, list) or not datasources:
-            raise ValueError(f"Widget {widget_id} has no datasources")
-        datasource = datasources[0]
-        if not isinstance(datasource, dict):
-            raise ValueError(f"Widget {widget_id} datasource is not an object")
-        device_id = datasource.get("deviceId")
-        if not isinstance(device_id, str):
-            raise ValueError(f"Widget {widget_id} datasource is missing deviceId")
-
-        device_name = names_by_id.get(device_id)
-        if not isinstance(device_name, str):
-            raise ValueError(f"Widget {widget_id} references unknown deviceId {device_id}")
-
-        mapped = by_device_name.get(device_name)
-        label: str | None = None
-        block = "UNASSIGNED"
-        if isinstance(mapped, dict):
-            mapped_block = mapped.get("block")
-            if isinstance(mapped_block, str) and mapped_block:
-                block = mapped_block
-            mapped_label = mapped.get("label")
-            if isinstance(mapped_label, str) and mapped_label:
-                label = mapped_label
-
-        title = config.get("title")
-        current_title = title if isinstance(title, str) and title else device_name
         entries.append(
-            WidgetEntry(
-                widget_id=widget_id,
-                widget=widget,
-                device_name=device_name,
-                block=block,
-                label=label,
-                current_title=current_title,
+            _template_widget_entry(
+                widget_id,
+                widget,
+                names_by_id=names_by_id,
+                by_device_name=by_device_name,
             )
         )
     return entries
 
 
-def ordered_blocks(mapping: dict[str, Any], entries: list[WidgetEntry]) -> list[str]:
+def _template_widget_entry(
+    widget_id: str,
+    widget: dict[str, Any],
+    *,
+    names_by_id: dict[str, str],
+    by_device_name: dict[str, Any],
+) -> _WidgetEntry:
+    """Resolve one validated template widget into the shared entry contract."""
+    config = required_mapping(widget, "config", f"Widget {widget_id} is missing config")
+    datasource = first_datasource(widget)
+    device_id = datasource.get("deviceId")
+    if not isinstance(device_id, str):
+        raise ValueError(f"Widget {widget_id} datasource is missing deviceId")
+
+    device_name = names_by_id.get(device_id)
+    if not isinstance(device_name, str):
+        raise ValueError(f"Widget {widget_id} references unknown deviceId {device_id}")
+
+    block, label = _mapped_device_fields(device_name, by_device_name)
+    title = config.get("title")
+    return _WidgetEntry(
+        widget_id=widget_id,
+        widget=widget,
+        device_name=device_name,
+        block=block,
+        label=label,
+        current_title=title if isinstance(title, str) and title else device_name,
+    )
+
+
+def _mapped_device_fields(
+    device_name: str,
+    by_device_name: dict[str, Any],
+) -> tuple[str, str | None]:
+    """Return the canonical block and optional label for one device name."""
+    mapped = by_device_name.get(device_name)
+    if not isinstance(mapped, dict):
+        return "UNASSIGNED", None
+    mapped_block = mapped.get("block")
+    block = mapped_block if isinstance(mapped_block, str) and mapped_block else "UNASSIGNED"
+    mapped_label = mapped.get("label")
+    label = mapped_label if isinstance(mapped_label, str) and mapped_label else None
+    return block, label
+
+
+def ordered_blocks(mapping: dict[str, Any], entries: list[_WidgetEntry]) -> list[str]:
     """Return represented blocks in device-map order, then stable fallback order.
 
     Args:
@@ -144,7 +143,7 @@ def ordered_blocks(mapping: dict[str, Any], entries: list[WidgetEntry]) -> list[
 
 def ordered_widget_groups(
     mapping: dict[str, Any],
-    entries: list[WidgetEntry],
+    entries: list[_WidgetEntry],
 ) -> list[str]:
     """Return unique rendered block groups in canonical order.
 
@@ -163,7 +162,7 @@ def ordered_widget_groups(
     return groups
 
 
-def legend_prefix(entry: WidgetEntry) -> str:
+def legend_prefix(entry: _WidgetEntry) -> str:
     """Build a sensor legend prefix without repeating the resolved block.
 
     Args:
@@ -192,15 +191,8 @@ def widget_key_names(widget: dict[str, Any]) -> set[str]:
         ValueError: If the widget lacks an object-shaped configuration or
             datasource list.
     """
-    config = widget.get("config")
-    if not isinstance(config, dict):
-        raise ValueError("Widget is missing config")
-    datasources = config.get("datasources")
-    if not isinstance(datasources, list):
-        raise ValueError("Widget datasources are missing")
-
     key_names: set[str] = set()
-    for datasource in datasources:
+    for datasource in widget_datasources(widget):
         if not isinstance(datasource, dict):
             continue
         data_keys = datasource.get("dataKeys")
@@ -215,7 +207,7 @@ def widget_key_names(widget: dict[str, Any]) -> set[str]:
     return key_names
 
 
-def is_quad_entry(entry: WidgetEntry) -> bool:
+def is_quad_entry(entry: _WidgetEntry) -> bool:
     """Return whether an entry already represents a quad soil device.
 
     Args:
@@ -230,7 +222,7 @@ def is_quad_entry(entry: WidgetEntry) -> bool:
     )
 
 
-def is_supported_soil_entry(entry: WidgetEntry) -> bool:
+def is_supported_soil_entry(entry: _WidgetEntry) -> bool:
     """Return whether a template widget should contribute to the soil dashboard.
 
     Args:
@@ -254,7 +246,6 @@ def is_supported_soil_entry(entry: WidgetEntry) -> bool:
 __all__ = [
     "QUAD_DEVICE_PREFIX",
     "SOIL_DEVICE_PREFIX",
-    "WidgetEntry",
     "is_quad_entry",
     "is_supported_soil_entry",
     "legend_prefix",

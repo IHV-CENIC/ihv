@@ -1,7 +1,7 @@
 """Build missing quad-device entries for soil-by-block dashboard generation.
 
 This module clones a standard soil datasource, expands numbered quad telemetry
-keys, and returns ``WidgetEntry`` records owned by the entry-discovery module.
+keys, and returns records from the direct soil-block entry contract.
 """
 
 from __future__ import annotations
@@ -9,10 +9,20 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    first_datasource,
+    required_mapping,
+)
+from dashboard.thingsboard.thingsboard_datasource_helpers import (
+    data_key_label,
+    retarget_datasource,
+)
+from dashboard.thingsboard.thingsboard_soil_block_entry_contract import (
+    WidgetEntry as _WidgetEntry,
+)
 from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (
     QUAD_DEVICE_PREFIX as _QUAD_DEVICE_PREFIX,
     SOIL_DEVICE_PREFIX as _SOIL_DEVICE_PREFIX,
-    WidgetEntry as _WidgetEntry,
     is_quad_entry as _is_quad_entry,
 )
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import label_without_block
@@ -66,25 +76,29 @@ def build_quad_datasource(
         ValueError: If the template datasource is malformed or the quad exposes
             none of the expected numbered telemetry keys.
     """
-    config = base_entry.widget.get("config")
-    if not isinstance(config, dict):
-        raise ValueError(f"Widget {base_entry.widget_id} is missing config")
-    datasources = config.get("datasources")
-    if not isinstance(datasources, list) or not datasources:
-        raise ValueError(f"Widget {base_entry.widget_id} has no datasources")
-    source = datasources[0]
-    if not isinstance(source, dict):
-        raise ValueError(f"Widget {base_entry.widget_id} datasource is not an object")
-
-    cloned = copy.deepcopy(source)
-    cloned["deviceId"] = device_id
-    cloned["name"] = label_without_block(quad_label, block)
-
-    source_data_keys = cloned.get("dataKeys")
+    source = first_datasource(base_entry.widget)
+    source_data_keys = source.get("dataKeys")
     if not isinstance(source_data_keys, list):
         raise ValueError(f"Widget {base_entry.widget_id} dataKeys are missing")
+    quad_data_keys = _quad_data_keys(source_data_keys, timeseries_keys)
+    if not quad_data_keys:
+        raise ValueError(
+            f"Quad device {device_id} does not expose expected soil telemetry keys"
+        )
+    return retarget_datasource(
+        source,
+        device_id=device_id,
+        name=label_without_block(quad_label, block),
+        data_keys=quad_data_keys,
+    )
 
-    quad_data_keys: list[dict[str, Any]] = []
+
+def _quad_data_keys(
+    source_data_keys: list[Any],
+    timeseries_keys: set[str],
+) -> list[dict[str, Any]]:
+    """Expand available numbered quad keys from one standard key template."""
+    results: list[dict[str, Any]] = []
     for sensor_index in range(1, QUAD_SENSOR_COUNT + 1):
         for data_key in source_data_keys:
             if not isinstance(data_key, dict):
@@ -97,19 +111,9 @@ def build_quad_datasource(
                 continue
             quad_data_key = copy.deepcopy(data_key)
             quad_data_key["name"] = quad_key_name
-            label = data_key.get("label")
-            if not isinstance(label, str) or not label:
-                label = key_name
-            quad_data_key["label"] = f"Sensor {sensor_index} {label}"
-            quad_data_keys.append(quad_data_key)
-
-    if not quad_data_keys:
-        raise ValueError(
-            f"Quad device {device_id} does not expose expected soil telemetry keys"
-        )
-
-    cloned["dataKeys"] = quad_data_keys
-    return cloned
+            quad_data_key["label"] = f"Sensor {sensor_index} {data_key_label(data_key)}"
+            results.append(quad_data_key)
+    return results
 
 
 def quad_entries(
@@ -144,56 +148,91 @@ def quad_entries(
 
     results: list[_WidgetEntry] = []
     for device_name, mapped in by_device_name.items():
-        if device_name in present_quad_devices:
-            continue
-        if not isinstance(device_name, str) or not device_name.startswith(_QUAD_DEVICE_PREFIX):
-            continue
-        if not isinstance(mapped, dict):
-            continue
-
-        block = mapped.get("block")
-        label = mapped.get("label")
-        if not isinstance(block, str) or not block:
-            continue
-        if not isinstance(label, str) or not label:
-            continue
-
-        telemetry_device = devices_by_name.get(device_name)
-        if not isinstance(telemetry_device, dict):
-            continue
-        device_id = telemetry_device.get("id")
-        if not isinstance(device_id, str) or not device_id:
-            continue
-
-        timeseries_keys = telemetry_key_names(telemetry_device)
-        if timeseries_keys is None:
-            continue
-
-        widget = copy.deepcopy(base_entry.widget)
-        config = widget.get("config")
-        if not isinstance(config, dict):
-            raise ValueError(f"Widget {base_entry.widget_id} is missing config")
-        config["title"] = label
-        config["datasources"] = [
-            build_quad_datasource(
-                base_entry=base_entry,
-                device_id=device_id,
-                quad_label=label,
-                block=block,
-                timeseries_keys=timeseries_keys,
-            )
-        ]
-        results.append(
-            _WidgetEntry(
-                widget_id=f"quad-{device_name}",
-                widget=widget,
-                device_name=device_name,
-                block=block,
-                label=label,
-                current_title=label,
-            )
+        entry = _quad_entry(
+            device_name,
+            mapped,
+            present_quad_devices=present_quad_devices,
+            devices_by_name=devices_by_name,
+            base_entry=base_entry,
         )
+        if entry is not None:
+            results.append(entry)
     return results
+
+
+def _quad_entry(
+    device_name: Any,
+    mapped: Any,
+    *,
+    present_quad_devices: set[str],
+    devices_by_name: dict[str, dict[str, Any]],
+    base_entry: _WidgetEntry,
+) -> _WidgetEntry | None:
+    """Build one mapped quad entry, or skip an unavailable/incomplete device."""
+    if (
+        not isinstance(device_name, str)
+        or not device_name.startswith(_QUAD_DEVICE_PREFIX)
+        or device_name in present_quad_devices
+        or not isinstance(mapped, dict)
+    ):
+        return None
+    identity = _mapped_quad_identity(mapped)
+    telemetry = _quad_telemetry(device_name, devices_by_name)
+    if identity is None or telemetry is None:
+        return None
+    block, label = identity
+    device_id, timeseries_keys = telemetry
+
+    widget = copy.deepcopy(base_entry.widget)
+    config = required_mapping(
+        widget,
+        "config",
+        f"Widget {base_entry.widget_id} is missing config",
+    )
+    config["title"] = label
+    config["datasources"] = [
+        build_quad_datasource(
+            base_entry=base_entry,
+            device_id=device_id,
+            quad_label=label,
+            block=block,
+            timeseries_keys=timeseries_keys,
+        )
+    ]
+    return _WidgetEntry(
+        widget_id=f"quad-{device_name}",
+        widget=widget,
+        device_name=device_name,
+        block=block,
+        label=label,
+        current_title=label,
+    )
+
+
+def _mapped_quad_identity(mapped: dict[str, Any]) -> tuple[str, str] | None:
+    """Return one complete mapped quad block/label identity when available."""
+    block = mapped.get("block")
+    label = mapped.get("label")
+    if not isinstance(block, str) or not block:
+        return None
+    if not isinstance(label, str) or not label:
+        return None
+    return block, label
+
+
+def _quad_telemetry(
+    device_name: str,
+    devices_by_name: dict[str, dict[str, Any]],
+) -> tuple[str, set[str]] | None:
+    """Return a quad device ID and its available telemetry keys."""
+    telemetry_device = devices_by_name.get(device_name)
+    if not isinstance(telemetry_device, dict):
+        return None
+    device_id = telemetry_device.get("id")
+    timeseries_keys = telemetry_key_names(telemetry_device)
+    if not isinstance(device_id, str) or not device_id or timeseries_keys is None:
+        return None
+    return device_id, timeseries_keys
 
 
 __all__ = [

@@ -136,14 +136,31 @@ def first_datasource(widget: dict[str, Any]) -> dict[str, Any]:
         ValueError: If the widget config or datasource list is missing, or if the first
             datasource is not object-shaped.
     """
-    config = required_mapping(widget, "config", "Template widget config is missing")
-    datasources = _required_list(config, "datasources", "Template widget has no datasources")
+    datasources = widget_datasources(widget)
     if not datasources:
         raise ValueError("Template widget has no datasources")
     datasource = datasources[0]
     if not isinstance(datasource, dict):
         raise ValueError("Template datasource is not an object")
     return datasource
+
+
+def widget_datasources(widget: dict[str, Any]) -> list[Any]:
+    """Return the datasource list from a strict template widget payload.
+
+    Args:
+        widget: Template widget payload.
+
+    Returns:
+        The widget's datasource list, including an empty list when explicitly
+        present in the template.
+
+    Raises:
+        ValueError: If the widget config or datasource list is missing or has
+            another shape.
+    """
+    config = required_mapping(widget, "config", "Template widget config is missing")
+    return _required_list(config, "datasources", "Template widget has no datasources")
 
 
 def first_datakey(datasource: dict[str, Any]) -> dict[str, Any]:
@@ -178,4 +195,5 @@ __all__ = [
     "first_layout_payload",
     "first_widget_payload",
     "required_mapping",
+    "widget_datasources",
 ]

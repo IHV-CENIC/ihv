@@ -5,6 +5,9 @@ from __future__ import annotations
 from importlib.util import find_spec
 
 from GIS.scripts.generate_soil_sensors_by_block_dashboard import generate_dashboard
+from dashboard.thingsboard import thingsboard_soil_block_entry_contract as entry_contract
+from dashboard.thingsboard import thingsboard_soil_block_entry_discovery as entry_discovery
+from dashboard.thingsboard import thingsboard_soil_block_quad_entries as quad_entries
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
     widget_id_for_block,
 )
@@ -293,6 +296,9 @@ def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:
     assert widget_id_for_block("Ca") not in layout
 
 
-def test_soil_dashboard_entries_do_not_restore_mixed_module() -> None:
-    """Keep template discovery and quad enrichment on their direct owners."""
+def test_soil_dashboard_entries_have_direct_contract_and_policy_owners() -> None:
+    """Keep the shared entry record separate from discovery and quad policy."""
+    assert entry_contract.__all__ == ["WidgetEntry"]
+    assert "WidgetEntry" not in entry_discovery.__dict__
+    assert "WidgetEntry" not in quad_entries.__dict__
     assert find_spec("dashboard.thingsboard.thingsboard_soil_block_entries") is None

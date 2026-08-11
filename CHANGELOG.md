@@ -2,6 +2,12 @@
 
 ## 2026-08-10
 
+- Split the immutable soil-block widget entry contract from template discovery and quad-device
+  enrichment. Strict datasource-list decoding is now shared, live widget/layout-map assembly
+  belongs to the layout owner, and the CLI retains export orchestration; all four former
+  complexity violations in this dashboard path are removed without changing its generated
+  payload.
+
 - Split the immutable spatial-assignment contract and stable optional-field report serializer
   from review, block, and route-boundary decision builders. Sorted and unsorted single-block
   groupers now consume the direct contract, the former complex `to_dict` method is removed, and

@@ -27,6 +27,7 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "first_layout_payload",
         "first_widget_payload",
         "required_mapping",
+        "widget_datasources",
     }
     for name in dashboard_templates.__all__:
         assert name not in dashboard_readers.__dict__
@@ -56,3 +57,15 @@ def test_dashboard_readers_tolerate_missing_data_while_templates_fail_explicitly
 
     with pytest.raises(ValueError, match="Template dashboard has no widgets"):
         dashboard_templates.first_widget_payload({})
+
+
+def test_template_widget_datasources_share_strict_shape_validation() -> None:
+    """Expose one strict datasource-list decoder to generated dashboards."""
+    datasources = [{"deviceId": "device-a"}]
+    widget = {"config": {"datasources": datasources}}
+
+    assert dashboard_templates.widget_datasources(widget) is datasources
+    assert dashboard_templates.first_datasource(widget) is datasources[0]
+
+    with pytest.raises(ValueError, match="Template widget config is missing"):
+        dashboard_templates.widget_datasources({})

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split the soil-block widget entry contract from template discovery and quad enrichment,
+      and consolidate datasource decoding.
+
 - [x] Split spatial-assignment contract serialization from decision payload builders and
       migrate all direct consumers.
 
