@@ -1,4 +1,4 @@
-"""Persist display-safe Field Capture Scout event reads and visibility changes.
+"""Persist display-safe private and public Field Capture Scout event reads.
 
 Private and public queries establish distinct access predicates before sharing the optional
 filter and projection helpers. Route-window reads and media storage identities remain with
@@ -12,8 +12,6 @@ from datetime import datetime
 import json
 from typing import Any
 from uuid import UUID
-
-from map.field_capture.persistence import FieldCaptureNotFoundError
 
 
 @dataclass(frozen=True)
@@ -72,8 +70,8 @@ class ScoutEvent:
 
 
 @dataclass(frozen=True)
-class ScoutEventRepository:
-    """Query Scout events and update their explicit visibility through PostGIS.
+class ScoutEventQueryRepository:
+    """Query owner-visible and intentionally public Scout events through PostGIS.
 
     The aggregate Field Capture repository constructs this value per operation. Private and
     public entry points add their own access predicate before sharing display projection and
@@ -163,36 +161,6 @@ class ScoutEventRepository:
             conditions.append("event.owner_id = %s")
             parameters.append(user)
         return self._list_scout_events(conditions, parameters)
-
-    def set_event_visibility(self, event_id: UUID, owner_id: str, visibility: str) -> str:
-        """Change one owner's explicit public/private visibility setting.
-
-        Args:
-            event_id: Scout event to update.
-            owner_id: Verified Better Auth subject allowed to update the event.
-            visibility: Validated private or public sharing state.
-
-        Returns:
-            Persisted visibility value.
-
-        Raises:
-            FieldCaptureNotFoundError: If the event is missing or belongs to another owner.
-        """
-
-        with self.connection, self.connection.cursor() as cursor:
-            cursor.execute(
-                f"""
-                update {self.schema}.field_capture_events
-                set visibility = %s, updated_at = now()
-                where event_id = %s and owner_id = %s
-                returning visibility
-                """,
-                (visibility, event_id, owner_id),
-            )
-            row = cursor.fetchone()
-        if row is None:
-            raise FieldCaptureNotFoundError(str(event_id))
-        return str(row[0])
 
     def _list_scout_events(
         self, conditions: list[str], parameters: list[object]
@@ -315,4 +283,4 @@ def _scout_event_filter_terms(
     return conditions, parameters
 
 
-__all__ = ["ScoutEvent", "ScoutEventRepository"]
+__all__ = ["ScoutEvent", "ScoutEventQueryRepository"]

@@ -86,7 +86,7 @@ def register_capture_routes(
         """Change public visibility only when the event belongs to the caller."""
 
         try:
-            visibility = repository.scout_events.set_event_visibility(
+            visibility = repository.scout_event_visibility.set_event_visibility(
                 event_id, identity.user_id, request.visibility
             )
         except FieldCaptureNotFoundError as exc:

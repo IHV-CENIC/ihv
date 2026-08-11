@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Scout event reads from visibility mutation, remove the aggregate repository, and
+      migrate private/public and owner-write routes to direct repositories without
+      compatibility exports.
+
 - [x] Split review-action client/head transport from guarded write/delete operations, remove
       the aggregate Python S3 owner, and migrate direct consumers without compatibility
       exports.

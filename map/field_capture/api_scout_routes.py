@@ -41,7 +41,7 @@ def register_scout_routes(
         return {
             "events": [
                 event.to_api_record()
-                for event in repository.scout_events.list_public_scout_events(
+                for event in repository.scout_event_queries.list_public_scout_events(
                     date_from=date_from,
                     date_to=date_to,
                     event_type=event_type,
@@ -79,7 +79,7 @@ def register_scout_routes(
         return {
             "events": [
                 event.to_api_record()
-                for event in repository.scout_events.list_scout_events(
+                for event in repository.scout_event_queries.list_scout_events(
                     identity.user_id,
                     date_from=date_from,
                     date_to=date_to,

@@ -167,14 +167,14 @@ key: it records only the configured endpoint and model in the durable job record
 Dagster-started media worker claims those `queued` jobs, reads the private object from S3,
 calls the internal STT endpoint, and updates the media status/transcript. The aggregate
 persistence repository owns only connection recovery and schema composition. API routes use its
-connection-bound `capture_records` owner for session, track-point, and event writes and
-`scout_events` for visibility-gated event reads/updates and `scout_routes` for independently
-authorized route windows. The media service and worker use `media_records` for upload identity,
-parent authorization, and private/public playback checks and `media_jobs` for queue
-transitions, so business persistence methods do not return to the aggregate facade. The former
-mixed `scout_records` module is retired rather than retained as an alias. `persistence` owns
-the shared not-found, ownership-predicate, and psycopg JSON contracts used by those direct
-owners.
+connection-bound `capture_records` owner for session, track-point, and event writes,
+`scout_event_queries` for visibility-gated private/public reads, `scout_event_visibility` for
+verified-owner sharing updates, and `scout_routes` for independently authorized route windows.
+The media service and worker use `media_records` for upload identity, parent authorization, and
+private/public playback checks and `media_jobs` for queue transitions, so business persistence
+methods do not return to the aggregate facade. The former mixed `scout_events` and
+`scout_records` modules are retired rather than retained as aliases. `persistence` owns the
+shared not-found, ownership-predicate, and psycopg JSON contracts used by those direct owners.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser

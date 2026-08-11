@@ -2,6 +2,13 @@
 
 ## 2026-08-10
 
+- Split owner/public Scout event queries from owner-authorized visibility mutation and removed
+  the former mixed event repository. The persistence composition root, capture and Scout route
+  registrars, tests, and architecture docs now consume direct query and visibility owners
+  without compatibility exports while preserving display-safe projection, filter ordering,
+  public/private predicates, transaction completion, live-connection rebinding, owner-only
+  updates, and non-enumerating not-found behavior.
+
 - Split review-action boto3 client reuse and source inspection from guarded copy, delete,
   lineage-marker, and rollback mutations, and removed the former aggregate Python S3 owner.
   Runtime and test consumers now import the direct transport and operation owners without

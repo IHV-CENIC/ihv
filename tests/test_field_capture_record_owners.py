@@ -13,7 +13,8 @@ from map.field_capture.capture_records import CaptureRecordRepository
 from map.field_capture.media_records import MediaRecordRepository
 from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.repository import FieldCaptureRepository
-from map.field_capture.scout_events import ScoutEventRepository
+from map.field_capture.scout_event_queries import ScoutEventQueryRepository
+from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
 from map.field_capture.scout_routes import ScoutRouteRepository
 
 
@@ -78,8 +79,12 @@ def test_repository_binds_direct_record_owners_without_forwarding_methods() -> N
 
     assert repository.capture_records == CaptureRecordRepository(connection, "gis")
     assert repository.media_records == MediaRecordRepository(connection, "gis")
-    assert repository.scout_events == ScoutEventRepository(connection, "gis")
+    assert repository.scout_event_queries == ScoutEventQueryRepository(connection, "gis")
+    assert repository.scout_event_visibility == ScoutEventVisibilityRepository(
+        connection, "gis"
+    )
     assert repository.scout_routes == ScoutRouteRepository(connection, "gis")
+    assert "scout_events" not in FieldCaptureRepository.__dict__
     for method_name in (
         "create_session",
         "add_track_point",
@@ -109,6 +114,22 @@ def test_repository_binds_direct_record_owners_without_forwarding_methods() -> N
     assert ".media_records.create_pending_media" in media_service_source
     assert ".media_records.media_storage" in media_service_source
     assert ".media_records.public_media_storage" in media_service_source
+
+
+def test_scout_event_visibility_owner_requires_the_verified_event_owner() -> None:
+    """Persist visibility directly and retain non-enumerating owner mismatch behavior."""
+
+    event_id = uuid4()
+    connection = _Connection(rows=[("public",), None])
+    visibility = ScoutEventVisibilityRepository(connection, "gis")
+
+    assert visibility.set_event_visibility(event_id, "user_123", "public") == "public"
+    query, parameters = connection.queries[0]
+    assert "where event_id = %s and owner_id = %s" in query
+    assert parameters == ("public", event_id, "user_123")
+
+    with pytest.raises(FieldCaptureNotFoundError, match=str(event_id)):
+        visibility.set_event_visibility(event_id, "different_user", "private")
 
 
 def test_capture_record_owner_preserves_session_track_and_event_writes(
