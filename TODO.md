@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Remove sorter-owned ExifTool text-parser tests left in the map-ingestion CSV adapter
+      suite, retain invalid-input coverage on the direct parser owner, and remove the
+      duplicated Insta360 downsampling scenario.
+
 - [x] Remove duplicated ThingsBoard reference-device lifecycle tests from the PurpleAir and
       Weather.gov suites, retain source-profile and composition coverage, and give the shared
       lifecycle one direct behavior-test owner.

@@ -11,7 +11,7 @@ elsewhere in the repo do not run during normal validation.
 | --------------------------------------------------------- | ---------------------------------------------------- |
 | `test_gps_seam_detection.py`                              | direct seam evidence and hard-transition owners      |
 | `test_gen_nerfstudio_notebook.py`                         | direct phase owners and reproducible notebook asset  |
-| `test_gps_exiftool.py`                                    | direct ExifTool runtime and track-policy owners      |
+| `test_gps_exiftool.py`                                    | direct ExifTool text, track, and runtime owners      |
 | `test_gps_sidecar.py`                                     | GPS sidecar parsing and alignment helpers            |
 | `test_analyze_drone_schedule_inputs.py`                   | direct block, cadence, and i360 planning owners      |
 | `test_compare_sensor_locations.py`                        | direct sensor-location comparison and CLI boundary   |
@@ -82,6 +82,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search         |
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options             |
+| `test_map_ingestion_embedded_gps_exiftool.py`             | ExifTool CSV GPS and altitude parsing                |
 | `test_map_ingestion_live_catalog_store.py`                | live query/write owners and PostGIS/pgSTAC contracts |
 | `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters      |
 | `test_map_ingestion_stac_dataset_metadata.py`             | base/enrichment metadata ownership and job grouping  |

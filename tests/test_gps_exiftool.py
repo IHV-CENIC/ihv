@@ -216,13 +216,15 @@ def test_compact_and_expanded_exiftool_parsers_share_zero_coordinate_sentinel() 
 
 
 def test_parse_exiftool_latlon_lines_downsamples_full_stream() -> None:
-    """Bounded compact ExifTool output should preserve the first and last GPS point."""
+    """Skip invalid compact rows and preserve the first and last valid GPS point."""
 
     points = parse_exiftool_latlon_lines(
         "\n".join(
             [
+                "not-a-point",
                 "38.5001,-122.4001",
                 "38.5002,-122.4002",
+                "95,-122.4",
                 "38.5003,-122.4003",
                 "38.5004,-122.4004",
             ]

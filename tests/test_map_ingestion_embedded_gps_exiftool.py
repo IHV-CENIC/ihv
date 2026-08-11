@@ -7,10 +7,6 @@ from map.ingestion.altitude_samples import AltitudeSample
 from map.ingestion.embedded_gps_exiftool import (
     parse_exiftool_gps_metadata_csv,
 )
-from scripts.ihv_sorter.gps_exiftool_parsing import (
-    parse_exiftool_latlon_lines,
-    parse_insta360_embedded_gps_text,
-)
 
 
 def test_embedded_gps_exiftool_exposes_only_parser_operations() -> None:
@@ -25,50 +21,6 @@ def test_embedded_gps_exiftool_exposes_only_parser_operations() -> None:
         "parse_exiftool_gps_metadata_csv",
         "update_exiftool_gps_metadata_results",
     }
-
-
-def test_parse_exiftool_latlon_lines_skips_invalid_and_samples_evenly() -> None:
-    """Parse canonical ExifTool latitude/longitude lines into bounded GPS points."""
-
-    points = parse_exiftool_latlon_lines(
-        "\n".join(
-            [
-                "not-a-point",
-                "0,0",
-                "38.5001,-122.4001",
-                "38.5002,-122.4002",
-                "95,-122.4",
-                "38.5003,-122.4003",
-            ]
-        ),
-        sample_every=1,
-        max_points=2,
-    )
-
-    assert points == [(-122.4001, 38.5001), (-122.4003, 38.5003)]
-
-
-def test_parse_insta360_embedded_gps_text_samples_full_stream_evenly() -> None:
-    """Expanded GPS text parsing should keep full-stream endpoints when bounded."""
-
-    points = parse_insta360_embedded_gps_text(
-        "\n".join(
-            [
-                "GPS Latitude: 38.5001 N",
-                "GPS Longitude: 122.4001 W",
-                "GPS Latitude: 38.5002 N",
-                "GPS Longitude: 122.4002 W",
-                "GPS Latitude: 38.5003 N",
-                "GPS Longitude: 122.4003 W",
-                "GPS Latitude: 38.5004 N",
-                "GPS Longitude: 122.4004 W",
-            ]
-        ),
-        sample_every=1,
-        max_points=2,
-    )
-
-    assert points == [(-122.4001, 38.5001), (-122.4004, 38.5004)]
 
 
 def test_parse_exiftool_gps_metadata_csv_prefers_relative_altitude() -> None:

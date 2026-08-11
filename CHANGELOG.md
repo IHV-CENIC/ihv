@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Removed two sorter-owned ExifTool text-parser tests that remained in the map-ingestion CSV
+  adapter suite after the parser ownership refactor. Invalid compact-coordinate coverage now
+  lives with the direct parser owner, and the duplicated Insta360 full-stream downsampling
+  scenario is gone; the map suite tests only its CSV GPS and altitude contract.
+
 - Audited the reference-device test cluster after lifecycle consolidation. Shared creation,
   exact-name reuse, ID, attribute, token, and public-assignment behavior now has one direct
   test owner; the PurpleAir and Weather.gov suites retain only their source profiles and
