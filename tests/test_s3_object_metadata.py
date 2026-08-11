@@ -62,7 +62,7 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
 
     etag_callers = (
         "map/ingestion/processed_unsorted_sources.py",
-        "map/ingestion/review_action_copy_move.py",
+        "map/ingestion/review_action_copy_execution.py",
         "map/ingestion/review_action_s3_operations.py",
         "map/ingestion/review_action_s3_transport.py",
         "map/ingestion/review_action_s3_destinations.py",

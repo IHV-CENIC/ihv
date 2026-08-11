@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split grouped copy, marker, and source-delete execution from review-action report
+      assembly, remove the mixed copy/move module, and consolidate copy/rollback report
+      orchestration without compatibility exports.
+
 - [x] Split forward sorting-approval candidate and copy planning from rollback selection and
       delete operations, remove the mixed operation module, and migrate the manifest composer
       without forwarding exports.

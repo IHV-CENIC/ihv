@@ -214,7 +214,11 @@ Markdown, CSV, JSON, and an editable decisions CSV to the Dagster reports PVC. T
 sheet accepts approval, rejection, block override, or split decisions.
 `operator_review_actions_job` consumes those decisions and emits approval, rollback, copy, and
 audit reports. It defaults to dry-run behavior and must remain guarded when running against
-production media.
+production media. `review_action_execution_reports` owns copy/rollback report assembly and
+artifact writes, while `review_action_copy_execution` owns grouped lineage-marker writes,
+destination verification, and source deletion in general-purpose S3's copy-then-delete move
+sequence. Bucket versioning makes the deletion recoverable but does not provide a separate move
+operation. The retired mixed `review_action_copy_move` module is not a compatibility surface.
 
 ### Current and planned processing scope
 

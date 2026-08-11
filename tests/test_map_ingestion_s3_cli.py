@@ -15,7 +15,8 @@ from map.ingestion import (
     dagster_report_writers,
     embedded_gps_s3,
     extractor_s3_materialization,
-    review_action_copy_move,
+    review_action_copy_execution,
+    review_action_copy_report,
     review_action_execution_reports,
     review_action_requests,
     review_action_s3_operations,
@@ -58,7 +59,8 @@ def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
     }
     assert "aws_cli" not in mismatch_request_field_names
     for module in (
-        review_action_copy_move,
+        review_action_copy_execution,
+        review_action_copy_report,
         review_action_execution_reports,
         review_action_s3_operations,
         review_action_s3_transport,

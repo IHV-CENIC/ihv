@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-08-11
+
+- Split grouped lineage-marker writes, destination copies, and verify-before-delete source
+  cleanup from review-action report assembly, and removed the mixed copy/move module. Copy and
+  rollback report orchestration now share the direct report owner, while S3 side effects use a
+  direct execution owner without compatibility exports, preserving operation limits, marker
+  prerequisites, dry runs, bounded concurrency, stable row ordering, partial-selection source
+  retention, duplicate destinations, failure reporting, and the copy-then-delete move sequence
+  required by general-purpose S3 regardless of bucket versioning.
+
 ## 2026-08-10
 
 - Split forward sorting-approval candidate/copy planning from approved-candidate selection and

@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
+
+from map.ingestion import (
+    review_action_copy_execution,
+    review_action_copy_report,
+    review_action_execution_reports,
+)
 from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
 
 
@@ -117,6 +124,34 @@ def test_copy_move_summary_keeps_untriggered_selection_zero() -> None:
         )["selected_operation_count"]
         == 0
     )
+
+
+def test_copy_report_and_execution_owners_have_direct_surfaces() -> None:
+    """Keep report payload assembly separate from grouped S3 mutations."""
+
+    assert find_spec("map.ingestion.review_action_copy_move") is None
+    assert review_action_copy_report.__all__ == ["copy_move_summary", "copy_result_row"]
+    assert review_action_copy_execution.__all__ == [
+        "copy_worker_count",
+        "execute_copy_move_groups",
+        "generated_object_results",
+    ]
+    assert review_action_execution_reports.__all__ == [
+        "run_copy_tagging_request",
+        "run_rollback_request",
+        "write_review_action_execution_reports",
+    ]
+    for name in (
+        "execute_copy_operation",
+        "execute_generated_text_object",
+        "execute_source_delete",
+    ):
+        assert not hasattr(review_action_copy_report, name)
+        assert not hasattr(review_action_copy_execution, name)
+    for name in ("copy_move_summary", "copy_result_row"):
+        assert not hasattr(review_action_copy_execution, name)
+    for name in review_action_copy_execution.__all__:
+        assert not hasattr(review_action_execution_reports, name)
 
 
 def _operation(set_id: str) -> tuple[dict[str, str], dict[str, str]]:
