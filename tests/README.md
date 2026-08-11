@@ -308,6 +308,10 @@ duplicating nested GPS and split candidate fixtures. A source-boundary regressio
 retired mixed module absent and every focused module below the repository's 500-line hotspot
 threshold.
 
+CVAT shim HTTP coverage imports shared contracts and focused route registrars directly, keeps
+the application factory free of compatibility exports, and verifies that both direct model
+image contexts stage every runtime owner.
+
 ## Running Tests
 
 ```bash

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split CVAT shim contracts and focused route registrars from application factory
+      lifecycle/backend composition, including deployed image sources and direct coverage.
+
 - [x] Split ExifTool GPS command and expanded-track selection policy from runtime
       filesystem/subprocess handling, with direct coverage and no forwarding APIs.
 

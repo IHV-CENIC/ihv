@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
 from pytest import MonkeyPatch
 
-from yolo.cvat_shim_http import (
+from yolo import cvat_shim_http, cvat_shim_routes
+from yolo.cvat_shim_contracts import (
     CvatInvocationBackend,
     CvatShimAppSettings,
-    create_cvat_shim_app,
 )
 
 
@@ -75,11 +76,28 @@ def _settings() -> CvatShimAppSettings:
 
 def _app(backend: CvatInvocationBackend):
     """Create an application using an injected test backend only."""
-    return create_cvat_shim_app(
+    return cvat_shim_http.create_cvat_shim_app(
         _settings(),
         backend_factory=lambda: backend,
         backend=backend,
     )
+
+
+def test_cvat_http_factory_composes_direct_contract_and_route_owners() -> None:
+    """Prevent compatibility exports from hiding the split CVAT shim owners."""
+
+    assert cvat_shim_http.__all__ == ["create_cvat_shim_app"]
+    assert not hasattr(cvat_shim_http, "CvatInvocationBackend")
+    assert not hasattr(cvat_shim_http, "CvatShimAppSettings")
+    assert cvat_shim_routes.__all__ == [
+        "register_cvat_discovery_routes",
+        "register_cvat_health_route",
+        "register_cvat_invocation_route",
+    ]
+    factory_source = Path(cvat_shim_http.__file__).read_text(encoding="utf-8")
+    assert "_routes.register_cvat_discovery_routes(" in factory_source
+    assert "_routes.register_cvat_invocation_route(" in factory_source
+    assert "_routes.register_cvat_health_route(" in factory_source
 
 
 def test_shared_routes_preserve_cvat_discovery_invocation_and_health_contract() -> None:

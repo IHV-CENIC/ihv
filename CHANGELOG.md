@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split shared CVAT shim contracts and discovery, invocation, and health route registrars from
+  application lifecycle/backend composition. SAM3 and YOLO26 now import their contract owner
+  directly, both image contexts stage every new runtime dependency, and the factory exposes no
+  compatibility exports while preserving all routes, statuses, headers, preload, and logging.
+
 - Split ExifTool GPS command, return-code, and expanded-track selection policy from runtime
   filesystem choice and subprocess handling. The runtime composes the direct policy owner
   without forwarding its APIs, while preserving compact and expanded argument order, warning

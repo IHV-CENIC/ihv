@@ -67,6 +67,8 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     sam3_source = Path(cvat.__file__).read_text(encoding="utf-8")
     yolo26_source = Path(yolo26_cvat.__file__).read_text(encoding="utf-8")
     support = Path("yolo/cvat_shim_support.py").read_text(encoding="utf-8")
+    contracts = Path("yolo/cvat_shim_contracts.py").read_text(encoding="utf-8")
+    routes = Path("yolo/cvat_shim_routes.py").read_text(encoding="utf-8")
     http = Path("yolo/cvat_shim_http.py").read_text(encoding="utf-8")
     sam3_app = Path("yolo/sam3_shim/app.py").read_text(encoding="utf-8")
     yolo26_app = Path("yolo/yolo26_shim/app.py").read_text(encoding="utf-8")
@@ -80,6 +82,9 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     assert "def build_cvat_function_document" in support
     assert "def cvat_dashboard_versions" in support
     assert "def mask_to_cvat_rle" in support
+    assert "class CvatShimAppSettings" in contracts
+    assert "def register_cvat_discovery_routes" in routes
+    assert "def register_cvat_invocation_route" in routes
     assert "def create_cvat_shim_app" in http
     assert "create_cvat_shim_app(" in sam3_app
     assert "create_cvat_shim_app(" in yolo26_app
@@ -90,5 +95,14 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     )
     assert "COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py" in sam3_dockerfile
     assert "COPY yolo/cvat_shim_support.py /app/yolo/cvat_shim_support.py" in yolo26_dockerfile
+    assert (
+        "COPY yolo/cvat_shim_contracts.py /app/yolo/cvat_shim_contracts.py" in sam3_dockerfile
+    )
+    assert (
+        "COPY yolo/cvat_shim_contracts.py /app/yolo/cvat_shim_contracts.py"
+        in yolo26_dockerfile
+    )
+    assert "COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py" in sam3_dockerfile
+    assert "COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py" in yolo26_dockerfile
     assert "COPY yolo/cvat_shim_http.py /app/yolo/cvat_shim_http.py" in sam3_dockerfile
     assert "COPY yolo/cvat_shim_http.py /app/yolo/cvat_shim_http.py" in yolo26_dockerfile

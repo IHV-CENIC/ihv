@@ -186,11 +186,13 @@ at `_cvat/models/yolo26m-seg-vineyard/`. Its fixed labels are vine, trunk, grape
 trellis post, and disease region, so only that model is eligible for unattended annotation.
 
 SAM3 and YOLO26 remain independently deployed model services, but their image contexts both
-carry `yolo.cvat_shim_support` and `yolo.cvat_shim_http`. The support module owns the shared
-Nuclio dashboard document, version payload, base64-to-RGB request decoding, and full-image mask
-RLE mechanics; the HTTP module owns the shared discovery, invocation, and health routes. Each
-model-specific shim continues to own its labels, annotations, handler, backend composition, and
-environment settings.
+carry the shared `yolo.cvat_shim_*` modules. The support module owns the Nuclio dashboard
+document, version payload, base64-to-RGB request decoding, and full-image mask RLE mechanics;
+the contracts module owns model settings and backend shape; the route module owns focused
+discovery, invocation, and health registrars; and the HTTP module composes backend lifecycle
+state into those direct registrars without forwarding their APIs. Each model-specific shim
+continues to own its labels, annotations, handler, backend composition, and environment
+settings.
 
 Build the gateway and detector images before deploying the integration:
 

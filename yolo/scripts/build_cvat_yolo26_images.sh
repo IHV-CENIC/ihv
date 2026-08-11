@@ -17,7 +17,9 @@ sources=(
   "Dockerfile.cvat-yolo26-shim=${YOLO_DIR}/k8s/Dockerfile.cvat-yolo26-shim"
   "Dockerfile.cvat-serverless-gateway=${YOLO_DIR}/k8s/Dockerfile.cvat-serverless-gateway"
   "cvat_shim_support.py=${YOLO_DIR}/cvat_shim_support.py"
-  # Both direct model images import the invariant CVAT HTTP route owner.
+  # Direct model images compose the shared contracts, route registrars, and HTTP factory.
+  "cvat_shim_contracts.py=${YOLO_DIR}/cvat_shim_contracts.py"
+  "cvat_shim_routes.py=${YOLO_DIR}/cvat_shim_routes.py"
   "cvat_shim_http.py=${YOLO_DIR}/cvat_shim_http.py"
   "yolo26_init.py=${YOLO_DIR}/yolo26_shim/__init__.py"
   "yolo26_app.py=${YOLO_DIR}/yolo26_shim/app.py"
