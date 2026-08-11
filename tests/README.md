@@ -25,6 +25,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard dashboard probe helper coverage          |
 | `test_chirpstack_history_recovery.py`                     | history query, decode, and replay safety contracts   |
 | `test_chirpstack_apogee_uv_codec.py`                      | current UV runtime and retired migration boundaries  |
+| `test_apogee_uv_backfill.py`                              | direct UV records, sources, and replay runtime       |
 | `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries   |
 | `test_weather_gov_provisioning.py`                        | device provisioning and Kubernetes deployment        |
 | `test_purpleair_collection.py`                            | local/API normalization owners and dual-sink flow    |

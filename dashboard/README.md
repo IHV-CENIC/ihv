@@ -251,8 +251,10 @@ credentials.
   telemetry
 - `dashboard/thingsboard/apogee_uv_records.py`: pure SU-221 response decoding, duplicate and
   conflict policy, bounded invalid-row evidence, and timestamp-preserving missing-record plans
-- `dashboard/thingsboard/apogee_uv_backfill.py`: typed replay settings, exact device discovery,
-  bounded ThingsBoard reads, batched writes, retry accounting, and resumable checkpoint state
+- `dashboard/thingsboard/apogee_uv_replay_sources.py`: exact device discovery, first-retained
+  timestamp lookup, bounded dual-key ThingsBoard reads, row-limit protection, and chunk plans
+- `dashboard/thingsboard/apogee_uv_backfill.py`: typed replay settings, batched writes, retry
+  accounting, and resumable checkpoint state over direct source plans
 - `dashboard/thingsboard/backfill_apogee_uv.py`: dry-run-first replay, apply verification,
   final result classification, and report command orchestration
 - `dashboard/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`

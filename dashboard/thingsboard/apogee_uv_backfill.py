@@ -1,8 +1,9 @@
 """Execute bounded missing-only Apogee SU-221 telemetry replay.
 
-Pure packet decoding, conflict policy, and record planning belong to
-:mod:`dashboard.thingsboard.apogee_uv_records`. This module owns ThingsBoard device discovery,
-bounded range reads, batched writes, retry accounting, and resumable report state.
+Pure packet decoding belongs to :mod:`dashboard.thingsboard.apogee_uv_records`, while device
+discovery and bounded history planning belong to
+:mod:`dashboard.thingsboard.apogee_uv_replay_sources`. This module owns batched writes, retry
+accounting, and resumable report state.
 """
 
 from __future__ import annotations
@@ -10,22 +11,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import time
 from typing import Any
 
 from dashboard.chirpstack.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
 from dashboard.thingsboard import apogee_uv_records
+from dashboard.thingsboard import apogee_uv_replay_sources
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
-from dashboard.thingsboard.thingsboard_telemetry_reads import (
-    fetch_timeseries_rows,
-    inclusive_time_ranges,
-)
+from dashboard.thingsboard.thingsboard_telemetry_reads import inclusive_time_ranges
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
-
-
-ROW_LIMIT = 5000
 
 
 @dataclass(frozen=True)
@@ -45,119 +39,6 @@ class ApogeeBackfillSettings:
     max_write_attempts: int
     write_retry_delay_seconds: float
     apply: bool
-
-
-@dataclass(frozen=True)
-class _ReplayChunkPlan:
-    """Record one successfully planned replay chunk before any write."""
-
-    raw_rows: int
-    invalid_raw_rows: int
-    invalid_raw_samples: list[dict[str, Any]]
-    already_present_records: int
-    records: list[dict[str, Any]]
-
-
-def resolve_device_id(session: ThingsBoardSession) -> str:
-    """Resolve the exact ThingsBoard device by its stable display name.
-
-    Args:
-        session: Authenticated ThingsBoard session.
-
-    Returns:
-        Stable ThingsBoard device identifier.
-
-    Raises:
-        ValueError: If the exact device is absent, duplicated, or missing an identifier.
-    """
-
-    matches = [
-        item
-        for item in fetch_device_infos(session, page_size=100)
-        if item.get("name") == THINGSBOARD_DEVICE_NAME
-    ]
-    if len(matches) != 1:
-        raise ValueError(
-            f"Expected one {THINGSBOARD_DEVICE_NAME} device, found {len(matches)}"
-        )
-    resolved = device_id(matches[0])
-    if resolved is None:
-        raise ValueError(f"{THINGSBOARD_DEVICE_NAME} has no ThingsBoard ID")
-    return resolved
-
-
-def first_raw_timestamp(session: ThingsBoardSession, *, current_device_id: str) -> int:
-    """Return the earliest retained raw Apogee timestamp.
-
-    Args:
-        session: Authenticated ThingsBoard session.
-        current_device_id: Exact Apogee ThingsBoard device identifier.
-
-    Returns:
-        Earliest retained raw telemetry timestamp in milliseconds.
-
-    Raises:
-        ValueError: If no retained raw telemetry exists.
-    """
-
-    payload = fetch_timeseries_rows(
-        session,
-        device_id=current_device_id,
-        keys=(apogee_uv_records.RAW_KEY,),
-        start_ts=1,
-        end_ts=int(time.time() * 1000),
-        limit=1,
-    )
-    rows = payload.get(apogee_uv_records.RAW_KEY, [])
-    if not rows or not isinstance(rows[0].get("ts"), int):
-        raise ValueError(f"{THINGSBOARD_DEVICE_NAME} has no retained raw telemetry")
-    return rows[0]["ts"]
-
-
-def _plan_chunk(
-    session: ThingsBoardSession,
-    *,
-    current_device_id: str,
-    chunk_start: int,
-    chunk_end: int,
-) -> _ReplayChunkPlan:
-    """Read and plan one bounded ThingsBoard history chunk.
-
-    Args:
-        session: Authenticated ThingsBoard session.
-        current_device_id: Exact Apogee ThingsBoard device identifier.
-        chunk_start: Inclusive chunk start in milliseconds.
-        chunk_end: Inclusive chunk end in milliseconds.
-
-    Returns:
-        Counts, invalid evidence, and missing records for the chunk.
-
-    Raises:
-        ValueError: If the safety row limit is reached or record values conflict.
-    """
-
-    payload = fetch_timeseries_rows(
-        session,
-        device_id=current_device_id,
-        keys=(apogee_uv_records.RAW_KEY, apogee_uv_records.TARGET_KEY),
-        start_ts=chunk_start,
-        end_ts=chunk_end,
-        limit=ROW_LIMIT,
-    )
-    raw_rows = payload.get(apogee_uv_records.RAW_KEY, [])
-    existing_rows = payload.get(apogee_uv_records.TARGET_KEY, [])
-    if len(raw_rows) >= ROW_LIMIT or len(existing_rows) >= ROW_LIMIT:
-        raise ValueError(
-            f"ThingsBoard row limit reached in {chunk_start}-{chunk_end}; use a smaller chunk"
-        )
-    records, invalid, present = apogee_uv_records.plan_missing_records(raw_rows, existing_rows)
-    return _ReplayChunkPlan(
-        raw_rows=len(raw_rows),
-        invalid_raw_rows=invalid,
-        invalid_raw_samples=apogee_uv_records.invalid_raw_samples(raw_rows, limit=20),
-        already_present_records=present,
-        records=records,
-    )
 
 
 def _initial_report(
@@ -206,7 +87,10 @@ def _initial_report(
     }
 
 
-def _record_chunk_plan(report: dict[str, Any], plan: _ReplayChunkPlan) -> None:
+def _record_chunk_plan(
+    report: dict[str, Any],
+    plan: apogee_uv_replay_sources.ApogeeReplayChunkPlan,
+) -> None:
     """Merge one successful plan into resumable aggregate report state.
 
     Args:
@@ -301,7 +185,7 @@ def backfill_apogee_uv(
     )
     for chunk_start, chunk_end in inclusive_time_ranges(start_ts, end_ts, settings.chunk_ms):
         try:
-            plan = _plan_chunk(
+            plan = apogee_uv_replay_sources.plan_replay_chunk(
                 session,
                 current_device_id=current_device_id,
                 chunk_start=chunk_start,
@@ -335,6 +219,4 @@ def backfill_apogee_uv(
 __all__ = [
     "ApogeeBackfillSettings",
     "backfill_apogee_uv",
-    "first_raw_timestamp",
-    "resolve_device_id",
 ]

@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split Apogee UV exact-device discovery, first-retained timestamp lookup, bounded dual-key
+  history reads, row-limit protection, and missing-record chunk planning from replay writes and
+  checkpoint orchestration. The command and tests import the acquisition owner directly without
+  forwarding exports while preserving missing-only batches, retries, failures, and reports.
+
 - Split the live-only boundary, sensor, and complete GIS-reference CLI loaders from dataset
   catalog commands. The parser and dispatcher now compose the live-reference owner directly
   without forwarding exports while preserving all 20 command identities, stable order,

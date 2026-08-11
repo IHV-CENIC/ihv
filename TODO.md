@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split Apogee replay device/history acquisition from write and checkpoint orchestration,
+      migrating direct consumers without compatibility exports.
+
 - [x] Split live spatial-reference CLI loaders from dataset catalog commands, and compose their
       parser and dispatch registries directly without forwarding exports.
 
