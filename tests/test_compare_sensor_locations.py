@@ -1,6 +1,9 @@
 """Tests for PostGIS sensor-sheet and dashboard-map comparison."""
 
-from dashboard.compare_sensor_locations import compare_locations
+from pathlib import Path
+
+from dashboard import compare_sensor_locations, sensor_location_comparison
+from dashboard.sensor_location_comparison import compare_locations
 
 
 def test_compare_locations_resolves_live_aliases_by_dev_eui() -> None:
@@ -49,3 +52,39 @@ def test_compare_locations_reports_coordinate_drift() -> None:
 
     assert missing == []
     assert mismatches[0][-1] == "Mismatch"
+
+
+def test_compare_locations_preserves_missing_and_partial_coordinate_reasons() -> None:
+    """Distinguish missing GIS rows from missing coordinates on either represented source."""
+
+    missing, mismatches = compare_locations(
+        {
+            "Absent": {"latitude": None, "longitude": None},
+            "CSV Empty": {"latitude": 38.0, "longitude": -122.0},
+            "Map Empty": {"latitude": None, "longitude": None},
+        },
+        [
+            {"Device Name": "CSV Empty", "euid": "", "PostGIS coords": ""},
+            {
+                "Device Name": "Map Empty",
+                "euid": "",
+                "PostGIS coords": "lat=38.0, lon=-122.0",
+            },
+        ],
+    )
+
+    assert missing == ["Absent"]
+    assert [mismatch[-1] for mismatch in mismatches] == [
+        "CSV missing coords",
+        "Block map missing coords",
+    ]
+
+
+def test_cli_composes_the_direct_comparison_owner_without_forwarding_it() -> None:
+    """Keep reusable comparison policy public only from its direct module."""
+
+    cli_source = Path(compare_sensor_locations.__file__).read_text(encoding="utf-8")
+
+    assert sensor_location_comparison.__all__ == ["compare_locations"]
+    assert not hasattr(compare_sensor_locations, "compare_locations")
+    assert "_sensor_location_comparison.compare_locations(" in cli_source

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split reusable sensor-location identity and mismatch policy from dashboard comparison CLI
+      I/O and reporting, then migrate direct coverage.
+
 - [x] Split i360 sorter-report parsing from ffprobe duration sources, remove their aggregate
       module, and migrate direct ownership coverage.
 

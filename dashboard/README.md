@@ -596,6 +596,10 @@ location updates:
 python3 -m dashboard.compare_sensor_locations
 ```
 
+`sensor_location_comparison.py` directly owns name/EUI identity resolution and coordinate-drift
+classification. The command module owns only checked-in source loading and human-readable
+reporting, and does not forward the comparison API.
+
 Refresh `GIS/IHV Sensors.csv` with `python3 -m GIS.scripts.enrich_sensor_sheet`; that command
 reads canonical field coordinates and altitude directly from PostGIS. The retired dashboard CSV
 location writer and KMZ columns have no compatibility path.

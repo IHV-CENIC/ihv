@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split dashboard sensor-location identity resolution and coordinate-drift classification from
+  CLI file I/O and reporting. The command composes the direct policy owner without forwarding
+  its API, preserving canonical-name/EUI precedence, missing-coordinate reasons, tolerance,
+  mismatch ordering, and the human-readable report contract.
+
 - Split i360 calibration inputs into direct sorter-report and ffprobe-duration owners and
   removed their aggregate source module. The report parser now decomposes set sections from
   point-chunk records while preserving candidate order, first-record precedence, optional-file
