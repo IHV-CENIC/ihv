@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split shared EM500 RF window analysis and the unit-6/unit-8 extension audit from command
+  orchestration. Direct owners now handle safety-limited ThingsBoard collection, counter-loss
+  and radio summaries, correlated extension boundaries, and extension conclusions; the command
+  retains unit-5 policy and report dispatch without forwarding exports.
+
 - Split PurpleAir historical replay and live-tail restoration from command orchestration.
   Direct owners now handle cache projection, bounded two-sink replay, typed ThingsBoard
   readback, and exact InfluxDB restoration; the command module retains CLI and report

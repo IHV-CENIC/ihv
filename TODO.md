@@ -37,6 +37,8 @@
 
 ## Pending Tasks
 
+- [x] Split EM500 RF window analysis and extension-audit ownership from command orchestration.
+
 - [x] Split PurpleAir historical replay and live-tail restoration from command orchestration.
 
 - [x] Split EM500 status stream and retained-report resume ownership from query orchestration.

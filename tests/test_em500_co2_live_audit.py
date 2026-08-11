@@ -10,8 +10,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from dashboard.chirpstack import audit_em500_rf
 from dashboard.chirpstack import em500_local_history_comparison
 from dashboard.chirpstack import em500_local_history_resume
+from dashboard.chirpstack import em500_rf_extension_audit
+from dashboard.chirpstack import em500_rf_window_analysis
 from dashboard.chirpstack import em500_status_resume
 from dashboard.chirpstack import em500_status_stream
 from dashboard.chirpstack import probe_em500_status
@@ -20,8 +23,6 @@ from dashboard.chirpstack.audit_em500_dr2_extension import correlate_uplink
 from dashboard.chirpstack.audit_em500_history_integrity import (
     analyze_measurement_history,
 )
-from dashboard.chirpstack.audit_em500_rf import analyze_frame_counters
-from dashboard.chirpstack.audit_em500_rf import extension_pilot_starts
 from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.milesight_reliability_features import TARGETS
 
@@ -228,7 +229,7 @@ def test_status_probe_keeps_event_correlation_out_of_cli_orchestration() -> None
 def test_frame_counter_audit_counts_only_skipped_counters() -> None:
     """Treat a counter jump as loss without inventing edge-window observations."""
 
-    report = analyze_frame_counters(
+    report = em500_rf_window_analysis.analyze_frame_counters(
         [
             {"ts": 1_000, "value": "10"},
             {"ts": 2_000, "value": "11"},
@@ -248,7 +249,9 @@ def test_frame_counter_audit_rejects_resets_or_duplicates() -> None:
     """Do not report a loss rate across a reset or duplicate counter."""
 
     with pytest.raises(ValueError, match="monotonically"):
-        analyze_frame_counters([{"ts": 1_000, "value": "10"}, {"ts": 2_000, "value": "10"}])
+        em500_rf_window_analysis.analyze_frame_counters(
+            [{"ts": 1_000, "value": "10"}, {"ts": 2_000, "value": "10"}]
+        )
 
 
 def test_dr2_extension_audit_correlates_chirpstack_and_thingsboard() -> None:
@@ -327,7 +330,7 @@ def test_extension_rf_audit_requires_two_confirmed_device_boundaries(tmp_path: P
         encoding="utf-8",
     )
 
-    assert extension_pilot_starts(proof) == {
+    assert em500_rf_extension_audit.extension_pilot_starts(proof) == {
         "EM500-CO2-915M-6": datetime.fromisoformat("2026-08-05T18:42:37.205+00:00"),
         "EM500-CO2-915M-8": datetime.fromisoformat("2026-08-05T18:50:04.183+00:00"),
     }
@@ -336,7 +339,25 @@ def test_extension_rf_audit_requires_two_confirmed_device_boundaries(tmp_path: P
     payload["devices"][1]["confirmed"] = False
     proof.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError, match="missing a confirmed target"):
-        extension_pilot_starts(proof)
+        em500_rf_extension_audit.extension_pilot_starts(proof)
+
+
+def test_rf_audit_command_delegates_window_and_extension_ownership() -> None:
+    """Keep shared analysis and extension policy out of the command owner."""
+
+    source = Path(audit_em500_rf.__file__).read_text(encoding="utf-8")
+
+    assert audit_em500_rf.__all__ == ["PILOT_STARTED_AT", "audit_rf", "main"]
+    for moved_definition in (
+        "def analyze_frame_counters(",
+        "def _radio_summary(",
+        "def collect_rf_window(",
+        "def extension_pilot_starts(",
+        "def audit_extension_rf(",
+    ):
+        assert moved_definition not in source
+    assert "em500_rf_window_analysis.collect_rf_window(" in source
+    assert "em500_rf_extension_audit.audit_extension_rf(" in source
 
 
 def test_history_integrity_requires_all_measurements_at_every_timestamp() -> None:

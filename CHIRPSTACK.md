@@ -515,9 +515,12 @@ not add an undocumented SE0X history protocol.
   reconnection, pending-result selection, and fleet report finalization.
 - `dashboard/chirpstack/probe_em500_status.py` owns guarded new queue mutation, target
   selection, fleet concurrency, CLI validation, and report output for status readback.
-- `dashboard/chirpstack/audit_em500_rf.py` owns reproducible matched-window and available-span
-  frame-counter comparisons around the unit-5 boundary and the independent unit-6/unit-8 DR2
-  boundaries.
+- `dashboard/chirpstack/em500_rf_window_analysis.py` owns safety-limited ThingsBoard RF window
+  collection, frame-counter loss accounting, and radio summaries shared by both pilot audits.
+- `dashboard/chirpstack/em500_rf_extension_audit.py` validates correlated unit-6/unit-8 DR2
+  boundaries and owns their independent matched-window report and conclusion.
+- `dashboard/chirpstack/audit_em500_rf.py` owns the fixed unit-5 boundary, its pilot
+  conclusion, CLI selection, and durable report output.
 - `dashboard/chirpstack/audit_em500_dr2_extension.py` correlates each new ChirpStack DR2 frame
   with its exact ThingsBoard timestamp and establishes the per-device 24-hour evaluation gate.
 - `dashboard/chirpstack/audit_em500_history_integrity.py` owns full-retention, four-measurement
