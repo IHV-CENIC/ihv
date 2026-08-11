@@ -13,7 +13,10 @@ from GIS.scripts.enrich_sensor_sheet_blocks import (
     infer_block_from_coords,
     nearest_block_for_field,
 )
-from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
+from GIS.scripts.enrich_sensor_sheet_reference import (
+    SensorSheetEnrichmentReference,
+    SensorSheetRowEvidence,
+)
 from GIS.scripts.text_normalization import clean_fix_value, normalize_text
 
 
@@ -90,23 +93,13 @@ def ensure_fieldnames(fieldnames: list[str]) -> list[str]:
 def enrich_row(
     row: dict[str, str],
     *,
-    thingsboard_by_name: dict[str, dict[str, str]],
-    thingsboard_by_dev_eui: dict[str, dict[str, str]],
-    postgis_by_name: dict[str, dict[str, Any]],
-    postgis_by_dev_eui: dict[str, dict[str, Any]],
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    block_bounds: dict[str, list[tuple[float, float, float, float]]],
+    reference: SensorSheetEnrichmentReference,
 ) -> dict[str, str]:
     """Enrich one sensor-sheet row from inventory, ThingsBoard, and PostGIS evidence.
 
     Args:
         row: Merged sensor-sheet row to refresh.
-        thingsboard_by_name: Live device records keyed by display name.
-        thingsboard_by_dev_eui: Live device records keyed by lowercase dev-eui.
-        postgis_by_name: Canonical PostGIS sensor records keyed by sensor name.
-        postgis_by_dev_eui: Canonical PostGIS sensor records keyed by lowercase dev-eui.
-        block_polygons: Vineyard polygons keyed by normalized block name.
-        block_bounds: Bounding boxes paired with ``block_polygons`` for nearest-block lookup.
+        reference: Typed source indexes and vineyard geometry for evidence resolution.
 
     Returns:
         A copied row with coordinate provenance, altitude, firmware, fix quality, and block
@@ -115,73 +108,81 @@ def enrich_row(
     Examples:
         >>> result = enrich_row(
         ...     {"Device Name": "Probe-1", "IDB Device Name": "Probe-1", "euid": ""},
-        ...     thingsboard_by_name={},
-        ...     thingsboard_by_dev_eui={},
-        ...     postgis_by_name={},
-        ...     postgis_by_dev_eui={},
-        ...     block_polygons={},
-        ...     block_bounds={},
+        ...     reference=SensorSheetEnrichmentReference({}, {}, {}, {}, {}, {}),
         ... )
         >>> result["IDB Device Name"]
         'Probe-1'
     """
-    inventory_name = normalize_text(row.get("IDB Device Name"))
-    base_name = inventory_base_name(inventory_name)
-    dev_eui = normalize_text(row.get("euid")).lower()
-
-    thingsboard_entry = thingsboard_by_dev_eui.get(dev_eui) if dev_eui else None
-    if thingsboard_entry is None:
-        for candidate in (inventory_name, base_name, normalize_text(row.get("Device Name"))):
-            if candidate and candidate in thingsboard_by_name:
-                thingsboard_entry = thingsboard_by_name[candidate]
-                break
-
-    device_name_value = normalize_text(row.get("Device Name"))
-    postgis_entry = postgis_by_name.get(device_name_value)
-    if postgis_entry is None and dev_eui:
-        postgis_entry = postgis_by_dev_eui.get(dev_eui)
-
+    evidence = reference.evidence_for(row)
     enriched = dict(row)
-    enriched["IDB Device Name"] = inventory_name
-    enriched["euid"] = dev_eui
+    enriched["IDB Device Name"] = evidence.inventory_name
+    enriched["euid"] = evidence.dev_eui
+    enriched["Fix"] = clean_fix_value(enriched.get("Fix"))
+    _apply_thingsboard_evidence(enriched, evidence)
+    _apply_postgis_evidence(enriched, evidence)
+    _apply_block_evidence(enriched, reference=reference)
+    return enriched
+
+
+def _apply_thingsboard_evidence(
+    enriched: dict[str, str],
+    evidence: SensorSheetRowEvidence,
+) -> None:
+    """Project matched ThingsBoard coordinates and firmware into one row."""
+
     enriched["Thingsboard coords"] = ""
     enriched["Firmware version"] = "unknown"
-    if isinstance(thingsboard_entry, dict):
-        enriched["Thingsboard coords"] = thingsboard_entry.get("thingsboard_coords", "")
-        enriched["Firmware version"] = thingsboard_entry.get("firmware_version", "unknown")
-    enriched["Fix"] = clean_fix_value(enriched.get("Fix"))
+    if evidence.thingsboard is not None:
+        enriched["Thingsboard coords"] = evidence.thingsboard.get("thingsboard_coords", "")
+        enriched["Firmware version"] = evidence.thingsboard.get("firmware_version", "unknown")
+
+
+def _apply_postgis_evidence(
+    enriched: dict[str, str],
+    evidence: SensorSheetRowEvidence,
+) -> None:
+    """Project matched PostGIS coordinates, altitude, and block into one row."""
+
     enriched["PostGIS coords"] = ""
     enriched["Altitude ASL (m, NAVD88)"] = "unknown"
-    if isinstance(postgis_entry, dict):
-        enriched["PostGIS coords"] = str(postgis_entry.get("postgis_coords") or "")
-        altitude_m = postgis_entry.get("altitude_asl_m")
+    if evidence.postgis is not None:
+        enriched["PostGIS coords"] = str(evidence.postgis.get("postgis_coords") or "")
+        altitude_m = evidence.postgis.get("altitude_asl_m")
         if isinstance(altitude_m, (float, int)):
             enriched["Altitude ASL (m, NAVD88)"] = format_decimal(float(altitude_m))
-        block = normalize_text(postgis_entry.get("block"))
+        block = normalize_text(evidence.postgis.get("block"))
         if block:
             enriched["Block"] = block
+
+
+def _apply_block_evidence(
+    enriched: dict[str, str],
+    *,
+    reference: SensorSheetEnrichmentReference,
+) -> None:
+    """Project nearest-block suggestions and inferred canonical block into one row."""
+
     if "Nearest block (thingsboard)" in enriched:
         enriched["Nearest block (thingsboard)"] = nearest_block_for_field(
             enriched,
             field="Thingsboard coords",
-            block_polygons=block_polygons,
-            block_bounds=block_bounds,
+            block_polygons=reference.block_polygons,
+            block_bounds=reference.block_bounds,
         )
     if "Nearest block (postgis)" in enriched:
         enriched["Nearest block (postgis)"] = nearest_block_for_field(
             enriched,
             field="PostGIS coords",
-            block_polygons=block_polygons,
-            block_bounds=block_bounds,
+            block_polygons=reference.block_polygons,
+            block_bounds=reference.block_bounds,
         )
     inferred_block = infer_block_from_coords(
         enriched,
-        block_polygons=block_polygons,
-        block_bounds=block_bounds,
+        block_polygons=reference.block_polygons,
+        block_bounds=reference.block_bounds,
     )
     if inferred_block:
         enriched["Block"] = inferred_block
-    return enriched
 
 
 __all__ = [

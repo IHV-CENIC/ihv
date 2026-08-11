@@ -14,7 +14,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_gps_exiftool.py`                                    | ExifTool embedded GPS extraction helpers             |
 | `test_gps_sidecar.py`                                     | GPS sidecar parsing and alignment helpers            |
 | `test_analyze_drone_schedule_inputs.py`                   | direct schedule and i360 planning boundaries         |
-| `test_enrich_sensor_sheet.py`                             | direct sensor-sheet row enrichment policy            |
+| `test_enrich_sensor_sheet.py`                             | typed sensor-sheet source and row enrichment policy  |
 | `test_enrich_sensor_sheet_postgis.py`                     | canonical PostGIS sensor and block reference loading |
 | `test_kml_polygon_geometry.py`                            | direct KML, interior search, map, and labels         |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries     |

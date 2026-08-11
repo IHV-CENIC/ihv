@@ -170,6 +170,8 @@ def merge_rows_with_postgis(
 
 
 __all__ = [
+    "BlockBounds",
+    "BlockPolygons",
     "PostGISReference",
     "build_postgis_reference",
     "load_postgis_reference",

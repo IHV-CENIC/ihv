@@ -21,6 +21,7 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
     load_postgis_reference,
     merge_rows_with_postgis,
 )
+from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_device_queries import (
@@ -130,6 +131,11 @@ def enrich_sheet(
         page_size,
     )
     postgis_reference = load_postgis_reference()
+    enrichment_reference = SensorSheetEnrichmentReference.from_postgis(
+        thingsboard_by_name=thingsboard_by_name,
+        thingsboard_by_dev_eui=thingsboard_by_dev_eui,
+        postgis=postgis_reference,
+    )
 
     with csv_path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -164,12 +170,7 @@ def enrich_sheet(
     enriched_rows = [
         enrich_sensor_sheet_rows.enrich_row(
             row,
-            thingsboard_by_name=thingsboard_by_name,
-            thingsboard_by_dev_eui=thingsboard_by_dev_eui,
-            postgis_by_name=postgis_reference.sensors_by_name,
-            postgis_by_dev_eui=postgis_reference.sensors_by_dev_eui,
-            block_polygons=postgis_reference.block_polygons,
-            block_bounds=postgis_reference.block_bounds,
+            reference=enrichment_reference,
         )
         for row in merged_rows
     ]

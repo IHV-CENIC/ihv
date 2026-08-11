@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split sensor-sheet source matching from row projection behind a typed enrichment
+      reference.
+
 - [x] Promote sorted-mismatch plan-state and generated-object ownership, and decompose split
       and combination lineage planning.
 

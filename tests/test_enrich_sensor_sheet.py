@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from inspect import signature
 from pathlib import Path
 
 from GIS.scripts.coordinate_parsing import (
@@ -9,13 +10,14 @@ from GIS.scripts.coordinate_parsing import (
     parse_first_kml_coordinate_point,
     parse_kml_coordinate_points,
 )
-from GIS.scripts import enrich_sensor_sheet
+from GIS.scripts import enrich_sensor_sheet, enrich_sensor_sheet_reference
 from GIS.scripts.enrich_sensor_sheet_rows import (
     enrich_row,
     ensure_fieldnames,
     extract_thingsboard_coordinates,
 )
 from GIS.scripts.enrich_sensor_sheet_blocks import infer_block_from_coords
+from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
 from map.ingestion.spatial_kml import parse_kml_polygons
 
 
@@ -74,6 +76,51 @@ def test_command_does_not_export_row_policy_facades() -> None:
     }
 
     assert not row_policy_names.intersection(enrich_sensor_sheet.__dict__)
+
+
+def test_row_enrichment_requires_the_direct_typed_reference() -> None:
+    """Keep source matching on its direct owner without parallel-map compatibility args."""
+
+    assert enrich_sensor_sheet_reference.__all__ == [
+        "SensorSheetEnrichmentReference",
+        "SensorSheetRowEvidence",
+    ]
+    assert tuple(signature(enrich_row).parameters) == ("row", "reference")
+
+
+def test_enrichment_reference_resolves_inventory_base_name_and_exact_postgis_name() -> None:
+    """Resolve source evidence before the row-projection owner applies output fields."""
+
+    reference = SensorSheetEnrichmentReference(
+        thingsboard_by_name={
+            "Probe-1": {
+                "device_name": "Probe-1",
+                "thingsboard_coords": "lat=38.1, lon=-122.1",
+            }
+        },
+        thingsboard_by_dev_eui={},
+        postgis_by_name={
+            "Sheet Probe": {
+                "device_name": "Sheet Probe",
+                "postgis_coords": "lat=38.2, lon=-122.2",
+            }
+        },
+        postgis_by_dev_eui={},
+        block_polygons={},
+        block_bounds={},
+    )
+
+    evidence = reference.evidence_for(
+        {
+            "Device Name": " Sheet Probe ",
+            "IDB Device Name": "Probe-1 ( TEROS 22 )",
+            "euid": "",
+        }
+    )
+
+    assert evidence.inventory_name == "Probe-1 ( TEROS 22 )"
+    assert evidence.thingsboard is reference.thingsboard_by_name["Probe-1"]
+    assert evidence.postgis is reference.postgis_by_name["Sheet Probe"]
 
 
 def test_sensor_enrichment_has_no_kmz_reference_or_compatibility_modules() -> None:
@@ -188,23 +235,25 @@ def test_enrich_row_uses_exact_postgis_sensor_for_parent_row() -> None:
             "Thingsboard coords": "",
             "PostGIS coords": "",
         },
-        thingsboard_by_name={},
-        thingsboard_by_dev_eui={},
-        postgis_by_name={
-            "SE0X-LS-2": {
-                "postgis_coords": "lat=38.460175551, lon=-122.890505328",
-                "altitude_asl_m": 56.517,
-                "block": "Ca",
+        reference=SensorSheetEnrichmentReference(
+            thingsboard_by_name={},
+            thingsboard_by_dev_eui={},
+            postgis_by_name={
+                "SE0X-LS-2": {
+                    "postgis_coords": "lat=38.460175551, lon=-122.890505328",
+                    "altitude_asl_m": 56.517,
+                    "block": "Ca",
+                },
+                "SE0X-LS-2 Sensor 2": {
+                    "postgis_coords": "lat=38.460185605, lon=-122.890499908",
+                    "altitude_asl_m": 56.4963,
+                    "block": "Ca",
+                },
             },
-            "SE0X-LS-2 Sensor 2": {
-                "postgis_coords": "lat=38.460185605, lon=-122.890499908",
-                "altitude_asl_m": 56.4963,
-                "block": "Ca",
-            },
-        },
-        postgis_by_dev_eui={},
-        block_polygons=SAMPLE_BLOCK_POLYGONS,
-        block_bounds=SAMPLE_BLOCK_BOUNDS,
+            postgis_by_dev_eui={},
+            block_polygons=SAMPLE_BLOCK_POLYGONS,
+            block_bounds=SAMPLE_BLOCK_BOUNDS,
+        ),
     )
 
     assert enriched["PostGIS coords"] == "lat=38.460175551, lon=-122.890505328"
@@ -216,12 +265,14 @@ def test_enrich_row_marks_unlocated_inventory_altitude_unknown() -> None:
 
     enriched = enrich_row(
         {"Device Name": "Unlocated", "IDB Device Name": "Unlocated", "euid": ""},
-        thingsboard_by_name={},
-        thingsboard_by_dev_eui={},
-        postgis_by_name={},
-        postgis_by_dev_eui={},
-        block_polygons=SAMPLE_BLOCK_POLYGONS,
-        block_bounds=SAMPLE_BLOCK_BOUNDS,
+        reference=SensorSheetEnrichmentReference(
+            thingsboard_by_name={},
+            thingsboard_by_dev_eui={},
+            postgis_by_name={},
+            postgis_by_dev_eui={},
+            block_polygons=SAMPLE_BLOCK_POLYGONS,
+            block_bounds=SAMPLE_BLOCK_BOUNDS,
+        ),
     )
 
     assert enriched["Altitude ASL (m, NAVD88)"] == "unknown"
@@ -262,25 +313,27 @@ def test_enrich_row_populates_requested_columns() -> None:
             "Nearest block (thingsboard)": "",
             "Nearest block (postgis)": "",
         },
-        thingsboard_by_name={},
-        thingsboard_by_dev_eui={
-            "a840412f365dd933": {
-                "device_name": "SE01-LS-4",
-                "dev_eui": "a840412f365dd933",
-                "thingsboard_coords": "lat=38.462, lon=-122.894",
-                "firmware_version": "1.3.2",
-            }
-        },
-        postgis_by_name={},
-        postgis_by_dev_eui={
-            "a840412f365dd933": {
-                "postgis_coords": "lat=38.462, lon=-122.894",
-                "altitude_asl_m": 34.688,
-                "block": "B North",
-            }
-        },
-        block_polygons=SAMPLE_BLOCK_POLYGONS,
-        block_bounds=SAMPLE_BLOCK_BOUNDS,
+        reference=SensorSheetEnrichmentReference(
+            thingsboard_by_name={},
+            thingsboard_by_dev_eui={
+                "a840412f365dd933": {
+                    "device_name": "SE01-LS-4",
+                    "dev_eui": "a840412f365dd933",
+                    "thingsboard_coords": "lat=38.462, lon=-122.894",
+                    "firmware_version": "1.3.2",
+                }
+            },
+            postgis_by_name={},
+            postgis_by_dev_eui={
+                "a840412f365dd933": {
+                    "postgis_coords": "lat=38.462, lon=-122.894",
+                    "altitude_asl_m": 34.688,
+                    "block": "B North",
+                }
+            },
+            block_polygons=SAMPLE_BLOCK_POLYGONS,
+            block_bounds=SAMPLE_BLOCK_BOUNDS,
+        ),
     )
 
     assert enriched["IDB Device Name"] == "SE01-LS-4"

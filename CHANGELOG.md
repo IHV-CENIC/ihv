@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split sensor-sheet source matching from output-field projection behind a typed enrichment
+  reference. The command now bundles ThingsBoard, PostGIS, and vineyard geometry once, row
+  enrichment consumes normalized evidence without six parallel lookup arguments, and the former
+  complexity violation is removed without changing enriched-row payloads.
+
 - Promoted sorted-mismatch mutable plan state and collision-safe generated text objects to
   direct contracts shared by split and combination marker planners. Split-child object routing
   and reciprocal combination-lineage annotation now use focused helpers, removing both former

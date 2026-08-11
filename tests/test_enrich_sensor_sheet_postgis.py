@@ -6,6 +6,7 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
     build_postgis_reference,
     merge_rows_with_postgis,
 )
+from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
 from map.ingestion.postgis_reference import block_polygons_from_rows
 
 
@@ -65,6 +66,24 @@ def test_build_postgis_reference_keeps_altitude_and_parent_eui_preference() -> N
         "lat=38.460175551, lon=-122.890505328"
     )
     assert set(reference.block_polygons) == {"Ca"}
+
+
+def test_enrichment_reference_combines_thingsboard_and_postgis_indexes() -> None:
+    """Bundle live source indexes once before row-level evidence resolution."""
+
+    postgis = sample_reference()
+    thingsboard_by_name = {"SE0X-LS-2": {"device_name": "SE0X-LS-2"}}
+    thingsboard_by_dev_eui = {"a840418ea85dcd91": thingsboard_by_name["SE0X-LS-2"]}
+
+    reference = SensorSheetEnrichmentReference.from_postgis(
+        thingsboard_by_name=thingsboard_by_name,
+        thingsboard_by_dev_eui=thingsboard_by_dev_eui,
+        postgis=postgis,
+    )
+
+    assert reference.thingsboard_by_name is thingsboard_by_name
+    assert reference.postgis_by_name is postgis.sensors_by_name
+    assert reference.block_polygons is postgis.block_polygons
 
 
 def test_build_postgis_reference_omits_other_location_devices() -> None:
