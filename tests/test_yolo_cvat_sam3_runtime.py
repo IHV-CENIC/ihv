@@ -315,19 +315,20 @@ def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
         "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000001.png",
         "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000002.png",
     ]
-    for creator_name in (
-        "create_vineyard_semantic_seed_task.py",
-        "create_vineyard_i360_semantic_seed_task.py",
-    ):
-        creator = (REPO_ROOT / "yolo" / "scripts" / creator_name).read_text()
-        assert '"--image_quality"' in creator
-        assert '"--segment_size"' in creator
-        assert '"--use_cache"' in creator
+    client = (REPO_ROOT / "yolo" / "scripts" / "cvat_seed_task_client.py").read_text()
+    assert '"--image_quality"' in client
+    assert '"--segment_size"' in client
+    assert '"--use_cache"' in client
+    assert '"--cloud_storage_id"' in client
+    m3m_creator = (
+        REPO_ROOT / "yolo" / "scripts" / "create_vineyard_semantic_seed_task.py"
+    ).read_text()
     i360_creator = (
         REPO_ROOT / "yolo" / "scripts" / "create_vineyard_i360_semantic_seed_task.py"
     ).read_text()
-    assert '"--cloud_storage_id"' in i360_creator
-    assert '"remote"' in i360_creator
+    assert 'source="share"' in m3m_creator
+    assert 'source="remote"' in i360_creator
+    assert "cloud_storage_id=arguments.cloud_storage_id" in i360_creator
 
 
 def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:

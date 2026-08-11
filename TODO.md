@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Consolidate duplicated CVAT seed-task lookup and image-task submission in one direct
+      client owner, migrate both semantic seed creators to package entrypoints, and add exact
+      command and ownership coverage without compatibility fallbacks.
+
 - [x] Split SMTP configuration and delivery from Kubernetes failure-alert transition, state,
       and message policy; migrate the command and generated ConfigMap to the direct transport
       owner; and add security-mode coverage without compatibility exports.

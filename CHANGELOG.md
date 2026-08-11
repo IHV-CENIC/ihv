@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Consolidated duplicated exact-name CVAT task lookup and semantic image-task submission from
+  the M3M and I360 seed creators in one direct client owner. Both documented creators now run
+  as package-module entrypoints and retain their source-specific discovery/planning while the
+  shared client preserves label, quality, segmentation, cache, organization, share, and remote
+  cloud-storage command contracts without creator-level forwarding exports or import fallbacks.
+
 - Split SMTP environment validation, connection security, authentication, and delivery from
   Kubernetes failure-alert transition, state, and message policy. The alert command and
   generated failure-logging ConfigMap now consume the direct SMTP owner without forwarding

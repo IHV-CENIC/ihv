@@ -6,7 +6,7 @@ each configured flight evenly, and delegates task creation to the authenticated 
 It never duplicates a task with the configured name.
 
 Examples:
-    $ yolo/scripts/create_vineyard_semantic_seed_task.py --dry-run
+    $ python3 -m yolo.scripts.create_vineyard_semantic_seed_task --dry-run
     {"task": "vineyard-semantic-seed-m3m-202603-202605-202607-v1", "images": 180, "flights": 3}
 """
 
@@ -17,6 +17,8 @@ import json
 import os
 import subprocess
 from pathlib import Path
+
+from yolo.scripts import cvat_seed_task_client as _cvat
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -139,33 +141,6 @@ def server_images(namespace: str, pod: str, flight: str, limit: int) -> list[str
     return [path.removeprefix(CVAT_SHARE_ROOT) for path in selected]
 
 
-def task_by_name(cvat_cli: Path, task_name: str, environment: dict[str, str]) -> int | None:
-    """Return a matching task ID, preventing accidental duplicate imports.
-
-    Args:
-        cvat_cli: Authenticated wrapper used to list tasks.
-        task_name: Exact CVAT task name to find.
-        environment: Environment supplied to the wrapper, including its organization selection.
-
-    Returns:
-        Existing task ID, or ``None`` when the name has not been imported yet.
-
-    Raises:
-        subprocess.CalledProcessError: If CVAT task listing fails.
-    """
-    result = subprocess.run(
-        [str(cvat_cli), "task", "ls", "--json"],
-        check=True,
-        text=True,
-        capture_output=True,
-        env=environment,
-    )
-    for task in json.loads(result.stdout):
-        if task["name"] == task_name:
-            return int(task["id"])
-    return None
-
-
 def main() -> int:
     """Create or report the seed task.
 
@@ -188,7 +163,7 @@ def main() -> int:
     cvat_cli = REPO_ROOT / "yolo" / "scripts" / "cvat_cli.sh"
     labels = REPO_ROOT / "yolo" / "vineyard-semantic.cvat-labels.json"
     environment = os.environ | {"CVAT_ORGANIZATION": arguments.organization}
-    existing = task_by_name(cvat_cli, arguments.task_name, environment)
+    existing = _cvat.task_id_by_name(cvat_cli, arguments.task_name, environment)
     if existing is not None:
         print(f"CVAT seed task already exists: id={existing} name={arguments.task_name}")
         return 0
@@ -207,28 +182,16 @@ def main() -> int:
         print(json.dumps({"task": arguments.task_name, "images": len(images), "flights": 3}))
         return 0
 
-    subprocess.run(
-        [
-            str(cvat_cli),
-            "task",
-            "create",
-            "--labels",
-            str(labels),
-            "--image_quality",
-            "100",
-            "--segment_size",
-            str(arguments.images_per_flight),
-            "--sorting-method",
-            "predefined",
-            "--use_cache",
-            arguments.task_name,
-            "share",
-            *images,
-        ],
-        check=True,
-        env=environment,
+    _cvat.submit_image_task(
+        cvat_cli,
+        labels=labels,
+        task_name=arguments.task_name,
+        source="share",
+        images=images,
+        segment_size=arguments.images_per_flight,
+        environment=environment,
     )
-    created = task_by_name(cvat_cli, arguments.task_name, environment)
+    created = _cvat.task_id_by_name(cvat_cli, arguments.task_name, environment)
     if created is None:
         raise RuntimeError("CVAT accepted the import but the new task was not listed")
     print(

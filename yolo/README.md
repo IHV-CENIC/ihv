@@ -105,7 +105,7 @@ the request. Use the wrapper for all routine operations so credentials remain na
 Create the first semantic seed task with:
 
 ```bash
-yolo/scripts/create_vineyard_semantic_seed_task.py
+python3 -m yolo.scripts.create_vineyard_semantic_seed_task
 ```
 
 It creates `vineyard-semantic-seed-m3m-202603-202605-202607-v1` in `IHVCENIC` with 180
@@ -120,7 +120,7 @@ Create the complementary raw-I360 fisheye seed task with:
 ```bash
 kubectl apply -f yolo/k8s/i360-fisheye-frame-sampler.yaml
 kubectl -n ihv-cenic wait --for=condition=complete job/i360-fisheye-frame-sampler --timeout=6h
-yolo/scripts/create_vineyard_i360_semantic_seed_task.py
+python3 -m yolo.scripts.create_vineyard_i360_semantic_seed_task
 ```
 
 The sampler reads the original `.insv` file once through a read-only mount, decodes every 300th
@@ -132,7 +132,10 @@ semantic labels and is idempotent by task name. Do not mix its labels with recti
 unless the training split explicitly records and balances both representations.
 
 CVAT imports the image data asynchronously for both creators, so a successful command means
-CVAT accepted the task; monitor `task ls --json` until its size and job count are nonzero.
+CVAT accepted the task; monitor `task ls --json` until its size and job count are nonzero. Both
+package entrypoints delegate exact-name lookup and quality-100 cached image submission to
+`yolo.scripts.cvat_seed_task_client`; the M3M creator owns server-share discovery and sampling,
+while the I360 creator owns its explicit cloud-frame plan. None forwards the client API.
 
 The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creates the required
 Kubernetes Secrets with generated passwords when they do not already exist, pulls the pinned
