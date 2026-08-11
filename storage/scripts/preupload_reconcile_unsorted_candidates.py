@@ -10,11 +10,11 @@ from __future__ import annotations
 from collections.abc import Sequence as _Sequence
 from pathlib import Path as _Path
 
-from .preupload_reconcile_runtime import MoveResult as _MoveResult
-from .preupload_reconcile_runtime import (
+from .preupload_reconcile_local import MoveResult as _MoveResult
+from .preupload_reconcile_local import (
     remove_local_duplicate as _remove_local_duplicate,
 )
-from .preupload_reconcile_runtime import same_file_contents as _same_file_contents
+from .preupload_reconcile_local import same_file_contents as _same_file_contents
 
 
 def local_reconcile_candidates(

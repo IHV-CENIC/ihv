@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split backup pre-upload local move, verified duplicate removal, conflict naming, and empty
+  directory pruning from ephemeral rclone S3 environment, URI, prefix, and subprocess policy.
+  Every sorted/unsorted workflow consumer and the installed macOS payload now use the two
+  direct owners; the mixed runtime module is removed without a compatibility surface while dry
+  runs, audit rows, Ceph checksum defaults, report retrieval, and local mutation behavior
+  remain unchanged.
+
 - Split sorted metadata partial-report deduplication and cross-set reconciliation from final
   report envelope and summary construction. The direct merge owner now composes spatial and
   combination relations, source grouping, sibling split suppression, and duplicate lineage

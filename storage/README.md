@@ -223,7 +223,7 @@ the normal sorting-copy report. Set it to `0` only for an intentional maintenanc
 `operator_sorted_mismatch_corrections_job` publishes its completed
 `sorted-media-mismatch-apply-report.json` to that default stable report path after the
 correction job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount. For
-Ceph RGW endpoints, the reconcile runtime disables rclone's AWS-specific response-integrity
+Ceph RGW endpoints, the direct rclone owner disables rclone's AWS-specific response-integrity
 protection by default because Ceph does not return a checksum the AWS SDK can validate; this
 prevents successful report reads from emitting a warning. Set
 `RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS=true` only when the configured endpoint supports that
@@ -235,8 +235,11 @@ destination paths into typed plans; `preupload_reconcile_unsorted_candidates.py`
 current and historical local copies and removes only byte-identical historical duplicates; and
 `preupload_reconcile_unsorted_execution.py` applies typed plans through move, deduplication,
 quarantine, and empty-directory cleanup policy. The backup coordinator composes those direct
-owners, and all three are installed with the nightly `storage.scripts` payload. The retired
-mixed `preupload_reconcile_unsorted.py` module is not a compatibility surface.
+owners. Shared local move, byte-comparison, duplicate-removal, conflict-path, and pruning
+mechanics live in `preupload_reconcile_local.py`; ephemeral rclone environment, URI, S3-prefix,
+and subprocess policy live in `preupload_reconcile_rclone.py`. Both are installed with the
+nightly `storage.scripts` payload. The retired mixed `preupload_reconcile_unsorted.py` and
+`preupload_reconcile_runtime.py` modules are not compatibility surfaces.
 
 ### Mirror the source volume onto the external backup drive
 

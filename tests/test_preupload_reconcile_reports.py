@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from storage.scripts import preupload_reconcile_local as reconcile_local
+from storage.scripts import preupload_reconcile_rclone as reconcile_rclone
 from storage.scripts import preupload_reconcile_reports as reconcile_reports
 from storage.scripts import preupload_reconcile_sorted as reconcile_sorted
 from storage.scripts import preupload_reconcile_unsorted_candidates as unsorted_candidates
@@ -15,6 +17,29 @@ from storage.scripts import preupload_reconcile_unsorted_report as unsorted_repo
 
 def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
     """Report, candidate, execution, and sorted owners retain direct public surfaces."""
+
+    assert set(reconcile_local.__all__) == {
+        "MoveResult",
+        "move_local_path",
+        "prune_empty_directories",
+        "remove_local_duplicate",
+        "same_file_contents",
+        "unique_path",
+    }
+    assert set(reconcile_rclone.__all__) == {
+        "CommandRunner",
+        "is_remote_uri",
+        "normalize_report_uri",
+        "relative_key_under_prefix",
+        "rclone_env",
+        "rclone_s3_uri",
+        "run_command",
+    }
+    assert "run_command" not in reconcile_local.__dict__
+    assert "move_local_path" not in reconcile_rclone.__dict__
+    assert not (
+        Path(reconcile_local.__file__).parent / "preupload_reconcile_runtime.py"
+    ).exists()
 
     for module, names, hidden_names in (
         (reconcile_reports, {"fetch_report"}, {"normalize_report_uri", "run_command"}),

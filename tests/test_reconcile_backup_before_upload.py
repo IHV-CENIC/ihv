@@ -9,7 +9,7 @@ import sys
 import pytest
 
 from storage.scripts import reconcile_backup_before_upload as reconcile_cli
-from storage.scripts.preupload_reconcile_runtime import relative_key_under_prefix, rclone_env
+from storage.scripts.preupload_reconcile_rclone import relative_key_under_prefix, rclone_env
 
 
 def test_relative_key_under_prefix_and_rclone_env_defaults() -> None:
@@ -67,9 +67,11 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
         "preupload_reconcile_unsorted_execution.py",
         "preupload_reconcile_unsorted_report.py",
         "preupload_reconcile_sorted.py",
-        "preupload_reconcile_runtime.py",
+        "preupload_reconcile_local.py",
+        "preupload_reconcile_rclone.py",
     ):
         assert helper in installer
+    assert "preupload_reconcile_runtime.py" not in installer
     assert "scripts/preupload_reconcile_unsorted.py" not in installer
     assert "preupload_reconcile_actions.py" not in installer
 

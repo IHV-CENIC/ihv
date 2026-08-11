@@ -22,7 +22,8 @@ import sys
 from . import preupload_reconcile_unsorted_execution as _unsorted_execution
 from . import preupload_reconcile_unsorted_report as _unsorted_report
 from .preupload_reconcile_reports import fetch_report
-from .preupload_reconcile_runtime import MoveResult, rclone_s3_uri
+from .preupload_reconcile_local import MoveResult
+from .preupload_reconcile_rclone import rclone_s3_uri
 from .preupload_reconcile_sorted import reconcile_sorted_prefix_moves
 
 

@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split pre-upload reconcile local move/deduplication/quarantine mechanics from ephemeral
+      rclone S3 environment, URI, and command execution, migrate the installed backup workflow
+      to both direct owners, and remove the mixed runtime module.
+
 - [x] Split sorted metadata partial-report deduplication and relation reconciliation from final
       report envelope and summary construction, migrate consumers to the direct merge owner,
       and remove payload-module merge exports without compatibility aliases.

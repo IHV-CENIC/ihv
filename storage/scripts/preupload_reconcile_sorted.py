@@ -18,12 +18,12 @@ from .align_local_sorted_to_s3_planning import write_plan_csv as _write_plan_csv
 from .align_local_sorted_to_s3_report import (
     load_prefix_moves_from_report as _load_prefix_moves_from_report,
 )
-from .preupload_reconcile_runtime import CommandRunner as _CommandRunner
-from .preupload_reconcile_runtime import MoveResult as _MoveResult
-from .preupload_reconcile_runtime import move_local_path as _move_local_path
-from .preupload_reconcile_runtime import prune_empty_directories as _prune_empty_directories
-from .preupload_reconcile_runtime import run_command as _run_command
-from .preupload_reconcile_runtime import unique_path as _unique_path
+from .preupload_reconcile_local import MoveResult as _MoveResult
+from .preupload_reconcile_local import move_local_path as _move_local_path
+from .preupload_reconcile_local import prune_empty_directories as _prune_empty_directories
+from .preupload_reconcile_local import unique_path as _unique_path
+from .preupload_reconcile_rclone import CommandRunner as _CommandRunner
+from .preupload_reconcile_rclone import run_command as _run_command
 
 
 CANONICAL_SORTED_PREFIX = "IHV/SORTED/"
