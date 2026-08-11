@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split field-capture drone calibration, block priority, and per-block effort estimates from
+  cumulative tier totals and weekly cadence scenarios, then removed the aggregate schedule
+  planner. The analyzer and tests compose both direct owners without forwarding exports while
+  preserving every field in the checked-in 39-block planning payload.
+
 - Made the tracked Nerfstudio notebook generator reproducible by finalizing unique cell IDs
   from stable position, type, and source content instead of random UUIDs. Regeneration
   reconciles drifted source cells and kernel metadata to the direct source spec, clears two

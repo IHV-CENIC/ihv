@@ -6,8 +6,9 @@
 - `analyze_drone_schedule_inputs.py` refreshes `drone_schedule_inputs.json` from the GIS sensor
   sheet, live PostGIS reference data, and any optional local i360 calibration reports placed
   beside the script. Its `drone_schedule_inputs_sources.py` companion owns sensor CSV and KML
-  source loading, `drone_schedule_planning.py` owns drone calibration, block ranking, tier
-  totals, and weekly cadence policy, and the script retains only source orchestration and
+  source loading, `drone_schedule_blocks.py` owns drone calibration and ranked per-block
+  effort, and `drone_schedule_cadence.py` owns cumulative tier totals and weekly cadence
+  policy. The script composes those direct owners and retains source orchestration plus
   cached-payload persistence. Run it from the repository root with
   `python -m GIS.field_capture.analyze_drone_schedule_inputs`.
 - `i360_report_sources.py` owns optional sorter-report sections and point-chunk parsing, while

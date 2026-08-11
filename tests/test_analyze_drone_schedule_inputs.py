@@ -8,15 +8,21 @@ from pathlib import Path
 
 from GIS.field_capture import (
     analyze_drone_schedule_inputs,
+    drone_schedule_blocks,
+    drone_schedule_cadence,
     i360_calibration,
     i360_duration_sources,
     i360_report_sources,
 )
-from GIS.field_capture.drone_schedule_inputs_sources import classify_style, parse_style_color
-from GIS.field_capture.drone_schedule_planning import (
+from GIS.field_capture.drone_schedule_blocks import (
     build_drone_calibration,
-    build_schedule_plan,
+    build_ranked_blocks,
 )
+from GIS.field_capture.drone_schedule_cadence import (
+    build_cadence_scenarios,
+    build_tier_summaries,
+)
+from GIS.field_capture.drone_schedule_inputs_sources import classify_style, parse_style_color
 from GIS.field_capture.i360_calibration_observations import (
     collect_i360_calibration_evidence,
 )
@@ -198,8 +204,8 @@ def test_i360_calibration_direct_owners_classify_and_aggregate_evidence() -> Non
     ]
 
 
-def test_schedule_planning_direct_owner_ranks_tiers_and_cadence() -> None:
-    """Build schedule policy from supplied records without reading checked-in sources."""
+def test_direct_schedule_owners_rank_blocks_and_build_cadence() -> None:
+    """Compose independent block and cadence policy from supplied records."""
     blocks = {
         "P": {"acres": 2.0, "style_class": "other"},
         "I": {"acres": 0.5, "style_class": "other"},
@@ -208,37 +214,84 @@ def test_schedule_planning_direct_owner_ranks_tiers_and_cadence() -> None:
     sensor_blocks = {"P": ["soil-1"], "I": ["weather-1"]}
     calibration = build_drone_calibration(blocks)
 
-    plan = build_schedule_plan(
-        blocks=blocks,
-        sensor_blocks=sensor_blocks,
-        calibration=calibration,
-        i360_calibration={
-            "minutes_per_acre": 4.0,
-            "observed_minutes_by_block": {"G": 7.0},
-        },
+    ranked_blocks, style_counts = build_ranked_blocks(
+        blocks,
+        sensor_blocks,
+        drone_minutes_per_acre=float(calibration["minutes_per_acre"]),
+        i360_minutes_per_acre=4.0,
+        observed_i360_minutes_by_block={"G": 7.0},
     )
+    tier_summaries = build_tier_summaries(ranked_blocks)
+    cadence_scenarios = build_cadence_scenarios(tier_summaries)
 
     assert calibration["minutes_per_acre"] == 26.0
-    assert [item["block"] for item in plan["ranked_blocks"]] == ["P", "G", "I"]
-    assert [item["priority_tier"] for item in plan["ranked_blocks"]] == [1, 2, 3]
-    assert plan["tier_summaries"][1]["cumulative_minutes"] == 47.0
-    assert plan["tier_summaries"][1]["cumulative_i360_minutes"] == 15.0
-    assert plan["cadence_scenarios"][0]["tiers"][1]["weeks_per_cycle"] == 47.0 / 480.0
+    assert style_counts == {"other": 2, "green-shaded": 1}
+    assert [item["block"] for item in ranked_blocks] == ["P", "G", "I"]
+    assert [item["priority_tier"] for item in ranked_blocks] == [1, 2, 3]
+    assert tier_summaries[1]["cumulative_minutes"] == 47.0
+    assert tier_summaries[1]["cumulative_i360_minutes"] == 15.0
+    assert cadence_scenarios[0]["tiers"][1]["weeks_per_cycle"] == 47.0 / 480.0
+
+
+def test_direct_schedule_owners_reproduce_checked_in_payload() -> None:
+    """Preserve every cached planning record while moving policy between owners."""
+    payload_path = Path(analyze_drone_schedule_inputs.__file__).with_name(
+        "drone_schedule_inputs.json"
+    )
+    expected = json.loads(payload_path.read_text(encoding="utf-8"))
+    blocks = {
+        item["block"]: {
+            "acres": item["acres"],
+            "style_class": item["style_class"],
+        }
+        for item in expected["ranked_blocks"]
+    }
+    calibration = expected["calibration"]
+    i360_calibration = expected["i360_calibration"]
+    ranked_blocks, style_counts = build_ranked_blocks(
+        blocks,
+        expected["sensor_blocks"],
+        drone_minutes_per_acre=float(calibration["minutes_per_acre"]),
+        i360_minutes_per_acre=float(i360_calibration["minutes_per_acre"]),
+        observed_i360_minutes_by_block=i360_calibration["observed_minutes_by_block"],
+    )
+    tier_summaries = build_tier_summaries(ranked_blocks)
+
+    assert {
+        "calibration": calibration,
+        "i360_calibration": i360_calibration,
+        "sensor_blocks": expected["sensor_blocks"],
+        "style_counts": style_counts,
+        "tier_summaries": tier_summaries,
+        "cadence_scenarios": build_cadence_scenarios(tier_summaries),
+        "ranked_blocks": ranked_blocks,
+    } == expected
 
 
 def test_schedule_input_command_keeps_only_source_and_output_orchestration() -> None:
-    """Keep schedule policy in its direct owner and execute the script entrypoint once."""
+    """Compose both policy owners directly and remove the aggregate planner."""
     command_source = Path(analyze_drone_schedule_inputs.__file__).read_text(encoding="utf-8")
-    planning_path = Path(analyze_drone_schedule_inputs.__file__).with_name(
+    retired_planning_path = Path(analyze_drone_schedule_inputs.__file__).with_name(
         "drone_schedule_planning.py"
     )
-    planning_source = planning_path.read_text(encoding="utf-8")
+    block_source = Path(drone_schedule_blocks.__file__).read_text(encoding="utf-8")
+    cadence_source = Path(drone_schedule_cadence.__file__).read_text(encoding="utf-8")
 
-    assert "from GIS.field_capture.drone_schedule_planning import (" in command_source
-    assert "def _build_ranked_blocks" not in command_source
-    assert "def _build_tier_summaries" not in command_source
+    assert "from GIS.field_capture.drone_schedule_blocks import (" in command_source
+    assert "from GIS.field_capture.drone_schedule_cadence import (" in command_source
+    assert "def build_ranked_blocks" not in command_source
+    assert "def build_tier_summaries" not in command_source
     assert 'if __name__ == "__main__":' in command_source
     assert command_source.count('if __name__ == "__main__":') == 1
-    assert "def _build_ranked_blocks" in planning_source
-    assert "def _build_tier_summaries" in planning_source
-    assert "def _build_cadence_scenarios" in planning_source
+    assert not retired_planning_path.exists()
+    assert "def build_ranked_blocks" in block_source
+    assert "def build_tier_summaries" in cadence_source
+    assert "def build_cadence_scenarios" in cadence_source
+    assert drone_schedule_blocks.__all__ == [
+        "build_drone_calibration",
+        "build_ranked_blocks",
+    ]
+    assert drone_schedule_cadence.__all__ == [
+        "build_cadence_scenarios",
+        "build_tier_summaries",
+    ]

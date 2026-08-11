@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split field-capture block calibration/ranking from tier and weekly-cadence policy, remove
+      the aggregate schedule planner, and migrate direct consumers with cached-payload parity.
+
 - [x] Make Nerfstudio notebook cell IDs deterministic and reconcile the tracked artifact to its
       direct source spec.
 

@@ -197,9 +197,10 @@ i360 calibration reports placed beside the helper, and the saved metadata sample
 [field_capture/metadata_dumps](field_capture/metadata_dumps) now live together under
 [field_capture/](field_capture/).
 
-The command coordinates those checked-in sources and writes the cache;
-`field_capture/drone_schedule_planning.py` owns the drone calibration, block ranking,
-priority-tier totals, and weekly cadence calculations.
+The command coordinates those checked-in sources and writes the cache. It composes
+`field_capture/drone_schedule_blocks.py` for drone calibration, block ranking, and per-block
+effort with `field_capture/drone_schedule_cadence.py` for priority-tier totals and weekly
+cadence calculations.
 
 The helper now refreshes both the drone and i360 planning inputs. For the i360 side, keep any
 local sorter reports beside the helper and any saved `*.ffprobe.json` dumps under

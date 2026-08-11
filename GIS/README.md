@@ -166,7 +166,8 @@ Checked-in planning and validation assets used by
 
 - `analyze_drone_schedule_inputs.py` — refreshes the cached field-capture planning inputs.
 - `drone_schedule_inputs_sources.py` — parses PostGIS sensor and physical-block planning data.
-- `drone_schedule_planning.py` — builds pure block ranking, priority-tier, and cadence records.
+- `drone_schedule_blocks.py` — calibrates drone timing and builds ranked per-block estimates.
+- `drone_schedule_cadence.py` — aggregates ranked blocks into tier and weekly-cadence records.
 - `IHV_doc.kml` — retained historical planning snapshot, not an operational GIS input.
 - `drone_schedule_inputs.json` — cached planning payload consumed by the field-capture notes.
 - `metadata_dumps/` — checked-in ExifTool and ffprobe samples used by the planning helper and

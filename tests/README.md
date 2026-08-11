@@ -13,7 +13,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_gen_nerfstudio_notebook.py`                         | direct notebook owners and reproducible artifact     |
 | `test_gps_exiftool.py`                                    | direct ExifTool runtime and track-policy owners      |
 | `test_gps_sidecar.py`                                     | GPS sidecar parsing and alignment helpers            |
-| `test_analyze_drone_schedule_inputs.py`                   | direct schedule and i360 source/planning owners      |
+| `test_analyze_drone_schedule_inputs.py`                   | direct block, cadence, and i360 planning owners      |
 | `test_compare_sensor_locations.py`                        | direct sensor-location comparison and CLI boundary   |
 | `test_enrich_sensor_sheet.py`                             | typed sensor-sheet source and row enrichment policy  |
 | `test_enrich_sensor_sheet_postgis.py`                     | canonical PostGIS sensor and block reference loading |
