@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split block-GDD telemetry key families, the plan contract, and deterministic per-device
+  record merging from source-specific corrected-series planning. Backfill, chart, telemetry,
+  and test consumers now import the materialization owner directly without forwarding exports,
+  while preserving block/slope placement, provenance, timestamps, and record ordering.
+
 - Split the multi-year GDD widget's accessible HTML/CSS presentation from its JavaScript SVG
   controller and removed the former aggregate renderer module. Widget assembly and tests now
   import both direct owners without compatibility exports, while preserving the exact tenant

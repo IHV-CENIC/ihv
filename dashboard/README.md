@@ -72,8 +72,10 @@ credentials.
 - `dashboard/thingsboard/block_gdd.py`: corrected air/soil series mathematics with direct daily
   component resolution, shared integer KSTS offsets, provenance, and complete-until-gap
   cumulative policy that continues auditing later unresolved dates
-- `dashboard/thingsboard/block_gdd_plan.py`: typed telemetry key families plus deterministic
-  block, slope, quad-soil, and per-device materialization planning
+- `dashboard/thingsboard/block_gdd_plan.py`: deterministic block, slope, and quad-soil
+  corrected series planning across exact source assignments
+- `dashboard/thingsboard/block_gdd_materialization.py`: typed telemetry key families, plan
+  contract, and deterministic per-device timestamp merging and ordering
 - `dashboard/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
   averages plus derived-field readback verification
 - `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first block GDD materialization and

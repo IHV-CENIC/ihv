@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import date, datetime
 from pathlib import Path
 
+import dashboard.thingsboard.block_gdd_materialization as materialization_owner
+import dashboard.thingsboard.block_gdd_plan as plan_owner
 from dashboard.thingsboard.block_gdd import (
     CO2_KSTS_OFFSET_C,
     SOIL_KSTS_OFFSET_C,
@@ -12,15 +14,15 @@ from dashboard.thingsboard.block_gdd import (
     build_corrected_gdd_series,
     build_soil_ksts_fallback,
 )
-from dashboard.thingsboard.block_gdd_plan import (
+from dashboard.thingsboard.block_gdd_materialization import (
     BLOCK_CUMULATIVE_GDD_KEY,
     BLOCK_SOIL_CUMULATIVE_GDD_KEY,
     BLOCK_TEMPERATURE_SOURCE_KEY,
     SOIL_CUMULATIVE_GDD_KEY,
     SOIL_MEAN_TEMPERATURE_KEY,
     SOIL_TEMPERATURE_SOURCE_KEY,
-    build_block_gdd_plan,
 )
+from dashboard.thingsboard.block_gdd_plan import build_block_gdd_plan
 from dashboard.thingsboard.block_gdd_sources import (
     BlockGddSources,
     TemperatureDevice,
@@ -40,6 +42,7 @@ from scripts.json_helpers import load_json_object
 
 
 BLOCK_GDD_CORE = Path("dashboard/thingsboard/block_gdd.py")
+BLOCK_GDD_PLAN = Path("dashboard/thingsboard/block_gdd_plan.py")
 
 
 def test_corrected_series_core_excludes_materialization_ownership() -> None:
@@ -49,6 +52,19 @@ def test_corrected_series_core_excludes_materialization_ownership() -> None:
     assert "BlockGddSources" not in source
     assert "def build_block_gdd_plan" not in source
     assert "BLOCK_CUMULATIVE_GDD_KEY" not in source
+
+
+def test_materialization_owner_is_direct_without_plan_reexports() -> None:
+    """Keep telemetry contracts and record merging out of source-specific planning."""
+    source = BLOCK_GDD_PLAN.read_text(encoding="utf-8")
+
+    assert plan_owner.__all__ == ["build_block_gdd_plan"]
+    assert "BlockGddMaterializer" in materialization_owner.__all__
+    assert "BlockGddPlan" in materialization_owner.__all__
+    assert all(name not in vars(plan_owner) for name in materialization_owner.__all__)
+    assert "_materialization.BlockGddMaterializer" in source
+    assert "class BlockGddPlan" not in source
+    assert "BLOCK_CUMULATIVE_GDD_KEY =" not in source
 
 
 def test_tracked_inventory_resolves_exact_block_temperature_sources() -> None:

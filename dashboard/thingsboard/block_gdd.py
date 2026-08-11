@@ -1,8 +1,9 @@
 """Build auditable corrected air and soil growing-degree-day series.
 
 This numerical core owns component averaging, finite-value handling, KSTS correction offsets,
-and cumulative GDD policy. :mod:`dashboard.thingsboard.block_gdd_plan` composes these series
-into block, slope, and per-device telemetry records.
+and cumulative GDD policy. :mod:`dashboard.thingsboard.block_gdd_plan` composes block and slope
+series, while :mod:`dashboard.thingsboard.block_gdd_materialization` places them into ordered
+per-device telemetry records.
 """
 
 from __future__ import annotations

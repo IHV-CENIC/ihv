@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split block-GDD telemetry key/materialization ownership from corrected-series planning,
+      migrating direct consumers without re-exports.
+
 - [x] Split multi-year GDD template presentation from the JavaScript SVG controller, remove the
       aggregate renderer, and migrate direct consumers without re-exports.
 

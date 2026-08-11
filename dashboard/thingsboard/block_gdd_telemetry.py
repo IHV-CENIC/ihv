@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.error import HTTPError
 
-from dashboard.thingsboard.block_gdd_plan import BlockGddPlan
+from dashboard.thingsboard.block_gdd_materialization import BlockGddPlan
 from dashboard.thingsboard.block_gdd_sources import (
     BlockGddSources,
     TemperatureDevice,
