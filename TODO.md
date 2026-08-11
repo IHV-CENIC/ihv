@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split ThingsBoard device-block live inventory and preview rendering from the sync CLI,
+      then migrate direct coverage without forwarding APIs.
+
 - [x] Decompose corrected GDD daily component resolution, provenance, and point materialization
       while retaining complete-until-gap output and later unresolved-date auditing.
 

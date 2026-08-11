@@ -47,12 +47,16 @@ credentials.
   telemetry-key reads, server-scope attribute reads, and shared session/snapshot ownership
 - `dashboard/thingsboard/thingsboard_device_attribute_records.py`: normalized device and
   caller-selected attribute records consumed by the GIS device-map and sensor-sheet workflows
+- `dashboard/thingsboard/thingsboard_device_block_sync_inventory.py`: sync-specific live device
+  ID/name/DevEUI projection plus shared non-IHV identity exclusion
 - `dashboard/thingsboard/thingsboard_device_block_sync_plan.py`: pure live-device target
   selection and typed GIS-backed block, coordinate, cleanup-key, and label update planning
+- `dashboard/thingsboard/thingsboard_device_block_sync_preview.py`: pure stable
+  operator-preview rendering for cleanup keys, mapped updates, and unmatched devices
 - `dashboard/thingsboard/thingsboard_device_block_sync_execution.py`: ordered authenticated
   `SERVER_SCOPE` cleanup/write and conditional device entity-label mutation
-- `dashboard/thingsboard/sync_thingsboard_device_blocks.py`: CLI, snapshot, preview, and
-  optional apply composition for the direct device-block planning and execution owners
+- `dashboard/thingsboard/sync_thingsboard_device_blocks.py`: CLI and optional apply composition
+  for the direct inventory, planning, preview, and execution owners
 - `dashboard/thingsboard/thingsboard_telemetry_inventory.py`: redacted device and global
   telemetry-key report assembly for the telemetry inventory command
 - `dashboard/thingsboard/weather_station.json`: the checked-in `Weather Station` dashboard
@@ -569,13 +573,14 @@ the GIS sheet, this mapping, and the ThingsBoard sync even if a live entity is r
 To add that GIS metadata into ThingsBoard itself, write it as `SERVER_SCOPE` device attributes.
 
 The repo now includes `dashboard/thingsboard/sync_thingsboard_device_blocks.py`, which composes
-a typed plan from `dashboard/device_block_map.json` and the authenticated device snapshot,
-shows that plan for operator review, and optionally delegates it to the direct execution owner.
-The plan matches live ThingsBoard devices by canonical `device_name`, then falls back to the
-immutable DevEUI when an integration-facing name differs; execution deletes stale pre-canonical
-block/coordinate keys from `SERVER_SCOPE`, removes managed keys that are no longer present in
-the mapping, updates the ThingsBoard device entity label and description from GIS, and writes
-these `SERVER_SCOPE` attributes for each matched device:
+direct live-device inventory, typed planning, and pure preview owners from
+`dashboard/device_block_map.json` and the authenticated device snapshot, then optionally
+delegates the reviewed plan to the direct execution owner. The plan matches live ThingsBoard
+devices by canonical `device_name`, then falls back to the immutable DevEUI when an
+integration-facing name differs; execution deletes stale pre-canonical block/coordinate keys
+from `SERVER_SCOPE`, removes managed keys that are no longer present in the mapping, updates
+the ThingsBoard device entity label and description from GIS, and writes these `SERVER_SCOPE`
+attributes for each matched device:
 
 - `block`
 - `slope` (`upslope`/`downslope`; omitted if unset)

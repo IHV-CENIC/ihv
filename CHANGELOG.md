@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split ThingsBoard device-block live identity projection and operator-preview rendering from
+  the sync command. The CLI now composes direct inventory, planning, preview, and execution
+  owners without forwarding their APIs, while preserving attribute reads, non-IHV exclusions,
+  plan text, cleanup-key visibility, dry-run output, and mutation order.
+
 - Decomposed corrected block GDD construction into daily component resolution, provenance
   labeling, and point materialization. Native/fallback precedence, rounding, cumulative totals,
   correction dates, complete-until-gap output, and later unresolved-date auditing remain

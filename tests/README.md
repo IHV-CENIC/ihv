@@ -44,7 +44,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |
-| `test_sync_thingsboard_device_blocks.py`                  | typed block plan and authenticated execution order   |
+| `test_sync_thingsboard_device_blocks.py`                  | block inventory, plan, preview, and execution owners |
 | `test_thingsboard_device_owners.py`                       | direct query, attribute, and inventory owners        |
 | `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers           |
 | `test_extract_ugcs_route_sources.py`                      | UgCS JSON source loading helper contracts            |

@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from dashboard.thingsboard import sync_thingsboard_device_blocks
 from dashboard.thingsboard import thingsboard_device_block_sync_execution as sync_execution
+from dashboard.thingsboard import thingsboard_device_block_sync_inventory as sync_inventory
+from dashboard.thingsboard import thingsboard_device_block_sync_preview as sync_preview
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     DeviceBlockUpdate,
@@ -16,6 +20,7 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     collect_updates,
     select_devices_by_name,
 )
+from dashboard.thingsboard.thingsboard_device_queries import DeviceSnapshot
 from tests.thingsboard_test_support import patch_function_globals
 
 
@@ -178,6 +183,108 @@ def test_select_devices_by_name_rejects_unknown_live_devices() -> None:
     """Fail closed when a targeted update does not name a current tenant device."""
     with pytest.raises(ValueError, match="not found: missing-device"):
         select_devices_by_name([], ["missing-device"])
+
+
+def test_sync_inventory_projects_identities_and_applies_shared_exclusions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep attribute-backed identity projection and exclusion outside the CLI."""
+
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        auth_mode="token",
+        has_refresh_token=False,
+    )
+    snapshot = DeviceSnapshot(
+        session=session,
+        device_infos=[
+            {"id": {"id": "device-1"}, "name": "SE01-LS-1"},
+            {"id": {"id": "device-2"}, "name": "RS485-LS-US915"},
+            {"name": "missing-id"},
+        ],
+    )
+    attribute_reads: list[str] = []
+
+    def fake_fetch_device_attributes(
+        _session: ThingsBoardSession,
+        *,
+        current_device_id: str,
+        keys: tuple[str, ...],
+    ) -> dict[str, str]:
+        """Return one uppercase DevEUI and record each eligible attribute read."""
+
+        assert keys == ("dev_eui",)
+        attribute_reads.append(current_device_id)
+        return {"dev_eui": f"EUI-{current_device_id.upper()}"}
+
+    patch_function_globals(
+        monkeypatch,
+        sync_inventory.collect_live_device_identities,
+        {"_fetch_device_attributes": fake_fetch_device_attributes},
+    )
+
+    assert sync_inventory.collect_live_device_identities(snapshot) == [
+        {
+            "id": "device-1",
+            "name": "SE01-LS-1",
+            "dev_eui": "eui-device-1",
+        }
+    ]
+    assert attribute_reads == ["device-1", "device-2"]
+
+
+def test_sync_preview_renders_complete_updates_and_unmatched_devices() -> None:
+    """Render every optional plan field and the unmatched-device section in stable order."""
+
+    lines = sync_preview.render_device_block_sync_plan(
+        [
+            DeviceBlockUpdate(
+                device_id="device-1",
+                device_name="SE01-LS-1",
+                entity_label="Soil Sensor - Cc",
+                entity_description="Soil sensor",
+                attributes={
+                    "block": "Cc",
+                    "slope": "downslope",
+                    "fix": "RTK",
+                    "latitude": 38.45,
+                    "longitude": -122.89,
+                    "altitude_asl_m": 50.5,
+                },
+                attribute_delete_keys=("lat", "lon"),
+            )
+        ],
+        ["EM300-DI"],
+    )
+
+    assert lines == [
+        "Matched devices: 1",
+        "Unmatched live devices: 1",
+        "SERVER_SCOPE keys to delete before write: lat, lon",
+        (
+            "- SE01-LS-1: block='Cc', entity_label='Soil Sensor - Cc', "
+            "entity_description='Soil sensor', slope='downslope', fix='RTK', "
+            "latitude=38.45, longitude=-122.89, altitude_asl_m=50.5"
+        ),
+        "Unmatched live devices:",
+        "- EM300-DI",
+    ]
+
+
+def test_sync_cli_composes_direct_inventory_and_preview_without_forwarding() -> None:
+    """Keep live projection and preview APIs public only from their direct owners."""
+
+    source = Path(sync_thingsboard_device_blocks.__file__).read_text(encoding="utf-8")
+
+    assert sync_inventory.__all__ == ["collect_live_device_identities"]
+    assert sync_preview.__all__ == ["render_device_block_sync_plan"]
+    assert not hasattr(sync_thingsboard_device_blocks, "collect_live_device_identities")
+    assert not hasattr(sync_thingsboard_device_blocks, "render_device_block_sync_plan")
+    assert not hasattr(sync_thingsboard_device_blocks, "print_plan")
+    assert "_sync_inventory.collect_live_device_identities(" in source
+    assert "_sync_preview.render_device_block_sync_plan(" in source
 
 
 def test_device_block_sync_uses_the_authenticated_session_transport(
