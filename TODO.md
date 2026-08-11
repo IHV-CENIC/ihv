@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Field Capture geolocation, event creation, and attachment-upload lifecycle from
+      submission-form presentation, migrate the component to a direct hook without forwarding
+      exports, and preserve standalone/session behavior and status messages.
+
 - [x] Split Field Capture account lifecycle state and Better Auth commands from account-card
       presentation, migrate the component to a direct hook without forwarding exports, and
       preserve all five account modes and messages.

@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Split Field Capture standalone/session record state, browser geolocation, event creation, and
+  attachment-upload lifecycle from submission-form presentation. The form now consumes the
+  direct lifecycle hook without forwarding exports while preserving tracked Scout coordinates,
+  manual/current GPS, record metadata, validation, per-file status, and every existing message.
+
 - Split Field Capture account modes, Better Auth commands, credential state, and account-scoped
   messages from the unauthenticated account-card presentation. The card now consumes the direct
   lifecycle hook without forwarding exports while preserving native sign-in, registration,

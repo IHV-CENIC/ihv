@@ -346,12 +346,15 @@ to the JWT subject.
 Within the frontend, `useFieldCaptureAccount` owns URL-derived account modes, native and
 CILogon sign-in, registration, email-verification transitions, password recovery/reset, and
 their account-scoped messages. `FieldCaptureAccountCard` owns only the unauthenticated account
-and verification presentation. `FieldCaptureWorkspace` owns the session gate, guarded sign-out,
+and verification presentation. `useFieldCaptureSubmission` owns standalone/session record
+state, tracked or browser-selected coordinates, validation, event creation, attachment uploads,
+and their status messages. `FieldCaptureSubmissionForm` owns only the corresponding controls
+and status presentation. `FieldCaptureWorkspace` owns the session gate, guarded sign-out,
 capture-session creation, and composition of the authenticated Scout tools. The workspace
-consumes the account card directly and refreshes its session only after a successful native
-sign-in. `ScoutRecordBrowser` owns only the source inventory and record-filter/list/media
-presentation shared by the private and public Scout surfaces; each surrounding surface retains
-its distinct request, selection, route, and visibility policy.
+consumes both presentation components directly and refreshes its session only after a
+successful native sign-in. `ScoutRecordBrowser` owns only the source inventory and
+record-filter/list/media presentation shared by the private and public Scout surfaces; each
+surrounding surface retains its distinct request, selection, route, and visibility policy.
 
 The API generates S3 keys under `IHV/SCOUT/` and issues short-lived PUT URLs. After the browser
 uploads the declared bytes, the API uses `HeadObject` to confirm the expected size before it

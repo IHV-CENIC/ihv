@@ -67,7 +67,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_video_transcription.py`                             | video audio and transcript helper contracts          |
 | `test_image_extract.py`                                   | optional image backend and OCR fallback contract     |
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment        |
-| `test_map_frontend_field_capture.py`                      | workspace, account-hook, and same-origin auth bounds |
+| `test_map_frontend_field_capture.py`                      | workspace, lifecycle-hook, and auth bounds           |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |
 | `test_field_capture_record_owners.py`                     | direct capture, Scout, and media record owners       |
 | `test_map_frontend_interactions.py`                       | public controls, persistence, and imagery state      |
