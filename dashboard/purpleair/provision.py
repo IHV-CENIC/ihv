@@ -15,8 +15,9 @@ from dashboard.influxdb.influxdb_common import load_request_context
 from dashboard.purpleair.environment import load_environment_value
 from dashboard.purpleair.influxdb_authorization import ensure_bucket_write_token
 from dashboard.purpleair.source import DEFAULT_SENSOR_URL
-from dashboard.purpleair import thingsboard_device
+from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from scripts.config_placeholders import is_placeholder
 
 
@@ -30,7 +31,18 @@ DEFAULT_INFLUXDB_WRITE_URL = (
 
 
 def _required_config_value(config: dict[str, Any], key: str) -> str:
-    """Return one configured non-placeholder string."""
+    """Return one configured non-placeholder string.
+
+    Args:
+        config: InfluxDB configuration mapping.
+        key: Required setting name.
+
+    Returns:
+        Configured literal value.
+
+    Raises:
+        ValueError: If the setting is absent, non-string, or a placeholder.
+    """
 
     value = config.get(key)
     if not isinstance(value, str) or is_placeholder(value):
@@ -44,7 +56,19 @@ def _bucket_id(
     org_id: str,
     bucket_name: str,
 ) -> str:
-    """Resolve one exact live InfluxDB bucket ID inside the selected organization."""
+    """Resolve one exact live InfluxDB bucket ID inside the selected organization.
+
+    Args:
+        request_context: Authenticated InfluxDB request settings.
+        org_id: Organization identifier containing the bucket.
+        bucket_name: Exact bucket name to resolve.
+
+    Returns:
+        Unique live bucket identifier.
+
+    Raises:
+        ValueError: If the response is malformed or has no unique usable match.
+    """
 
     query = urlencode({"orgID": org_id, "name": bucket_name})
     payload = api_get_json(request_context, f"/api/v2/buckets?{query}")
@@ -67,7 +91,16 @@ def _bucket_id(
 
 
 def _write_private_environment(path: Path, values: dict[str, str]) -> None:
-    """Write a Kubernetes ``--from-env-file`` input without logging secrets."""
+    """Write a Kubernetes ``--from-env-file`` input without logging secrets.
+
+    Args:
+        path: Private environment-file destination.
+        values: Literal one-line environment values.
+
+    Raises:
+        OSError: If the file cannot be created, secured, or written.
+        ValueError: If a value contains a line break or NUL byte.
+    """
 
     path.parent.mkdir(parents=True, exist_ok=True)
     unsafe = [key for key, value in values.items() if any(char in value for char in "\r\n\0")]
@@ -91,17 +124,38 @@ def provision(
     influxdb_write_url: str,
     influxdb_admin_token: str = "",
 ) -> dict[str, Any]:
-    """Provision both sink identities and atomically hand off their runtime values."""
+    """Provision both sink identities and atomically hand off runtime values.
+
+    Args:
+        thingsboard_config: Authenticated ThingsBoard configuration path.
+        influxdb_config: Authenticated InfluxDB configuration path.
+        env_output: Private collector environment-file destination.
+        sensor_url: Collector-local PurpleAir JSON endpoint.
+        bucket_name: Exact InfluxDB destination bucket.
+        purpleair_api_key: PurpleAir API credential to write to the private environment.
+        influxdb_write_url: Collector-visible InfluxDB endpoint.
+        influxdb_admin_token: Optional operator token replacing configured session auth.
+
+    Returns:
+        Credential-free provisioning report with created-state and sink identities.
+
+    Raises:
+        OSError: If configuration or environment files cannot be read or written.
+        ValueError: If a sink contract, profile, or environment value is invalid.
+    """
 
     thingsboard_session = load_authenticated_session(thingsboard_config)
-    device, device_created = thingsboard_device.ensure_device(thingsboard_session)
-    current_device_id = thingsboard_device.device_id(device)
-    thingsboard_device.update_attributes(
+    device, device_created = _reference_device.ensure_device(
+        thingsboard_session,
+        profile=_device_profile.DEVICE_PROFILE,
+    )
+    current_device_id = _reference_device.device_id(device)
+    _reference_device.update_server_attributes(
         thingsboard_session,
         current_device_id=current_device_id,
-        sensor_url=sensor_url,
+        attributes=_device_profile.server_attributes(sensor_url),
     )
-    device_token = thingsboard_device.access_token(
+    device_token = _reference_device.access_token(
         thingsboard_session,
         current_device_id=current_device_id,
     )
@@ -129,7 +183,7 @@ def provision(
         env_output,
         {
             "PURPLEAIR_API_KEY": purpleair_api_key,
-            "PURPLEAIR_SENSOR_INDEX": thingsboard_device.SENSOR_INDEX,
+            "PURPLEAIR_SENSOR_INDEX": _device_profile.SENSOR_INDEX,
             "THINGSBOARD_URL": thingsboard_session.base_url,
             "THINGSBOARD_DEVICE_TOKEN": device_token,
             "INFLUXDB_URL": influxdb_write_url,
@@ -143,14 +197,21 @@ def provision(
         "thingsboardDeviceCreated": device_created,
         "influxdbAuthorizationCreated": influxdb_authorization_created,
         "influxdbBucket": bucket_name,
-        "sensorIndex": thingsboard_device.SENSOR_INDEX,
+        "sensorIndex": _device_profile.SENSOR_INDEX,
         "sensorUrl": sensor_url,
         "environmentFile": str(env_output),
     }
 
 
 def main() -> int:
-    """Provision the live identities only with an explicit apply flag."""
+    """Provision the live identities only with an explicit apply flag.
+
+    Returns:
+        Zero after printing the dry-run or applied provisioning report.
+
+    Raises:
+        ValueError: If an applied configuration or provider response is invalid.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--thingsboard-config", type=Path, default=DEFAULT_THINGSBOARD_CONFIG)
@@ -167,8 +228,8 @@ def main() -> int:
             json.dumps(
                 {
                     "apply": False,
-                    "deviceName": thingsboard_device.DEVICE_NAME,
-                    "sensorIndex": thingsboard_device.SENSOR_INDEX,
+                    "deviceName": _device_profile.DEVICE_PROFILE.name,
+                    "sensorIndex": _device_profile.SENSOR_INDEX,
                     "sensorUrl": args.sensor_url,
                     "influxdbBucket": args.bucket,
                     "environmentFile": str(args.env_output),

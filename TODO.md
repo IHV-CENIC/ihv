@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Consolidate duplicated PurpleAir and Weather.gov ThingsBoard reference-device lookup,
+      creation, ID, access-token, attribute-write, and public-assignment mechanics in one
+      direct lifecycle owner while keeping each source profile domain-owned.
+
 - [x] Consolidate duplicated CVAT seed-task lookup and image-task submission in one direct
       client owner, migrate both semantic seed creators to package entrypoints, and add exact
       command and ownership coverage without compatibility fallbacks.

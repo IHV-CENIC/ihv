@@ -8,12 +8,13 @@ import math
 from pathlib import Path
 import time
 
-from dashboard.purpleair import thingsboard_device
+from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.atmos41_comparison import (
     build_comparison_report,
     timeseries_values,
 )
 from dashboard.purpleair.dashboard_provisioning import ATMOS41_DEVICE_ID
+from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries
 from scripts.json_helpers import write_json
@@ -24,7 +25,14 @@ DEFAULT_OUTPUT = Path("dashboard/purpleair/reconciliation/atmos41_comparison.jso
 
 
 def main() -> int:
-    """Read aligned live windows and write the credential-free comparison report."""
+    """Read aligned live windows and write the credential-free comparison report.
+
+    Returns:
+        Zero after writing the requested PurpleAir/ATMOS 41 comparison report.
+
+    Raises:
+        ValueError: If the PurpleAir reference device is not provisioned.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -45,10 +53,13 @@ def main() -> int:
     start_ts = aligned_end - args.days * 24 * 60 * 60 * 1000
     end_ts = aligned_end - 1
     session = load_authenticated_session(args.config)
-    purpleair = thingsboard_device.find_device(session)
+    purpleair = _reference_device.find_device(
+        session,
+        device_name=_device_profile.DEVICE_PROFILE.name,
+    )
     if purpleair is None:
         raise ValueError("PurpleAir IHV device does not exist")
-    purpleair_device_id = thingsboard_device.device_id(purpleair)
+    purpleair_device_id = _reference_device.device_id(purpleair)
     sample_limit = args.days * math.ceil(24 * 60 * 60 * 1000 / args.interval_ms) + 1
     purpleair_payload = fetch_timeseries(
         session,

@@ -17,6 +17,7 @@ from dashboard.purpleair import (
     thingsboard_device,
 )
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard import thingsboard_reference_device as reference_device
 
 
 def _influx_context() -> InfluxRequestContext:
@@ -167,6 +168,22 @@ def test_local_environment_loader_reads_only_literal_assignments(tmp_path: Path)
 def test_thingsboard_device_provisioning_contract(monkeypatch) -> None:
     """Create and annotate the exact dedicated air-quality device."""
 
+    assert thingsboard_device.__all__ == [
+        "DEVICE_PROFILE",
+        "SENSOR_INDEX",
+        "server_attributes",
+    ]
+    for lifecycle_name in (
+        "access_token",
+        "create_device",
+        "device_id",
+        "ensure_device",
+        "ensure_public",
+        "find_device",
+        "update_attributes",
+    ):
+        assert lifecycle_name not in thingsboard_device.__dict__
+
     calls: list[tuple[str, str, object]] = []
     session = ThingsBoardSession(
         base_url="https://thingsboard.example.test",
@@ -187,26 +204,31 @@ def test_thingsboard_device_provisioning_contract(monkeypatch) -> None:
         if path.startswith("/api/tenant/devices"):
             return None
         if path == "/api/device":
-            return {"id": {"id": "device-1"}, "name": thingsboard_device.DEVICE_NAME}
+            return {
+                "id": {"id": "device-1"},
+                "name": thingsboard_device.DEVICE_PROFILE.name,
+            }
         if path.endswith("/credentials"):
             return {"credentialsType": "ACCESS_TOKEN", "credentialsId": "device-token"}
         return None
 
-    monkeypatch.setattr(thingsboard_device, "session_request", request)
+    monkeypatch.setattr(reference_device, "session_request", request)
 
-    device, created = thingsboard_device.ensure_device(session)
-    current_id = thingsboard_device.device_id(device)
-    thingsboard_device.update_attributes(
+    device, created = reference_device.ensure_device(
+        session,
+        profile=thingsboard_device.DEVICE_PROFILE,
+    )
+    current_id = reference_device.device_id(device)
+    reference_device.update_server_attributes(
         session,
         current_device_id=current_id,
-        sensor_url="http://192.168.1.32/json",
+        attributes=thingsboard_device.server_attributes("http://192.168.1.32/json"),
     )
 
     assert created is True
     assert current_id == "device-1"
     assert (
-        thingsboard_device.access_token(session, current_device_id=current_id)
-        == "device-token"
+        reference_device.access_token(session, current_device_id=current_id) == "device-token"
     )
     create_payload = calls[1][2]
     assert isinstance(create_payload, dict)
@@ -214,6 +236,16 @@ def test_thingsboard_device_provisioning_contract(monkeypatch) -> None:
     attributes = calls[2][2]
     assert isinstance(attributes, dict)
     assert attributes["purpleAirSensorIndex"] == "286076"
+
+    for consumer_path in (
+        "dashboard/purpleair/compare_atmos41.py",
+        "dashboard/purpleair/dashboard_provisioning.py",
+        "dashboard/purpleair/historical_live_tail.py",
+        "dashboard/purpleair/provision.py",
+        "dashboard/purpleair/verify_historical.py",
+    ):
+        source = Path(consumer_path).read_text(encoding="utf-8")
+        assert "thingsboard_reference_device as _reference_device" in source
 
 
 def test_thingsboard_device_public_assignment_is_explicit_and_idempotent(
@@ -235,7 +267,7 @@ def test_thingsboard_device_public_assignment_is_explicit_and_idempotent(
         calls.append((path, method))
         return next(responses)
 
-    monkeypatch.setattr(thingsboard_device, "session_request", request)
+    monkeypatch.setattr(reference_device, "session_request", request)
     session = ThingsBoardSession(
         base_url="https://thingsboard.example.test",
         headers={},
@@ -245,14 +277,14 @@ def test_thingsboard_device_public_assignment_is_explicit_and_idempotent(
     )
 
     assert (
-        thingsboard_device.ensure_public(
+        reference_device.ensure_device_public(
             session,
             current_device_id="device-1",
         )
         is True
     )
     assert (
-        thingsboard_device.ensure_public(
+        reference_device.ensure_device_public(
             session,
             current_device_id="device-1",
         )

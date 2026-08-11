@@ -14,7 +14,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from dashboard.purpleair import thingsboard_device
+from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.backfill_historical import (
     DEFAULT_CACHE_PATH,
     DEFAULT_REPORT_PATH,
@@ -27,6 +27,7 @@ from dashboard.purpleair.historical_live_tail import live_records_from_timeserie
 from dashboard.purpleair.historical_replay import telemetry_records
 from dashboard.purpleair.historical_source import load_history_cache
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
+from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
 
@@ -45,17 +46,31 @@ def verify_thingsboard(
     expected_records: list[dict[str, Any]],
     config_path: Path,
 ) -> int:
-    """Require every cached value to match its ThingsBoard readback exactly."""
+    """Require every cached value to match its ThingsBoard readback exactly.
+
+    Args:
+        expected_records: Canonical historical telemetry records.
+        config_path: Authenticated ThingsBoard configuration path.
+
+    Returns:
+        Number of exactly matching timestamped records.
+
+    Raises:
+        ValueError: If the device is absent or any value differs from the expected record.
+    """
 
     expected = _record_index(expected_records)
     session = load_authenticated_session(config_path)
-    device = thingsboard_device.find_device(session)
+    device = _reference_device.find_device(
+        session,
+        device_name=_device_profile.DEVICE_PROFILE.name,
+    )
     if device is None:
         raise ValueError("PurpleAir ThingsBoard device does not exist")
     keys = sorted({key for values in expected.values() for key in values})
     rows = fetch_timeseries_rows(
         session,
-        device_id=thingsboard_device.device_id(device),
+        device_id=_reference_device.device_id(device),
         keys=keys,
         start_ts=min(expected),
         # ThingsBoard treats endTs as an exclusive upper bound.

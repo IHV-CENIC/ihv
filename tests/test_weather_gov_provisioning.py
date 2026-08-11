@@ -15,7 +15,8 @@ import yaml
 
 from dashboard.thingsboard import backfill_ksts_historical as ksts_backfill
 from dashboard.thingsboard import provision_weather_gov_reference as provision
-from dashboard.thingsboard import weather_gov_reference_device as reference_device
+from dashboard.thingsboard import thingsboard_reference_device as reference_device
+from dashboard.thingsboard import weather_gov_reference_device as device_profile
 from dashboard.thingsboard import weather_gov_station as station_policy
 from dashboard.thingsboard import weather_gov_sync_deployment as sync_deployment
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
@@ -194,26 +195,29 @@ def test_provisioner_cli_composes_device_and_deployment_owners(
     monkeypatch.setattr(provision.station_policy, "resolve_nearest_station", lambda: station)
     monkeypatch.setattr(provision, "load_authenticated_session", lambda _path: session)
     monkeypatch.setattr(
-        provision.reference_device,
+        reference_device,
         "ensure_device",
-        lambda active_session: ({"id": {"id": "device-id"}}, active_session is session),
+        lambda active_session, **kwargs: (
+            {"id": {"id": "device-id"}},
+            active_session is session and kwargs["profile"] is device_profile.DEVICE_PROFILE,
+        ),
     )
     monkeypatch.setattr(
-        provision.reference_device,
-        "update_station_attributes",
+        reference_device,
+        "update_server_attributes",
         lambda active_session, **kwargs: calls.append(
             ("attributes", (active_session, kwargs))
         ),
     )
     monkeypatch.setattr(
-        provision.reference_device,
+        reference_device,
         "ensure_device_public",
         lambda active_session, **kwargs: (
             calls.append(("public", (active_session, kwargs))) or True
         ),
     )
     monkeypatch.setattr(
-        provision.reference_device,
+        reference_device,
         "access_token",
         lambda active_session, **kwargs: (
             calls.append(("token", (active_session, kwargs))) or "device-token"
@@ -245,7 +249,7 @@ def test_provisioner_cli_composes_device_and_deployment_owners(
         "stationId": "KSTS",
         "stationName": "KSTS reference",
         "distanceKm": 8.738,
-        "deviceName": reference_device.DEVICE_NAME,
+        "deviceName": device_profile.DEVICE_PROFILE.name,
         "apply": True,
         "deviceId": "device-id",
         "deviceCreated": True,
@@ -304,12 +308,15 @@ def test_reference_device_owner_preserves_lifecycle_contracts(
         distance_km=8.7384,
     )
 
-    device, created = reference_device.ensure_device(session)
+    device, created = reference_device.ensure_device(
+        session,
+        profile=device_profile.DEVICE_PROFILE,
+    )
     current_device_id = reference_device.device_id(device)
-    reference_device.update_station_attributes(
+    reference_device.update_server_attributes(
         session,
         current_device_id=current_device_id,
-        station=station,
+        attributes=device_profile.station_attributes(station),
     )
 
     assert created is True
@@ -364,7 +371,10 @@ def test_reference_device_owner_reuses_an_exact_existing_device(
         has_refresh_token=False,
     )
 
-    device, created = reference_device.ensure_device(session)
+    device, created = reference_device.ensure_device(
+        session,
+        profile=device_profile.DEVICE_PROFILE,
+    )
 
     assert device is existing
     assert created is False
@@ -395,7 +405,7 @@ def test_historical_backfill_uses_reference_device_owner_directly(
     monkeypatch.setattr(ksts_backfill, "archive_report", lambda _years: {"years": 1})
     monkeypatch.setattr(ksts_backfill, "load_authenticated_session", lambda _path: session)
     monkeypatch.setattr(
-        ksts_backfill,
+        reference_device,
         "access_token",
         lambda active_session, **kwargs: (
             writes.append(("token", (active_session, kwargs))) or "device-token"
@@ -444,6 +454,28 @@ def test_historical_backfill_uses_reference_device_owner_directly(
 def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:
     """Prevent the composition root from becoming an aggregate compatibility facade."""
 
+    assert reference_device.__all__ == [
+        "ReferenceDeviceProfile",
+        "access_token",
+        "create_device",
+        "device_id",
+        "ensure_device",
+        "ensure_device_public",
+        "find_device",
+        "update_server_attributes",
+    ]
+    assert device_profile.__all__ == ["DEVICE_PROFILE", "station_attributes"]
+    for lifecycle_name in (
+        "access_token",
+        "create_device",
+        "device_id",
+        "ensure_device",
+        "ensure_device_public",
+        "find_device",
+        "update_station_attributes",
+    ):
+        assert lifecycle_name not in device_profile.__dict__
+
     for owner_name in (
         "access_token",
         "create_device",
@@ -452,7 +484,7 @@ def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:
         "ensure_device",
         "ensure_device_public",
         "find_device",
-        "update_station_attributes",
+        "update_server_attributes",
     ):
         assert owner_name not in provision.__dict__
 
@@ -460,9 +492,10 @@ def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:
     backfill_source = Path("dashboard/thingsboard/backfill_ksts_historical.py").read_text(
         encoding="utf-8"
     )
-    assert "weather_gov_reference_device as reference_device" in provision_source
+    assert "thingsboard_reference_device as _reference_device" in provision_source
+    assert "weather_gov_reference_device as _device_profile" in provision_source
     assert "weather_gov_sync_deployment as sync_deployment" in provision_source
-    assert "weather_gov_reference_device import access_token" in backfill_source
+    assert "thingsboard_reference_device as _reference_device" in backfill_source
     assert "provision_weather_gov_reference import" not in backfill_source
 
 

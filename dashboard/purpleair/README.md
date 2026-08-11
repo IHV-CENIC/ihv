@@ -109,6 +109,10 @@ the dashboard login is read-only, provide an operator token only through the tra
 `INFLUXDB_ADMIN_TOKEN` environment; it is used to mint the collector token and is never
 written.
 
+`thingsboard_device.py` owns only the PurpleAir device profile and source attributes. Exact
+lookup, idempotent creation, ID/token access, attribute transport, and Public assignment use
+the shared `dashboard.thingsboard.thingsboard_reference_device` lifecycle directly.
+
 ```bash
 ./.venv/bin/python -m dashboard.purpleair.provision
 ./.venv/bin/python -m dashboard.purpleair.provision --apply

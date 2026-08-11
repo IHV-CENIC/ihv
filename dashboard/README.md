@@ -156,11 +156,14 @@ credentials.
   workflows
 - `dashboard/thingsboard/thingsboard_device_telemetry.py`: the least-privilege ThingsBoard
   device-token HTTP sink shared by rolling collection and the authenticated historical backfill
+- `dashboard/thingsboard/thingsboard_reference_device.py`: exact named-device lookup,
+  idempotent creation, ID extraction, server-attribute writes, access-token reads, and explicit
+  Public-customer assignment shared by repository-owned reference devices
 - `dashboard/thingsboard/weather_gov_observation_sync.py`: the thin package command that
   selects the rolling KSTS window, composes the source and sink owners, and prints the run
   report
-- `dashboard/thingsboard/weather_gov_reference_device.py`: the dedicated ThingsBoard device
-  lifecycle, provenance attributes, public assignment, and device-token retrieval owner
+- `dashboard/thingsboard/weather_gov_reference_device.py`: the immutable KSTS reference-device
+  profile and station/distance provenance-attribute owner
 - `dashboard/thingsboard/weather_gov_sync_deployment.py`: the scoped device-token Secret,
   package-source ConfigMap, and hourly Kubernetes collector deployment owner
 - `dashboard/thingsboard/provision_weather_gov_reference.py`: the thin package command that
@@ -1264,8 +1267,9 @@ The command never checks the access token into the repository. It stores it in t
 `ihv-weather-gov-reference` Kubernetes Secret, stages the collector CLI and its station,
 observation, telemetry-adaptation, and device-write owners in the
 `ihv-weather-gov-observation-sync` ConfigMap, including the pure telemetry-batch dependency,
-and applies the hourly package-module CronJob. `weather_gov_reference_device` owns the
-ThingsBoard lifecycle and is also used directly by the historical backfill, while
+and applies the hourly package-module CronJob. `thingsboard_reference_device` owns the shared
+ThingsBoard lifecycle and is consumed directly by both provisioning and historical backfills;
+`weather_gov_reference_device` owns only the KSTS profile and provenance attributes, while
 `weather_gov_sync_deployment` alone handles the secret-bearing kubectl flow. The live reference
 device ID is `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit `--make-public` flag keeps
 this public NOAA source visible on the already-public comparison dashboard; omit it for a

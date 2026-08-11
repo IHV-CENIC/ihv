@@ -266,12 +266,12 @@ def test_thingsboard_verification_includes_the_exclusive_end_boundary(monkeypatc
         lambda _path: object(),
     )
     monkeypatch.setattr(
-        verify_historical.thingsboard_device,
+        verify_historical._reference_device,
         "find_device",
-        lambda _session: object(),
+        lambda _session, **_kwargs: object(),
     )
     monkeypatch.setattr(
-        verify_historical.thingsboard_device,
+        verify_historical._reference_device,
         "device_id",
         lambda _device: "device-id",
     )

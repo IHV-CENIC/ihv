@@ -27,9 +27,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_apogee_uv_codec.py`                      | direct UV sources, correlation, retired boundaries   |
 | `test_apogee_uv_backfill.py`                              | direct UV records, sources, and replay runtime       |
 | `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries   |
-| `test_weather_gov_provisioning.py`                        | device provisioning and Kubernetes deployment        |
+| `test_weather_gov_provisioning.py`                        | shared lifecycle, KSTS profile, and deployment       |
 | `test_purpleair_collection.py`                            | local/API normalization owners and dual-sink flow    |
-| `test_purpleair_provisioning.py`                          | sink identities and private environment generation   |
+| `test_purpleair_provisioning.py`                          | shared lifecycle, PurpleAir profile, and sink setup  |
 | `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment        |
 | `test_purpleair_backfill.py`                              | API history records, replay, and parity boundaries   |
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |

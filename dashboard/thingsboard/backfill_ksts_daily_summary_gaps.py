@@ -21,13 +21,13 @@ from dashboard.thingsboard.ksts_daily_summary_gaps import (
     fetch_daily_summaries,
     missing_summary_records,
 )
+from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_api import (
     ThingsBoardSession,
     load_authenticated_session,
 )
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
 from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
-from dashboard.thingsboard.weather_gov_reference_device import access_token
 from scripts.json_helpers import write_json
 
 
@@ -99,7 +99,14 @@ def _readback_mismatches(
 
 
 def main() -> int:
-    """Preview or apply official daily summaries only where KSTS is absent."""
+    """Preview or apply official daily summaries only where KSTS is absent.
+
+    Returns:
+        Zero after printing and optionally writing the gap-fill report.
+
+    Raises:
+        RuntimeError: If applied telemetry fails exact readback verification.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -157,7 +164,10 @@ def main() -> int:
     if args.apply and records:
         report["written"] = upload_telemetry(
             thingsboard_url=session.base_url,
-            access_token=access_token(session, current_device_id=KSTS_DEVICE_ID),
+            access_token=_reference_device.access_token(
+                session,
+                current_device_id=KSTS_DEVICE_ID,
+            ),
             records=records,
         )
         mismatches = _readback_mismatches(

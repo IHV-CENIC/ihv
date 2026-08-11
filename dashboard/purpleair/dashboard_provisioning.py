@@ -6,9 +6,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from dashboard.purpleair import thingsboard_device
+from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from dashboard.purpleair.dashboard_generation import build_public_dashboard
+from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession, session_request
 from dashboard.thingsboard.thingsboard_dashboard_payloads import prepare_dashboard_payload
 from dashboard.thingsboard.thingsboard_dashboards import (
@@ -24,7 +25,17 @@ ATMOS41_DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
 
 
 def ensure_atmos41_public(session: ThingsBoardSession) -> bool:
-    """Keep the comparison datasource readable from the anonymous dashboard."""
+    """Keep the comparison datasource readable from the anonymous dashboard.
+
+    Args:
+        session: Authenticated ThingsBoard connection.
+
+    Returns:
+        ``True`` when this call creates the Public assignment, otherwise ``False``.
+
+    Raises:
+        ValueError: If ThingsBoard returns malformed device information.
+    """
 
     info = session_request(
         session,
@@ -44,7 +55,17 @@ def ensure_atmos41_public(session: ThingsBoardSession) -> bool:
 
 
 def _public_customer_id(dashboard: dict[str, Any]) -> str:
-    """Return the Public customer ID from an assigned dashboard payload."""
+    """Return the Public customer ID from an assigned dashboard payload.
+
+    Args:
+        dashboard: ThingsBoard dashboard with optional customer assignments.
+
+    Returns:
+        Non-empty Public customer identifier.
+
+    Raises:
+        ValueError: If no valid Public assignment exists.
+    """
 
     assigned_customers = dashboard.get("assignedCustomers")
     if not isinstance(assigned_customers, list):
@@ -65,7 +86,18 @@ def ensure_dashboard_public(
     *,
     dashboard_id: str,
 ) -> tuple[dict[str, Any], bool]:
-    """Return the public dashboard payload and whether this call created its assignment."""
+    """Return the public dashboard and whether this call assigned it.
+
+    Args:
+        session: Authenticated ThingsBoard connection.
+        dashboard_id: Dashboard requiring anonymous access.
+
+    Returns:
+        Public dashboard payload and whether this call created its assignment.
+
+    Raises:
+        ValueError: If an assignment response is malformed.
+    """
 
     current = fetch_dashboard(session, dashboard_id=dashboard_id)
     try:
@@ -89,7 +121,16 @@ def public_dashboard_url(
     dashboard_id: str,
     public_customer_id: str,
 ) -> str:
-    """Build the anonymous ThingsBoard route for one public dashboard."""
+    """Build the anonymous ThingsBoard route for one public dashboard.
+
+    Args:
+        session: ThingsBoard connection containing the public base URL.
+        dashboard_id: Published dashboard identifier.
+        public_customer_id: Public customer assignment identifier.
+
+    Returns:
+        Anonymous dashboard URL.
+    """
 
     query = urlencode({"publicId": public_customer_id})
     return f"{session.base_url.rstrip('/')}/dashboard/{dashboard_id}?{query}"
@@ -103,12 +144,29 @@ def provision_public_dashboard(
     reconciliation_path: Path,
     page_size: int = 100,
 ) -> dict[str, Any]:
-    """Create or update the PurpleAir dashboard and publish its device and dashboard."""
+    """Create or update the PurpleAir dashboard and publish its data sources.
 
-    device = thingsboard_device.find_device(session)
+    Args:
+        session: Authenticated ThingsBoard connection.
+        template_path: Checked-in dashboard template export.
+        output_path: Destination for the current public dashboard export.
+        reconciliation_path: Destination for the credential-free provisioning report.
+        page_size: Dashboard-list page size used for exact-title lookup.
+
+    Returns:
+        Public dashboard, device, assignment, and output-path report.
+
+    Raises:
+        ValueError: If required devices, dashboard IDs, or Public assignments are absent.
+    """
+
+    device = _reference_device.find_device(
+        session,
+        device_name=_device_profile.DEVICE_PROFILE.name,
+    )
     if device is None:
         raise ValueError("PurpleAir IHV device must be provisioned before its dashboard")
-    current_device_id = thingsboard_device.device_id(device)
+    current_device_id = _reference_device.device_id(device)
     generated = build_public_dashboard(
         load_json_object(template_path),
         device_id=current_device_id,
@@ -134,7 +192,7 @@ def provision_public_dashboard(
     if dashboard_id is None:
         raise ValueError("ThingsBoard did not return the PurpleAir dashboard ID")
 
-    device_public_assignment_created = thingsboard_device.ensure_public(
+    device_public_assignment_created = _reference_device.ensure_device_public(
         session,
         current_device_id=current_device_id,
     )
@@ -156,7 +214,7 @@ def provision_public_dashboard(
         "dashboardPublic": True,
         "dashboardPublicAssignmentCreated": dashboard_public_assignment_created,
         "deviceId": current_device_id,
-        "deviceName": thingsboard_device.DEVICE_NAME,
+        "deviceName": _device_profile.DEVICE_PROFILE.name,
         "devicePublic": True,
         "devicePublicAssignmentCreated": device_public_assignment_created,
         "atmos41DeviceId": ATMOS41_DEVICE_ID,

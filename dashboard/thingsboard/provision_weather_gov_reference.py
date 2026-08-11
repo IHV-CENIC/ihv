@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard import weather_gov_reference_device as reference_device
+from dashboard.thingsboard import thingsboard_reference_device as _reference_device
+from dashboard.thingsboard import weather_gov_reference_device as _device_profile
 from dashboard.thingsboard import weather_gov_station as station_policy
 from dashboard.thingsboard import weather_gov_sync_deployment as sync_deployment
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
@@ -51,20 +52,23 @@ def main() -> int:
         "stationId": station.station_id,
         "stationName": station.name,
         "distanceKm": round(station.distance_km, 3),
-        "deviceName": reference_device.DEVICE_NAME,
+        "deviceName": _device_profile.DEVICE_PROFILE.name,
         "apply": args.apply,
     }
     if args.apply:
         session = load_authenticated_session(args.config)
-        device, created = reference_device.ensure_device(session)
-        current_device_id = reference_device.device_id(device)
-        reference_device.update_station_attributes(
+        device, created = _reference_device.ensure_device(
+            session,
+            profile=_device_profile.DEVICE_PROFILE,
+        )
+        current_device_id = _reference_device.device_id(device)
+        _reference_device.update_server_attributes(
             session,
             current_device_id=current_device_id,
-            station=station,
+            attributes=_device_profile.station_attributes(station),
         )
         public_assignment_created = (
-            reference_device.ensure_device_public(
+            _reference_device.ensure_device_public(
                 session,
                 current_device_id=current_device_id,
             )
@@ -72,7 +76,7 @@ def main() -> int:
             else False
         )
         sync_deployment.deploy_sync(
-            token=reference_device.access_token(
+            token=_reference_device.access_token(
                 session,
                 current_device_id=current_device_id,
             ),

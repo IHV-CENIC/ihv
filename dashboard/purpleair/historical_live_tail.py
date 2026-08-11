@@ -10,8 +10,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from dashboard.purpleair import thingsboard_device
+from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.influxdb_sink import write_telemetry as _write_influxdb
+from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_queries import fetch_timeseries_keys
 from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
@@ -106,10 +107,13 @@ def restore_live_tail_to_influxdb(
     if end_timestamp_ms <= start_timestamp_ms:
         raise ValueError("PurpleAir live-tail restore requires an increasing range")
     session = load_authenticated_session(thingsboard_config)
-    device = thingsboard_device.find_device(session)
+    device = _reference_device.find_device(
+        session,
+        device_name=_device_profile.DEVICE_PROFILE.name,
+    )
     if device is None:
         raise ValueError("PurpleAir ThingsBoard device does not exist")
-    current_device_id = thingsboard_device.device_id(device)
+    current_device_id = _reference_device.device_id(device)
     keys = fetch_timeseries_keys(session, device_id=current_device_id)
     rows = fetch_timeseries_rows(
         session,

@@ -12,9 +12,9 @@ from dashboard.thingsboard.ksts_archive_source import (
     archive_report,
     fetch_archive_range,
 )
+from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
-from dashboard.thingsboard.weather_gov_reference_device import access_token
 from scripts.json_helpers import write_json
 
 
@@ -61,7 +61,7 @@ def main() -> int:
         session = load_authenticated_session(args.config)
         report["written"] = upload_telemetry(
             thingsboard_url=session.base_url,
-            access_token=access_token(
+            access_token=_reference_device.access_token(
                 session,
                 current_device_id=REFERENCE_DEVICE_ID,
             ),

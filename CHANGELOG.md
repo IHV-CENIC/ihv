@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Consolidated duplicated PurpleAir and Weather.gov ThingsBoard exact-device lookup, idempotent
+  creation, ID extraction, server-attribute transport, device-token retrieval, and
+  Public-customer assignment in one direct reference-device lifecycle owner. PurpleAir and KSTS
+  modules now retain only their immutable device profiles and source-specific attributes;
+  provisioning, readback, dashboard, comparison, and historical-backfill consumers use the
+  shared owner directly without lifecycle forwarding exports.
+
 - Consolidated duplicated exact-name CVAT task lookup and semantic image-task submission from
   the M3M and I360 seed creators in one direct client owner. Both documented creators now run
   as package-module entrypoints and retain their source-specific discovery/planning while the
