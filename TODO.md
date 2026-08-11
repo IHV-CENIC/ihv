@@ -37,6 +37,8 @@
 
 ## Pending Tasks
 
+- [x] Split PurpleAir historical replay and live-tail restoration from command orchestration.
+
 - [x] Split EM500 status stream and retained-report resume ownership from query orchestration.
 
 - [x] Split sequential and spatially tiled direct-ODM recovery strategies from validated

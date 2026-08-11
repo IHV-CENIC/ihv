@@ -145,7 +145,11 @@ project and organization identifiers are not request parameters. A private read 
 only if the sensor or requested history is private. Keep credentials outside the repository.
 `historical_source.py` plans five non-overlapping, coarse-to-fine API windows and waits 1.1
 seconds between calls. Download once to the ignored, credential-free mode-`0600` cache, preview
-the cache by default, and then replay it idempotently through the production adapters:
+the cache by default, and then replay it idempotently through the production adapters.
+`historical_replay.py` owns cache-to-record projection, bounded sink retries, batching, and the
+two-sink replay. `historical_live_tail.py` owns typed ThingsBoard readback and exact live-tail
+restoration to InfluxDB. `backfill_historical.py` retains only preview, download, apply,
+restore, and report command coordination:
 
 ```bash
 ./.venv/bin/python -m dashboard.purpleair.backfill_historical --download

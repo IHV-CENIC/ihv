@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split PurpleAir historical replay and live-tail restoration from command orchestration.
+  Direct owners now handle cache projection, bounded two-sink replay, typed ThingsBoard
+  readback, and exact InfluxDB restoration; the command module retains CLI and report
+  coordination without forwarding exports or changing replay behavior.
+
 - Split EM500 status stream lifecycle and retained-report resume ownership from new-query fleet
   orchestration. The CLI now delegates bounded event capture, completion policy, and queue-item
   reconnection to direct documented modules without forwarding exports or changing query,

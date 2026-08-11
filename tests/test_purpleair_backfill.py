@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlparse
 
 from dashboard.purpleair import (
     backfill_historical,
+    historical_live_tail,
+    historical_replay,
     historical_source,
     telemetry,
     verify_historical,
@@ -97,7 +100,7 @@ def test_download_spaces_requests_and_preserves_every_returned_channel() -> None
 
     assert sleeps == [historical_source.API_REQUEST_INTERVAL_SECONDS] * 4
     assert historical_source.cache_summary(payload)["rowCount"] == 5
-    records = backfill_historical.telemetry_records(payload)
+    records = historical_replay.telemetry_records(payload)
     assert records[0]["values"]["pm2_5Cf1A"] == 1.25
     assert records[0]["values"]["pm2_5Cf1B"] == 9.75
 
@@ -170,7 +173,7 @@ def test_apply_backfill_batches_both_sinks_and_retries_idempotently() -> None:
         influxdb_batches.append(records)
         return len(records)
 
-    report = backfill_historical.apply_backfill(
+    report = historical_replay.apply_backfill(
         cache=_cache(),
         runtime={
             "THINGSBOARD_URL": "https://thingsboard.example.test",
@@ -188,7 +191,7 @@ def test_apply_backfill_batches_both_sinks_and_retries_idempotently() -> None:
 
     assert [len(batch) for batch in thingsboard_batches] == [2]
     assert [len(batch) for batch in influxdb_batches] == [2]
-    assert sleep_calls == [backfill_historical.WRITE_RETRY_DELAY_SECONDS]
+    assert sleep_calls == [historical_replay.WRITE_RETRY_DELAY_SECONDS]
     assert report["thingsboardWritten"] == 2
     assert report["thingsboardRetries"] == 1
     assert report["influxdbWritten"] == 2
@@ -198,7 +201,7 @@ def test_apply_backfill_batches_both_sinks_and_retries_idempotently() -> None:
 def test_live_tail_readback_rebuilds_stable_influxdb_types() -> None:
     """Restore exact live timestamps without reintroducing mixed numeric field types."""
 
-    records = backfill_historical.live_records_from_timeseries(
+    records = historical_live_tail.live_records_from_timeseries(
         {
             "sensorIndex": [{"ts": 123000, "value": "286076"}],
             "sensorName": [{"ts": 123000, "value": "Iron Horse Vineyards"}],
@@ -222,6 +225,29 @@ def test_live_tail_readback_rebuilds_stable_influxdb_types() -> None:
             },
         }
     ]
+
+
+def test_historical_command_delegates_runtime_ownership() -> None:
+    """Keep replay and live-tail implementations out of the CLI coordinator."""
+
+    source = Path(backfill_historical.__file__).read_text(encoding="utf-8")
+
+    assert backfill_historical.__all__ == [
+        "DEFAULT_API_ENV_PATH",
+        "DEFAULT_CACHE_PATH",
+        "DEFAULT_REPORT_PATH",
+        "DEFAULT_RUNTIME_ENV_PATH",
+        "DEFAULT_THINGSBOARD_CONFIG",
+        "main",
+        "write_report",
+    ]
+    assert "def telemetry_records(" not in source
+    assert "def _retry_write(" not in source
+    assert "def apply_backfill(" not in source
+    assert "def live_records_from_timeseries(" not in source
+    assert "def restore_live_tail_to_influxdb(" not in source
+    assert "historical_replay.apply_backfill(" in source
+    assert "historical_live_tail.restore_live_tail_to_influxdb(" in source
 
 
 def test_thingsboard_verification_includes_the_exclusive_end_boundary(monkeypatch) -> None:
