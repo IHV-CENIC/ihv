@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Decompose corrected GDD daily component resolution, provenance, and point materialization
+      while retaining complete-until-gap output and later unresolved-date auditing.
+
 - [x] Split PurpleAir local telemetry from real-time/historical API record ownership, share
       only finite-number normalization, and migrate direct consumers without compatibility
       exports.

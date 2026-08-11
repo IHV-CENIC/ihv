@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Decomposed corrected block GDD construction into daily component resolution, provenance
+  labeling, and point materialization. Native/fallback precedence, rounding, cumulative totals,
+  correction dates, complete-until-gap output, and later unresolved-date auditing remain
+  unchanged while the former series complexity violation is removed.
+
 - Split PurpleAir local sensor telemetry from real-time and historical API record ownership.
   Sync and replay now import the direct API owner, both formats share only finite-number
   normalization, and the local module no longer forwards API functions while preserving field

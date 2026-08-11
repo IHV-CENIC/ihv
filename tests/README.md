@@ -40,6 +40,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_station_chart_specs.py`                     | immutable chart specification and owner boundaries   |
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |
 | `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation      |
+| `test_block_gdd.py`                                       | daily resolution and block GDD plan/telemetry policy |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |

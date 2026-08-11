@@ -96,14 +96,15 @@ def test_corrected_series_fills_each_component_and_stops_after_an_unresolved_day
     assert series.corrected_dates == ("2026-01-02",)
     assert series.unresolved_dates == ()
 
+    incomplete_days = (*days, date(2026, 1, 4))
     incomplete = build_corrected_gdd_series(
-        days,
+        incomplete_days,
         source_components=({days[0]: 20.0, days[2]: 30.0},),
         ksts_temperatures={},
         source_label="EM500-CO2",
     )
     assert len(incomplete.points) == 1
-    assert incomplete.unresolved_dates == ("2026-01-02",)
+    assert incomplete.unresolved_dates == ("2026-01-02", "2026-01-04")
 
 
 def test_soil_ksts_fallback_uses_one_integer_offset_for_every_date() -> None:

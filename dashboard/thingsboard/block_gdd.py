@@ -56,6 +56,14 @@ class CorrectedGddSeries:
     unresolved_dates: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class _ResolvedComponents:
+    """Native and fallback component values resolved for one day."""
+
+    values: tuple[float, ...]
+    original_count: int
+
+
 def _finite(value: float | None) -> float | None:
     """Return a finite numeric value or ``None``."""
     if value is None:
@@ -94,62 +102,128 @@ def build_corrected_gdd_series(
     """
     if not source_components:
         raise ValueError("At least one source component is required")
-    if fallback_components is None:
-        fallback_components = tuple(ksts_temperatures for _ in source_components)
-    if len(fallback_components) != len(source_components):
-        raise ValueError("Fallback components must match source components")
+    fallback_components = _validated_fallback_components(
+        source_components,
+        ksts_temperatures,
+        fallback_components,
+    )
     points: list[CorrectedGddPoint] = []
     corrected_dates: list[str] = []
     unresolved_dates: list[str] = []
     cumulative_gdd = 0.0
     series_complete = True
     for day in days:
-        values: list[float] = []
-        original_count = 0
-        for component, fallback_component in zip(
+        resolved = _resolve_daily_components(
+            day,
             source_components,
             fallback_components,
-            strict=True,
-        ):
-            value = _finite(component.get(day))
-            if value is not None:
-                original_count += 1
-                values.append(value)
-            else:
-                fallback = _finite(fallback_component.get(day))
-                if fallback is not None:
-                    values.append(fallback)
-                else:
-                    unresolved_dates.append(day.isoformat())
-                    series_complete = False
-                    break
-        if len(values) != len(source_components) or not series_complete:
-            continue
-
-        if original_count == len(source_components):
-            source = source_label
-        elif original_count == 0:
-            source = fallback_source_label
-            corrected_dates.append(day.isoformat())
-        else:
-            source = f"{source_label}+{fallback_source_label}"
-            corrected_dates.append(day.isoformat())
-        mean_temperature = sum(values) / len(values)
-        daily_gdd = max(0.0, mean_temperature - BASE_TEMPERATURE_C) * 1.8
-        cumulative_gdd += daily_gdd
-        points.append(
-            CorrectedGddPoint(
-                day=day,
-                mean_temperature_c=round(mean_temperature, 5),
-                daily_gdd_f=round(daily_gdd, 5),
-                cumulative_gdd_f=round(cumulative_gdd, 5),
-                source=source,
-            )
         )
+        if resolved is None:
+            unresolved_dates.append(day.isoformat())
+            series_complete = False
+            continue
+        if not series_complete:
+            continue
+        source = _resolved_source_label(
+            resolved,
+            component_count=len(source_components),
+            source_label=source_label,
+            fallback_source_label=fallback_source_label,
+        )
+        if resolved.original_count != len(source_components):
+            corrected_dates.append(day.isoformat())
+        point, cumulative_gdd = _materialize_gdd_point(
+            day,
+            resolved,
+            cumulative_gdd=cumulative_gdd,
+            source=source,
+        )
+        points.append(point)
     return CorrectedGddSeries(
         points=tuple(points),
         corrected_dates=tuple(corrected_dates),
         unresolved_dates=tuple(unresolved_dates),
+    )
+
+
+def _validated_fallback_components(
+    source_components: Sequence[Mapping[date, float]],
+    ksts_temperatures: Mapping[date, float],
+    fallback_components: Sequence[Mapping[date, float]] | None,
+) -> Sequence[Mapping[date, float]]:
+    """Return component-aligned fallback maps or reject an arity mismatch."""
+
+    resolved = fallback_components
+    if resolved is None:
+        resolved = tuple(ksts_temperatures for _ in source_components)
+    if len(resolved) != len(source_components):
+        raise ValueError("Fallback components must match source components")
+    return resolved
+
+
+def _resolve_daily_components(
+    day: date,
+    source_components: Sequence[Mapping[date, float]],
+    fallback_components: Sequence[Mapping[date, float]],
+) -> _ResolvedComponents | None:
+    """Resolve every component for one day, preferring its native value."""
+
+    values: list[float] = []
+    original_count = 0
+    for component, fallback_component in zip(
+        source_components,
+        fallback_components,
+        strict=True,
+    ):
+        value = _finite(component.get(day))
+        if value is not None:
+            original_count += 1
+            values.append(value)
+            continue
+        fallback = _finite(fallback_component.get(day))
+        if fallback is None:
+            return None
+        values.append(fallback)
+    return _ResolvedComponents(values=tuple(values), original_count=original_count)
+
+
+def _resolved_source_label(
+    resolved: _ResolvedComponents,
+    *,
+    component_count: int,
+    source_label: str,
+    fallback_source_label: str,
+) -> str:
+    """Label a daily point by its native and fallback component provenance."""
+
+    if resolved.original_count == component_count:
+        return source_label
+    if resolved.original_count == 0:
+        return fallback_source_label
+    return f"{source_label}+{fallback_source_label}"
+
+
+def _materialize_gdd_point(
+    day: date,
+    resolved: _ResolvedComponents,
+    *,
+    cumulative_gdd: float,
+    source: str,
+) -> tuple[CorrectedGddPoint, float]:
+    """Build one rounded daily point and return its unrounded cumulative total."""
+
+    mean_temperature = sum(resolved.values) / len(resolved.values)
+    daily_gdd = max(0.0, mean_temperature - BASE_TEMPERATURE_C) * 1.8
+    updated_cumulative_gdd = cumulative_gdd + daily_gdd
+    return (
+        CorrectedGddPoint(
+            day=day,
+            mean_temperature_c=round(mean_temperature, 5),
+            daily_gdd_f=round(daily_gdd, 5),
+            cumulative_gdd_f=round(updated_cumulative_gdd, 5),
+            source=source,
+        ),
+        updated_cumulative_gdd,
     )
 
 
