@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split shared UgCS local/S3 CLI argument defaults and output-path sanitization from JSON
+  source loading. Boundary and summary entrypoints now consume the direct argument owner, while
+  the output planner directly owns readable safe path components; the source loader retains
+  only its payload contract, deterministic local/S3 discovery, and configured-source dispatch
+  without forwarding exports while preserving flags, environment overrides, ignored sidecars,
+  pagination, paths, manifests, and both public commands.
+
 - Split live Apogee UV ChirpStack retained-event, ThingsBoard latest-telemetry, and InfluxDB
   token-probe acquisition from pure cross-sink correlation and CLI/report composition. The
   audit command now consumes the direct runtime-source owner without forwarding exports while

@@ -22,13 +22,13 @@ from GIS.scripts.ugcs_route_boundaries import (
     UgcsRouteBoundaries,
 )
 from GIS.scripts.ugcs_route_points import add_coordinate_unit_argument
+from GIS.scripts.ugcs_route_source_arguments import add_source_arguments
 from GIS.scripts.ugcs_route_outputs import (
     DEFAULT_ROUTE_OUTPUT_DIR as _DEFAULT_ROUTE_OUTPUT_DIR,
     plan_route_boundary_outputs,
 )
 from GIS.scripts.ugcs_route_sources import (
     SourcePayload,
-    add_source_arguments,
     load_sources,
 )
 

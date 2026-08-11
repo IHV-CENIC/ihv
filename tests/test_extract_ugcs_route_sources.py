@@ -10,13 +10,13 @@ from types import SimpleNamespace
 import pytest
 
 from GIS.scripts import ugcs_route_sources
+from GIS.scripts.ugcs_route_outputs import safe_path_component
+from GIS.scripts.ugcs_route_source_arguments import add_source_arguments
 from GIS.scripts.ugcs_route_sources import (
     SourcePayload,
-    add_source_arguments,
     load_local_sources,
     load_s3_sources,
     load_sources,
-    safe_path_component,
 )
 from scripts.s3_uri import parse_s3_uri
 

@@ -10,14 +10,36 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
+from GIS.scripts.text_normalization import normalize_text
 from GIS.scripts.ugcs_route_boundaries import UgcsRouteBoundaries, extract_route_boundaries
-from GIS.scripts.ugcs_route_sources import SourcePayload, safe_path_component
+from GIS.scripts.ugcs_route_sources import SourcePayload
 
 
 DEFAULT_ROUTE_OUTPUT_DIR = (
     Path(__file__).resolve().parents[1] / "ugcs-export-2026-06-24-boundaries"
 )
+UNSAFE_PATH_CHARS_RE = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
+WHITESPACE_RE = re.compile(r"\s+")
+
+
+def safe_path_component(value: str, *, fallback: str = "unnamed") -> str:
+    """Return a readable filesystem-safe path component.
+
+    Args:
+        value: Operator- or source-provided display value.
+        fallback: Result used when normalization removes every character.
+
+    Returns:
+        Whitespace-normalized text without platform-unsafe path characters.
+    """
+
+    text = normalize_text(value)
+    text = text.replace("/", " - ")
+    text = UNSAFE_PATH_CHARS_RE.sub("-", text)
+    text = WHITESPACE_RE.sub(" ", text).strip(" .-_")
+    return text or fallback
 
 
 @dataclass(frozen=True)
@@ -111,4 +133,5 @@ __all__ = [
     "RouteBoundaryOutput",
     "SourceRouteBoundaryOutputs",
     "plan_route_boundary_outputs",
+    "safe_path_component",
 ]

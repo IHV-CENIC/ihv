@@ -1,15 +1,13 @@
-"""Own shared UgCS route CLI source options and JSON loading.
+"""Load shared local or S3 JSON sources for UgCS route commands.
 
-Boundary and summary entrypoints use this module for mutually exclusive local/S3 options,
-environment-backed transport defaults, and deterministic source discovery.
+Boundary and summary entrypoints use this module for deterministic source discovery and one
+shared payload contract. CLI argument policy lives in
+:mod:`GIS.scripts.ugcs_route_source_arguments`.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
-import os
-import re
 import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -18,12 +16,6 @@ from typing import Any
 
 from GIS.scripts.text_normalization import normalize_text
 from scripts.s3_uri import parse_s3_uri
-
-
-DEFAULT_SOURCE_S3_URI = "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/"
-DEFAULT_ENDPOINT_URL = "https://s3-west.nrp-nautilus.io"
-UNSAFE_PATH_CHARS_RE = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
-WHITESPACE_RE = re.compile(r"\s+")
 
 
 @dataclass(frozen=True)
@@ -39,56 +31,6 @@ class SourcePayload:
     name: str
     uri: str
     payload: Mapping[str, Any]
-
-
-def add_source_arguments(parser: argparse.ArgumentParser) -> None:
-    """Add the shared local-or-S3 UgCS source options to a CLI parser.
-
-    Args:
-        parser: Parser that owns the command-specific output and behavior options.
-    """
-
-    source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument(
-        "--input",
-        type=Path,
-        help="Local UgCS JSON file or directory of JSON files to read.",
-    )
-    source.add_argument(
-        "--s3-uri",
-        help=f"S3 prefix containing UgCS JSON exports, for example {DEFAULT_SOURCE_S3_URI}",
-    )
-    parser.add_argument(
-        "--endpoint-url",
-        default=os.environ.get("S3_ENDPOINT_URL"),
-        help=(
-            "Optional S3 endpoint URL. For this repo's Nautilus S3, use "
-            f"{DEFAULT_ENDPOINT_URL}."
-        ),
-    )
-    parser.add_argument(
-        "--aws-cli",
-        default=os.environ.get("MAP_AWS_CLI", "aws"),
-        help="AWS CLI executable used for --s3-uri input.",
-    )
-
-
-def safe_path_component(value: str, *, fallback: str = "unnamed") -> str:
-    """Return a readable filesystem-safe path component.
-
-    Args:
-        value: Operator- or source-provided display value.
-        fallback: Result used when normalization removes every character.
-
-    Returns:
-        Whitespace-normalized text without platform-unsafe path characters.
-    """
-
-    text = normalize_text(value)
-    text = text.replace("/", " - ")
-    text = UNSAFE_PATH_CHARS_RE.sub("-", text)
-    text = WHITESPACE_RE.sub(" ", text).strip(" .-_")
-    return text or fallback
 
 
 def load_local_sources(input_path: Path) -> list[SourcePayload]:
@@ -261,12 +203,8 @@ def _should_ignore_source_name(name: str) -> bool:
 
 
 __all__ = [
-    "DEFAULT_ENDPOINT_URL",
-    "DEFAULT_SOURCE_S3_URI",
     "SourcePayload",
-    "add_source_arguments",
     "load_local_sources",
     "load_s3_sources",
     "load_sources",
-    "safe_path_component",
 ]

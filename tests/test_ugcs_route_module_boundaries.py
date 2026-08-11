@@ -13,6 +13,7 @@ from GIS.scripts import (
     ugcs_route_coverage,
     ugcs_route_outputs,
     ugcs_route_points,
+    ugcs_route_source_arguments,
     ugcs_route_sources,
 )
 
@@ -57,21 +58,25 @@ def test_ugcs_route_entrypoints_use_shared_direct_cli_owners() -> None:
     assert summary_args.csv_name == "routes.csv"
 
     assert ugcs_route_sources.__all__ == [
-        "DEFAULT_ENDPOINT_URL",
-        "DEFAULT_SOURCE_S3_URI",
         "SourcePayload",
-        "add_source_arguments",
         "load_local_sources",
         "load_s3_sources",
         "load_sources",
-        "safe_path_component",
+    ]
+    assert ugcs_route_source_arguments.__all__ == [
+        "DEFAULT_ENDPOINT_URL",
+        "DEFAULT_SOURCE_S3_URI",
+        "add_source_arguments",
     ]
     assert ugcs_route_outputs.__all__ == [
         "DEFAULT_ROUTE_OUTPUT_DIR",
         "RouteBoundaryOutput",
         "SourceRouteBoundaryOutputs",
         "plan_route_boundary_outputs",
+        "safe_path_component",
     ]
+    assert not hasattr(ugcs_route_sources, "add_source_arguments")
+    assert not hasattr(ugcs_route_sources, "safe_path_component")
 
     for module in (extract_ugcs_route_boundaries, extract_ugcs_route_summaries):
         source = Path(module.__file__).read_text(encoding="utf-8")

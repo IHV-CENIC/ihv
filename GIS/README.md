@@ -100,13 +100,15 @@ camera actions. Both commands use the same deterministic boundary-output planner
 `route_kml` link matches the emitted KML path exactly, including duplicate route-name suffixes.
 Run the boundary export before regenerating summaries when rebuilding the output directory.
 
-The route implementation keeps direct ownership boundaries: `ugcs_route_sources.py` owns the
-shared local/S3 CLI flags and source loading, `ugcs_route_points.py` owns the coordinate-unit
-flag plus degree/radian normalization, `ugcs_route_boundaries.py` extracts polygon-bearing
-route records, `ugcs_route_outputs.py` owns the shared default output root and deterministic
-KML paths, and `ugcs_route_coverage.py` derives vineyard-block evidence. The boundary and
-summary package entrypoints retain only their command-specific options and rendering. The
-retired `ugcs_route_geometry.py` catch-all module has no compatibility import path.
+The route implementation keeps direct ownership boundaries: `ugcs_route_source_arguments.py`
+owns the shared local/S3 CLI flags and environment-backed defaults, `ugcs_route_sources.py`
+owns the source payload contract and deterministic local/S3 JSON loading,
+`ugcs_route_points.py` owns the coordinate-unit flag plus degree/radian normalization,
+`ugcs_route_boundaries.py` extracts polygon-bearing route records, `ugcs_route_outputs.py` owns
+path sanitization, the shared default output root, and deterministic KML paths, and
+`ugcs_route_coverage.py` derives vineyard-block evidence. The boundary and summary package
+entrypoints retain only their command-specific options and rendering. The retired
+`ugcs_route_geometry.py` catch-all module has no compatibility import path.
 
 The June 24 CSVs can be regenerated with:
 

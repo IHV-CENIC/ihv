@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split shared UgCS source CLI arguments and output-path sanitization from local/S3 source
+      loading, migrate entrypoints and output planning to their direct owners, and remove those
+      exports from the source loader without compatibility aliases.
+
 - [x] Split live Apogee UV ChirpStack, ThingsBoard, and InfluxDB acquisition from pure runtime
       correlation and CLI/report composition, migrate the audit command and ownership tests to
       the direct source owner, and remove provider readers from the audit owner without

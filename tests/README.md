@@ -55,7 +55,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sync_thingsboard_device_blocks.py`                  | block inventory, plan, preview, and execution owners |
 | `test_thingsboard_device_owners.py`                       | direct query, attribute, and inventory owners        |
 | `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers           |
-| `test_extract_ugcs_route_sources.py`                      | UgCS JSON source loading helper contracts            |
+| `test_extract_ugcs_route_sources.py`                      | direct UgCS arguments, paths, and source loading     |
 | `test_extract_ugcs_route_summaries.py`                    | UgCS route-summary CSV export helpers                |
 | `test_indexing_progress.py`                               | incremental indexer state and result helpers         |
 | `test_indexing_runtime.py`                                | shared indexer context and loop requests             |
