@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split MCP code metadata from Python AST symbol extraction and remove the duplicate symbol
+      contract.
+
 - [x] Split KSTS NOAA daily-observation recovery from telemetry and cumulative-GDD
       serialization.
 

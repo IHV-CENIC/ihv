@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split MCP code-file metadata from Python AST symbol extraction and removed the aggregate
+  extraction module. The Python owner now emits the canonical chunk symbol record directly,
+  eliminating the duplicate symbol dataclass and indexer conversion while preserving metadata,
+  symbol ordering, classification, source spans, and fail-soft behavior.
+
 - Split KSTS NOAA CSV parsing, unit conversion, and hourly-to-daily recovery into a typed daily
   observation owner. Telemetry normalization now retains only local timestamps, stable keys,
   rounding, and cumulative GDD serialization without forwarding observation APIs;
