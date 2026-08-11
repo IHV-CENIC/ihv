@@ -59,7 +59,7 @@ for grouping and source detection.
 
 ### 2. Group objects into logical capture sets
 
-`unsorted_intake_paths.group_path` determines the set key from the relative object path:
+`unsorted_intake_grouping.group_path` determines the set key from the relative object path:
 
 - `i360` objects are grouped by the `VID_YYYYMMDD_HHMMSS_XX_NNN` capture token or canonical
   `LRV_YYYYMMDD_HHMMSS_01_NNN.lrv` proxy name. The two-digit video camera token is not part of
@@ -70,8 +70,8 @@ for grouping and source detection.
   known before grouping. Device-labelled iPhone folders, Android phone aliases, and supported
   Meta/Ray-Ban glasses labels normalize to their stable source token.
 - `mini` objects use a `DJI_YYYYMMDDHHMMSS[_NNN]` key when the file extension participates in
-  Mini grouping: `.jpg`, `.jpeg`, `.lrf`, `.mp4`, or `.srt`. If no key is available, a `DCIM`
-  child folder is used when present.
+  Mini grouping: `.jpg`, `.jpeg`, `.lrf`, `.mp4`, or `.srt`. A Mini object without a supported
+  DJI timestamp/index key is rejected; there is no folder-grouping fallback.
 - `m3m` objects use the first DJI capture-folder match in the path and otherwise fall back to a
   `DCIM` child folder or the parent path.
 - Other paths use their parent directory. The first path segment is normalized to the source

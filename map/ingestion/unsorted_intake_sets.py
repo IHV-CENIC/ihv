@@ -23,7 +23,7 @@ from map.ingestion.extractor_recording import (
 from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
-from map.ingestion.unsorted_intake_paths import (
+from map.ingestion.unsorted_intake_grouping import (
     group_path as _group_path,
 )
 from map.ingestion.unsorted_intake_set_records import build_set_record as _build_set_record

@@ -33,7 +33,7 @@ from map.ingestion.unsorted_intake_report_payload import (
     build_unsorted_intake_report_payload as _build_unsorted_intake_report_payload,
     merge_unsorted_intake_report_payload as _merge_unsorted_intake_report_payload,
 )
-from map.ingestion.unsorted_intake_paths import group_path as _unsorted_group_path
+from map.ingestion.unsorted_intake_grouping import group_path as _unsorted_group_path
 from map.ingestion.unsorted_set_report_cache import (
     read_unsorted_set_report_cache as _read_unsorted_set_report_cache,
     unsorted_set_report_cache_path as _unsorted_set_report_cache_path,

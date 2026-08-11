@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split unsorted-intake capture grouping from path identity and migrated inventory, set
+  assembly, and exact-set filtering to the direct owner without a forwarding export. The
+  grouping policy now removes its unreachable Mini folder branch, retains strict DJI-key
+  rejection, and the sorting guide no longer documents that retired fallback.
+
 - Split MCP code-file metadata from Python AST symbol extraction and removed the aggregate
   extraction module. The Python owner now emits the canonical chunk symbol record directly,
   eliminating the duplicate symbol dataclass and indexer conversion while preserving metadata,

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split unsorted-intake capture grouping from path identity, migrate direct consumers, and
+      remove the retired Mini fallback from sorting documentation.
+
 - [x] Split MCP code metadata from Python AST symbol extraction and remove the duplicate symbol
       contract.
 

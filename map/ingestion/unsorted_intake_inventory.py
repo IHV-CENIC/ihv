@@ -9,7 +9,7 @@ from map.ingestion.processed_unsorted_sources import (
     load_processed_source_index,
 )
 from map.ingestion.s3_scanner import ObjectLister, SortedMediaObject
-from map.ingestion.unsorted_intake_paths import group_path as unsorted_group_path
+from map.ingestion.unsorted_intake_grouping import group_path as unsorted_group_path
 from map.ingestion.unsorted_intake_sets import is_intake_object
 
 

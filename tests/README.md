@@ -88,7 +88,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_unsorted_intake.py`                   | top-level unsorted-intake workflow and CLI           |
 | `test_map_ingestion_unsorted_intake_cache.py`             | optional local and S3 per-set report caching         |
 | `test_map_ingestion_unsorted_intake_metadata.py`          | unsorted file roles and source classification        |
-| `test_map_ingestion_unsorted_intake_paths.py`             | source grouping and set-listing path contracts       |
+| `test_map_ingestion_unsorted_intake_grouping.py`          | direct source-specific capture grouping              |
+| `test_map_ingestion_unsorted_intake_paths.py`             | source identity and set-listing path contracts       |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces                     |
 | `test_mcp_server.py`                                      | FastMCP v2 tool-registry contract                    |
 | `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary          |

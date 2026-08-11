@@ -37,7 +37,7 @@ carry review reasons forward so they can be routed into the review queue.
 
 ## How unsorted intake uses the classifier
 
-- `map.ingestion.unsorted_intake_paths.group_path` groups objects into logical upload sets.
+- `map.ingestion.unsorted_intake_grouping.group_path` groups objects into logical upload sets.
   I360 captures use their video capture token, Mini files with DJI timestamp/index names use
   that capture token inside a DCIM folder, and M3M/DCIM fallbacks still use the camera folder
   when no explicit DJI set folder is present.

@@ -1,4 +1,4 @@
-"""Path grouping and identity helpers for unsorted intake sets."""
+"""Path identity and destination helpers for unsorted intake sets."""
 
 from __future__ import annotations
 
@@ -10,48 +10,10 @@ from map.ingestion.dataset_contracts import normalize_source
 from map.ingestion.filename_metadata import filename_metadata_date
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaObject
-from map.ingestion.unsorted_intake_i360 import i360_group_path
-from scripts.ihv_sorter.dji_capture_keys import groupable_dji_capture_key
 
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
 DATE_FOLDER_RE = re.compile(r"^20\d{2}[-_]\d{1,2}[-_]\d{1,2}$")
-DJI_SET_RE = re.compile(r"^DJI_20\d{10}_\d{3}")
-INDIVIDUAL_MEDIA_SOURCE_TOKENS = frozenset({"glasses", "iphone", "phone"})
-
-
-def group_path(relative_path: str) -> str:
-    """Collapse a relative object path into the grouping key for one capture set."""
-
-    parts = [part for part in Path(relative_path).parts if part not in {"", "."}]
-    if not parts:
-        return ""
-    if len(parts) == 1:
-        return parts[0]
-    source = normalize_source(parts[0])
-    if source == "i360":
-        i360_group = i360_group_path(relative_path)
-        if i360_group is not None:
-            return i360_group
-    if source == "mini":
-        mini_group = _mini_group_path(parts)
-        if mini_group is None:
-            raise ValueError(
-                "Unsupported Mini intake object; expected a DJI timestamp/index filename: "
-                f"{relative_path}"
-            )
-        return mini_group
-    if source in INDIVIDUAL_MEDIA_SOURCE_TOKENS:
-        return _individual_media_group_path(parts)
-    if source in {"m3m", "mini"}:
-        for index, part in enumerate(parts[1:], start=1):
-            if DJI_SET_RE.match(part):
-                return "/".join(parts[: index + 1])
-        if "DCIM" in parts:
-            dcim_index = parts.index("DCIM")
-            return "/".join(parts[: min(len(parts), dcim_index + 2)])
-    parent = str(Path(relative_path).parent)
-    return "" if parent == "." else parent
 
 
 def capture_date_for_set(
@@ -157,24 +119,6 @@ def _date_from_path(relative_set_path: str) -> str | None:
     return None
 
 
-def _mini_group_path(parts: Sequence[str]) -> str | None:
-    """Return a timestamp-keyed Mini capture group when filenames expose one."""
-
-    path = Path(*parts)
-    capture_key = groupable_dji_capture_key(path)
-    if not capture_key:
-        return None
-    return "/".join([*parts[:-1], capture_key])
-
-
-def _individual_media_group_path(parts: Sequence[str]) -> str:
-    """Return a per-file stem group for loose phone and glasses folders."""
-
-    path = Path(*parts)
-    stem_path = path.with_suffix("") if path.suffix else path
-    return stem_path.as_posix()
-
-
 def _segment(value: str) -> str:
     """Sanitize one destination path segment for the proposed sorted prefix."""
 
@@ -185,7 +129,6 @@ def _segment(value: str) -> str:
 
 __all__ = [
     "capture_date_for_set",
-    "group_path",
     "set_id_for_path",
     "set_name_from_path",
     "sorting_destination_prefix",
