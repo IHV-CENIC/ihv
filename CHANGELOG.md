@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Eliminated the final three exact production-function duplicate groups. Upload-watcher
+  snapshot and cursor owners now share strict optional-string normalization through
+  `value_helpers`; sorted reporting, scanning, and intake grouping share `path_helpers`; and
+  copy plus rollback report paths share bounded selection through `s3_operation_reports`.
+  Existing owner tests cover the direct boundaries without adding duplicate scenarios.
+
 - Consolidated the byte-identical Field Capture and live-catalog psycopg JSON adapters in
   `map.postgres_json`. Every PostGIS writer and runtime image now consumes that map-wide owner
   directly, the two domain-local definitions are gone without forwarding aliases, and their

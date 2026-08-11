@@ -17,6 +17,7 @@ from map.ingestion.review_action_copy_report import (
     copy_move_summary as _copy_move_summary,
     copy_result_row as _copy_result_row,
 )
+from map.ingestion.s3_operation_reports import limited_operations as _limited_operations
 
 
 def run_copy_tagging_request(
@@ -203,24 +204,6 @@ def _selected_generated_objects(
         if all_counts.get(str(candidate.get("set_id") or ""), 0)
         == selected_counts.get(str(candidate.get("set_id") or ""), -1)
     ]
-
-
-def _limited_operations(
-    operations: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
-    max_operations: int,
-) -> list[tuple[Mapping[str, Any], Mapping[str, Any]]]:
-    """Select the stable operation prefix allowed by a report limit.
-
-    Args:
-        operations: Full approved copy-operation list.
-        max_operations: Positive maximum operation count; nonpositive values mean unlimited.
-
-    Returns:
-        Selected operation prefix in manifest order.
-    """
-
-    limit = max_operations if max_operations > 0 else len(operations)
-    return operations[:limit]
 
 
 __all__ = ["run_copy_tagging_request"]

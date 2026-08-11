@@ -6,6 +6,8 @@ from dataclasses import dataclass
 import json
 from typing import Any, Mapping, Protocol
 
+from map.ingestion.value_helpers import nonempty_string_or_none as _optional_text
+
 
 class _SnapshotState(Protocol):
     """Describe the settled-upload identity consumed by the state machine."""
@@ -166,21 +168,6 @@ def next_watcher_state(
         ),
         uploads_changed,
     )
-
-
-def _optional_text(value: Any) -> str | None:
-    """Return nonempty stripped text only when a cursor field is already a string.
-
-    Args:
-        value: Raw decoded cursor field.
-
-    Returns:
-        Stripped text, or ``None`` for blanks and non-string values.
-    """
-
-    if not isinstance(value, str):
-        return None
-    return value.strip() or None
 
 
 def _optional_nonnegative_int(value: Any) -> int | None:

@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Eliminate the remaining exact production function duplicates by giving strict optional
+      strings, relative parent paths, and bounded S3 operation selection one direct owner each;
+      migrate all consumers and extend existing owner tests without adding duplicate cases.
+
 - [x] Consolidate the duplicated Field Capture and live-catalog psycopg JSON adapters in one
       map-wide database-value owner, migrate all writers and runtime images directly, and
       replace the two identical adapter tests with one owner-level contract test.

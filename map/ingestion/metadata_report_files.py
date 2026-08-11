@@ -13,6 +13,7 @@ from map.ingestion.extractor_recording import (
 from map.ingestion.filename_metadata import (
     parse_filename_metadata as _parse_filename_metadata,
 )
+from map.ingestion.path_helpers import relative_parent_path as _relative_parent_path
 
 MEDIA_EXTENSIONS = {
     ".dng",
@@ -107,7 +108,7 @@ def sidecars_for_media(
     sidecar_keys: set[str],
 ) -> list[str]:
     """Collect matching sidecar keys for one media object."""
-    parent = relative_parent(relative_path)
+    parent = _relative_parent_path(relative_path)
     stem = Path(relative_path).stem
     keys = []
     for ext in sorted(SIDECAR_EXTENSIONS):
@@ -125,7 +126,7 @@ def media_for_sidecar(
     media_keys: set[str],
 ) -> list[str]:
     """Collect matching media keys for one sidecar object."""
-    parent = relative_parent(relative_path)
+    parent = _relative_parent_path(relative_path)
     stem = Path(relative_path).stem
     keys = []
     for ext in sorted(MEDIA_EXTENSIONS):
@@ -158,12 +159,6 @@ def sidecar_content_metadata(
     if extension == ".srt":
         metadata.update(_srt_metadata(lines))
     return metadata
-
-
-def relative_parent(relative_path: str) -> str:
-    """Return the normalized parent path for a relative object path."""
-    parent = str(Path(relative_path).parent)
-    return "" if parent == "." else parent
 
 
 def extension(path: str) -> str:

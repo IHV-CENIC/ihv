@@ -20,6 +20,7 @@ from map.ingestion import (
 )
 from map.ingestion.value_helpers import (
     mapping_or_empty,
+    nonempty_string_or_none,
     nonnegative_int_or_none,
     percentage_or_zero,
     positive_int_or_zero,
@@ -45,6 +46,12 @@ def test_sorted_report_value_helpers_preserve_coercion_contracts() -> None:
         8,
         3,
         0,
+        None,
+        None,
+        None,
+    ]
+    assert [nonempty_string_or_none(value) for value in (" H4 ", "", 0, None)] == [
+        "H4",
         None,
         None,
         None,

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Mapping
+from dataclasses import dataclass
+from typing import Any, Mapping, TypeVar
+
+
+_Operation = TypeVar("_Operation")
 
 
 @dataclass(frozen=True)
@@ -30,7 +33,7 @@ def s3_operation_report(
 ) -> dict[str, Any]:
     """Build the shared report envelope for guarded S3 operation requests."""
 
-    selected = _limited_operations(operations, spec.max_operations)
+    selected = limited_operations(operations, spec.max_operations)
     results = (
         _build_operation_results(
             selected,
@@ -57,14 +60,22 @@ def s3_operation_report(
     }
 
 
-def _limited_operations(
-    operations: Sequence[Any],
+def limited_operations(
+    operations: Sequence[_Operation],
     max_operations: int,
-) -> Sequence[Any]:
-    """Return operations selected by a max-operation limit."""
+) -> list[_Operation]:
+    """Return the stable operation prefix selected by a maximum count.
+
+    Args:
+        operations: Operations in their deterministic report order.
+        max_operations: Positive maximum count; nonpositive values mean unlimited.
+
+    Returns:
+        Selected operations as a list in their original order.
+    """
 
     limit = max_operations if max_operations > 0 else len(operations)
-    return operations[:limit]
+    return list(operations[:limit])
 
 
 def _build_operation_results(
@@ -105,4 +116,4 @@ def _s3_operation_summary(
     }
 
 
-__all__ = ["S3OperationReportSpec", "s3_operation_report"]
+__all__ = ["S3OperationReportSpec", "limited_operations", "s3_operation_report"]

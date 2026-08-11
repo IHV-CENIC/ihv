@@ -143,10 +143,12 @@ The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event list
 `dagster_upload_watcher_snapshot` owns the bounded S3 snapshot, `dagster_upload_watcher_state`
 owns durable cursor decoding plus pure queue-count and replica decisions, and
 `dagster_upload_watcher_scaling` owns Postgres queue access and Kubernetes scale-subresource
-transport. The retired `dagster_upload_watcher_core` module is not a compatibility surface. The
-sensor checks immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the
-settled starting snapshot without replaying historic uploads, and starts a catalog-only
-production pipeline only when a later complete-batch marker appears. It also scales the private
+transport. Snapshot and cursor decoding share strict optional-string normalization from
+`value_helpers` without sharing provider or state policy. The retired
+`dagster_upload_watcher_core` module is not a compatibility surface. The sensor checks
+immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled
+starting snapshot without replaying historic uploads, and starts a catalog-only production
+pipeline only when a later complete-batch marker appears. It also scales the private
 field-capture worker and STT Deployment from the durable media-job queue. Uploaders must write
 a ready marker only after the batch is complete.
 
@@ -644,12 +646,13 @@ The generated processor script emits only options consumed by this active contra
 events, and summaries without re-exporting the product-policy surface. `value_helpers.py` owns
 neutral value normalization shared by sorted metadata merging, source/day/block grouping, split
 planning, mismatch artifacts, split-candidate reports, and spatial analysis. Its mapping,
-false-like text, non-negative integer, zero-clamping positive-count, and guarded one-decimal
-percentage contracts keep malformed payload handling and report rounding consistent without
-changing those owners' report or review behavior. `filename_metadata.py` owns capture-token
-parsing, date/timestamp rendering, and stable report-file ordering for scanners, review tables,
-and split-candidate planning. `sorted_metadata_report_merge.py` owns partial file/set
-deduplication and the ordered cross-set spatial, combination, grouping, sibling-split, and
-duplicate-lineage reconciliation pipeline. It passes final records to
-`sorted_metadata_report_payload.py`, which owns only the source envelope and aggregate file/set
-summary.
+strict optional-string, false-like text, non-negative integer, zero-clamping positive-count,
+and guarded one-decimal percentage contracts keep malformed payload handling and report
+rounding consistent without changing those owners' report or review behavior. `path_helpers.py`
+owns relative-parent normalization shared by sorted reports, scanners, and unsorted grouping.
+`filename_metadata.py` owns capture-token parsing, date/timestamp rendering, and stable
+report-file ordering for scanners, review tables, and split-candidate planning.
+`sorted_metadata_report_merge.py` owns partial file/set deduplication and the ordered cross-set
+spatial, combination, grouping, sibling-split, and duplicate-lineage reconciliation pipeline.
+It passes final records to `sorted_metadata_report_payload.py`, which owns only the source
+envelope and aggregate file/set summary.

@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
 from map.ingestion.grouping_helpers import (
     group_items_by_key as _group_items_by_key,
     latest_timestamp as _latest_timestamp,
 )
+from map.ingestion.path_helpers import relative_parent_path as _relative_parent_path
 from map.ingestion.value_helpers import optional_str as _optional_str
 import scripts.s3_cli as _s3_cli
 from scripts.s3_object_metadata import (
@@ -224,8 +224,7 @@ def _group_objects(
 def _relative_parent_group_key(item: SortedMediaObject) -> str:
     """Return the normalized parent-path grouping key for one sorted media object."""
 
-    relative_parent = str(Path(item.relative_path).parent)
-    return "" if relative_parent == "." else relative_parent
+    return _relative_parent_path(item.relative_path)
 
 
 __all__ = [

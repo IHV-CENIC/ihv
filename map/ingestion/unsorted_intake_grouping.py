@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from map.ingestion.dataset_contracts import normalize_source
+from map.ingestion.path_helpers import relative_parent_path as _relative_parent_path
 from map.ingestion.unsorted_intake_i360 import i360_group_path
 from scripts.ihv_sorter.dji_capture_keys import groupable_dji_capture_key
 
@@ -37,14 +38,14 @@ def group_path(relative_path: str) -> str:
 
     source = normalize_source(parts[0])
     if source == "i360":
-        return i360_group_path(relative_path) or _parent_group_path(relative_path)
+        return i360_group_path(relative_path) or _relative_parent_path(relative_path)
     if source == "mini":
         return _required_mini_group_path(parts, relative_path=relative_path)
     if source in INDIVIDUAL_MEDIA_SOURCE_TOKENS:
         return _individual_media_group_path(parts)
     if source == "m3m":
         return _m3m_group_path(parts, relative_path=relative_path)
-    return _parent_group_path(relative_path)
+    return _relative_parent_path(relative_path)
 
 
 def _required_mini_group_path(parts: Sequence[str], *, relative_path: str) -> str:
@@ -102,14 +103,7 @@ def _m3m_group_path(parts: Sequence[str], *, relative_path: str) -> str:
     if "DCIM" in parts:
         dcim_index = parts.index("DCIM")
         return "/".join(parts[: min(len(parts), dcim_index + 2)])
-    return _parent_group_path(relative_path)
-
-
-def _parent_group_path(relative_path: str) -> str:
-    """Return an object's parent path, normalizing the current directory to empty."""
-
-    parent = str(Path(relative_path).parent)
-    return "" if parent == "." else parent
+    return _relative_parent_path(relative_path)
 
 
 __all__ = ["group_path"]

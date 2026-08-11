@@ -13,6 +13,8 @@ from hashlib import sha256
 import json
 from typing import Any, Mapping, Protocol
 
+from map.ingestion.value_helpers import nonempty_string_or_none as _optional_text
+
 
 class S3ListClient(Protocol):
     """Describe the bounded S3 listing operation used to build upload snapshots."""
@@ -169,21 +171,6 @@ def _last_modified_epoch(value: Any) -> int:
     if isinstance(value, (int, float)):
         return int(value)
     raise ValueError("S3 object LastModified must be a timestamp")
-
-
-def _optional_text(value: Any) -> str | None:
-    """Return nonempty stripped text only when an S3 field is already a string.
-
-    Args:
-        value: Raw S3 field value to normalize.
-
-    Returns:
-        Stripped text, or ``None`` for blanks and non-string values.
-    """
-
-    if not isinstance(value, str):
-        return None
-    return value.strip() or None
 
 
 def _required_text(value: Any) -> str:

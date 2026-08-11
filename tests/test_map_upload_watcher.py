@@ -26,6 +26,7 @@ from map.ingestion.dagster_upload_watcher_snapshot import (
 from map.ingestion.dagster_upload_watcher_scaling import (
     apply_scale_decision,
 )
+from map.ingestion.value_helpers import nonempty_string_or_none
 
 
 class _S3Client:
@@ -278,6 +279,8 @@ def test_watcher_owners_keep_settings_snapshot_and_state_separate() -> None:
         "UploadWatcherState",
         "next_watcher_state",
     ]
+    assert watcher_snapshot._optional_text is nonempty_string_or_none
+    assert watcher_state._optional_text is nonempty_string_or_none
     assert watcher_scaling.__all__ == [
         "DeploymentScaleClient",
         "apply_scale_decision",

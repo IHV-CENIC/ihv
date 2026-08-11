@@ -12,7 +12,7 @@ from typing import Protocol
 
 from map.ingestion.grouping_helpers import group_items_by_key as _group_items_by_key
 from map.ingestion.metadata_report_files import MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS
-from map.ingestion.metadata_report_files import relative_parent as _relative_parent
+from map.ingestion.path_helpers import relative_parent_path as _relative_parent
 from map.ingestion.s3_scanner import ObjectLister as _ObjectLister
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
 from scripts.s3_object_metadata import (

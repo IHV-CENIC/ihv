@@ -7,12 +7,17 @@ from pathlib import Path
 import pytest
 
 from map.ingestion import (
+    metadata_report_files,
+    path_helpers,
+    s3_scanner,
+    sorted_metadata_report_inventory,
     unsorted_intake,
     unsorted_intake_grouping,
     unsorted_intake_inventory,
     unsorted_intake_paths,
     unsorted_intake_sets,
 )
+from map.ingestion.path_helpers import relative_parent_path
 from map.ingestion.unsorted_intake_grouping import group_path
 
 
@@ -80,6 +85,15 @@ def test_grouping_consumers_use_the_direct_owner_without_a_path_facade() -> None
     ]
 
     assert unsorted_intake_grouping.__all__ == ["group_path"]
+    assert path_helpers.__all__ == ["relative_parent_path"]
+    assert relative_parent_path("file.jpg") == ""
+    assert relative_parent_path("set/file.jpg") == "set"
+    assert metadata_report_files._relative_parent_path is relative_parent_path
+    assert unsorted_intake_grouping._relative_parent_path is relative_parent_path
+    assert sorted_metadata_report_inventory._relative_parent is relative_parent_path
+    assert s3_scanner._relative_parent_path is relative_parent_path
+    assert not hasattr(metadata_report_files, "relative_parent")
+    assert not hasattr(unsorted_intake_grouping, "_parent_group_path")
     assert not hasattr(unsorted_intake_paths, "group_path")
     assert all("unsorted_intake_grouping import" in source for source in consumer_sources)
     assert all(

@@ -10,6 +10,7 @@ from map.ingestion import (
     review_action_copy_requests,
     review_action_execution_reports,
     review_action_rollback_requests,
+    s3_operation_reports,
 )
 from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
 
@@ -139,6 +140,15 @@ def test_copy_and_rollback_request_owners_have_direct_surfaces() -> None:
         "generated_object_results",
     ]
     assert review_action_copy_requests.__all__ == ["run_copy_tagging_request"]
+    assert s3_operation_reports.__all__ == [
+        "S3OperationReportSpec",
+        "limited_operations",
+        "s3_operation_report",
+    ]
+    assert (
+        review_action_copy_requests._limited_operations
+        is s3_operation_reports.limited_operations
+    )
     assert review_action_rollback_requests.__all__ == ["run_rollback_request"]
     assert review_action_execution_reports.__all__ == ["write_review_action_execution_reports"]
     for name in (

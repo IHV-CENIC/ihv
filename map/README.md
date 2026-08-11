@@ -1225,7 +1225,9 @@ permissions. Neither output owner is forwarded through approval-plan assembly.
 
 Approval manifests and copy/move reports also carry the duplicate-set fields. Destination
 object tags include the duplicate set ID, index, count, same-block flag, and relation
-classification so moved duplicate sets remain auditable after source cleanup.
+classification so moved duplicate sets remain auditable after source cleanup. Copy and rollback
+report paths share their stable maximum-operation selection through `s3_operation_reports`;
+each request owner retains its own eligibility and mutation policy.
 
 - `execute_rollback`: delete approved destination copies from the rollback manifest after
   source-object preflight checks. Leave this disabled unless intentionally rolling back a prior
@@ -1422,7 +1424,9 @@ band reuse. `map.ingestion.sorted_metadata_report_merge` owns partial file/set d
 and the ordered spatial-relation, combination-lineage, source-grouping, sibling-split, and
 duplicate-lineage reconciliation pipeline. It passes final records to
 `map.ingestion.sorted_metadata_report_payload`, which owns only the versioned source envelope
-and aggregate file/set summary.
+and aggregate file/set summary. Relative-parent normalization used by sorted report files,
+inventories, scanners, and unsorted capture grouping comes directly from
+`map.ingestion.path_helpers`.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page

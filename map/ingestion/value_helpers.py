@@ -68,6 +68,21 @@ def optional_stripped_text(value: Any) -> str | None:
     return text or None
 
 
+def nonempty_string_or_none(value: Any) -> str | None:
+    """Return stripped text only when the supplied value is already a string.
+
+    Args:
+        value: Decoded or provider-supplied value that may contain optional text.
+
+    Returns:
+        Stripped text, or ``None`` for blanks and non-string values.
+    """
+
+    if not isinstance(value, str):
+        return None
+    return value.strip() or None
+
+
 def report_text(value: Any) -> str:
     """Normalize a report value to stripped text while treating false-like values as blank.
 
@@ -125,6 +140,7 @@ def positive_int_or_zero(value: Any) -> int:
 
 __all__ = [
     "mapping_or_empty",
+    "nonempty_string_or_none",
     "nonnegative_int_or_none",
     "optional_str",
     "optional_stripped_text",
