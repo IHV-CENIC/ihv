@@ -633,6 +633,9 @@ python -m map.ingestion.cli --store-kind live migrate-gis-reference \
 This one-time command stores the byte-exact archive, KML, ZIP manifest, every embedded
 resource, and normalized 3D placemark features. Normal operations read
 `gis.map_catalog_boundaries` and `gis.map_catalog_sensors`; they do not reopen the KMZ.
+`gis_reference_archive.py` owns binary retention, `gis_reference_kml.py` owns document
+hierarchy and feature metadata, and `gis_reference_geometry.py` directly owns recursive KML
+geometry conversion and coordinate counting without forwarding exports.
 
 `load-boundaries` and `load-sensors` are live-catalog commands: both require
 `--store-kind live` and initialize the PostGIS/pgSTAC backend before reading their source

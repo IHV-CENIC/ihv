@@ -13,9 +13,10 @@ import re
 from typing import Any
 import xml.etree.ElementTree as ET
 
+from map.ingestion import gis_reference_geometry as _geometry_owner
+
 
 _CONTAINER_TAGS = {"Document", "Folder"}
-_GEOMETRY_TAGS = {"Point", "LineString", "Polygon", "MultiGeometry"}
 _RESOURCE_REFERENCE = re.compile(r"(?:src|href)\s*=\s*['\"]([^'\"]+)['\"]", re.I)
 
 
@@ -131,10 +132,14 @@ def _feature_record(
     """
     feature_id = placemark.attrib.get("id") or f"placemark:{position:04d}"
     geometry_element = next(
-        (child for child in placemark if _local_name(child.tag) in _GEOMETRY_TAGS),
+        (child for child in placemark if _geometry_owner.is_kml_geometry(child)),
         None,
     )
-    geometry = _geometry(geometry_element) if geometry_element is not None else None
+    geometry = (
+        _geometry_owner.parse_kml_geometry(geometry_element)
+        if geometry_element is not None
+        else None
+    )
     references = _feature_resource_references(placemark)
     return {
         "archive_id": archive_id,
@@ -145,7 +150,7 @@ def _feature_record(
         "style_url": _direct_text(placemark, "styleUrl"),
         "description": _direct_text(placemark, "description"),
         "geometry": geometry,
-        "coordinate_count": _coordinate_count(geometry),
+        "coordinate_count": _geometry_owner.count_geometry_coordinates(geometry),
         "resource_references": sorted(references),
         "extended_data": _extended_data(placemark),
         "kml_attributes": dict(placemark.attrib),
@@ -178,127 +183,6 @@ def _container_record(
         "visibility": _direct_text(element, "visibility"),
         "open": _direct_text(element, "open"),
     }
-
-
-def _geometry(element: ET.Element) -> dict[str, Any] | None:
-    """Convert one supported KML geometry element to GeoJSON-compatible data.
-
-    Args:
-        element: Point, LineString, Polygon, or MultiGeometry source element.
-
-    Returns:
-        Normalized geometry, or ``None`` when the source has insufficient coordinates.
-    """
-    tag = _local_name(element.tag)
-    if tag == "Point":
-        coordinates = _coordinates(element)
-        return {"type": "Point", "coordinates": coordinates[0]} if coordinates else None
-    if tag == "LineString":
-        coordinates = _coordinates(element)
-        return (
-            {"type": "LineString", "coordinates": coordinates}
-            if len(coordinates) >= 2
-            else None
-        )
-    if tag == "Polygon":
-        rings = [
-            coordinates
-            for ring in element.iter()
-            if _local_name(ring.tag) == "LinearRing"
-            and len(coordinates := _coordinates(ring)) >= 4
-        ]
-        return {"type": "Polygon", "coordinates": rings} if rings else None
-    if tag == "MultiGeometry":
-        children = [
-            geometry
-            for child in element
-            if _local_name(child.tag) in _GEOMETRY_TAGS
-            and (geometry := _geometry(child)) is not None
-        ]
-        return _multi_geometry(children)
-    return None
-
-
-def _multi_geometry(children: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Collapse homogeneous KML geometries or retain a mixed collection.
-
-    Args:
-        children: Normalized child geometries in source order.
-
-    Returns:
-        A multi-geometry, a GeometryCollection, or ``None`` when no child remains.
-    """
-    if not children:
-        return None
-    child_types = {child["type"] for child in children}
-    homogeneous = {
-        "Point": "MultiPoint",
-        "LineString": "MultiLineString",
-        "Polygon": "MultiPolygon",
-    }
-    if len(child_types) == 1 and next(iter(child_types)) in homogeneous:
-        child_type = next(iter(child_types))
-        return {
-            "type": homogeneous[child_type],
-            "coordinates": [child["coordinates"] for child in children],
-        }
-    return {"type": "GeometryCollection", "geometries": children}
-
-
-def _coordinates(element: ET.Element) -> list[list[float]]:
-    """Parse longitude, latitude, and altitude tuples beneath a geometry.
-
-    Args:
-        element: KML geometry containing an optional coordinates child.
-
-    Returns:
-        Three-dimensional coordinate tuples in source order. Missing altitudes become zero.
-
-    Raises:
-        ValueError: If a retained longitude, latitude, or altitude is not numeric.
-    """
-    coordinate_element = next(
-        (child for child in element.iter() if _local_name(child.tag) == "coordinates"),
-        None,
-    )
-    if coordinate_element is None or not coordinate_element.text:
-        return []
-    coordinates: list[list[float]] = []
-    for token in coordinate_element.text.split():
-        values = token.split(",")
-        if len(values) < 2:
-            continue
-        lon, lat = float(values[0]), float(values[1])
-        altitude = float(values[2]) if len(values) > 2 and values[2] else 0.0
-        coordinates.append([lon, lat, altitude])
-    return coordinates
-
-
-def _coordinate_count(geometry: dict[str, Any] | None) -> int:
-    """Count coordinate tuples recursively across one normalized geometry.
-
-    Args:
-        geometry: GeoJSON-compatible geometry or ``None``.
-
-    Returns:
-        Number of coordinate tuples across simple, multi-, or collection geometry.
-    """
-    if geometry is None:
-        return 0
-    if geometry["type"] == "GeometryCollection":
-        return sum(_coordinate_count(child) for child in geometry["geometries"])
-
-    def count(value: Any) -> int:
-        """Count coordinate tuples within nested GeoJSON coordinate arrays."""
-        if (
-            isinstance(value, list)
-            and value
-            and all(isinstance(item, (int, float)) for item in value)
-        ):
-            return 1
-        return sum(count(item) for item in value) if isinstance(value, list) else 0
-
-    return count(geometry.get("coordinates"))
 
 
 def _extended_data(placemark: ET.Element) -> list[dict[str, Any]]:

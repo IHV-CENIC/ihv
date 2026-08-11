@@ -52,8 +52,8 @@ class _Connection:
         return _Cursor(self)
 
 
-def test_kml_parser_owns_hierarchy_geometry_and_embedded_references() -> None:
-    """Normalize KML projections without involving ZIP retention or PostGIS."""
+def test_kml_parser_composes_hierarchy_geometry_and_embedded_references() -> None:
+    """Compose KML projections without involving ZIP retention or PostGIS."""
     payload = b"""\
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>

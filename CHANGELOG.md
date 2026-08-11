@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split recursive KML geometry recognition, GeoJSON conversion, coordinate parsing, and
+  coordinate counting from GIS reference document normalization. The hierarchy/metadata
+  composer now uses the direct geometry owner without forwarding exports, while preserving
+  feature projections and the byte-exact KMZ-to-PostGIS migration contract.
+
 - Split the 472-line Milesight profile synchronizer into direct contract, ChirpStack gRPC, and
   decoder owners plus a guarded transaction/CLI composition root. Device commands and tests now
   import those owners directly without compatibility exports, while preserving decoder hashes,
