@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from argparse import Namespace
+from importlib import import_module
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
@@ -12,7 +14,8 @@ from map.ingestion import (
     catalog_audit,
     local_catalog_dataset_queries,
     local_catalog_dataset_writes,
-    local_catalog_related_records,
+    local_catalog_related_record_queries,
+    local_catalog_related_record_writes,
     local_catalog_stac,
 )
 from map.ingestion import cli as ingestion_cli
@@ -249,16 +252,43 @@ def test_catalog_composition_roots_expose_only_direct_persistence_components() -
     assert aggregate_methods.isdisjoint(LiveCatalogStore.__dict__)
     assert "datasets" not in CatalogStore.__dict__
     assert "datasets" not in LiveCatalogStore.__dict__
+    assert "related_records" not in CatalogStore.__dict__
+    assert "related_records" not in LiveCatalogStore.__dict__
     assert local_catalog_dataset_queries.__all__ == ["LocalDatasetQuery"]
     assert local_catalog_dataset_writes.__all__ == ["LocalDatasetWriter"]
-    assert local_catalog_related_records.__all__ == ["LocalRelatedRecordCatalog"]
+    assert local_catalog_related_record_queries.__all__ == ["LocalRelatedRecordQuery"]
+    assert local_catalog_related_record_writes.__all__ == ["LocalRelatedRecordWriter"]
     assert local_catalog_stac.__all__ == ["LocalStacCatalog"]
     assert set(catalog_audit.__all__) == {
         "LocalCatalogAudit",
         "catalog_change_source",
     }
     assert not Path("map/ingestion/local_catalog_records.py").exists()
+    assert not Path("map/ingestion/local_catalog_related_records.py").exists()
     assert not Path("map/ingestion/store_support.py").exists()
+
+
+def test_related_record_owners_have_direct_surfaces() -> None:
+    """Keep related-record reads separate from audited mutations in both backends."""
+
+    live_queries = import_module("map.ingestion.live_catalog_related_record_queries")
+    live_writes = import_module("map.ingestion.live_catalog_related_record_writes")
+
+    assert find_spec("map.ingestion.live_catalog_related_records") is None
+    assert live_queries.__all__ == ["LiveRelatedRecordQuery"]
+    assert live_writes.__all__ == ["LiveRelatedRecordWriter"]
+    for name in (
+        "load_related_records",
+        "previous_record",
+        "write_audit",
+        "json_adapter",
+        "load_live_assets",
+        "load_live_products",
+        "save_live_asset",
+        "save_live_product",
+    ):
+        assert not hasattr(live_queries, name)
+        assert not hasattr(live_writes, name)
 
 
 def test_live_only_cli_loaders_use_the_explicit_live_store_owner(

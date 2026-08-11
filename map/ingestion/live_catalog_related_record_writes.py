@@ -1,8 +1,4 @@
-"""Persist related asset and product records for the live map catalog.
-
-``LiveRelatedRecordCatalog`` implements the shared component contract. This module owns its
-PostGIS upserts, related-record reads, and matching audit entries.
-"""
+"""Own audited asset and processed-product mutations for the live map catalog."""
 
 from __future__ import annotations
 
@@ -10,16 +6,13 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from map.ingestion.live_catalog_audit import write_audit as _write_audit
-from map.ingestion.live_catalog_record_queries import (
-    load_related_records as _load_related_records,
-    previous_record as _previous_record,
-)
+from map.ingestion.live_catalog_record_queries import previous_record as _previous_record
 from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
 
 
 @dataclass(frozen=True)
-class LiveRelatedRecordCatalog:
-    """Persist and load live asset and processed-product records.
+class LiveRelatedRecordWriter:
+    """Persist audited related catalog records through PostGIS.
 
     Attributes:
         connection: Open psycopg2-compatible connection.
@@ -40,19 +33,7 @@ class LiveRelatedRecordCatalog:
             Stable Postgres-style asset URI.
         """
 
-        return save_live_asset(self.connection, self.schema, dataset_id, asset)
-
-    def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load every asset associated with one dataset.
-
-        Args:
-            dataset_id: Dataset whose assets should be loaded.
-
-        Returns:
-            Asset payloads in stable database order.
-        """
-
-        return load_live_assets(self.connection, self.schema, dataset_id)
+        return _save_live_asset(self.connection, self.schema, dataset_id, asset)
 
     def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str:
         """Upsert one processed product and its audit record.
@@ -65,19 +46,7 @@ class LiveRelatedRecordCatalog:
             Stable Postgres-style product URI.
         """
 
-        return save_live_product(self.connection, self.schema, dataset_id, product)
-
-    def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load every processed product associated with one dataset.
-
-        Args:
-            dataset_id: Dataset whose products should be loaded.
-
-        Returns:
-            Product payloads in stable database order.
-        """
-
-        return load_live_products(self.connection, self.schema, dataset_id)
+        return _save_live_product(self.connection, self.schema, dataset_id, product)
 
 
 @dataclass(frozen=True)
@@ -107,7 +76,7 @@ class _LiveRelatedRecordWrite:
     params: tuple[Any, ...]
 
 
-def save_live_asset(
+def _save_live_asset(
     connection: Any,
     schema: str,
     dataset_id: str,
@@ -161,32 +130,13 @@ def save_live_asset(
         )
 
 
-def load_live_assets(
-    connection: Any,
-    schema: str,
-    dataset_id: str,
-) -> list[dict[str, Any]]:
-    """Load asset metadata for one dataset from the live catalog.
-
-    Args:
-        connection: Open Postgres connection used for the lookup.
-        schema: Schema containing the live catalog tables.
-        dataset_id: Dataset whose attached assets should be read.
-
-    Returns:
-        Asset records in the stable order used by the shared SQL reader.
-    """
-
-    return _load_related_records(connection, schema, "map_catalog_assets", dataset_id)
-
-
-def save_live_product(
+def _save_live_product(
     connection: Any,
     schema: str,
     dataset_id: str,
     product: Mapping[str, Any],
 ) -> str:
-    """Upsert processed-product metadata for a dataset and append its audit entry.
+    """Upsert processed-product metadata and append its audit entry.
 
     Args:
         connection: Open Postgres connection that owns the transaction.
@@ -232,32 +182,13 @@ def save_live_product(
         )
 
 
-def load_live_products(
-    connection: Any,
-    schema: str,
-    dataset_id: str,
-) -> list[dict[str, Any]]:
-    """Load processed-product metadata for one dataset from the live catalog.
-
-    Args:
-        connection: Open Postgres connection used for the lookup.
-        schema: Schema containing the live catalog tables.
-        dataset_id: Dataset whose processed products should be read.
-
-    Returns:
-        Product records in the stable order used by the shared SQL reader.
-    """
-
-    return _load_related_records(connection, schema, "map_catalog_products", dataset_id)
-
-
 def _save_live_related_record(
     cursor: Any,
     *,
     schema: str,
     write: _LiveRelatedRecordWrite,
 ) -> str:
-    """Write one related record and its previous-state-aware catalog audit row.
+    """Write one related record and its previous-state-aware audit row.
 
     Args:
         cursor: Open database cursor participating in the caller's transaction.
@@ -288,10 +219,4 @@ def _save_live_related_record(
     return f"postgresql://{schema}.{write.table}/{write.dataset_id}/{write.record_id}"
 
 
-__all__ = [
-    "LiveRelatedRecordCatalog",
-    "load_live_assets",
-    "load_live_products",
-    "save_live_asset",
-    "save_live_product",
-]
+__all__ = ["LiveRelatedRecordWriter"]

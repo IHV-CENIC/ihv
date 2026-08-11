@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split related-record queries from audited writes across local and live catalog backends,
+      remove the mixed related-record owners, and migrate direct consumers without
+      compatibility properties.
+
 - [x] Split live dataset queries from audited dataset writes, remove the mixed dataset catalog,
       and migrate ingestion consumers without compatibility exports.
 

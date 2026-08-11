@@ -249,6 +249,10 @@ aggregate test-support facade. It also requires the catalog, intake, and derivat
 registries to cover the same 19 commands exactly once as the phased dispatch registries, and
 keeps the retired mixed report-command module absent.
 
+Local and live catalog boundary coverage also keeps dataset and related-record queries separate
+from their audited write owners, with the former mixed backend modules and compatibility
+properties absent.
+
 Live-catalog regressions keep PostGIS/pgSTAC store and SQL behavior, boundary/sensor
 source-record adaptation, live-loader CLI options, and browser-loadable STAC serialization in
 their direct owner suites. The boundary regression keeps the retired mixed live-catalog suite

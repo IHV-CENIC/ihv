@@ -2,6 +2,13 @@
 
 ## 2026-08-10
 
+- Split asset and processed-product reads from audited mutations across both filesystem and
+  PostGIS catalog backends, and removed the mixed local and live related-record modules. The
+  shared backend protocol, composition roots, lifecycle pipeline, and tests now consume direct
+  query and write owners without compatibility properties or public function exports while
+  preserving local JSON paths, stable read ordering, SQL upserts, Postgres URIs, transaction
+  boundaries, previous-state lookup, audit actions, and STAC snapshot contents.
+
 - Split dataset load/list queries from audited save/update mutations across both filesystem and
   PostGIS catalog backends, and removed the mixed local and live dataset modules. The shared
   backend protocol, composition roots, pipeline, publish service, sorted-media registration,

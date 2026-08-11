@@ -144,10 +144,11 @@ external-tool execution over every object.
   `map.ingestion.stac` owns local FeatureCollection assembly and dataset-record matching.
 - `map.ingestion.live_catalog_dataset_queries` owns validated dataset reads;
   `map.ingestion.live_catalog_dataset_writes` owns audited dataset, geometry, and review
-  upserts; and `map.ingestion.live_catalog_related_records` owns live asset/product reads,
-  upserts, and audit writes. `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and
-  SQL-parameter serialization; `map.ingestion.live_catalog_record_queries` owns current-record
-  reads; `map.ingestion.live_catalog_audit` owns shared audit writes; and
+  upserts; `map.ingestion.live_catalog_related_record_queries` owns live asset/product reads;
+  and `map.ingestion.live_catalog_related_record_writes` owns their audited upserts.
+  `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter
+  serialization; `map.ingestion.live_catalog_record_queries` owns current-record reads;
+  `map.ingestion.live_catalog_audit` owns shared audit writes; and
   `map.ingestion.live_catalog_spatial` owns boundary/sensor persistence and taxonomy repair.
 - `map.ingestion.publish_service` applies registration-report publish decisions, either
   promoting selected datasets to `published` or recording catalog-only audit events while
@@ -286,7 +287,8 @@ external-tool execution over every object.
 - [map/ingestion/live_catalog_record_queries.py](ingestion/live_catalog_record_queries.py)
 - [map/ingestion/live_catalog_audit.py](ingestion/live_catalog_audit.py)
 - [map/ingestion/live_catalog_spatial.py](ingestion/live_catalog_spatial.py)
-- [map/ingestion/live_catalog_related_records.py](ingestion/live_catalog_related_records.py)
+- [map/ingestion/live_catalog_related_record_queries.py](ingestion/live_catalog_related_record_queries.py)
+- [map/ingestion/live_catalog_related_record_writes.py](ingestion/live_catalog_related_record_writes.py)
 - [map/ingestion/publish_service.py](ingestion/publish_service.py)
 - [map/ingestion/spatial_classifier.py](ingestion/spatial_classifier.py)
 - [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)

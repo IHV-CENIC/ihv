@@ -1,7 +1,7 @@
 """Compose focused filesystem persistence owners for local map ingestion.
 
-The root object owns only the configured catalog path. Dataset lifecycle, related records,
-STAC snapshots, and mutation history are accessed through their direct component owners.
+The root object owns only the configured catalog path. Dataset and related-record queries and
+writes, STAC snapshots, and mutation history are accessed through direct component owners.
 """
 
 from __future__ import annotations
@@ -12,7 +12,8 @@ from pathlib import Path
 from map.ingestion.catalog_audit import LocalCatalogAudit
 from map.ingestion.local_catalog_dataset_queries import LocalDatasetQuery
 from map.ingestion.local_catalog_dataset_writes import LocalDatasetWriter
-from map.ingestion.local_catalog_related_records import LocalRelatedRecordCatalog
+from map.ingestion.local_catalog_related_record_queries import LocalRelatedRecordQuery
+from map.ingestion.local_catalog_related_record_writes import LocalRelatedRecordWriter
 from map.ingestion.local_catalog_stac import LocalStacCatalog
 
 
@@ -74,14 +75,24 @@ class CatalogStore:
         return LocalDatasetWriter(self.root, self.audit)
 
     @property
-    def related_records(self) -> LocalRelatedRecordCatalog:
-        """Bind asset and processed-product persistence to this root.
+    def related_record_queries(self) -> LocalRelatedRecordQuery:
+        """Bind asset and processed-product reads to this root.
 
         Returns:
-            Local related-record component sharing this catalog's audit owner.
+            Local related-record query component for the caller's immediate operation.
         """
 
-        return LocalRelatedRecordCatalog(self.root, self.audit)
+        return LocalRelatedRecordQuery(self.root)
+
+    @property
+    def related_record_writes(self) -> LocalRelatedRecordWriter:
+        """Bind audited asset and processed-product mutations to this root.
+
+        Returns:
+            Local related-record write component sharing this catalog's audit owner.
+        """
+
+        return LocalRelatedRecordWriter(self.root, self.audit)
 
     @property
     def stac(self) -> LocalStacCatalog:

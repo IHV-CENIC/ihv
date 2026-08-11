@@ -1,8 +1,8 @@
 """Define catalog component contracts and select local or live implementations.
 
-Both composition roots expose explicit dataset-query, dataset-write, related-record, STAC, and
-audit owners. Live spatial loaders remain separate because boundaries and sensors are not
-supported by the report-local filesystem backend.
+Both composition roots expose explicit dataset and related-record query/write owners alongside
+STAC and audit owners. Live spatial loaders remain separate because boundaries and sensors are
+not supported by the report-local filesystem backend.
 """
 
 from __future__ import annotations
@@ -38,23 +38,27 @@ class DatasetWriter(Protocol):
         ...
 
 
-class RelatedRecordCatalog(Protocol):
-    """Asset and processed-product operations shared by both backends."""
-
-    def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str | Path:
-        """Persist one dataset asset."""
-        ...
+class RelatedRecordQuery(Protocol):
+    """Asset and processed-product reads shared by both backends."""
 
     def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load all assets associated with one dataset."""
         ...
 
-    def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str | Path:
-        """Persist one processed product."""
-        ...
-
     def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load all products associated with one dataset."""
+        ...
+
+
+class RelatedRecordWriter(Protocol):
+    """Asset and processed-product mutations shared by both backends."""
+
+    def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str | Path:
+        """Persist one dataset asset."""
+        ...
+
+    def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str | Path:
+        """Persist one processed product."""
         ...
 
 
@@ -103,8 +107,13 @@ class CatalogBackend(Protocol):
         ...
 
     @property
-    def related_records(self) -> RelatedRecordCatalog:
-        """Return the asset and processed-product component."""
+    def related_record_queries(self) -> RelatedRecordQuery:
+        """Return the asset and processed-product query component."""
+        ...
+
+    @property
+    def related_record_writes(self) -> RelatedRecordWriter:
+        """Return the asset and processed-product mutation component."""
         ...
 
     @property

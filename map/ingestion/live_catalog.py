@@ -1,8 +1,8 @@
 """Compose focused PostGIS and pgSTAC persistence owners for live ingestion.
 
 The root adapter owns connection lifecycle, schema initialization, and live-only spatial
-records. Dataset lifecycle, related records, STAC persistence, and audit writes are exposed
-through their direct component owners.
+records. Dataset and related-record queries and writes, STAC persistence, and audit writes are
+exposed through direct component owners.
 """
 
 from __future__ import annotations
@@ -15,7 +15,8 @@ from map.ingestion.live_catalog_audit import LiveCatalogAudit
 from map.ingestion.live_catalog_dataset_queries import LiveDatasetQuery
 from map.ingestion.live_catalog_dataset_writes import LiveDatasetWriter
 from map.ingestion.live_catalog_gis_reference import LiveGisReferenceCatalog
-from map.ingestion.live_catalog_related_records import LiveRelatedRecordCatalog
+from map.ingestion.live_catalog_related_record_queries import LiveRelatedRecordQuery
+from map.ingestion.live_catalog_related_record_writes import LiveRelatedRecordWriter
 from map.ingestion.live_catalog_schema import (
     initialize_live_catalog_schema as _initialize_live_catalog_schema,
 )
@@ -114,14 +115,24 @@ class LiveCatalogStore:
         return LiveDatasetWriter(self.connection, self.schema)
 
     @property
-    def related_records(self) -> LiveRelatedRecordCatalog:
-        """Bind live asset and product persistence to this connection.
+    def related_record_queries(self) -> LiveRelatedRecordQuery:
+        """Bind live asset and product reads to this connection.
 
         Returns:
-            Live related-record component for the caller's immediate operation.
+            Live related-record query component for the caller's immediate operation.
         """
 
-        return LiveRelatedRecordCatalog(self.connection, self.schema)
+        return LiveRelatedRecordQuery(self.connection, self.schema)
+
+    @property
+    def related_record_writes(self) -> LiveRelatedRecordWriter:
+        """Bind audited live asset and product mutations to this connection.
+
+        Returns:
+            Live related-record write component for the caller's immediate operation.
+        """
+
+        return LiveRelatedRecordWriter(self.connection, self.schema)
 
     @property
     def gis_reference(self) -> LiveGisReferenceCatalog:

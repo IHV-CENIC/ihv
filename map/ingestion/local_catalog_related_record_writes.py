@@ -1,4 +1,4 @@
-"""Persist and load local dataset assets and processed products."""
+"""Persist audited asset and processed-product records in the local catalog."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from map.ingestion.catalog_audit import LocalCatalogAudit
-from scripts.json_helpers import load_json_object_if_exists, load_json_records, write_json
+from scripts.json_helpers import load_json_object_if_exists, write_json
 
 
 @dataclass(frozen=True)
-class LocalRelatedRecordCatalog:
-    """Persist and load per-dataset assets and processed products.
+class LocalRelatedRecordWriter:
+    """Persist audited per-dataset related records under one local root.
 
     Attributes:
         root: Filesystem catalog root.
@@ -60,18 +60,6 @@ class LocalRelatedRecordCatalog:
         )
         return path
 
-    def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load every asset associated with one dataset.
-
-        Args:
-            dataset_id: Dataset whose assets should be loaded.
-
-        Returns:
-            Asset payloads in stable filename order.
-        """
-
-        return load_json_records(self.assets_dir / dataset_id)
-
     def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> Path:
         """Persist one processed product and append its audit event.
 
@@ -98,17 +86,5 @@ class LocalRelatedRecordCatalog:
         )
         return path
 
-    def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
-        """Load every processed product associated with one dataset.
 
-        Args:
-            dataset_id: Dataset whose products should be loaded.
-
-        Returns:
-            Product payloads in stable filename order.
-        """
-
-        return load_json_records(self.products_dir / dataset_id)
-
-
-__all__ = ["LocalRelatedRecordCatalog"]
+__all__ = ["LocalRelatedRecordWriter"]

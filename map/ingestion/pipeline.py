@@ -48,7 +48,21 @@ def attach_asset(
     role: str,
     asset_id: str | None = None,
 ) -> dict[str, Any]:
-    """Attach source or derived asset metadata to a registered dataset."""
+    """Attach asset metadata and refresh the owning dataset's STAC snapshot.
+
+    Args:
+        store: Catalog backend providing direct query, write, and STAC owners.
+        dataset_id: Registered dataset that owns the asset.
+        asset_uri: Storage URI for the source or derived asset.
+        role: Asset role recorded in the catalog and STAC item.
+        asset_id: Optional stable identifier; one is derived from the role and URI when absent.
+
+    Returns:
+        Persisted asset payload.
+
+    Raises:
+        FileNotFoundError: If ``dataset_id`` has not been registered.
+    """
 
     record = store.dataset_queries.load(dataset_id)
     asset = {
@@ -58,7 +72,7 @@ def attach_asset(
         "asset_uri": asset_uri,
         "created_at": utc_timestamp(),
     }
-    store.related_records.save_asset(record.dataset_id, asset)
+    store.related_record_writes.save_asset(record.dataset_id, asset)
     _write_stac_snapshot(store, record)
     return asset
 
@@ -70,7 +84,20 @@ def process_dataset(
     product_name: str,
     asset_uri: str | None = None,
 ) -> dict[str, Any]:
-    """Record a processed product and move the dataset to `derived` state."""
+    """Record a processed product and move its dataset to ``derived`` state.
+
+    Args:
+        store: Catalog backend providing direct query, write, and STAC owners.
+        dataset_id: Registered dataset that owns the product.
+        product_name: Stable processed-product name.
+        asset_uri: Optional product storage URI; the canonical prefix is used when absent.
+
+    Returns:
+        Persisted processed-product payload.
+
+    Raises:
+        FileNotFoundError: If ``dataset_id`` has not been registered.
+    """
 
     record = store.dataset_queries.load(dataset_id)
     product = {
@@ -79,7 +106,7 @@ def process_dataset(
         "asset_uri": asset_uri or dataset_storage_prefix(record, product_name=product_name),
         "created_at": utc_timestamp(),
     }
-    store.related_records.save_product(dataset_id, product)
+    store.related_record_writes.save_product(dataset_id, product)
     updated = dict(record.to_dict())
     updated["processing_state"] = "derived"
     processed_at = utc_timestamp()
@@ -136,8 +163,8 @@ def _write_stac_snapshot(store: CatalogBackend, record: DatasetRecord) -> None:
     store.stac.save_item(
         dataset_to_stac_item(
             record,
-            attached_assets=store.related_records.load_assets(record.dataset_id),
-            products=store.related_records.load_products(record.dataset_id),
+            attached_assets=store.related_record_queries.load_assets(record.dataset_id),
+            products=store.related_record_queries.load_products(record.dataset_id),
         )
     )
 

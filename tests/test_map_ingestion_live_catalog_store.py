@@ -129,22 +129,6 @@ def test_live_catalog_exposes_only_the_store_owner() -> None:
         assert not hasattr(module, name)
 
 
-def test_live_catalog_related_record_writer_exposes_only_its_operations() -> None:
-    """Keep related-record SQL and audit helpers private to their direct owner."""
-
-    module = import_module("map.ingestion.live_catalog_related_records")
-
-    assert module.__all__ == [
-        "LiveRelatedRecordCatalog",
-        "load_live_assets",
-        "load_live_products",
-        "save_live_asset",
-        "save_live_product",
-    ]
-    for name in ("load_related", "previous_record", "write_audit", "json_adapter"):
-        assert not hasattr(module, name)
-
-
 def test_live_catalog_dataset_owners_have_direct_surfaces() -> None:
     """Keep dataset reads separate from audited SQL and review mutations."""
 
@@ -423,14 +407,14 @@ def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> 
         "asset_uri": "s3://ihv-cenic/products/i360.tif",
     }
 
-    asset_uri = store.related_records.save_asset(dataset_id, asset)
-    product_uri = store.related_records.save_product(dataset_id, product)
+    asset_uri = store.related_record_writes.save_asset(dataset_id, asset)
+    product_uri = store.related_record_writes.save_product(dataset_id, product)
     connection.fetchall_results.extend([[(asset,)], [(product,)]])
 
     assert asset_uri.endswith(f"/{dataset_id}/preview")
     assert product_uri.endswith(f"/{dataset_id}/orthomosaic")
-    assert store.related_records.load_assets(dataset_id) == [asset]
-    assert store.related_records.load_products(dataset_id) == [product]
+    assert store.related_record_queries.load_assets(dataset_id) == [asset]
+    assert store.related_record_queries.load_products(dataset_id) == [product]
     queries = _queries(connection)
     assert "insert into gis.map_catalog_assets" in queries
     assert "insert into gis.map_catalog_products" in queries
