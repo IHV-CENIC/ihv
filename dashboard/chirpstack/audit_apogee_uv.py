@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit Apogee SU-221 decoding across ChirpStack and its live sinks."""
+"""Correlate and persist Apogee SU-221 runtime evidence across live sinks."""
 
 from __future__ import annotations
 
@@ -9,29 +9,20 @@ import json
 from pathlib import Path
 import sys
 from typing import Any
-from urllib.parse import urlencode
 
 import grpc
-from chirpstack_api.api import internal_pb2, internal_pb2_grpc
 
 from dashboard.chirpstack.apogee_uv_contract import (
     CHIRPSTACK_DEV_EUI,
     THINGSBOARD_DEVICE_NAME,
     UV_FIELD,
 )
-from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
-from dashboard.chirpstack.sync_influxdb_integration_token import (
-    InfluxIntegrationSynchronizer,
-    probe_v2_token,
+from dashboard.chirpstack.apogee_uv_runtime_sources import (
+    influx_write_probe as _influx_write_probe,
+    latest_chirpstack_uplink as _latest_chirpstack_uplink,
+    latest_thingsboard_telemetry as _latest_thingsboard_telemetry,
 )
-from dashboard.thingsboard.thingsboard_api import (
-    load_authenticated_session,
-    session_request,
-)
-from dashboard.thingsboard.thingsboard_device_queries import (
-    device_id,
-    fetch_device_infos,
-)
+from dashboard.chirpstack.client import load_settings
 from scripts.json_helpers import write_json
 
 
@@ -44,81 +35,6 @@ def _timestamp_ms(value: str) -> int:
     """Convert one RFC 3339 timestamp to Unix milliseconds."""
 
     return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000)
-
-
-def latest_chirpstack_uplink(
-    settings: ChirpStackSettings,
-    *,
-    timeout_seconds: float = 5,
-) -> dict[str, Any]:
-    """Read the newest retained uplink from ChirpStack's device event stream."""
-
-    client = ChirpStackClient(settings)
-    internal = internal_pb2_grpc.InternalServiceStub(client.channel)
-    latest: dict[str, Any] | None = None
-    try:
-        stream = internal.StreamDeviceEvents(
-            internal_pb2.StreamDeviceEventsRequest(dev_eui=CHIRPSTACK_DEV_EUI),
-            metadata=settings.metadata,
-            timeout=timeout_seconds,
-        )
-        for item in stream:
-            if item.description != "up":
-                continue
-            event = json.loads(item.body)
-            if not isinstance(event, dict) or not isinstance(event.get("time"), str):
-                continue
-            if latest is None or _timestamp_ms(event["time"]) > _timestamp_ms(latest["time"]):
-                latest = event
-    except grpc.RpcError as error:
-        if error.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
-            raise
-    if latest is None:
-        raise ValueError("ChirpStack retained no Apogee uplink event")
-    return latest
-
-
-def latest_thingsboard_telemetry(config_path: Path) -> dict[str, Any]:
-    """Read the latest raw, canonical, and frame-counter telemetry values."""
-
-    session = load_authenticated_session(config_path)
-    matches = [
-        item
-        for item in fetch_device_infos(session, page_size=100)
-        if item.get("name") == THINGSBOARD_DEVICE_NAME
-    ]
-    if len(matches) != 1:
-        raise ValueError(
-            f"Expected one ThingsBoard {THINGSBOARD_DEVICE_NAME} device, found {len(matches)}"
-        )
-    current_id = device_id(matches[0])
-    if current_id is None:
-        raise ValueError(f"ThingsBoard {THINGSBOARD_DEVICE_NAME} device has no ID")
-    keys = ("data_data_sum", THINGSBOARD_FIELD, "f_cnt")
-    query = urlencode({"keys": ",".join(keys), "useStrictDataTypes": "true"})
-    payload = session_request(
-        session,
-        path=f"/api/plugins/telemetry/DEVICE/{current_id}/values/timeseries?{query}",
-        method="GET",
-    )
-    if not isinstance(payload, dict):
-        raise ValueError("ThingsBoard returned a non-object telemetry payload")
-    return payload
-
-
-def influx_write_probe(settings: ChirpStackSettings) -> int:
-    """Probe the configured SDI-12-LS InfluxDB token without writing a point."""
-
-    integrations = [
-        item
-        for name, item in InfluxIntegrationSynchronizer(settings).integrations()
-        if name == "SDI-12-LS"
-    ]
-    if len(integrations) != 1:
-        raise ValueError(
-            f"Expected one SDI-12-LS InfluxDB integration, found {len(integrations)}"
-        )
-    return probe_v2_token(integrations[0], token=integrations[0].token)
 
 
 def _latest_value(payload: dict[str, Any], key: str) -> dict[str, Any] | None:
@@ -241,9 +157,9 @@ def main() -> int:
     try:
         settings = load_settings(args.env_file)
         report = correlate_runtime(
-            chirpstack=latest_chirpstack_uplink(settings),
-            thingsboard=latest_thingsboard_telemetry(args.thingsboard_config),
-            influx_http_status=influx_write_probe(settings),
+            chirpstack=_latest_chirpstack_uplink(settings),
+            thingsboard=_latest_thingsboard_telemetry(args.thingsboard_config),
+            influx_http_status=_influx_write_probe(settings),
         )
     except (grpc.RpcError, OSError, ValueError) as error:
         print(f"{THINGSBOARD_DEVICE_NAME} runtime audit failed: {error}", file=sys.stderr)
@@ -261,7 +177,4 @@ __all__ = [
     "INFLUX_MEASUREMENT",
     "THINGSBOARD_FIELD",
     "correlate_runtime",
-    "influx_write_probe",
-    "latest_chirpstack_uplink",
-    "latest_thingsboard_telemetry",
 ]

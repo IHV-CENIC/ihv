@@ -752,11 +752,14 @@ The Apogee SU-221 audit targets `SDI-12-LS-US915-6` / `a8404117585fd05d`. Its is
 now preserves the raw SDI-12 response and emits `uv_a_irradiance_w_m2`; the sink keys are
 `data_uv_a_irradiance_w_m2` in ThingsBoard and `device_frmpayload_data_uv_a_irradiance_w_m2` in
 InfluxDB. The deployed codec correction is complete and retained in
-`reconciliation/apogee-uv-codec-rollout.json`; use `dashboard.chirpstack.audit_apogee_uv` for
-current runtime correlation. The missing-only `dashboard.thingsboard.backfill_apogee_uv`
-command replayed all 150,210 decodable raw rows that lacked the canonical key and proved zero
-remained missing. ThingsBoard has no earlier source: the current device was created 47.834
-seconds before its first packet on 2026-05-28.
+`reconciliation/apogee-uv-codec-rollout.json`. The direct
+`dashboard.chirpstack.apogee_uv_runtime_sources` owner reads the retained ChirpStack uplink,
+latest ThingsBoard keys, and configured InfluxDB token-probe status;
+`dashboard.chirpstack.audit_apogee_uv` owns pure cross-sink correlation, credential-free report
+assembly, and the CLI. The missing-only `dashboard.thingsboard.backfill_apogee_uv` command
+replayed all 150,210 decodable raw rows that lacked the canonical key and proved zero remained
+missing. ThingsBoard has no earlier source: the current device was created 47.834 seconds
+before its first packet on 2026-05-28.
 
 The repaired integration has fresh exact-value/frame-counter correlations for EM500-CO2 unit 6,
 ATMOS 41, and Apogee UV in `dashboard/chirpstack/reconciliation/influxdb-live-recovery.json`.

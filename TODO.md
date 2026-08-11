@@ -37,9 +37,15 @@
 
 ## Pending Tasks
 
+- [x] Split live Apogee UV ChirpStack, ThingsBoard, and InfluxDB acquisition from pure runtime
+      correlation and CLI/report composition, migrate the audit command and ownership tests to
+      the direct source owner, and remove provider readers from the audit owner without
+      compatibility exports.
+
 - [x] Split direct-ODM shared Job identity/PVC contracts, high-resource processor rendering,
-  and low-resource source/workspace transfer rendering into direct owners, remove the aggregate
-  Job module, and migrate lifecycle and retry consumers without compatibility exports.
+      and low-resource source/workspace transfer rendering into direct owners, remove the
+      aggregate Job module, and migrate lifecycle and retry consumers without compatibility
+      exports.
 
 - [x] Split embedded-GPS cache identity and local/S3 dispatch from reusable bounded direct-S3
       transport, migrate transport tests to the direct owner, and remove boto3 client and URI

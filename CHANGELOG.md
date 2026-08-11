@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split live Apogee UV ChirpStack retained-event, ThingsBoard latest-telemetry, and InfluxDB
+  token-probe acquisition from pure cross-sink correlation and CLI/report composition. The
+  audit command now consumes the direct runtime-source owner without forwarding exports while
+  preserving device selection, event ordering, requested telemetry keys, non-writing token
+  probes, correlation thresholds, credential-redacted report schema, failure handling, and the
+  public command.
+
 - Split the direct-ODM aggregate Kubernetes Job renderer into shared namespace/PVC/name,
   high-resource processor, and low-resource source/workspace transfer owners. Lifecycle,
   publication, retry, COG, and ownership tests now consume only their direct stage owners; the
