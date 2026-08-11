@@ -7,9 +7,13 @@ successful P-block COLMAP run (`20260318-ptest5`) and its trainer follow-up fixe
 Core entrypoints:
 
 - `scene_env.sh`: source scene defaults from `configs/scene.yaml` or `SCENE_CONFIG_PATH`
-- `submit_scene.sh`: render and submit the COLMAP/train/upload jobs for a scene and prefer the
-  checked-in scene YAML values over stale exported shell defaults unless
+- `submit_scene.sh`: configure and dispatch local or delegated scene submission while
+  preferring checked-in scene YAML values over stale exported shell defaults unless
   `SCENE_CONFIG_OVERRIDE=0` is set explicitly
+- `submit_scene_rendering.sh`: own common and mode-specific manifest placeholder rendering
+- `submit_scene_build_context.sh`: validate and submit the optional build-context upload Job
+- `submit_scene_local_execution.sh`: own render-only and direct local stage-Job execution
+- `submit_scene_server_execution.sh`: own delegated scene-runner preflight, apply, and tracking
 - `verify_run.sh`: verify job success and expected log markers for a run using the shared
   bounded job names from the current submit flow
 - `../scripts/check_job.sh`: shared Job inspection helper with useful pod/log output for splat

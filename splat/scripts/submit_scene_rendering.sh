@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# Shared placeholder-pair builder for scene-rendering Job templates.
-#
-# This file is sourced by the local and server rendering entrypoints to
-# populate ``SCENE_RENDER_PLACEHOLDER_PAIRS`` with the common set of
-# scene/storage values before mode-specific substitutions are layered in.
+
+# Purpose: Render common and mode-specific scene Job manifests from checked-in templates.
+# Usage: Source before the local/server execution owners; the parent submitter owns root, tmpdir,
+#   scene/storage values, and the rendered affinity/resource blocks.
+# Environment: Scene, run, image, S3, COLMAP, trainer, GPU, selector, and export settings populate
+#   template placeholders for local or server mode.
+# Inputs/outputs: Reads checked-in Kubernetes/PVC templates and writes rendered manifests under
+#   the parent submitter's temporary directory or to stdout for direct rendering calls.
+# Side effects: Populates SCENE_RENDER_PLACEHOLDER_PAIRS for each render and writes staged YAML.
+# Exit behavior: Returns 2 for unsupported modes or malformed template/output pairs and propagates
+#   Perl and placeholder-rendering failures.
 build_scene_render_placeholder_pairs_common() {
 	# Centralize placeholder expansion so both local and server modes render from the same base set
 	# of scene/storage values before mode-specific substitutions are layered in.

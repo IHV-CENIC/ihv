@@ -151,6 +151,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_run_nerfstudio_standalone_assets.py`                | standalone direct-helper asset loading               |
 | `test_splat_checkpoint_scheduler.py`                      | shared scheduler and direct output-owner boundary    |
 | `test_splat_s3_upload.py`                                 | shared transport and direct stage-output policy      |
+| `test_submit_scene_execution.py`                          | direct scene submission lifecycle owners and order   |
 | `test_k8s_image_build_common.py`                          | shared in-cluster image-build helper contracts       |
 | `test_failure_log_upload.py`                              | Python-native S3 failure-log upload helper           |
 | `test_job_failure_logging_common.py`                      | shared job failure-logging shell helpers             |

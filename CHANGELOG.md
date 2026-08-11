@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split optional scene build-context staging, direct local stage-Job execution, and delegated
+  server-runner execution into three lifecycle owners. `submit_scene.sh` is now the documented
+  configuration/dispatch composition root without compatibility wrappers while preserving its
+  public modes, manifest rendering, Secret sync, GPU preflights, deterministic Job names,
+  render-only output, wait policy, stage order, and tracking guidance.
+
 - Split rclone credential/config generation, mount-point handling, and canonical command
   execution from root/import-export mount policy, then removed the mixed mount helper. The
   local S3 CLI now consumes the direct mode owner without a compatibility shim while preserving

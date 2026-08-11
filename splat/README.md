@@ -653,8 +653,10 @@ The pipeline is split into two Kubernetes Jobs so COLMAP and GPU training can ru
 
 1. `scene_env.sh` loads the scene YAML, expands derived values like `RUN_ID` and S3 prefixes,
    and sets the image tags, namespace, and storage settings used by the Jobs.
-2. `submit_scene.sh` renders the Job templates in `k8s/jobs/`, creates the per-scene PVC
-   manifest, and submits `colmap-sfm-<scene>-<run>` first, then `train-3dgs-<scene>-<run>`.
+2. `submit_scene.sh` loads configuration and dispatches direct rendering, optional
+   build-context, local execution, or delegated server execution owners. Local mode creates the
+   per-scene PVC manifest and submits `colmap-sfm-<scene>-<run>` first, then
+   `train-3dgs-<scene>-<run>`.
 3. The COLMAP Job stages source images from S3 into `/work/input/<run_id>/images` on the PVC,
    and can also extract video frames into that same directory when `EXTRACT_VIDEO_FRAMES=1`.
 4. Before reconstruction, the COLMAP runner validates the input images, optionally downsamples

@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split scene build-context staging, local stage-job execution, and delegated server-runner
+      execution into direct owners, leaving `submit_scene.sh` as the configuration/dispatch
+      composition root without compatibility wrappers.
+
 - [x] Split rclone credential/config and canonical mount-command execution from
       root/import-export mount policy, remove the mixed helper, and migrate the local S3 CLI
       without compatibility shims.
