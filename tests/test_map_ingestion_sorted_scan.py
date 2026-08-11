@@ -14,15 +14,6 @@ from map.ingestion.s3_scanner import (
     scan_sorted_media,
 )
 from map.ingestion.sorted_paths import parse_sorted_set_path
-from scripts.s3_uri import parse_s3_uri
-
-
-def test_shared_s3_parser_handles_the_sorted_media_prefix() -> None:
-    """Sorted-media callers should use the shared S3 URI parser directly."""
-    assert parse_s3_uri("s3://ihv-cenic/IHV/SORTED/BLOCKS/") == (
-        "ihv-cenic",
-        "IHV/SORTED/BLOCKS",
-    )
 
 
 def test_sorted_media_scanner_default_uses_only_the_canonical_prefix() -> None:

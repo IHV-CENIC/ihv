@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Removed the final standalone canonical S3 URI parser calls from consumer test suites. Sorted
+  scanning, sorter runtime setup, and UgCS loading continue to prove bucket/prefix parsing
+  through their scanner, runtime-context, and AWS-command integration paths, while direct
+  parser inputs and failures remain solely in the canonical S3 URI suite.
+
 - Removed three canonical S3 URI parsing cases that remained in the map-local path suite after
   parser ownership moved to `scripts.s3_uri`. Normalization, delimiter preservation, and
   malformed-root rejection stay covered once by the direct parser suite; the map suite now

@@ -13,19 +13,9 @@ from scripts.ihv_sorter.runtime_s3 import (
     list_s3_objects,
     resolve_sorter_input_context,
 )
-from scripts.s3_uri import parse_s3_uri
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-
-
-def test_sorter_uses_the_shared_s3_uri_parser() -> None:
-    """Parse sorter S3 URIs through the repository-wide direct owner."""
-
-    assert parse_s3_uri("s3://ihv-cenic/IHV_UPLOAD/_unsorted/") == (
-        "ihv-cenic",
-        "IHV_UPLOAD/_unsorted",
-    )
 
 
 def test_default_unsorted_root_uses_repo_mount_when_home_mount_missing(

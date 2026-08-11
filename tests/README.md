@@ -56,7 +56,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sync_thingsboard_device_blocks.py`                  | block inventory, plan, preview, and execution owners |
 | `test_thingsboard_device_owners.py`                       | direct query, attribute, and inventory owners        |
 | `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers           |
-| `test_extract_ugcs_route_sources.py`                      | direct UgCS arguments, paths, and source loading     |
+| `test_extract_ugcs_route_sources.py`                      | UgCS output paths, arguments, and source loading     |
 | `test_extract_ugcs_route_summaries.py`                    | UgCS route-summary CSV export helpers                |
 | `test_indexing_progress.py`                               | incremental indexer state and result helpers         |
 | `test_indexing_runtime.py`                                | shared indexer context and loop requests             |
@@ -147,6 +147,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sorter_reporting_paths.py`                          | report path/date resolution and cache helpers        |
 | `test_sorter_reporting_records.py`                        | sorter waypoint and position record helpers          |
 | `test_sorter_reporting_rendering.py`                      | sorter report line rendering helpers                 |
+| `test_sorter_runtime.py`                                  | sorter CLI and S3 runtime integration                |
 | `test_sorter_dji_capture_keys.py`                         | DJI capture-key owner and map boundary               |
 | `test_sorter_scan_discovery_sources.py`                   | direct local/S3 traversal and set-routing ownership  |
 | `test_sorter_scan_discovery_i360.py`                      | direct I360 capture and LRV discovery ownership      |

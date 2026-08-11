@@ -18,17 +18,12 @@ from GIS.scripts.ugcs_route_sources import (
     load_s3_sources,
     load_sources,
 )
-from scripts.s3_uri import parse_s3_uri
 
 
-def test_path_and_s3_helpers_normalize_operator_inputs() -> None:
-    """Keep path and S3 parsing helpers aligned with operator-facing inputs."""
+def test_output_path_helper_normalizes_operator_input() -> None:
+    """Keep unsafe source names normalized for operator-facing output paths."""
 
     assert safe_path_component(" Big 2/Still: Review ") == "Big 2 - Still- Review"
-    assert parse_s3_uri("s3://ihv-cenic/IHV_UPLOAD/GIS/") == (
-        "ihv-cenic",
-        "IHV_UPLOAD/GIS",
-    )
 
 
 def test_load_local_sources_reads_json_and_ignores_system_sidecars(tmp_path: Path) -> None:

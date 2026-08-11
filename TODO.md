@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Remove the final standalone canonical S3 URI parser calls from the sorted scanner, sorter
+      runtime, and UgCS consumer suites while retaining their parser-backed scan,
+      runtime-context, and remote-load integration coverage.
+
 - [x] Remove canonical S3 URI parser cases left in the map-local path suite after parser
       ownership moved to `scripts.s3_uri`, retaining map-only classification and construction
       coverage and the direct parser's complete contract tests.
