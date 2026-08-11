@@ -73,6 +73,7 @@ def test_topbar_labels_and_accordion_triggers_match_the_workspace_control() -> N
 def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     """Protect persisted selection, direct control ownership, and raster draw ordering."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    app_state = (ROOT / "map/frontend/src/hooks/useMapAppState.ts").read_text()
     catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
     catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
@@ -98,7 +99,18 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
     assert not (ROOT / "map/frontend/src/uiState.ts").exists()
-    assert 'from "./uiStateStorage"' in app
+    assert 'from "./hooks/useMapAppState"' in app
+    assert 'from "../uiStateStorage"' in app_state
+    assert 'from "./useMapCatalogData"' in app_state
+    assert "loadPersistedUiState" not in app
+    assert "persistUiState" not in app
+    assert "useMapCatalogData" not in app
+    assert "useEffect" not in app
+    assert "useMemo" not in app
+    assert "export function useMapAppState" in app_state
+    assert app_state.count("export function") == 1
+    assert "useMapCatalogData(initialUiState)" in app_state
+    assert "persistUiState({" in app_state
     assert 'UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2"' in state_storage
     assert "loadPersistedUiState" in state_storage
     assert "parsedUiState" in state_storage
@@ -132,7 +144,8 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "ActiveLayerStack" in app
     assert 'cardId="activeLayers"' in app
     assert (
-        "const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;" in app
+        "const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;"
+        in app_state
     )
     assert "{enabledDatasetCount > 1 ? (" in app
     assert "DatasetSelectionList" in imagery_controls
@@ -179,6 +192,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
 def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     """Keep grouping independent from persisted map draw order and layer selection."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    app_state = (ROOT / "map/frontend/src/hooks/useMapAppState.ts").read_text()
     controls = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
     selection_list = (
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
@@ -191,9 +205,9 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     assert "imageryGrouping" in app
     assert "imagerySort" in app
     assert "imagerySortDirection" in app
-    assert 'initialUiState.imageryGrouping || "type"' in app
-    assert 'initialUiState.imagerySort || "date"' in app
-    assert 'initialUiState.imagerySortDirection || "ascending"' in app
+    assert 'initialUiState.imageryGrouping || "type"' in app_state
+    assert 'initialUiState.imagerySort || "date"' in app_state
+    assert 'initialUiState.imagerySortDirection || "ascending"' in app_state
     assert 'aria-label="Group imagery layers"' in controls
     assert 'aria-label="Sort imagery layers"' in controls
     assert "data-sort-direction={sortDirection}" in controls

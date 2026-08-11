@@ -85,6 +85,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     index = (ROOT / "map/frontend/index.html").read_text()
     config = (ROOT / "map/frontend/vite.config.ts").read_text()
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    app_state = (ROOT / "map/frontend/src/hooks/useMapAppState.ts").read_text()
     timeline = (ROOT / "map/frontend/src/components/TimelineControl.tsx").read_text()
     controls = "\n".join(
         (ROOT / path).read_text()
@@ -139,8 +140,8 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert "onValueChange" not in app
     assert "const value = Math.max(0, selectedIndex)" in timeline
     assert "Show all dates" not in app
-    assert "datasets.filter((dataset) => dataset.enabled)" in app
-    assert "dates.includes(savedDate)" in app
+    assert "datasets.filter((dataset) => dataset.enabled)" in app_state
+    assert "dates.includes(savedDate)" in app_state
     assert (
         ".timeline-slider-input::-webkit-slider-thumb"
         in (ROOT / "map/frontend/src/styles.css").read_text()
@@ -149,7 +150,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert "TooltipProvider" in entrypoint
     assert "<details" not in app
     assert "<input" not in app
-    assert "persistUiState" in app
+    assert "persistUiState" in app_state
     assert "draggable" in controls
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in layer_sync
     assert "MAP_FRONTEND_IMAGE" in deploy

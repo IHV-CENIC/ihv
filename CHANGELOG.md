@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split persisted public-map application state and catalog lifecycle from shell/render
+  composition. `MapApp.tsx` now consumes the direct `useMapAppState` hook without storage or
+  catalog forwarding exports while preserving restored preferences, loaded-slice persistence,
+  valid timeline fallback, overlay placement, imagery browsing, sensor visibility, basemap and
+  viewport changes, derived legend/layer gates, MapLibre synchronization, and the public route.
+
 - Split ThingsBoard upgrade-backup request validation and live Pod/reconstruction-resource
   selection from kubectl, remote-helper, and CLI execution. The command now consumes the typed
   direct policy owner without forwarding exports while preserving numeric target pinning,

@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split persisted public-map application state and catalog lifecycle from `MapApp`
+      shell/render composition, migrate runtime and control consumers to the direct hook, and
+      remove `MapApp` storage/catalog ownership without compatibility exports.
+
 - [x] Split ThingsBoard upgrade-backup request validation and live resource selection from
       kubectl/remote-script execution, migrate the command and tests to the direct policy
       owner, and remove command-module policy exports without compatibility aliases.

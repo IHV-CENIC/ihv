@@ -290,19 +290,21 @@ ASR, so the private workspace should not promise reliable transcription for othe
 
 ### Frontend ownership
 
-`map/frontend/src/MapApp.tsx` is the composition boundary for persisted UI state, the public
-map shell, and its focused owners. `catalog/mapCatalogRequests.ts` owns the three independent,
-cookie-free public-source requests; `catalog/mapCatalogRecords.ts` turns their payloads into
-persisted-selection-aware datasets, boundaries, and sensors. It privately owns compatible
-selection, draw-order, vegetation-index, and RGB-rendering restoration for those current
-records. `uiStateStorage.ts` separately validates and persists the versioned browser snapshot
-consumed by `MapApp.tsx`; the retired mixed `uiState.ts` module is not a compatibility surface.
-`hooks/useMapCatalogData.ts` owns only the cancellable React lifecycle state around the two
-catalog owners. `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its
-basemap style, and `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
-`components/ScoutRecordBrowser.tsx` owns the source inventory, filter fields, record summaries,
-and attachment playback shared by the authenticated and public Scout browsers.
-`ScoutRecordsPanel.tsx` retains owner-only visibility and route actions, while
+`map/frontend/src/MapApp.tsx` is the public shell plus MapLibre/control composition boundary.
+`hooks/useMapAppState.ts` directly owns restored browser preferences, the catalog lifecycle,
+loaded-slice persistence, timeline correction, overlay mutations, and derived display gates.
+`catalog/mapCatalogRequests.ts` owns the three independent, cookie-free public-source requests;
+`catalog/mapCatalogRecords.ts` turns their payloads into persisted-selection-aware datasets,
+boundaries, and sensors. It privately owns compatible selection, draw-order, vegetation-index,
+and RGB-rendering restoration for those current records. `uiStateStorage.ts` separately
+validates and serializes the versioned browser snapshot consumed by `useMapAppState.ts`; the
+retired mixed `uiState.ts` module is not a compatibility surface. `hooks/useMapCatalogData.ts`
+owns only the cancellable React lifecycle state around the two catalog owners and is composed
+by the direct application-state hook. `hooks/useMapRuntime.ts` creates the one MapLibre
+instance and replaces its basemap style, and `hooks/useMapLayerSync.ts` mirrors React state
+into map sources and layers. `components/ScoutRecordBrowser.tsx` owns the source inventory,
+filter fields, record summaries, and attachment playback shared by the authenticated and public
+Scout browsers. `ScoutRecordsPanel.tsx` retains owner-only visibility and route actions, while
 `ScoutPublicMapControls.tsx` retains unauthenticated loading, public selection, and route
 requests; its `hooks/useScoutPublicMapLayer.ts` counterpart mirrors only that public projection
 into MapLibre. `mapPublicSources.ts` owns only same-origin endpoint paths;
@@ -325,10 +327,11 @@ established specifications are created, updated, shown, or reordered.
 browser. `MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own movable map
 overlay. `FeatureSelectionActions.tsx` owns the shared All/None/Invert control chrome while
 `BoundaryControls.tsx` and `SensorControls.tsx` retain their feature-specific state updates.
-`MapOverlayCard.tsx` owns the bounded draggable timeline and vegetation legend, while
-`MapApp.tsx` imports MUI Base's Slider directly and scopes its slot styles to the timeline.
-This split keeps catalog requests, MapLibre lifecycle work, and control markup isolated while
-preserving the single public map route and browser-persistence contract.
+`MapOverlayCard.tsx` owns bounded draggable overlay mechanics, `TimelineControl.tsx` owns the
+native date-range input, and `useMapVegetationScaleControl.ts` owns the MapLibre vegetation
+legend/help trigger. This split keeps persisted application state, catalog requests, MapLibre
+lifecycle work, and control markup isolated while preserving the single public map route and
+browser-persistence contract.
 
 ### Deploy the serving stack
 
@@ -353,8 +356,8 @@ The image-build helper creates a minimal context from the checked-in frontend so
 lockfile, runs `npm ci` and the Vite build in Kaniko, pushes through the namespace's registry
 secret, then resolves the registry's manifest digest. The deployment helper rejects mutable
 image tags and applies only that digest, so the bundle, Nginx proxy configuration, and rollout
-are atomic and reproducible. React, shadcn/ui, MUI Base, and app assets are served from the
-image; the pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded from `unpkg.com`.
+are atomic and reproducible. React, shadcn/ui, and app assets are served from the image; the
+pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded from `unpkg.com`.
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 typed boundary export into a collapsible selector with all, none, and invert actions. Physical

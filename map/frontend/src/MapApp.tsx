@@ -1,6 +1,6 @@
-/** Compose the public map's persisted state, focused control surfaces, and MapLibre hooks. */
+/** Compose the public map shell, focused control surfaces, and MapLibre lifecycle hooks. */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { MapIcon, MapPinIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -14,65 +14,54 @@ import { ScoutPublicMapControls } from "./components/ScoutPublicMapControls";
 import { SensorControls } from "./components/SensorControls";
 import { TimelineControl } from "./components/TimelineControl";
 import { VegetationIndexHelpDialog } from "./components/VegetationIndexHelpDialog";
-import { useMapCatalogData } from "./hooks/useMapCatalogData";
+import { useMapAppState } from "./hooks/useMapAppState";
 import { useMapLayerSync } from "./hooks/useMapLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
 import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleControl";
-import { BASEMAPS, DEFAULT_CENTER, DEFAULT_ZOOM } from "./mapBasemap";
-import type {
-  Basemap,
-  DatasetGrouping,
-  DatasetSort,
-  DatasetSortDirection,
-  OverlayCardId,
-  OverlayCardPosition,
-  OverlayCardPositions,
-  Viewport,
-} from "./types";
-import { loadPersistedUiState, persistUiState } from "./uiStateStorage";
+import { BASEMAPS } from "./mapBasemap";
+import type { Basemap } from "./types";
 
 export default function MapApp() {
-  const initialUiState = useRef(loadPersistedUiState()).current;
-  const initialViewport = useRef<Viewport>(
-    initialUiState.viewport || { center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM },
-  ).current;
   const mapElement = useRef<HTMLDivElement | null>(null);
   const mapPanelElement = useRef<HTMLElement | null>(null);
-  const [selectedDate, setSelectedDate] = useState<string | null>(
-    initialUiState.selectedDate || null,
-  );
-  const [sensorsVisible, setSensorsVisible] = useState(initialUiState.sensorsVisible ?? true);
-  const [basemap, setBasemap] = useState<Basemap>(initialUiState.basemap || "street");
   const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
   const [vegetationHelpOpen, setVegetationHelpOpen] = useState(false);
-  const [viewport, setViewport] = useState<Viewport>(initialViewport);
-  const [disclosures, setDisclosures] = useState<Record<string, boolean>>(
-    initialUiState.disclosures || {},
-  );
-  const [imageryGrouping, setImageryGrouping] = useState<DatasetGrouping>(
-    initialUiState.imageryGrouping || "type",
-  );
-  const [imagerySort, setImagerySort] = useState<DatasetSort>(
-    initialUiState.imagerySort || "date",
-  );
-  const [imagerySortDirection, setImagerySortDirection] = useState<DatasetSortDirection>(
-    initialUiState.imagerySortDirection || "ascending",
-  );
-  const [overlayCardPositions, setOverlayCardPositions] = useState<OverlayCardPositions>(
-    initialUiState.overlayCardPositions || {},
-  );
   const {
-    boundaries,
-    boundariesLoaded,
-    datasets,
-    datasetsLoaded,
-    sensors,
-    sensorsLoaded,
-    setBoundaries,
-    setDatasets,
-    setSensors,
-    status,
-  } = useMapCatalogData(initialUiState);
+    catalog: {
+      boundaries,
+      datasets,
+      datasetsLoaded,
+      sensors,
+      setBoundaries,
+      setDatasets,
+      setSensors,
+      status,
+    },
+    controls: {
+      basemap,
+      disclosures,
+      imageryGrouping,
+      imagerySort,
+      imagerySortDirection,
+      overlayCardPositions,
+      overlayExpanded,
+      sensorsVisible,
+      setBasemap,
+      setDisclosures,
+      setImageryGrouping,
+      setImagerySort,
+      setImagerySortDirection,
+      setOverlayCardPosition,
+      setOverlayExpanded,
+      setSensorsVisible,
+    },
+    enabledDatasetCount,
+    initialViewport,
+    setViewport,
+    showVegetationLegend,
+    timeline: { dates, selectedDate, setSelectedDate },
+    viewport,
+  } = useMapAppState();
   const { mapReady, mapRef, styleRevision } = useMapRuntime({
     basemap,
     initialViewport,
@@ -93,64 +82,6 @@ export default function MapApp() {
     viewport,
   });
 
-  useEffect(() => {
-    persistUiState({
-      basemap,
-      boundaries: boundariesLoaded ? boundaries : undefined,
-      datasets: datasetsLoaded ? datasets : undefined,
-      disclosures,
-      imageryGrouping,
-      imagerySort,
-      imagerySortDirection,
-      overlayCardPositions,
-      selectedDate,
-      sensors: sensorsLoaded ? sensors : undefined,
-      sensorsVisible,
-      viewport,
-    });
-  }, [
-    basemap,
-    boundaries,
-    boundariesLoaded,
-    datasets,
-    datasetsLoaded,
-    disclosures,
-    imageryGrouping,
-    imagerySort,
-    imagerySortDirection,
-    overlayCardPositions,
-    selectedDate,
-    sensors,
-    sensorsLoaded,
-    sensorsVisible,
-    viewport,
-  ]);
-
-  const dates = useMemo(
-    () =>
-      [
-        ...new Set(
-          datasets.filter((dataset) => dataset.enabled).map((dataset) => dataset.date),
-        ),
-      ]
-        .filter((date): date is string => Boolean(date))
-        .sort(),
-    [datasets],
-  );
-  const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;
-  useEffect(() => {
-    if (!datasetsLoaded) return;
-    setSelectedDate((currentDate) => {
-      const savedDate = currentDate || initialUiState.selectedDate;
-      return savedDate && dates.includes(savedDate) ? savedDate : (dates.at(-1) ?? null);
-    });
-  }, [datasetsLoaded, dates, initialUiState.selectedDate]);
-  const showVegetationLegend = datasets.some(
-    (dataset) =>
-      dataset.enabled &&
-      (!selectedDate || dataset.date === selectedDate) &&
-      dataset.usesVegetationScale,
-  );
   const openVegetationHelp = useCallback(() => setVegetationHelpOpen(true), []);
   useMapVegetationScaleControl({
     helpOpen: vegetationHelpOpen,
@@ -159,21 +90,6 @@ export default function MapApp() {
     onOpenHelp: openVegetationHelp,
     visible: showVegetationLegend,
   });
-  const overlayExpanded = (key: string, defaultExpanded = true) =>
-    disclosures[key] ?? defaultExpanded;
-  const setOverlayExpanded = (key: string, expanded: boolean) => {
-    setDisclosures((current) => ({ ...current, [key]: expanded }));
-  };
-  const setOverlayCardPosition = useCallback(
-    (cardId: OverlayCardId, position: OverlayCardPosition) => {
-      setOverlayCardPositions((current) => {
-        const previous = current[cardId];
-        if (previous?.x === position.x && previous.y === position.y) return current;
-        return { ...current, [cardId]: position };
-      });
-    },
-    [],
-  );
 
   return (
     <main className="app-shell">
