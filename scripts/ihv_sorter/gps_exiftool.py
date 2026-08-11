@@ -6,7 +6,6 @@ assignment, and ExifTool sampling agree on which media types need embedded-track
 
 from __future__ import annotations
 
-import contextlib
 import os
 import subprocess
 import sys
@@ -14,10 +13,10 @@ from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
 import scripts.ihv_sorter.gps_exiftool_parsing as _gps_exiftool_parsing
+import scripts.ihv_sorter.gps_exiftool_track_policy as _track_policy
 from scripts.ihv_sorter.scan_discovery_i360 import i360_lrv_proxy_name
 from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS as _VIDEO_EXTS
 
-EXPANDED_VIDEO_GPS_EXTS = {".insv"}
 DEFAULT_EXIFTOOL_TIMEOUT_SECONDS = 900.0
 
 _NETWORK_FSTYPES = frozenset({"ceph", "cephfs", "fuse.ceph", "fuse.cephfs", "nfs", "nfs4"})
@@ -98,76 +97,109 @@ def exiftool_points(
     sample_every: int,
     max_points: int,
 ) -> list[tuple[float, float]]:
-    """Extract GPS points from ExifTool output."""
+    """Extract sampled GPS points from one media file with bounded ExifTool passes.
+
+    Args:
+        exiftool_cmd: ExifTool executable or command path.
+        media_file: Original media path to inspect.
+        sample_every: Raw valid-record cadence to retain while parsing.
+        max_points: Maximum points to return, or zero for no point-count cap.
+
+    Returns:
+        Parsed ``(longitude, latitude)`` points, or an empty list when execution fails.
+    """
+
     is_video = media_file.suffix.lower() in _VIDEO_EXTS
-    cmd = [
+    exec_path = _gps_execution_path(media_file, is_video=is_video)
+    compact_points = _extract_compact_points(
         exiftool_cmd,
-        "-n",
-        "-GPSLatitude",
-        "-GPSLongitude",
-        "-p",
-        "$GPSLatitude,$GPSLongitude",
-    ]
-    if is_video:
-        cmd.insert(1, "-ee")
-    cmd.append(str(media_file))
+        exec_path,
+        media_file=media_file,
+        embedded_track=is_video,
+        sample_every=sample_every,
+        max_points=max_points,
+    )
+    if compact_points is None:
+        return []
+    if not _track_policy.needs_expanded_insta360_track(media_file):
+        return compact_points
+    expanded_points = _extract_expanded_points(
+        exiftool_cmd,
+        exec_path,
+        media_file=media_file,
+        sample_every=sample_every,
+        max_points=max_points,
+    )
+    if expanded_points is None:
+        return []
+    return _track_policy.prefer_more_complete_track(compact_points, expanded_points)
 
-    ctx: contextlib.AbstractContextManager[Path] = contextlib.nullcontext(media_file)
-    if is_video and _is_network_path(media_file):
-        if media_file.suffix.lower() == ".insv":
-            copy_src = insv_lrv_proxy(media_file)
-            if copy_src is not None:
-                # The capture-level LRV is already the reduced stream. Reading it directly
-                # avoids copying 1-2 GB to ephemeral storage, where ExifTool can spend much
-                # longer scanning Insta360's large telemetry atom.
-                ctx = contextlib.nullcontext(copy_src)
-            else:
-                print(
-                    f"WARN: no LRV proxy found for {media_file}; "
-                    "reading the network INSV directly with a bounded timeout",
-                    file=sys.stderr,
-                )
-    with ctx as exec_path:
-        cmd[-1] = str(exec_path)
-        proc = _run_exiftool(cmd, media_file=media_file)
-        if proc is None:
-            return []
 
-        if proc.returncode not in (0, 1):
-            return []
+def _gps_execution_path(media_file: Path, *, is_video: bool) -> Path:
+    """Choose the original media or capture-level LRV path for ExifTool."""
 
-        points = _gps_exiftool_parsing.parse_exiftool_latlon_lines(
-            proc.stdout,
-            sample_every=sample_every,
-            max_points=max_points,
-        )
-        if not is_video:
-            return points
-        if media_file.suffix.lower() not in EXPANDED_VIDEO_GPS_EXTS:
-            return points
+    if not is_video or not _is_network_path(media_file):
+        return media_file
+    if media_file.suffix.lower() != ".insv":
+        return media_file
+    proxy_path = insv_lrv_proxy(media_file)
+    if proxy_path is not None:
+        # The capture-level LRV is already the reduced stream. Reading it directly avoids
+        # copying 1-2 GB to ephemeral storage and scanning the large telemetry atom.
+        return proxy_path
+    print(
+        f"WARN: no LRV proxy found for {media_file}; "
+        "reading the network INSV directly with a bounded timeout",
+        file=sys.stderr,
+    )
+    return media_file
 
-        expanded_cmd = [
-            exiftool_cmd,
-            "-ee",
-            "-G3",
-            "-s",
-            "-a",
-            "-u",
-            "-GPSLatitude",
-            "-GPSLongitude",
-            str(exec_path),
-        ]
-        expanded_proc = _run_exiftool(expanded_cmd, media_file=media_file)
-        if expanded_proc is None:
-            return []
-        if expanded_proc.returncode not in (0, 1):
-            return []
-        expanded_points = _gps_exiftool_parsing.parse_insta360_embedded_gps_text(
-            expanded_proc.stdout,
-            sample_every=sample_every,
-            max_points=max_points,
-        )
-        return expanded_points if len(expanded_points) > len(points) else points
+
+def _extract_compact_points(
+    exiftool_cmd: str,
+    exec_path: Path,
+    *,
+    media_file: Path,
+    embedded_track: bool,
+    sample_every: int,
+    max_points: int,
+) -> list[tuple[float, float]] | None:
+    """Run and parse the compact ExifTool GPS pass when its result is usable."""
+
+    command = _track_policy.compact_gps_command(
+        exiftool_cmd,
+        exec_path,
+        embedded_track=embedded_track,
+    )
+    stdout = _track_policy.usable_stdout(_run_exiftool(command, media_file=media_file))
+    if stdout is None:
+        return None
+    return _gps_exiftool_parsing.parse_exiftool_latlon_lines(
+        stdout,
+        sample_every=sample_every,
+        max_points=max_points,
+    )
+
+
+def _extract_expanded_points(
+    exiftool_cmd: str,
+    exec_path: Path,
+    *,
+    media_file: Path,
+    sample_every: int,
+    max_points: int,
+) -> list[tuple[float, float]] | None:
+    """Run and parse the expanded Insta360 GPS pass when its result is usable."""
+
+    command = _track_policy.expanded_insta360_gps_command(exiftool_cmd, exec_path)
+    stdout = _track_policy.usable_stdout(_run_exiftool(command, media_file=media_file))
+    if stdout is None:
+        return None
+    return _gps_exiftool_parsing.parse_insta360_embedded_gps_text(
+        stdout,
+        sample_every=sample_every,
+        max_points=max_points,
+    )
 
 
 __all__ = [

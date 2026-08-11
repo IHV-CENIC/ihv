@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split ExifTool GPS command and expanded-track selection policy from runtime
+      filesystem/subprocess handling, with direct coverage and no forwarding APIs.
+
 - [x] Split i360 embedded-field category/format policy from summary-row assembly, migrate
       direct coverage, and remove summary forwarding APIs.
 

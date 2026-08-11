@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split ExifTool GPS command, return-code, and expanded-track selection policy from runtime
+  filesystem choice and subprocess handling. The runtime composes the direct policy owner
+  without forwarding its APIs, while preserving compact and expanded argument order, warning
+  exit acceptance, timeout diagnostics, INSV LRV use, sampling, and longer-track preference.
+
 - Split i360 embedded-field category and generic-format inference from summary-row assembly.
   The summary now composes a table-driven direct policy owner without forwarding its APIs,
   while preserving every checked-in catalog classification, format label, description, scope,

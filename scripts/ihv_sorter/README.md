@@ -268,8 +268,10 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   source filtering/routing/set limits, media grouping, I360 capture grouping/LRV proxy naming,
   direct Mini timestamp and M3M folder set construction, generic set construction, inventory
   snapshots, and inventory report payloads
-- `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - geometry, GPS parsing, and
-  block assignment
+- `gps_exiftool.py`, `gps_exiftool_track_policy.py`, and `gps_exiftool_parsing.py` - bounded
+  ExifTool execution, direct command/result/expanded-track policy, and shared GPS text parsing
+- remaining `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - GPS sampling,
+  geometry, sidecar handling, and block assignment
 - `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping, metadata
   resolution, and final date-provenance records
 - `set_report_*.py` and `set_reuse*.py` modules - set-level report records and unchanged-set
@@ -286,11 +288,13 @@ Recent docstring passes expanded the `set_*` helpers so the date-candidate colle
 flow and non-adjacent block seam analysis can be understood from module/function docs without
 treating this README as the only reference. The i360 metadata summary composes the direct field
 policy rather than forwarding its inference APIs, keeping classification separate from row
-assembly and source scanning. The same pass also expands the shared sorter dataclass contracts
-in `models.py`, so record fields are documented where discovery, reporting, and runtime layers
-exchange them. The same set-date slice now documents the `SetDateInfo` record in
-`set_date_resolution.py`, so the final date provenance payload is described at the type
-boundary instead of only where it is assembled.
+assembly and source scanning. ExifTool runtime acquisition likewise composes its direct track
+policy without forwarding command or selection APIs, leaving filesystem choice, timeouts, and
+subprocess diagnostics in the runtime owner. The same pass also expands the shared sorter
+dataclass contracts in `models.py`, so record fields are documented where discovery, reporting,
+and runtime layers exchange them. The same set-date slice now documents the `SetDateInfo`
+record in `set_date_resolution.py`, so the final date provenance payload is described at the
+type boundary instead of only where it is assembled.
 
 Keep detailed option semantics in module and function docstrings rather than expanding this
 README into an API reference.
