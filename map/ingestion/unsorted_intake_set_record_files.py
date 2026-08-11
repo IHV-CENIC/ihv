@@ -17,8 +17,8 @@ from map.ingestion.gps_metadata_summary import (
     sidecar_gps_points as _sidecar_gps_points,
 )
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
-from map.ingestion.unsorted_embedded_gps import (
-    add_embedded_gps_metadata as _add_embedded_gps_metadata,
+from map.ingestion import unsorted_embedded_gps as _unsorted_embedded_gps
+from map.ingestion.unsorted_embedded_gps_records import (
     mark_embedded_gps_skipped_for_sidecars as _mark_embedded_gps_skipped_for_sidecars,
 )
 from map.ingestion.unsorted_intake_i360 import (
@@ -86,17 +86,19 @@ def build_set_files(
         and options.embedded_gps_loader is not None
         and (not sidecar_points or not options.skip_embedded_gps_when_sidecar_points)
     ):
-        _add_embedded_gps_metadata(
+        _unsorted_embedded_gps.add_embedded_gps_metadata(
             bucket,
             files,
-            endpoint_url=options.endpoint_url,
-            max_points=options.embedded_gps_max_points,
-            max_files=options.max_embedded_gps_files_per_set,
-            max_media_bytes=options.max_embedded_gps_media_bytes,
+            settings=_unsorted_embedded_gps.UnsortedEmbeddedGpsSettings(
+                endpoint_url=options.endpoint_url,
+                max_points=options.embedded_gps_max_points,
+                max_files=options.max_embedded_gps_files_per_set,
+                max_media_bytes=options.max_embedded_gps_media_bytes,
+                sample_every=options.embedded_gps_sample_every,
+                cache_root=options.embedded_gps_cache_root,
+            ),
             embedded_gps_loader=options.embedded_gps_loader,
             embedded_gps_batch_loader=options.embedded_gps_batch_loader,
-            sample_every=options.embedded_gps_sample_every,
-            cache_root=options.embedded_gps_cache_root,
         )
     elif (
         parse_embedded_gps_content

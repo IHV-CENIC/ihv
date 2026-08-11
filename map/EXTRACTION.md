@@ -43,7 +43,11 @@ external-tool execution over every object.
 - `map.ingestion.unsorted_intake_metadata.file_record` captures object key, URI, size, ETag,
   last-modified time, filename-derived hints, media role, and extraction requirements.
 - `map.ingestion.unsorted_intake_set_record_files` owns per-set file construction plus deferred
-  extractor, I360, sidecar-first, and bounded embedded-GPS enrichment.
+  extractor and I360 enrichment, then selects sidecar-first or bounded embedded-GPS handling.
+- `map.ingestion.unsorted_embedded_gps_records` owns eligible file selection and canonical
+  extracted, oversized, and sidecar-satisfied metadata. `map.ingestion.unsorted_embedded_gps`
+  owns typed extraction limits, cache coordination, and single/batch loader dispatch without
+  forwarding that record policy.
 - `map.ingestion.unsorted_intake_set_record_analysis` owns derived capture, classification,
   altitude, spatial, split, and sorting evidence; `..._set_records` assembles those direct
   payloads into the stable report envelope.

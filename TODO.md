@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split unsorted embedded-GPS record policy from cache/loader orchestration and replace the
+      extraction argument bundle with typed settings.
+
 - [x] Split pure I360 MediaSDK command planning from runtime adapter orchestration and remove
       ignored CLI options.
 

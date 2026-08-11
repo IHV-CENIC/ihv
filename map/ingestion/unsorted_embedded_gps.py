@@ -1,187 +1,187 @@
-"""Attach embedded GPS metadata to unsorted intake media records.
+"""Coordinate embedded-GPS cache lookup and extraction for unsorted media.
 
-Cache identity, reads, and writes are owned by ``unsorted_embedded_gps_cache``;
-this module coordinates eligibility, extraction, batching, and report metadata.
+Typed extraction limits plus single/batch loader dispatch live here. Cache identity and I/O
+belong to ``unsorted_embedded_gps_cache``; eligibility and file-record metadata belong to
+``unsorted_embedded_gps_records``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from map.ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader as _EmbeddedGpsLoader,
-    embedded_gps_summary as _build_embedded_gps_summary,
-    media_supports_embedded_gps as _media_supports_embedded_gps,
-    normalize_embedded_gps_result as _normalize_embedded_gps_result,
 )
+from map.ingestion import unsorted_embedded_gps_records as _records
 from map.ingestion.unsorted_embedded_gps_cache import (
     cached_unsorted_embedded_gps_metadata as _cached_unsorted_embedded_gps_metadata,
     write_unsorted_embedded_gps_cache as _write_unsorted_embedded_gps_cache,
 )
 
 
+@dataclass(frozen=True)
+class UnsortedEmbeddedGpsSettings:
+    """Describe one bounded unsorted embedded-GPS extraction pass.
+
+    Attributes:
+        endpoint_url: Optional S3 endpoint passed through to loaders.
+        max_points: Maximum GPS points requested per media object.
+        max_files: Maximum eligible records inspected, or zero/negative for no cap.
+        max_media_bytes: Positive per-object extraction size limit, or zero for no limit.
+        sample_every: Video GPS sampling cadence recorded in file metadata and cache identity.
+        cache_root: Optional local path or S3 URI for the per-object extraction cache.
+    """
+
+    endpoint_url: str | None
+    max_points: int
+    max_files: int
+    max_media_bytes: int
+    sample_every: int
+    cache_root: str | Path | None
+
+
 def add_embedded_gps_metadata(
     bucket: str,
     files: Sequence[dict[str, Any]],
     *,
-    endpoint_url: str | None,
-    max_points: int,
-    max_files: int,
-    max_media_bytes: int,
+    settings: UnsortedEmbeddedGpsSettings,
     embedded_gps_loader: _EmbeddedGpsLoader,
     embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None = None,
-    sample_every: int = 1,
-    cache_root: str | Path | None = None,
 ) -> None:
-    """Attach embedded GPS metadata to up to ``max_files`` eligible media records.
+    """Attach embedded GPS metadata to one bounded set of eligible media records.
 
     Args:
         bucket: S3 bucket that owns the unsorted media objects.
         files: Mutable file records from one grouped unsorted set.
-        endpoint_url: Optional S3 endpoint passed through to the loader.
-        max_points: Maximum GPS points to request per media object.
-        max_files: Maximum eligible media records to inspect, or zero/negative for no cap.
-        max_media_bytes: Skip media larger than this size when positive.
+        settings: Extraction limits, sampling cadence, endpoint, and cache location.
         embedded_gps_loader: Loader for one S3 object when batch loading is unavailable.
         embedded_gps_batch_loader: Optional batch loader for multiple uncached media files.
-        sample_every: Video GPS sample cadence recorded on every metadata payload.
-        cache_root: Optional local path or S3 URI used for per-object extraction cache.
     """
 
-    remaining = None if max_files <= 0 else max(0, max_files)
-    uncached_items: list[dict[str, Any]] = []
-    for item in files:
-        if remaining == 0:
-            return
-        if item.get("role") != "media":
-            continue
-        extension = str(item.get("extension") or "")
-        if not _media_supports_embedded_gps(extension):
-            continue
-        size = int(item.get("size") or 0)
-        if max_media_bytes > 0 and size > max_media_bytes:
-            item["embedded_gps_metadata"] = _build_embedded_gps_summary(
-                [],
-                parsed=False,
-                reason=(
-                    "skipped embedded GPS extraction because media size exceeds "
-                    "max_embedded_gps_media_bytes"
-                ),
-            )
-            _annotate_embedded_gps_metadata(item["embedded_gps_metadata"], sample_every)
-            if remaining is not None:
-                remaining -= 1
-            continue
-        cached_metadata = _cached_unsorted_embedded_gps_metadata(
-            cache_root,
-            bucket,
-            item,
-            max_points=max_points,
-            sample_every=sample_every,
-        )
-        if cached_metadata is not None:
-            item["embedded_gps_metadata"] = cached_metadata
-            if remaining is not None:
-                remaining -= 1
-            continue
-        uncached_items.append(item)
-        if remaining is not None:
-            remaining -= 1
-
+    uncached_items = _uncached_items(bucket, files, settings=settings)
     if embedded_gps_batch_loader is not None and len(uncached_items) > 1:
-        results = embedded_gps_batch_loader(
+        _attach_batch_results(
             bucket,
-            [str(item["key"]) for item in uncached_items],
-            endpoint_url,
-            max_points,
+            uncached_items,
+            settings=settings,
+            embedded_gps_batch_loader=embedded_gps_batch_loader,
         )
-        for item in uncached_items:
-            _attach_embedded_gps_metadata(
-                bucket,
-                item,
-                results.get(str(item["key"]), []),
-                cache_root=cache_root,
-                max_points=max_points,
-                sample_every=sample_every,
-            )
         return
-
-    for item in uncached_items:
-        points = embedded_gps_loader(bucket, str(item["key"]), endpoint_url, max_points)
-        _attach_embedded_gps_metadata(
-            bucket,
-            item,
-            points,
-            cache_root=cache_root,
-            max_points=max_points,
-            sample_every=sample_every,
-        )
+    _attach_individual_results(
+        bucket,
+        uncached_items,
+        settings=settings,
+        embedded_gps_loader=embedded_gps_loader,
+    )
 
 
-def mark_embedded_gps_skipped_for_sidecars(
+def _uncached_items(
+    bucket: str,
     files: Sequence[dict[str, Any]],
     *,
-    sample_every: int = 1,
-) -> None:
-    """Annotate media files when sidecar GPS made embedded extraction unnecessary."""
+    settings: UnsortedEmbeddedGpsSettings,
+) -> list[dict[str, Any]]:
+    """Apply cap, size, and cache policy and return records requiring extraction."""
 
-    for item in files:
-        if item.get("role") != "media":
-            continue
-        extension = str(item.get("extension") or "")
-        if not _media_supports_embedded_gps(extension):
-            continue
-        metadata = _build_embedded_gps_summary(
-            [],
-            parsed=False,
-            reason="skipped embedded GPS extraction because sidecar GPS points were parsed",
-        )
-        _annotate_embedded_gps_metadata(metadata, sample_every)
-        item["embedded_gps_metadata"] = metadata
+    remaining = None if settings.max_files <= 0 else max(0, settings.max_files)
+    uncached_items: list[dict[str, Any]] = []
+    for item in _records.eligible_embedded_gps_media(files):
+        if remaining == 0:
+            break
+        size = int(item.get("size") or 0)
+        if settings.max_media_bytes > 0 and size > settings.max_media_bytes:
+            item["embedded_gps_metadata"] = _records.oversized_embedded_gps_metadata(
+                sample_every=settings.sample_every
+            )
+        else:
+            cached_metadata = _cached_unsorted_embedded_gps_metadata(
+                settings.cache_root,
+                bucket,
+                item,
+                max_points=settings.max_points,
+                sample_every=settings.sample_every,
+            )
+            if cached_metadata is not None:
+                item["embedded_gps_metadata"] = cached_metadata
+            else:
+                uncached_items.append(item)
+        if remaining is not None:
+            remaining -= 1
+    return uncached_items
 
 
-def _attach_embedded_gps_metadata(
+def _attach_result(
     bucket: str,
     item: dict[str, Any],
     result: Any,
     *,
-    cache_root: str | Path | None,
-    max_points: int,
-    sample_every: int,
+    settings: UnsortedEmbeddedGpsSettings,
 ) -> None:
     """Attach and optionally cache one embedded GPS metadata payload."""
 
-    payload = _normalize_embedded_gps_result(result)
-    points = payload["points"]
-    altitude_samples = payload["altitude_samples"]
-    metadata = _build_embedded_gps_summary(
-        points,
-        parsed=True,
-        reason=None if points or altitude_samples else "no embedded GPS points extracted",
-        altitude_samples=altitude_samples,
+    metadata = _records.extracted_embedded_gps_metadata(
+        result,
+        sample_every=settings.sample_every,
     )
-    _annotate_embedded_gps_metadata(metadata, sample_every)
     item["embedded_gps_metadata"] = metadata
     _write_unsorted_embedded_gps_cache(
-        cache_root,
+        settings.cache_root,
         bucket,
         item,
         metadata,
-        max_points=max_points,
-        sample_every=sample_every,
+        max_points=settings.max_points,
+        sample_every=settings.sample_every,
     )
 
 
-def _annotate_embedded_gps_metadata(metadata: dict[str, Any], sample_every: int) -> None:
-    """Record the sampling cadence used by embedded GPS extraction."""
+def _attach_batch_results(
+    bucket: str,
+    items: Sequence[dict[str, Any]],
+    *,
+    settings: UnsortedEmbeddedGpsSettings,
+    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader,
+) -> None:
+    """Load and attach multiple uncached media results through one batch request."""
 
-    metadata["sample_every"] = sample_every
+    results = embedded_gps_batch_loader(
+        bucket,
+        [str(item["key"]) for item in items],
+        settings.endpoint_url,
+        settings.max_points,
+    )
+    for item in items:
+        _attach_result(
+            bucket,
+            item,
+            results.get(str(item["key"]), []),
+            settings=settings,
+        )
+
+
+def _attach_individual_results(
+    bucket: str,
+    items: Sequence[dict[str, Any]],
+    *,
+    settings: UnsortedEmbeddedGpsSettings,
+    embedded_gps_loader: _EmbeddedGpsLoader,
+) -> None:
+    """Load and attach uncached media results one object at a time."""
+
+    for item in items:
+        result = embedded_gps_loader(
+            bucket,
+            str(item["key"]),
+            settings.endpoint_url,
+            settings.max_points,
+        )
+        _attach_result(bucket, item, result, settings=settings)
 
 
 __all__ = [
+    "UnsortedEmbeddedGpsSettings",
     "add_embedded_gps_metadata",
-    "mark_embedded_gps_skipped_for_sidecars",
 ]

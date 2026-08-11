@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split unsorted embedded-GPS file eligibility and canonical extracted, oversized, and
+  sidecar-satisfied metadata from cache and loader orchestration. The coordinator now consumes
+  typed extraction settings, retains bounded cache plus single/batch dispatch, and no longer
+  forwards record policy; the per-set owner and tests import both direct owners.
+
 - Split I360 MediaSDK sizing, model selection, codec/bitrate validation, and command assembly
   from runtime adapter orchestration behind typed settings. The generated Job and processor
   image now consume the direct owner, the adapter retains only environment, ffprobe,

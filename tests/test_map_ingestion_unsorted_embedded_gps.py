@@ -14,10 +14,12 @@ from botocore.response import StreamingBody
 from map.ingestion.altitude_samples import AltitudeSample
 from map.ingestion import unsorted_embedded_gps
 from map.ingestion import unsorted_embedded_gps_cache
+from map.ingestion import unsorted_embedded_gps_records
 from map.ingestion.unsorted_embedded_gps_cache import (
     UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
 )
 from map.ingestion.unsorted_embedded_gps import (
+    UnsortedEmbeddedGpsSettings,
     add_embedded_gps_metadata,
 )
 
@@ -33,6 +35,25 @@ def _media_file_record() -> dict[str, Any]:
         "role": "media",
         "size": 100,
     }
+
+
+def _extraction_settings(
+    *,
+    cache_root: str | Path | None = None,
+    max_files: int = 1,
+    max_media_bytes: int = 0,
+    sample_every: int = 1,
+) -> UnsortedEmbeddedGpsSettings:
+    """Build focused extraction settings for coordinator tests."""
+
+    return UnsortedEmbeddedGpsSettings(
+        endpoint_url=None,
+        max_points=12,
+        max_files=max_files,
+        max_media_bytes=max_media_bytes,
+        sample_every=sample_every,
+        cache_root=cache_root,
+    )
 
 
 def test_unsorted_embedded_gps_cache_exposes_only_cache_operations() -> None:
@@ -74,13 +95,8 @@ def test_add_embedded_gps_metadata_reuses_unsorted_cache(tmp_path: Path) -> None
     add_embedded_gps_metadata(
         "ihv-cenic",
         first_files,
-        endpoint_url=None,
-        max_points=12,
-        max_files=1,
-        max_media_bytes=0,
+        settings=_extraction_settings(cache_root=tmp_path),
         embedded_gps_loader=first_loader,
-        sample_every=1,
-        cache_root=tmp_path,
     )
 
     assert loader_calls == ["IHV_UPLOAD/_unsorted/Mini/set/DJI_0001.JPG"]
@@ -100,16 +116,77 @@ def test_add_embedded_gps_metadata_reuses_unsorted_cache(tmp_path: Path) -> None
     add_embedded_gps_metadata(
         "ihv-cenic",
         second_files,
-        endpoint_url=None,
-        max_points=12,
-        max_files=1,
-        max_media_bytes=0,
+        settings=_extraction_settings(cache_root=tmp_path),
         embedded_gps_loader=unexpected_loader,
-        sample_every=1,
-        cache_root=tmp_path,
     )
 
     assert second_files[0]["embedded_gps_metadata"] == first_files[0]["embedded_gps_metadata"]
+
+
+def test_add_embedded_gps_metadata_batches_uncached_eligible_records() -> None:
+    """Batch extraction receives only capped eligible media in stable order."""
+
+    first = _media_file_record()
+    second = _media_file_record() | {
+        "etag": "etag-2",
+        "key": "IHV_UPLOAD/_unsorted/Mini/set/DJI_0002.JPG",
+    }
+    ignored = _media_file_record() | {
+        "extension": ".txt",
+        "key": "IHV_UPLOAD/_unsorted/Mini/set/notes.txt",
+        "role": "sidecar",
+    }
+    batch_calls: list[list[str]] = []
+
+    def unexpected_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_points: int,
+    ) -> dict[str, object]:
+        raise AssertionError("multiple uncached media should use the batch loader")
+
+    def batch_loader(
+        bucket: str,
+        keys: list[str],
+        endpoint_url: str | None,
+        max_points: int,
+    ) -> dict[str, dict[str, object]]:
+        assert bucket == "ihv-cenic"
+        assert endpoint_url is None
+        assert max_points == 12
+        batch_calls.append(keys)
+        return {key: {"points": [(-122.4, 38.5)], "altitude_samples": []} for key in keys}
+
+    files = [ignored, first, second]
+    add_embedded_gps_metadata(
+        "ihv-cenic",
+        files,
+        settings=_extraction_settings(max_files=2),
+        embedded_gps_loader=unexpected_loader,
+        embedded_gps_batch_loader=batch_loader,
+    )
+
+    assert batch_calls == [[first["key"], second["key"]]]
+    assert "embedded_gps_metadata" not in ignored
+    assert first["embedded_gps_metadata"]["point_count"] == 1
+    assert second["embedded_gps_metadata"]["point_count"] == 1
+
+
+def test_record_owner_marks_only_supported_media_as_sidecar_satisfied() -> None:
+    """Sidecar skip projection remains with the direct file-record owner."""
+
+    media = _media_file_record()
+    unsupported = _media_file_record() | {"extension": ".txt"}
+
+    unsorted_embedded_gps_records.mark_embedded_gps_skipped_for_sidecars(
+        [media, unsupported],
+        sample_every=5,
+    )
+
+    assert media["embedded_gps_metadata"]["sample_every"] == 5
+    assert "sidecar GPS points were parsed" in media["embedded_gps_metadata"]["reason"]
+    assert "embedded_gps_metadata" not in unsupported
 
 
 def test_unsorted_embedded_gps_cache_uses_direct_s3_get_and_put(monkeypatch) -> None:
@@ -284,13 +361,8 @@ def test_add_embedded_gps_metadata_records_size_skip() -> None:
     add_embedded_gps_metadata(
         "ihv-cenic",
         files,
-        endpoint_url=None,
-        max_points=12,
-        max_files=1,
-        max_media_bytes=100,
+        settings=_extraction_settings(max_media_bytes=100, sample_every=5),
         embedded_gps_loader=unexpected_loader,
-        sample_every=5,
-        cache_root=None,
     )
 
     metadata = files[0]["embedded_gps_metadata"]
@@ -310,6 +382,12 @@ def test_unsorted_embedded_gps_exposes_only_orchestration_operations() -> None:
     assert "media_supports_embedded_gps" not in unsorted_embedded_gps.__dict__
     assert "cached_unsorted_embedded_gps_metadata" not in unsorted_embedded_gps.__dict__
     assert set(unsorted_embedded_gps.__all__) == {
+        "UnsortedEmbeddedGpsSettings",
         "add_embedded_gps_metadata",
+    }
+    assert set(unsorted_embedded_gps_records.__all__) == {
+        "eligible_embedded_gps_media",
+        "extracted_embedded_gps_metadata",
         "mark_embedded_gps_skipped_for_sidecars",
+        "oversized_embedded_gps_metadata",
     }

@@ -367,6 +367,10 @@ The behavior in this document is distributed across these focused owners:
   action identity for I360, iPhone, phone, and glasses.
 - `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
+- `unsorted_embedded_gps_records.py` — eligible unsorted file selection plus extracted,
+  oversized, and sidecar-satisfied record metadata.
+- `unsorted_embedded_gps.py` — typed extraction limits, cache coordination, and single/batch
+  loader dispatch without record-policy exports.
 - `unsorted_embedded_gps_cache.py` — shared cache identity, local JSON persistence, and
   reusable bounded direct-S3 GET/PUT transport for sorted and unsorted extraction.
 - `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for
