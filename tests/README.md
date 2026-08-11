@@ -145,8 +145,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions         |
 | `test_common_sh_helpers.py`                               | direct kubectl, Secret, storage, and RBAC owners     |
 | `test_colmap_helper_ownership.py`                         | COLMAP input/output and image-context boundaries     |
-| `test_nerfstudio_helper_ownership.py`                     | Nerfstudio runtime/output and context boundaries     |
+| `test_nerfstudio_helper_ownership.py`                     | Nerfstudio command/dataset/output ownership          |
 | `test_nerfstudio_helpers_entrypoints.py`                  | direct Nerfstudio command-entrypoint behavior        |
+| `test_nerfstudio_dataset_helpers.py`                      | training-input and processed-dataset behavior        |
 | `test_nerfstudio_checkpoint_args.py`                      | direct Nerfstudio checkpoint-flag selection          |
 | `test_run_nerfstudio_standalone_assets.py`                | standalone direct-helper asset loading               |
 | `test_splat_checkpoint_scheduler.py`                      | shared scheduler and direct output-owner boundary    |

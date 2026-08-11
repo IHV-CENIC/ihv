@@ -457,23 +457,26 @@ The COLMAP and trainer runtime entrypoints stay thin by sourcing helper librarie
 `splat/images/splat-trainer/pipeline_common.sh`. COLMAP input acquisition, frame extraction,
 downscaling, and image validation live in `colmap_input_helpers.sh`; runtime manifests, phase
 checkpoints, S3 output selection, and PVC persistence live in `colmap_output_helpers.sh`. The
-trainer command entrypoints, checkpoint flag selection, and dataset/cache validation live in
-`nerfstudio_runtime_helpers.sh`; provenance, failure reports, checkpoint/output uploads, and
-guarded scratch cleanup live in `nerfstudio_output_helpers.sh`. The shared runtime owner
-validates output upload settings, constructs the S3 destination, applies endpoint-aware AWS
-retries, propagates transfer failures, and records successful transfer timing. Both COLMAP
-build-context paths copy the shared runtime, the two direct COLMAP owners, and the current
-`scripts/extract_video_frames.py` source; no aggregate helper or retired `scripts/python/`
-source path is staged. The trainer image and standalone ConfigMap likewise stage both direct
-Nerfstudio owners. The local archive keeps `splat/` at its root so the same in-cluster staging
-step consumes either source mode.
+trainer command entrypoints and checkpoint flag selection live in
+`nerfstudio_command_helpers.sh`; shared precomputed-COLMAP input resolution, processed-dataset
+materialization, validation, and cache repair live in `nerfstudio_dataset_helpers.sh`;
+provenance, failure reports, checkpoint/output uploads, and guarded scratch cleanup live in
+`nerfstudio_output_helpers.sh`. The shared runtime owner validates output upload settings,
+constructs the S3 destination, applies endpoint-aware AWS retries, propagates transfer
+failures, and records successful transfer timing. Both COLMAP build-context paths copy the
+shared runtime, the two direct COLMAP owners, and the current `scripts/extract_video_frames.py`
+source; no aggregate helper or retired `scripts/python/` source path is staged. The trainer
+image stages all three direct Nerfstudio owners, while the standalone ConfigMap stages only the
+command and output owners because its runner owns the standalone image/video dataset flow
+directly. The retired mixed runtime helper is not a compatibility surface. The local archive
+keeps `splat/` at its root so the same in-cluster staging step consumes either source mode.
 
 For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/` so
 the Dockerfile path resolves from the repo root. If auto mode selects S3 build-context mode or
 you explicitly set `BUILD_CONTEXT_SOURCE=s3`, make the tarball root the contents of
 `images/splat-trainer/` so the trainer Kaniko job only snapshots the trainer Dockerfiles,
-`run_train.sh`, `pipeline_common.sh`, `nerfstudio_runtime_helpers.sh`, and
-`nerfstudio_output_helpers.sh`.
+`run_train.sh`, `pipeline_common.sh`, `nerfstudio_command_helpers.sh`,
+`nerfstudio_dataset_helpers.sh`, and `nerfstudio_output_helpers.sh`.
 
 Override COLMAP preset config without rebuilding the image
 

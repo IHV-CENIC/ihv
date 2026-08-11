@@ -38,7 +38,7 @@ def test_run_nerfstudio_standalone_uses_sibling_helper_assets(tmp_path: Path) ->
         "timing_log() { :; }\n",
     )
     write_executable(
-        runner_dir / "nerfstudio_runtime_helpers.sh",
+        runner_dir / "nerfstudio_command_helpers.sh",
         "#!/usr/bin/env bash\n"
         "ns_process_data() { echo process-ok; }\n"
         "ns_train() { echo train-ok; }\n",
@@ -97,7 +97,7 @@ def test_run_nerfstudio_standalone_rejects_removed_image_helper_layout(
     removed_layout_dir.mkdir(parents=True)
     write_executable(removed_layout_dir / "pipeline_common.sh", "#!/usr/bin/env bash\n")
     write_executable(
-        removed_layout_dir / "nerfstudio_runtime_helpers.sh", "#!/usr/bin/env bash\n"
+        removed_layout_dir / "nerfstudio_command_helpers.sh", "#!/usr/bin/env bash\n"
     )
     write_executable(
         removed_layout_dir / "nerfstudio_output_helpers.sh", "#!/usr/bin/env bash\n"

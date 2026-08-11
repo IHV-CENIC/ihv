@@ -1,4 +1,4 @@
-"""Regression tests for the direct Nerfstudio runtime shell helpers."""
+"""Regression tests for the direct Nerfstudio command shell helpers."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RUNTIME_HELPERS = (
-    REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_runtime_helpers.sh"
+COMMAND_HELPERS = (
+    REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_command_helpers.sh"
 )
 
 
@@ -39,7 +39,7 @@ def run_helper_shell(script: str, path_dir: Path) -> subprocess.CompletedProcess
         ("ns_render", "ns-render", "nerfstudio.scripts.render"),
     ],
 )
-def test_nerfstudio_runtime_helpers_prefer_console_scripts(
+def test_nerfstudio_command_helpers_prefer_console_scripts(
     tmp_path: Path,
     func_name: str,
     cli_name: str,
@@ -56,7 +56,7 @@ def test_nerfstudio_runtime_helpers_prefer_console_scripts(
     )
 
     proc = run_helper_shell(
-        f"set -euo pipefail\nsource '{RUNTIME_HELPERS}'\n{func_name} alpha beta\n",
+        f"set -euo pipefail\nsource '{COMMAND_HELPERS}'\n{func_name} alpha beta\n",
         tmp_path,
     )
 
@@ -74,7 +74,7 @@ def test_nerfstudio_runtime_helpers_prefer_console_scripts(
         ("ns_render", "nerfstudio.scripts.render"),
     ],
 )
-def test_nerfstudio_runtime_helpers_use_python_modules_without_console_scripts(
+def test_nerfstudio_command_helpers_use_python_modules_without_console_scripts(
     tmp_path: Path,
     func_name: str,
     module_name: str,
@@ -86,7 +86,7 @@ def test_nerfstudio_runtime_helpers_use_python_modules_without_console_scripts(
     )
 
     proc = run_helper_shell(
-        f"set -euo pipefail\nsource '{RUNTIME_HELPERS}'\n{func_name} alpha beta\n",
+        f"set -euo pipefail\nsource '{COMMAND_HELPERS}'\n{func_name} alpha beta\n",
         tmp_path,
     )
 

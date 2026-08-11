@@ -9,8 +9,9 @@
 #   and may remove only run-scoped scratch inputs when cleanup is explicitly enabled.
 # Exit behavior: Propagates provenance and transfer failures; skipped uploads and unsafe cleanup
 #   paths remain successful no-ops with operator-facing log messages.
-# Notes: Command entrypoints, checkpoint flags, and dataset/cache validation live in
-#   nerfstudio_runtime_helpers.sh; shared upload transport lives in pipeline_common.sh.
+# Notes: Command entrypoints and checkpoint flags live in nerfstudio_command_helpers.sh;
+#   input/dataset lifecycle lives in nerfstudio_dataset_helpers.sh; shared upload transport lives
+#   in pipeline_common.sh.
 
 # write_versions_json captures the runtime versions and selected environment settings used by a
 # Nerfstudio run.

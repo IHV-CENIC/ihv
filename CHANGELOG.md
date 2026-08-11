@@ -32,12 +32,14 @@
   PATH-resolved rclone execution, Ceph credentials, VFS caching, macOS metadata and volume
   labels, read-only imports, daemon behavior, and error guidance.
 
-- Split Nerfstudio command entrypoints, checkpoint flag selection, and dataset/cache validation
-  from provenance, failure reporting, checkpoint/output uploads, and guarded input cleanup,
-  then removed the mixed helper module. The trainer image and standalone ConfigMap now stage
-  both direct owners without a compatibility shim while preserving command fallback, cache
-  repair, version metadata, diagnostics, S3 destinations, checkpoint scheduling, and cleanup
-  safety.
+- Split Nerfstudio command/checkpoint policy, shared precomputed-COLMAP input and processed
+  dataset lifecycle, and output/finalization policy into three direct shell owners, then
+  removed the mixed helper modules. `run_train.sh` now delegates the duplicated standard/custom
+  input resolution while retaining mode, training, export, and upload orchestration; the
+  trainer image stages all three owners and the standalone ConfigMap stages only the
+  command/output owners it consumes. Command fallback, fullest-model selection, source-image
+  isolation, cache repair, validation retries, diagnostics, S3 destinations, checkpoint
+  scheduling, and guarded cleanup remain unchanged without compatibility wrappers.
 
 - Split versioned browser UI-state decoding/persistence from catalog-record restoration and
   removed the mixed state aggregate. `MapApp` now consumes the direct storage owner while the

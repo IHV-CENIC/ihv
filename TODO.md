@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Nerfstudio command/checkpoint policy from training-input and processed-dataset
+      lifecycle, remove `nerfstudio_runtime_helpers.sh`, and migrate trainer/standalone
+      contexts to direct owners without compatibility wrappers.
+
 - [x] Split in-cluster image-build context/authentication policy and Kaniko manifest rendering
       into direct shell owners, leaving `build_images_in_k8s.sh` as the public configuration
       and Job-sequencing root without compatibility wrappers.

@@ -29,6 +29,10 @@ Core entrypoints:
   four-hour bound and retries failed push jobs with bounded backoff so transient registry
   disconnects can recover without rerunning the build
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
+- `submit_nerfstudio_job.sh`: submit the standalone S3-staged Nerfstudio Job and package its
+  direct command/output owners into a run-scoped ConfigMap
+- `run_nerfstudio_standalone.sh`: run standalone image/video preprocessing and training from
+  the ConfigMap-mounted command/output owners
 - `submit_scene_config.py`: invoke `submit_scene.sh` from a checked-in scene YAML config; run
   `python3 -m splat.scripts.submit_scene_config <scene-config.yaml>` from the repo root
 - `scene_identity.sh`: config loading, bounded K8s naming, and required-environment validation

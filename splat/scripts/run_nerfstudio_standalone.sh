@@ -1,27 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run a standalone Nerfstudio preprocessing + nerfacto training pass from already staged input.
-#
-# Expected environment:
-#   RUN_ID             logical run identifier used for timestamps and output metadata
-#   NS_INPUT_KIND      images | video
-#   NS_METHOD          Nerfstudio method (default: nerfacto)
-#   NS_PROCESS_ARGS    optional shell-split extra args for ns-process-data
-#   NS_TRAIN_ARGS      optional shell-split extra args for ns-train
-#
-# Optional path overrides (defaults target the shared scratch volume from the Job template):
-#   LOCAL_INPUT_DIR, NS_DATASET_DIR, NS_OUTPUT_DIR, NS_LOGS_DIR, STATUS_FILE
+# Purpose: Run standalone Nerfstudio preprocessing and training from already staged input.
+# Usage: Execute from the standalone Job with required RUN_ID and image/video inputs on scratch.
+# Environment: RUN_ID, NS_INPUT_KIND, NS_METHOD, NS_PROCESS_ARGS, and NS_TRAIN_ARGS configure the
+#   run; LOCAL_INPUT_DIR, NS_DATASET_DIR, NS_OUTPUT_DIR, NS_LOGS_DIR, and STATUS_FILE override paths.
+# Inputs/outputs: Reads one staged image tree or video and writes a processed dataset, training
+#   output, provenance, logs, completion marker, and the shared status file.
+# Side effects: Invokes ns-process-data and ns-train and creates directories under mounted scratch.
+# Exit behavior: Records success or failure from an EXIT trap and propagates preprocessing or
+#   training failures after printing focused diagnostic context.
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 pipeline_common_path="${script_dir}/pipeline_common.sh"
-nerfstudio_runtime_helpers_path="${script_dir}/nerfstudio_runtime_helpers.sh"
+nerfstudio_command_helpers_path="${script_dir}/nerfstudio_command_helpers.sh"
 nerfstudio_output_helpers_path="${script_dir}/nerfstudio_output_helpers.sh"
 
 # shellcheck source=./pipeline_common.sh
 source "${pipeline_common_path}"
-# shellcheck source=./nerfstudio_runtime_helpers.sh
-source "${nerfstudio_runtime_helpers_path}"
+# shellcheck source=./nerfstudio_command_helpers.sh
+source "${nerfstudio_command_helpers_path}"
 # shellcheck source=./nerfstudio_output_helpers.sh
 source "${nerfstudio_output_helpers_path}"
 

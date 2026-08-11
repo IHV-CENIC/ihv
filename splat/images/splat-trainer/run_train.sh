@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run the Nerfstudio training/export stage for a splat pipeline job.
-#
-# High-level flow:
-# 1. Reuse COLMAP outputs already staged on the shared PVC.
-# 2. Pick the sparse model with the highest registered-image count.
-# 3. Materialize a run-scoped Nerfstudio dataset without mutating the original image inputs.
-# 4. Train, checkpoint, export extra artifacts, and upload outputs/logs back to S3.
-#
-# The current behavior captures the trainer-side fixes discovered while replaying the
-# successful `20260318-ptest5` COLMAP artifacts:
-# - avoid symlinking `${NS_DATASET_DIR}/images` back into the source image directory
-# - prefer the fullest sparse model instead of assuming `sparse/0` is the right one
+# Purpose: Dispatch standard Nerfstudio or custom training against precomputed COLMAP outputs.
+# Usage: Run as the splat-trainer container entrypoint with METHOD=nerfstudio or METHOD=custom.
+# Environment: METHOD, TRAIN_CMD, NS_*, EXPORT_*, TRAIN_S3_*, and the shared pipeline settings
+#   configure training, checkpointing, exports, uploads, and guarded cleanup.
+# Inputs/outputs: Reads staged images and COLMAP outputs, then writes training artifacts, exports,
+#   provenance, and logs under the configured /work trees and optional S3 destination.
+# Side effects: Starts a bounded checkpoint uploader, invokes training/export commands, uploads
+#   artifacts, and may remove only explicitly enabled run-scoped scratch inputs.
+# Exit behavior: Fails for unknown modes, missing inputs, or failed required training commands;
+#   optional export and upload failures retain their documented best-effort behavior.
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./pipeline_common.sh
 source "${script_dir}/pipeline_common.sh"
-# shellcheck source=./nerfstudio_runtime_helpers.sh
-source "${script_dir}/nerfstudio_runtime_helpers.sh"
+# shellcheck source=./nerfstudio_command_helpers.sh
+source "${script_dir}/nerfstudio_command_helpers.sh"
+# shellcheck source=./nerfstudio_dataset_helpers.sh
+source "${script_dir}/nerfstudio_dataset_helpers.sh"
 # shellcheck source=./nerfstudio_output_helpers.sh
 source "${script_dir}/nerfstudio_output_helpers.sh"
 
@@ -33,119 +33,11 @@ run_nerfstudio() {
 	local logs_dir="${WORK_DIR:-/work}/logs"
 	mkdir -p "$logs_dir"
 
-	prepare_image_inputs
-	local images_dir="${PIPELINE_IMAGES_DIR}"
-	local input_images_dir="${PIPELINE_INPUT_IMAGES_DIR}"
-	local colmap_root="${COLMAP_OUTPUT_DIR:-}"
-	if [[ -z "$colmap_root" ]]; then
-		local parent
-		parent="$(dirname "${input_images_dir%/}")"
-		colmap_root="${parent%/}/colmap"
-	fi
-	local db_path="${COLMAP_DB_PATH:-${colmap_root%/}/database.db}"
-	local sparse_root="${COLMAP_SPARSE_ROOT:-${colmap_root%/}/sparse}"
-	if [[ -z "${COLMAP_DB_PATH:-}" && ! -f "$db_path" && -f "/work/colmap/database.db" ]]; then
-		db_path="/work/colmap/database.db"
-	fi
-	if [[ -z "${COLMAP_SPARSE_ROOT:-}" && ! -d "$sparse_root" && -d "/work/colmap/sparse" ]]; then
-		sparse_root="/work/colmap/sparse"
-	fi
-
-	[[ -d "$images_dir" ]] || die "Images dir not found: ${images_dir}"
-	[[ -f "$db_path" ]] || die "COLMAP database not found: ${db_path}"
-	[[ -d "$sparse_root" ]] || die "COLMAP sparse root not found: ${sparse_root}"
-
-	local model_dir
-	model_dir="$(find_first_colmap_model_dir "$sparse_root")"
-	[[ -n "$model_dir" && -d "$model_dir" ]] || die "No COLMAP model directory found under ${sparse_root}"
-
-	log "Found COLMAP model: ${model_dir}"
-
-	# Nerfstudio dataset layout we create on the shared PVC.
-	local dataset_dir="${NS_DATASET_DIR:-/work/train/nerfstudio}"
-	local dataset_images_dir="${dataset_dir}/images"
-	local dataset_colmap_model_dir_rel="colmap/sparse/0"
-	local dataset_colmap_model_dir_abs="${dataset_dir}/${dataset_colmap_model_dir_rel}"
-	local process_data_marker="${dataset_dir}/.ns_process_data_complete"
-	mkdir -p "$dataset_dir"
-
-	mkdir -p "$dataset_colmap_model_dir_abs"
-	rsync -a --delete "${model_dir%/}/" "${dataset_colmap_model_dir_abs%/}/"
-
-	local transforms_path="${dataset_dir%/}/transforms.json"
-	local dataset_ready=1
-	for required_path in "$dataset_images_dir" "${dataset_dir}/images_2" "${dataset_dir}/images_4" "${dataset_dir}/images_8"; do
-		if [[ ! -e "$required_path" ]]; then
-			dataset_ready=0
-			break
-		fi
-	done
-
-	if [[ "${SKIP_PROCESS_DATA:-0}" == "1" && -f "$transforms_path" && -f "$process_data_marker" && "$dataset_ready" == "1" ]]; then
-		log "SKIP_PROCESS_DATA=1 and completed dataset marker exists; skipping ns-process-data"
-	else
-		rm -rf "$dataset_images_dir" "${dataset_dir}/images_2" "${dataset_dir}/images_4" "${dataset_dir}/images_8"
-		log "Creating Nerfstudio dataset (skip COLMAP; reuse existing model)"
-		# Note: `ns-process-data images` supports `--skip-colmap` and `--colmap-model-path`.
-		local t0=$SECONDS
-		local ns_process_args=()
-		if [[ -n "${NS_PROCESS_ARGS:-}" ]]; then
-			read -r -a ns_process_args <<<"${NS_PROCESS_ARGS}"
-		fi
-		if ns_process_data images \
-			--data "$images_dir" \
-			--output-dir "$dataset_dir" \
-			--skip-colmap \
-			--colmap-model-path "$dataset_colmap_model_dir_rel" \
-				"${ns_process_args[@]}" 2>&1 | tee "${logs_dir%/}/ns-process-data.log"; then
-			:
-		else
-			local ns_process_status=${PIPESTATUS[0]}
-			report_failure_context "ns-process-data" "$ns_process_status" "$logs_dir"
-			return "$ns_process_status"
-		fi
-		timing_log "ns_process_data" "$((SECONDS - t0))"
-	fi
-
-	if [[ "${REPAIR_NERFSTUDIO_CACHE:-0}" == "1" ]]; then
-		log "Repairing Nerfstudio cache from processed base images"
-		repair_nerfstudio_cache "$dataset_dir"
-	fi
-
-	local validation_output
-	local validation_attempt=1
-	local validation_max_attempts=10
-	local validation_delay_seconds=2
-	local xtrace_enabled=0
-	case $- in
-		*x*) xtrace_enabled=1 ;;
-	esac
-	while true; do
-		if [[ "$xtrace_enabled" == "1" ]]; then
-			set +x
-		fi
-		if validation_output="$(validate_nerfstudio_dataset "$dataset_dir" 2>&1)"; then
-			if [[ "$xtrace_enabled" == "1" ]]; then
-				set -x
-			fi
-			break
-		fi
-		if [[ "$xtrace_enabled" == "1" ]]; then
-			set -x
-		fi
-		if [[ "$validation_attempt" -ge "$validation_max_attempts" ]]; then
-			break
-		fi
-		log "Nerfstudio dataset validation failed on attempt ${validation_attempt}/${validation_max_attempts}; retrying in ${validation_delay_seconds}s"
-		sleep "$validation_delay_seconds"
-		validation_attempt=$((validation_attempt + 1))
-	done
-	if [[ -n "$validation_output" ]]; then
-		report_failure_context "Nerfstudio dataset validation" 1 "$logs_dir" "$validation_output"
-		log "Nerfstudio dataset validation failed; preserving incomplete cache for diagnosis"
-		die "Nerfstudio dataset incomplete after preprocessing; rerun required"
-	fi
-	touch "$process_data_marker"
+	prepare_nerfstudio_training_inputs
+	local images_dir="${TRAINING_IMAGES_DIR}"
+	local colmap_root="${TRAINING_COLMAP_ROOT}"
+	prepare_nerfstudio_dataset "$images_dir" "${TRAINING_COLMAP_MODEL_DIR}" "$logs_dir"
+	local dataset_dir="${NERFSTUDIO_DATASET_DIR}"
 
 	local ns_method="${NS_METHOD:-splatfacto}"
 	local output_root="${NS_OUTPUT_ROOT:-/work/out}"
@@ -209,7 +101,7 @@ except Exception:
 	fi
 
 	log "Training Nerfstudio method=${ns_method} output_dir=${output_dir}"
-	t0=$SECONDS
+	local t0=$SECONDS
 	local ns_train_args=()
 	if [[ -n "${NS_TRAIN_ARGS:-}" ]]; then
 		read -r -a ns_train_args <<<"${NS_TRAIN_ARGS}"
@@ -302,32 +194,9 @@ run_custom() {
 	export CHECKPOINT_UPLOAD_DIR="/work/out"
 	start_checkpoint_loop TRAIN_S3_CHECKPOINT_EVERY_SECONDS 60 training upload_training_checkpoint
 
-	prepare_image_inputs
-	local images_dir="${PIPELINE_IMAGES_DIR}"
-	local input_images_dir="${PIPELINE_INPUT_IMAGES_DIR}"
-	local colmap_root="${COLMAP_OUTPUT_DIR:-}"
-	if [[ -z "$colmap_root" ]]; then
-		local parent
-		parent="$(dirname "${input_images_dir%/}")"
-		colmap_root="${parent%/}/colmap"
-	fi
-	local db_path="${COLMAP_DB_PATH:-${colmap_root%/}/database.db}"
-	local sparse_root="${COLMAP_SPARSE_ROOT:-${colmap_root%/}/sparse}"
-	if [[ -z "${COLMAP_DB_PATH:-}" && ! -f "$db_path" && -f "/work/colmap/database.db" ]]; then
-		db_path="/work/colmap/database.db"
-	fi
-	if [[ -z "${COLMAP_SPARSE_ROOT:-}" && ! -d "$sparse_root" && -d "/work/colmap/sparse" ]]; then
-		sparse_root="/work/colmap/sparse"
-	fi
-
-	[[ -f "$db_path" ]] || die "COLMAP database not found: ${db_path}"
-	[[ -d "$sparse_root" ]] || die "COLMAP sparse root not found: ${sparse_root}"
-
-	local model_dir
-	model_dir="$(find_first_colmap_model_dir "$sparse_root")"
-	[[ -n "$model_dir" ]] || die "No COLMAP model directory found under ${sparse_root}"
-
-	log "Found COLMAP model: ${model_dir}"
+	prepare_nerfstudio_training_inputs
+	local images_dir="${TRAINING_IMAGES_DIR}"
+	local colmap_root="${TRAINING_COLMAP_ROOT}"
 
 	if [[ -z "${TRAIN_CMD:-}" ]]; then
 		die "TRAIN_CMD is not set. Provide a trainer command, e.g. TRAIN_CMD='python train.py --help'"

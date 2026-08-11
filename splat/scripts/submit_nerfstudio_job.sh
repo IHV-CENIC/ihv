@@ -1,21 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Submit a standalone Nerfstudio Job that stages S3 inputs onto node-local scratch, runs
-# `ns-process-data` + `ns-train nerfacto` in the official Nerfstudio image, then syncs the
-# outputs back to S3 with aws-cli sidecars.
-#
-# Required env vars:
-#   K8S_NAMESPACE, S3_BUCKET, S3_PREFIX_IN, S3_PREFIX_OUT
-# Optional:
-#   RUN_ID, S3_SECRET_NAME, SECRET_SOURCE_NAMESPACE
-#   NERFSTUDIO_IMAGE (default: ghcr.io/nerfstudio-project/nerfstudio:latest)
-#   AWS_CLI_IMAGE (default: public.ecr.aws/aws-cli/aws-cli:2.15.57)
-#   NS_INPUT_KIND (images|video, default: images)
-#   S3_SYNC_INCLUDE, NS_PROCESS_ARGS, NS_TRAIN_ARGS, NS_METHOD
-#   NERFSTUDIO_GPU_COUNT, NERFSTUDIO_CPU_REQUEST, NERFSTUDIO_CPU_LIMIT
-#   NERFSTUDIO_MEMORY_REQUEST, NERFSTUDIO_MEMORY_LIMIT
-#   NERFSTUDIO_EPHEMERAL_STORAGE, NERFSTUDIO_SHM_SIZE, WAIT_MODE
+# Purpose: Submit a standalone Nerfstudio Job with S3 staging and output-upload sidecars.
+# Usage: Set S3_BUCKET, S3_PREFIX_IN, and S3_PREFIX_OUT, then execute this operator wrapper.
+# Environment: K8S_NAMESPACE, RUN_ID, S3_SECRET_NAME, SECRET_SOURCE_NAMESPACE, NERFSTUDIO_IMAGE,
+#   AWS_CLI_IMAGE, NS_*, S3_SYNC_INCLUDE, NERFSTUDIO_*, and WAIT_MODE configure submission.
+# Inputs/outputs: Reads the checked-in Job template and direct runtime assets, creates a ConfigMap
+#   and Job, and prints the submitted names plus the kubectl log command.
+# Side effects: May install kubectl, synchronize the S3 Secret, validate RBAC, replace a prior Job,
+#   apply a run-scoped assets ConfigMap, and optionally wait for Job completion.
+# Exit behavior: Fails on missing storage settings, bootstrap/RBAC/render/apply errors, or the
+#   configured required wait; successful submission exits zero after printing tracking guidance.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
@@ -73,7 +68,7 @@ assets_configmap="nerfstudio-standalone-assets-${run_token}"
 template_path="${root}/k8s/jobs/nerfstudio-standalone.job.yaml"
 runner_script="${root}/scripts/run_nerfstudio_standalone.sh"
 pipeline_common_script="${root}/images/splat-trainer/pipeline_common.sh"
-nerfstudio_runtime_helpers_script="${root}/images/splat-trainer/nerfstudio_runtime_helpers.sh"
+nerfstudio_command_helpers_script="${root}/images/splat-trainer/nerfstudio_command_helpers.sh"
 nerfstudio_output_helpers_script="${root}/images/splat-trainer/nerfstudio_output_helpers.sh"
 
 # Package the exact runner/helper scripts into a ConfigMap so the in-cluster Job executes the same
@@ -83,7 +78,7 @@ apply_file_configmap \
 	"${assets_configmap}" \
 	--from-file=run_nerfstudio_standalone.sh="${runner_script}" \
 	--from-file=pipeline_common.sh="${pipeline_common_script}" \
-	--from-file=nerfstudio_runtime_helpers.sh="${nerfstudio_runtime_helpers_script}" \
+	--from-file=nerfstudio_command_helpers.sh="${nerfstudio_command_helpers_script}" \
 	--from-file=nerfstudio_output_helpers.sh="${nerfstudio_output_helpers_script}"
 
 # Delete any prior Job with the same deterministic name before apply so a rerun refreshes the
