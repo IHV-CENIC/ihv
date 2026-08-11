@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split the immutable spatial-assignment contract and stable optional-field report serializer
+  from review, block, and route-boundary decision builders. Sorted and unsorted single-block
+  groupers now consume the direct contract, the former complex `to_dict` method is removed, and
+  the payload owner no longer re-exports `BlockAssignment`.
+
 - Split unsorted embedded-GPS file eligibility and canonical extracted, oversized, and
   sidecar-satisfied metadata from cache and loader orchestration. The coordinator now consumes
   typed extraction settings, retains bounded cache plus single/batch dispatch, and no longer

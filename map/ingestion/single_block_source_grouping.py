@@ -7,7 +7,10 @@ from copy import deepcopy
 import re
 from typing import Any
 
-from map.ingestion.spatial_assignment_payload import BlockAssignment
+from map.ingestion.spatial_assignment_contract import (
+    BlockAssignment as _BlockAssignment,
+    block_assignment_payload as _block_assignment_payload,
+)
 from map.ingestion.spatial_geometry import (
     build_capture_geometry,
     points_from_capture_geometry,
@@ -209,7 +212,7 @@ def _merged_spatial_assignment(
         if all(item.get("assignment_confidence") == "high" for item in assignments)
         else "medium"
     )
-    return BlockAssignment(
+    assignment = _BlockAssignment(
         block_id=block_id,
         route_boundary_id=None,
         suggested_block_id=block_id,
@@ -225,7 +228,8 @@ def _merged_spatial_assignment(
         route_boundary_counts={},
         unmatched_point_count=unmatched,
         reasons=(),
-    ).to_dict() | {
+    )
+    return _block_assignment_payload(assignment) | {
         "member_assignment_count": len(assignments),
         "member_assignment_methods": sorted(
             {str(item.get("assignment_method") or "") for item in assignments}

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split spatial-assignment contract serialization from decision payload builders and
+      migrate all direct consumers.
+
 - [x] Split unsorted embedded-GPS record policy from cache/loader orchestration and replace the
       extraction argument bundle with typed settings.
 

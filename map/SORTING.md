@@ -388,6 +388,9 @@ The behavior in this document is distributed across these focused owners:
 - `spatial_assignment.py`, `spatial_footprint_assignment.py`, `spatial_point_assignment.py`,
   and `spatial_best_fit.py` — shared evidence composition, containment and point-vote
   decisions, confidence, and suggestions.
+- `spatial_assignment_contract.py` and `spatial_assignment_payload.py` — immutable assignment
+  data plus stable optional-field serialization, separated from review/block/route payload
+  builders.
 - `spatial_set_relations.py` — time-adjacent combination candidates and composable mixed
   combination/split annotations.
 - `sorted_combination_lineage.py` — reciprocal marker presence and accepted-combination state.

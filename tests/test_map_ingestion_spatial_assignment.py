@@ -6,6 +6,8 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import map.ingestion.spatial_assignment as spatial_assignment_module
+from map.ingestion import spatial_assignment_contract
+from map.ingestion import spatial_assignment_payload
 from map.ingestion.spatial_assignment import (
     assign_points_to_block,
     candidate_block_id_for_assignment,
@@ -43,6 +45,61 @@ def test_spatial_assignment_exposes_only_assignment_apis() -> None:
         "valid_lon_lat_points",
     }:
         assert not hasattr(spatial_assignment_module, name)
+
+
+def test_spatial_assignment_contract_owns_serialization_without_legacy_exports() -> None:
+    """Keep the immutable contract and report projection out of decision builders."""
+
+    assignment = spatial_assignment_contract.BlockAssignment(
+        block_id=None,
+        route_boundary_id="Route 1",
+        assignment_confidence="needs_review",
+        assignment_method="contract_test",
+        point_count=4,
+        block_counts={"H4": 1},
+        route_boundary_counts={"Route 1": 2},
+        unmatched_point_count=1,
+        ignored_block_counts={"H5": 1},
+        ignored_route_boundary_counts={"Route 2": 1},
+        ignored_block_outlier_threshold_ratio=0.1,
+        suggested_route_boundary_id="Route 1",
+        nearest_block="H4",
+        nearest_block_distance_m=1.23456,
+        best_fit={"boundary": "H4"},
+        boundary_fit={"coverage": 0.75},
+        boundary_source="fixture.kml",
+        reasons=("operator review required",),
+    )
+
+    payload = spatial_assignment_contract.block_assignment_payload(assignment)
+
+    assert spatial_assignment_contract.__all__ == [
+        "BlockAssignment",
+        "block_assignment_payload",
+    ]
+    assert spatial_assignment_payload.__all__ == [
+        "build_block_assignment",
+        "build_review_assignment",
+        "build_route_boundary_assignment",
+    ]
+    assert "BlockAssignment" not in spatial_assignment_payload.__dict__
+    assert not hasattr(assignment, "to_dict")
+    assert payload["route_boundary_counts"] == {"Route 1": 2}
+    assert payload["ignored_block_counts"] == {"H5": 1}
+    assert payload["ignored_route_boundary_counts"] == {"Route 2": 1}
+    assert payload["ignored_block_outlier_threshold_ratio"] == 0.1
+    assert payload["nearest_block_distance_m"] == 1.235
+    assert payload["best_fit"] == {"boundary": "H4"}
+    assert payload["boundary_fit"] == {"coverage": 0.75}
+    assert payload["reasons"] == ["operator review required"]
+
+    for consumer_path in (
+        "map/ingestion/single_block_source_grouping.py",
+        "map/ingestion/sorted_single_block_source_grouping.py",
+    ):
+        source = Path(consumer_path).read_text(encoding="utf-8")
+        assert "spatial_assignment_payload import BlockAssignment" not in source
+        assert "spatial_assignment_contract import" in source
 
 
 M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(

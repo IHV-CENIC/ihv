@@ -75,6 +75,9 @@ external-tool execution over every object.
 - `map.ingestion.spatial_assignment` consumes parsed sidecar or embedded GPS points and KML
   block polygons, collects shared point/footprint evidence, and delegates stable decisions to
   `map.ingestion.spatial_footprint_assignment` or `map.ingestion.spatial_point_assignment`.
+  `map.ingestion.spatial_assignment_contract` owns the immutable decision and optional-field
+  report serialization; `map.ingestion.spatial_assignment_payload` owns review, block, and
+  route-boundary decision builders without re-exporting the contract.
 - `map.ingestion.spatial_footprint_points` separates implausible GPS jumps and short
   launch/landing endpoints before hull construction. `map.ingestion.spatial_footprint_geometry`
   owns segmented convex rings and their GeoJSON serialization, while

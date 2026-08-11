@@ -524,7 +524,8 @@ Current limitations:
   construction, `spatial_boundary_geometry.py` owns polygon coverage and field adjacency, and
   `spatial_boundary_fit.py` composes the stable fit report. `map.ingestion.spatial_assignment`
   delegates drone containment policy to `spatial_footprint_assignment.py`, ordinary and
-  single-block point voting to `spatial_point_assignment.py`, and stable report shapes to
+  single-block point voting to `spatial_point_assignment.py`, immutable report contracts and
+  serialization to `spatial_assignment_contract.py`, and decision builders to
   `spatial_assignment_payload.py`. Full default media extraction and multi-block split/approval
   logic still need to be added before broad automated sorting/tagging.
 - Review is represented as structured JSON queue records, editable review-table decisions, and

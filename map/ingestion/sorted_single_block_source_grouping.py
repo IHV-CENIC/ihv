@@ -8,7 +8,10 @@ from copy import deepcopy
 import re
 from typing import Any
 
-from map.ingestion.spatial_assignment_payload import BlockAssignment
+from map.ingestion.spatial_assignment_contract import (
+    BlockAssignment as _BlockAssignment,
+    block_assignment_payload as _block_assignment_payload,
+)
 from map.ingestion.spatial_route_boundaries import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.unsorted_intake_paths import set_id_for_path
 from map.ingestion.value_helpers import mapping_or_empty as _mapping
@@ -159,7 +162,7 @@ def _merged_assignment(
         _mapping(_mapping(item.get("extracted_metadata")).get("spatial_assignment"))
         for item in records
     ]
-    return BlockAssignment(
+    assignment = _BlockAssignment(
         block_id=block_id,
         route_boundary_id=None,
         suggested_block_id=block_id,
@@ -180,7 +183,10 @@ def _merged_assignment(
         unmatched_point_count=sum(
             int(item.get("unmatched_point_count") or 0) for item in assignments
         ),
-    ).to_dict() | {"member_assignment_count": len(assignments)}
+    )
+    return _block_assignment_payload(assignment) | {
+        "member_assignment_count": len(assignments)
+    }
 
 
 def _group_set_prefix(set_prefix: str, relative_set_path: str) -> str:
