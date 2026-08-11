@@ -15,7 +15,7 @@ from typing import Any, Protocol
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
 from map.ingestion import direct_odm_batch_publication_retries as _retries
 from map.ingestion import direct_odm_batch_registration as _registration
-from map.ingestion.direct_odm_batch_jobs import (
+from map.ingestion.direct_odm_batch_job_support import (
     direct_odm_workspace_upload_job_name as _workspace_upload_job_name,
 )
 from map.ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job

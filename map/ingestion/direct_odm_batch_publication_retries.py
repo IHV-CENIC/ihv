@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from typing import Any, Protocol
 
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
-from map.ingestion.direct_odm_batch_jobs import (
+from map.ingestion.direct_odm_batch_transfer_jobs import (
     build_direct_odm_workspace_upload_job as _build_workspace_upload_job,
 )
 from map.ingestion.fullres_cog_jobs import build_fullres_cog_job as _build_cog_job

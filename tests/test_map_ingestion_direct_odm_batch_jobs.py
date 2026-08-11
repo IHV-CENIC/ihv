@@ -1,22 +1,13 @@
-"""Tests for direct ODM batch Kubernetes Job rendering."""
+"""Tests for direct-ODM shared, processor, and transfer Job owners."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion.direct_odm_batch_jobs import (
-    DIRECT_ODM_PROCESS_IMAGE,
-    DIRECT_ODM_JOB_NAMESPACE,
-    DIRECT_ODM_SCRATCH_CLAIM,
-    build_direct_odm_download_job,
-    build_direct_odm_job,
-    build_direct_odm_workspace_upload_job,
-    direct_odm_download_job_name,
-    direct_odm_job_name,
-    direct_odm_workspace_upload_job_name,
-)
-import map.ingestion.direct_odm_batch_jobs as direct_odm_batch_jobs
+import map.ingestion.direct_odm_batch_job_support as direct_odm_batch_job_support
+import map.ingestion.direct_odm_batch_process_job as direct_odm_batch_process_job
 import map.ingestion.direct_odm_batch_process_scripts as direct_odm_batch_process_scripts
+import map.ingestion.direct_odm_batch_transfer_jobs as direct_odm_batch_transfer_jobs
 import map.ingestion.direct_odm_gdal_preflight as direct_odm_gdal_preflight
 import map.ingestion.direct_odm_orthophoto_recovery as direct_odm_orthophoto_recovery
 import map.ingestion.direct_odm_orthophoto_sequential as direct_odm_orthophoto_sequential
@@ -25,6 +16,21 @@ import map.ingestion.fullres_cog_jobs as fullres_cog_jobs
 import map.ingestion.i360_stitch_process_job as i360_stitch_process_job
 import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
 import map.ingestion.kubernetes_job_support as kubernetes_job_support
+from map.ingestion.direct_odm_batch_job_support import (
+    DIRECT_ODM_JOB_NAMESPACE,
+    DIRECT_ODM_SCRATCH_CLAIM,
+    direct_odm_download_job_name,
+    direct_odm_job_name,
+    direct_odm_workspace_upload_job_name,
+)
+from map.ingestion.direct_odm_batch_process_job import (
+    DIRECT_ODM_PROCESS_IMAGE,
+    build_direct_odm_job,
+)
+from map.ingestion.direct_odm_batch_transfer_jobs import (
+    build_direct_odm_download_job,
+    build_direct_odm_workspace_upload_job,
+)
 
 
 def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
@@ -108,6 +114,29 @@ def test_batch_job_names_are_stable_kubernetes_names() -> None:
     assert len(workspace_upload) <= 63
     assert direct != download
     assert direct != workspace_upload
+
+
+def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
+    """Keep shared contracts, processing, and transfer rendering on direct owners."""
+
+    assert not Path("map/ingestion/direct_odm_batch_jobs.py").exists()
+    assert set(direct_odm_batch_job_support.__all__) == {
+        "DIRECT_ODM_JOB_NAMESPACE",
+        "DIRECT_ODM_SCRATCH_CLAIM",
+        "direct_odm_download_job_name",
+        "direct_odm_job_name",
+        "direct_odm_retry_job_name",
+        "direct_odm_scratch_workspace_volume",
+        "direct_odm_workspace_upload_job_name",
+    }
+    assert direct_odm_batch_process_job.__all__ == [
+        "DIRECT_ODM_PROCESS_IMAGE",
+        "build_direct_odm_job",
+    ]
+    assert direct_odm_batch_transfer_jobs.__all__ == [
+        "build_direct_odm_download_job",
+        "build_direct_odm_workspace_upload_job",
+    ]
 
 
 def test_direct_odm_resources_scale_only_for_complete_small_source_inventories() -> None:
@@ -207,7 +236,7 @@ def test_direct_odm_job_dispatches_selected_orthophoto_recovery() -> None:
 def test_direct_odm_modules_keep_recovery_strategies_on_their_owners() -> None:
     """Keep ordinary, recovery-dispatch, strategy, and preflight ownership separate."""
 
-    job_source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
+    job_source = Path(direct_odm_batch_process_job.__file__).read_text(encoding="utf-8")
     process_source = Path(direct_odm_batch_process_scripts.__file__).read_text(
         encoding="utf-8"
     )
@@ -218,7 +247,7 @@ def test_direct_odm_modules_keep_recovery_strategies_on_their_owners() -> None:
     tiled_source = Path(direct_odm_orthophoto_tiled.__file__).read_text(encoding="utf-8")
     gdal_source = Path(direct_odm_gdal_preflight.__file__).read_text(encoding="utf-8")
 
-    assert not hasattr(direct_odm_batch_jobs, "_MESH_TILE_SCRIPT")
+    assert not hasattr(direct_odm_batch_process_job, "_MESH_TILE_SCRIPT")
     assert not hasattr(direct_odm_orthophoto_recovery, "gdal_tool_preflight")
     assert "def _direct_odm_resource_profile" not in job_source
     assert "def _standard_process_script" not in job_source
@@ -236,14 +265,20 @@ def test_direct_odm_modules_keep_recovery_strategies_on_their_owners() -> None:
 def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() -> None:
     """Keep common Kubernetes fragments and optional profile labels on their owner."""
 
-    direct_odm_source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
+    direct_odm_process_source = Path(direct_odm_batch_process_job.__file__).read_text(
+        encoding="utf-8"
+    )
+    direct_odm_transfer_source = Path(direct_odm_batch_transfer_jobs.__file__).read_text(
+        encoding="utf-8"
+    )
     fullres_cog_source = Path(fullres_cog_jobs.__file__).read_text(encoding="utf-8")
     i360_process_source = Path(i360_stitch_process_job.__file__).read_text(encoding="utf-8")
     i360_transfer_source = Path(i360_stitch_transfer_jobs.__file__).read_text(encoding="utf-8")
     support_source = Path(kubernetes_job_support.__file__).read_text(encoding="utf-8")
 
     for source in (
-        direct_odm_source,
+        direct_odm_process_source,
+        direct_odm_transfer_source,
         fullres_cog_source,
         i360_process_source,
         i360_transfer_source,

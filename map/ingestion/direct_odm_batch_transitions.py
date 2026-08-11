@@ -14,17 +14,17 @@ from typing import Any, Protocol
 
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
 from map.ingestion import direct_odm_batch_publication as _publication
-from map.ingestion.direct_odm_batch_jobs import (
-    build_direct_odm_download_job as _build_download_job,
+from map.ingestion.direct_odm_batch_job_support import (
+    direct_odm_download_job_name as _download_job_name,
+    direct_odm_job_name as _direct_job_name,
 )
-from map.ingestion.direct_odm_batch_jobs import build_direct_odm_job as _build_direct_job
-from map.ingestion.direct_odm_batch_jobs import (
+from map.ingestion.direct_odm_batch_process_job import (
+    build_direct_odm_job as _build_direct_job,
+)
+from map.ingestion.direct_odm_batch_transfer_jobs import (
+    build_direct_odm_download_job as _build_download_job,
     build_direct_odm_workspace_upload_job as _build_workspace_upload_job,
 )
-from map.ingestion.direct_odm_batch_jobs import (
-    direct_odm_download_job_name as _download_job_name,
-)
-from map.ingestion.direct_odm_batch_jobs import direct_odm_job_name as _direct_job_name
 from map.ingestion.sorted_odm_publication import (
     public_asset_is_available as _public_asset_is_available,
 )

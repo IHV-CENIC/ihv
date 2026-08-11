@@ -99,6 +99,11 @@ external-tool execution over every object.
   requirements, rclone bootstrap, volume mounts, and bounded identity mechanics used by the
   direct-ODM, full-resolution COG, and I360 stage renderers. Those renderers retain their
   pipeline-specific containers, resource-profile choices, PVC contracts, and execution stages.
+- `map.ingestion.direct_odm_batch_job_support` owns the direct-ODM namespace, shared scratch
+  PVC, and bounded names. `map.ingestion.direct_odm_batch_process_job` owns the high-resource
+  ODM processor, while `map.ingestion.direct_odm_batch_transfer_jobs` owns low-resource source
+  download and workspace publication. Lifecycle and retry owners consume those stages directly;
+  the retired aggregate Job renderer is not a compatibility surface.
 - `map.ingestion.i360_stitch_transfer_jobs` owns raw-source download and verified
   stitched-output publication, while `map.ingestion.i360_stitch_process_job` owns the
   GPU-scheduled Media SDK stage. `map.ingestion.i360_stitch_job_support` owns only their shared
@@ -271,6 +276,9 @@ external-tool execution over every object.
 - [map/ingestion/asset_organizer.py](ingestion/asset_organizer.py)
 - [map/ingestion/derivative_planning.py](ingestion/derivative_planning.py)
 - [map/ingestion/derivative_generator.py](ingestion/derivative_generator.py)
+- [map/ingestion/direct_odm_batch_job_support.py](ingestion/direct_odm_batch_job_support.py)
+- [map/ingestion/direct_odm_batch_process_job.py](ingestion/direct_odm_batch_process_job.py)
+- [map/ingestion/direct_odm_batch_transfer_jobs.py](ingestion/direct_odm_batch_transfer_jobs.py)
 - [map/ingestion/i360_stitch_manifest.py](ingestion/i360_stitch_manifest.py)
 - [map/ingestion/i360_stitch_job_support.py](ingestion/i360_stitch_job_support.py)
 - [map/ingestion/i360_stitch_process_job.py](ingestion/i360_stitch_process_job.py)

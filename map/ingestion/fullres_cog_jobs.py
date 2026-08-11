@@ -1,8 +1,9 @@
 """Render full-resolution COG conversion and publication Jobs.
 
 The direct-ODM state machine calls this owner after a workspace upload succeeds. Direct-ODM
-source transfer and processing remain in ``direct_odm_batch_jobs``; this module owns the
-distinct download, GDAL conversion, and verified publication manifest.
+source and workspace transfers remain in ``direct_odm_batch_transfer_jobs``; processing remains
+in ``direct_odm_batch_process_job``. This module owns the distinct download, GDAL conversion,
+and verified publication manifest.
 """
 
 # ruff: noqa: E501

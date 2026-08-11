@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split the direct-ODM aggregate Kubernetes Job renderer into shared namespace/PVC/name,
+  high-resource processor, and low-resource source/workspace transfer owners. Lifecycle,
+  publication, retry, COG, and ownership tests now consume only their direct stage owners; the
+  mixed Job module is removed without compatibility exports while stable names, manifests,
+  resource profiles, scripts, transitions, and retry behavior remain unchanged.
+
 - Split shared embedded-GPS cache identity, metadata envelopes, local JSON persistence, and
   local/S3 dispatch from bounded direct-S3 transport. The cache now delegates URI validation,
   pooled boto3 client configuration, streaming-body cleanup, stable PUT serialization, and S3

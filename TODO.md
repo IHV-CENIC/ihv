@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split direct-ODM shared Job identity/PVC contracts, high-resource processor rendering,
+  and low-resource source/workspace transfer rendering into direct owners, remove the aggregate
+  Job module, and migrate lifecycle and retry consumers without compatibility exports.
+
 - [x] Split embedded-GPS cache identity and local/S3 dispatch from reusable bounded direct-S3
       transport, migrate transport tests to the direct owner, and remove boto3 client and URI
       mechanics from the cache module without compatibility exports.

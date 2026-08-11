@@ -15,7 +15,7 @@ import map.ingestion.direct_odm_batch_registration as direct_odm_batch_registrat
 import map.ingestion.direct_odm_batch_runner as direct_odm_batch_runner
 import map.ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
 import map.ingestion.sorted_odm_publication as sorted_odm_publication
-from map.ingestion.direct_odm_batch_jobs import DIRECT_ODM_JOB_NAMESPACE
+from map.ingestion.direct_odm_batch_job_support import DIRECT_ODM_JOB_NAMESPACE
 
 
 class _HttpResponseDouble:

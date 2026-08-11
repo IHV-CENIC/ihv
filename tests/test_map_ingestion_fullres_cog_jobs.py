@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
-import map.ingestion.direct_odm_batch_jobs as direct_odm_batch_jobs
+import map.ingestion.direct_odm_batch_process_job as direct_odm_batch_process_job
 import map.ingestion.direct_odm_batch_publication as direct_odm_batch_publication
 import map.ingestion.direct_odm_batch_transitions as direct_odm_batch_transitions
 import map.ingestion.fullres_cog_jobs as fullres_cog_jobs
+from map.ingestion.direct_odm_batch_job_support import direct_odm_job_name
 from map.ingestion.fullres_cog_jobs import (
     FULLRES_COG_JOB_NAMESPACE,
     FULLRES_COG_PROCESS_IMAGE,
@@ -57,7 +58,7 @@ def test_fullres_cog_job_name_is_bounded_and_distinct_from_direct_odm() -> None:
 
     dataset_id = "drone-multispectral-20260108-h4-dji-202601081557-002"
     cog_name = fullres_cog_job_name(dataset_id)
-    direct_name = direct_odm_batch_jobs.direct_odm_job_name(dataset_id)
+    direct_name = direct_odm_job_name(dataset_id)
 
     assert len(cog_name) <= 63
     assert cog_name != direct_name
@@ -77,7 +78,7 @@ def test_fullres_cog_job_rejects_noncanonical_s3_locations() -> None:
 def test_fullres_cog_rendering_stays_on_its_direct_owner() -> None:
     """Keep COG rendering out of direct-ODM workspace Jobs and facade exports."""
 
-    direct_source = Path(direct_odm_batch_jobs.__file__).read_text(encoding="utf-8")
+    direct_source = Path(direct_odm_batch_process_job.__file__).read_text(encoding="utf-8")
     publication_source = Path(direct_odm_batch_publication.__file__).read_text(
         encoding="utf-8"
     )
@@ -89,8 +90,8 @@ def test_fullres_cog_rendering_stays_on_its_direct_owner() -> None:
         "build_fullres_cog_job",
         "fullres_cog_job_name",
     ]
-    assert not hasattr(direct_odm_batch_jobs, "build_fullres_cog_job")
-    assert not hasattr(direct_odm_batch_jobs, "fullres_cog_job_name")
+    assert not hasattr(direct_odm_batch_process_job, "build_fullres_cog_job")
+    assert not hasattr(direct_odm_batch_process_job, "fullres_cog_job_name")
     assert "def build_fullres_cog_job" not in direct_source
     assert "def _cog_container" not in direct_source
     assert "from map.ingestion.fullres_cog_jobs import" in publication_source

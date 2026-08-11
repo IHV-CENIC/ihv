@@ -1,7 +1,7 @@
 """Build the ordinary processor script embedded in direct-ODM Kubernetes Jobs.
 
-The Job-manifest module supplies entry metadata and resource reservations. This module owns
-the standard full-workspace ODM invocation and dispatches explicitly selected orthophoto
+The direct processor-Job owner supplies entry metadata and resource reservations. This module
+owns the standard full-workspace ODM invocation and dispatches explicitly selected orthophoto
 recovery strategies to :mod:`map.ingestion.direct_odm_orthophoto_recovery`.
 """
 

@@ -13,12 +13,12 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion import direct_odm_batch_kubernetes as _kubernetes
-from map.ingestion.direct_odm_batch_jobs import (
+from map.ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE as _DIRECT_ODM_JOB_NAMESPACE,
-)
-from map.ingestion.direct_odm_batch_jobs import build_direct_odm_job as _build_direct_job
-from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_retry_job_name as _direct_retry_job_name,
+)
+from map.ingestion.direct_odm_batch_process_job import (
+    build_direct_odm_job as _build_direct_job,
 )
 from scripts.json_helpers import load_json_object as _load_json_object
 from scripts.json_helpers import write_json_object_atomically as _write_json_object_atomically
