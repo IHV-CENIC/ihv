@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split approved copy/tagging report selection and guarded rollback reporting into direct
+  request owners, leaving `review_action_execution_reports.py` as the workflow artifact root
+  without compatibility exports. Copy limits, marker prerequisites, dry runs, concurrency,
+  copy-then-delete ordering, destination-only rollback, failure rows, and report summaries
+  remain unchanged.
+
 - Split optional scene build-context staging, direct local stage-Job execution, and delegated
   server-runner execution into three lifecycle owners. `submit_scene.sh` is now the documented
   configuration/dispatch composition root without compatibility wrappers while preserving its

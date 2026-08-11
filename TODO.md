@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split forward copy/tagging report selection from rollback report execution, leaving
+      `review_action_execution_reports.py` as the workflow artifact-composition root and
+      migrating direct consumers without compatibility exports.
+
 - [x] Split scene build-context staging, local stage-job execution, and delegated server-runner
       execution into direct owners, leaving `submit_scene.sh` as the configuration/dispatch
       composition root without compatibility wrappers.

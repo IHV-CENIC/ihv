@@ -438,11 +438,13 @@ The behavior in this document is distributed across these focused owners:
 - `asset_organizer.py`, `sorting_approval_candidates.py`, `sorting_rollback_operations.py`, and
   `sorting_approval.py` — canonical destinations, forward copy plans, guarded rollback deletes,
   and composed approval manifests.
-- `review_action_execution_reports.py`, `review_action_copy_report.py`,
-  `review_action_copy_execution.py`, `review_action_s3_operations.py`,
-  `review_action_s3_transport.py`, and `review_action_s3_config.py` — direct report assembly,
-  result payloads, grouped mutation execution, source/client transport, and bounded client
-  configuration.
+- `review_action_copy_requests.py`, `review_action_copy_report.py`, and
+  `review_action_copy_execution.py` — approved-operation selection, copy report envelopes,
+  result payloads, and grouped marker/copy/delete execution.
+- `review_action_rollback_requests.py`, `review_action_execution_reports.py`,
+  `review_action_s3_operations.py`, `review_action_s3_transport.py`, and
+  `review_action_s3_config.py` — rollback report execution, workflow artifact composition,
+  guarded mutations, source/client transport, and bounded client configuration.
 
 When behavior changes, update this document together with the owning module's tests and
 `map/TODO.md`.

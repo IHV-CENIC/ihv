@@ -7,7 +7,9 @@ from importlib.util import find_spec
 from map.ingestion import (
     review_action_copy_execution,
     review_action_copy_report,
+    review_action_copy_requests,
     review_action_execution_reports,
+    review_action_rollback_requests,
 )
 from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
 
@@ -126,8 +128,8 @@ def test_copy_move_summary_keeps_untriggered_selection_zero() -> None:
     )
 
 
-def test_copy_report_and_execution_owners_have_direct_surfaces() -> None:
-    """Keep report payload assembly separate from grouped S3 mutations."""
+def test_copy_and_rollback_request_owners_have_direct_surfaces() -> None:
+    """Keep direct request policy separate from grouped S3 mutations and artifact writes."""
 
     assert find_spec("map.ingestion.review_action_copy_move") is None
     assert review_action_copy_report.__all__ == ["copy_move_summary", "copy_result_row"]
@@ -136,11 +138,9 @@ def test_copy_report_and_execution_owners_have_direct_surfaces() -> None:
         "execute_copy_move_groups",
         "generated_object_results",
     ]
-    assert review_action_execution_reports.__all__ == [
-        "run_copy_tagging_request",
-        "run_rollback_request",
-        "write_review_action_execution_reports",
-    ]
+    assert review_action_copy_requests.__all__ == ["run_copy_tagging_request"]
+    assert review_action_rollback_requests.__all__ == ["run_rollback_request"]
+    assert review_action_execution_reports.__all__ == ["write_review_action_execution_reports"]
     for name in (
         "execute_copy_operation",
         "execute_generated_text_object",
@@ -152,6 +152,10 @@ def test_copy_report_and_execution_owners_have_direct_surfaces() -> None:
         assert not hasattr(review_action_copy_execution, name)
     for name in review_action_copy_execution.__all__:
         assert not hasattr(review_action_execution_reports, name)
+    for name in ("run_copy_tagging_request", "run_rollback_request"):
+        assert not hasattr(review_action_execution_reports, name)
+    assert not hasattr(review_action_copy_requests, "run_rollback_request")
+    assert not hasattr(review_action_rollback_requests, "run_copy_tagging_request")
 
 
 def _operation(set_id: str) -> tuple[dict[str, str], dict[str, str]]:
