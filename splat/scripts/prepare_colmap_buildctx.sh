@@ -25,7 +25,8 @@ mkdir -p \
 
 cp "$repo_root/splat/configs/colmap.yaml" "$stage_root/configs/colmap.yaml"
 cp "$repo_root/splat/images/colmap-runner/Dockerfile" "$stage_root/images/colmap-runner/Dockerfile"
-cp "$repo_root/splat/images/colmap-runner/colmap_input_helpers.sh" "$stage_root/images/colmap-runner/colmap_input_helpers.sh"
+cp "$repo_root/splat/images/colmap-runner/colmap_input_acquisition.sh" "$stage_root/images/colmap-runner/colmap_input_acquisition.sh"
+cp "$repo_root/splat/images/colmap-runner/colmap_image_preflight.sh" "$stage_root/images/colmap-runner/colmap_image_preflight.sh"
 cp "$repo_root/splat/images/colmap-runner/colmap_output_helpers.sh" "$stage_root/images/colmap-runner/colmap_output_helpers.sh"
 cp "$repo_root/splat/images/colmap-runner/colmap_reconstruction_helpers.sh" "$stage_root/images/colmap-runner/colmap_reconstruction_helpers.sh"
 cp "$repo_root/splat/images/colmap-runner/run_colmap.sh" "$stage_root/images/colmap-runner/run_colmap.sh"

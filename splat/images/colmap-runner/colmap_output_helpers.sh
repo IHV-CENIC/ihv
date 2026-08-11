@@ -10,9 +10,10 @@
 #   synchronize artifacts through the shared retrying S3 transport.
 # Exit behavior: Propagates provenance, copy, and final transfer failures; disabled uploads,
 #   best-effort phase checkpoints, and absent persistence targets remain successful.
-# Notes: Input acquisition/preflight live in colmap_input_helpers.sh; reconstruction preset and
-#   command policy live in colmap_reconstruction_helpers.sh; shared retry, checkpoint scheduling,
-#   and S3 transport policy remain in pipeline_common.sh.
+# Notes: Input acquisition lives in colmap_input_acquisition.sh, image transformation and decode
+#   validation live in colmap_image_preflight.sh, and reconstruction preset/command policy lives
+#   in colmap_reconstruction_helpers.sh; shared retry, checkpoint scheduling, and S3 transport
+#   policy remain in pipeline_common.sh.
 
 # write_versions_json captures the runtime versions and selected environment settings used by a
 # COLMAP run.

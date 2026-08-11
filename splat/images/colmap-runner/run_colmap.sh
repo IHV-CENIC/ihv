@@ -17,8 +17,10 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./pipeline_common.sh
 source "${script_dir}/pipeline_common.sh"
-# shellcheck source=./colmap_input_helpers.sh
-source "${script_dir}/colmap_input_helpers.sh"
+# shellcheck source=./colmap_input_acquisition.sh
+source "${script_dir}/colmap_input_acquisition.sh"
+# shellcheck source=./colmap_image_preflight.sh
+source "${script_dir}/colmap_image_preflight.sh"
 # shellcheck source=./colmap_output_helpers.sh
 source "${script_dir}/colmap_output_helpers.sh"
 # shellcheck source=./colmap_reconstruction_helpers.sh

@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split COLMAP source acquisition/frame extraction from image transformation/decode
+      preflight, remove the mixed helper, and migrate every runtime and image-build context to
+      the two direct owners without a compatibility wrapper.
+
 - [x] Split Coder local env/runtime helpers and deployment readiness policy from
       deployment/verification entrypoints, eliminate duplicated env decoding, and migrate both
       commands to direct owners without compatibility wrappers.

@@ -147,7 +147,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_coder_shell_helpers.py`                             | Coder runtime and deployment-readiness owners        |
 | `test_splat_manifest_helper_ownership.py`                 | render-only and cluster-lifecycle owner boundaries   |
 | `test_splat_run_verification.py`                          | direct run transport/stage policy and log snapshots  |
-| `test_colmap_helper_ownership.py`                         | COLMAP input/reconstruction/output ownership         |
+| `test_colmap_helper_ownership.py`                         | COLMAP acquisition/preflight/reconstruction/output   |
 | `test_colmap_reconstruction_helpers.py`                   | preset decoding and reconstruction phase order       |
 | `test_nerfstudio_helper_ownership.py`                     | Nerfstudio command/dataset/output ownership          |
 | `test_nerfstudio_helpers_entrypoints.py`                  | direct Nerfstudio command-entrypoint behavior        |

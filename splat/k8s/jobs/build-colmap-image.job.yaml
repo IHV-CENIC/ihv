@@ -162,7 +162,8 @@ spec:
               cp /src/splat/images/colmap-runner/Dockerfile /src/colmap-buildctx/Dockerfile
               cp /src/splat/configs/colmap.yaml /src/colmap-buildctx/configs/colmap.yaml
               cp /src/splat/images/splat-trainer/pipeline_common.sh /src/colmap-buildctx/images/splat-trainer/pipeline_common.sh
-              cp /src/splat/images/colmap-runner/colmap_input_helpers.sh /src/colmap-buildctx/images/colmap-runner/colmap_input_helpers.sh
+              cp /src/splat/images/colmap-runner/colmap_input_acquisition.sh /src/colmap-buildctx/images/colmap-runner/colmap_input_acquisition.sh
+              cp /src/splat/images/colmap-runner/colmap_image_preflight.sh /src/colmap-buildctx/images/colmap-runner/colmap_image_preflight.sh
               cp /src/splat/images/colmap-runner/colmap_output_helpers.sh /src/colmap-buildctx/images/colmap-runner/colmap_output_helpers.sh
               cp /src/splat/images/colmap-runner/colmap_reconstruction_helpers.sh /src/colmap-buildctx/images/colmap-runner/colmap_reconstruction_helpers.sh
               cp /src/splat/images/colmap-runner/run_colmap.sh /src/colmap-buildctx/images/colmap-runner/run_colmap.sh

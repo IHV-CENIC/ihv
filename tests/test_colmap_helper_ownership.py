@@ -1,4 +1,4 @@
-"""Guard direct COLMAP input, reconstruction, and output ownership."""
+"""Guard direct COLMAP acquisition, preflight, reconstruction, and output ownership."""
 
 from __future__ import annotations
 
@@ -10,26 +10,35 @@ import tarfile
 
 ROOT = Path(__file__).parents[1]
 RUNNER_ROOT = ROOT / "splat/images/colmap-runner"
-INPUT_HELPERS = RUNNER_ROOT / "colmap_input_helpers.sh"
+ACQUISITION_HELPERS = RUNNER_ROOT / "colmap_input_acquisition.sh"
+PREFLIGHT_HELPERS = RUNNER_ROOT / "colmap_image_preflight.sh"
 OUTPUT_HELPERS = RUNNER_ROOT / "colmap_output_helpers.sh"
 RECONSTRUCTION_HELPERS = RUNNER_ROOT / "colmap_reconstruction_helpers.sh"
 PREPARE_CONTEXT = ROOT / "splat/scripts/prepare_colmap_buildctx.sh"
 
 
-def test_colmap_helpers_have_disjoint_input_reconstruction_and_output_ownership() -> None:
-    """Keep pipeline acquisition, reconstruction, and persistence in direct owners."""
+def test_colmap_helpers_have_disjoint_phase_ownership() -> None:
+    """Keep acquisition, preflight, reconstruction, and persistence in direct owners."""
 
-    input_source = INPUT_HELPERS.read_text(encoding="utf-8")
+    acquisition_source = ACQUISITION_HELPERS.read_text(encoding="utf-8")
+    preflight_source = PREFLIGHT_HELPERS.read_text(encoding="utf-8")
     output_source = OUTPUT_HELPERS.read_text(encoding="utf-8")
     reconstruction_source = RECONSTRUCTION_HELPERS.read_text(encoding="utf-8")
 
     for function_name in (
         "s3_sync_down",
-        "downscale_images",
         "extract_video_frames",
+    ):
+        assert f"{function_name}()" in acquisition_source
+        assert f"{function_name}()" not in preflight_source
+        assert f"{function_name}()" not in reconstruction_source
+        assert f"{function_name}()" not in output_source
+    for function_name in (
+        "downscale_images",
         "validate_images",
     ):
-        assert f"{function_name}()" in input_source
+        assert f"{function_name}()" in preflight_source
+        assert f"{function_name}()" not in acquisition_source
         assert f"{function_name}()" not in reconstruction_source
         assert f"{function_name}()" not in output_source
     for function_name in (
@@ -37,7 +46,8 @@ def test_colmap_helpers_have_disjoint_input_reconstruction_and_output_ownership(
         "run_colmap_reconstruction",
     ):
         assert f"{function_name}()" in reconstruction_source
-        assert f"{function_name}()" not in input_source
+        assert f"{function_name}()" not in acquisition_source
+        assert f"{function_name}()" not in preflight_source
         assert f"{function_name}()" not in output_source
     for function_name in (
         "write_versions_json",
@@ -46,9 +56,11 @@ def test_colmap_helpers_have_disjoint_input_reconstruction_and_output_ownership(
         "copy_colmap_outputs",
     ):
         assert f"{function_name}()" in output_source
-        assert f"{function_name}()" not in input_source
+        assert f"{function_name}()" not in acquisition_source
+        assert f"{function_name}()" not in preflight_source
         assert f"{function_name}()" not in reconstruction_source
     assert not (RUNNER_ROOT / "colmap_helpers.sh").exists()
+    assert not (RUNNER_ROOT / "colmap_input_helpers.sh").exists()
 
 
 def test_colmap_runtime_and_build_contexts_stage_all_direct_owners() -> None:
@@ -64,7 +76,8 @@ def test_colmap_runtime_and_build_contexts_stage_all_direct_owners() -> None:
     }
 
     for filename in (
-        "colmap_input_helpers.sh",
+        "colmap_input_acquisition.sh",
+        "colmap_image_preflight.sh",
         "colmap_reconstruction_helpers.sh",
         "colmap_output_helpers.sh",
     ):
@@ -75,6 +88,7 @@ def test_colmap_runtime_and_build_contexts_stage_all_direct_owners() -> None:
         assert "scripts/extract_video_frames.py" in source
         assert "scripts/python/extract_video_frames.py" not in source
     assert all("colmap_helpers.sh" not in source for source in sources.values())
+    assert all("colmap_input_helpers.sh" not in source for source in sources.values())
 
 
 def test_local_colmap_archive_matches_the_cluster_source_tree_contract(
@@ -101,7 +115,8 @@ def test_local_colmap_archive_matches_the_cluster_source_tree_contract(
     assert {
         "splat/configs/colmap.yaml",
         "splat/images/colmap-runner/Dockerfile",
-        "splat/images/colmap-runner/colmap_input_helpers.sh",
+        "splat/images/colmap-runner/colmap_input_acquisition.sh",
+        "splat/images/colmap-runner/colmap_image_preflight.sh",
         "splat/images/colmap-runner/colmap_output_helpers.sh",
         "splat/images/colmap-runner/colmap_reconstruction_helpers.sh",
         "splat/images/colmap-runner/run_colmap.sh",
@@ -109,6 +124,7 @@ def test_local_colmap_archive_matches_the_cluster_source_tree_contract(
         "splat/scripts/extract_video_frames.py",
     }.issubset(members)
     assert all("colmap_helpers.sh" not in member for member in members)
+    assert all("colmap_input_helpers.sh" not in member for member in members)
     assert all("scripts/python/" not in member for member in members)
 
 

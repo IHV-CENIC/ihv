@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split COLMAP S3 acquisition and video frame extraction from image downscaling and decode
+  validation, then removed `colmap_input_helpers.sh`. The pipeline root, runtime image, local
+  archive, and in-cluster image-build context now compose the two direct owners without a
+  compatibility wrapper while preserving source filters, multi-prefix downloads, frame
+  settings, original-image retention, invalid-image quarantine, and the existing phase order.
+
 - Split shared Coder command and ignored-environment-file mechanics plus deployment-only
   admission/readiness policy from the deployment and verification entrypoints. Both commands
   now consume direct owners without compatibility wrappers or duplicate env decoding while
