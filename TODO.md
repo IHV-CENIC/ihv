@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Remove canonical S3 URI parser cases left in the map-local path suite after parser
+      ownership moved to `scripts.s3_uri`, retaining map-only classification and construction
+      coverage and the direct parser's complete contract tests.
+
 - [x] Remove sorter-owned ExifTool text-parser tests left in the map-ingestion CSV adapter
       suite, retain invalid-input coverage on the direct parser owner, and remove the
       duplicated Insta360 downsampling scenario.

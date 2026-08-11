@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Removed three canonical S3 URI parsing cases that remained in the map-local path suite after
+  parser ownership moved to `scripts.s3_uri`. Normalization, delimiter preservation, and
+  malformed-root rejection stay covered once by the direct parser suite; the map suite now
+  tests only its case-sensitive classification and URI construction helpers.
+
 - Removed two sorter-owned ExifTool text-parser tests that remained in the map-ingestion CSV
   adapter suite after the parser ownership refactor. Invalid compact-coordinate coverage now
   lives with the direct parser owner, and the duplicated Insta360 full-stream downsampling
