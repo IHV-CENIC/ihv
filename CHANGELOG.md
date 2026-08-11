@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split required Nerfstudio checkpoint/GPU/training execution and optional artifact exports
+  from the public mode runner into direct owners staged only in the precomputed-COLMAP trainer
+  image. `run_train.sh` now retains mode, input, checkpoint-loop, provenance, upload, and
+  cleanup composition without compatibility wrappers while preserving checkpoint flag probing,
+  old-GPU eager mode, training arguments and failure reporting, best-effort exports, paths, and
+  phase order.
+
 - Split COLMAP S3 acquisition and video frame extraction from image downscaling and decode
   validation, then removed `colmap_input_helpers.sh`. The pipeline root, runtime image, local
   archive, and in-cluster image-build context now compose the two direct owners without a

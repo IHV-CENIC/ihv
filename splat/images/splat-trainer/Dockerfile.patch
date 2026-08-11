@@ -9,6 +9,8 @@ COPY pipeline_common.sh /opt/splat/bin/pipeline_common.sh
 COPY nerfstudio_command_helpers.sh /opt/splat/bin/nerfstudio_command_helpers.sh
 COPY nerfstudio_dataset_helpers.sh /opt/splat/bin/nerfstudio_dataset_helpers.sh
 COPY nerfstudio_output_helpers.sh /opt/splat/bin/nerfstudio_output_helpers.sh
+COPY nerfstudio_training_helpers.sh /opt/splat/bin/nerfstudio_training_helpers.sh
+COPY nerfstudio_export_helpers.sh /opt/splat/bin/nerfstudio_export_helpers.sh
 COPY run_train.sh /opt/splat/bin/run_train.sh
 RUN chmod +x /opt/splat/bin/run_train.sh
 

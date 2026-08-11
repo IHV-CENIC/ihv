@@ -8,6 +8,8 @@
 # Side effects: Executes the requested Nerfstudio console script or Python module.
 # Exit behavior: Propagates the selected Nerfstudio command's exit status; an unsupported
 #   checkpoint flag set produces no arguments and succeeds.
+# Notes: Required training policy lives in nerfstudio_training_helpers.sh; optional artifact
+#   export policy lives in nerfstudio_export_helpers.sh.
 
 # run_nerfstudio_entrypoint executes one Nerfstudio console script or its Python module path.
 # Args:
