@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split I360 stitch manifest validation and execution ordering from kubectl runtime behind
+      typed planned Jobs.
+
 - [x] Split sensor-sheet source matching from row projection behind a typed enrichment
       reference.
 

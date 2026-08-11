@@ -104,9 +104,11 @@ external-tool execution over every object.
   GPU-scheduled Media SDK stage. `map.ingestion.i360_stitch_job_support` owns only their shared
   derivative validation, batch workspace identity, PVC contract, and bounded names.
   `map.ingestion.i360_stitch_manifest` composes those direct owners in stage order, and
-  `map.ingestion.i360_stitch_runner` optionally creates and waits for the Jobs serially so the
-  GPU allocation does not idle during transfers. The retired aggregate `i360_stitch_jobs`
-  module is not a compatibility surface.
+  `map.ingestion.i360_stitch_execution_plan` validates the rendered Job metadata, groups
+  datasets, and produces typed three-stage execution plans. `map.ingestion.i360_stitch_runner`
+  consumes those plans to create and wait for Jobs serially so the GPU allocation does not idle
+  during transfers. The runtime does not re-export planning APIs, and the retired aggregate
+  `i360_stitch_jobs` module is not a compatibility surface.
 - `map.ingestion.i360_stitch_process_scripts` owns the processor script contract for the
   `ihv-i360-media-sdk-stitch` adapter. `map.ingestion.i360_media_sdk_command` owns typed, pure
   output sizing, model selection, codec/bitrate validation, and Desktop MediaSDK command
@@ -268,6 +270,7 @@ external-tool execution over every object.
 - [map/ingestion/i360_stitch_job_support.py](ingestion/i360_stitch_job_support.py)
 - [map/ingestion/i360_stitch_process_job.py](ingestion/i360_stitch_process_job.py)
 - [map/ingestion/i360_stitch_transfer_jobs.py](ingestion/i360_stitch_transfer_jobs.py)
+- [map/ingestion/i360_stitch_execution_plan.py](ingestion/i360_stitch_execution_plan.py)
 - [map/ingestion/i360_stitch_runner.py](ingestion/i360_stitch_runner.py)
 - [map/ingestion/i360_stitch_process_scripts.py](ingestion/i360_stitch_process_scripts.py)
 - [map/ingestion/storage_locations.py](ingestion/storage_locations.py)

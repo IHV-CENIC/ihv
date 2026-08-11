@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split I360 stitch manifest validation, dataset grouping, and required-stage ordering from
+  kubectl orchestration behind typed planned Jobs. The runtime now consumes validated metadata
+  without decoding it again, does not forward execution-plan APIs, and preserves ordered
+  manifests, kubectl calls, summaries, and validation errors byte for byte.
+
 - Split sensor-sheet source matching from output-field projection behind a typed enrichment
   reference. The command now bundles ThingsBoard, PostGIS, and vineyard geometry once, row
   enrichment consumes normalized evidence without six parallel lookup arguments, and the former
