@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split GPU-preflight node/manifest rendering from Kubernetes diagnostics, polling, and
+      retry execution, remove the mixed helper, and migrate scene submission to direct owners
+      without compatibility wrappers.
+
 - [x] Split Splat run-verification Kubernetes transport from COLMAP, training, and upload
       policy, leaving the public CLI as the configuration and summary root without
       compatibility wrappers.

@@ -155,6 +155,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_splat_checkpoint_scheduler.py`                      | shared scheduler and direct output-owner boundary    |
 | `test_splat_s3_upload.py`                                 | shared transport and direct stage-output policy      |
 | `test_submit_scene_execution.py`                          | direct scene submission lifecycle owners and order   |
+| `test_scene_gpu_preflight.py`                             | preflight manifest/execution owners and valid YAML   |
 | `test_k8s_image_build_common.py`                          | image context, manifest, and sequencing owners       |
 | `test_failure_log_upload.py`                              | Python-native S3 failure-log upload helper           |
 | `test_job_failure_logging_common.py`                      | shared job failure-logging shell helpers             |
@@ -254,6 +255,10 @@ Splat run-verification regressions keep read-only Kubernetes transport and stage
 in disjoint owners, exercise public CLI composition, and prove each selected Job uses one
 combined status query and one immutable log snapshot while preserving per-marker failure
 counts.
+
+GPU-preflight regressions keep node/manifest rendering separate from Kubernetes execution,
+prevent the retired mixed helper from returning, parse the combined multi-selector,
+pull-secret, and failed-node-affinity manifest, and require one combined status query per poll.
 
 COLMAP helper regressions keep image acquisition/preflight and output persistence in disjoint
 direct owners, prevent the removed aggregate helper from returning, and require the runner,

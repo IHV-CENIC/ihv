@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+
+# Purpose: Execute, diagnose, and retry Splat GPU-preflight Kubernetes Jobs.
+# Usage: Source after scene_identity.sh, common_manifest_jobs.sh, and
+#   scene_gpu_preflight_manifest.sh before calling run_gpu_driver_preflight.
+# Environment: GPU_PREFLIGHT_ENABLED and GPU_PREFLIGHT_MAX_ATTEMPTS control execution; the parent
+#   scene submitter supplies scene/run identity, manifest staging, and image-pull settings.
+# Inputs/outputs: Accepts stage, image, GPU, selector, and namespace inputs; writes manifests under
+#   the parent tmpdir and emits progress or diagnostics to stderr.
+# Side effects: Applies, polls, describes, reads logs for, and deletes Kubernetes Jobs; sleeps two
+#   seconds between incomplete status polls.
+# Exit behavior: Returns 2 for invalid counts, 1 after failed/timed-out retries, and 0 for skipped
+#   or successful preflights; Kubernetes and rendering failures propagate.
+
+# print_gpu_preflight_job_diagnostics emits the describe/log tail used by failure handling.
+#
+# Args:
+#   $1: Job name.
+#   $2: Kubernetes namespace.
+#   $3: Include-logs flag (`1` or `0`, default: `1`).
+#
+# Returns:
+#   0: Best-effort diagnostics completed; individual kubectl failures are intentionally ignored.
+print_gpu_preflight_job_diagnostics() {
+	local job_name="$1"
+	local namespace="$2"
+	local include_logs="${3:-1}"
+
+	kubectl -n "$namespace" describe job "$job_name" >&2 || true
+	if [[ "$include_logs" == "1" ]]; then
+		kubectl -n "$namespace" logs -l job-name="$job_name" --all-containers --tail=80 --timestamps >&2 || true
+	fi
+}
+
+# wait_for_gpu_preflight_job_completion polls one validation Job to success or a bounded failure.
+#
+# Args:
+#   $1: Job name.
+#   $2: Kubernetes namespace.
+#
+# Returns:
+#   0: The Job reported at least one succeeded pod.
+#   1: The Job failed or did not complete within 120 polls.
+wait_for_gpu_preflight_job_completion() {
+	local job_name="$1"
+	local namespace="$2"
+	local poll_count=0
+	local status succeeded failed
+
+	while :; do
+		status="$(
+			kubectl -n "$namespace" get job "$job_name" \
+				-o 'jsonpath={.status.succeeded}{"|"}{.status.failed}' \
+				2>/dev/null || true
+		)"
+		IFS='|' read -r succeeded failed <<<"$status"
+		succeeded="${succeeded:-0}"
+		failed="${failed:-0}"
+
+		if [[ "$succeeded" -ge 1 ]]; then
+			return 0
+		fi
+		if [[ "$failed" -ge 1 ]]; then
+			echo "GPU preflight failed: ${job_name}" >&2
+			print_gpu_preflight_job_diagnostics "$job_name" "$namespace" 1
+			return 1
+		fi
+
+		poll_count=$((poll_count + 1))
+		if [[ "$poll_count" -ge 120 ]]; then
+			echo "Timed out waiting for GPU preflight job: ${job_name}" >&2
+			print_gpu_preflight_job_diagnostics "$job_name" "$namespace" 0
+			return 1
+		fi
+		sleep 2
+	done
+}
+
+# run_gpu_driver_preflight renders and runs the GPU validation Job with failed-node avoidance.
+#
+# Args:
+#   $1: Stage name.
+#   $2: Container image.
+#   $3: GPU count.
+#   $4: Node selector.
+#   $5: Kubernetes namespace.
+#
+# Returns:
+#   0: Preflight is disabled, no GPU is requested, or one attempt succeeded.
+#   1: Every configured attempt failed.
+#   2: GPU count or maximum attempts is invalid.
+#
+# Side effects:
+#   Uses the parent submitter's SCENE_ID, RUN_ID, tmpdir, and optional
+#   image_pull_secrets_block to create, apply, poll, and clean up attempt-specific Jobs.
+# shellcheck disable=SC2154
+run_gpu_driver_preflight() {
+	local stage_name="$1"
+	local image="$2"
+	local gpu_count="$3"
+	local selector="$4"
+	local namespace="$5"
+	local max_attempts="${GPU_PREFLIGHT_MAX_ATTEMPTS:-3}"
+	local avoid_node=""
+	local attempt=1
+
+	if [[ "${GPU_PREFLIGHT_ENABLED:-1}" != "1" ]]; then
+		echo "Skipping ${stage_name} GPU preflight (GPU_PREFLIGHT_ENABLED=0)" >&2
+		return 0
+	fi
+
+	if ! [[ "$max_attempts" =~ ^[0-9]+$ ]] || [[ "$max_attempts" -lt 1 ]]; then
+		echo "GPU_PREFLIGHT_MAX_ATTEMPTS must be a positive integer (got: ${max_attempts})" >&2
+		return 2
+	fi
+
+	if ! [[ "$gpu_count" =~ ^[0-9]+$ ]]; then
+		echo "GPU count must be an integer (got: ${gpu_count})" >&2
+		return 2
+	fi
+
+	if [[ "$gpu_count" -le 0 ]]; then
+		echo "Skipping ${stage_name} GPU preflight (gpu_count=${gpu_count})" >&2
+		return 0
+	fi
+
+	while [[ "$attempt" -le "$max_attempts" ]]; do
+		local job_name manifest_path node_selector_block avoid_node_block failed_node
+		job_name="$(make_k8s_job_name "gpu-preflight" "${SCENE_ID}-${stage_name}" "${RUN_ID}-${stage_name}-${attempt}")"
+		manifest_path="${tmpdir}/gpu-preflight-${stage_name}-${attempt}.yaml"
+		node_selector_block="$(build_node_selector_block "$selector")"
+		avoid_node_block=""
+		if [[ -n "$avoid_node" ]]; then
+			avoid_node_block="$(build_node_avoidance_affinity_block "$avoid_node")"
+		fi
+
+		# Expand tabs before apply so heredoc YAML remains valid while shell control flow uses tabs.
+		build_gpu_preflight_manifest \
+			"$job_name" \
+			"$image" \
+			"$gpu_count" \
+			"$node_selector_block" \
+			"$avoid_node_block" \
+			"$stage_name" \
+			"${image_pull_secrets_block:-}" |
+			expand -t 2 >"$manifest_path"
+		apply_staged_k8s_manifest "$manifest_path" "$namespace"
+
+		if wait_for_gpu_preflight_job_completion "$job_name" "$namespace"; then
+			echo "GPU preflight passed for ${stage_name} on attempt ${attempt}" >&2
+			return 0
+		fi
+
+		failed_node="$(kubectl -n "$namespace" get pods -l job-name="$job_name" -o jsonpath='{.items[0].spec.nodeName}' 2>/dev/null || true)"
+		kubectl -n "$namespace" delete job "$job_name" --ignore-not-found=true --wait=false >/dev/null 2>&1 || true
+		if [[ -n "$failed_node" ]]; then
+			# Avoid immediately rescheduling onto the same node after a worker-local driver failure.
+			echo "Retrying ${stage_name} GPU preflight on a different node after failure on ${failed_node}" >&2
+			avoid_node="$failed_node"
+		else
+			echo "Retrying ${stage_name} GPU preflight" >&2
+		fi
+		attempt=$((attempt + 1))
+	done
+
+	echo "GPU preflight failed after ${max_attempts} attempts for ${stage_name}" >&2
+	return 1
+}

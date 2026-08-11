@@ -38,8 +38,10 @@ source "${here}/kubernetes_secret_sync.sh"
 # shellcheck source=./common_manifest_jobs.sh
 source "${here}/common_manifest_jobs.sh"
 ensure_kubectl_binary
-# shellcheck source=./scene_gpu_preflight.sh
-source "${here}/scene_gpu_preflight.sh"
+# shellcheck source=./scene_gpu_preflight_manifest.sh
+source "${here}/scene_gpu_preflight_manifest.sh"
+# shellcheck source=./scene_gpu_preflight_execution.sh
+source "${here}/scene_gpu_preflight_execution.sh"
 # shellcheck source=./submit_scene_rendering.sh
 source "${here}/submit_scene_rendering.sh"
 # shellcheck source=./submit_scene_build_context.sh

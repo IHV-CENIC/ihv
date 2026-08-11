@@ -2,6 +2,14 @@
 
 ## 2026-08-11
 
+- Split GPU-preflight node placement and Job rendering from Kubernetes diagnostics, polling,
+  cleanup, and retry execution, removed `scene_gpu_preflight.sh`, and migrated scene submission
+  to both direct owners without a compatibility wrapper. The manifest owner now preserves YAML
+  separators across multiple selectors, pull secrets, and failed-node retry affinity and keeps
+  the CUDA probe inside its command block; polling reads succeeded/failed state in one request
+  per cycle. Public scene commands, preflight toggles, retry limits, bounded Job names, CUDA
+  checks, diagnostics, and failed-node avoidance remain unchanged.
+
 - Split read-only Splat run-verification Kubernetes transport from runner, COLMAP, training,
   and upload policy, leaving `verify_run.sh` as the public configuration and result-summary
   root without compatibility wrappers. Each selected Job now uses one combined status query and

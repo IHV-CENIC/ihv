@@ -14,6 +14,10 @@ Core entrypoints:
 - `submit_scene_build_context.sh`: validate and submit the optional build-context upload Job
 - `submit_scene_local_execution.sh`: own render-only and direct local stage-Job execution
 - `submit_scene_server_execution.sh`: own delegated scene-runner preflight, apply, and tracking
+- `scene_gpu_preflight_manifest.sh`: render node selectors, failed-node affinity, and the
+  validated GPU-preflight Job manifest
+- `scene_gpu_preflight_execution.sh`: apply, diagnose, poll, and retry GPU-preflight Jobs while
+  avoiding a failed worker on the next attempt
 - `verify_run.sh`: configure selected run checks and summarize their aggregate result using the
   shared bounded job names from the current submit flow
 - `verify_run_stages.sh`: own runner, COLMAP, training, and upload status/marker policy while

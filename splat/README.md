@@ -1314,6 +1314,10 @@ The scene submission path now performs a fast GPU preflight before launching COL
 jobs. It checks `nvidia-smi` plus a CUDA runtime init call, and retries the preflight on a
 different node up to `GPU_PREFLIGHT_MAX_ATTEMPTS` times (default: `3`). Set
 `GPU_PREFLIGHT_ENABLED=0` to skip the check when you know the node pool is already compatible.
+`scripts/scene_gpu_preflight_manifest.sh` directly owns placement and Job YAML, including valid
+separation of multiple selectors, pull secrets, and retry affinity;
+`scripts/scene_gpu_preflight_execution.sh` owns Kubernetes diagnostics, combined status
+polling, cleanup, and failed-node avoidance.
 
 ---
 

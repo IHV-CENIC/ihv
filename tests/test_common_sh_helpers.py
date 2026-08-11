@@ -73,6 +73,8 @@ def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
         "splat/scripts/submit_scene.sh": {
             "kubectl_runtime.sh",
             "kubernetes_secret_sync.sh",
+            "scene_gpu_preflight_manifest.sh",
+            "scene_gpu_preflight_execution.sh",
         },
         "scripts/push_image_from_pod.sh": {
             "kubectl_runtime.sh",
