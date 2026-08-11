@@ -7,12 +7,9 @@ import json
 from pathlib import Path
 
 from scripts.dev import gitlab_registry_v2_probe as probe
+from scripts.dev import gitlab_registry_challenge as challenge
 from scripts.dev import gitlab_registry_v2_probe_report as probe_report
 from scripts.dev.registry_secret_helpers import extract_registry_credentials
-from scripts.dev.gitlab_registry_diagnose import (
-    RegistryAuthOutcome,
-    classify_registry_401,
-)
 from scripts.dev.gitlab_registry_v2_probe_helpers import (
     build_basic_auth_header,
     build_manifest_url,
@@ -48,8 +45,14 @@ def test_registry_diagnose_classifies_gitlab_bearer_challenge() -> None:
         'scope="repository:ihv-cenic1/ihv/colmap-runner:pull"'
     )
 
-    assert classify_registry_401(header) == RegistryAuthOutcome.BEARER_CHALLENGE
-    assert classify_registry_401('Basic realm="registry"') == RegistryAuthOutcome.UNAUTHORIZED
+    assert (
+        challenge.classify_registry_401(header)
+        == challenge.RegistryAuthOutcome.BEARER_CHALLENGE
+    )
+    assert (
+        challenge.classify_registry_401('Basic realm="registry"')
+        == challenge.RegistryAuthOutcome.UNAUTHORIZED
+    )
 
 
 def test_build_token_url_quotes_service_and_scope() -> None:

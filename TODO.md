@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Registry v2 challenge acquisition/classification and GitLab API v4 metadata
+      transport from the diagnosis CLI, migrate direct tests and docs, and remove transport
+      APIs from the command without compatibility exports.
+
 - [x] Split shared UgCS source CLI arguments and output-path sanitization from local/S3 source
       loading, migrate entrypoints and output planning to their direct owners, and remove those
       exports from the source loader without compatibility aliases.

@@ -155,6 +155,12 @@ PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_diagnose \
   --tag <tag>
 ```
 
+The diagnosis command composes two direct transport owners: `gitlab_registry_challenge`
+performs the unauthenticated Registry v2 HEAD probe and classifies the GitLab Bearer challenge,
+while `gitlab_registry_v4_client` owns quoted project/repository/tag URLs and private-token
+metadata lookup. The command owns only arguments, operator guidance, and the combined
+line-oriented summary; it does not expose either transport API.
+
 Use
 `PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`
 when you need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace

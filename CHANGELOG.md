@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split unauthenticated Registry v2 challenge probing/classification and GitLab API v4
+  project/repository/tag transport from the registry diagnosis command. The CLI now composes
+  both direct owners without forwarding exports while preserving URL quoting, private-token
+  headers, repository matching, Bearer guidance, skip behavior, operator output, and the public
+  command; focused transport coverage now exercises the HEAD challenge and three-step v4
+  lookup.
+
 - Split shared UgCS local/S3 CLI argument defaults and output-path sanitization from JSON
   source loading. Boundary and summary entrypoints now consume the direct argument owner, while
   the output planner directly owns readable safe path components; the source loader retains

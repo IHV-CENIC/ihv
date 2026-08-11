@@ -166,6 +166,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_failure_log_upload.py`                              | Python-native S3 failure-log upload helper           |
 | `test_job_failure_logging_common.py`                      | shared job failure-logging shell helpers             |
 | `test_check_job_failure_logging.py`                       | S3 failure bundles from job inspection               |
+| `test_gitlab_registry_diagnose.py`                        | direct challenge, API v4, and CLI owner boundaries   |
 | `test_wait_job_failure_logging.py`                        | S3 failure bundles from shared job waiting           |
 | `test_persist_k8s_failure_logs_statefulset.py`            | statefulset failure-log bundle persistence           |
 | `test_run_with_python_failure_logging.py`                 | Python wrapper failure bundle and alerts             |
@@ -192,9 +193,9 @@ preserves checked-in catalog classifications, and prevents summary-level forward
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
 
-GitLab registry probe coverage imports parser/filter and typed report owners directly, verifies
-stable operator rendering, and keeps the command module limited to acquisition and composition
-without forwarding the report API.
+GitLab registry coverage imports challenge, API v4 client, parser/filter, and typed report
+owners directly. It verifies request and lookup sequencing plus stable operator rendering, and
+keeps both command modules limited to composition without forwarding transport or report APIs.
 
 Weather.gov regressions separate observation-page decoding, bounded history orchestration,
 rolling collector composition, reference-device ownership, and Kubernetes provisioning. The
