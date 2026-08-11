@@ -12,6 +12,8 @@ import pytest
 
 from dashboard.chirpstack import em500_local_history_comparison
 from dashboard.chirpstack import em500_local_history_resume
+from dashboard.chirpstack import em500_status_resume
+from dashboard.chirpstack import em500_status_stream
 from dashboard.chirpstack import probe_em500_status
 from dashboard.chirpstack import verify_em500_local_history
 from dashboard.chirpstack.audit_em500_dr2_extension import correlate_uplink
@@ -177,9 +179,9 @@ def test_status_resume_reuses_queue_identity_and_deduplicates_evidence(monkeypat
         "calibration_state_reported": False,
         "queue_items_after_capture": 1,
     }
-    monkeypatch.setattr(probe_em500_status, "ChirpStackClient", lambda _settings: client)
+    monkeypatch.setattr(em500_status_resume, "ChirpStackClient", lambda _settings: client)
 
-    report = probe_em500_status.resume_device_status(
+    report = em500_status_resume.resume_device_status(
         settings=ChirpStackSettings("http://localhost:8080", "secret", "tenant"),
         pending=pending,
         capture_timeout=30,
@@ -196,18 +198,31 @@ def test_status_resume_reuses_queue_identity_and_deduplicates_evidence(monkeypat
 
 
 def test_status_probe_keeps_event_correlation_out_of_cli_orchestration() -> None:
-    """Protect the direct capture owner and prevent the duplicated state loops returning."""
+    """Protect direct stream/resume owners and prevent state loops returning to the CLI."""
 
-    source = Path(probe_em500_status.__file__).read_text(encoding="utf-8")
+    query_source = Path(probe_em500_status.__file__).read_text(encoding="utf-8")
+    stream_source = Path(em500_status_stream.__file__).read_text(encoding="utf-8")
 
-    assert "_MilesightStatusProbeCapture(" in source
+    assert "MilesightStatusProbeCapture(" in stream_source
+    assert probe_em500_status.__all__ == [
+        "CO2_TARGETS",
+        "STATUS_QUERY",
+        "probe_device_status",
+        "probe_fleet_status",
+    ]
+    for moved_definition in (
+        "def _capture_status_stream(",
+        "def resume_device_status(",
+        "def resume_fleet_status(",
+    ):
+        assert moved_definition not in query_source
     for retired_helper in (
         "def _captured_delivery(",
         "def _captured_uplink(",
         "def _event_is_fresh(",
         "CALIBRATION_FIELDS",
     ):
-        assert retired_helper not in source
+        assert retired_helper not in stream_source
 
 
 def test_frame_counter_audit_counts_only_skipped_counters() -> None:

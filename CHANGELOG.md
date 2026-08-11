@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split EM500 status stream lifecycle and retained-report resume ownership from new-query fleet
+  orchestration. The CLI now delegates bounded event capture, completion policy, and queue-item
+  reconnection to direct documented modules without forwarding exports or changing query,
+  resume, or report behavior.
+
 - Split direct-ODM orthophoto recovery into validated dispatch, shared GDAL preflight,
   sequential-band rendering, and spatially tiled mesh/render owners. Ordinary and recovery
   callers now import their direct implementations without compatibility exports, while both

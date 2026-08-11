@@ -509,8 +509,12 @@ not add an undocumented SE0X history protocol.
 - `dashboard/chirpstack/milesight_status_probe_capture.py` owns the pure, resumable status
   event-to-report state machine and distinguishes measurement-only replies from actual
   calibration-configuration evidence.
-- `dashboard/chirpstack/probe_em500_status.py` owns guarded queue mutation, bounded stream
-  lifecycle, fleet concurrency, resume orchestration, and report output for status readback.
+- `dashboard/chirpstack/em500_status_stream.py` owns bounded event-stream consumption, deadline
+  handling, cleanup, state-machine finalization, and final queue evidence.
+- `dashboard/chirpstack/em500_status_resume.py` owns completion policy, retained queue-item
+  reconnection, pending-result selection, and fleet report finalization.
+- `dashboard/chirpstack/probe_em500_status.py` owns guarded new queue mutation, target
+  selection, fleet concurrency, CLI validation, and report output for status readback.
 - `dashboard/chirpstack/audit_em500_rf.py` owns reproducible matched-window and available-span
   frame-counter comparisons around the unit-5 boundary and the independent unit-6/unit-8 DR2
   boundaries.
