@@ -2,6 +2,14 @@
 
 ## 2026-08-11
 
+- Split COLMAP preset/GPU policy and ordered reconstruction commands from the public pipeline
+  root into a direct shell owner, and consolidated the preset load plus ten scalar-decoding
+  subprocesses into one validated Python pass. `run_colmap.sh` now retains input, scratch,
+  skip, and persistence composition; the runtime image, local archive, and in-cluster staging
+  Job all include the direct reconstruction owner without a wrapper. Preset overrides, CPU-only
+  GPU fallback, feature/matching flags, incremental/global mapping, optional undistortion,
+  phase checkpoints, logs, timings, and output paths remain unchanged.
+
 - Split in-cluster Splat image-build context/authentication policy and Kaniko manifest
   rendering into direct shell owners, leaving `build_images_in_k8s.sh` as the documented public
   configuration and Job-sequencing root without compatibility wrappers. Git-before-S3 auto

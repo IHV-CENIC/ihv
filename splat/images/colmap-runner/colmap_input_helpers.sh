@@ -4,7 +4,14 @@
 # Usage: Source pipeline_common.sh first, then source this file from run_colmap.sh.
 # Environment: IMAGES_DIR, S3_PREFIX_IN*, S3_SYNC_*, VIDEO_*, INVALID_IMAGES_DIR, and
 #   COLMAP_DOWNSCALE_* configure input acquisition and preparation.
-# Notes: Output metadata, checkpoints, and persistence are owned by colmap_output_helpers.sh.
+# Inputs/outputs: Reads S3 prefixes and local image/video trees, then writes the prepared image
+#   tree plus a sibling quarantine for decode failures.
+# Side effects: May replace staged inputs, download objects, extract/downscale frames, preserve
+#   originals, and move unreadable images out of the active dataset.
+# Exit behavior: Fails for invalid settings, transfer/transform errors, or an empty valid dataset;
+#   absent optional video/downscale work remains a successful no-op.
+# Notes: Reconstruction preset/command policy lives in colmap_reconstruction_helpers.sh; output
+#   metadata, checkpoints, and persistence live in colmap_output_helpers.sh.
 
 # s3_sync_down stages source images from S3 into the local working directory.
 s3_sync_down() {

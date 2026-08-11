@@ -1,4 +1,4 @@
-# COLMAP presets used by `splat/images/colmap-runner/run_colmap.sh`
+# COLMAP presets decoded by `splat/images/colmap-runner/colmap_reconstruction_helpers.sh`
 #
 # Notes:
 # - `matching: sequential` uses `colmap sequential_matcher`

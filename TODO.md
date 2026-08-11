@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split COLMAP preset/GPU policy and reconstruction phase execution from
+      input/scratch/persistence orchestration, consolidate preset decoding, and stage the
+      direct owner through every image-build context without compatibility wrappers.
+
 - [x] Split Nerfstudio command/checkpoint policy from training-input and processed-dataset
       lifecycle, remove `nerfstudio_runtime_helpers.sh`, and migrate trainer/standalone
       contexts to direct owners without compatibility wrappers.

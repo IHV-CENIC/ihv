@@ -164,6 +164,7 @@ spec:
               cp /src/splat/images/splat-trainer/pipeline_common.sh /src/colmap-buildctx/images/splat-trainer/pipeline_common.sh
               cp /src/splat/images/colmap-runner/colmap_input_helpers.sh /src/colmap-buildctx/images/colmap-runner/colmap_input_helpers.sh
               cp /src/splat/images/colmap-runner/colmap_output_helpers.sh /src/colmap-buildctx/images/colmap-runner/colmap_output_helpers.sh
+              cp /src/splat/images/colmap-runner/colmap_reconstruction_helpers.sh /src/colmap-buildctx/images/colmap-runner/colmap_reconstruction_helpers.sh
               cp /src/splat/images/colmap-runner/run_colmap.sh /src/colmap-buildctx/images/colmap-runner/run_colmap.sh
               cp /src/splat/scripts/extract_video_frames.py /src/colmap-buildctx/scripts/extract_video_frames.py
           volumeMounts:

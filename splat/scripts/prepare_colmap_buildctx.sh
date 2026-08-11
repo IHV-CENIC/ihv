@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Prepare a minimal COLMAP source tarball with the top-level splat/ tree expected by the
-# in-cluster image-build job.
-#
-# Usage:
-#   bash splat/scripts/prepare_colmap_buildctx.sh
-#
-# Optional environment:
-#   CTX_ROOT      Destination directory for the staged build context.
-#   ARCHIVE_PATH  Destination path for the generated tarball.
-
 set -euo pipefail
+
+# Purpose: Build the minimal top-level splat/ source archive consumed by COLMAP image builds.
+# Usage: bash splat/scripts/prepare_colmap_buildctx.sh
+# Environment: CTX_ROOT selects the staging directory; ARCHIVE_PATH selects the tarball path.
+# Inputs/outputs: Copies the checked-in COLMAP runtime/config sources and frame extractor into a
+#   minimal tree, then writes one gzip-compressed tar archive.
+# Side effects: Replaces only the configured context directory and archive path before listing the
+#   completed archive.
+# Exit behavior: Fails on missing sources or copy/archive errors and exits zero after a complete
+#   archive is written.
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 ctx_root="${CTX_ROOT:-$repo_root/tmp/splat-colmap-buildctx}"
@@ -27,6 +27,7 @@ cp "$repo_root/splat/configs/colmap.yaml" "$stage_root/configs/colmap.yaml"
 cp "$repo_root/splat/images/colmap-runner/Dockerfile" "$stage_root/images/colmap-runner/Dockerfile"
 cp "$repo_root/splat/images/colmap-runner/colmap_input_helpers.sh" "$stage_root/images/colmap-runner/colmap_input_helpers.sh"
 cp "$repo_root/splat/images/colmap-runner/colmap_output_helpers.sh" "$stage_root/images/colmap-runner/colmap_output_helpers.sh"
+cp "$repo_root/splat/images/colmap-runner/colmap_reconstruction_helpers.sh" "$stage_root/images/colmap-runner/colmap_reconstruction_helpers.sh"
 cp "$repo_root/splat/images/colmap-runner/run_colmap.sh" "$stage_root/images/colmap-runner/run_colmap.sh"
 cp "$repo_root/splat/images/splat-trainer/pipeline_common.sh" "$stage_root/images/splat-trainer/pipeline_common.sh"
 cp "$repo_root/splat/scripts/extract_video_frames.py" "$stage_root/scripts/extract_video_frames.py"

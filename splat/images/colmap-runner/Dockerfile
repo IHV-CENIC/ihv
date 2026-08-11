@@ -2,7 +2,7 @@ FROM colmap/colmap:20231022.10
 
 # Runtime image used by the COLMAP job template.
 # The currently validated tag lineage is the `20260326-colmapfix8` rebuild, which includes:
-# - the moved frame-extractor path under `scripts/python/`
+# - the current frame-extractor source under `scripts/`
 # - `rsync` for PVC -> local scratch staging
 # - stdin-safe ffmpeg image validation used by the successful `20260318-ptest5` rerun
 
@@ -43,6 +43,7 @@ COPY configs/colmap.yaml /opt/splat/configs/colmap.yaml
 COPY images/splat-trainer/pipeline_common.sh /opt/splat/bin/pipeline_common.sh
 COPY images/colmap-runner/colmap_input_helpers.sh /opt/splat/bin/colmap_input_helpers.sh
 COPY images/colmap-runner/colmap_output_helpers.sh /opt/splat/bin/colmap_output_helpers.sh
+COPY images/colmap-runner/colmap_reconstruction_helpers.sh /opt/splat/bin/colmap_reconstruction_helpers.sh
 COPY images/colmap-runner/run_colmap.sh /opt/splat/bin/run_colmap.sh
 COPY scripts/extract_video_frames.py /opt/splat/scripts/extract_video_frames.py
 

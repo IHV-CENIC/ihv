@@ -4,8 +4,15 @@
 # Usage: Source pipeline_common.sh first, then source this file from run_colmap.sh.
 # Environment: COLMAP_*, S3_PREFIX_OUT, S3_ENDPOINT_URL, UPLOAD_S3, and RUN_UNDISTORT
 #   describe the run and configure output persistence.
-# Notes: Input acquisition and image preflight are owned by colmap_input_helpers.sh; shared
-#   retry, checkpoint scheduling, and S3 transport policy remain in pipeline_common.sh.
+# Inputs/outputs: Reads reconstruction artifacts, logs, and runtime metadata; writes provenance,
+#   optional persistent copies, and stage-owned S3 artifact/log trees.
+# Side effects: Invokes version probes, copies output trees, records checkpoint uploads, and may
+#   synchronize artifacts through the shared retrying S3 transport.
+# Exit behavior: Propagates provenance, copy, and final transfer failures; disabled uploads,
+#   best-effort phase checkpoints, and absent persistence targets remain successful.
+# Notes: Input acquisition/preflight live in colmap_input_helpers.sh; reconstruction preset and
+#   command policy live in colmap_reconstruction_helpers.sh; shared retry, checkpoint scheduling,
+#   and S3 transport policy remain in pipeline_common.sh.
 
 # write_versions_json captures the runtime versions and selected environment settings used by a
 # COLMAP run.
