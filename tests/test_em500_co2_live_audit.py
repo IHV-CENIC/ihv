@@ -10,7 +10,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from dashboard.chirpstack import audit_em500_dr2_extension
 from dashboard.chirpstack import audit_em500_rf
+from dashboard.chirpstack import em500_dr2_uplink_evidence
 from dashboard.chirpstack import em500_local_history_comparison
 from dashboard.chirpstack import em500_local_history_resume
 from dashboard.chirpstack import em500_rf_extension_audit
@@ -19,7 +21,6 @@ from dashboard.chirpstack import em500_status_resume
 from dashboard.chirpstack import em500_status_stream
 from dashboard.chirpstack import probe_em500_status
 from dashboard.chirpstack import verify_em500_local_history
-from dashboard.chirpstack.audit_em500_dr2_extension import correlate_uplink
 from dashboard.chirpstack.audit_em500_history_integrity import (
     analyze_measurement_history,
 )
@@ -277,7 +278,7 @@ def test_dr2_extension_audit_correlates_chirpstack_and_thingsboard() -> None:
         "snr": [{"ts": timestamp_ms, "value": -2.5}],
     }
 
-    report = correlate_uplink(
+    report = em500_dr2_uplink_evidence.correlate_uplink(
         target=target,
         event=event,
         rows=rows,
@@ -294,7 +295,7 @@ def test_dr2_extension_audit_correlates_chirpstack_and_thingsboard() -> None:
 
     event["dr"] = 3
     assert (
-        correlate_uplink(
+        em500_dr2_uplink_evidence.correlate_uplink(
             target=target,
             event=event,
             rows=rows,
@@ -303,6 +304,23 @@ def test_dr2_extension_audit_correlates_chirpstack_and_thingsboard() -> None:
         )["confirmed"]
         is False
     )
+
+
+def test_dr2_runtime_command_delegates_uplink_evidence_ownership() -> None:
+    """Keep retained-event selection and correlation out of fleet orchestration."""
+
+    source = Path(audit_em500_dr2_extension.__file__).read_text(encoding="utf-8")
+
+    assert audit_em500_dr2_extension.__all__ == ["audit_extension", "main"]
+    for moved_definition in (
+        "def parse_timestamp(",
+        "def latest_uplink_after(",
+        "def _matching_row(",
+        "def correlate_uplink(",
+    ):
+        assert moved_definition not in source
+    assert "em500_dr2_uplink_evidence.latest_uplink_after(" in source
+    assert "em500_dr2_uplink_evidence.correlate_uplink(" in source
 
 
 def test_extension_rf_audit_requires_two_confirmed_device_boundaries(tmp_path: Path) -> None:

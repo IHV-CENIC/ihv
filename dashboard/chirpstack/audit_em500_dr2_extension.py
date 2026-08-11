@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Correlate the first DR2 uplinks after extending the weak-node pilot."""
+"""Coordinate the runtime audit after extending the weak-node DR2 pilot.
+
+Retained uplink selection and exact ThingsBoard correlation belong to
+:mod:`dashboard.chirpstack.em500_dr2_uplink_evidence`. This module retains live profile,
+inventory, queue, target, and durable report orchestration.
+"""
 
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
@@ -12,13 +17,14 @@ from typing import Any
 
 import grpc
 
-from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
+from dashboard.chirpstack import em500_dr2_uplink_evidence
+from dashboard.chirpstack.client import ChirpStackSettings, load_settings
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_CANDIDATES,
     PILOT_PROFILE_NAME,
 )
-from dashboard.chirpstack.milesight_reliability_features import TARGETS, MilesightTarget
+from dashboard.chirpstack.milesight_reliability_features import TARGETS
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     device_name,
@@ -31,155 +37,6 @@ from scripts.json_helpers import write_json
 EXTENSION_TARGETS = tuple(
     target for target in PILOT_CANDIDATES if target.name.endswith(("-6", "-8"))
 )
-RF_KEYS = ("f_cnt", "dr", "rssi", "snr")
-MAX_THINGSBOARD_LAG_MS = 2_000
-
-
-def _parse_timestamp(value: str) -> datetime:
-    """Return one RFC 3339 timestamp as a timezone-aware UTC datetime."""
-
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-
-
-def _iso_from_ms(value: int) -> str:
-    """Return one millisecond Unix timestamp in UTC ISO-8601 form."""
-
-    return (
-        datetime.fromtimestamp(value / 1_000, timezone.utc).isoformat().replace("+00:00", "Z")
-    )
-
-
-def latest_uplink_after(
-    settings: ChirpStackSettings,
-    *,
-    target: MilesightTarget,
-    not_before: datetime,
-    timeout_seconds: float,
-) -> dict[str, Any]:
-    """Return the newest retained target uplink at or after the assignment boundary."""
-
-    latest: dict[str, Any] | None = None
-    stream = ChirpStackClient(settings).stream_device_events(
-        target.dev_eui,
-        timeout=timeout_seconds,
-    )
-    try:
-        for item in stream:
-            if item.description != "up":
-                continue
-            event = json.loads(item.body)
-            event_time = event.get("time") if isinstance(event, dict) else None
-            if not isinstance(event_time, str) or _parse_timestamp(event_time) < not_before:
-                continue
-            if latest is None or _parse_timestamp(event_time) > _parse_timestamp(
-                latest["time"]
-            ):
-                latest = event
-    except grpc.RpcError as error:
-        if error.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
-            raise
-    if latest is None:
-        raise ValueError(f"ChirpStack retained no post-assignment uplink for {target.name}")
-    return latest
-
-
-def _matching_row(
-    rows: dict[str, list[dict[str, Any]]],
-    *,
-    key: str,
-    timestamp_ms: int,
-) -> dict[str, Any] | None:
-    """Return the telemetry row at one exact ThingsBoard observation timestamp."""
-
-    return next((row for row in rows.get(key, []) if row.get("ts") == timestamp_ms), None)
-
-
-def correlate_uplink(
-    *,
-    target: MilesightTarget,
-    event: dict[str, Any],
-    rows: dict[str, list[dict[str, Any]]],
-    pilot_profile_id: str,
-    not_before: datetime,
-) -> dict[str, Any]:
-    """Correlate one DR2 ChirpStack event with its exact ThingsBoard RF record."""
-
-    frame_counter = event.get("fCnt")
-    counter_row = next(
-        (
-            row
-            for row in rows.get("f_cnt", [])
-            if isinstance(row.get("value"), (int, float, str))
-            and int(row["value"]) == frame_counter
-        ),
-        None,
-    )
-    timestamp_ms = counter_row.get("ts") if isinstance(counter_row, dict) else None
-    if not isinstance(timestamp_ms, int):
-        timestamp_ms = -1
-    dr_row = _matching_row(rows, key="dr", timestamp_ms=timestamp_ms)
-    rssi_row = _matching_row(rows, key="rssi", timestamp_ms=timestamp_ms)
-    snr_row = _matching_row(rows, key="snr", timestamp_ms=timestamp_ms)
-    event_time = event.get("time")
-    event_ms = (
-        int(_parse_timestamp(event_time).timestamp() * 1_000)
-        if isinstance(event_time, str)
-        else -1
-    )
-    device_info = event.get("deviceInfo")
-    if not isinstance(device_info, dict):
-        device_info = {}
-    rx_info = event.get("rxInfo")
-    receiver = rx_info[0] if isinstance(rx_info, list) and rx_info else {}
-    if not isinstance(receiver, dict):
-        receiver = {}
-    checks = {
-        "chirpstack_identity_matches": (
-            device_info.get("deviceName") == target.name
-            and device_info.get("devEui") == target.dev_eui
-        ),
-        "pilot_profile_matches": device_info.get("deviceProfileId") == pilot_profile_id,
-        "uplink_after_assignment": (
-            isinstance(event_time, str) and _parse_timestamp(event_time) >= not_before
-        ),
-        "chirpstack_dr2": event.get("dr") == 2,
-        "thingsboard_frame_counter_matches": counter_row is not None,
-        "thingsboard_dr2": dr_row is not None and int(dr_row.get("value", -1)) == 2,
-        "thingsboard_delivery_correlates": 0
-        <= timestamp_ms - event_ms
-        <= MAX_THINGSBOARD_LAG_MS,
-    }
-    confirmed = all(checks.values())
-    thingsboard_time = _iso_from_ms(timestamp_ms) if timestamp_ms >= 0 else None
-    return {
-        "device": {"name": target.name, "dev_eui": target.dev_eui},
-        "confirmed": confirmed,
-        "checks": checks,
-        "dr2_uplink": {
-            "chirpstack_time": event_time,
-            "thingsboard_time": thingsboard_time,
-            "f_cnt": frame_counter,
-            "dr": event.get("dr"),
-            "rssi": receiver.get("rssi"),
-            "snr": receiver.get("snr"),
-            "gateway_id": receiver.get("gatewayId"),
-        },
-        "thingsboard": {
-            "f_cnt": counter_row,
-            "dr": dr_row,
-            "rssi": rssi_row,
-            "snr": snr_row,
-            "maximum_accepted_delivery_lag_ms": MAX_THINGSBOARD_LAG_MS,
-        },
-        "evaluation_window": {
-            "start": thingsboard_time,
-            "evaluate_after": (
-                _iso_from_ms(timestamp_ms + int(timedelta(hours=24).total_seconds() * 1_000))
-                if timestamp_ms >= 0
-                else None
-            ),
-        },
-    }
 
 
 def audit_extension(
@@ -189,7 +46,22 @@ def audit_extension(
     not_before: datetime,
     timeout_seconds: float,
 ) -> dict[str, Any]:
-    """Collect correlated DR2 proof for both newly assigned weak nodes."""
+    """Collect correlated DR2 proof for both newly assigned weak nodes.
+
+    Args:
+        settings: ChirpStack connection settings.
+        thingsboard_config: Authenticated ThingsBoard session configuration.
+        not_before: Inclusive guarded assignment boundary.
+        timeout_seconds: Bounded retained-event stream duration per device.
+
+    Returns:
+        Credential-free fleet admission and correlated uplink evidence.
+
+    Raises:
+        grpc.RpcError: If a ChirpStack operation fails.
+        OSError: If the ThingsBoard configuration cannot be read.
+        ValueError: If profile, queue, inventory, event, or telemetry evidence is invalid.
+    """
 
     manager = ChirpStackDeviceManager(settings)
     profiles = manager.named_profiles(PILOT_PROFILE_NAME)
@@ -214,7 +86,7 @@ def audit_extension(
         current_id = device_id(infos.get(target.name, {}))
         if current_id is None:
             raise ValueError(f"ThingsBoard device is missing: {target.name}")
-        event = latest_uplink_after(
+        event = em500_dr2_uplink_evidence.latest_uplink_after(
             settings,
             target=target,
             not_before=not_before,
@@ -223,13 +95,13 @@ def audit_extension(
         rows = fetch_timeseries_rows(
             snapshot.session,
             device_id=current_id,
-            keys=RF_KEYS,
+            keys=em500_dr2_uplink_evidence.RF_KEYS,
             start_ts=int(not_before.timestamp() * 1_000),
             end_ts=int(now.timestamp() * 1_000),
             limit=1_000,
         )
         devices.append(
-            correlate_uplink(
+            em500_dr2_uplink_evidence.correlate_uplink(
                 target=target,
                 event=event,
                 rows=rows,
@@ -252,7 +124,11 @@ def audit_extension(
 
 
 def main() -> int:
-    """Run the live extension audit and persist credential-free evidence."""
+    """Run the live extension audit and persist credential-free evidence.
+
+    Returns:
+        Zero for complete confirmation or one for failure or pending evidence.
+    """
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
@@ -261,7 +137,9 @@ def main() -> int:
         type=Path,
         default=Path("dashboard/thingsboard-credentials.secret.yaml"),
     )
-    parser.add_argument("--not-before", type=_parse_timestamp, required=True)
+    parser.add_argument(
+        "--not-before", type=em500_dr2_uplink_evidence.parse_timestamp, required=True
+    )
     parser.add_argument("--timeout-seconds", type=float, default=5)
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
@@ -283,8 +161,8 @@ def main() -> int:
     return 0 if report["result"] == "both-dr2-uplinks-confirmed" else 1
 
 
+__all__ = ["audit_extension", "main"]
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
-
-
-__all__ = ["audit_extension", "correlate_uplink", "latest_uplink_after"]

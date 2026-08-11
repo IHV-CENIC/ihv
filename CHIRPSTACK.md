@@ -521,8 +521,12 @@ not add an undocumented SE0X history protocol.
   boundaries and owns their independent matched-window report and conclusion.
 - `dashboard/chirpstack/audit_em500_rf.py` owns the fixed unit-5 boundary, its pilot
   conclusion, CLI selection, and durable report output.
-- `dashboard/chirpstack/audit_em500_dr2_extension.py` correlates each new ChirpStack DR2 frame
-  with its exact ThingsBoard timestamp and establishes the per-device 24-hour evaluation gate.
+- `dashboard/chirpstack/em500_dr2_uplink_evidence.py` selects the newest retained
+  post-assignment ChirpStack frame, correlates its exact ThingsBoard RF observation, and
+  establishes the per-device 24-hour evaluation gate.
+- `dashboard/chirpstack/audit_em500_dr2_extension.py` owns live pilot-profile, device, and
+  queue admission plus ThingsBoard readback, target orchestration, CLI status, and durable
+  evidence.
 - `dashboard/chirpstack/audit_em500_history_integrity.py` owns full-retention, four-measurement
   timestamp parity and setting-echo verification in ThingsBoard.
 - `dashboard/chirpstack/em500_local_history_comparison.py` owns the read-only ThingsBoard

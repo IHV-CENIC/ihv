@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split EM500 DR2 uplink capture and exact ThingsBoard correlation from extension runtime
+  orchestration. A direct evidence owner now handles bounded retained-event selection, RF
+  matching, delivery-lag checks, and evaluation boundaries; the command retains live profile,
+  inventory, queue, target, and report admission without forwarding exports.
+
 - Split shared EM500 RF window analysis and the unit-6/unit-8 extension audit from command
   orchestration. Direct owners now handle safety-limited ThingsBoard collection, counter-loss
   and radio summaries, correlated extension boundaries, and extension conclusions; the command
