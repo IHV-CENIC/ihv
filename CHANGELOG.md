@@ -2,6 +2,15 @@
 
 ## 2026-08-10
 
+- Split review-action boto3 client reuse and source inspection from guarded copy, delete,
+  lineage-marker, and rollback mutations, and removed the former aggregate Python S3 owner.
+  Runtime and test consumers now import the direct transport and operation owners without
+  compatibility exports while preserving bounded retries, ETag guards, idempotent reruns,
+  destination verification, marker prerequisites, and copy-before-delete ordering. The sorting
+  contract now distinguishes mandatory non-versioned loss prevention from the same ordering's
+  consistency role for versioned buckets, and scopes atomic rename to unsupported S3 Express
+  One Zone directory buckets.
+
 - Split GDD widget construction from stable main-layout placement and removed the typed
   widget/layout aggregate bundle. The dashboard generator and tests compose both direct owners
   without re-exports while preserving widget IDs, selector overlays, chart positions, and the

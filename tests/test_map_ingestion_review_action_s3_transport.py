@@ -1,23 +1,43 @@
-"""Tests for review-action Python S3 helper contracts."""
+"""Tests for review-action S3 transport contracts."""
 
 from __future__ import annotations
+
+from importlib.util import find_spec
 
 import pytest
 from botocore.exceptions import ClientError
 
-from map.ingestion import review_action_s3_config
-from map.ingestion.review_action_python_s3 import (
+from map.ingestion import (
+    review_action_s3_config,
+    review_action_s3_operations,
+    review_action_s3_transport,
+)
+from map.ingestion.review_action_s3_transport import (
     client_error_code,
-    python_s3_head_source_or_none,
+    head_source_or_none,
 )
 
 
-def test_review_action_s3_config_exposes_only_config_builder() -> None:
-    """The runtime-policy owner should not publish its parsing helpers or type imports."""
+def test_review_action_s3_owners_have_direct_surfaces() -> None:
+    """Keep configuration, transport, and mutation APIs separate from the removed aggregate."""
 
+    assert find_spec("map.ingestion.review_action_python_s3") is None
+    assert set(review_action_s3_config.__all__) == {"python_s3_config"}
+    assert set(review_action_s3_transport.__all__) == {
+        "client_error_code",
+        "head_source_or_none",
+        "is_missing_object_error",
+        "review_action_s3_client",
+    }
+    assert set(review_action_s3_operations.__all__) == {
+        "execute_copy_operation",
+        "execute_generated_text_object",
+        "execute_rollback_operation",
+        "execute_source_delete",
+    }
     assert "Config" not in review_action_s3_config.__dict__
     assert "positive_int_env" not in review_action_s3_config.__dict__
-    assert set(review_action_s3_config.__all__) == {"python_s3_config"}
+    assert "review_action_s3_client" not in review_action_s3_operations.__dict__
 
 
 class _HeadObjectClient:
@@ -31,18 +51,19 @@ class _HeadObjectClient:
     def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
         """Return the configured head payload or raise the configured exception."""
 
+        del Bucket, Key
         if isinstance(self.payload, Exception):
             raise self.payload
         return self.payload
 
 
-def test_python_s3_head_source_or_none_returns_matching_source() -> None:
+def test_head_source_or_none_returns_matching_source() -> None:
     """Existing source objects should return their head payload after ETag validation."""
 
     payload = {"ETag": '"etag-jpg"', "ContentLength": 20}
 
     assert (
-        python_s3_head_source_or_none(
+        head_source_or_none(
             _HeadObjectClient(payload),
             "ihv-cenic",
             "source.JPG",
@@ -52,11 +73,11 @@ def test_python_s3_head_source_or_none_returns_matching_source() -> None:
     )
 
 
-def test_python_s3_head_source_or_none_returns_none_for_missing_source() -> None:
+def test_head_source_or_none_returns_none_for_missing_source() -> None:
     """Missing source keys should return ``None`` so move reruns stay idempotent."""
 
     assert (
-        python_s3_head_source_or_none(
+        head_source_or_none(
             _HeadObjectClient(_client_error("NoSuchKey")),
             "ihv-cenic",
             "source.JPG",
@@ -66,11 +87,11 @@ def test_python_s3_head_source_or_none_returns_none_for_missing_source() -> None
     )
 
 
-def test_python_s3_head_source_or_none_rejects_etag_drift() -> None:
+def test_head_source_or_none_rejects_etag_drift() -> None:
     """Existing sources with changed ETags should stop destructive review actions."""
 
     with pytest.raises(ValueError, match="source ETag mismatch"):
-        python_s3_head_source_or_none(
+        head_source_or_none(
             _HeadObjectClient({"ETag": '"new-etag"'}),
             "ihv-cenic",
             "source.JPG",

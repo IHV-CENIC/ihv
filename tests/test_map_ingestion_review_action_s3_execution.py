@@ -8,8 +8,8 @@ from typing import Any
 import boto3
 from botocore.exceptions import ClientError
 
-import map.ingestion.review_action_python_s3 as python_s3
 from map.ingestion import review_action_s3_config
+from map.ingestion import review_action_s3_transport as s3_transport
 from map.ingestion.review_action_execution_reports import (
     run_copy_tagging_request,
     run_rollback_request,
@@ -160,7 +160,7 @@ def _use_client(
         endpoints.append(endpoint_url)
         return client
 
-    monkeypatch.setattr(python_s3, "python_s3_client", client_factory)
+    monkeypatch.setattr(s3_transport, "review_action_s3_client", client_factory)
     return endpoints
 
 
@@ -236,7 +236,7 @@ def test_split_lineage_marker_is_verified_before_media_moves(monkeypatch) -> Non
     assert client.deleted_keys == [source_key]
 
 
-def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
+def test_review_action_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
     """Review-action boto3 clients should not inherit unbounded retry defaults."""
 
     captured: dict[str, object] = {}
@@ -253,10 +253,10 @@ def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_MAX_ATTEMPTS", "3")
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_RETRY_MODE", "standard")
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_POOL_CONNECTIONS", "96")
-    monkeypatch.setattr(python_s3._THREAD_LOCAL, "s3_clients", {}, raising=False)
+    monkeypatch.setattr(s3_transport._THREAD_LOCAL, "s3_clients", {}, raising=False)
     monkeypatch.setattr(boto3, "client", fake_client)
 
-    python_s3.python_s3_client("https://s3.example.test")
+    s3_transport.review_action_s3_client("https://s3.example.test")
 
     config = captured["config"]
     assert captured["service_name"] == "s3"

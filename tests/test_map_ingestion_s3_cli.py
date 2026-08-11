@@ -17,8 +17,9 @@ from map.ingestion import (
     extractor_s3_materialization,
     review_action_copy_move,
     review_action_execution_reports,
-    review_action_python_s3,
     review_action_requests,
+    review_action_s3_operations,
+    review_action_s3_transport,
     s3_inventory,
     sorted_mismatch_corrections,
     sorted_mismatch_s3_transport,
@@ -59,7 +60,8 @@ def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
     for module in (
         review_action_copy_move,
         review_action_execution_reports,
-        review_action_python_s3,
+        review_action_s3_operations,
+        review_action_s3_transport,
         review_action_requests,
     ):
         assert "AwsCliTextRunner" not in module.__dict__

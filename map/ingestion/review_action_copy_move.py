@@ -14,10 +14,10 @@ from typing import Any, Mapping
 
 from map.ingestion.review_action_copy_groups import copy_move_groups
 from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
-from map.ingestion.review_action_python_s3 import (
-    execute_copy_operation_python_s3,
-    execute_generated_text_object_python_s3,
-    execute_source_delete_python_s3,
+from map.ingestion.review_action_s3_operations import (
+    execute_copy_operation,
+    execute_generated_text_object,
+    execute_source_delete,
 )
 from map.ingestion.review_action_s3_destinations import operation_size
 from scripts.s3_object_metadata import normalize_s3_etag
@@ -166,7 +166,7 @@ def _generated_object_results(
         }
         if execute:
             try:
-                result["status"] = execute_generated_text_object_python_s3(
+                result["status"] = execute_generated_text_object(
                     str((candidate.get("destination") or {}).get("bucket") or ""),
                     str(item.get("destination_key") or ""),
                     str(item.get("content") or ""),
@@ -240,7 +240,7 @@ def _execute_copy_move_group(
     for index, candidate, operation in items:
         try:
             bucket = str((candidate.get("destination") or {}).get("bucket") or "")
-            execution = execute_copy_operation_python_s3(
+            execution = execute_copy_operation(
                 bucket,
                 str(operation.get("source_key") or ""),
                 str(operation.get("destination_key") or ""),
@@ -290,7 +290,7 @@ def _execute_copy_move_group(
         ]
     try:
         _, delete_candidate, delete_operation = items[0]
-        delete_status = execute_source_delete_python_s3(
+        delete_status = execute_source_delete(
             str((delete_candidate.get("destination") or {}).get("bucket") or ""),
             str(delete_operation.get("source_key") or ""),
             normalize_s3_etag(delete_operation.get("source_etag")),

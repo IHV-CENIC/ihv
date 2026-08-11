@@ -1,8 +1,8 @@
 """Build bounded runtime settings for review-action Python S3 clients.
 
-The guarded copy and delete operations consume this configuration through
-``map.ingestion.review_action_python_s3``. Keeping environment parsing here makes retry and
-timeout policy independent from S3 operation execution.
+The review-action transport consumes this configuration through
+``map.ingestion.review_action_s3_transport``. Keeping environment parsing here makes retry
+and timeout policy independent from S3 operation execution.
 """
 
 from __future__ import annotations

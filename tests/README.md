@@ -114,7 +114,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_review_table_split_policy.py`         | split-row expansion and suppression policy           |
 | `test_map_ingestion_review_table_artifacts.py`            | review-table artifact writes and decisions           |
 | `test_map_ingestion_review_actions.py`                    | typed decision parsing and workflow integration      |
-| `test_map_ingestion_review_action_python_s3.py`           | review-action Python S3 helper contracts             |
+| `test_map_ingestion_review_action_s3_transport.py`        | direct review-action S3 owner contracts              |
 | `test_map_ingestion_direct_odm_batch_lifecycle.py`        | approval, download, and processing advancement       |
 | `test_map_ingestion_direct_odm_batch_retries.py`          | publication and operator-selected retry behavior     |
 | `test_map_ingestion_direct_odm_batch_boundaries.py`       | runner ownership and publication verification        |

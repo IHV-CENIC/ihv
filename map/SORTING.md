@@ -311,12 +311,18 @@ rollback manifest. Copy/tagging requires:
 3. destinations that are absent or pass the guarded existing-destination check; and
 4. both copy/tagging trigger and execution settings enabled.
 
-Normal copy/tagging verifies the destination copy before moving the source object and records
-the operation. Split approval is accepted only when every media file maps to exactly one
-verified route section. It creates one destination per reviewed field block, duplicates all
-complete sidecars into each destination, writes a `_SPLIT SET - from set ..._.txt` lineage
-marker before media moves, and refuses unresolved or multiply assigned media. Rollback deletes
-destination copies only after source-object and ETag preflight checks.
+Normal copy/tagging verifies the destination copy before deleting the source object and records
+the operation. General-purpose S3 has no native move: its move command is copy followed by
+delete. That ordering is mandatory loss prevention for non-versioned buckets. Versioned buckets
+can recover a delete-marked source, but use the same ordering because deletion still hides the
+current source and approval records do not retain a source `VersionId` for a later
+historical-version copy. The atomic `RenameObject` operation is limited to S3 Express One Zone
+directory buckets, outside this path-style S3-compatible transport contract. Split approval is
+accepted only when every media file maps to exactly one verified route section. It creates one
+destination per reviewed field block, duplicates all complete sidecars into each destination,
+writes a `_SPLIT SET - from set ..._.txt` lineage marker before media moves, and refuses
+unresolved or multiply assigned media. Rollback deletes destination copies only after
+source-object and ETag preflight checks.
 
 ## Existing sorted-tree validation
 
@@ -432,8 +438,9 @@ The behavior in this document is distributed across these focused owners:
 - `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval
   manifests.
 - `review_action_execution_reports.py`, `review_action_copy_move.py`,
-  `review_action_python_s3.py`, and `review_action_s3_config.py` — the sole guarded boto3
-  operator-action S3 write path, client configuration, and operation reports.
+  `review_action_s3_operations.py`, `review_action_s3_transport.py`, and
+  `review_action_s3_config.py` — direct guarded boto3 operation reports, mutation execution,
+  source/client transport, and bounded client configuration.
 
 When behavior changes, update this document together with the owning module's tests and
 `map/TODO.md`.

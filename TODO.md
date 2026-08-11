@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split review-action client/head transport from guarded write/delete operations, remove
+      the aggregate Python S3 owner, and migrate direct consumers without compatibility
+      exports.
+
 - [x] Split GDD widget construction from layout placement, remove the typed aggregate bundle,
       and migrate the generator without re-exports.
 
