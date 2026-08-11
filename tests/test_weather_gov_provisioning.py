@@ -62,6 +62,10 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
             "path": "dashboard/thingsboard/weather_gov_observations.py",
         },
         {
+            "key": "weather_gov_observation_pages.py",
+            "path": "dashboard/thingsboard/weather_gov_observation_pages.py",
+        },
+        {
             "key": "weather_gov_station.py",
             "path": "dashboard/thingsboard/weather_gov_station.py",
         },
@@ -111,6 +115,10 @@ def test_deployment_stages_every_collector_owner(
         in config_args
     )
     assert (
+        "--from-file=weather_gov_observation_pages.py="
+        f"{sync_deployment.OBSERVATION_PAGE_SOURCE_PATH}"
+    ) in config_args
+    assert (
         f"--from-file=weather_gov_station.py={sync_deployment.STATION_SOURCE_PATH}"
         in config_args
     )
@@ -141,6 +149,7 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
     for source in (
         sync_deployment.SYNC_SCRIPT_PATH,
         sync_deployment.OBSERVATION_SOURCE_PATH,
+        sync_deployment.OBSERVATION_PAGE_SOURCE_PATH,
         sync_deployment.STATION_SOURCE_PATH,
         sync_deployment.TELEMETRY_ADAPTER_SOURCE_PATH,
         sync_deployment.TELEMETRY_BATCH_SOURCE_PATH,

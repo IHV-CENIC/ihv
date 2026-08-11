@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from dashboard.thingsboard import weather_gov_observation_pages as observation_pages
 from dashboard.thingsboard import weather_gov_observations as observations
 from dashboard.thingsboard import weather_gov_station as station_policy
 from dashboard.thingsboard import weather_gov_telemetry as telemetry
@@ -110,6 +111,56 @@ def test_observations_paginate_deduplicate_and_keep_finite_temperatures() -> Non
             "values": {telemetry.TEMPERATURE_KEY: 23.0},
         },
     ]
+
+
+def test_observation_page_decoder_owns_schema_filtering_and_pagination() -> None:
+    """Keep page-shape adaptation in its direct owner without a source-module facade."""
+
+    page = observation_pages.decode_observation_page(
+        {
+            "features": [
+                "malformed",
+                {"properties": None},
+                {"properties": {"timestamp": ""}},
+                {
+                    "properties": {
+                        "timestamp": "2026-07-22T17:00:00+00:00",
+                        "temperature": {"value": 21.0},
+                    }
+                },
+            ],
+            "pagination": {"next": "https://api.weather.gov/next"},
+        }
+    )
+
+    assert page == observation_pages.ObservationPage(
+        observations=[
+            {
+                "timestamp": "2026-07-22T17:00:00+00:00",
+                "temperature": {"value": 21.0},
+            }
+        ],
+        next_url="https://api.weather.gov/next",
+    )
+    assert observation_pages.__all__ == ["ObservationPage", "decode_observation_page"]
+    assert "decode_observation_page" not in observations.__dict__
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ([], "response is not an object"),
+        ({"features": {}}, "response has no feature list"),
+    ],
+)
+def test_observation_page_decoder_rejects_invalid_shapes(
+    payload: object,
+    message: str,
+) -> None:
+    """Preserve explicit errors for unsafe Weather.gov response shapes."""
+
+    with pytest.raises(ValueError, match=message):
+        observation_pages.decode_observation_page(payload)
 
 
 def test_observation_windows_require_timezone_aware_bounds() -> None:

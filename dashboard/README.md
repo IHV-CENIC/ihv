@@ -135,6 +135,8 @@ credentials.
   summary temperatures
 - `dashboard/thingsboard/weather_gov_station.py`: the station identity, GeoJSON adaptation,
   vineyard-distance ranking, and nearest-station owner
+- `dashboard/thingsboard/weather_gov_observation_pages.py`: Weather.gov observation feature,
+  timestamp, and next-page adaptation with explicit response-shape validation
 - `dashboard/thingsboard/weather_gov_observations.py`: the direct Weather.gov HTTP,
   observation-window, bounded pagination, and timestamp-deduplication owner
 - `dashboard/thingsboard/weather_gov_telemetry.py`: the finite temperature/humidity bounds and
@@ -1205,13 +1207,15 @@ sources plus ATMOS 41 were already public. Anonymous viewers use
 range. The dedicated collector therefore re-fetches the last eight days hourly and writes
 timestamped batches through the reference device's scoped HTTP token. Its verification Job
 archived 2,166 observations with valid Celsius temperature and relative humidity. The hourly
-IHV archive preserves that rolling window forward. `weather_gov_observations` owns public
-source reads, `weather_gov_telemetry` owns finite measurement normalization, and
-`thingsboard_telemetry_batches` owns positive-size validation and order-preserving request
-partitioning. `thingsboard_device_telemetry` owns device-scoped HTTP writes and is also
-consumed directly by the historical archive backfill. Station discovery and vineyard-distance
-ranking remain in `weather_gov_station`. The collector CLI retains only time-window selection
-and report composition.
+IHV archive preserves that rolling window forward. `weather_gov_observation_pages` owns
+response-shape and pagination-link adaptation, while `weather_gov_observations` owns public
+source reads, the bounded page loop, and timestamp deduplication. `weather_gov_telemetry` owns
+finite measurement normalization, and `thingsboard_telemetry_batches` owns positive-size
+validation and order-preserving request partitioning. `thingsboard_device_telemetry` owns
+device-scoped HTTP writes and is also consumed directly by the historical archive backfill.
+Station discovery and vineyard-distance ranking remain in `weather_gov_station`. The collector
+CLI retains only time-window selection and report composition. Its ConfigMap stages every
+direct Python owner used by the mounted namespace package.
 
 Provision or refresh the device-scoped collector with:
 

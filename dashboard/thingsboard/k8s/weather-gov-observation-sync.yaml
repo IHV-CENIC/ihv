@@ -78,6 +78,8 @@ spec:
                     path: dashboard/thingsboard/weather_gov_observation_sync.py
                   - key: weather_gov_observations.py
                     path: dashboard/thingsboard/weather_gov_observations.py
+                  - key: weather_gov_observation_pages.py
+                    path: dashboard/thingsboard/weather_gov_observation_pages.py
                   - key: weather_gov_station.py
                     path: dashboard/thingsboard/weather_gov_station.py
                   - key: weather_gov_telemetry.py

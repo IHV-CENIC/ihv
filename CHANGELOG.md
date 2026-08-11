@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split Weather.gov observation-page schema decoding from bounded history orchestration. The
+  collector now imports the direct page owner without forwarding it, and the Kubernetes source
+  bundle mounts that dependency while preserving response errors, malformed-feature filtering,
+  pagination safety, timestamp deduplication, source order, and rolling collector behavior.
+
 - Split grouped ThingsBoard layout reuse into direct exact-position and default-grid owners.
   The metric generator no longer imports the removed mixed placement module, while preserving
   source-title matches, canonical block/slope order, reused columns, synthetic two-column

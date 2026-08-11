@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split Weather.gov observation-page decoding from bounded history orchestration, stage the
+      direct owner in Kubernetes, and migrate coverage without forwarding APIs.
+
 - [x] Split grouped ThingsBoard exact-layout reuse from default-grid placement, migrate the
       generator directly, and remove the mixed placement module.
 

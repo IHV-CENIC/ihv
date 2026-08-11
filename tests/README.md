@@ -164,9 +164,10 @@ rebuilding them inline.
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
 
-Weather.gov regressions separate rolling collector composition from reference-device and
-Kubernetes provisioning. The provisioning suite imports both direct owners and prevents the
-package command from rebuilding their former aggregate helper surface.
+Weather.gov regressions separate observation-page decoding, bounded history orchestration,
+rolling collector composition, reference-device ownership, and Kubernetes provisioning. The
+deployment suite proves every direct Python owner is staged in the mounted namespace package,
+and the package command does not rebuild their former aggregate helper surface.
 
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract

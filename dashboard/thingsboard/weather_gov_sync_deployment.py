@@ -18,6 +18,7 @@ CONFIG_MAP_NAME = "ihv-weather-gov-observation-sync"
 SECRET_NAME = "ihv-weather-gov-reference"
 SYNC_SCRIPT_PATH = Path(__file__).with_name("weather_gov_observation_sync.py")
 OBSERVATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_observations.py")
+OBSERVATION_PAGE_SOURCE_PATH = Path(__file__).with_name("weather_gov_observation_pages.py")
 STATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_station.py")
 TELEMETRY_ADAPTER_SOURCE_PATH = Path(__file__).with_name("weather_gov_telemetry.py")
 TELEMETRY_BATCH_SOURCE_PATH = Path(__file__).with_name("thingsboard_telemetry_batches.py")
@@ -83,6 +84,7 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             CONFIG_MAP_NAME,
             f"--from-file=weather_gov_observation_sync.py={SYNC_SCRIPT_PATH}",
             f"--from-file=weather_gov_observations.py={OBSERVATION_SOURCE_PATH}",
+            f"--from-file=weather_gov_observation_pages.py={OBSERVATION_PAGE_SOURCE_PATH}",
             f"--from-file=weather_gov_station.py={STATION_SOURCE_PATH}",
             f"--from-file=weather_gov_telemetry.py={TELEMETRY_ADAPTER_SOURCE_PATH}",
             f"--from-file=thingsboard_telemetry_batches.py={TELEMETRY_BATCH_SOURCE_PATH}",
@@ -132,6 +134,7 @@ __all__ = [
     "CRONJOB_MANIFEST_PATH",
     "DEVICE_TELEMETRY_SOURCE_PATH",
     "NAMESPACE",
+    "OBSERVATION_PAGE_SOURCE_PATH",
     "OBSERVATION_SOURCE_PATH",
     "SECRET_NAME",
     "STATION_SOURCE_PATH",

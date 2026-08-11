@@ -14,6 +14,10 @@ from typing import Any
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from dashboard.thingsboard.weather_gov_observation_pages import (
+    decode_observation_page as _decode_observation_page,
+)
+
 
 WEATHER_GOV_BASE_URL = "https://api.weather.gov"
 WEATHER_GOV_USER_AGENT = "IHV vineyard weather comparison (https://ihv.ucdavis.edu)"
@@ -123,24 +127,10 @@ def fetch_station_observations(
         if url in seen_urls:
             raise ValueError("Weather.gov observation pagination repeated a URL")
         seen_urls.add(url)
-        payload = fetch_json(url)
-        if not isinstance(payload, dict):
-            raise ValueError("Weather.gov observations response is not an object")
-        features = payload.get("features", [])
-        if not isinstance(features, list):
-            raise ValueError("Weather.gov observations response has no feature list")
-        for feature in features:
-            if not isinstance(feature, dict):
-                continue
-            properties = feature.get("properties")
-            if not isinstance(properties, dict):
-                continue
-            timestamp = properties.get("timestamp")
-            if isinstance(timestamp, str) and timestamp:
-                observations_by_timestamp[timestamp] = properties
-        pagination = payload.get("pagination")
-        next_url = pagination.get("next") if isinstance(pagination, dict) else None
-        url = next_url if isinstance(next_url, str) and next_url else None
+        page = _decode_observation_page(fetch_json(url))
+        for properties in page.observations:
+            observations_by_timestamp[properties["timestamp"]] = properties
+        url = page.next_url
     if url is not None:
         raise ValueError(f"Weather.gov observations exceeded {max_pages} pages")
     return [
