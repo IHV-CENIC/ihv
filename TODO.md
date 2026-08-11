@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split forward sorting-approval candidate and copy planning from rollback selection and
+      delete operations, remove the mixed operation module, and migrate the manifest composer
+      without forwarding exports.
+
 - [x] Split upload-watcher environment settings from durable cursor and decision state, remove
       the mixed core module, and migrate the Dagster adapter without compatibility exports.
 

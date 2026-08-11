@@ -435,8 +435,9 @@ The behavior in this document is distributed across these focused owners:
 - `review_action_candidate_updates.py`, `review_action_split_sets.py`, and
   `review_action_updates.py` — reviewed block destination mutation, safe split-child
   materialization, and top-level decision routing.
-- `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval
-  manifests.
+- `asset_organizer.py`, `sorting_approval_candidates.py`, `sorting_rollback_operations.py`, and
+  `sorting_approval.py` — canonical destinations, forward copy plans, guarded rollback deletes,
+  and composed approval manifests.
 - `review_action_execution_reports.py`, `review_action_copy_move.py`,
   `review_action_s3_operations.py`, `review_action_s3_transport.py`, and
   `review_action_s3_config.py` — direct guarded boto3 operation reports, mutation execution,

@@ -220,8 +220,10 @@ external-tool execution over every object.
 - First-class `review_queue` records for unresolved timestamp, GPS, source-type, and block
   assignment decisions.
 - Approval and rollback manifests generated from the report by
-  `map.ingestion.sorting_approval`; these manifests are inert and do not copy, tag, move, or
-  delete S3 objects.
+  `map.ingestion.sorting_approval`; `sorting_approval_candidates` owns forward candidate and
+  copy plans, while `sorting_rollback_operations` owns approved-candidate selection and guarded
+  destination deletes. These manifests are inert and do not copy, tag, move, or delete S3
+  objects.
 - Fresh sorted-media metadata reports that do not depend on standalone sorter output, including
   set-level validation findings for sorted groups whose path metadata or classification
   confidence still need review.
@@ -292,6 +294,8 @@ external-tool execution over every object.
 - [map/ingestion/publish_service.py](ingestion/publish_service.py)
 - [map/ingestion/spatial_classifier.py](ingestion/spatial_classifier.py)
 - [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)
+- [map/ingestion/sorting_approval_candidates.py](ingestion/sorting_approval_candidates.py)
+- [map/ingestion/sorting_rollback_operations.py](ingestion/sorting_rollback_operations.py)
 - [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)
 - [map/ingestion/dagster_defs.py](ingestion/dagster_defs.py)
 - [map/ingestion/cli.py](ingestion/cli.py)

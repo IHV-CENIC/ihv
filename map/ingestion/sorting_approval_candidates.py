@@ -1,4 +1,4 @@
-"""Payload builders for sorting approval copy and rollback operations."""
+"""Build forward sorting-approval candidates and their inert copy plans."""
 
 from __future__ import annotations
 
@@ -31,7 +31,20 @@ def build_approval_candidates(
     approved_by: str | None,
     generated_at: str,
 ) -> list[dict[str, Any]]:
-    """Return approval candidates for every ready sorting set in a report."""
+    """Build inert copy plans for every ready sorting set in a report.
+
+    Args:
+        report: Intake or organization report containing set records.
+        source_bucket: Default bucket for sets that omit their own bucket.
+        report_uri: Optional source-report identity recorded on each candidate.
+        approved_set_ids: Set IDs explicitly authorized by an operator.
+        approved_by: Operator identity recorded on approved candidates.
+        generated_at: Stable approval timestamp recorded on approved candidates.
+
+    Returns:
+        Ready-set candidates in report order with approval, metadata, copy, and
+        generated-object plans.
+    """
 
     approved_ids = set(approved_set_ids)
     sets = list(report.get("sets", []))
@@ -55,7 +68,14 @@ def build_approval_candidates(
 
 
 def build_skipped_sets(report: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Return non-ready sorting sets skipped by the approval manifest."""
+    """Describe non-ready sorting sets skipped by the approval manifest.
+
+    Args:
+        report: Intake or organization report containing set records.
+
+    Returns:
+        Stable set identities, statuses, and reasons in report order.
+    """
 
     return [
         {
@@ -68,34 +88,6 @@ def build_skipped_sets(report: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def approved_candidates(approval_plan: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    """Return approved candidates from an approval manifest."""
-
-    return [
-        item
-        for item in approval_plan.get("approval_candidates", [])
-        if (item.get("approval") or {}).get("status") == "approved"
-    ]
-
-
-def build_rollback_operations(
-    candidates: Sequence[Mapping[str, Any]],
-) -> list[dict[str, Any]]:
-    """Return rollback operations for approved copy/tagging candidates."""
-
-    copy_rollbacks = [
-        _rollback_operation(candidate, operation)
-        for candidate in candidates
-        for operation in candidate.get("copy_operations", [])
-    ]
-    marker_rollbacks = [
-        _generated_marker_rollback_operation(candidate, marker)
-        for candidate in candidates
-        for marker in candidate.get("generated_objects", [])
-    ]
-    return [*copy_rollbacks, *marker_rollbacks]
-
-
 def _candidate_entry(
     item: Mapping[str, Any],
     *,
@@ -106,7 +98,20 @@ def _candidate_entry(
     generated_at: str,
     duplicate_context: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """Return one approval candidate entry for a ready sorting candidate."""
+    """Build one ready set's approval metadata and destination plans.
+
+    Args:
+        item: Ready report-set record.
+        source_bucket: Default bucket when ``item`` omits one.
+        report_uri: Optional source-report identity.
+        approved_set_ids: Set IDs explicitly authorized by an operator.
+        approved_by: Operator identity recorded for an approved set.
+        generated_at: Approval timestamp recorded for an approved set.
+        duplicate_context: Optional duplicate-set metadata for this occurrence.
+
+    Returns:
+        Complete approval candidate with copy and generated-object plans.
+    """
 
     set_id = report_set_id(item)
     candidate = sorting_candidate(item)
@@ -165,7 +170,19 @@ def _copy_operations(
     duplicate_context: Mapping[str, Any] | None,
     lineage_tags: Mapping[str, str],
 ) -> list[dict[str, Any]]:
-    """Build copy operations for every file in a ready set."""
+    """Build one inert destination-copy plan for every file in a ready set.
+
+    Args:
+        bucket: Destination S3 bucket.
+        relative_set_path: Report-relative source-set path.
+        destination_prefix: Approved sorted destination prefix.
+        files: Source object records in report order.
+        duplicate_context: Optional duplicate-set metadata for copy tags.
+        lineage_tags: Optional split-lineage tags shared by every source object.
+
+    Returns:
+        Copy plans with guarded source identity and destination tags.
+    """
 
     return [
         {
@@ -193,7 +210,15 @@ def _generated_lineage_objects(
     item: Mapping[str, Any],
     destination_prefix: str,
 ) -> list[dict[str, Any]]:
-    """Return destination-bound plaintext lineage marker plans."""
+    """Build validated destination-bound plaintext lineage-marker plans.
+
+    Args:
+        item: Report-set record containing optional lineage-marker files.
+        destination_prefix: Approved sorted destination prefix.
+
+    Returns:
+        Valid marker plans in source order; malformed entries are omitted.
+    """
 
     generated = []
     for marker in item.get("lineage_marker_files") or []:
@@ -216,7 +241,14 @@ def _generated_lineage_objects(
 
 
 def _lineage_copy_tags(item: Mapping[str, Any]) -> dict[str, str]:
-    """Return object tags that distinguish intentional split media copies."""
+    """Build copy tags that distinguish intentional split media.
+
+    Args:
+        item: Report-set record containing optional split-lineage fields.
+
+    Returns:
+        Split tags, or an empty mapping for an ordinary unsplit set.
+    """
 
     source_set_id = str(item.get("split_from_set_id") or "")
     if not source_set_id:
@@ -229,7 +261,14 @@ def _lineage_copy_tags(item: Mapping[str, Any]) -> dict[str, str]:
 
 
 def _duplicate_metadata(duplicate_context: Mapping[str, Any] | None) -> dict[str, Any]:
-    """Return duplicate-set metadata for approval candidates."""
+    """Project duplicate-set context into candidate metadata.
+
+    Args:
+        duplicate_context: Duplicate facts for this set occurrence, when applicable.
+
+    Returns:
+        Approval metadata fields, or an empty mapping for a unique set ID.
+    """
 
     if not duplicate_context:
         return {}
@@ -243,54 +282,4 @@ def _duplicate_metadata(duplicate_context: Mapping[str, Any] | None) -> dict[str
     }
 
 
-def _rollback_operation(
-    candidate: Mapping[str, Any],
-    operation: Mapping[str, Any],
-) -> dict[str, Any]:
-    """Return one destination-copy rollback operation."""
-
-    return {
-        "set_id": candidate.get("set_id"),
-        "action": "delete_destination_copy",
-        "destination_uri": operation.get("destination_uri"),
-        "destination_key": operation.get("destination_key"),
-        "source_uri": operation.get("source_uri"),
-        "source_key": operation.get("source_key"),
-        "source_etag": operation.get("source_etag"),
-        "preflight_checks": [
-            "source object still exists with the recorded ETag",
-            "destination object matches the approved copy destination",
-        ],
-    }
-
-
-def _generated_marker_rollback_operation(
-    candidate: Mapping[str, Any],
-    marker: Mapping[str, Any],
-) -> dict[str, Any]:
-    """Return a guarded rollback operation for one generated lineage marker."""
-
-    first_copy = next(iter(candidate.get("copy_operations") or []), {})
-    bucket = str((candidate.get("destination") or {}).get("bucket") or "")
-    destination_key = str(marker.get("destination_key") or "")
-    return {
-        "set_id": candidate.get("set_id"),
-        "action": "delete_generated_lineage_marker",
-        "destination_uri": f"s3://{bucket}/{destination_key}",
-        "destination_key": destination_key,
-        "source_uri": first_copy.get("source_uri"),
-        "source_key": first_copy.get("source_key"),
-        "source_etag": first_copy.get("source_etag"),
-        "preflight_checks": [
-            "source object still exists with the recorded ETag",
-            "generated lineage marker destination exists",
-        ],
-    }
-
-
-__all__ = [
-    "approved_candidates",
-    "build_approval_candidates",
-    "build_rollback_operations",
-    "build_skipped_sets",
-]
+__all__ = ["build_approval_candidates", "build_skipped_sets"]

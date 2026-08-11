@@ -3,7 +3,8 @@
 The approval manifest is the explicit operator handoff between map-ingestion reports and the
 guarded S3 copy/tagging step. Ready candidates remain pending until their set IDs are approved,
 and execution moves accepted source media by deleting each source object only after its sorted
-destination copy is verified.
+destination copy is verified. Direct candidate and rollback owners build the inert operation
+payloads; this module composes complete manifests and owns their filesystem workflow.
 """
 
 from __future__ import annotations
@@ -14,11 +15,13 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from map.ingestion.report_sets import report_source, report_source_bucket
-from map.ingestion.sorting_approval_operations import (
-    approved_candidates,
+from map.ingestion.sorting_approval_candidates import (
     build_approval_candidates,
-    build_rollback_operations,
     build_skipped_sets,
+)
+from map.ingestion.sorting_rollback_operations import (
+    approved_candidates,
+    build_rollback_operations,
 )
 from scripts.json_helpers import write_json
 

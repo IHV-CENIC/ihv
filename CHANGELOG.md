@@ -2,6 +2,12 @@
 
 ## 2026-08-10
 
+- Split forward sorting-approval candidate/copy planning from approved-candidate selection and
+  guarded rollback destination deletes, and removed the mixed operation module. The manifest
+  composer and tests now import the two direct owners without forwarding exports while
+  preserving ready/skipped ordering, explicit approval, duplicate and split lineage metadata,
+  copy tags, verify-before-delete preflights, generated markers, and rollback operation order.
+
 - Split upload-watcher environment settings from durable cursor decoding and pure queue/scale
   decisions, and removed the mixed core module. The Dagster sensor and tests now import the
   direct settings and state owners without compatibility exports while preserving bounded

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import copy
+from importlib.util import find_spec
 import json
 
+from map.ingestion import sorting_approval_candidates, sorting_rollback_operations
 from map.ingestion.sorting_approval import (
     build_sorting_approval_plan,
     build_sorting_rollback_plan,
@@ -204,3 +206,21 @@ def test_write_sorting_approval_workflow(tmp_path) -> None:
     assert result["approval_output"] == str(approval_path)
     assert approval["approval_candidates"][0]["approval"]["status"] == "approved"
     assert rollback["summary"]["rollback_operation_count"] == 2
+
+
+def test_sorting_operation_owners_have_direct_surfaces() -> None:
+    """Keep forward copy planning separate from rollback destination deletes."""
+
+    assert find_spec("map.ingestion.sorting_approval_operations") is None
+    assert sorting_approval_candidates.__all__ == [
+        "build_approval_candidates",
+        "build_skipped_sets",
+    ]
+    assert sorting_rollback_operations.__all__ == [
+        "approved_candidates",
+        "build_rollback_operations",
+    ]
+    for name in ("approved_candidates", "build_rollback_operations"):
+        assert not hasattr(sorting_approval_candidates, name)
+    for name in ("build_approval_candidates", "build_skipped_sets"):
+        assert not hasattr(sorting_rollback_operations, name)
