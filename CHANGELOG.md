@@ -2,6 +2,12 @@
 
 ## 2026-08-10
 
+- Split I360 MediaSDK sizing, model selection, codec/bitrate validation, and command assembly
+  from runtime adapter orchestration behind typed settings. The generated Job and processor
+  image now consume the direct owner, the adapter retains only environment, ffprobe,
+  subprocess, and CLI behavior, and ignored projection, metadata, and quality options were
+  removed end to end without forwarding exports.
+
 - Consolidated duplicated ATMOS 41 filter and transform node reconciliation in a direct
   rule-chain plan owner. Checked-in scripts, fail-closed filtering, typed node specifications,
   idempotent upserts, and required connections are now separate from tenant testing,

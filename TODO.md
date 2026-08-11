@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split pure I360 MediaSDK command planning from runtime adapter orchestration and remove
+      ignored CLI options.
+
 - [x] Consolidate ATMOS 41 rule-node reconciliation in a direct metadata-plan owner separate
       from tenant command orchestration.
 

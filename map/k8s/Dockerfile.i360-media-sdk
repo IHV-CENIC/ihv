@@ -36,6 +36,7 @@ COPY sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip /tmp/i360-sdk.zip
 COPY map/__init__.py /opt/ihv/map/__init__.py
 COPY map/ingestion/__init__.py /opt/ihv/map/ingestion/__init__.py
 COPY map/ingestion/i360_media_sdk_adapter.py /opt/ihv/map/ingestion/i360_media_sdk_adapter.py
+COPY map/ingestion/i360_media_sdk_command.py /opt/ihv/map/ingestion/i360_media_sdk_command.py
 COPY map/ingestion/i360_metadata_attachment.py /opt/ihv/map/ingestion/i360_metadata_attachment.py
 
 RUN set -eux; \

@@ -136,6 +136,9 @@ def test_i360_stitch_process_script_uses_media_sdk_contract_and_validates_metada
     assert "--output-size auto" in script
     assert "--software-encode" in script
     assert "--software-decode" in script
+    assert "--projection" not in script
+    assert "--preserve-metadata" not in script
+    assert "--quality" not in script
     assert "ffmpeg -nostdin -hide_banner -y -f concat" in script
     assert "-map 0 -c copy" in script
     assert "'source_groups': source_groups" in script

@@ -23,6 +23,7 @@ def test_i360_mediasdk_dockerfile_packages_sdk_adapter_and_models() -> None:
     assert 'SetStabDataOutputPath(output_path + ".stab")' in source
     assert "-o /usr/local/bin/ins_mediasdk_stitcher" in source
     assert "map.ingestion.i360_media_sdk_adapter" in source
+    assert "i360_media_sdk_command.py" in source
     assert "i360_metadata_attachment.py" in source
     assert "EXIFTOOL_VERSION=13.59" in source
     assert "I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models" in source
@@ -36,6 +37,7 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "I360_SDK_ZIP_PATH:=/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/" in source
     assert 'unzip -t "${I360_SDK_ZIP_PATH}"' in source
     assert "Dockerfile.i360-media-sdk" in source
+    assert "i360_media_sdk_command.py" in source
     assert "i360_metadata_attachment.py" in source
     assert "upload_buildctx_from_archive.sh" in source
     assert "render_kaniko_job_template" in source
