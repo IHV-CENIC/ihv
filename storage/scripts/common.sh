@@ -11,8 +11,12 @@ storage_repo_root="$(cd "${storage_scripts_dir}/../.." && pwd)"
 
 # shellcheck source=../../splat/scripts/scene_identity.sh
 source "${storage_repo_root}/splat/scripts/scene_identity.sh"
-# shellcheck source=../../splat/scripts/kubernetes_environment.sh
-source "${storage_repo_root}/splat/scripts/kubernetes_environment.sh"
+# shellcheck source=../../splat/scripts/kubectl_runtime.sh
+source "${storage_repo_root}/splat/scripts/kubectl_runtime.sh"
+# shellcheck source=../../splat/scripts/kubernetes_secret_sync.sh
+source "${storage_repo_root}/splat/scripts/kubernetes_secret_sync.sh"
+# shellcheck source=../../splat/scripts/incluster_storage_job.sh
+source "${storage_repo_root}/splat/scripts/incluster_storage_job.sh"
 # shellcheck source=../../splat/scripts/common_manifest_jobs.sh
 source "${storage_repo_root}/splat/scripts/common_manifest_jobs.sh"
 load_storage_config

@@ -15,7 +15,7 @@ UPLOAD_BUILDCTX_FROM_ARCHIVE = (
     REPO_ROOT / "splat" / "scripts" / "upload_buildctx_from_archive.sh"
 )
 SPLAT_SCENE_IDENTITY = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
-SPLAT_KUBERNETES_ENVIRONMENT = REPO_ROOT / "splat" / "scripts" / "kubernetes_environment.sh"
+SPLAT_KUBECTL_RUNTIME = REPO_ROOT / "splat" / "scripts" / "kubectl_runtime.sh"
 SPLAT_COMMON_MANIFEST_JOBS = REPO_ROOT / "splat" / "scripts" / "common_manifest_jobs.sh"
 
 
@@ -38,7 +38,7 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
         scripts_dir / "upload_buildctx_from_archive.sh",
     )
     copy_executable(SPLAT_SCENE_IDENTITY, scripts_dir / "scene_identity.sh")
-    copy_executable(SPLAT_KUBERNETES_ENVIRONMENT, scripts_dir / "kubernetes_environment.sh")
+    copy_executable(SPLAT_KUBECTL_RUNTIME, scripts_dir / "kubectl_runtime.sh")
     copy_executable(SPLAT_COMMON_MANIFEST_JOBS, scripts_dir / "common_manifest_jobs.sh")
 
     archive_path = tmp_path / "context.tgz"

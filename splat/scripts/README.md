@@ -32,8 +32,14 @@ Core entrypoints:
 - `submit_scene_config.py`: invoke `submit_scene.sh` from a checked-in scene YAML config; run
   `python3 -m splat.scripts.submit_scene_config <scene-config.yaml>` from the repo root
 - `scene_identity.sh`: config loading, bounded K8s naming, and required-environment validation
-- `kubernetes_environment.sh`: kubectl bootstrap, namespace/Secret sync, and Nerfstudio submit
-  RBAC checks
+- `kubectl_runtime.sh`: kubectl installation, namespace discovery, and projected in-cluster
+  kubeconfig bootstrap
+- `kubernetes_secret_sync.sh`: cross-namespace Secret validation and metadata-safe
+  synchronization
+- `incluster_storage_job.sh`: required storage settings, S3 Secret preparation, and stable
+  run-ID allocation
+- `nerfstudio_submit_permissions.sh`: read-only Nerfstudio submit and cross-namespace Secret
+  RBAC validation
 - `common_manifest_jobs.sh`: reusable manifest rendering and staged ConfigMap/job-submit
   helpers
 

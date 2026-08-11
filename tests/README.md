@@ -143,7 +143,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sorter_scan_discovery_i360.py`                      | direct I360 capture and LRV discovery ownership      |
 | `test_sort_unsorted_launch_scripts.py`                    | sort-unsorted CronJob launcher regressions           |
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions         |
-| `test_common_sh_helpers.py`                               | direct splat identity/Kubernetes shell helpers       |
+| `test_common_sh_helpers.py`                               | direct kubectl, Secret, storage, and RBAC owners     |
 | `test_colmap_helper_ownership.py`                         | COLMAP input/output and image-context boundaries     |
 | `test_nerfstudio_helper_ownership.py`                     | Nerfstudio runtime/output and context boundaries     |
 | `test_nerfstudio_helpers_entrypoints.py`                  | direct Nerfstudio command-entrypoint behavior        |

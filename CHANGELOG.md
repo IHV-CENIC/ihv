@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split kubectl installation/in-cluster configuration, cross-namespace Secret synchronization,
+  storage-Job bootstrap, and Nerfstudio submit RBAC validation into four direct shell owners,
+  removed `kubernetes_environment.sh`, and migrated every caller without a compatibility shim.
+  Cached kubectl setup, projected service-account auth, namespace fallback, sanitized Secret
+  copies, required storage inputs, stable run IDs, and permission diagnostics remain unchanged.
+
 - Split approved copy/tagging report selection and guarded rollback reporting into direct
   request owners, leaving `review_action_execution_reports.py` as the workflow artifact root
   without compatibility exports. Copy limits, marker prerequisites, dry runs, concurrency,

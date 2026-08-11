@@ -30,7 +30,12 @@ def setup_storage_wrapper_repo(tmp_path: Path, *script_names: str) -> tuple[Path
         "#!/bin/bash\nset -euo pipefail\nload_storage_config() { :; }\n",
         encoding="utf-8",
     )
-    (splat_scripts_dir / "kubernetes_environment.sh").write_text(
+    for helper_name in ("kubectl_runtime.sh", "kubernetes_secret_sync.sh"):
+        (splat_scripts_dir / helper_name).write_text(
+            "#!/bin/bash\nset -euo pipefail\n",
+            encoding="utf-8",
+        )
+    (splat_scripts_dir / "incluster_storage_job.sh").write_text(
         "#!/bin/bash\n"
         "set -euo pipefail\n"
         "prepare_incluster_storage_job() { printf 'run-123\\n'; }\n",

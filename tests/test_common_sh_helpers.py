@@ -10,7 +10,15 @@ from shell_script_test_support import run_shell, write_executable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
-KUBERNETES_ENVIRONMENT_SH = REPO_ROOT / "splat" / "scripts" / "kubernetes_environment.sh"
+KUBECTL_RUNTIME_SH = REPO_ROOT / "splat" / "scripts" / "kubectl_runtime.sh"
+KUBERNETES_SECRET_SYNC_SH = REPO_ROOT / "splat" / "scripts" / "kubernetes_secret_sync.sh"
+INCLUSTER_STORAGE_JOB_SH = REPO_ROOT / "splat" / "scripts" / "incluster_storage_job.sh"
+NERFSTUDIO_SUBMIT_PERMISSIONS_SH = (
+    REPO_ROOT / "splat" / "scripts" / "nerfstudio_submit_permissions.sh"
+)
+RETIRED_KUBERNETES_ENVIRONMENT_SH = (
+    REPO_ROOT / "splat" / "scripts" / "kubernetes_environment.sh"
+)
 PUSH_IMAGE_FROM_POD_SH = REPO_ROOT / "scripts" / "push_image_from_pod.sh"
 
 
@@ -18,6 +26,74 @@ def test_aggregate_common_sh_stays_absent() -> None:
     """Prevent direct helper owners from regressing to an aggregate shell facade."""
 
     assert not (REPO_ROOT / "splat" / "scripts" / "common.sh").exists()
+    assert not RETIRED_KUBERNETES_ENVIRONMENT_SH.exists()
+
+
+def test_kubernetes_helpers_have_one_direct_owner() -> None:
+    """Keep runtime, Secret, storage bootstrap, and RBAC functions on separate owners."""
+
+    owners = {
+        KUBECTL_RUNTIME_SH: {
+            "ensure_kubectl_binary",
+            "current_kubectl_namespace",
+            "ensure_kubectl_incluster_config",
+        },
+        KUBERNETES_SECRET_SYNC_SH: {"ensure_secret_in_namespace"},
+        INCLUSTER_STORAGE_JOB_SH: {"prepare_incluster_storage_job"},
+        NERFSTUDIO_SUBMIT_PERMISSIONS_SH: {
+            "ensure_kubectl_auth_can_i",
+            "ensure_nerfstudio_submit_permissions",
+        },
+    }
+    sources = {path: path.read_text(encoding="utf-8") for path in owners}
+
+    for owner, functions in owners.items():
+        for function in functions:
+            assert f"\n{function}() {{" in sources[owner]
+            for other_owner, source in sources.items():
+                if other_owner != owner:
+                    assert f"\n{function}() {{" not in source
+
+
+def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
+    """Keep every maintained caller off the retired aggregate environment helper."""
+
+    expected_helpers = {
+        "splat/scripts/submit_nerfstudio_job.sh": {
+            "kubectl_runtime.sh",
+            "kubernetes_secret_sync.sh",
+            "incluster_storage_job.sh",
+            "nerfstudio_submit_permissions.sh",
+        },
+        "splat/scripts/submit_nerfstudio_viewer_job.sh": {
+            "kubectl_runtime.sh",
+            "kubernetes_secret_sync.sh",
+            "incluster_storage_job.sh",
+        },
+        "splat/scripts/submit_scene.sh": {
+            "kubectl_runtime.sh",
+            "kubernetes_secret_sync.sh",
+        },
+        "scripts/push_image_from_pod.sh": {
+            "kubectl_runtime.sh",
+            "kubernetes_secret_sync.sh",
+        },
+        "storage/scripts/common.sh": {
+            "kubectl_runtime.sh",
+            "kubernetes_secret_sync.sh",
+            "incluster_storage_job.sh",
+        },
+        "splat/scripts/expose_nerfstudio_viewer.sh": {"kubectl_runtime.sh"},
+        "splat/scripts/cleanup_scene.sh": {"kubectl_runtime.sh"},
+        "splat/scripts/verify_run.sh": {"kubectl_runtime.sh"},
+        "splat/scripts/upload_buildctx_from_archive.sh": {"kubectl_runtime.sh"},
+    }
+
+    for relative_path, helper_names in expected_helpers.items():
+        source = REPO_ROOT.joinpath(relative_path).read_text(encoding="utf-8")
+        assert "kubernetes_environment.sh" not in source
+        for helper_name in helper_names:
+            assert helper_name in source
 
 
 def test_push_image_from_pod_uses_direct_splat_helpers_and_templates() -> None:
@@ -29,7 +105,8 @@ def test_push_image_from_pod_uses_direct_splat_helpers_and_templates() -> None:
     )
 
     assert 'source "${root}/splat/scripts/scene_identity.sh"' in script
-    assert 'source "${root}/splat/scripts/kubernetes_environment.sh"' in script
+    assert 'source "${root}/splat/scripts/kubectl_runtime.sh"' in script
+    assert 'source "${root}/splat/scripts/kubernetes_secret_sync.sh"' in script
     assert 'source "${root}/splat/scripts/common_manifest_jobs.sh"' in script
     assert '"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml"' in script
     assert '"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml"' in script
@@ -116,7 +193,8 @@ def test_kubernetes_environment_bootstraps_incluster_kubectl_config(tmp_path: Pa
     script = f"""
         set -euo pipefail
         source '{SCENE_IDENTITY_SH}'
-        source '{KUBERNETES_ENVIRONMENT_SH}'
+        source '{KUBECTL_RUNTIME_SH}'
+        source '{KUBERNETES_SECRET_SYNC_SH}'
         namespace="$(current_kubectl_namespace)"
         ensure_secret_in_namespace s3-credentials target-ns "$namespace"
         printf '%s\n' "$namespace"
@@ -153,7 +231,8 @@ def test_kubernetes_environment_rejects_missing_nerfstudio_permissions(tmp_path:
     script = f"""
         set -euo pipefail
         source '{SCENE_IDENTITY_SH}'
-        source '{KUBERNETES_ENVIRONMENT_SH}'
+        source '{KUBECTL_RUNTIME_SH}'
+        source '{NERFSTUDIO_SUBMIT_PERMISSIONS_SH}'
         ensure_nerfstudio_submit_permissions ihv-cenic
     """
 

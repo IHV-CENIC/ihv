@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split kubectl runtime bootstrap, cross-namespace Secret synchronization, storage-Job
+      setup, and Nerfstudio RBAC validation into direct shell owners, remove
+      `kubernetes_environment.sh`, and migrate every caller without compatibility shims.
+
 - [x] Split forward copy/tagging report selection from rollback report execution, leaving
       `review_action_execution_reports.py` as the workflow artifact-composition root and
       migrating direct consumers without compatibility exports.

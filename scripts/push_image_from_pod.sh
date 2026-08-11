@@ -27,8 +27,10 @@ root="$(cd "${here}/.." && pwd)"
 
 # shellcheck source=../splat/scripts/scene_identity.sh
 source "${root}/splat/scripts/scene_identity.sh"
-# shellcheck source=../splat/scripts/kubernetes_environment.sh
-source "${root}/splat/scripts/kubernetes_environment.sh"
+# shellcheck source=../splat/scripts/kubectl_runtime.sh
+source "${root}/splat/scripts/kubectl_runtime.sh"
+# shellcheck source=../splat/scripts/kubernetes_secret_sync.sh
+source "${root}/splat/scripts/kubernetes_secret_sync.sh"
 # shellcheck source=../splat/scripts/common_manifest_jobs.sh
 source "${root}/splat/scripts/common_manifest_jobs.sh"
 

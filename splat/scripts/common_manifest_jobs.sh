@@ -3,7 +3,7 @@
 # Purpose: Render templates and submit staged Kubernetes ConfigMaps and Jobs for splat flows.
 # Usage: Source after scene_identity.sh when helpers require SPLAT_ROOT for repo-level scripts.
 # Environment: SPLAT_ROOT selects the checked-out splat directory used by the Job waiter.
-# Notes: Kubernetes authentication and Secret preparation belong to kubernetes_environment.sh.
+# Notes: Kubernetes authentication and Secret preparation belong to their direct shell owners.
 
 # escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.
 # Args:
