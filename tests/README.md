@@ -174,7 +174,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_run_with_rclone_failure_logging.py`                 | rclone wrapper failure bundle and alerts             |
 | `test_wrap_k8s_job_with_logging.py`                       | Kubernetes wrapper failure bundle and alerts         |
 | `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest             |
-| `test_send_k8s_failure_alert.py`                          | SMTP alert sender transition behavior                |
+| `test_send_k8s_failure_alert.py`                          | failure-alert transition and message policy          |
+| `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner         |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary   |
 | `test_subprocess_helpers.py`                              | shared subprocess helper behavior                    |
 

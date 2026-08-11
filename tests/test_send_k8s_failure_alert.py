@@ -10,6 +10,7 @@ from email.message import EmailMessage
 from importlib.util import find_spec
 from pathlib import Path
 
+from scripts import k8s_failure_alert_smtp
 from scripts import send_k8s_failure_alert
 
 
@@ -26,6 +27,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         "failure_log_python_commands.py": "DEFAULT_HELPER_MODULE =",
         "k8s_failure_capture.py": "from scripts.failure_log_upload import",
         "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
+        "k8s_failure_alert_smtp.py": "class SmtpSettings:",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
     }
 
@@ -35,6 +37,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         assert expected_import in source
     assert "  __init__.py: |" in configmap_manifest
     assert "  failure_log_python_commands.py: |" in configmap_manifest
+    assert "  k8s_failure_alert_smtp.py: |" in configmap_manifest
     assert "scripts.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest
@@ -98,7 +101,11 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
     sent_messages: list[EmailMessage] = []
     _set_required_smtp_env(monkeypatch)
     monkeypatch.setenv("FAILURE_ALERT_OBSERVED_AT", "2026-07-02T12:53:57Z")
-    monkeypatch.setattr(send_k8s_failure_alert, "_send_message", sent_messages.append)
+    monkeypatch.setattr(
+        k8s_failure_alert_smtp,
+        "send_message",
+        lambda message, _: sent_messages.append(message),
+    )
 
     failure_argv = [
         "job",
@@ -152,7 +159,11 @@ def test_alert_helper_sends_recovery_when_enabled(
     sent_messages: list[EmailMessage] = []
     _set_required_smtp_env(monkeypatch)
     monkeypatch.setenv("SEND_RECOVERY_ALERTS", "1")
-    monkeypatch.setattr(send_k8s_failure_alert, "_send_message", sent_messages.append)
+    monkeypatch.setattr(
+        k8s_failure_alert_smtp,
+        "send_message",
+        lambda message, _: sent_messages.append(message),
+    )
 
     assert (
         send_k8s_failure_alert.main(

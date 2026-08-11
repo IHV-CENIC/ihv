@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split SMTP environment validation, connection security, authentication, and delivery from
+  Kubernetes failure-alert transition, state, and message policy. The alert command and
+  generated failure-logging ConfigMap now consume the direct SMTP owner without forwarding
+  exports while preserving missing-configuration soft skips, recovery suppression, message
+  contents, envelope addresses, timeouts, and `none`, STARTTLS, and implicit-TLS delivery.
+
 - Split bounded STT MIME/upload admission, ffprobe duration enforcement, ffmpeg normalization,
   and WAV segment discovery from Canary CUDA model lifecycle and inference. The model runtime
   and HTTP server now consume the direct audio-preparation owner without forwarding exports

@@ -12,12 +12,11 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import os
-import smtplib
-import ssl
 import sys
 from email.message import EmailMessage
 from pathlib import Path
 
+from scripts import k8s_failure_alert_smtp as _smtp
 from scripts.k8s_failure_alert_state import (
     STATUS_FAILING,
     STATUS_OK,
@@ -31,7 +30,14 @@ from scripts.k8s_failure_alert_state import (
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Parse the target workload and failure details for one alert."""
+    """Parse the target workload and failure details for one alert.
+
+    Args:
+        argv: Optional command arguments; process arguments are used when omitted.
+
+    Returns:
+        Parsed target, status, state path, and failure details.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("resource_type")
@@ -49,21 +55,15 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _missing_required_env() -> list[str]:
-    """Return missing SMTP variables required to send an alert."""
-
-    required = [
-        "SMTP_HOST",
-        "SMTP_PORT",
-        "SMTP_SECURITY",
-        "SMTP_FROM",
-        "ALERT_EMAIL_TO",
-    ]
-    return [name for name in required if not os.environ.get(name)]
-
-
 def _details_text(path_value: str) -> str:
-    """Return a short details block from an optional captured stderr file."""
+    """Return a short details block from an optional captured stderr file.
+
+    Args:
+        path_value: Optional captured-stderr path.
+
+    Returns:
+        Tail-bounded details or an explanation that no usable file exists.
+    """
 
     if not path_value:
         return "No captured stderr details were provided."
@@ -77,7 +77,15 @@ def _details_text(path_value: str) -> str:
 
 
 def _env_flag(name: str, *, default: bool) -> bool:
-    """Return a boolean environment flag with common false spellings."""
+    """Return a boolean environment flag with common false spellings.
+
+    Args:
+        name: Environment variable name.
+        default: Value used when the variable is absent.
+
+    Returns:
+        Parsed boolean flag.
+    """
 
     value = os.environ.get(name)
     if value is None:
@@ -86,7 +94,14 @@ def _env_flag(name: str, *, default: bool) -> bool:
 
 
 def _reason_text(args: argparse.Namespace) -> str:
-    """Return a status-appropriate reason string."""
+    """Return a status-appropriate reason string.
+
+    Args:
+        args: Parsed status and caller-supplied reason.
+
+    Returns:
+        Failure reason or the canonical default recovery reason.
+    """
 
     if args.status == STATUS_OK and args.reason == "wrapped command failed":
         return "wrapped command succeeded"
@@ -94,7 +109,11 @@ def _reason_text(args: argparse.Namespace) -> str:
 
 
 def _observed_at() -> str:
-    """Return the alert observation time in a date-bearing UTC format."""
+    """Return the alert observation time in a date-bearing UTC format.
+
+    Returns:
+        Configured observation override or the current UTC timestamp.
+    """
 
     override = os.environ.get("FAILURE_ALERT_OBSERVED_AT", "").strip()
     if override:
@@ -103,7 +122,15 @@ def _observed_at() -> str:
 
 
 def _notification_kind(args: argparse.Namespace, previous_status: str) -> str:
-    """Return the notification kind required for this status transition."""
+    """Return the notification kind required for this status transition.
+
+    Args:
+        args: Parsed current workload status.
+        previous_status: Last persisted workload status.
+
+    Returns:
+        ``failure``, ``recovery``, or an empty string when delivery is suppressed.
+    """
 
     if args.status == STATUS_FAILING:
         return "" if previous_status == STATUS_FAILING else "failure"
@@ -112,8 +139,21 @@ def _notification_kind(args: argparse.Namespace, previous_status: str) -> str:
     return ""
 
 
-def _build_message(args: argparse.Namespace, notification_kind: str) -> EmailMessage:
-    """Build the SMTP message for one status transition."""
+def _build_message(
+    args: argparse.Namespace,
+    notification_kind: str,
+    smtp_settings: _smtp.SmtpSettings,
+) -> EmailMessage:
+    """Build the SMTP message for one status transition.
+
+    Args:
+        args: Parsed workload status and failure details.
+        notification_kind: Either ``failure`` or ``recovery``.
+        smtp_settings: Validated sender and recipient envelope settings.
+
+    Returns:
+        Complete alert message ready for SMTP delivery.
+    """
 
     prefix = os.environ.get("ALERT_EMAIL_SUBJECT_PREFIX", f"[{args.namespace}]")
     label = resource_label(args.namespace, args.resource_type, args.resource_name)
@@ -126,8 +166,8 @@ def _build_message(args: argparse.Namespace, notification_kind: str) -> EmailMes
         details = _details_text(args.details_file)
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = os.environ["SMTP_FROM"]
-    message["To"] = os.environ["ALERT_EMAIL_TO"]
+    message["From"] = smtp_settings.from_address
+    message["To"] = smtp_settings.to_address
     message.set_content(
         "\n".join(
             [
@@ -147,40 +187,15 @@ def _build_message(args: argparse.Namespace, notification_kind: str) -> EmailMes
     return message
 
 
-def _send_message(message: EmailMessage) -> None:
-    """Send one message using the configured SMTP security mode."""
-
-    host = os.environ["SMTP_HOST"]
-    port = int(os.environ["SMTP_PORT"])
-    security = os.environ["SMTP_SECURITY"].lower()
-    username = os.environ.get("SMTP_USERNAME", "")
-    password = os.environ.get("SMTP_PASSWORD", "")
-    timeout = int(os.environ.get("SMTP_TIMEOUT_SECONDS", "30"))
-    if bool(username) != bool(password):
-        raise ValueError("SMTP_USERNAME and SMTP_PASSWORD must both be set or both be empty")
-
-    if security == "ssl":
-        context = ssl.create_default_context()
-        with smtplib.SMTP_SSL(host, port, timeout=timeout, context=context) as smtp:
-            if username:
-                smtp.login(username, password)
-            smtp.send_message(message)
-        return
-
-    with smtplib.SMTP(host, port, timeout=timeout) as smtp:
-        smtp.ehlo()
-        if security == "starttls":
-            smtp.starttls(context=ssl.create_default_context())
-            smtp.ehlo()
-        elif security != "none":
-            raise ValueError(f"Unsupported SMTP_SECURITY value: {security}")
-        if username:
-            smtp.login(username, password)
-        smtp.send_message(message)
-
-
 def main(argv: list[str] | None = None) -> int:
-    """Send transition-based alerts when SMTP configuration is available."""
+    """Send transition-based alerts when SMTP configuration is available.
+
+    Args:
+        argv: Optional command arguments; process arguments are used when omitted.
+
+    Returns:
+        Zero after updating transition state, including soft-skipped delivery.
+    """
 
     args = _parse_args(argv)
     state_path = state_file_path(args.state_file)
@@ -194,22 +209,26 @@ def main(argv: list[str] | None = None) -> int:
     notification_kind = _notification_kind(args, previous)
 
     if notification_kind:
-        missing = _missing_required_env()
+        missing = _smtp.missing_required_environment()
         if missing:
             print(
                 "SMTP alerting skipped; missing env: " + ", ".join(missing),
                 file=sys.stderr,
             )
         else:
-            _send_message(_build_message(args, notification_kind))
+            smtp_settings = _smtp.SmtpSettings.from_env()
+            _smtp.send_message(
+                _build_message(args, notification_kind, smtp_settings),
+                smtp_settings,
+            )
             if notification_kind == "recovery":
                 print(
-                    f"Recovery alert sent to {os.environ['ALERT_EMAIL_TO']}.",
+                    f"Recovery alert sent to {smtp_settings.to_address}.",
                     file=sys.stderr,
                 )
             else:
                 print(
-                    f"Failure alert sent to {os.environ['ALERT_EMAIL_TO']}.",
+                    f"Failure alert sent to {smtp_settings.to_address}.",
                     file=sys.stderr,
                 )
     elif args.status == STATUS_FAILING:

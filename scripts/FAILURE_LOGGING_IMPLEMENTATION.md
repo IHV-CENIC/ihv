@@ -65,7 +65,9 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 - `scripts.k8s_failure_capture` - Python-native Kubernetes API capture helper
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 upload coordinator
 - `scripts.k8s_failure_alert_state` - JSON state persistence and workload transition identity
-- `scripts.send_k8s_failure_alert` - Shared SMTP alert sender for wrapped failures
+- `scripts.k8s_failure_alert_smtp` - SMTP configuration, security, authentication, and delivery
+- `scripts.send_k8s_failure_alert` - Transition policy and message composition for wrapped
+  failures
 - `job_failure_logging_common.sh` - Shared helper functions
 - `wrap_k8s_job_with_logging.sh` - Wrapper entrypoint used directly by CronJobs
 - `run_with_python_failure_logging.py` - Wrapper entrypoint for Python-only jobs

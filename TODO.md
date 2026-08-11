@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split SMTP configuration and delivery from Kubernetes failure-alert transition, state,
+      and message policy; migrate the command and generated ConfigMap to the direct transport
+      owner; and add security-mode coverage without compatibility exports.
+
 - [x] Split bounded STT upload/audio preparation from Canary CUDA model lifecycle and
       inference, migrate the server to the direct input owner, and add direct media-command and
       ownership coverage without compatibility exports.

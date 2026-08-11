@@ -22,8 +22,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   Bash implementation delegates Kubernetes capture, optional Secret credential lookup, and AWS
   CLI upload to helper files included with the mounted ConfigMap. Its Python helpers run as
   `scripts.*` modules from that mounted package.
-- `scripts.k8s_failure_alert_state` and `scripts.send_k8s_failure_alert`: persist
-  transition-aware workload state and send optional SMTP alerts for the wrapper entrypoints.
+- `scripts.k8s_failure_alert_state`, `scripts.k8s_failure_alert_smtp`, and
+  `scripts.send_k8s_failure_alert`: persist transition-aware workload state, validate and run
+  SMTP delivery, and compose optional wrapper alerts through separate direct owners.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.
