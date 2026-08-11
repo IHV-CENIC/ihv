@@ -35,11 +35,13 @@ def build_run_cells() -> list[NotebookCell]:
             "def _format_submit_failure(result):\n"
             '    stderr = (result.stderr or "").strip()\n'
             '    stdout = (result.stdout or "").strip()\n'
-            "    if 'cannot get resource \"configmaps\"' in stderr or 'Nerfstudio "
-            "notebook permissions are missing' in stderr:\n"
+            "    if (\n"
+            "        'cannot get resource \"configmaps\"' in stderr\n"
+            '        or "Nerfstudio notebook permissions are missing" in stderr\n'
+            "    ):\n"
             "        return (\n"
-            '            "Nerfstudio notebook permissions are missing. Stop the current '
-            'JupyterHub server, "\n'
+            '            "Nerfstudio notebook permissions are missing. Stop the '
+            'current JupyterHub server, "\n'
             '            "respawn the Nerfstudio profile, and rerun this cell."\n'
             "        )\n"
             "    if stderr:\n"
@@ -48,34 +50,37 @@ def build_run_cells() -> list[NotebookCell]:
             "    if stdout:\n"
             '        return f"submit_nerfstudio_job.sh failed with code '
             '{result.returncode}:\\n{stdout}"\n'
-            '    return f"submit_nerfstudio_job.sh failed with code '
+            "    return (\n"
+            '        f"submit_nerfstudio_job.sh failed with code '
             '{result.returncode} and produced no output"\n'
+            "    )\n"
+            "\n"
             "\n"
             "# Build the environment dict for the submit script.\n"
-            "# Non-empty overrides are passed through; empty strings let script defaults "
-            "apply.\n"
+            "# Non-empty overrides are passed through; empty strings let script "
+            "defaults apply.\n"
             "script_env = {\n"
             "    **os.environ,\n"
             '    "K8S_NAMESPACE": K8S_NAMESPACE,\n'
-            '    "S3_BUCKET":     S3_BUCKET,\n'
-            '    "S3_PREFIX_IN":  S3_PREFIX_IN,\n'
+            '    "S3_BUCKET": S3_BUCKET,\n'
+            '    "S3_PREFIX_IN": S3_PREFIX_IN,\n'
             '    "S3_PREFIX_OUT": S3_PREFIX_OUT,\n'
-            '    "RUN_ID":       RUN_ID,\n'
+            '    "RUN_ID": RUN_ID,\n'
             '    "NS_INPUT_KIND": NS_INPUT_KIND,\n'
-            '    "WAIT_MODE":     WAIT_MODE,\n'
+            '    "WAIT_MODE": WAIT_MODE,\n'
             "}\n"
             "for _var, _val in [\n"
-            '    ("NS_METHOD",                  NS_METHOD),\n'
-            '    ("NS_PROCESS_ARGS",            NS_PROCESS_ARGS),\n'
-            '    ("NS_TRAIN_ARGS",              NS_TRAIN_ARGS),\n'
-            '    ("S3_SYNC_INCLUDE",            S3_SYNC_INCLUDE),\n'
-            '    ("NERFSTUDIO_GPU_COUNT",       NERFSTUDIO_GPU_COUNT),\n'
-            '    ("NERFSTUDIO_CPU_REQUEST",     NERFSTUDIO_CPU_REQUEST),\n'
-            '    ("NERFSTUDIO_CPU_LIMIT",       NERFSTUDIO_CPU_LIMIT),\n'
-            '    ("NERFSTUDIO_MEMORY_REQUEST",  NERFSTUDIO_MEMORY_REQUEST),\n'
-            '    ("NERFSTUDIO_MEMORY_LIMIT",    NERFSTUDIO_MEMORY_LIMIT),\n'
+            '    ("NS_METHOD", NS_METHOD),\n'
+            '    ("NS_PROCESS_ARGS", NS_PROCESS_ARGS),\n'
+            '    ("NS_TRAIN_ARGS", NS_TRAIN_ARGS),\n'
+            '    ("S3_SYNC_INCLUDE", S3_SYNC_INCLUDE),\n'
+            '    ("NERFSTUDIO_GPU_COUNT", NERFSTUDIO_GPU_COUNT),\n'
+            '    ("NERFSTUDIO_CPU_REQUEST", NERFSTUDIO_CPU_REQUEST),\n'
+            '    ("NERFSTUDIO_CPU_LIMIT", NERFSTUDIO_CPU_LIMIT),\n'
+            '    ("NERFSTUDIO_MEMORY_REQUEST", NERFSTUDIO_MEMORY_REQUEST),\n'
+            '    ("NERFSTUDIO_MEMORY_LIMIT", NERFSTUDIO_MEMORY_LIMIT),\n'
             '    ("NERFSTUDIO_EPHEMERAL_STORAGE", NERFSTUDIO_EPHEMERAL_STORAGE),\n'
-            '    ("NERFSTUDIO_SHM_SIZE",        NERFSTUDIO_SHM_SIZE),\n'
+            '    ("NERFSTUDIO_SHM_SIZE", NERFSTUDIO_SHM_SIZE),\n'
             "]:\n"
             "    if _val:\n"
             "        script_env[_var] = _val\n"
@@ -115,7 +120,7 @@ def build_run_cells() -> list[NotebookCell]:
             "if _match:\n"
             "    JOB_NAME = _match.group(1)\n"
             '    print(f"Job name: {JOB_NAME}")\n'
-            '    print(f"Stream logs with:")\n'
+            '    print("Stream logs with:")\n'
             '    print(f"  kubectl -n {K8S_NAMESPACE} logs -f job/{JOB_NAME} '
             '--all-containers")\n'
             "else:\n"
@@ -149,17 +154,22 @@ def build_run_cells() -> list[NotebookCell]:
             "import time\n"
             "\n"
             "if not JOB_NAME:\n"
-            '    raise ValueError("JOB_NAME is empty — run the job name cell above '
-            'first.")\n'
+            '    raise ValueError("JOB_NAME is empty — run the job name cell '
+            'above first.")\n'
             "\n"
             "\n"
             "def _get_job_status(namespace: str, job_name: str) -> dict:\n"
             '    """Return active/succeeded/failed counts from kubectl."""\n'
             "    r = subprocess.run(\n"
             "        [\n"
-            '            "kubectl", "-n", namespace, "get", f"job/{job_name}",\n'
-            '            "-o", '
-            '"jsonpath={.status.active},{.status.succeeded},{.status.failed}",\n'
+            '            "kubectl",\n'
+            '            "-n",\n'
+            "            namespace,\n"
+            '            "get",\n'
+            '            f"job/{job_name}",\n'
+            '            "-o",\n'
+            '            "jsonpath={.status.active},{.status.succeeded},{.status.'
+            'failed}",\n'
             "        ],\n"
             "        check=False,\n"
             "        capture_output=True,\n"
@@ -169,15 +179,16 @@ def build_run_cells() -> list[NotebookCell]:
             '        return {"error": r.stderr.strip()}\n'
             '    parts = (r.stdout.strip() + ",,").split(",")\n'
             "    return {\n"
-            '        "active":    int(parts[0]) if parts[0] else 0,\n'
+            '        "active": int(parts[0]) if parts[0] else 0,\n'
             '        "succeeded": int(parts[1]) if parts[1] else 0,\n'
-            '        "failed":    int(parts[2]) if parts[2] else 0,\n'
+            '        "failed": int(parts[2]) if parts[2] else 0,\n'
             "    }\n"
             "\n"
             "\n"
-            "_poll_interval = 15   # seconds between status checks\n"
-            "_max_polls = 480      # ~2 hours\n"
-            'print(f"Polling {JOB_NAME} every {_poll_interval}s (interrupt to stop) ...")\n'
+            "_poll_interval = 15  # seconds between status checks\n"
+            "_max_polls = 480  # ~2 hours\n"
+            'print(f"Polling {JOB_NAME} every {_poll_interval}s (interrupt to '
+            'stop) ...")\n'
             "for _i in range(_max_polls):\n"
             "    _status = _get_job_status(K8S_NAMESPACE, JOB_NAME)\n"
             '    if "error" in _status:\n'
@@ -187,7 +198,8 @@ def build_run_cells() -> list[NotebookCell]:
             "    _elapsed = _i * _poll_interval\n"
             "    print(\n"
             "        f\"  [{_elapsed}s] active={_status['active']} \"\n"
-            "        f\"succeeded={_status['succeeded']} failed={_status['failed']}\"\n"
+            "        f\"succeeded={_status['succeeded']} "
+            "failed={_status['failed']}\"\n"
             "    )\n"
             '    if _status["succeeded"] > 0:\n'
             '        print("Job completed successfully.")\n'
@@ -215,18 +227,18 @@ def build_run_cells() -> list[NotebookCell]:
         ),
         code_cell(
             "# List output runs under the parent prefix.\n"
-            "# ${RUN_ID} in S3_PREFIX_OUT is expanded by the script; strip it to find "
-            "the parent.\n"
+            "# ${RUN_ID} in S3_PREFIX_OUT is expanded by the script; strip it to "
+            "find the parent.\n"
             "_parent_prefix = (\n"
-            '    S3_PREFIX_OUT.split("${RUN_ID}")[0]\n'
-            '    if "${RUN_ID}" in S3_PREFIX_OUT\n'
-            "    else S3_PREFIX_OUT\n"
+            '    S3_PREFIX_OUT.split("${RUN_ID}")[0] if "${RUN_ID}" in '
+            "S3_PREFIX_OUT else S3_PREFIX_OUT\n"
             ")\n"
             "\n"
             'print(f"Listing output parent: s3://{S3_BUCKET}/{_parent_prefix}")\n'
             "resp = s3.list_objects_v2(Bucket=S3_BUCKET, Prefix=_parent_prefix, "
             'Delimiter="/")\n'
-            'output_runs = sorted(p["Prefix"] for p in resp.get("CommonPrefixes", []))\n'
+            'output_runs = sorted(p["Prefix"] for p in resp.get("CommonPrefixes", '
+            "[]))\n"
             "\n"
             'print(f"Output run directories ({len(output_runs)} found):")\n'
             "for p in output_runs:\n"
@@ -236,8 +248,10 @@ def build_run_cells() -> list[NotebookCell]:
             "    _latest = output_runs[-1]\n"
             '    print(f"\\nMost recent run: {_latest}")\n'
             "    _run_keys: list[str] = []\n"
-            "    for _page in paginator.paginate(Bucket=S3_BUCKET, Prefix=_latest):\n"
-            '        _run_keys.extend(obj["Key"] for obj in _page.get("Contents", []))\n'
+            "    for _page in paginator.paginate(Bucket=S3_BUCKET, "
+            "Prefix=_latest):\n"
+            '        _run_keys.extend(obj["Key"] for obj in _page.get("Contents", '
+            "[]))\n"
             '    print(f"Total output objects: {len(_run_keys)}")\n'
             '    print("Sample output keys:")\n'
             "    for _key in sorted(_run_keys)[:20]:\n"

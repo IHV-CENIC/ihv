@@ -2,6 +2,12 @@
 
 ## 2026-08-10
 
+- Made the tracked Nerfstudio notebook generator reproducible by finalizing unique cell IDs
+  from stable position, type, and source content instead of random UUIDs. Regeneration
+  reconciles drifted source cells and kernel metadata to the direct source spec, clears two
+  newly exposed notebook lint defects, and makes tests require consecutive builds plus the
+  serialized `.ipynb` artifact to match byte for byte.
+
 - Split Nerfstudio notebook environment bootstrap from run configuration, credentials, and S3
   input validation, and removed the former setup-cell aggregate. The notebook spec and tests
   consume both direct owners without compatibility exports while preserving cell order,

@@ -133,7 +133,6 @@ def build_environment_cells() -> list[NotebookCell]:
             "# Ensure ~/.cache/ihv/bin (where ensure_kubectl_binary installs kubectl) "
             "is on PATH\n"
             "# for both the notebook process and for JupyterHub terminal sessions.\n"
-            "import os\n"
             "from pathlib import Path\n"
             "\n"
             '_cache_bin = Path.home() / ".cache" / "ihv" / "bin"\n'

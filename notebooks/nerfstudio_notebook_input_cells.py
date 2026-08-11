@@ -43,13 +43,15 @@ def build_input_cells() -> list[NotebookCell]:
             "─────────────────────────────────────────\n"
             "#\n"
             "# Required\n"
-            'RUN_ID = "note_test"  # default if unset: timestamp (YYYYMMDD-HHMMSS)\n'
+            'RUN_ID = "note_test"  # default if unset: timestamp '
+            "(YYYYMMDD-HHMMSS)\n"
             'K8S_NAMESPACE = "ihv-cenic"\n'
-            'S3_BUCKET     = "ihv-cenic"                         # overridden by '
-            ".env.notebook S3_BUCKET if present\n"
-            'S3_PREFIX_IN  = "IHV/SORTED/BLOCKS/H4/2026-1-7/mini/images/"\n'
+            'S3_BUCKET = "ihv-cenic"  # overridden by .env.notebook S3_BUCKET if '
+            "present\n"
+            'S3_PREFIX_IN = "IHV/SORTED/BLOCKS/H4/2026-1-7/mini/images/"\n'
             'S3_PREFIX_OUT = "IHV_UPLOAD/nerfstudio/${RUN_ID}/"  # ${RUN_ID} '
             "expanded by the script\n"
+            "\n"
             "\n"
             "def _normalize_s3_prefix(prefix: str) -> str:\n"
             "    prefix = prefix.strip()\n"
@@ -67,30 +69,30 @@ def build_input_cells() -> list[NotebookCell]:
             'S3_PREFIX_OUT_RENDERED = S3_PREFIX_OUT.replace("${RUN_ID}", RUN_ID)\n'
             "if (S3_PREFIX_IN, S3_PREFIX_OUT) != (_original_s3_prefix_in, "
             "_original_s3_prefix_out):\n"
-            '    print("Normalized S3 prefixes by stripping accidental leading/'
-            'trailing slashes.")\n'
+            '    print("Normalized S3 prefixes by stripping accidental '
+            'leading/trailing slashes.")\n'
             "\n"
             '# Input kind: "images" (default) or "video"\n'
             'NS_INPUT_KIND = "images"\n'
             "\n"
             '# Optional overrides — leave as "" to use the script default\n'
-            'NS_METHOD        = ""   # default: nerfacto\n'
-            'NS_PROCESS_ARGS  = ""   # default: --num-downscales 2\n'
-            'NS_TRAIN_ARGS    = ""   # default: empty (uses script default)\n'
+            'NS_METHOD = ""  # default: nerfacto\n'
+            'NS_PROCESS_ARGS = ""  # default: --num-downscales 2\n'
+            'NS_TRAIN_ARGS = ""  # default: empty (uses script default)\n'
             "# Common examples:\n"
             "#   --max-num-iterations 30000\n"
             "#   --vis tensorboard --pipeline.model.stop-split-at 5000 "
             "--pipeline.model.max-gs-num 500000\n"
-            'S3_SYNC_INCLUDE  = ""   # default: *.JPG,*.jpg,*.JPEG,*.jpeg\n'
+            'S3_SYNC_INCLUDE = ""  # default: *.JPG,*.jpg,*.JPEG,*.jpeg\n'
             "\n"
             '# Resource overrides — leave as "" to use script defaults\n'
-            'NERFSTUDIO_GPU_COUNT         = ""   # default: 1\n'
-            'NERFSTUDIO_CPU_REQUEST       = ""   # default: 8\n'
-            'NERFSTUDIO_CPU_LIMIT         = ""   # default: 9.6\n'
-            'NERFSTUDIO_MEMORY_REQUEST    = ""   # default: 48Gi\n'
-            'NERFSTUDIO_MEMORY_LIMIT      = ""   # default: 58982Mi\n'
-            'NERFSTUDIO_EPHEMERAL_STORAGE = ""   # default: 300Gi\n'
-            'NERFSTUDIO_SHM_SIZE          = ""   # default: 12Gi\n'
+            'NERFSTUDIO_GPU_COUNT = ""  # default: 1\n'
+            'NERFSTUDIO_CPU_REQUEST = ""  # default: 8\n'
+            'NERFSTUDIO_CPU_LIMIT = ""  # default: 9.6\n'
+            'NERFSTUDIO_MEMORY_REQUEST = ""  # default: 48Gi\n'
+            'NERFSTUDIO_MEMORY_LIMIT = ""  # default: 58982Mi\n'
+            'NERFSTUDIO_EPHEMERAL_STORAGE = ""  # default: 300Gi\n'
+            'NERFSTUDIO_SHM_SIZE = ""  # default: 12Gi\n'
             "\n"
             '# WAIT_MODE: "skip" = submit and return immediately; "required" = '
             "block until done\n"
@@ -98,8 +100,8 @@ def build_input_cells() -> list[NotebookCell]:
             "\n"
             'print(f"Input:     s3://{S3_BUCKET}/{S3_PREFIX_IN}")\n'
             'print(f"Output:    s3://{S3_BUCKET}/{S3_PREFIX_OUT_RENDERED}")\n'
-            'print(f"Namespace: {K8S_NAMESPACE}, input kind: {NS_INPUT_KIND}, wait: '
-            '{WAIT_MODE}")'
+            'print(f"Namespace: {K8S_NAMESPACE}, input kind: {NS_INPUT_KIND}, '
+            'wait: {WAIT_MODE}")'
         ),
         markdown_cell(
             "## Load S3 credentials\n"
@@ -181,21 +183,25 @@ def build_input_cells() -> list[NotebookCell]:
             '    print(f"Connected: bucket {S3_BUCKET} is accessible")\n'
             "except ClientError as e:\n"
             "    raise RuntimeError(\n"
-            '        f"Bucket access failed for {S3_BUCKET} via {endpoint}: {e}. "\n'
+            '        f"Bucket access failed for {S3_BUCKET} via {endpoint}: {e}. '
+            '"\n'
             '        "If running locally use https://s3-west.nrp-nautilus.io; "\n'
-            '        "if running in-cluster use http://rook-ceph-rgw-nautiluss3.rook."\n'
+            '        "if running in-cluster use '
+            'http://rook-ceph-rgw-nautiluss3.rook."\n'
             "    ) from e\n"
             "\n"
             'paginator = s3.get_paginator("list_objects_v2")\n'
             'input_prefix = S3_PREFIX_IN if S3_PREFIX_IN.endswith("/") else '
             'S3_PREFIX_IN + "/"\n'
             "input_keys: list[str] = []\n"
-            "for page in paginator.paginate(Bucket=S3_BUCKET, Prefix=input_prefix):\n"
-            '    input_keys.extend(obj["Key"] for obj in page.get("Contents", []))\n'
+            "for page in paginator.paginate(Bucket=S3_BUCKET, "
+            "Prefix=input_prefix):\n"
+            '    input_keys.extend(obj["Key"] for obj in page.get("Contents", '
+            "[]))\n"
             "\n"
             'jpeg_keys = [k for k in input_keys if k.lower().endswith((".jpg", '
             '".jpeg"))]\n'
-            'mp4_keys  = [k for k in input_keys if k.lower().endswith(".mp4")]\n'
+            'mp4_keys = [k for k in input_keys if k.lower().endswith(".mp4")]\n'
             'print(f"Objects under {S3_PREFIX_IN}: {len(input_keys)} total")\n'
             'print(f"  JPEG: {len(jpeg_keys)},  MP4: {len(mp4_keys)}")\n'
             "\n"

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Make Nerfstudio notebook cell IDs deterministic and reconcile the tracked artifact to its
+      direct source spec.
+
 - [x] Split Nerfstudio notebook environment bootstrap from S3 input configuration, remove the
       setup-cell aggregate, and migrate direct consumers without re-exports.
 

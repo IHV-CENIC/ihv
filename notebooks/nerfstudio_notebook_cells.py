@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-import uuid
+from collections.abc import Sequence
+from copy import deepcopy
+import hashlib
 from typing import Any
 
 
 NotebookCell = dict[str, Any]
-
-
-def _uid() -> str:
-    """Return a unique cell identifier for the generated notebook."""
-    return uuid.uuid4().hex
 
 
 def _source_lines(text: str) -> list[str]:
@@ -27,7 +24,6 @@ def markdown_cell(text: str) -> NotebookCell:
     """Build one markdown notebook cell from plain text."""
     return {
         "cell_type": "markdown",
-        "id": _uid(),
         "metadata": {},
         "source": _source_lines(text),
     }
@@ -38,11 +34,38 @@ def code_cell(text: str) -> NotebookCell:
     return {
         "cell_type": "code",
         "execution_count": None,
-        "id": _uid(),
         "metadata": {},
         "outputs": [],
         "source": _source_lines(text),
     }
 
 
-__all__ = ["NotebookCell", "code_cell", "markdown_cell"]
+def finalize_notebook_cells(cells: Sequence[NotebookCell]) -> list[NotebookCell]:
+    """Return detached cells with stable, position-aware notebook IDs.
+
+    Args:
+        cells: Ordered notebook cells without final identity metadata.
+
+    Returns:
+        Deep-copied cells whose IDs derive from position, type, and source content. Repeated
+        builds are byte-reproducible, while duplicate cell content remains uniquely identified.
+    """
+    finalized = deepcopy(list(cells))
+    for index, cell in enumerate(finalized):
+        identity = "\0".join(
+            (
+                str(index),
+                str(cell["cell_type"]),
+                "".join(str(line) for line in cell["source"]),
+            )
+        )
+        cell["id"] = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:32]
+    return finalized
+
+
+__all__ = [
+    "NotebookCell",
+    "code_cell",
+    "finalize_notebook_cells",
+    "markdown_cell",
+]

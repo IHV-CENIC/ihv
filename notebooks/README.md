@@ -26,11 +26,13 @@ now delegates cell construction and section assembly to `nerfstudio_notebook_cel
 `nerfstudio_notebook_environment_cells.py`, `nerfstudio_notebook_input_cells.py`,
 `nerfstudio_notebook_run_cells.py`, and `nerfstudio_notebook_spec.py` alongside the generated
 notebook asset it maintains. The spec imports each phase directly without a forwarding setup
-aggregate. If a live pod is still running an older image without `kubectl`, the submit helpers
-bootstrap a local copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they talk to the
-cluster. When the notebook runs in-cluster, the Nerfstudio profile uses the dedicated
-`nerfstudio-notebook` service account and mounts its pod token so `kubectl` is auto-seeded from
-that token and can apply Kubernetes objects without a hand-built kubeconfig. Apply
+aggregate. Final cell IDs derive from each cell's position, type, and source, and regression
+coverage requires consecutive builds plus the serialized tracked artifact to match exactly. If
+a live pod is still running an older image without `kubectl`, the submit helpers bootstrap a
+local copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they talk to the cluster. When
+the notebook runs in-cluster, the Nerfstudio profile uses the dedicated `nerfstudio-notebook`
+service account and mounts its pod token so `kubectl` is auto-seeded from that token and can
+apply Kubernetes objects without a hand-built kubeconfig. Apply
 [k8s/rbac/nerfstudio-notebook-access.yaml](../k8s/rbac/nerfstudio-notebook-access.yaml) before
 spawning the profile; it grants the notebook the ConfigMap, Job, pod-log, and Secret access it
 needs, plus the narrow `default/s3-credentials` read path if you point

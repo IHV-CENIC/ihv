@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -51,6 +52,19 @@ def test_build_notebook_returns_expected_structure() -> None:
     )
     assert notebook["cells"][-1]["cell_type"] == "code"
     assert "_download_key" in "".join(notebook["cells"][-1]["source"])
+
+
+def test_build_notebook_is_reproducible_and_matches_tracked_artifact() -> None:
+    """Keep stable cell IDs and the generated notebook synchronized byte for byte."""
+    first = build_notebook()
+    second = build_notebook()
+    expected_text = json.dumps(first, indent=1, ensure_ascii=False) + "\n"
+    cell_ids = [cell["id"] for cell in first["cells"]]
+
+    assert first == second
+    assert len(cell_ids) == len(set(cell_ids)) == 22
+    assert all(len(cell_id) == 32 for cell_id in cell_ids)
+    assert OUTPUT_NOTEBOOK_PATH.read_text(encoding="utf-8") == expected_text
 
 
 def test_notebook_spec_composes_direct_cell_owners_without_setup_aggregate() -> None:
