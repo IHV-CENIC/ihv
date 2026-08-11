@@ -4,13 +4,23 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 
-from GIS.scripts.generate_soil_sensors_by_block_dashboard import generate_dashboard
+from GIS.scripts.generate_soil_sensors_by_block_dashboard import (
+    DEFAULT_MAPPING,
+    DEFAULT_OUTPUT,
+    DEFAULT_TELEMETRY,
+    DEFAULT_TEMPLATE,
+    generate_dashboard,
+)
+from dashboard.thingsboard import thingsboard_soil_block_dashboard_existing as existing_owner
+from dashboard.thingsboard import thingsboard_soil_block_dashboard_layout as layout_owner
+from dashboard.thingsboard import thingsboard_soil_block_dashboard_widgets as widget_owner
 from dashboard.thingsboard import thingsboard_soil_block_entry_contract as entry_contract
 from dashboard.thingsboard import thingsboard_soil_block_entry_discovery as entry_discovery
 from dashboard.thingsboard import thingsboard_soil_block_quad_entries as quad_entries
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
     widget_id_for_block,
 )
+from scripts.json_helpers import load_json_object
 
 
 def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:
@@ -302,3 +312,48 @@ def test_soil_dashboard_entries_have_direct_contract_and_policy_owners() -> None
     assert "WidgetEntry" not in entry_discovery.__dict__
     assert "WidgetEntry" not in quad_entries.__dict__
     assert find_spec("dashboard.thingsboard.thingsboard_soil_block_entries") is None
+
+
+def test_soil_dashboard_layout_uses_direct_existing_and_widget_owners() -> None:
+    """Keep reconciliation and widget construction off the layout composition surface."""
+
+    assert existing_owner.__all__ == [
+        "ExistingDashboardMaps",
+        "existing_dashboard_maps",
+        "existing_widget_id_for_group",
+        "preferred_widget_size",
+        "preserve_existing_layout_settings",
+    ]
+    assert widget_owner.__all__ == [
+        "configured_widget",
+        "merged_datasources",
+        "widget_id_for_block",
+    ]
+    assert layout_owner.__all__ == ["GeneratedWidgetMaps", "generated_widget_maps"]
+    for moved_name in (*existing_owner.__all__, *widget_owner.__all__):
+        assert not hasattr(layout_owner, moved_name)
+    assert (
+        find_spec("dashboard.thingsboard.thingsboard_soil_block_dashboard_generation") is None
+    )
+
+
+def test_tracked_soil_dashboard_matches_deployment_neutral_generation() -> None:
+    """Keep generated content aligned while excluding live ThingsBoard identity metadata."""
+
+    tracked = load_json_object(DEFAULT_OUTPUT)
+    generated = generate_dashboard(
+        load_json_object(DEFAULT_TEMPLATE),
+        load_json_object(DEFAULT_TELEMETRY),
+        load_json_object(DEFAULT_MAPPING),
+        existing_dashboard=tracked,
+    )
+
+    assert generated == {key: tracked[key] for key in generated}
+    assert set(tracked) - set(generated) == {
+        "assignedCustomers",
+        "createdTime",
+        "externalId",
+        "id",
+        "tenantId",
+        "version",
+    }

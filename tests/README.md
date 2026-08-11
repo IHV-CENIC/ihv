@@ -46,6 +46,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_growing_degree_days_dashboard.py`                   | direct GDD widget, layout, and artifact parity       |
 | `test_block_gdd.py`                                       | direct block GDD math, plan, and materialization     |
 | `test_block_gdd_dashboard.py`                             | direct block GDD overview/detail and artifact parity |
+| `test_generate_soil_sensors_by_block_dashboard.py`        | direct soil widget/layout owners and artifact parity |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |

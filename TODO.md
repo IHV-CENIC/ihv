@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split soil-by-block existing-dashboard reconciliation and widget construction into direct
+      owners, remove the underspecified generation helper, and leave layout as composition
+      without compatibility exports.
+
 - [x] Split block-GDD overview and per-block detail chart construction into direct owners,
       consolidate shared cumulative-line styling in the GDD series owner, remove the mixed
       chart module, and migrate composition and tests without compatibility exports.

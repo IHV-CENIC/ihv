@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split soil-by-block existing-dashboard reconciliation and widget construction from final
+  layout composition, replaced the tuple-shaped existing lookup with a typed direct-owner
+  record, removed the underspecified dashboard-generation helper, and migrated the CLI and
+  tests without compatibility exports. Stable IDs, grouped ordering, datasource labels,
+  existing grid settings, dimensions and positions, deployment-neutral generated content, and
+  the tracked ThingsBoard dashboard remain unchanged.
+
 - Split block-GDD air/soil overview charts from per-block five-line detail charts, consolidated
   their cumulative-line styling in the existing GDD series owner, removed the mixed chart
   module, and migrated dashboard composition and tests to the direct owners without

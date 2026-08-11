@@ -11,15 +11,17 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
+    preserve_existing_layout_settings as _preserve_existing_layout_settings,
+)
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
+    generated_widget_maps as _generated_widget_maps,
+)
 from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (
     is_supported_soil_entry,
     widget_entries,
 )
 from dashboard.thingsboard.thingsboard_soil_block_quad_entries import quad_entries
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
-    generated_widget_maps,
-    preserve_existing_layout_settings,
-)
 from scripts.json_helpers import load_json_object, load_json_object_if_exists, write_json
 
 
@@ -67,7 +69,7 @@ def generate_dashboard(
     layout_sections = prepared_dashboard.layout_sections
     main_layout = layout_sections.main_layout
 
-    preserve_existing_layout_settings(main_layout, existing_dashboard)
+    _preserve_existing_layout_settings(main_layout, existing_dashboard)
 
     template_entries = widget_entries(template, telemetry_inventory, mapping)
     entries = [entry for entry in template_entries if is_supported_soil_entry(entry)]
@@ -79,7 +81,7 @@ def generate_dashboard(
         )
     )
 
-    generated_maps = generated_widget_maps(mapping, entries, existing_dashboard)
+    generated_maps = _generated_widget_maps(mapping, entries, existing_dashboard)
 
     _replace_generated_dashboard_widgets(
         configuration,
