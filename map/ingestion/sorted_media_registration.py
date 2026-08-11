@@ -106,7 +106,7 @@ def _existing_datasets_by_source_path(store: CatalogBackend) -> dict[str, Datase
 
     return {
         source_identity: record
-        for record in store.datasets.list()
+        for record in store.dataset_queries.list()
         for source_identity in [_source_identity(record.data)]
         if source_identity
     }

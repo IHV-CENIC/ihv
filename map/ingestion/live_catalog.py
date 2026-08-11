@@ -12,7 +12,8 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.live_catalog_audit import LiveCatalogAudit
-from map.ingestion.live_catalog_datasets import LiveDatasetCatalog
+from map.ingestion.live_catalog_dataset_queries import LiveDatasetQuery
+from map.ingestion.live_catalog_dataset_writes import LiveDatasetWriter
 from map.ingestion.live_catalog_gis_reference import LiveGisReferenceCatalog
 from map.ingestion.live_catalog_related_records import LiveRelatedRecordCatalog
 from map.ingestion.live_catalog_schema import (
@@ -93,14 +94,24 @@ class LiveCatalogStore:
         return LiveCatalogAudit(self.connection, self.schema)
 
     @property
-    def datasets(self) -> LiveDatasetCatalog:
-        """Bind live dataset lifecycle persistence to this connection.
+    def dataset_queries(self) -> LiveDatasetQuery:
+        """Bind live dataset reads to this connection.
 
         Returns:
-            Live dataset component for the caller's immediate operation.
+            Live dataset query component for the caller's immediate operation.
         """
 
-        return LiveDatasetCatalog(self.connection, self.schema)
+        return LiveDatasetQuery(self.connection, self.schema)
+
+    @property
+    def dataset_writes(self) -> LiveDatasetWriter:
+        """Bind audited live dataset mutations to this connection.
+
+        Returns:
+            Live dataset write component for the caller's immediate operation.
+        """
+
+        return LiveDatasetWriter(self.connection, self.schema)
 
     @property
     def related_records(self) -> LiveRelatedRecordCatalog:

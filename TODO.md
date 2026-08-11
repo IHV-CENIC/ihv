@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split live dataset queries from audited dataset writes, remove the mixed dataset catalog,
+      and migrate ingestion consumers without compatibility exports.
+
 - [x] Split Scout event reads from visibility mutation, remove the aggregate repository, and
       migrate private/public and owner-write routes to direct repositories without
       compatibility exports.

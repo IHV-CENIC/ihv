@@ -8,7 +8,13 @@ from pathlib import Path
 import pytest
 
 from map.ingestion import catalog_backends
-from map.ingestion import catalog_audit, local_catalog_records, local_catalog_stac
+from map.ingestion import (
+    catalog_audit,
+    local_catalog_dataset_queries,
+    local_catalog_dataset_writes,
+    local_catalog_related_records,
+    local_catalog_stac,
+)
 from map.ingestion import cli as ingestion_cli
 from map.ingestion import (
     cli_catalog_commands,
@@ -241,15 +247,17 @@ def test_catalog_composition_roots_expose_only_direct_persistence_components() -
     }
     assert aggregate_methods.isdisjoint(CatalogStore.__dict__)
     assert aggregate_methods.isdisjoint(LiveCatalogStore.__dict__)
-    assert set(local_catalog_records.__all__) == {
-        "LocalDatasetCatalog",
-        "LocalRelatedRecordCatalog",
-    }
+    assert "datasets" not in CatalogStore.__dict__
+    assert "datasets" not in LiveCatalogStore.__dict__
+    assert local_catalog_dataset_queries.__all__ == ["LocalDatasetQuery"]
+    assert local_catalog_dataset_writes.__all__ == ["LocalDatasetWriter"]
+    assert local_catalog_related_records.__all__ == ["LocalRelatedRecordCatalog"]
     assert local_catalog_stac.__all__ == ["LocalStacCatalog"]
     assert set(catalog_audit.__all__) == {
         "LocalCatalogAudit",
         "catalog_change_source",
     }
+    assert not Path("map/ingestion/local_catalog_records.py").exists()
     assert not Path("map/ingestion/store_support.py").exists()
 
 

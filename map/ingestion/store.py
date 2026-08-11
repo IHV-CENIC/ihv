@@ -10,10 +10,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from map.ingestion.catalog_audit import LocalCatalogAudit
-from map.ingestion.local_catalog_records import (
-    LocalDatasetCatalog,
-    LocalRelatedRecordCatalog,
-)
+from map.ingestion.local_catalog_dataset_queries import LocalDatasetQuery
+from map.ingestion.local_catalog_dataset_writes import LocalDatasetWriter
+from map.ingestion.local_catalog_related_records import LocalRelatedRecordCatalog
 from map.ingestion.local_catalog_stac import LocalStacCatalog
 
 
@@ -55,14 +54,24 @@ class CatalogStore:
         return LocalCatalogAudit(self.root)
 
     @property
-    def datasets(self) -> LocalDatasetCatalog:
-        """Bind dataset lifecycle and review persistence to this root.
+    def dataset_queries(self) -> LocalDatasetQuery:
+        """Bind validated dataset reads to this root.
 
         Returns:
-            Local dataset component sharing this catalog's audit owner.
+            Local dataset query component for the caller's immediate operation.
         """
 
-        return LocalDatasetCatalog(self.root, self.audit)
+        return LocalDatasetQuery(self.root)
+
+    @property
+    def dataset_writes(self) -> LocalDatasetWriter:
+        """Bind audited dataset and review mutations to this root.
+
+        Returns:
+            Local dataset write component sharing this catalog's audit owner.
+        """
+
+        return LocalDatasetWriter(self.root, self.audit)
 
     @property
     def related_records(self) -> LocalRelatedRecordCatalog:

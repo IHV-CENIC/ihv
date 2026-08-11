@@ -186,7 +186,7 @@ def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
     assert registered["registered_orthomosaic_dataset_ids"] == [
         "derived-odm-h4-202601081557-002"
     ]
-    derived = store.datasets.load("derived-odm-h4-202601081557-002")
+    derived = store.dataset_queries.load("derived-odm-h4-202601081557-002")
     assert derived.processing_state == "published"
     assert derived.data["derived_from"] == [
         "drone-multispectral-20260108-h4-dji-202601081557-002"
@@ -236,8 +236,8 @@ def test_catalog_registration_uses_verified_cog_footprint_when_source_gps_is_mis
         },
     )
 
-    source = store.datasets.load("drone-multispectral-20260108-h4-dji-202601081557-002")
-    derived = store.datasets.load("derived-odm-h4-202601081557-002")
+    source = store.dataset_queries.load("drone-multispectral-20260108-h4-dji-202601081557-002")
+    derived = store.dataset_queries.load("derived-odm-h4-202601081557-002")
     assert source.data["geometry"] == footprint
     assert source.data["bbox"] == [-122.899, 38.454, -122.897, 38.456]
     assert derived.data["geometry"] == footprint

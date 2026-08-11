@@ -1,8 +1,7 @@
-"""Own dataset lifecycle and review persistence for the live map catalog.
+"""Own audited dataset mutations for the live map catalog.
 
-``LiveDatasetCatalog`` is the backend component used by ingestion workflows;
-``save_live_dataset`` retains the transactional PostGIS implementation. SQL,
-geometry-parameter, JSON, and review policy remain direct dependencies rather than exports.
+``LiveDatasetWriter`` is the backend component used by ingestion workflows. SQL,
+geometry-parameter, JSON, audit, and review policy remain private implementation dependencies.
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ from typing import Any, Mapping
 from map.ingestion.dataset_contracts import (
     DatasetRecord as _DatasetRecord,
     dataset_review_reasons as _dataset_review_reasons,
-    validate_dataset_record as _validate_dataset_record,
 )
 from map.ingestion.live_catalog_audit import write_audit as _write_audit
 from map.ingestion.live_catalog_record_queries import previous_record as _previous_record
@@ -26,8 +24,8 @@ from map.ingestion.live_catalog_sql_params import (
 
 
 @dataclass(frozen=True)
-class LiveDatasetCatalog:
-    """Persist and load dataset lifecycle records through PostGIS.
+class LiveDatasetWriter:
+    """Persist audited dataset lifecycle records through PostGIS.
 
     Attributes:
         connection: Open psycopg2-compatible connection.
@@ -47,7 +45,7 @@ class LiveDatasetCatalog:
             Stable Postgres-style dataset URI.
         """
 
-        return save_live_dataset(self.connection, self.schema, record)
+        return _save_live_dataset(self.connection, self.schema, record)
 
     def update(self, record: _DatasetRecord) -> str:
         """Persist an updated dataset using the same audited upsert.
@@ -59,47 +57,10 @@ class LiveDatasetCatalog:
             Stable Postgres-style dataset URI.
         """
 
-        return save_live_dataset(self.connection, self.schema, record)
-
-    def load(self, dataset_id: str) -> _DatasetRecord:
-        """Load one validated dataset from the live catalog.
-
-        Args:
-            dataset_id: Stable dataset identifier.
-
-        Returns:
-            Validated persisted dataset.
-
-        Raises:
-            FileNotFoundError: If no matching live dataset exists.
-        """
-
-        with self.connection.cursor() as cursor:
-            cursor.execute(
-                f"select record from {self.schema}.map_catalog_datasets where dataset_id = %s",
-                (dataset_id,),
-            )
-            row = cursor.fetchone()
-        if row is None:
-            raise FileNotFoundError(dataset_id)
-        return _validate_dataset_record(row[0])
-
-    def list(self) -> list[_DatasetRecord]:
-        """Load every live dataset in stable dataset-ID order.
-
-        Returns:
-            Validated live catalog datasets.
-        """
-
-        with self.connection.cursor() as cursor:
-            cursor.execute(
-                f"select record from {self.schema}.map_catalog_datasets order by dataset_id"
-            )
-            rows = cursor.fetchall()
-        return [_validate_dataset_record(row[0]) for row in rows]
+        return _save_live_dataset(self.connection, self.schema, record)
 
 
-def save_live_dataset(connection: Any, schema: str, record: _DatasetRecord) -> str:
+def _save_live_dataset(connection: Any, schema: str, record: _DatasetRecord) -> str:
     """Upsert a dataset row, spatial geometries, review row, and audit entry.
 
     Args:
@@ -304,4 +265,4 @@ def _upsert_review(
     )
 
 
-__all__ = ["LiveDatasetCatalog", "save_live_dataset"]
+__all__ = ["LiveDatasetWriter"]

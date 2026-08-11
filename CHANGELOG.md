@@ -2,6 +2,13 @@
 
 ## 2026-08-10
 
+- Split dataset load/list queries from audited save/update mutations across both filesystem and
+  PostGIS catalog backends, and removed the mixed local and live dataset modules. The shared
+  backend protocol, composition roots, pipeline, publish service, sorted-media registration,
+  and tests now consume direct query and write owners without compatibility properties or the
+  former public save helper while preserving validation, local JSON paths, review queueing,
+  geometry side tables, audit history, search ordering, and lifecycle behavior.
+
 - Split owner/public Scout event queries from owner-authorized visibility mutation and removed
   the former mixed event repository. The persistence composition root, capture and Scout route
   registrars, tests, and architecture docs now consume direct query and visibility owners

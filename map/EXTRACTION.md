@@ -142,8 +142,10 @@ external-tool execution over every object.
   catalog writes, skip reporting, and local STAC or live pgSTAC registration.
 - `map.ingestion.stac_query` owns the normalized STAC-style query contract and serialization;
   `map.ingestion.stac` owns local FeatureCollection assembly and dataset-record matching.
-- `map.ingestion.live_catalog_related_records` owns live asset/product reads, upserts, and
-  their audit writes. `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and
+- `map.ingestion.live_catalog_dataset_queries` owns validated dataset reads;
+  `map.ingestion.live_catalog_dataset_writes` owns audited dataset, geometry, and review
+  upserts; and `map.ingestion.live_catalog_related_records` owns live asset/product reads,
+  upserts, and audit writes. `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and
   SQL-parameter serialization; `map.ingestion.live_catalog_record_queries` owns current-record
   reads; `map.ingestion.live_catalog_audit` owns shared audit writes; and
   `map.ingestion.live_catalog_spatial` owns boundary/sensor persistence and taxonomy repair.

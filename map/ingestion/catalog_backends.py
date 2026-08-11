@@ -1,8 +1,8 @@
 """Define catalog component contracts and select local or live implementations.
 
-Both composition roots expose explicit dataset, related-record, STAC, and audit owners. Live
-spatial loaders remain separate because boundaries and sensors are not supported by the
-report-local filesystem backend.
+Both composition roots expose explicit dataset-query, dataset-write, related-record, STAC, and
+audit owners. Live spatial loaders remain separate because boundaries and sensors are not
+supported by the report-local filesystem backend.
 """
 
 from __future__ import annotations
@@ -14,16 +14,8 @@ from map.ingestion.dataset_contracts import DatasetRecord
 from map.ingestion.store import CatalogStore as _CatalogStore
 
 
-class DatasetCatalog(Protocol):
-    """Dataset lifecycle operations shared by local and live backends."""
-
-    def save(self, record: DatasetRecord) -> str | Path:
-        """Persist a registered dataset."""
-        ...
-
-    def update(self, record: DatasetRecord) -> str | Path:
-        """Persist an updated dataset."""
-        ...
+class DatasetQuery(Protocol):
+    """Dataset read operations shared by local and live backends."""
 
     def load(self, dataset_id: str) -> DatasetRecord:
         """Load one validated dataset."""
@@ -31,6 +23,18 @@ class DatasetCatalog(Protocol):
 
     def list(self) -> list[DatasetRecord]:
         """Load all datasets in stable identifier order."""
+        ...
+
+
+class DatasetWriter(Protocol):
+    """Dataset mutation operations shared by local and live backends."""
+
+    def save(self, record: DatasetRecord) -> str | Path:
+        """Persist a registered dataset."""
+        ...
+
+    def update(self, record: DatasetRecord) -> str | Path:
+        """Persist an updated dataset."""
         ...
 
 
@@ -89,8 +93,13 @@ class CatalogBackend(Protocol):
     """Composition boundary used by catalog-agnostic ingestion workflows."""
 
     @property
-    def datasets(self) -> DatasetCatalog:
-        """Return the dataset lifecycle component."""
+    def dataset_queries(self) -> DatasetQuery:
+        """Return the dataset query component."""
+        ...
+
+    @property
+    def dataset_writes(self) -> DatasetWriter:
+        """Return the dataset mutation component."""
         ...
 
     @property

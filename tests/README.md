@@ -76,7 +76,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search         |
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options             |
-| `test_map_ingestion_live_catalog_store.py`                | live component owners and PostGIS/pgSTAC contracts   |
+| `test_map_ingestion_live_catalog_store.py`                | live query/write owners and PostGIS/pgSTAC contracts |
 | `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters      |
 | `test_map_ingestion_stac_dataset_metadata.py`             | base/enrichment metadata ownership and job grouping  |
 | `test_map_ingestion_stac_registrar.py`                    | report-set catalog registration and skip behavior    |

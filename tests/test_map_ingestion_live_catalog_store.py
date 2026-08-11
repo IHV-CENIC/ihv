@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from importlib import import_module
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -144,12 +145,15 @@ def test_live_catalog_related_record_writer_exposes_only_its_operations() -> Non
         assert not hasattr(module, name)
 
 
-def test_live_catalog_dataset_writer_exposes_only_its_owner() -> None:
-    """Keep dataset SQL and review dependencies private to their defining modules."""
+def test_live_catalog_dataset_owners_have_direct_surfaces() -> None:
+    """Keep dataset reads separate from audited SQL and review mutations."""
 
-    module = import_module("map.ingestion.live_catalog_datasets")
+    query_module = import_module("map.ingestion.live_catalog_dataset_queries")
+    write_module = import_module("map.ingestion.live_catalog_dataset_writes")
 
-    assert module.__all__ == ["LiveDatasetCatalog", "save_live_dataset"]
+    assert find_spec("map.ingestion.live_catalog_datasets") is None
+    assert query_module.__all__ == ["LiveDatasetQuery"]
+    assert write_module.__all__ == ["LiveDatasetWriter"]
     for name in (
         "DatasetRecord",
         "previous_dataset_geometry",
@@ -160,8 +164,10 @@ def test_live_catalog_dataset_writer_exposes_only_its_owner() -> None:
         "geojson_text",
         "json_adapter",
         "review_reasons",
+        "save_live_dataset",
     ):
-        assert not hasattr(module, name)
+        assert not hasattr(write_module, name)
+    assert not hasattr(query_module, "save_live_dataset")
 
 
 def test_live_catalog_stac_writer_exposes_only_its_operations() -> None:
@@ -326,7 +332,7 @@ def test_live_catalog_save_dataset_upserts_record_and_audit_row() -> None:
     connection = FakeConnection()
     record = validate_dataset_record(load_metadata(FIXTURES / "i360_h4_20260107.json"))
 
-    path = LiveCatalogStore(connection).datasets.save(record)
+    path = LiveCatalogStore(connection).dataset_writes.save(record)
 
     queries = _queries(connection)
     assert path.endswith("/i360-20260107-h4-vid-022")
@@ -345,7 +351,7 @@ def test_live_catalog_review_needed_dataset_writes_review_queue() -> None:
         load_metadata(FIXTURES / "needs_review_unknown_block.json")
     )
 
-    LiveCatalogStore(connection).datasets.save(record)
+    LiveCatalogStore(connection).dataset_writes.save(record)
 
     queries = _queries(connection)
     assert "insert into gis.map_catalog_review_queue" in queries
@@ -441,8 +447,8 @@ def test_live_catalog_load_and_list_datasets_validate_records() -> None:
     connection.fetchall_results.append([(payload,)])
     store = LiveCatalogStore(connection)
 
-    loaded = store.datasets.load("i360-20260107-h4-vid-022")
-    listed = store.datasets.list()
+    loaded = store.dataset_queries.load("i360-20260107-h4-vid-022")
+    listed = store.dataset_queries.list()
 
     assert loaded.dataset_id == "i360-20260107-h4-vid-022"
     assert [record.dataset_id for record in listed] == ["i360-20260107-h4-vid-022"]
@@ -475,7 +481,7 @@ def test_live_catalog_geojson_params_keep_spatial_geometries() -> None:
     record = validate_dataset_record(payload)
     connection = FakeConnection()
 
-    LiveCatalogStore(connection).datasets.save(record)
+    LiveCatalogStore(connection).dataset_writes.save(record)
 
     queries = _queries(connection)
     dataset_params = next(

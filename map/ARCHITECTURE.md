@@ -306,17 +306,19 @@ explicit steps so a failed processing or catalog action can be retried without s
 changing unrelated storage.
 
 Catalog-agnostic ingestion code depends on the typed component boundary in
-`catalog_backends.py`: `datasets` owns dataset lifecycle and derived review records,
-`related_records` owns assets and processed products, `stac` owns collection/item persistence,
-and `audit` owns explicit lifecycle events. `store.py` and `live_catalog.py` are composition
-roots for the filesystem and PostGIS/pgSTAC implementations; neither forwards the former
-aggregate save/load method surface. Local JSON persistence lives in `local_catalog_records.py`,
-`local_catalog_stac.py`, and `catalog_audit.py`. Live dataset, related-record, and STAC owners
-call `live_catalog_record_queries.py` for current JSON state and `live_catalog_audit.py` for
+`catalog_backends.py`: `dataset_queries` owns validated load/list operations, `dataset_writes`
+owns audited save/update and derived review records, `related_records` owns assets and
+processed products, `stac` owns collection/item persistence, and `audit` owns explicit
+lifecycle events. `store.py` and `live_catalog.py` are composition roots for the filesystem and
+PostGIS/pgSTAC implementations; neither forwards the former aggregate save/load method surface.
+Local JSON persistence lives in `local_catalog_dataset_queries.py`,
+`local_catalog_dataset_writes.py`, `local_catalog_related_records.py`, `local_catalog_stac.py`,
+and `catalog_audit.py`. Direct live dataset query/write, related-record, and STAC owners call
+`live_catalog_record_queries.py` for current JSON state and `live_catalog_audit.py` for
 previous-state-aware audit rows; `live_catalog_spatial.py` directly owns boundary/sensor writes
-and taxonomy reconciliation. The retired mixed `live_catalog_sql.py` module is not a
-compatibility surface, and live-only spatial operations do not pretend the report-local backend
-supports them.
+and taxonomy reconciliation. The retired mixed `local_catalog_records.py`,
+`live_catalog_datasets.py`, and `live_catalog_sql.py` modules are not compatibility surfaces,
+and live-only spatial operations do not pretend the report-local backend supports them.
 
 InfluxDB remains the time-series authority. The current sensor loader joins location inventory
 to Influx device identifiers/tags where available, but it does not make the frontend a direct

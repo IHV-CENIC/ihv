@@ -68,7 +68,7 @@ def apply_publish_report(
     for dataset_id in selected:
         if catalog_only:
             try:
-                record = store.datasets.load(dataset_id)
+                record = store.dataset_queries.load(dataset_id)
             except FileNotFoundError:
                 skipped.append(_skipped_dataset(dataset_id, "dataset_not_found"))
                 continue
