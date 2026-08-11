@@ -10,80 +10,25 @@ or used as a media staging area.
 from __future__ import annotations
 
 import argparse
-from io import BytesIO
-import json
 import os
-from collections.abc import Iterable, Iterator, Sequence
-from pathlib import Path
 import re
-from typing import Any
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable, Sequence
+from io import BytesIO
+from pathlib import Path
+from typing import Any
 from zipfile import ZIP_DEFLATED, ZipFile
+
+from map.ingestion.geojson_polygon_geometry import (
+    Coordinate,
+    GeoJsonGeometry,
+    polygon_groups_from_geojson,
+)
 
 KML_NS_URI = "http://www.opengis.net/kml/2.2"
 KML = f"{{{KML_NS_URI}}}"
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 SORTER_BOUNDARY_TYPE = "vineyard_block"
-
-Coordinate = tuple[float, float]
-Geometry = dict[str, object]
-
-
-def _geometry_rings(geometry: Geometry) -> Iterator[list[list[Coordinate]]]:
-    """Yield polygon rings grouped by polygon from one GeoJSON geometry."""
-    geometry_type = geometry.get("type")
-    coordinates = geometry.get("coordinates")
-    if geometry_type == "Polygon":
-        if not isinstance(coordinates, list):
-            return
-        yield _normalize_polygon(coordinates)
-        return
-    if geometry_type == "MultiPolygon":
-        if not isinstance(coordinates, list):
-            return
-        for polygon in coordinates:
-            if isinstance(polygon, list):
-                yield _normalize_polygon(polygon)
-        return
-    if geometry_type == "GeometryCollection":
-        geometries = geometry.get("geometries")
-        if not isinstance(geometries, list):
-            return
-        for child in geometries:
-            if isinstance(child, dict):
-                yield from _geometry_rings(child)
-        return
-    raise ValueError(f"Unsupported PostGIS geometry type: {geometry_type!r}")
-
-
-def _normalize_polygon(rings: list[object]) -> list[list[Coordinate]]:
-    """Convert one GeoJSON polygon coordinate payload to KML coordinate pairs."""
-    normalized: list[list[Coordinate]] = []
-    for ring in rings:
-        if not isinstance(ring, list):
-            continue
-        points: list[Coordinate] = []
-        for point in ring:
-            if not isinstance(point, list) or len(point) < 2:
-                continue
-            try:
-                points.append((float(point[0]), float(point[1])))
-            except (TypeError, ValueError):
-                continue
-        if len(points) >= 3:
-            normalized.append(points)
-    return normalized
-
-
-def _parse_geometry(value: str | Geometry) -> Geometry:
-    """Decode a GeoJSON geometry returned by ``ST_AsGeoJSON``."""
-    if isinstance(value, str):
-        parsed = json.loads(value)
-    else:
-        parsed = value
-    if not isinstance(parsed, dict):
-        raise ValueError("PostGIS returned a non-object GeoJSON geometry")
-    return parsed
 
 
 def _coordinate_text(ring: Iterable[Coordinate]) -> str:
@@ -94,7 +39,7 @@ def _coordinate_text(ring: Iterable[Coordinate]) -> str:
 def _append_boundary_placemark(
     document: ET.Element,
     boundary_name: str,
-    geometry: str | Geometry,
+    geometry: str | GeoJsonGeometry,
 ) -> None:
     """Append one named PostGIS boundary to a KMZ KML document."""
     placemark = ET.SubElement(document, f"{KML}Placemark")
@@ -102,7 +47,7 @@ def _append_boundary_placemark(
     multi_geometry = ET.SubElement(placemark, f"{KML}MultiGeometry")
 
     polygon_count = 0
-    for rings in _geometry_rings(_parse_geometry(geometry)):
+    for rings in polygon_groups_from_geojson(geometry):
         if not rings:
             continue
         polygon_count += 1
@@ -118,7 +63,7 @@ def _append_boundary_placemark(
 
 
 def export_boundary_rows(
-    rows: Iterable[tuple[str, str | Geometry]],
+    rows: Iterable[tuple[str, str | GeoJsonGeometry]],
     output_kmz: str | Path,
 ) -> int:
     """Write named PostGIS boundaries to one KMZ and return the exported row count."""

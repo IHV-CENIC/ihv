@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Consolidated duplicated PostGIS GeoJSON polygon decoding in a typed map-owned contract.
+  Direct map reference reads now project exterior rings from the shared groups, while the
+  sorter preserves holes and GeometryCollection members without local parsing helpers; both
+  former complexity violations are removed and the representative KMZ remains byte-identical.
+
 - Split polygon interior search from KML parsing and shared planar primitives without
   forwarding exports. Label placement now plans one placemark at a time through dedicated
   anchor, rotated, and stacked-label helpers, removing both former complexity violations while

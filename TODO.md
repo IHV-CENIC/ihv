@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Consolidate PostGIS GeoJSON polygon decoding in one map-owned contract and migrate sorter
+      and reference consumers.
+
 - [x] Split polygon interior-search ownership from KML parsing and decompose per-placemark
       block-label planning.
 

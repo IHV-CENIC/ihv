@@ -82,8 +82,11 @@ source video; the reduced proxy is read directly on CephFS, and expanded ExifToo
 only GPS tags instead of dumping the full Insta360 telemetry atom.
 
 Before the sorter runs, both templates use the image-packaged command
-`python -m scripts.ihv_sorter.postgis_boundaries export` to materialize transient KML files
-from PostGIS. Direct execution of `postgis_boundaries.py` is not supported.
+`python -m scripts.ihv_sorter.postgis_boundaries export` to materialize one transient KMZ from
+PostGIS. The exporter and direct map reference reader share
+`map.ingestion.geojson_polygon_geometry` for polygon grouping and coordinate validation; the
+exporter preserves usable hole rings. Direct execution of `postgis_boundaries.py` is not
+supported.
 
 ## Insta360 Timed Metadata and Accelerometer Extraction
 

@@ -12,6 +12,11 @@ may materialize a transient KMZ inside their pod only as an adapter for the exis
 parser; they must obtain that geometry from PostGIS. `GIS/IHV-2026-06-24.kmz` is the archived
 migration snapshot, and `GIS/_archive/` contains older historical assets.
 
+`map.ingestion.geojson_polygon_geometry` owns PostGIS Polygon, MultiPolygon, and
+GeometryCollection decoding for both direct map reference reads and that transient sorter
+export. Map lookup projects exterior rings from the shared groups, while KMZ export preserves
+usable interior rings.
+
 The table has two non-interchangeable geometry types: `vineyard_block` is a physical block and
 `ugcs_route_boundary` is a mission/capture envelope spanning several blocks. Nearest-block,
 field planning, and sorter queries use only `vineyard_block`; route envelopes remain available

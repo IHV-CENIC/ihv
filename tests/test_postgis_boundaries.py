@@ -6,9 +6,72 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-
+from map.ingestion import geojson_polygon_geometry, postgis_reference
+from map.ingestion.geojson_polygon_geometry import (
+    outer_rings_from_geojson,
+    polygon_groups_from_geojson,
+)
 from map.ingestion.spatial_kml import parse_kml_polygons
 from scripts.ihv_sorter.postgis_boundaries import export_boundary_rows
+
+OUTER_RING = [
+    [-122.5, 38.5],
+    [-122.4, 38.5],
+    [-122.4, 38.4],
+    [-122.5, 38.5],
+]
+INNER_RING = [
+    [-122.48, 38.48],
+    [-122.46, 38.48],
+    [-122.46, 38.46],
+    [-122.48, 38.48],
+]
+
+
+def test_geojson_polygon_owner_preserves_groups_holes_and_outer_projection() -> None:
+    """Keep PostGIS polygon decoding on one typed direct contract."""
+    geometry = {
+        "type": "GeometryCollection",
+        "geometries": [
+            {
+                "type": "Polygon",
+                "coordinates": [OUTER_RING, INNER_RING],
+            },
+            {
+                "type": "MultiPolygon",
+                "coordinates": [[[[-122.3, 38.3], [-122.2, 38.3], [-122.2, 38.2]]]],
+            },
+        ],
+    }
+
+    polygon_groups = polygon_groups_from_geojson(geometry)
+
+    assert polygon_groups == [
+        [
+            [tuple(point) for point in OUTER_RING],
+            [tuple(point) for point in INNER_RING],
+        ],
+        [[(-122.3, 38.3), (-122.2, 38.3), (-122.2, 38.2)]],
+    ]
+    assert outer_rings_from_geojson(geometry) == [
+        [tuple(point) for point in OUTER_RING],
+        [(-122.3, 38.3), (-122.2, 38.3), (-122.2, 38.2)],
+    ]
+    assert geojson_polygon_geometry.__all__ == [
+        "Coordinate",
+        "GeoJsonGeometry",
+        "PolygonRings",
+        "outer_rings_from_geojson",
+        "polygon_groups_from_geojson",
+    ]
+
+
+def test_geojson_polygon_owner_rejects_unsupported_or_non_object_geometry() -> None:
+    """Fail closed instead of silently dropping a non-polygon PostGIS boundary."""
+    with pytest.raises(ValueError, match="Unsupported PostGIS geometry type"):
+        polygon_groups_from_geojson({"type": "LineString", "coordinates": []})
+    with pytest.raises(ValueError, match="non-object GeoJSON geometry"):
+        polygon_groups_from_geojson("[]")
 
 
 def test_export_boundary_rows_preserves_named_multipolygons(tmp_path: Path) -> None:
@@ -73,6 +136,8 @@ def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
         "sorter_cli": "scripts/ihv_sorter/sorter_cli.py",
         "run_setup": "scripts/ihv_sorter/orchestration_run_setup.py",
         "postgis_export": "scripts/ihv_sorter/postgis_boundaries.py",
+        "postgis_reference": "map/ingestion/postgis_reference.py",
+        "geojson_geometry": "map/ingestion/geojson_polygon_geometry.py",
         "ugcs_summary": "GIS/scripts/extract_ugcs_route_summaries.py",
         "manual_job": "mcp/k8s/sort-unsorted-job.yaml",
         "nightly_job": "mcp/k8s/sort-unsorted-cronjob.yaml",
@@ -89,3 +154,9 @@ def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
     assert "--output-kmz" in sources["postgis_export"]
     assert 'SORTER_BOUNDARY_TYPE = "vineyard_block"' in sources["postgis_export"]
     assert "POSTGIS_BOUNDARY_TYPE" not in sources["postgis_export"]
+    assert "def _geometry_rings" not in sources["postgis_export"]
+    assert "def _normalize_polygon" not in sources["postgis_export"]
+    assert "polygon_groups_from_geojson" in sources["postgis_export"]
+    assert "def geometry_polygons" not in sources["postgis_reference"]
+    assert "outer_rings_from_geojson" in sources["postgis_reference"]
+    assert "geometry_polygons" not in postgis_reference.__dict__

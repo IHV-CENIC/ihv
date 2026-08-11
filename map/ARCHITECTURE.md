@@ -191,6 +191,12 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    exposing a data class in the frontend; publishing refreshes the STAC items that public map
    search sees.
 
+`geojson_polygon_geometry` is the direct PostGIS GeoJSON decoder shared by the live map
+reference and the transient sorter exporter. It validates coordinate pairs once, preserves full
+polygon ring groups for KMZ rendering, projects exterior rings for block lookup, recurses
+through GeometryCollections, and rejects unsupported geometry types instead of silently
+dropping a boundary.
+
 Spatial evidence follows direct production owners within that sequence.
 `spatial_footprint_points` selects safe contiguous GPS segments; `spatial_footprint_geometry`
 constructs and serializes their convex rings; `spatial_boundary_geometry` measures boundary

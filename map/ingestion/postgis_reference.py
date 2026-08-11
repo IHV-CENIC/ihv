@@ -6,45 +6,12 @@ import json
 from typing import Any, Iterable
 
 from GIS.scripts.text_normalization import normalize_text
-from map.ingestion.live_catalog import LiveCatalogStore
+
 from map.ingestion.boundaries import VINEYARD_BLOCK_BOUNDARY_TYPE
+from map.ingestion.geojson_polygon_geometry import outer_rings_from_geojson
+from map.ingestion.live_catalog import LiveCatalogStore
 
 BlockPolygons = dict[str, list[list[tuple[float, float]]]]
-
-
-def geometry_polygons(value: str | dict[str, Any]) -> list[list[tuple[float, float]]]:
-    """Normalize GeoJSON Polygon or MultiPolygon outer rings."""
-
-    geometry = json.loads(value) if isinstance(value, str) else value
-    geometry_type = geometry.get("type")
-    coordinates = geometry.get("coordinates")
-    if not isinstance(coordinates, list):
-        return []
-    if geometry_type == "Polygon":
-        polygon_groups = [coordinates]
-    elif geometry_type == "MultiPolygon":
-        polygon_groups = coordinates
-    else:
-        return []
-
-    polygons: list[list[tuple[float, float]]] = []
-    for polygon_group in polygon_groups:
-        if not isinstance(polygon_group, list) or not polygon_group:
-            continue
-        outer_ring = polygon_group[0]
-        if not isinstance(outer_ring, list):
-            continue
-        points: list[tuple[float, float]] = []
-        for point in outer_ring:
-            if not isinstance(point, list) or len(point) < 2:
-                continue
-            try:
-                points.append((float(point[0]), float(point[1])))
-            except (TypeError, ValueError):
-                continue
-        if len(points) >= 3:
-            polygons.append(points)
-    return polygons
 
 
 def block_polygons_from_rows(boundary_rows: Iterable[tuple[Any, ...]]) -> BlockPolygons:
@@ -53,7 +20,7 @@ def block_polygons_from_rows(boundary_rows: Iterable[tuple[Any, ...]]) -> BlockP
     block_polygons: BlockPolygons = {}
     for boundary_name, geometry in boundary_rows:
         name = normalize_text(boundary_name)
-        polygons = geometry_polygons(geometry)
+        polygons = outer_rings_from_geojson(geometry)
         if name and polygons:
             block_polygons.setdefault(name, []).extend(polygons)
     if not block_polygons:
@@ -121,7 +88,6 @@ def load_postgis_boundary_records() -> list[dict[str, Any]]:
 __all__ = [
     "BlockPolygons",
     "block_polygons_from_rows",
-    "geometry_polygons",
     "load_postgis_boundary_records",
     "load_postgis_block_polygons",
 ]
