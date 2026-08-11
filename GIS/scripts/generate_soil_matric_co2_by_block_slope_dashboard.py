@@ -13,12 +13,14 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
     prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets,
 )
+from dashboard.thingsboard.thingsboard_grouped_layout_defaults import (
+    default_layout_positions,
+)
+from dashboard.thingsboard.thingsboard_grouped_layout_exact import (
+    exact_layout_positions,
+)
 from dashboard.thingsboard.thingsboard_grouped_layout_order import (
     ordered_group_keys,
-)
-from dashboard.thingsboard.thingsboard_grouped_layout_placement import (
-    default_layout_positions,
-    exact_layout_positions,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_source import (
     preferred_widget_size,

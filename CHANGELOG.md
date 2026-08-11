@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split grouped ThingsBoard layout reuse into direct exact-position and default-grid owners.
+  The metric generator no longer imports the removed mixed placement module, while preserving
+  source-title matches, canonical block/slope order, reused columns, synthetic two-column
+  fallback, occupied rows, widget spacing, and generated dashboard output.
+
 - Split ThingsBoard device-block live identity projection and operator-preview rendering from
   the sync command. The CLI now composes direct inventory, planning, preview, and execution
   owners without forwarding their APIs, while preserving attribute reads, non-IHV exclusions,

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split grouped ThingsBoard exact-layout reuse from default-grid placement, migrate the
+      generator directly, and remove the mixed placement module.
+
 - [x] Split ThingsBoard device-block live inventory and preview rendering from the sync CLI,
       then migrate direct coverage without forwarding APIs.
 

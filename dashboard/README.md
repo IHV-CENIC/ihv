@@ -514,9 +514,11 @@ CO2 sensor datasources for the current block set `B North`, `F`, `Ca-Cc`, and `P
 
 The metric generator keeps reusable-layout responsibilities separate:
 `thingsboard_grouped_layout_source.py` reads optional export titles, coordinates, and widget
-dimensions; `thingsboard_grouped_layout_order.py` derives render order; and
-`thingsboard_grouped_layout_placement.py` preserves exact positions or assigns the default
-grid. This separation does not change the generated dashboard layout contract.
+dimensions; `thingsboard_grouped_layout_order.py` derives render order;
+`thingsboard_grouped_layout_exact.py` preserves matching source positions; and
+`thingsboard_grouped_layout_defaults.py` assigns the remaining groups to reused or synthetic
+grid columns. The generator imports each owner directly, and this separation does not change
+the generated dashboard layout contract.
 
 Those dashboards are now live in the current ThingsBoard tenant as:
 

@@ -5,8 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from GIS.scripts.generate_soil_matric_co2_by_block_slope_dashboard import generate_dashboard
+from dashboard.thingsboard import thingsboard_grouped_layout_defaults as layout_defaults
+from dashboard.thingsboard import thingsboard_grouped_layout_exact as layout_exact
 from dashboard.thingsboard import thingsboard_grouped_layout_order as layout_order
-from dashboard.thingsboard import thingsboard_grouped_layout_placement as layout_placement
 from dashboard.thingsboard import thingsboard_grouped_layout_source as layout_source
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,
@@ -24,8 +25,8 @@ from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
 )
 
 
-def test_grouped_layout_owners_keep_source_order_and_placement_separate() -> None:
-    """Keep grouped-dashboard layout reuse on direct modules without a facade."""
+def test_grouped_layout_owners_keep_source_order_and_placements_separate() -> None:
+    """Keep grouped-dashboard layout reuse on focused direct modules without a facade."""
 
     assert set(layout_source.__all__) == {
         "GROUPED_WIDGET_SIZE",
@@ -36,10 +37,8 @@ def test_grouped_layout_owners_keep_source_order_and_placement_separate() -> Non
         "title_to_layout_cells",
     }
     assert layout_order.__all__ == ["SLOPE_ORDER", "ordered_group_keys"]
-    assert layout_placement.__all__ == [
-        "default_layout_positions",
-        "exact_layout_positions",
-    ]
+    assert layout_exact.__all__ == ["exact_layout_positions"]
+    assert layout_defaults.__all__ == ["default_layout_positions"]
     for name in (
         "default_layout_positions",
         "exact_layout_positions",
@@ -52,8 +51,12 @@ def test_grouped_layout_owners_keep_source_order_and_placement_separate() -> Non
         "title_to_layout_cells",
     ):
         assert name not in layout_order.__dict__
-    for name in ("ordered_group_keys", "preferred_widget_size", "title_to_layout_cells"):
-        assert name not in layout_placement.__dict__
+    assert "default_layout_positions" not in layout_exact.__dict__
+    assert "exact_layout_positions" not in layout_defaults.__dict__
+    for owner in (layout_exact, layout_defaults):
+        for name in ("ordered_group_keys", "preferred_widget_size", "title_to_layout_cells"):
+            assert name not in owner.__dict__
+    assert not Path("dashboard/thingsboard/thingsboard_grouped_layout_placement.py").exists()
     assert not Path("dashboard/thingsboard/thingsboard_grouped_layout_positions.py").exists()
 
     layout_dashboard = {
@@ -98,7 +101,7 @@ def test_grouped_layout_owners_keep_source_order_and_placement_separate() -> Non
         ("B", "downslope"),
         ("P", "upslope"),
     ]
-    assert layout_placement.exact_layout_positions(
+    assert layout_exact.exact_layout_positions(
         ordered_keys,
         source_cells,
         group_by_slope=True,
@@ -107,7 +110,7 @@ def test_grouped_layout_owners_keep_source_order_and_placement_separate() -> Non
         ("B", "downslope"): (5, 0),
         ("P", "upslope"): (0, 8),
     }
-    assert layout_placement.default_layout_positions(
+    assert layout_defaults.default_layout_positions(
         {"by_block": {"B": {}, "P": {}, "F": {}}},
         {"B": [], "P": [], "F": []},
         {"B": {"row": 0, "col": 14}},

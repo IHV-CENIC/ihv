@@ -154,6 +154,9 @@ elsewhere in the repo do not run during normal validation.
 `conftest.py` adds `mcp/src` and the repo root to `sys.path` so repository tests can import
 package-owned helpers without requiring an editable install.
 
+Grouped metric dashboard regressions import the exact-position and default-grid layout owners
+directly, preserve the generated layouts, and keep the removed mixed placement module absent.
+
 The split sorter reporting modules share local builders in `sorter_reporting_support.py` so the
 focused files can reuse the same `MediaSet` and `FileAssignment` fixture shapes without
 rebuilding them inline.
