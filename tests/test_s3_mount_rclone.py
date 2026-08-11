@@ -1,4 +1,4 @@
-"""Regression coverage for the canonical local rclone mount boundary."""
+"""Regression coverage for direct local rclone runtime and mount-mode owners."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from shell_script_test_support import read_lines, run_shell, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RCLONE_MOUNT_HELPER = REPO_ROOT / "storage" / "scripts" / "mount_s3_rclone.sh"
+RCLONE_RUNTIME_HELPER = REPO_ROOT / "storage" / "scripts" / "mount_s3_rclone_runtime.sh"
+RCLONE_MODE_HELPER = REPO_ROOT / "storage" / "scripts" / "mount_s3_rclone_modes.sh"
 MOUNT_CLI = REPO_ROOT / "storage" / "scripts" / "mount_s3_local.sh"
 MACOS_RUN_S3_MOUNT = REPO_ROOT / "storage" / "macos" / "run-s3-mount.sh"
 
@@ -17,7 +18,8 @@ MACOS_RUN_S3_MOUNT = REPO_ROOT / "storage" / "macos" / "run-s3-mount.sh"
 def test_local_mount_scripts_do_not_restore_binary_override_fallbacks() -> None:
     """Keep local S3 mounts on the canonical PATH-resolved rclone command."""
 
-    helper_source = RCLONE_MOUNT_HELPER.read_text(encoding="utf-8")
+    runtime_source = RCLONE_RUNTIME_HELPER.read_text(encoding="utf-8")
+    mode_source = RCLONE_MODE_HELPER.read_text(encoding="utf-8")
     cli_source = MOUNT_CLI.read_text(encoding="utf-8")
 
     for retired_surface in (
@@ -27,14 +29,51 @@ def test_local_mount_scripts_do_not_restore_binary_override_fallbacks() -> None:
         "/usr/local/bin/rclone",
         "/opt/homebrew/bin/rclone",
     ):
-        assert retired_surface not in helper_source
-        assert retired_surface not in cli_source
+        assert all(
+            retired_surface not in source
+            for source in (runtime_source, mode_source, cli_source)
+        )
 
-    assert "command -v rclone" in helper_source
-    assert 'rclone mount "${remote_path}" "${mount_path}"' in helper_source
-    assert "run_rclone_s3_mount" in helper_source
-    assert "prepare_rclone_config" in helper_source
-    assert 'rclone mount "${src}"' not in helper_source
+    assert "command -v rclone" in runtime_source
+    assert 'rclone mount "${remote_path}" "${mount_path}"' in runtime_source
+    assert "run_rclone_s3_mount" in runtime_source
+    assert "prepare_rclone_config" in runtime_source
+    assert 'rclone mount "${src}"' not in runtime_source
+    assert 'rclone mount "${src}"' not in mode_source
+
+
+def test_rclone_helpers_have_disjoint_runtime_and_mode_ownership() -> None:
+    """Keep command plumbing and mount-mode policy out of an aggregate helper surface."""
+
+    runtime_source = RCLONE_RUNTIME_HELPER.read_text(encoding="utf-8")
+    mode_source = RCLONE_MODE_HELPER.read_text(encoding="utf-8")
+    cli_source = MOUNT_CLI.read_text(encoding="utf-8")
+
+    for function_name in (
+        "write_rclone_config",
+        "ensure_mount_point_exists",
+        "resolve_rclone_config_path",
+        "prepare_rclone_config",
+        "require_rclone_command",
+        "run_rclone_mount_command",
+        "print_macos_mount_note",
+        "run_rclone_s3_mount",
+    ):
+        assert f"{function_name}()" in runtime_source
+        assert f"{function_name}()" not in mode_source
+    for function_name in (
+        "mount_import_export_with_rclone",
+        "mount_root_with_rclone",
+        "mount_with_rclone",
+    ):
+        assert f"{function_name}()" in mode_source
+        assert f"{function_name}()" not in runtime_source
+
+    assert "mount_s3_rclone_runtime.sh" in mode_source
+    assert "mount_s3_rclone_modes.sh" in cli_source
+    assert "mount_s3_rclone_runtime.sh" not in cli_source
+    assert "mount_s3_rclone.sh" not in cli_source
+    assert not (REPO_ROOT / "storage" / "scripts" / "mount_s3_rclone.sh").exists()
 
 
 def test_root_mount_uses_rclone_from_path(tmp_path: Path) -> None:
@@ -58,7 +97,7 @@ def test_root_mount_uses_rclone_from_path(tmp_path: Path) -> None:
     )
     script = f"""
         set -euo pipefail
-        source "{RCLONE_MOUNT_HELPER}"
+        source "{RCLONE_MODE_HELPER}"
         export OSTYPE=linux-gnu
         export S3_BUCKET=demo-bucket
         export AWS_ACCESS_KEY_ID=demo-key
@@ -103,7 +142,7 @@ def test_import_export_mount_uses_rclone_from_path_without_macos_array_fallbacks
     mount_root = tmp_path / "mount-root"
     script = f"""
         set -euo pipefail
-        source "{RCLONE_MOUNT_HELPER}"
+        source "{RCLONE_MODE_HELPER}"
         require() {{
             [[ -n "${{!1:-}}" ]]
         }}
@@ -155,7 +194,7 @@ def test_canonical_mount_builder_keeps_macos_and_daemon_flags(tmp_path: Path) ->
     mount_path = tmp_path / "mount"
     script = f"""
         set -euo pipefail
-        source "{RCLONE_MOUNT_HELPER}"
+        source "{RCLONE_RUNTIME_HELPER}"
         export OSTYPE=darwin23
         export RCLONE_DAEMON=1
         export RCLONE_DIR_CACHE_TIME=15m

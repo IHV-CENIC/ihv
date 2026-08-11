@@ -848,8 +848,9 @@ Use those instructions when mounting import/export prefixes or the full bucket l
 inspection, manual transfers, or ad hoc artifact review.
 
 Internally, `storage/scripts/mount_s3_local.sh` now keeps the operator-facing CLI, default
-handling, and mode selection while the shared mount execution lives in
-`storage/scripts/mount_s3_rclone.sh`.
+handling, and mode selection. `storage/scripts/mount_s3_rclone_modes.sh` owns root and
+import/export policy while consuming credential, mount-point, and canonical command execution
+from `storage/scripts/mount_s3_rclone_runtime.sh` directly.
 
 Why this works:
 

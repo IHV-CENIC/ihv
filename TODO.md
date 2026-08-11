@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split rclone credential/config and canonical mount-command execution from
+      root/import-export mount policy, remove the mixed helper, and migrate the local S3 CLI
+      without compatibility shims.
+
 - [x] Split Nerfstudio command entrypoints and dataset/cache validation from provenance,
       failure reporting, upload, and cleanup helpers, remove the mixed aggregate, and stage
       both direct owners through container and standalone contexts without compatibility shims.

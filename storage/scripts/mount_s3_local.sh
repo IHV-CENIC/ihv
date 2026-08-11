@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Mount Nautilus Ceph S3 locally with one operator-facing entrypoint.
-# Shared rclone mount execution lives in a sourced helper so the CLI, defaults, and mode
-# selection stay centralized here on both macOS and Linux.
+# Direct rclone mode policy and canonical command execution live in sourced owners so the CLI,
+# defaults, and public argument surface stay centralized here on both macOS and Linux.
 #
 # Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET
@@ -35,8 +35,8 @@ root="$(cd "${here}/../.." && pwd)"
 
 # shellcheck source=../../splat/scripts/scene_identity.sh
 source "${root}/splat/scripts/scene_identity.sh"
-# shellcheck source=./mount_s3_rclone.sh
-source "${here}/mount_s3_rclone.sh"
+# shellcheck source=./mount_s3_rclone_modes.sh
+source "${here}/mount_s3_rclone_modes.sh"
 load_storage_config
 
 usage() {

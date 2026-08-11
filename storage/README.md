@@ -140,11 +140,13 @@ rclone copy /path/to/source-dir ":s3:${S3_BUCKET}/IHV_UPLOAD/source-dir"
 
 `mount_s3_local.sh` is the operator-facing entrypoint. `s3_mount_paths.sh` owns the shared
 default mount path used by Make, mount, unmount, installer, and LaunchAgent wrapper paths.
-Shared rclone mount execution lives in `mount_s3_rclone.sh`. Its one command builder owns the
-shared cache, macOS metadata, daemon, and error-reporting flags; root and import/export modes
-provide only their path, cache, read-only, and volume-label policy. The local CLI uses the
-canonical `rclone` command on `PATH`, matching the macOS installer and LaunchAgent; install or
-upgrade rclone before running it instead of pointing the command at a private binary path.
+Credential/config generation, mount-point creation, and the canonical rclone command live in
+`mount_s3_rclone_runtime.sh`; its one command builder owns shared cache, macOS metadata,
+daemon, and error-reporting flags. Root and import/export path, cache, read-only, and
+volume-label policy live in `mount_s3_rclone_modes.sh`, which consumes that runtime directly.
+The local CLI sources only the mode owner and uses the canonical `rclone` command on `PATH`,
+matching the macOS installer and LaunchAgent; install or upgrade rclone before running it
+instead of pointing the command at a private binary path.
 
 ### S3 bucket management
 

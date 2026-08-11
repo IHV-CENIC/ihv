@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split rclone credential/config generation, mount-point handling, and canonical command
+  execution from root/import-export mount policy, then removed the mixed mount helper. The
+  local S3 CLI now consumes the direct mode owner without a compatibility shim while preserving
+  PATH-resolved rclone execution, Ceph credentials, VFS caching, macOS metadata and volume
+  labels, read-only imports, daemon behavior, and error guidance.
+
 - Split Nerfstudio command entrypoints, checkpoint flag selection, and dataset/cache validation
   from provenance, failure reporting, checkpoint/output uploads, and guarded input cleanup,
   then removed the mixed helper module. The trainer image and standalone ConfigMap now stage

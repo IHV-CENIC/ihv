@@ -106,7 +106,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_preupload_reconcile_unsorted.py`                    | processed-unsorted report planning and execution     |
 | `test_preupload_reconcile_sorted.py`                      | sorted-prefix local reconciliation                   |
 | `test_reconcile_backup_before_upload.py`                  | pre-upload CLI, runtime, and installer wiring        |
-| `test_s3_mount_rclone.py`                                 | canonical rclone command assembly and mount boundary |
+| `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries      |
 | `test_s3_object_metadata.py`                              | shared S3 ETag and placeholder metadata ownership    |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries            |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                      |
