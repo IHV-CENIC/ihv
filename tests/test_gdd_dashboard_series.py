@@ -82,6 +82,32 @@ def test_gdd_data_key_removes_stale_post_processing_for_direct_reads() -> None:
     }
 
 
+def test_cumulative_gdd_line_key_normalizes_nested_line_style() -> None:
+    """Keep shared block-chart stroke policy in the direct GDD series owner."""
+
+    template = _data_key_template()
+    settings = template["settings"]
+    assert isinstance(settings, dict)
+    settings["lineSettings"] = {"lineType": "solid", "showLine": True}
+    settings["lineType"] = "legacy-top-level-value"
+    original = copy.deepcopy(template)
+
+    data_key = series.build_cumulative_gdd_line_key(
+        template,
+        key_name="cumulativeGdd",
+        label="Corrected cumulative GDD",
+        color="#2e7d32",
+        dashed=True,
+    )
+
+    assert template == original
+    assert data_key["settings"] == {
+        "yAxisId": "default",
+        "type": "line",
+        "lineSettings": {"lineType": "dashed", "showLine": True},
+    }
+
+
 def test_configure_gdd_axes_replaces_template_axis_and_updates_legend() -> None:
     """Keep daily and cumulative scales independent without mutating the template axis."""
     default_axis = {
@@ -148,6 +174,14 @@ def test_series_policy_rejects_missing_template_mappings() -> None:
 
     with pytest.raises(ValueError, match="GDD chart template has no Y axes"):
         series.configure_gdd_axes({"settings": {}})
+
+    with pytest.raises(ValueError, match="has no lineSettings object"):
+        series.build_cumulative_gdd_line_key(
+            _data_key_template(),
+            key_name="cumulativeGdd",
+            label="Cumulative GDD",
+            color="#2e7d32",
+        )
 
 
 def test_widget_owner_imports_series_policy_without_reexporting_it() -> None:

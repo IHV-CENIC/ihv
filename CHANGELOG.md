@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split block-GDD air/soil overview charts from per-block five-line detail charts, consolidated
+  their cumulative-line styling in the existing GDD series owner, removed the mixed chart
+  module, and migrated dashboard composition and tests to the direct owners without
+  compatibility exports. Stable widget IDs, source and reference ordering, labels, colors,
+  solid/dashed policy, layout, and the tracked ThingsBoard dashboard remain unchanged.
+
 - Split processed-unsorted local candidate inventory and verified historical-duplicate cleanup
   from typed plan execution, removed the mixed reconcile owner, and migrated the backup
   coordinator and macOS installed payload to the direct report, candidate, and execution

@@ -6,8 +6,9 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import dashboard.thingsboard.block_gdd_dashboard_charts as chart_owner
+import dashboard.thingsboard.block_gdd_dashboard_detail as detail_owner
 import dashboard.thingsboard.block_gdd_dashboard_guide as guide_owner
+import dashboard.thingsboard.block_gdd_dashboard_overview as overview_owner
 import dashboard.thingsboard.block_gdd_dashboard_widgets as composition_owner
 from dashboard.thingsboard.block_gdd_materialization import (
     BLOCK_CUMULATIVE_GDD_KEY,
@@ -18,10 +19,10 @@ from dashboard.thingsboard.block_gdd_dashboard_generation import (
     DASHBOARD_DESCRIPTION,
     build_block_gdd_dashboard,
 )
-from dashboard.thingsboard.block_gdd_dashboard_charts import (
+from dashboard.thingsboard.block_gdd_dashboard_detail import block_widget_id
+from dashboard.thingsboard.block_gdd_dashboard_overview import (
     OVERVIEW_WIDGET_ID,
     SOIL_OVERVIEW_WIDGET_ID,
-    block_widget_id,
 )
 from dashboard.thingsboard.block_gdd_dashboard_guide import (
     CORRECTION_GUIDE_HTML,
@@ -48,15 +49,14 @@ MAPPING_PATH = Path("dashboard/device_block_map.json")
 
 
 def test_block_gdd_dashboard_modules_expose_direct_owner_surfaces() -> None:
-    """Keep moved chart and guide APIs off the composition module."""
+    """Keep overview, detail, and guide APIs off the composition module."""
 
-    assert set(chart_owner.__all__) == {
+    assert set(overview_owner.__all__) == {
         "OVERVIEW_WIDGET_ID",
         "SOIL_OVERVIEW_WIDGET_ID",
-        "block_widget_id",
-        "build_block_widget",
         "build_overview_widgets",
     }
+    assert set(detail_owner.__all__) == {"block_widget_id", "build_block_widget"}
     assert set(guide_owner.__all__) == {
         "CORRECTION_GUIDE_CSS",
         "CORRECTION_GUIDE_HTML",
@@ -67,8 +67,9 @@ def test_block_gdd_dashboard_modules_expose_direct_owner_surfaces() -> None:
         "BlockGddDashboardContent",
         "build_block_gdd_dashboard_content",
     ]
-    for moved_name in (*chart_owner.__all__, *guide_owner.__all__):
+    for moved_name in (*overview_owner.__all__, *detail_owner.__all__, *guide_owner.__all__):
         assert not hasattr(composition_owner, moved_name)
+    assert not (Path(detail_owner.__file__).parent / "block_gdd_dashboard_charts.py").exists()
 
 
 def _widget(payload: dict[str, object], widget_id: str) -> dict[str, object]:

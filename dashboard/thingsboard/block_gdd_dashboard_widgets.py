@@ -5,16 +5,24 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from dashboard.thingsboard.block_gdd_dashboard_charts import (
-    OVERVIEW_WIDGET_ID as _OVERVIEW_WIDGET_ID,
-    SOIL_OVERVIEW_WIDGET_ID as _SOIL_OVERVIEW_WIDGET_ID,
+from dashboard.thingsboard.block_gdd_dashboard_detail import (
     block_widget_id as _block_widget_id,
+)
+from dashboard.thingsboard.block_gdd_dashboard_detail import (
     build_block_widget as _build_block_widget,
-    build_overview_widgets as _build_overview_widgets,
 )
 from dashboard.thingsboard.block_gdd_dashboard_guide import (
     CORRECTION_GUIDE_WIDGET_ID as _CORRECTION_GUIDE_WIDGET_ID,
     build_correction_guide_widget as _build_correction_guide_widget,
+)
+from dashboard.thingsboard.block_gdd_dashboard_overview import (
+    OVERVIEW_WIDGET_ID as _OVERVIEW_WIDGET_ID,
+)
+from dashboard.thingsboard.block_gdd_dashboard_overview import (
+    SOIL_OVERVIEW_WIDGET_ID as _SOIL_OVERVIEW_WIDGET_ID,
+)
+from dashboard.thingsboard.block_gdd_dashboard_overview import (
+    build_overview_widgets as _build_overview_widgets,
 )
 from dashboard.thingsboard.block_gdd_sources import BlockGddSources
 from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_cell

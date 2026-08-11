@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split block-GDD overview and per-block detail chart construction into direct owners,
+      consolidate shared cumulative-line styling in the GDD series owner, remove the mixed
+      chart module, and migrate composition and tests without compatibility exports.
+
 - [x] Split processed-unsorted local candidate inventory and typed plan execution, remove the
       mixed reconcile owner, and migrate the backup coordinator and installed payload to direct
       owners without compatibility aliases.

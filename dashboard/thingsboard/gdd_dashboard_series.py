@@ -160,6 +160,53 @@ def build_gdd_data_key(
     return data_key
 
 
+def build_cumulative_gdd_line_key(
+    template: dict[str, Any],
+    *,
+    key_name: str,
+    label: str,
+    color: str,
+    dashed: bool = False,
+) -> dict[str, Any]:
+    """Build one cumulative-GDD line with normalized ThingsBoard line styling.
+
+    Args:
+        template: ThingsBoard data-key payload to clone.
+        key_name: Materialized cumulative-GDD telemetry key to read.
+        label: Series label rendered in the chart.
+        color: Series color.
+        dashed: Whether to distinguish the line with a dashed stroke.
+
+    Returns:
+        A detached cumulative-GDD line payload on the default chart axis.
+
+    Raises:
+        ValueError: If the template lacks object-shaped settings or line settings.
+    """
+
+    data_key = build_gdd_data_key(
+        template,
+        key_name=key_name,
+        label=label,
+        color=color,
+        axis_id="default",
+        chart_type="line",
+    )
+    settings = required_mapping(
+        data_key,
+        "settings",
+        "Block GDD line-chart template has no settings object",
+    )
+    line_settings = required_mapping(
+        settings,
+        "lineSettings",
+        "Block GDD line-chart template has no lineSettings object",
+    )
+    line_settings["lineType"] = "dashed" if dashed else "solid"
+    settings.pop("lineType", None)
+    return data_key
+
+
 def configure_gdd_axes(config: dict[str, Any]) -> None:
     """Give daily bars and cumulative curves independent readable scales.
 
@@ -216,6 +263,7 @@ def configure_gdd_axes(config: dict[str, Any]) -> None:
 __all__ = [
     "ATMOS_AVAILABLE_YEAR_POST_FUNC",
     "SEASON_TEMPERATURE_POST_FUNC",
+    "build_cumulative_gdd_line_key",
     "build_gdd_data_key",
     "build_post_processed_temperature_key",
     "configure_gdd_axes",

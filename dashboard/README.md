@@ -80,8 +80,10 @@ credentials.
   averages plus derived-field readback verification
 - `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first block GDD materialization and
   durable source, correction-date, soil-bias, write, and readback report command
-- `dashboard/thingsboard/block_gdd_dashboard_charts.py`: stable overview/detail IDs, datasource
-  binding, shared reference-line policy, and five-line block chart construction
+- `dashboard/thingsboard/block_gdd_dashboard_overview.py`: stable air/soil overview IDs,
+  per-block datasource binding, and corrected ATMOS/KSTS reference-line policy
+- `dashboard/thingsboard/block_gdd_dashboard_detail.py`: stable per-block IDs and five-line
+  slope air/soil plus corrected-weather chart construction
 - `dashboard/thingsboard/block_gdd_dashboard_guide.py`: the static responsive correction-guide
   HTML, CSS, stable ID, and ThingsBoard card payload
 - `dashboard/thingsboard/block_gdd_dashboard_widgets.py`: thin chart/guide composition with
@@ -92,7 +94,7 @@ credentials.
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
   export metadata, timewindow policy, and package-command JSON I/O
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing
-  scripts, telemetry data-key construction, and chart-axis policy
+  scripts, telemetry data-key construction, cumulative-line styling, and chart-axis policy
 - `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable widget IDs,
   datasource binding, chart construction, and synchronized selectors embedded in both
   single-season cards
