@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split sorted metadata partial-report deduplication and relation reconciliation from final
+      report envelope and summary construction, migrate consumers to the direct merge owner,
+      and remove payload-module merge exports without compatibility aliases.
+
 - [x] Split Milesight fleet and reliability-command policy from concurrent ChirpStack feature
       rollout execution, remove the mixed feature owner, and migrate every consumer to the
       direct modules without compatibility exports.

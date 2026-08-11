@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split sorted metadata partial-report deduplication and cross-set reconciliation from final
+  report envelope and summary construction. The direct merge owner now composes spatial and
+  combination relations, source grouping, sibling split suppression, and duplicate lineage
+  before invoking the focused payload owner; report composition and tests consume that owner
+  without compatibility exports while report ordering, findings, counts, and schemas remain
+  unchanged.
+
 - Split the exact Milesight fleet inventory and documented reliability command/reply bytes from
   authenticated concurrent feature rollout execution. Read-only audits, DR2 planning, the
   reliability CLI, and rollout tests now consume the two direct owners; the mixed feature

@@ -1404,7 +1404,11 @@ sorted-report configuration shared by the CLI, Dagster, inventory, and record as
 unsorted-intake assembly and preserves embedded-GPS cache status. Its output passes through
 `map.ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate
 evidence; the shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M
-band reuse.
+band reuse. `map.ingestion.sorted_metadata_report_merge` owns partial file/set deduplication
+and the ordered spatial-relation, combination-lineage, source-grouping, sibling-split, and
+duplicate-lineage reconciliation pipeline. It passes final records to
+`map.ingestion.sorted_metadata_report_payload`, which owns only the versioned source envelope
+and aggregate file/set summary.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page

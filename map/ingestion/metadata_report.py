@@ -33,7 +33,7 @@ from map.ingestion.sorted_metadata_report_inventory import (
 from map.ingestion.sorted_metadata_report_assembly import (
     build_sorted_set_records as _build_sorted_set_records,
 )
-from map.ingestion.sorted_metadata_report_payload import (
+from map.ingestion.sorted_metadata_report_merge import (
     merge_sorted_metadata_report_payloads as _merge_sorted_metadata_report_payloads,
 )
 from map.ingestion.sorted_set_report_cache import (

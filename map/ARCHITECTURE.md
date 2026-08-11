@@ -637,4 +637,8 @@ false-like text, non-negative integer, zero-clamping positive-count, and guarded
 percentage contracts keep malformed payload handling and report rounding consistent without
 changing those owners' report or review behavior. `filename_metadata.py` owns capture-token
 parsing, date/timestamp rendering, and stable report-file ordering for scanners, review tables,
-and split-candidate planning.
+and split-candidate planning. `sorted_metadata_report_merge.py` owns partial file/set
+deduplication and the ordered cross-set spatial, combination, grouping, sibling-split, and
+duplicate-lineage reconciliation pipeline. It passes final records to
+`sorted_metadata_report_payload.py`, which owns only the source envelope and aggregate file/set
+summary.
