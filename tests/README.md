@@ -73,6 +73,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment        |
 | `test_map_frontend_field_capture.py`                      | workspace, lifecycle-hook, and auth bounds           |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |
+| `test_field_capture_stt_audio.py`                         | direct STT admission and media preparation owner     |
 | `test_field_capture_record_owners.py`                     | direct capture, Scout, and media record owners       |
 | `test_map_frontend_interactions.py`                       | app-state, storage, and catalog owner boundaries     |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |

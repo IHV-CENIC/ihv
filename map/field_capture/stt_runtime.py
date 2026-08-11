@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Mapping
 
 from map.environment import bounded_int
+from map.field_capture import stt_audio_preparation as _audio
 
 
 CANARY_QWEN_MODEL = "nvidia/canary-qwen-2.5b"
@@ -19,17 +19,22 @@ class SttConfigurationError(ValueError):
     """Raised when the internal Canary server is configured unsafely."""
 
 
-class SttInputError(ValueError):
-    """Raised when an uploaded media file cannot be prepared for transcription."""
-
-
 class SttRuntimeError(RuntimeError):
     """Raised when the GPU model cannot be loaded or invoked."""
 
 
 @dataclass(frozen=True)
 class CanarySettings:
-    """Bounded runtime configuration for the single supported internal ASR model."""
+    """Bounded runtime configuration for the single supported internal ASR model.
+
+    Attributes:
+        model: Exact supported Hugging Face model identifier.
+        max_upload_bytes: Maximum accepted media upload size.
+        max_duration_seconds: Maximum accepted media duration.
+        segment_seconds: Target normalized WAV segment duration.
+        max_new_tokens: Maximum generated token count per segment.
+        work_dir: Existing parent directory for request-local temporary files.
+    """
 
     model: str
     max_upload_bytes: int
@@ -40,7 +45,17 @@ class CanarySettings:
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "CanarySettings":
-        """Load the internal-service contract without accepting arbitrary model IDs."""
+        """Load the internal-service contract without accepting arbitrary model IDs.
+
+        Args:
+            environ: Optional environment mapping; process values are used when omitted.
+
+        Returns:
+            Validated bounded Canary settings.
+
+        Raises:
+            SttConfigurationError: If the model, work directory, or numeric bounds are unsafe.
+        """
 
         values = os.environ if environ is None else environ
         model = values.get("FIELD_CAPTURE_STT_MODEL", CANARY_QWEN_MODEL).strip()
@@ -93,12 +108,22 @@ class CanaryTranscriber:
     """Load NeMo once, then transcribe bounded 16 kHz mono audio segments on the GPU."""
 
     def __init__(self, settings: CanarySettings) -> None:
+        """Initialize an unloaded transcriber with validated settings.
+
+        Args:
+            settings: Bounded model and media-processing settings.
+        """
+
         self._settings = settings
         self._model: Any | None = None
         self._torch: Any | None = None
 
     def load(self) -> None:
-        """Load the exact configured model and require a CUDA device."""
+        """Load the exact configured model and require a CUDA device.
+
+        Raises:
+            SttRuntimeError: If NeMo/PyTorch is unavailable or CUDA is not ready.
+        """
 
         try:
             import torch
@@ -118,27 +143,60 @@ class CanaryTranscriber:
         self._torch = torch
 
     def transcribe_upload(self, source: BinaryIO, content_type: str | None) -> str:
-        """Copy, normalize, bound, and transcribe one audio or video upload."""
+        """Prepare and transcribe one bounded audio or video upload.
 
-        if not content_type or not content_type.startswith(("audio/", "video/")):
-            raise SttInputError("file must have an audio or video content type")
+        Args:
+            source: Binary upload stream positioned at its first byte.
+            content_type: Declared upload MIME type.
+
+        Returns:
+            Whitespace-normalized transcript assembled in segment order.
+
+        Raises:
+            map.field_capture.stt_audio_preparation.SttInputError: If preparation fails.
+            SttRuntimeError: If the Canary model has not loaded.
+        """
+
+        _audio.validate_media_content_type(content_type)
         model, torch = self._require_loaded()
         with tempfile.TemporaryDirectory(dir=self._settings.work_dir) as temporary_dir:
             work_dir = Path(temporary_dir)
-            source_path = work_dir / "upload"
-            _write_upload(source, source_path, self._settings.max_upload_bytes)
-            segments = _prepare_audio(source_path, work_dir, self._settings)
+            segments = _audio.prepare_upload_audio(
+                source,
+                work_dir,
+                self._settings,
+            )
             transcripts = [
                 self._transcribe_segment(model, torch, segment) for segment in segments
             ]
         return " ".join(text for text in transcripts if text).strip()
 
     def _require_loaded(self) -> tuple[Any, Any]:
+        """Return the loaded model and torch module or fail readiness closed.
+
+        Returns:
+            Loaded Canary model and imported torch module.
+
+        Raises:
+            SttRuntimeError: If model loading has not completed.
+        """
+
         if self._model is None or self._torch is None:
             raise SttRuntimeError("Canary transcription model is not ready")
         return self._model, self._torch
 
     def _transcribe_segment(self, model: Any, torch: Any, audio_path: Path) -> str:
+        """Generate and decode one normalized audio segment transcript.
+
+        Args:
+            model: Loaded Canary model.
+            torch: Imported PyTorch module used for inference mode.
+            audio_path: Request-local normalized WAV segment.
+
+        Returns:
+            Decoded transcript with surrounding whitespace removed.
+        """
+
         prompt = f"Transcribe the following: {model.audio_locator_tag}"
         with torch.inference_mode():
             answer_ids = model.generate(
@@ -156,81 +214,10 @@ class CanaryTranscriber:
         return str(model.tokenizer.ids_to_text(answer_ids[0].cpu())).strip()
 
 
-def _write_upload(source: BinaryIO, target: Path, maximum_bytes: int) -> None:
-    written = 0
-    with target.open("wb") as destination:
-        while chunk := source.read(1024 * 1024):
-            written += len(chunk)
-            if written > maximum_bytes:
-                raise SttInputError("file exceeds FIELD_CAPTURE_STT_MAX_UPLOAD_BYTES")
-            destination.write(chunk)
-    if written == 0:
-        raise SttInputError("file must not be empty")
-
-
-def _prepare_audio(source: Path, work_dir: Path, settings: CanarySettings) -> list[Path]:
-    duration_seconds = _duration_seconds(source)
-    if duration_seconds > settings.max_duration_seconds:
-        raise SttInputError("audio exceeds FIELD_CAPTURE_STT_MAX_DURATION_SECONDS")
-    segment_pattern = work_dir / "segment-%04d.wav"
-    _run_media_tool(
-        [
-            "ffmpeg",
-            "-nostdin",
-            "-v",
-            "error",
-            "-i",
-            str(source),
-            "-vn",
-            "-ac",
-            "1",
-            "-ar",
-            "16000",
-            "-f",
-            "segment",
-            "-segment_time",
-            str(settings.segment_seconds),
-            "-reset_timestamps",
-            "1",
-            str(segment_pattern),
-        ]
-    )
-    segments = sorted(work_dir.glob("segment-*.wav"))
-    if not segments:
-        raise SttInputError("file did not contain decodable audio")
-    return segments
-
-
-def _duration_seconds(source: Path) -> float:
-    completed = _run_media_tool(
-        [
-            "ffprobe",
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1:nokey=1",
-            str(source),
-        ]
-    )
-    try:
-        duration = float(completed.stdout.strip())
-    except ValueError as exc:
-        raise SttInputError("could not determine audio duration") from exc
-    if duration <= 0:
-        raise SttInputError("audio duration must be positive")
-    return duration
-
-
-def _run_media_tool(command: list[str]) -> subprocess.CompletedProcess[str]:
-    try:
-        return subprocess.run(
-            command,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-        raise SttInputError("file could not be prepared for transcription") from exc
+__all__ = [
+    "CANARY_QWEN_MODEL",
+    "CanarySettings",
+    "CanaryTranscriber",
+    "SttConfigurationError",
+    "SttRuntimeError",
+]

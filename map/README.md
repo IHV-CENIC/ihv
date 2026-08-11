@@ -264,8 +264,13 @@ media worker with
 OpenAI-compatible `/v1/audio/transcriptions` multipart shape, normalizes audio/video to 16 kHz
 mono WAV, and breaks it into 35-second segments before invoking NeMo. This keeps every segment
 inside the model card's 40-second training duration while handling longer field recordings.
-`NUMBA_DISABLE_JIT=1` avoids an upstream `librosa` import-time cache that cannot resolve a
-writable locator in this read-only Conda runtime; CUDA inference remains enabled.
+`field_capture/stt_audio_preparation.py` directly owns MIME validation, bounded upload writes,
+ffprobe duration enforcement, ffmpeg normalization, and segment discovery;
+`field_capture/stt_runtime.py` owns bounded Canary settings, CUDA model lifecycle, and segment
+inference, while `field_capture/stt_server.py` owns only the internal HTTP adapter and error
+mapping. None of these owners forwards another owner's API. `NUMBA_DISABLE_JIT=1` avoids an
+upstream `librosa` import-time cache that cannot resolve a writable locator in this read-only
+Conda runtime; CUDA inference remains enabled.
 
 The model is public, so the local `HF_TOKEN` is not required by default. If a cluster pull is
 rate-limited or later requires authentication, create the narrowly scoped

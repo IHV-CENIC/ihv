@@ -2,6 +2,14 @@
 
 ## 2026-08-11
 
+- Split bounded STT MIME/upload admission, ffprobe duration enforcement, ffmpeg normalization,
+  and WAV segment discovery from Canary CUDA model lifecycle and inference. The model runtime
+  and HTTP server now consume the direct audio-preparation owner without forwarding exports
+  while preserving validation order, byte/duration/segment limits, media commands, temporary
+  paths, client-safe errors, model readiness, transcript ordering, image contents, and the
+  internal OpenAI-compatible endpoint; focused tests now cover the previously untested media
+  preparation path.
+
 - Split unauthenticated Registry v2 challenge probing/classification and GitLab API v4
   project/repository/tag transport from the registry diagnosis command. The CLI now composes
   both direct owners without forwarding exports while preserving URL quoting, private-token

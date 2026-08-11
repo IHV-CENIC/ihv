@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split bounded STT upload/audio preparation from Canary CUDA model lifecycle and
+      inference, migrate the server to the direct input owner, and add direct media-command and
+      ownership coverage without compatibility exports.
+
 - [x] Split Registry v2 challenge acquisition/classification and GitLab API v4 metadata
       transport from the diagnosis CLI, migrate direct tests and docs, and remove transport
       APIs from the command without compatibility exports.

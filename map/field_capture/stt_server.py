@@ -9,10 +9,10 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, sta
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 
+from map.field_capture.stt_audio_preparation import SttInputError
 from map.field_capture.stt_runtime import (
     CanarySettings,
     CanaryTranscriber,
-    SttInputError,
     SttRuntimeError,
 )
 
