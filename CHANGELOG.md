@@ -2,6 +2,14 @@
 
 ## 2026-08-11
 
+- Split read-only Splat run-verification Kubernetes transport from runner, COLMAP, training,
+  and upload policy, leaving `verify_run.sh` as the public configuration and result-summary
+  root without compatibility wrappers. Each selected Job now uses one combined status query and
+  one immutable bounded log snapshot instead of three status-field requests plus one log
+  request per marker, while stage selection, optional runner handling, marker policy,
+  diagnostics, failure counts, bounded Job names, arguments, and `VERIFY_*` settings remain
+  unchanged.
+
 - Split COLMAP preset/GPU policy and ordered reconstruction commands from the public pipeline
   root into a direct shell owner, and consolidated the preset load plus ten scalar-decoding
   subprocesses into one validated Python pass. `run_colmap.sh` now retains input, scratch,

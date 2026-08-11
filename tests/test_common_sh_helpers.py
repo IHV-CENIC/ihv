@@ -85,7 +85,8 @@ def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
         },
         "splat/scripts/expose_nerfstudio_viewer.sh": {"kubectl_runtime.sh"},
         "splat/scripts/cleanup_scene.sh": {"kubectl_runtime.sh"},
-        "splat/scripts/verify_run.sh": {"kubectl_runtime.sh"},
+        "splat/scripts/verify_run.sh": {"kubectl_runtime.sh", "verify_run_stages.sh"},
+        "splat/scripts/verify_run_stages.sh": {"verify_run_kubernetes.sh"},
         "splat/scripts/upload_buildctx_from_archive.sh": {"kubectl_runtime.sh"},
     }
 

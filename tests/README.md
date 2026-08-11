@@ -144,6 +144,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sort_unsorted_launch_scripts.py`                    | sort-unsorted CronJob launcher regressions           |
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions         |
 | `test_common_sh_helpers.py`                               | direct kubectl, Secret, storage, and RBAC owners     |
+| `test_splat_run_verification.py`                          | direct run transport/stage policy and log snapshots  |
 | `test_colmap_helper_ownership.py`                         | COLMAP input/reconstruction/output ownership         |
 | `test_colmap_reconstruction_helpers.py`                   | preset decoding and reconstruction phase order       |
 | `test_nerfstudio_helper_ownership.py`                     | Nerfstudio command/dataset/output ownership          |
@@ -248,6 +249,11 @@ the Make target and staged-manifest hook to invoke that import-safe command.
 Splat runtime upload regressions exercise the shared S3 destination, endpoint, retry, failure,
 and timing policy directly. Stage-level assertions keep COLMAP and Nerfstudio responsible for
 their distinct artifact trees without duplicating transport mechanics.
+
+Splat run-verification regressions keep read-only Kubernetes transport and stage marker policy
+in disjoint owners, exercise public CLI composition, and prove each selected Job uses one
+combined status query and one immutable log snapshot while preserving per-marker failure
+counts.
 
 COLMAP helper regressions keep image acquisition/preflight and output persistence in disjoint
 direct owners, prevent the removed aggregate helper from returning, and require the runner,

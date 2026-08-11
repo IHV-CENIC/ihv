@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Splat run-verification Kubernetes transport from COLMAP, training, and upload
+      policy, leaving the public CLI as the configuration and summary root without
+      compatibility wrappers.
+
 - [x] Split COLMAP preset/GPU policy and reconstruction phase execution from
       input/scratch/persistence orchestration, consolidate preset decoding, and stage the
       direct owner through every image-build context without compatibility wrappers.

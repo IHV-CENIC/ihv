@@ -1003,6 +1003,12 @@ Or do a single end-to-end verification (Jobs succeeded + log markers):
 ./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
+`verify_run.sh` remains the public configuration and result-summary command. It composes the
+direct stage-policy owner in `scripts/verify_run_stages.sh`, which evaluates all requested
+markers against one immutable log snapshot per selected Job, and the read-only Job transport in
+`scripts/verify_run_kubernetes.sh`. The public arguments and `VERIFY_*` environment settings
+are unchanged.
+
 Optional COLMAP log checks:
 
 ```bash

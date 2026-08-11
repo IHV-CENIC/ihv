@@ -14,8 +14,12 @@ Core entrypoints:
 - `submit_scene_build_context.sh`: validate and submit the optional build-context upload Job
 - `submit_scene_local_execution.sh`: own render-only and direct local stage-Job execution
 - `submit_scene_server_execution.sh`: own delegated scene-runner preflight, apply, and tracking
-- `verify_run.sh`: verify job success and expected log markers for a run using the shared
-  bounded job names from the current submit flow
+- `verify_run.sh`: configure selected run checks and summarize their aggregate result using the
+  shared bounded job names from the current submit flow
+- `verify_run_stages.sh`: own runner, COLMAP, training, and upload status/marker policy while
+  evaluating each stage's markers from one immutable log snapshot
+- `verify_run_kubernetes.sh`: own read-only Job existence, combined status, and bounded log
+  queries for run verification
 - `../scripts/check_job.sh`: shared Job inspection helper with useful pod/log output for splat
   flows; failed waits and failed inspections now also upload triage bundles under
   `s3://ihv-cenic/_logs/job/...`
