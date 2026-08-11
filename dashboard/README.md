@@ -120,9 +120,11 @@ credentials.
 - `dashboard/thingsboard/patches/thingsboard-v4.2.1-us-date-format.patch`: the upstream
   ThingsBoard v4.2.1 frontend patch that retains the native time-window picker while changing
   its input locale and fixed-range label to U.S. month/day/year formatting
-- `dashboard/thingsboard/backup_thingsboard_upgrade.py`: the guarded live backup command that
-  snapshots active deployment configuration, takes a consistent PostgreSQL dump, fully restores
-  it, and rehearses the target database migration against only an isolated clone
+- `dashboard/thingsboard/thingsboard_upgrade_backup_policy.py`: the pure upgrade-backup request
+  validator and live Pod/reconstruction-resource selector
+- `dashboard/thingsboard/backup_thingsboard_upgrade.py`: the guarded kubectl and remote-helper
+  command that snapshots active deployment configuration, takes a consistent PostgreSQL dump,
+  fully restores it, and rehearses the target database migration against only an isolated clone
 - `dashboard/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
   production cutover sequence, and database-aware rollback runbook
 - `dashboard/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit

@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split ThingsBoard upgrade-backup request validation and live resource selection from
+      kubectl/remote-script execution, migrate the command and tests to the direct policy
+      owner, and remove command-module policy exports without compatibility aliases.
+
 - [x] Split sensor-sanitizer rule-chain planning from authenticated tenant tests, snapshots,
       apply, and CLI orchestration, migrating consumers to the direct planner without
       compatibility exports.

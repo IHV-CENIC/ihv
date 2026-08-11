@@ -40,6 +40,14 @@ Create the actual pre-upgrade bundle from the repository root:
 make thingsboard-upgrade-backup
 ```
 
+The command validates parsed operator settings through the direct
+`thingsboard_upgrade_backup_policy.py` owner before cluster access. That policy confines bundle
+paths to the backup PVC, requires pinned numeric target releases, permits existing-bundle reuse
+only for a clone drill below the configured root, selects exactly one fully ready Pod from the
+read-only Pod response, and derives the reconstruction-resource snapshot from the Deployment.
+The command module owns kubectl and remote-script execution and does not re-export those policy
+APIs.
+
 The command keeps production online while it:
 
 1. selects the sole fully ready live Pod;

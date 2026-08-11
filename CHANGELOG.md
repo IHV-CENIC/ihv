@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split ThingsBoard upgrade-backup request validation and live Pod/reconstruction-resource
+  selection from kubectl, remote-helper, and CLI execution. The command now consumes the typed
+  direct policy owner without forwarding exports while preserving numeric target pinning,
+  backup-PVC confinement, existing-bundle drill guards, sole-ready-Pod selection, deduplicated
+  Kubernetes snapshots, consistent dump/restore/migration execution, and the public Make
+  target.
+
 - Split checked-in sensor-sanitizer script loading and pure root-rule-chain reconciliation from
   authenticated tenant tests, snapshots, apply, and CLI output. The synchronizer now consumes
   the direct planner without forwarding exports while preserving sentinel policy, idempotent
