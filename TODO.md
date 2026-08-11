@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split i360 embedded-field category/format policy from summary-row assembly, migrate
+      direct coverage, and remove summary forwarding APIs.
+
 - [x] Split GitLab registry probe acquisition from report rendering, reduce the CLI to
       composition, and migrate direct coverage without forwarding APIs.
 

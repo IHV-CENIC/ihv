@@ -6,6 +6,8 @@ from collections import Counter
 from pathlib import Path
 
 from scripts.ihv_sorter.build_i360_embedded_table import INPUT_FILES, OUT_FILE, REPO_ROOT
+from scripts.ihv_sorter import embedded_table_field_policy as field_policy
+from scripts.ihv_sorter import embedded_table_summary as summary
 from scripts.ihv_sorter.embedded_table_summary import build_summary_rows
 
 
@@ -76,3 +78,20 @@ def test_build_summary_rows_preserves_embedded_field_classification() -> None:
     assert by_name["Unknown 05"]["description"] == (
         "Unidentified metadata atom/tag reported by ExifTool."
     )
+
+
+def test_embedded_field_policy_is_direct_without_summary_forwarding() -> None:
+    """Keep category and format inference public only from their policy owner."""
+
+    assert field_policy.__all__ == ["infer_category", "infer_format"]
+    assert summary.__all__ == [
+        "TELEMETRY_KEYS",
+        "build_summary_rows",
+        "infer_description",
+        "infer_scope",
+    ]
+    assert not hasattr(summary, "infer_category")
+    assert not hasattr(summary, "infer_format")
+    source = Path(summary.__file__).read_text(encoding="utf-8")
+    assert "_field_policy.infer_category(" in source
+    assert "_field_policy.infer_format(" in source

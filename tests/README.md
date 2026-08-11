@@ -161,6 +161,9 @@ The split sorter reporting modules share local builders in `sorter_reporting_sup
 focused files can reuse the same `MediaSet` and `FileAssignment` fixture shapes without
 rebuilding them inline.
 
+i360 embedded-table coverage imports the category/format policy and summary-row owner directly,
+preserves checked-in catalog classifications, and prevents summary-level forwarding APIs.
+
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
 

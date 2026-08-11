@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import re
 from collections import Counter
+
+import scripts.ihv_sorter.embedded_table_field_policy as _field_policy
 
 
 TELEMETRY_KEYS = {
@@ -28,101 +29,6 @@ def infer_scope(key: str, count: int) -> str:
     if count >= 100:
         return "per-frame"
     return "header"
-
-
-def infer_category(key: str, top_group: str) -> str:
-    """Map a field and its dominant ExifTool group to a readable category."""
-    lower_key = key.lower()
-    if lower_key.startswith("gps "):
-        return "GPS telemetry"
-    if key in {"Accelerometer", "Angular Velocity"}:
-        return "IMU telemetry"
-    if key in {"Exposure Time", "Time Code"}:
-        return "Timed telemetry"
-    if key.startswith("Track ") or key in {
-        "Image Width",
-        "Image Height",
-        "Compressor ID",
-        "Compressor Name",
-        "Bit Depth",
-        "Video Frame Rate",
-        "Audio Format",
-        "Audio Channels",
-        "Audio Sample Rate",
-        "Audio Bits Per Sample",
-        "Balance",
-    }:
-        return "Track/stream header"
-    if top_group == "System":
-        return "File system"
-    if top_group == "File":
-        return "File format"
-    if top_group in {"QuickTime", "UserData"}:
-        return "Container header"
-    if top_group == "Insta360":
-        return "Insta360 metadata"
-    if top_group.startswith("Track"):
-        return "Track/stream header"
-    if top_group == "ExifTool":
-        return "Extraction metadata"
-    return "Other"
-
-
-def infer_format(key: str, sample: str) -> str:
-    """Infer a generic representation format from a field name and sample."""
-    sample = (sample or "").strip()
-    if key in {"GPS Latitude", "GPS Longitude"}:
-        return "DMS with hemisphere (DD deg MM' SS.SS\" N/W)"
-    if key == "GPS Date/Time":
-        return "UTC datetime with fractional seconds (YYYY:MM:DD HH:MM:SS.sZ)"
-    if key in {
-        "Create Date",
-        "Modify Date",
-        "Track Create Date",
-        "Track Modify Date",
-        "Media Create Date",
-        "Media Modify Date",
-        "File Modification Date/Time",
-        "File Access Date/Time",
-        "File Inode Change Date/Time",
-    }:
-        return "Datetime (YYYY:MM:DD HH:MM:SS±TZ)"
-    if key == "Duration" or key.endswith("Duration"):
-        return "Duration (H:MM:SS or seconds with unit)"
-    if key in {"GPS Speed", "GPS Track", "Preferred Rate", "Video Frame Rate", "Time Code"}:
-        return "Floating-point number"
-    if (
-        "Size" in key
-        or "Offset" in key
-        or key.endswith("ID")
-        or key
-        in {
-            "Time Scale",
-            "Track Layer",
-            "Bit Depth",
-            "Audio Channels",
-            "Audio Sample Rate",
-            "Media Time Scale",
-        }
-    ):
-        return "Integer"
-    if key == "Exposure Time":
-        return "Fraction (1/N)"
-    if key in {
-        "Accelerometer",
-        "Angular Velocity",
-        "Matrix Structure",
-        "Op Color",
-        "Parameters",
-    }:
-        return "Space-separated numeric vector"
-    if key.startswith("Unknown") and "Binary data" in sample:
-        return "Binary blob descriptor string"
-    if sample.endswith("%"):
-        return "Percentage string"
-    if re.fullmatch(r"[-+]?\d+(\.\d+)?", sample):
-        return "Numeric (int/float)"
-    return "Free text"
 
 
 def infer_description(key: str) -> str:
@@ -192,8 +98,8 @@ def build_summary_rows(
             {
                 "field_name": key,
                 "description": infer_description(key),
-                "category": infer_category(key, top_group),
-                "generic_format": infer_format(key, sample),
+                "category": _field_policy.infer_category(key, top_group),
+                "generic_format": _field_policy.infer_format(key, sample),
                 "sample_value": sample,
                 "scope": infer_scope(key, field_counts[key]),
                 "occurrences_across_2_files": field_counts[key],
@@ -206,8 +112,6 @@ def build_summary_rows(
 __all__ = [
     "TELEMETRY_KEYS",
     "build_summary_rows",
-    "infer_category",
     "infer_description",
-    "infer_format",
     "infer_scope",
 ]

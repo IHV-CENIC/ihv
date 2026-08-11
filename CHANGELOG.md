@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split i360 embedded-field category and generic-format inference from summary-row assembly.
+  The summary now composes a table-driven direct policy owner without forwarding its APIs,
+  while preserving every checked-in catalog classification, format label, description, scope,
+  sample, occurrence count, and primary group.
+
 - Split GitLab registry v2 probe acquisition from deterministic report rendering. The command
   now composes a typed direct report owner without forwarding its API, while preserving Secret
   loading, Bearer exchange, manifest-digest fallback, blob order and limits, trace truncation,

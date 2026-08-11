@@ -276,18 +276,21 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   reuse policy
 - `reporting*.py` and `report_section_*.py` - text/JSON report assembly, paths, output writes,
   and focused plaintext report-section renderers
-- `build_i360_embedded_table.py` - one-off embedded-metadata field summarizer for sampled i360
-  dumps that regenerates `metadata/I360_EMBEDDED.csv`
+- `embedded_table_field_policy.py` - table-driven category and generic-format inference for
+  sampled i360 metadata fields
+- `embedded_table_summary.py` and `build_i360_embedded_table.py` - summary-row composition and
+  one-off regeneration of `metadata/I360_EMBEDDED.csv`
 - `models.py` - shared dataclasses and report models
 
 Recent docstring passes expanded the `set_*` helpers so the date-candidate collection/cache
 flow and non-adjacent block seam analysis can be understood from module/function docs without
-treating this README as the only reference. The same pass now documents the i360
-metadata-summary script as a small helper pipeline instead of one long module-scope scan. It
-also expands the shared sorter dataclass contracts in `models.py`, so record fields are
-documented where discovery, reporting, and runtime layers exchange them. The same set-date
-slice now documents the `SetDateInfo` record in `set_date_resolution.py`, so the final date
-provenance payload is described at the type boundary instead of only where it is assembled.
+treating this README as the only reference. The i360 metadata summary composes the direct field
+policy rather than forwarding its inference APIs, keeping classification separate from row
+assembly and source scanning. The same pass also expands the shared sorter dataclass contracts
+in `models.py`, so record fields are documented where discovery, reporting, and runtime layers
+exchange them. The same set-date slice now documents the `SetDateInfo` record in
+`set_date_resolution.py`, so the final date provenance payload is described at the type
+boundary instead of only where it is assembled.
 
 Keep detailed option semantics in module and function docstrings rather than expanding this
 README into an API reference.
