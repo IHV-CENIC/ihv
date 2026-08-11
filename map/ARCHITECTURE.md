@@ -572,11 +572,13 @@ import that transport directly instead of routing publication through the generi
 
 The map-ingestion CLI keeps process composition separate from command-family details.
 `cli_parser.py` preserves the stable global flags and command order while composing parser
-builders from `cli_catalog_commands.py`, `cli_intake_commands.py`, and
-`cli_derivative_commands.py`. Those same owners provide the thin request adapters consumed by
-`cli_commands.py` in its established early, live-source, catalog, and post-catalog phases.
-`cli_output.py` owns the shared full-payload versus summary-only JSON result policy. The
-retired mixed `cli_report_commands.py` module is not a compatibility surface.
+builders from `cli_catalog_commands.py`, `cli_reference_commands.py`, `cli_intake_commands.py`,
+and `cli_derivative_commands.py`. The reference owner keeps the live-only boundary, sensor, and
+complete GIS archive loaders separate from dataset catalog operations. All four owners provide
+thin request adapters consumed by `cli_commands.py` in its established early, live-source,
+catalog, and post-catalog phases. `cli_output.py` owns the shared full-payload versus
+summary-only JSON result policy. The retired mixed `cli_report_commands.py` module is not a
+compatibility surface.
 
 `kubernetes_job_support.py` owns shared Job manifests, rclone envelopes, and stage labels.
 `direct_odm_batch_jobs.py` owns direct-ODM source transfer, processing, and workspace

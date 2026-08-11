@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split the live-only boundary, sensor, and complete GIS-reference CLI loaders from dataset
+  catalog commands. The parser and dispatcher now compose the live-reference owner directly
+  without forwarding exports while preserving all 20 command identities, stable order,
+  defaults, payloads, and explicit live-store guards.
+
 - Split field-capture drone calibration, block priority, and per-block effort estimates from
   cumulative tier totals and weekly cadence scenarios, then removed the aggregate schedule
   planner. The analyzer and tests compose both direct owners without forwarding exports while

@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 import map.ingestion.cli_catalog_commands as _catalog_commands
 import map.ingestion.cli_derivative_commands as _derivative_commands
 import map.ingestion.cli_intake_commands as _intake_commands
+import map.ingestion.cli_reference_commands as _reference_commands
 
 _Subcommands = argparse._SubParsersAction
 _ParserBuilder = Callable[[_Subcommands], None]
@@ -62,6 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
         _catalog_commands.COMMAND_PARSERS,
         _intake_commands.COMMAND_PARSERS,
         _derivative_commands.COMMAND_PARSERS,
+        _reference_commands.COMMAND_PARSERS,
     )
     for command in _COMMAND_ORDER:
         builders[command](subcommands)

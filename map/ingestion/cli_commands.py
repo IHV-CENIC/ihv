@@ -1,8 +1,8 @@
 """Dispatch map-ingestion commands through direct command-family owners.
 
 The process entrypoint owns parsing and JSON rendering. This composition root preserves the
-established initialization phases while catalog, intake, and derivative owners define the
-individual command adapters.
+established initialization phases while catalog, intake, derivative, and live-reference owners
+define the individual command adapters.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import map.ingestion.catalog_backends as _catalog_backends
 import map.ingestion.cli_catalog_commands as _catalog_commands
 import map.ingestion.cli_derivative_commands as _derivative_commands
 import map.ingestion.cli_intake_commands as _intake_commands
+import map.ingestion.cli_reference_commands as _reference_commands
 
 _CommandHandler = Callable[[argparse.Namespace], dict[str, Any]]
 _CatalogCommandHandler = Callable[[argparse.Namespace, Any], dict[str, Any]]
@@ -81,7 +82,7 @@ def _merge_command_handlers(
 
 
 _EARLY_COMMANDS = dict(_derivative_commands.EARLY_COMMANDS)
-_LIVE_SOURCE_COMMANDS = dict(_catalog_commands.LIVE_SOURCE_COMMANDS)
+_LIVE_SOURCE_COMMANDS = dict(_reference_commands.LIVE_SOURCE_COMMANDS)
 _CATALOG_COMMANDS: dict[str, _CatalogCommandHandler] = dict(_catalog_commands.CATALOG_COMMANDS)
 _POST_CATALOG_COMMANDS = _merge_command_handlers(
     _intake_commands.POST_CATALOG_COMMANDS,

@@ -10,7 +10,12 @@ import pytest
 from map.ingestion import catalog_backends
 from map.ingestion import catalog_audit, local_catalog_records, local_catalog_stac
 from map.ingestion import cli as ingestion_cli
-from map.ingestion import cli_catalog_commands, cli_derivative_commands, cli_intake_commands
+from map.ingestion import (
+    cli_catalog_commands,
+    cli_derivative_commands,
+    cli_intake_commands,
+    cli_reference_commands,
+)
 from map.ingestion import cli_commands
 from map.ingestion import cli_output, cli_parser
 from map.ingestion import contract_validation, dataset_contracts, note_contracts, validation
@@ -90,6 +95,7 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
         cli_catalog_commands.COMMAND_PARSERS,
         cli_intake_commands.COMMAND_PARSERS,
         cli_derivative_commands.COMMAND_PARSERS,
+        cli_reference_commands.COMMAND_PARSERS,
     )
     parser_commands = set().union(*(set(group) for group in parser_groups))
 
@@ -120,6 +126,9 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
     assert parser_commands == registered_commands
     assert cli_parser.__all__ == ["build_parser"]
     assert cli_output.__all__ == ["json_command_result", "report_command_result"]
+    assert cli_catalog_commands.__all__ == ["CATALOG_COMMANDS", "COMMAND_PARSERS"]
+    assert cli_reference_commands.__all__ == ["COMMAND_PARSERS", "LIVE_SOURCE_COMMANDS"]
+    assert "LIVE_SOURCE_COMMANDS" not in cli_catalog_commands.__dict__
     assert not Path("map/ingestion/cli_report_commands.py").exists()
     cli_source = Path(ingestion_cli.__file__).read_text(encoding="utf-8")
     parser_source = Path(cli_parser.__file__).read_text(encoding="utf-8")
@@ -314,7 +323,7 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
         raise AssertionError("live-only loader selected a generic catalog backend")
 
     monkeypatch.setattr(
-        cli_catalog_commands._catalog_backends,
+        cli_reference_commands._catalog_backends,
         "live_catalog_store_from_settings",
         live_store,
     )
@@ -324,7 +333,7 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
         unexpected_generic_store,
     )
     monkeypatch.setattr(
-        cli_catalog_commands._boundaries,
+        cli_reference_commands._boundaries,
         "boundary_records_from_source",
         lambda source: [
             {
@@ -334,18 +343,18 @@ def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
         ],
     )
     monkeypatch.setattr(
-        cli_catalog_commands._sensors,
+        cli_reference_commands._sensors,
         "sensor_records_from_csv",
         lambda source, *, influx_source: [{"source": source, "influx": influx_source}],
     )
     archive = object()
     monkeypatch.setattr(
-        cli_catalog_commands._gis_reference_archive,
+        cli_reference_commands._gis_reference_archive,
         "build_gis_reference_archive",
         lambda source, *, archive_id: archive,
     )
     monkeypatch.setattr(
-        cli_catalog_commands._gis_reference_archive,
+        cli_reference_commands._gis_reference_archive,
         "archive_summary",
         lambda value: {"archive_id": "ihv"} if value is archive else {},
     )
