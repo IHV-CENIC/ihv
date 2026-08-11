@@ -231,9 +231,12 @@ AWS response-checksum behavior.
 
 The processed-unsorted path keeps report interpretation separate from local mutation:
 `preupload_reconcile_unsorted_report.py` filters completed operations and validates source and
-destination paths into typed plans, while `preupload_reconcile_unsorted.py` discovers current
-and historical local candidates and executes move, duplicate-removal, and quarantine policy.
-Both modules are installed with the nightly `storage.scripts` payload.
+destination paths into typed plans; `preupload_reconcile_unsorted_candidates.py` inventories
+current and historical local copies and removes only byte-identical historical duplicates; and
+`preupload_reconcile_unsorted_execution.py` applies typed plans through move, deduplication,
+quarantine, and empty-directory cleanup policy. The backup coordinator composes those direct
+owners, and all three are installed with the nightly `storage.scripts` payload. The retired
+mixed `preupload_reconcile_unsorted.py` module is not a compatibility surface.
 
 ### Mirror the source volume onto the external backup drive
 

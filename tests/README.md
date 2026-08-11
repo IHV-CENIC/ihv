@@ -103,7 +103,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_mcp_server.py`                                      | FastMCP v2 tool-registry contract                    |
 | `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary          |
 | `test_preupload_reconcile_reports.py`                     | pre-upload report retrieval and public owners        |
-| `test_preupload_reconcile_unsorted.py`                    | processed-unsorted report planning and execution     |
+| `test_preupload_reconcile_unsorted.py`                    | processed-unsorted typed planning and execution      |
 | `test_preupload_reconcile_sorted.py`                      | sorted-prefix local reconciliation                   |
 | `test_reconcile_backup_before_upload.py`                  | pre-upload CLI, runtime, and installer wiring        |
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries      |

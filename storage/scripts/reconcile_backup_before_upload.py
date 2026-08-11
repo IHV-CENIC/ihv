@@ -3,8 +3,9 @@
 
 The backup Mac keeps a local ``IHV-UPLOAD`` tree that is later uploaded to S3. When Dagster
 sorts or corrects objects directly in S3, old local paths can re-upload stale duplicates. This
-CLI coordinates report fetching and canonical local moves while the report actions and rclone
-mechanics live in focused sibling modules.
+CLI coordinates report fetching, composes validated processed-source plans with their direct
+execution owner, and runs sorted-prefix reconciliation while candidate inventory, mutation,
+and rclone mechanics remain in focused sibling modules.
 """
 
 from __future__ import annotations
@@ -18,10 +19,11 @@ import os
 from pathlib import Path
 import sys
 
+from . import preupload_reconcile_unsorted_execution as _unsorted_execution
+from . import preupload_reconcile_unsorted_report as _unsorted_report
 from .preupload_reconcile_reports import fetch_report
 from .preupload_reconcile_runtime import MoveResult, rclone_s3_uri
 from .preupload_reconcile_sorted import reconcile_sorted_prefix_moves
-from .preupload_reconcile_unsorted import reconcile_processed_unsorted_sources
 
 
 DEFAULT_LOCAL_ROOT = "/Volumes/ihv-studio-ext/IHV-UPLOAD"
@@ -165,16 +167,21 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     results: list[MoveResult] = []
     if copy_report is not None:
+        processed_unsorted_plans = _unsorted_report.load_processed_unsorted_plans(
+            copy_report,
+            s3_prefix=str(args.s3_prefix).strip("/"),
+        )
         results.extend(
-            reconcile_processed_unsorted_sources(
-                copy_report,
-                local_root=local_root,
-                sorted_root=sorted_root,
-                quarantine_root=quarantine_base,
-                conflict_quarantine_root=quarantine_root,
-                s3_prefix=str(args.s3_prefix).strip("/"),
-                dry_run=args.dry_run,
-                rclone_bin=args.rclone_bin,
+            _unsorted_execution.execute_processed_unsorted_plans(
+                processed_unsorted_plans,
+                _unsorted_execution.ProcessedUnsortedExecutionContext(
+                    local_root=local_root,
+                    sorted_root=sorted_root,
+                    quarantine_root=quarantine_base,
+                    conflict_quarantine_root=quarantine_root,
+                    dry_run=args.dry_run,
+                    rclone_bin=args.rclone_bin,
+                ),
             )
         )
     elif args.required:

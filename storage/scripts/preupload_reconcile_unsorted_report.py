@@ -2,7 +2,8 @@
 
 This pure owner filters completed sorting operations, validates their source and destination
 paths, and groups every retained destination by local source. Local filesystem inspection and
-mutation remain with :mod:`preupload_reconcile_unsorted`.
+verified duplicate cleanup belong to :mod:`preupload_reconcile_unsorted_candidates`; mutation
+belongs to :mod:`preupload_reconcile_unsorted_execution`.
 """
 
 from __future__ import annotations

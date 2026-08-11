@@ -63,12 +63,14 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
     assert "nightly-upload payload was not installed completely" in installer
     for helper in (
         "preupload_reconcile_reports.py",
-        "preupload_reconcile_unsorted.py",
+        "preupload_reconcile_unsorted_candidates.py",
+        "preupload_reconcile_unsorted_execution.py",
         "preupload_reconcile_unsorted_report.py",
         "preupload_reconcile_sorted.py",
         "preupload_reconcile_runtime.py",
     ):
         assert helper in installer
+    assert "scripts/preupload_reconcile_unsorted.py" not in installer
     assert "preupload_reconcile_actions.py" not in installer
 
 
@@ -162,6 +164,8 @@ def test_main_passes_required_mode_to_both_report_fetches(
         "mismatch": tmp_path / "sorted-media-mismatch-apply-report.json",
     }
     required_calls: list[tuple[str, bool]] = []
+    processed_plan = object()
+    execution_calls: list[tuple[object, object]] = []
 
     def fake_fetch(uri, _destination, *, required, rclone_bin):
         del rclone_bin
@@ -169,10 +173,25 @@ def test_main_passes_required_mode_to_both_report_fetches(
         return fetched[uri]
 
     monkeypatch.setattr(reconcile_cli, "fetch_report", fake_fetch)
+
+    def fake_load(copy_report, *, s3_prefix):
+        assert copy_report == fetched["copy"]
+        assert s3_prefix == "IHV_UPLOAD"
+        return (processed_plan,)
+
+    def fake_execute(plans, execution):
+        execution_calls.append((plans, execution))
+        return []
+
     monkeypatch.setattr(
-        reconcile_cli,
-        "reconcile_processed_unsorted_sources",
-        lambda *_args, **_kwargs: [],
+        reconcile_cli._unsorted_report,
+        "load_processed_unsorted_plans",
+        fake_load,
+    )
+    monkeypatch.setattr(
+        reconcile_cli._unsorted_execution,
+        "execute_processed_unsorted_plans",
+        fake_execute,
     )
     monkeypatch.setattr(
         reconcile_cli,
@@ -198,6 +217,11 @@ def test_main_passes_required_mode_to_both_report_fetches(
         == 0
     )
     assert required_calls == [("copy", True), ("mismatch", True)]
+    assert execution_calls[0][0] == (processed_plan,)
+    assert isinstance(
+        execution_calls[0][1],
+        reconcile_cli._unsorted_execution.ProcessedUnsortedExecutionContext,
+    )
 
 
 def test_main_returns_report_failure_before_local_reconciliation(
@@ -218,8 +242,8 @@ def test_main_returns_report_failure_before_local_reconciliation(
     reconcile_calls: list[object] = []
     monkeypatch.setattr(reconcile_cli, "fetch_report", fake_fetch)
     monkeypatch.setattr(
-        reconcile_cli,
-        "reconcile_processed_unsorted_sources",
+        reconcile_cli._unsorted_execution,
+        "execute_processed_unsorted_plans",
         lambda *_args, **_kwargs: reconcile_calls.append("copy") or [],
     )
 

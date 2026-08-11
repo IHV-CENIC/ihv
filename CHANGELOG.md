@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split processed-unsorted local candidate inventory and verified historical-duplicate cleanup
+  from typed plan execution, removed the mixed reconcile owner, and migrated the backup
+  coordinator and macOS installed payload to the direct report, candidate, and execution
+  modules without compatibility aliases. Report filtering, safe-path validation, current-first
+  candidate order, byte-identity guards, dry runs, canonical moves, conflict quarantine,
+  idempotent audit rows, and empty-directory pruning remain unchanged.
+
 - Split sorted-mismatch execution context and destination inventory/conflict backups from the
   later copy/verify/marker/delete transaction, and removed the execution module's context
   export. The report coordinator and focused tests now consume the two direct owners without a

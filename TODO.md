@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split processed-unsorted local candidate inventory and typed plan execution, remove the
+      mixed reconcile owner, and migrate the backup coordinator and installed payload to direct
+      owners without compatibility aliases.
+
 - [x] Split sorted-mismatch execution context and destination-conflict backup preflight from
       copy/verify/delete execution, migrate consumers to direct owners, and remove the
       execution-module context export without compatibility aliases.

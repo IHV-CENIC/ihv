@@ -1,16 +1,17 @@
-"""Reconcile processed local ``_unsorted`` sources before the backup upload.
+"""Execute typed processed-unsorted plans against local backup storage.
 
-This module owns local candidate discovery, canonical-destination decisions, and quarantine
-cleanup. The non-mutating :mod:`preupload_reconcile_unsorted_report` owner supplies validated
-report plans, while :mod:`preupload_reconcile_runtime` supplies local move and path mechanics.
+The backup coordinator supplies validated report plans and one immutable execution context.
+This direct mutation owner resolves each destination, delegates candidate inventory and
+verified duplicate cleanup, quarantines conflicts, and prunes emptied source directories.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
-from pathlib import Path
+from collections.abc import Sequence as _Sequence
+from dataclasses import dataclass as _dataclass
+from pathlib import Path as _Path
 
+from . import preupload_reconcile_unsorted_candidates as _candidates
 from .preupload_reconcile_runtime import CommandRunner as _CommandRunner
 from .preupload_reconcile_runtime import MoveResult as _MoveResult
 from .preupload_reconcile_runtime import move_local_path as _move_local_path
@@ -22,14 +23,11 @@ from .preupload_reconcile_runtime import unique_path as _unique_path
 from .preupload_reconcile_unsorted_report import (
     ProcessedUnsortedSourcePlan as _ProcessedUnsortedSourcePlan,
 )
-from .preupload_reconcile_unsorted_report import (
-    load_processed_unsorted_plans as _load_processed_unsorted_plans,
-)
 
 
-@dataclass(frozen=True)
-class _ReconcileSettings:
-    """Local paths and move mechanics shared by processed-source executors.
+@_dataclass(frozen=True)
+class ProcessedUnsortedExecutionContext:
+    """Hold local roots and move mechanics for processed-source execution.
 
     Attributes:
         local_root: Current raw-upload root.
@@ -41,13 +39,13 @@ class _ReconcileSettings:
         runner: Command runner used to execute rclone.
     """
 
-    local_root: Path
-    sorted_root: Path
-    quarantine_root: Path
-    conflict_quarantine_root: Path
+    local_root: _Path
+    sorted_root: _Path
+    quarantine_root: _Path
+    conflict_quarantine_root: _Path
     dry_run: bool
     rclone_bin: str
-    runner: _CommandRunner
+    runner: _CommandRunner = _run_command
 
 
 class _ProcessedSourceReconciler:
@@ -61,24 +59,24 @@ class _ProcessedSourceReconciler:
     def __init__(
         self,
         plan: _ProcessedUnsortedSourcePlan,
-        settings: _ReconcileSettings,
+        execution: ProcessedUnsortedExecutionContext,
     ) -> None:
         """Prepare ordered local candidates and empty execution state.
 
         Args:
             plan: Validated destinations for one source.
-            settings: Shared local roots and move mechanics.
+            execution: Shared local roots and move mechanics.
         """
 
         self._plan = plan
-        self._settings = settings
-        self._candidates = _local_reconcile_candidates(
-            settings.local_root,
-            settings.quarantine_root,
+        self._execution = execution
+        self._candidates = _candidates.local_reconcile_candidates(
+            execution.local_root,
+            execution.quarantine_root,
             plan.source_relative,
         )
         self._handled_source = False
-        self._seen_destinations: set[Path] = set()
+        self._seen_destinations: set[_Path] = set()
         self._rows: list[_MoveResult] = []
 
     def reconcile(self) -> list[_MoveResult]:
@@ -88,7 +86,7 @@ class _ProcessedSourceReconciler:
             if destination_relative is None:
                 self._quarantine_unsafe_destination()
                 continue
-            destination = self._settings.sorted_root / destination_relative
+            destination = self._execution.sorted_root / destination_relative
             if destination in self._seen_destinations:
                 continue
             self._seen_destinations.add(destination)
@@ -103,7 +101,7 @@ class _ProcessedSourceReconciler:
             self._rows.append(
                 _MoveResult(
                     "already_reconciled" if self._handled_source else "missing",
-                    str(self._settings.local_root / self._plan.source_relative),
+                    str(self._execution.local_root / self._plan.source_relative),
                     "",
                     "processed source has no safe sorted destination",
                 )
@@ -113,7 +111,7 @@ class _ProcessedSourceReconciler:
             self._move(
                 candidate,
                 _unique_path(
-                    self._settings.conflict_quarantine_root / self._plan.source_relative
+                    self._execution.conflict_quarantine_root / self._plan.source_relative
                 ),
                 reason=(
                     "processed source quarantined because the copy report has no safe "
@@ -123,7 +121,7 @@ class _ProcessedSourceReconciler:
         )
         self._handled_source = True
 
-    def _reconcile_destination(self, destination: Path) -> None:
+    def _reconcile_destination(self, destination: _Path) -> None:
         """Move, deduplicate, quarantine, or classify one planned destination."""
 
         candidate = self._next_candidate()
@@ -134,7 +132,7 @@ class _ProcessedSourceReconciler:
         else:
             self._move_to_canonical_destination(candidate, destination)
 
-    def _record_absent_source(self, destination: Path) -> None:
+    def _record_absent_source(self, destination: _Path) -> None:
         """Record a plan whose current and historical source copies are absent."""
 
         if destination.exists():
@@ -148,13 +146,13 @@ class _ProcessedSourceReconciler:
         self._rows.append(
             _MoveResult(
                 action,
-                str(self._settings.local_root / self._plan.source_relative),
+                str(self._execution.local_root / self._plan.source_relative),
                 str(destination),
                 reason,
             )
         )
 
-    def _reconcile_existing_destination(self, candidate: Path, destination: Path) -> None:
+    def _reconcile_existing_destination(self, candidate: _Path, destination: _Path) -> None:
         """Remove a matching source or quarantine one that differs from canonical bytes."""
 
         if _same_file_contents(candidate, destination):
@@ -162,7 +160,7 @@ class _ProcessedSourceReconciler:
                 _remove_local_duplicate(
                     candidate,
                     destination,
-                    dry_run=self._settings.dry_run,
+                    dry_run=self._execution.dry_run,
                     reason=(
                         "processed source is byte-identical to its canonical local destination"
                     ),
@@ -174,7 +172,7 @@ class _ProcessedSourceReconciler:
                 self._move(
                     candidate,
                     _unique_path(
-                        self._settings.conflict_quarantine_root / self._plan.source_relative
+                        self._execution.conflict_quarantine_root / self._plan.source_relative
                     ),
                     reason=(
                         "processed source quarantined because the canonical local destination "
@@ -184,7 +182,7 @@ class _ProcessedSourceReconciler:
             )
         self._handled_source = True
 
-    def _move_to_canonical_destination(self, candidate: Path, destination: Path) -> None:
+    def _move_to_canonical_destination(self, candidate: _Path, destination: _Path) -> None:
         """Move a candidate into canonical storage and drain matching historical copies."""
 
         self._rows.append(
@@ -198,129 +196,58 @@ class _ProcessedSourceReconciler:
         if destination.exists():
             self._drain_identical_candidates(destination)
 
-    def _drain_identical_candidates(self, destination: Path) -> None:
+    def _drain_identical_candidates(self, destination: _Path) -> None:
         """Remove remaining matching candidates after a non-dry-run canonical result."""
 
-        if self._settings.dry_run:
+        if self._execution.dry_run:
             return
         self._rows.extend(
-            _remove_identical_quarantine_duplicates(self._candidates, destination)
+            _candidates.remove_identical_quarantine_duplicates(
+                self._candidates,
+                destination,
+            )
         )
         self._candidates = [path for path in self._candidates if path.exists()]
 
-    def _next_candidate(self) -> Path | None:
+    def _next_candidate(self) -> _Path | None:
         """Pop the next current or historical source candidate when one remains."""
 
         return self._candidates.pop(0) if self._candidates else None
 
-    def _move(self, source: Path, destination: Path, *, reason: str) -> _MoveResult:
-        """Move one candidate with the shared execution settings."""
+    def _move(self, source: _Path, destination: _Path, *, reason: str) -> _MoveResult:
+        """Move one candidate with the shared execution context."""
 
         return _move_local_path(
             source,
             destination,
-            dry_run=self._settings.dry_run,
-            rclone_bin=self._settings.rclone_bin,
-            runner=self._settings.runner,
+            dry_run=self._execution.dry_run,
+            rclone_bin=self._execution.rclone_bin,
+            runner=self._execution.runner,
             reason=reason,
         )
 
 
-def reconcile_processed_unsorted_sources(
-    copy_report: Path,
-    *,
-    local_root: Path,
-    sorted_root: Path,
-    quarantine_root: Path,
-    conflict_quarantine_root: Path,
-    s3_prefix: str,
-    dry_run: bool,
-    rclone_bin: str,
-    runner: _CommandRunner | None = None,
+def execute_processed_unsorted_plans(
+    plans: _Sequence[_ProcessedUnsortedSourcePlan],
+    execution: ProcessedUnsortedExecutionContext,
 ) -> list[_MoveResult]:
-    """Mirror verified processed sources into local sorted storage.
+    """Execute validated processed-source plans and prune emptied source directories.
 
     Args:
-        copy_report: Sorting copy/move report containing source object keys.
-        local_root: Local upload root corresponding to the report prefix.
-        sorted_root: Canonical local sorted-media root kept outside ``local_root``.
-        quarantine_root: Base quarantine root whose historical copies are also drained.
-        conflict_quarantine_root: Timestamped root for malformed or conflicting sources.
-        s3_prefix: S3 prefix corresponding to ``local_root``.
-        dry_run: Whether to pass rclone's dry-run flag and leave files in place.
-        rclone_bin: Executable used for local moves.
-        runner: Optional command runner used by tests or embedding callers.
+        plans: Validated source and destination plans in report order.
+        execution: Local roots, dry-run mode, and move mechanics for this run.
 
     Returns:
         One audit result per local move, duplicate cleanup, conflict, or missing source.
     """
 
-    settings = _ReconcileSettings(
-        local_root=local_root,
-        sorted_root=sorted_root,
-        quarantine_root=quarantine_root,
-        conflict_quarantine_root=conflict_quarantine_root,
-        dry_run=dry_run,
-        rclone_bin=rclone_bin,
-        runner=runner or _run_command,
-    )
     rows: list[_MoveResult] = []
-    for plan in _load_processed_unsorted_plans(copy_report, s3_prefix=s3_prefix):
-        rows.extend(_ProcessedSourceReconciler(plan, settings).reconcile())
-    if not dry_run:
-        _prune_empty_directories(quarantine_root)
-        _prune_empty_directories(local_root / "_unsorted")
+    for plan in plans:
+        rows.extend(_ProcessedSourceReconciler(plan, execution).reconcile())
+    if not execution.dry_run:
+        _prune_empty_directories(execution.quarantine_root)
+        _prune_empty_directories(execution.local_root / "_unsorted")
     return rows
 
 
-def _local_reconcile_candidates(
-    local_root: Path,
-    quarantine_root: Path,
-    source_relative: Path,
-) -> list[Path]:
-    """Return current and historical local copies for one processed source.
-
-    Args:
-        local_root: Current raw-upload root.
-        quarantine_root: Root containing timestamped historical quarantines.
-        source_relative: Validated source path below both roots.
-
-    Returns:
-        Existing file candidates in current-source then timestamped-quarantine order.
-    """
-
-    candidates: list[Path] = []
-    source = local_root / source_relative
-    if source.exists():
-        candidates.append(source)
-    if quarantine_root.is_dir():
-        pattern = f"*/{source_relative.as_posix()}"
-        candidates.extend(
-            path
-            for path in sorted(quarantine_root.glob(pattern))
-            if path.is_file() and path not in candidates
-        )
-    return candidates
-
-
-def _remove_identical_quarantine_duplicates(
-    candidates: Sequence[Path],
-    destination: Path,
-) -> list[_MoveResult]:
-    """Remove historical quarantine copies after canonical bytes are present."""
-
-    rows: list[_MoveResult] = []
-    for candidate in candidates:
-        if candidate.exists() and _same_file_contents(candidate, destination):
-            rows.append(
-                _remove_local_duplicate(
-                    candidate,
-                    destination,
-                    dry_run=False,
-                    reason="historical quarantine copy is byte-identical to canonical storage",
-                )
-            )
-    return rows
-
-
-__all__ = ["reconcile_processed_unsorted_sources"]
+__all__ = ["ProcessedUnsortedExecutionContext", "execute_processed_unsorted_plans"]
