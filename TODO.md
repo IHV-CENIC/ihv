@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split KSTS NOAA daily-observation recovery from telemetry and cumulative-GDD
+      serialization.
+
 - [x] Split I360 stitch manifest validation and execution ordering from kubectl runtime behind
       typed planned Jobs.
 

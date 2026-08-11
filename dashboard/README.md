@@ -112,8 +112,11 @@ credentials.
   it, and rehearses the target database migration against only an isolated clone
 - `dashboard/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
   production cutover sequence, and database-aware rollback runbook
-- `dashboard/thingsboard/ksts_archive_normalization.py`: pure NOAA KSTS archive parsing, unit
-  conversion, daily fallback, GDD, precipitation, and telemetry-key policy
+- `dashboard/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit
+  conversion, daily-summary selection, equal-weighted hourly fallback, and typed precipitation
+  trace recovery
+- `dashboard/thingsboard/ksts_archive_normalization.py`: local-day timestamp, telemetry-key,
+  rounding, and cumulative GDD serialization for recovered KSTS observations
 - `dashboard/thingsboard/ksts_archive_source.py`: official LCD version/URL selection, NOAA
   download, inclusive year-range orchestration, and normalized coverage reporting
 - `dashboard/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
@@ -1101,10 +1104,12 @@ importer uses the equal-weighted mean of that day's available hourly observation
 fabricating a value.
 
 Internally, `ksts_archive_source.py` owns only the NOAA generation/URL boundary, download,
-multi-year orchestration, and coverage report. It delegates decoded CSV text directly to the
-pure `ksts_archive_normalization.py` owner. The historical backfill command consumes the source
-owner, while hybrid GDD imports its KSTS telemetry keys from the normalization owner; the
-retired aggregate import module is no longer a compatibility surface between them.
+multi-year orchestration, and coverage report. `ksts_archive_observations.py` converts decoded
+CSV rows into typed daily observations, and `ksts_archive_normalization.py` serializes those
+observations with telemetry keys, local timestamps, and cumulative GDD. The historical backfill
+command consumes the source owner, while hybrid GDD imports its KSTS telemetry keys from the
+normalization owner; neither module forwards the observation API, and the retired aggregate
+import module is no longer a compatibility surface between them.
 
 The current KSTS cumulative telemetry contains 216 contiguous January 1–August 4 daily points.
 The two handoff gaps on July 20–21 were recovered from the official NCEI Data Service daily

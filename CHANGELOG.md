@@ -2,6 +2,12 @@
 
 ## 2026-08-10
 
+- Split KSTS NOAA CSV parsing, unit conversion, and hourly-to-daily recovery into a typed daily
+  observation owner. Telemetry normalization now retains only local timestamps, stable keys,
+  rounding, and cumulative GDD serialization without forwarding observation APIs;
+  representative LCDv1/LCDv2 records remain byte-identical and the former complexity violation
+  is removed.
+
 - Split I360 stitch manifest validation, dataset grouping, and required-stage ordering from
   kubectl orchestration behind typed planned Jobs. The runtime now consumes validated metadata
   without decoding it again, does not forward execution-plan APIs, and preserves ordered

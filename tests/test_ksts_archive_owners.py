@@ -9,8 +9,13 @@ from pathlib import Path
 import pytest
 
 import dashboard.thingsboard.hybrid_gdd_backfill as hybrid_gdd
+import dashboard.thingsboard.ksts_archive_observations as ksts_observations
 import dashboard.thingsboard.ksts_archive_normalization as ksts_normalization
 import dashboard.thingsboard.ksts_archive_source as ksts_source
+from dashboard.thingsboard.ksts_archive_observations import (
+    KstsDailyObservation,
+    parse_ksts_daily_observations,
+)
 from dashboard.thingsboard.ksts_archive_normalization import (
     AIR_TEMPERATURE_KEY,
     DAILY_PRECIPITATION_KEY,
@@ -55,6 +60,43 @@ def _csv_text(rows: list[dict[str, str]]) -> str:
     writer.writeheader()
     writer.writerows(rows)
     return output.getvalue()
+
+
+def test_daily_observation_recovery_has_a_direct_typed_surface() -> None:
+    """Keep NOAA row recovery separate from telemetry keys and cumulative GDD."""
+
+    observations, uv_available = parse_ksts_daily_observations(
+        _csv_text(
+            [
+                {
+                    "STATION": "72495723213",
+                    "DATE": "2020-01-01T23:59:00",
+                    "REPORT_TYPE": "SOD",
+                    "DailyAverageDryBulbTemperature": "53",
+                    "DailyAverageRelativeHumidity": "85",
+                    "DailyPrecipitation": "T",
+                }
+            ]
+        ),
+        year=2020,
+        source_version="LCDv1",
+    )
+
+    assert ksts_observations.__all__ == [
+        "KstsDailyObservation",
+        "parse_ksts_daily_observations",
+    ]
+    assert observations == [
+        KstsDailyObservation(
+            day_text="2020-01-01",
+            temperature_c=(53 - 32) * 5 / 9,
+            humidity=85.0,
+            precipitation_mm=0.0,
+            precipitation_trace=True,
+        )
+    ]
+    assert uv_available is False
+    assert not hasattr(ksts_normalization, "parse_ksts_daily_observations")
 
 
 def test_lcd_v1_daily_summary_converts_imperial_units_and_trace_rain() -> None:
