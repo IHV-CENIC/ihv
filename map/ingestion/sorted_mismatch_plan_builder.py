@@ -7,35 +7,30 @@ uses shared S3 contracts from :mod:`map.ingestion.sorted_mismatch_contracts`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass as _dataclass
-from typing import Any as _Any
-
 from map.ingestion.sorted_mismatch_contracts import (
     ObjectLister as _ObjectLister,
-    SortedMismatchCorrectionPlan as _SortedMismatchCorrectionPlan,
-    SortedMismatchS3Root as _SortedMismatchS3Root,
-    record_planned_destination as _record_planned_destination,
-    sorted_destination_prefix as _sorted_destination_prefix,
 )
-from map.ingestion.sorted_mismatch_plan_split import (
-    add_split_candidate_plan as _add_split_candidate_plan,
+from map.ingestion.sorted_mismatch_contracts import (
+    SortedMismatchCorrectionPlan as _SortedMismatchCorrectionPlan,
+)
+from map.ingestion.sorted_mismatch_contracts import (
+    SortedMismatchPlanState as _SortedMismatchPlanState,
+)
+from map.ingestion.sorted_mismatch_contracts import (
+    SortedMismatchS3Root as _SortedMismatchS3Root,
+)
+from map.ingestion.sorted_mismatch_contracts import (
+    record_planned_destination as _record_planned_destination,
+)
+from map.ingestion.sorted_mismatch_contracts import (
+    sorted_destination_prefix as _sorted_destination_prefix,
 )
 from map.ingestion.sorted_mismatch_plan_lineage import (
     add_combination_marker_plan as _add_combination_marker_plan,
 )
-
-
-@_dataclass
-class _SortedMismatchPlanState:
-    """Mutable accumulators shared while building one correction plan."""
-
-    source_prefixes: list[dict[str, str]]
-    destination_prefixes: set[str]
-    planned_by_dest_key: dict[str, dict[str, _Any]]
-    copy_operations: list[dict[str, _Any]]
-    generated_objects: list[dict[str, str]]
-    source_delete_keys: set[str]
-    kept_source_keys: set[str]
+from map.ingestion.sorted_mismatch_plan_split import (
+    add_split_candidate_plan as _add_split_candidate_plan,
+)
 
 
 def build_sorted_mismatch_correction_plan(
@@ -57,15 +52,7 @@ def build_sorted_mismatch_correction_plan(
         ValueError: If an approved row has an unsupported category or invalid path data.
     """
 
-    state = _SortedMismatchPlanState(
-        source_prefixes=[],
-        destination_prefixes=set(),
-        planned_by_dest_key={},
-        copy_operations=[],
-        generated_objects=[],
-        source_delete_keys=set(),
-        kept_source_keys=set(),
-    )
+    state = _SortedMismatchPlanState()
     for row in rows:
         category = str(row.get("finding_category") or "").strip()
         if str(row.get("relation_type") or "").strip() == "combination":
@@ -88,15 +75,7 @@ def build_sorted_mismatch_correction_plan(
             list_objects=list_objects,
             state=state,
         )
-    return _SortedMismatchCorrectionPlan(
-        copy_operations=state.copy_operations,
-        generated_objects=state.generated_objects,
-        source_prefixes=state.source_prefixes,
-        destination_prefixes=sorted(state.destination_prefixes),
-        kept_source_keys=sorted(key for key in state.kept_source_keys if key),
-        planned_by_dest_key=state.planned_by_dest_key,
-        source_delete_keys=sorted(key for key in state.source_delete_keys if key),
-    )
+    return state.correction_plan()
 
 
 def _add_spatial_discrepancy_plan(

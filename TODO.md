@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Promote sorted-mismatch plan-state and generated-object ownership, and decompose split
+      and combination lineage planning.
+
 - [x] Consolidate PostGIS GeoJSON polygon decoding in one map-owned contract and migrate sorter
       and reference consumers.
 

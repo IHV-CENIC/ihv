@@ -393,7 +393,8 @@ The behavior in this document is distributed across these focused owners:
   builders.
 - `spatial_set_relations.py` — time-adjacent combination candidates and composable mixed
   combination/split annotations.
-- `sorted_combination_lineage.py` — reciprocal marker presence and accepted-combination state.
+- `sorted_combination_lineage.py` — reciprocal marker indexing plus per-record candidate
+  annotation and accepted-combination state.
 - `unsorted_sorting_candidate.py` and `sorting_candidates.py` — ready/review status and
   payload.
 - `split_candidate_evidence.py` and `split_candidate_analysis.py` — ordered GPS/capture
@@ -409,9 +410,11 @@ The behavior in this document is distributed across these focused owners:
 - `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
   sorted-path mismatch rows plus domain-specific percentage, block-count, and split-section
   formatting.
-- `sorted_mismatch_contracts.py`, `sorted_mismatch_plan_builder.py`, and
-  `sorted_mismatch_plan_split.py` — shared S3 identity contracts, ordinary move planning, and
-  approved split-candidate object routing.
+- `sorted_mismatch_contracts.py` and `sorted_mismatch_generated_objects.py` — shared S3
+  identity and mutable plan-state contracts plus collision-safe generated text objects.
+- `sorted_mismatch_plan_builder.py`, `sorted_mismatch_plan_split.py`, and
+  `sorted_mismatch_plan_lineage.py` — ordinary move coordination, per-child split object
+  routing, and approved combination-marker planning.
 - `sorted_mismatch_s3.py`, `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py`
   — direct AWS transport, guarded backup/copy/verify/delete execution, and report-lifecycle
   coordination for those plans.

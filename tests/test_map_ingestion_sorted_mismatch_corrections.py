@@ -9,21 +9,23 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from map.ingestion import (
-    sorted_mismatch_corrections,
     sorted_mismatch_contracts,
+    sorted_mismatch_corrections,
     sorted_mismatch_execution,
+    sorted_mismatch_generated_objects,
     sorted_mismatch_plan_builder,
     sorted_mismatch_plan_split,
+)
+from map.ingestion import (
     sorted_mismatch_s3 as mismatch_s3,
+)
+from map.ingestion.sorted_mismatch_contracts import (
+    SortedMismatchS3Root,
 )
 from map.ingestion.sorted_mismatch_corrections import (
     SortedMismatchCorrectionRequest,
     apply_sorted_mismatch_corrections,
-)
-from map.ingestion.sorted_mismatch_contracts import (
-    SortedMismatchS3Root,
 )
 from map.ingestion.sorted_mismatch_plan_builder import (
     build_sorted_mismatch_correction_plan,
@@ -37,6 +39,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     assert sorted_mismatch_contracts.__all__ == [
         "ObjectLister",
         "SortedMismatchCorrectionPlan",
+        "SortedMismatchPlanState",
         "SortedMismatchS3Root",
         "record_planned_destination",
         "same_object",
@@ -45,21 +48,61 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     ]
     assert sorted_mismatch_plan_builder.__all__ == ["build_sorted_mismatch_correction_plan"]
     assert sorted_mismatch_plan_split.__all__ == ["add_split_candidate_plan"]
+    assert sorted_mismatch_generated_objects.__all__ == ["record_generated_text_object"]
     assert sorted_mismatch_execution.__all__ == [
         "SortedMismatchExecution",
         "apply_sorted_mismatch_plan",
     ]
     correction_source = Path(sorted_mismatch_corrections.__file__).read_text(encoding="utf-8")
     execution_source = Path(sorted_mismatch_execution.__file__).read_text(encoding="utf-8")
+    builder_source = Path(sorted_mismatch_plan_builder.__file__).read_text(encoding="utf-8")
+    split_source = Path(sorted_mismatch_plan_split.__file__).read_text(encoding="utf-8")
+    generated_source = Path(sorted_mismatch_generated_objects.__file__).read_text(
+        encoding="utf-8"
+    )
     assert "def _prepare_destination_conflicts" not in correction_source
     assert "def _prepare_destination_conflicts" in execution_source
+    assert "class _SortedMismatchPlanState" not in builder_source
+    assert "planned generated-object collision" not in split_source
+    assert "planned generated-object collision" in generated_source
     for module in (
         sorted_mismatch_contracts,
+        sorted_mismatch_generated_objects,
         sorted_mismatch_plan_builder,
         sorted_mismatch_plan_split,
     ):
         for name in ("Callable", "dataclass", "json", "sorted_mismatch_plan"):
             assert name not in module.__dict__
+
+
+def test_generated_text_object_owner_is_idempotent_and_collision_safe() -> None:
+    """Deduplicate matching marker plans and reject conflicting payloads."""
+    generated_objects: list[dict[str, str]] = []
+    destination_key = "IHV/SORTED/BLOCKS/Ce/set/_COMBINED.txt"
+
+    for _ in range(2):
+        sorted_mismatch_generated_objects.record_generated_text_object(
+            generated_objects,
+            destination_key=destination_key,
+            content="relation: combination\n",
+            relation_type="combination",
+        )
+
+    assert generated_objects == [
+        {
+            "content": "relation: combination\n",
+            "content_type": "text/plain; charset=utf-8",
+            "destination_key": destination_key,
+            "relation_type": "combination",
+        }
+    ]
+    with pytest.raises(RuntimeError, match="planned generated-object collision"):
+        sorted_mismatch_generated_objects.record_generated_text_object(
+            generated_objects,
+            destination_key=destination_key,
+            content="different\n",
+            relation_type="combination",
+        )
 
 
 def test_sorted_mismatch_execution_verifies_before_deleting_sources(

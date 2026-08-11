@@ -8,17 +8,45 @@ with :mod:`map.ingestion.sorted_mismatch_plan_builder`.
 from __future__ import annotations
 
 import json as _json
-from typing import TYPE_CHECKING, Any as _Any
+from dataclasses import dataclass as _dataclass
+from dataclasses import field as _field
+from typing import Any as _Any
 
 from map.ingestion.sorted_mismatch_contracts import (
     ObjectLister as _ObjectLister,
+)
+from map.ingestion.sorted_mismatch_contracts import (
+    SortedMismatchPlanState as _SortedMismatchPlanState,
+)
+from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root as _SortedMismatchS3Root,
+)
+from map.ingestion.sorted_mismatch_contracts import (
     record_planned_destination as _record_planned_destination,
+)
+from map.ingestion.sorted_mismatch_contracts import (
     sorted_destination_prefix as _sorted_destination_prefix,
 )
+from map.ingestion.sorted_mismatch_generated_objects import (
+    record_generated_text_object as _record_generated_text_object,
+)
 
-if TYPE_CHECKING:
-    from map.ingestion.sorted_mismatch_plan_builder import _SortedMismatchPlanState
+
+@_dataclass
+class _SplitPlanSession:
+    """Validated inputs and mutable progress for one split-candidate plan."""
+
+    root: _SortedMismatchS3Root
+    state: _SortedMismatchPlanState
+    relative_path: str
+    relative_suffix: str
+    block_plans: list[dict[str, _Any]]
+    source_prefix: str
+    source_objects: list[dict[str, _Any]]
+    source_by_key: dict[str, dict[str, _Any]]
+    planned_source_keys: set[str] = _field(default_factory=set)
+    kept_source_keys: set[str] = _field(default_factory=set)
+    planned_destinations: int = 0
 
 
 def add_split_candidate_plan(
@@ -41,6 +69,20 @@ def add_split_candidate_plan(
             source object.
     """
 
+    session = _split_plan_session(row, root=root, list_objects=list_objects, state=state)
+    for block_plan in session.block_plans:
+        _add_split_block_plan(block_plan, session)
+    _finalize_split_plan(session)
+
+
+def _split_plan_session(
+    row: dict[str, str],
+    *,
+    root: _SortedMismatchS3Root,
+    list_objects: _ObjectLister,
+    state: _SortedMismatchPlanState,
+) -> _SplitPlanSession:
+    """Validate one split review row and load its complete source-object inventory."""
     relative_path = str(row.get("relative_set_path") or "").strip("/")
     path_block = str(row.get("path_block") or "").strip()
     parts = relative_path.split("/", 1)
@@ -51,92 +93,124 @@ def add_split_candidate_plan(
         raise ValueError(f"split plan path mismatch for {relative_path}")
     source_prefix = f"{root.prefix}/{relative_path}/"
     source_objects = list_objects(source_prefix, root)
-    source_by_key = {
-        str(item.get("Key") or ""): item
-        for item in source_objects
-        if str(item.get("Key") or "")
-    }
-    keep_for_source: set[str] = set()
-    planned_source_keys: set[str] = set()
-    planned_destinations = 0
-    for block_plan in _split_block_plans(split_plan):
-        block_id = str(block_plan.get("block_id") or "").strip()
-        if not block_id:
-            raise ValueError(f"split plan block is missing for {relative_path}")
-        destination_prefix = _sorted_destination_prefix(
-            root,
-            block_id,
-            parts[1],
+    return _SplitPlanSession(
+        root=root,
+        state=state,
+        relative_path=relative_path,
+        relative_suffix=parts[1],
+        block_plans=_split_block_plans(split_plan),
+        source_prefix=source_prefix,
+        source_objects=source_objects,
+        source_by_key={
+            str(item.get("Key") or ""): item
+            for item in source_objects
+            if str(item.get("Key") or "")
+        },
+    )
+
+
+def _add_split_block_plan(
+    block_plan: dict[str, _Any],
+    session: _SplitPlanSession,
+) -> None:
+    """Add source-object and lineage-marker work for one reviewed split child."""
+    block_id = str(block_plan.get("block_id") or "").strip()
+    if not block_id:
+        raise ValueError(f"split plan block is missing for {session.relative_path}")
+    destination_prefix = _sorted_destination_prefix(
+        session.root,
+        block_id,
+        session.relative_suffix,
+    )
+    session.state.destination_prefixes.add(destination_prefix)
+    for source_relative_path in _split_source_paths(block_plan):
+        _add_split_source_object(
+            source_relative_path,
+            destination_prefix=destination_prefix,
+            session=session,
         )
-        state.destination_prefixes.add(destination_prefix)
-        for source_relative_path in _split_source_paths(block_plan):
-            source_key = _source_key_for_relative_path(
-                source_relative_path,
-                relative_path=relative_path,
-                root=root,
-            )
-            source = source_by_key.get(source_key)
-            if source is None:
-                raise ValueError(f"split source object is missing: {source_relative_path}")
-            suffix = source_relative_path.removeprefix(f"{relative_path}/")
-            destination_key = f"{destination_prefix}{suffix}"
-            item = _record_planned_destination(
-                state.planned_by_dest_key,
-                source=source,
-                source_key=source_key,
-                destination_key=destination_key,
-            )
-            planned_destinations += 1
-            planned_source_keys.add(source_key)
-            if destination_key == source_key:
-                keep_for_source.add(source_key)
-            else:
-                state.copy_operations.append(item)
-        for marker in _lineage_markers(block_plan):
-            file_name = str(marker.get("file_name") or "").strip("/")
-            content = str(marker.get("content") or "")
-            if not file_name or "/" in file_name or not content:
-                raise ValueError(f"invalid split lineage marker for {relative_path}")
-            destination_key = f"{destination_prefix}{file_name}"
-            existing = next(
-                (
-                    item
-                    for item in state.generated_objects
-                    if item["destination_key"] == destination_key
-                ),
-                None,
-            )
-            if existing and existing["content"] != content:
-                raise RuntimeError(f"planned generated-object collision: {destination_key}")
-            if not existing:
-                state.generated_objects.append(
-                    {
-                        "content": content,
-                        "content_type": "text/plain; charset=utf-8",
-                        "destination_key": destination_key,
-                        "relation_type": str(marker.get("relation_type") or "split"),
-                    }
-                )
-    if not planned_source_keys:
-        raise ValueError(f"split plan has no source objects: {relative_path}")
-    planned_delete_keys = planned_source_keys - keep_for_source
-    state.source_delete_keys.update(planned_delete_keys)
-    state.kept_source_keys.update(keep_for_source)
-    state.source_prefixes.append(
+    for marker in _lineage_markers(block_plan):
+        _add_split_lineage_marker(
+            marker,
+            destination_prefix=destination_prefix,
+            session=session,
+        )
+
+
+def _add_split_source_object(
+    source_relative_path: str,
+    *,
+    destination_prefix: str,
+    session: _SplitPlanSession,
+) -> None:
+    """Plan one split-child object destination and record its source disposition."""
+    source_key = _source_key_for_relative_path(
+        source_relative_path,
+        relative_path=session.relative_path,
+        root=session.root,
+    )
+    source = session.source_by_key.get(source_key)
+    if source is None:
+        raise ValueError(f"split source object is missing: {source_relative_path}")
+    suffix = source_relative_path.removeprefix(f"{session.relative_path}/")
+    destination_key = f"{destination_prefix}{suffix}"
+    item = _record_planned_destination(
+        session.state.planned_by_dest_key,
+        source=source,
+        source_key=source_key,
+        destination_key=destination_key,
+    )
+    session.planned_destinations += 1
+    session.planned_source_keys.add(source_key)
+    if destination_key == source_key:
+        session.kept_source_keys.add(source_key)
+    else:
+        session.state.copy_operations.append(item)
+
+
+def _add_split_lineage_marker(
+    marker: dict[str, _Any],
+    *,
+    destination_prefix: str,
+    session: _SplitPlanSession,
+) -> None:
+    """Validate and add one generated split-child lineage marker."""
+    file_name = str(marker.get("file_name") or "").strip("/")
+    content = str(marker.get("content") or "")
+    if not file_name or "/" in file_name or not content:
+        raise ValueError(f"invalid split lineage marker for {session.relative_path}")
+    _record_generated_text_object(
+        session.state.generated_objects,
+        destination_key=f"{destination_prefix}{file_name}",
+        content=content,
+        relation_type=str(marker.get("relation_type") or "split"),
+    )
+
+
+def _finalize_split_plan(session: _SplitPlanSession) -> None:
+    """Record source deletion policy and the stable split summary entry."""
+    if not session.planned_source_keys:
+        raise ValueError(f"split plan has no source objects: {session.relative_path}")
+    planned_delete_keys = session.planned_source_keys - session.kept_source_keys
+    session.state.source_delete_keys.update(planned_delete_keys)
+    session.state.kept_source_keys.update(session.kept_source_keys)
+    session.state.source_prefixes.append(
         {
-            "source": relative_path,
+            "source": session.relative_path,
             "destination": ",".join(
                 str(plan.get("block_id") or "").strip()
-                for plan in _split_block_plans(split_plan)
+                for plan in session.block_plans
                 if str(plan.get("block_id") or "").strip()
             ),
-            "source_prefix": source_prefix,
+            "source_prefix": session.source_prefix,
             "destination_prefix": "",
             "operation": "object_split",
-            "object_count": str(len(source_objects)),
-            "planned_destination_count": str(planned_destinations),
+            "object_count": str(len(session.source_objects)),
+            "planned_destination_count": str(session.planned_destinations),
             "planned_delete_count": str(len(planned_delete_keys)),
-            "total_size": str(sum(int(item.get("Size") or 0) for item in source_objects)),
+            "total_size": str(
+                sum(int(item.get("Size") or 0) for item in session.source_objects)
+            ),
         }
     )
 

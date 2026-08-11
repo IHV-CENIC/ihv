@@ -3,19 +3,19 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
 
-from map.ingestion.sorted_mismatch_contracts import SortedMismatchS3Root
-
-if TYPE_CHECKING:
-    from map.ingestion.sorted_mismatch_plan_builder import _SortedMismatchPlanState
+from map.ingestion.sorted_mismatch_contracts import (
+    SortedMismatchPlanState,
+    SortedMismatchS3Root,
+)
+from map.ingestion.sorted_mismatch_generated_objects import record_generated_text_object
 
 
 def add_combination_marker_plan(
     row: dict[str, str],
     *,
     root: SortedMismatchS3Root,
-    state: _SortedMismatchPlanState,
+    state: SortedMismatchPlanState,
 ) -> None:
     """Add one reviewed reciprocal combo marker as a generated object."""
 
@@ -38,25 +38,12 @@ def add_combination_marker_plan(
         raise ValueError(f"invalid combination lineage marker for {relative_path}")
     destination_prefix = f"{root.prefix}/{relative_path}/"
     destination_key = f"{destination_prefix}{file_name}"
-    existing = next(
-        (
-            item
-            for item in state.generated_objects
-            if item["destination_key"] == destination_key
-        ),
-        None,
+    record_generated_text_object(
+        state.generated_objects,
+        destination_key=destination_key,
+        content=content,
+        relation_type="combination",
     )
-    if existing and existing["content"] != content:
-        raise RuntimeError(f"planned generated-object collision: {destination_key}")
-    if not existing:
-        state.generated_objects.append(
-            {
-                "content": content,
-                "content_type": "text/plain; charset=utf-8",
-                "destination_key": destination_key,
-                "relation_type": "combination",
-            }
-        )
     state.destination_prefixes.add(destination_prefix)
 
 

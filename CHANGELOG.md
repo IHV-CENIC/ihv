@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Promoted sorted-mismatch mutable plan state and collision-safe generated text objects to
+  direct contracts shared by split and combination marker planners. Split-child object routing
+  and reciprocal combination-lineage annotation now use focused helpers, removing both former
+  complexity violations while preserving correction plans and report payloads byte for byte.
+
 - Consolidated duplicated PostGIS GeoJSON polygon decoding in a typed map-owned contract.
   Direct map reference reads now project exterior rings from the shared groups, while the
   sorter preserves holes and GeometryCollection members without local parsing helpers; both

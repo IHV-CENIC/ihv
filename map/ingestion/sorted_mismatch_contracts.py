@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable as _Callable
 from dataclasses import dataclass as _dataclass
+from dataclasses import field as _field
 from typing import Any as _Any
 
 from scripts.s3_object_metadata import normalize_s3_etag as _normalize_s3_etag
@@ -36,6 +37,33 @@ class SortedMismatchCorrectionPlan:
 
 
 ObjectLister = _Callable[[str, SortedMismatchS3Root], list[dict[str, _Any]]]
+
+
+@_dataclass
+class SortedMismatchPlanState:
+    """Mutable accumulators shared by focused sorted-mismatch plan owners."""
+
+    source_prefixes: list[dict[str, str]] = _field(default_factory=list)
+    destination_prefixes: set[str] = _field(default_factory=set)
+    planned_by_dest_key: dict[str, dict[str, _Any]] = _field(default_factory=dict)
+    copy_operations: list[dict[str, _Any]] = _field(default_factory=list)
+    generated_objects: list[dict[str, str]] = _field(default_factory=list)
+    source_delete_keys: set[str] = _field(default_factory=set)
+    kept_source_keys: set[str] = _field(default_factory=set)
+
+    def correction_plan(self) -> SortedMismatchCorrectionPlan:
+        """Freeze the accumulated mutable state as a deterministic execution plan."""
+
+        return SortedMismatchCorrectionPlan(
+            copy_operations=self.copy_operations,
+            generated_objects=self.generated_objects,
+            source_prefixes=self.source_prefixes,
+            destination_prefixes=sorted(self.destination_prefixes),
+            kept_source_keys=sorted(key for key in self.kept_source_keys if key),
+            planned_by_dest_key=self.planned_by_dest_key,
+            source_delete_keys=sorted(key for key in self.source_delete_keys if key),
+        )
+
 
 _NON_BLOCK_SORTED_DESTINATIONS = {"CREEK", "OFFICE"}
 
@@ -120,6 +148,7 @@ def record_planned_destination(
 __all__ = [
     "ObjectLister",
     "SortedMismatchCorrectionPlan",
+    "SortedMismatchPlanState",
     "SortedMismatchS3Root",
     "record_planned_destination",
     "same_object",
