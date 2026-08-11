@@ -23,8 +23,12 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "COPY scripts/ihv_sorter/ /work/repo/scripts/ihv_sorter/" in dockerfile
     assert "COPY mcp/src/ihv/ /work/repo/ihv/" in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
-    assert "COPY map/__init__.py map/environment.py /work/repo/map/" in dockerfile
+    assert (
+        "COPY map/__init__.py map/environment.py map/postgres_json.py /work/repo/map/"
+        in dockerfile
+    )
     assert "COPY map/ingestion/ /work/repo/map/ingestion/" in dockerfile
+    assert 'cp "${root}/map/postgres_json.py"' in build_script
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
         template = (repo_root / "mcp" / "k8s" / template_name).read_text(encoding="utf-8")
         assert (

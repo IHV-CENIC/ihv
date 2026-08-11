@@ -31,6 +31,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     expected_copies = (
         "COPY map/ingestion/ /workspace/map/ingestion/",
         "COPY map/environment.py /workspace/map/environment.py",
+        "COPY map/postgres_json.py /workspace/map/postgres_json.py",
         "COPY mcp/src/ihv/ /workspace/ihv/",
         "COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/",
         "COPY GIS/scripts/ /workspace/GIS/scripts/",
@@ -43,6 +44,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert 'cp "${root}/scripts/s3_cli.py"' in build_script
     assert 'cp "${root}/scripts/s3_uri.py"' in build_script
     assert 'cp "${root}/map/environment.py"' in build_script
+    assert 'cp "${root}/map/postgres_json.py"' in build_script
     assert 'cp -R "${root}/mcp/src/ihv"' in build_script
     assert 'cp -R "${root}/scripts/ihv_sorter"' in build_script
 
@@ -268,7 +270,9 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
 
     assert "map-dagster-ingestion-code" not in manifest
     assert "COPY map/ingestion/ /workspace/map/ingestion/" in dockerfile
+    assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
     assert 'cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"' in build_script
+    assert 'cp "${root}/map/postgres_json.py"' in build_script
     assert "map-dagster-odm-contract-hotfix" not in manifest
     assert "map-dagster-direct-odm-job-hotfix" not in manifest
 

@@ -1,10 +1,8 @@
-"""Share Field Capture's PostGIS values and ownership predicates.
+"""Share Field Capture's PostGIS ownership predicates.
 
 The capture-record, media-record, Scout-record, and media-job owners share these contracts
-without importing one another. This keeps psycopg-specific JSON adaptation and not-found
-semantics at the database boundary rather than in API or worker orchestration. Direct
-persistence owners use the explicit session and event predicates here so private authorization
-cannot drift between independent queries.
+without importing one another. Direct persistence owners use the explicit session and event
+predicates here so private authorization cannot drift between independent queries.
 """
 
 from __future__ import annotations
@@ -15,21 +13,6 @@ from uuid import UUID
 
 class FieldCaptureNotFoundError(LookupError):
     """Signal that the authenticated caller cannot access the requested persistence record."""
-
-
-def json_adapter(value: object) -> object:
-    """Wrap a JSON-compatible value for Field Capture's required psycopg2 connection.
-
-    Args:
-        value: Mapping, sequence, or scalar persisted in a JSON/JSONB database column.
-
-    Returns:
-        The packaged psycopg2 ``Json`` adapter for ``value``.
-    """
-
-    from psycopg2.extras import Json
-
-    return Json(value)
 
 
 def require_owned_session(
@@ -88,7 +71,6 @@ def require_owned_event(
 
 __all__ = [
     "FieldCaptureNotFoundError",
-    "json_adapter",
     "require_owned_event",
     "require_owned_session",
 ]

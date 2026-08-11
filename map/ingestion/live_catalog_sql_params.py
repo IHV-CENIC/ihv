@@ -10,14 +10,7 @@ import json
 from typing import Any, Mapping
 
 from map.ingestion.dataset_contracts import DatasetRecord as _DatasetRecord
-
-
-def json_adapter(value: Any) -> Any:
-    """Return a psycopg2 JSON adapter for a live-catalog write."""
-
-    from psycopg2.extras import Json
-
-    return Json(value)
+from map.postgres_json import json_adapter as _json_adapter
 
 
 def dataset_params(record: _DatasetRecord) -> dict[str, Any]:
@@ -33,8 +26,8 @@ def dataset_params(record: _DatasetRecord) -> dict[str, Any]:
         "capture_end": str(payload["capture_end"]),
         "processing_state": record.processing_state,
         "storage_uri": str(payload["storage_uri"]),
-        "bbox": json_adapter(payload.get("bbox")) if payload.get("bbox") else None,
-        "record": json_adapter(payload),
+        "bbox": _json_adapter(payload.get("bbox")) if payload.get("bbox") else None,
+        "record": _json_adapter(payload),
         "geometry": geojson_text(payload.get("geometry")),
         "capture_path": geojson_text(payload.get("capture_path")),
         "footprint": geojson_text(payload.get("footprint")),
@@ -52,8 +45,8 @@ def boundary_params(boundary: Mapping[str, Any]) -> dict[str, Any]:
         "boundary_type": str(boundary["boundary_type"]),
         "boundary_name": str(boundary["boundary_name"]),
         "source_uri": str(boundary["source_uri"]),
-        "bbox": json_adapter(boundary.get("bbox")) if boundary.get("bbox") else None,
-        "record": json_adapter(dict(boundary)),
+        "bbox": _json_adapter(boundary.get("bbox")) if boundary.get("bbox") else None,
+        "record": _json_adapter(dict(boundary)),
         "geometry": geojson_text(boundary.get("geometry")),
     }
 
@@ -69,7 +62,7 @@ def sensor_params(sensor: Mapping[str, Any]) -> dict[str, Any]:
         "source_uri": str(sensor["source_uri"]),
         "coordinate_source": str(sensor["coordinate_source"]),
         "altitude_asl_m": sensor.get("altitude_asl_m"),
-        "record": json_adapter(dict(sensor)),
+        "record": _json_adapter(dict(sensor)),
         "geometry": geojson_text(sensor.get("geometry")),
     }
 
@@ -81,8 +74,8 @@ def dataset_geometry_params(record: Mapping[str, Any], geometry: str) -> dict[st
         "dataset_id": str(record["dataset_id"]),
         "block_id": record.get("block_id"),
         "source_uri": str(record["source_uri"]),
-        "bbox": json_adapter(record.get("bbox")) if record.get("bbox") else None,
-        "record": json_adapter(dict(record)),
+        "bbox": _json_adapter(record.get("bbox")) if record.get("bbox") else None,
+        "record": _json_adapter(dict(record)),
         "geometry": geometry,
     }
 
@@ -100,6 +93,5 @@ __all__ = [
     "dataset_geometry_params",
     "dataset_params",
     "geojson_text",
-    "json_adapter",
     "sensor_params",
 ]

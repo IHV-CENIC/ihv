@@ -321,6 +321,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert '"boto3>=1.34.0,<2"' in dockerfile
     assert '"requests>=2.32.0,<3"' in dockerfile
     assert '"uvicorn[standard]>=0.30.0,<1"' in dockerfile
+    assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
     assert 'app.post("/v1/media/presign"' in media_routes
     assert 'app.post("/v1/media/{media_id}/complete"' in media_routes
     assert 'app.get("/healthz"' in api
@@ -329,6 +330,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
     stt_server = Path("map/field_capture/stt_server.py").read_text()
     assert "nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git" in stt_dockerfile
+    assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in stt_dockerfile
     assert '"/v1/audio/transcriptions"' in stt_server
     assert "response_model=None" in stt_server
     assert "openapi_url=None" in stt_server
@@ -340,6 +342,7 @@ def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
     builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
+    assert 'cp "${root}/map/postgres_json.py"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
     renderer = Path("splat/scripts/manifest_rendering.sh").read_text(encoding="utf-8")
 

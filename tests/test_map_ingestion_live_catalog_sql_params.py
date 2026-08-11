@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-import sys
 from importlib import import_module
 from importlib.util import find_spec
-from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
 from map.ingestion.live_catalog_record_queries import previous_record
-from map.ingestion.live_catalog_sql_params import geojson_text, json_adapter
+from map.ingestion.live_catalog_sql_params import geojson_text
 
 
 def test_geojson_text_is_deterministic_and_rejects_non_mappings() -> None:
@@ -22,26 +19,6 @@ def test_geojson_text_is_deterministic_and_rejects_non_mappings() -> None:
     )
     assert geojson_text(None) is None
     assert geojson_text("not-geojson") is None
-
-
-def test_live_catalog_json_adapter_requires_the_packaged_psycopg_driver(
-    monkeypatch,
-) -> None:
-    """Keep live-catalog JSON writes from silently falling back to raw mappings."""
-
-    source = Path("map/ingestion/live_catalog_sql_params.py").read_text(encoding="utf-8")
-
-    class Json:
-        def __init__(self, value: object) -> None:
-            self.value = value
-
-    monkeypatch.setitem(sys.modules, "psycopg2.extras", SimpleNamespace(Json=Json))
-
-    adapted = json_adapter({"catalog": "record"})
-
-    assert isinstance(adapted, Json)
-    assert adapted.value == {"catalog": "record"}
-    assert "except ImportError" not in source
 
 
 def test_live_catalog_sql_owners_are_direct_and_aggregate_is_retired() -> None:
@@ -87,7 +64,6 @@ def test_live_catalog_sql_params_does_not_reexport_dataset_contract() -> None:
         "dataset_geometry_params",
         "dataset_params",
         "geojson_text",
-        "json_adapter",
         "sensor_params",
     ]
     assert not hasattr(module, "DatasetRecord")

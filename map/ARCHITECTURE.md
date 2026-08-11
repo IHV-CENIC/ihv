@@ -85,9 +85,11 @@ predicates, while `scout_event_visibility` owns only the verified-owner update a
 reading a bounded route window. `media_service` owns only workflows that cross PostGIS, S3
 presigning, and the durable queue; it uses `media_records` for upload identity, parent
 authorization, and both private-owner and public-event playback authorization, and `media_jobs`
-for atomic queue transitions. `persistence` owns the shared ownership-predicate and psycopg
-JSON contracts used by those direct persistence owners. The retired mixed `api_routes`,
-`api_media_routes`, `scout_events`, and `scout_records` modules are not compatibility surfaces.
+for atomic queue transitions. `persistence` owns only the shared ownership predicates used by
+those direct persistence owners. The map-wide `postgres_json` owner supplies the required
+psycopg JSON adapter directly to Field Capture and live-catalog writers. The retired mixed
+`api_routes`, `api_media_routes`, `scout_events`, and `scout_records` modules are not
+compatibility surfaces.
 
 ## Data domains and durable locations
 

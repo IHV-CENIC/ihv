@@ -174,7 +174,9 @@ The media service and worker use `media_records` for upload identity, parent aut
 private/public playback checks and `media_jobs` for queue transitions, so business persistence
 methods do not return to the aggregate facade. The former mixed `scout_events` and
 `scout_records` modules are retired rather than retained as aliases. `persistence` owns the
-shared not-found, ownership-predicate, and psycopg JSON contracts used by those direct owners.
+shared not-found and ownership-predicate contracts used by those direct owners.
+`map.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field Capture
+and live-catalog writers.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
@@ -1462,10 +1464,11 @@ Prerequisites for that command:
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
 dagster-webserver, `psycopg2-binary`, awscli, the complete `map.ingestion` workspace, shared
-`ihv` helpers, sorter/GIS packages, and immutable dataset fixtures. The live catalog requires
-that packaged driver for every JSON write; it does not silently send raw Python mappings to
-Postgres. Product Python and fixtures must not be overlaid with ConfigMaps: the webserver,
-daemon, and Kubernetes-launched run pods all execute the exact source in one image digest.
+`map.postgres_json` and `ihv` helpers, sorter/GIS packages, and immutable dataset fixtures. The
+live catalog requires that packaged adapter owner and driver for every JSON write; it does not
+silently send raw Python mappings to Postgres. Product Python and fixtures must not be overlaid
+with ConfigMaps: the webserver, daemon, and Kubernetes-launched run pods all execute the exact
+source in one image digest.
 
 The build script performs these steps:
 

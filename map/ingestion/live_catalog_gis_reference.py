@@ -8,7 +8,7 @@ from typing import Any
 
 from map.ingestion.gis_reference_archive import GisReferenceArchive, archive_summary
 from map.ingestion.live_catalog_audit import write_audit as _write_audit
-from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
+from map.postgres_json import json_adapter as _json_adapter
 
 
 @dataclass(frozen=True)

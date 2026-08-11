@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Consolidate the duplicated Field Capture and live-catalog psycopg JSON adapters in one
+      map-wide database-value owner, migrate all writers and runtime images directly, and
+      replace the two identical adapter tests with one owner-level contract test.
+
 - [x] Consolidate duplicated map and sorter AWS CLI command, JSON decoding, and paginated
       raw-object listing mechanics in one repository-wide S3 CLI owner, migrate all consumers
       and runtime images directly, and remove the map-local and sorter-local copies.

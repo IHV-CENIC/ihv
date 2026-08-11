@@ -77,6 +77,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |
 | `test_field_capture_stt_audio.py`                         | direct STT admission and media preparation owner     |
 | `test_field_capture_record_owners.py`                     | direct capture, Scout, and media record owners       |
+| `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership              |
 | `test_map_frontend_interactions.py`                       | app-state, storage, and catalog owner boundaries     |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog, reference, and CLI owner boundaries         |
@@ -309,6 +310,8 @@ Live-catalog regressions keep PostGIS/pgSTAC store and SQL behavior, boundary/se
 source-record adaptation, live-loader CLI options, and browser-loadable STAC serialization in
 their direct owner suites. The boundary regression keeps the retired mixed live-catalog suite
 absent and every focused replacement below 500 lines without an aggregate test-support facade.
+The map-wide Postgres JSON suite owns the shared psycopg driver contract once; Field Capture
+and live-catalog suites no longer repeat identical adapter tests.
 
 Unsorted-intake regressions keep public listing, report orchestration, and CLI behavior in the
 top-level workflow suite. Path grouping, source classification, and optional per-set caching

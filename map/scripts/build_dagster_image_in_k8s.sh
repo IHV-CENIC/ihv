@@ -150,6 +150,7 @@ mkdir -p \
     "${tmpdir}/context/scripts"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.dagster"
 cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
+cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
 cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"
 cp -R "${root}/map/fixtures/datasets" "${tmpdir}/context/map/fixtures/datasets"
 cp -R "${root}/mcp/src/ihv" "${tmpdir}/context/mcp/src/ihv"

@@ -19,8 +19,8 @@ from map.ingestion.live_catalog_sql_params import (
     dataset_geometry_params as _dataset_geometry_params,
     dataset_params as _dataset_params,
     geojson_text as _geojson_text,
-    json_adapter as _json_adapter,
 )
+from map.postgres_json import json_adapter as _json_adapter
 
 
 @dataclass(frozen=True)

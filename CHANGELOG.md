@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Consolidated the byte-identical Field Capture and live-catalog psycopg JSON adapters in
+  `map.postgres_json`. Every PostGIS writer and runtime image now consumes that map-wide owner
+  directly, the two domain-local definitions are gone without forwarding aliases, and their
+  duplicate driver-contract tests are replaced by one direct owner test.
+
 - Consolidated duplicated map-ingestion and sorter AWS CLI command construction, checked JSON
   decoding, and paginated raw-object listing in `scripts.s3_cli`. All map consumers and sorter
   S3 runtime paths now import the repository-wide owner directly, both runtime images stage it,

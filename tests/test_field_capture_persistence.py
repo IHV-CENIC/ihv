@@ -12,7 +12,7 @@ import pytest
 import map.field_capture.persistence as field_capture_persistence
 from field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.media_jobs import MediaJobRepository, MediaProcessingJob
-from map.field_capture.persistence import FieldCaptureNotFoundError, json_adapter
+from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.scout_event_queries import (
     ScoutEventQueryRepository,
@@ -81,7 +81,6 @@ def test_shared_ownership_predicates_preserve_private_authorization_contracts() 
 
     assert set(field_capture_persistence.__all__) == {
         "FieldCaptureNotFoundError",
-        "json_adapter",
         "require_owned_event",
         "require_owned_session",
     }
@@ -294,28 +293,6 @@ def test_scout_event_queries_prepend_their_own_access_scope() -> None:
     assert private_parameters == ["owner_123", date_from, "scout_observation"]
     assert "where event.visibility = 'public' and event.observed_at >= %s" in public_query
     assert public_parameters == [date_from, "scout_observation", "public_scout"]
-
-
-def test_field_capture_json_adapter_requires_the_packaged_psycopg_driver(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Keep field-capture JSON writes on the image's explicit psycopg2 contract."""
-
-    source = Path("map/field_capture/persistence.py").read_text(encoding="utf-8")
-
-    class Json:
-        def __init__(self, value: object) -> None:
-            self.value = value
-
-    monkeypatch.setitem(
-        __import__("sys").modules, "psycopg2.extras", SimpleNamespace(Json=Json)
-    )
-
-    adapted = json_adapter({"capture": "record"})
-
-    assert isinstance(adapted, Json)
-    assert adapted.value == {"capture": "record"}
-    assert "except ImportError" not in source
 
 
 def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> None:

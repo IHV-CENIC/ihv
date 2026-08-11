@@ -93,6 +93,7 @@ if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
 else
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
+    cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
     cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
 fi
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +

@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
-from map.field_capture.persistence import FieldCaptureNotFoundError, json_adapter
+from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.settings import SttSettings
+from map.postgres_json import json_adapter
 
 
 @dataclass(frozen=True)

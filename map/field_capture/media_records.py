@@ -13,10 +13,10 @@ from uuid import UUID
 
 from map.field_capture.persistence import (
     FieldCaptureNotFoundError,
-    json_adapter,
     require_owned_event,
     require_owned_session,
 )
+from map.postgres_json import json_adapter
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,7 @@ from typing import Any, Mapping
 
 from map.ingestion.live_catalog_audit import write_audit as _write_audit
 from map.ingestion.live_catalog_record_queries import previous_record as _previous_record
-from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
+from map.postgres_json import json_adapter as _json_adapter
 
 
 @dataclass(frozen=True)

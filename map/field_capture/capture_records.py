@@ -12,7 +12,8 @@ from datetime import datetime
 from typing import Any, Mapping
 from uuid import UUID, uuid4
 
-from map.field_capture.persistence import json_adapter, require_owned_session
+from map.field_capture.persistence import require_owned_session
+from map.postgres_json import json_adapter
 
 
 @dataclass(frozen=True)
