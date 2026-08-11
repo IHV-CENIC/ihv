@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split multi-year GDD template presentation from the JavaScript SVG controller, remove the
+      aggregate renderer, and migrate direct consumers without re-exports.
+
 - [x] Split KML geometry conversion and coordinate counting from GIS hierarchy and metadata
       normalization, migrating direct consumers without re-exports.
 

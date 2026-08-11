@@ -100,9 +100,11 @@ credentials.
   vineyard-local year windows used by the GDD season dropdown
 - `dashboard/thingsboard/provision_gdd_year_selector.py`: the payload-specific GDD selector
   package command
-- `dashboard/thingsboard/gdd_multi_year_renderer.py`: the tenant-owned HTML, CSS, and
-  dependency-free SVG rendering lifecycle with per-line visibility toggles and hover/focus
-  emphasis across cumulative GDD seasons normalized by month and day
+- `dashboard/thingsboard/gdd_multi_year_template.py`: the tenant-owned accessible HTML and
+  self-contained CSS presentation for the multi-year comparison card
+- `dashboard/thingsboard/gdd_multi_year_controller.py`: the dependency-free SVG rendering
+  lifecycle with per-line visibility toggles and hover/focus emphasis across cumulative GDD
+  seasons normalized by month and day
 - `dashboard/thingsboard/gdd_multi_year_widget.py`: the fixed comparison timewindow, default
   configuration, widget-type descriptor, and generated dashboard-instance payload
 - `dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the payload-specific multi-year
@@ -1090,10 +1092,11 @@ corrected-ATMOS line only where in-season vineyard coverage exists. That current
 KSTS lines and one 2026 ATMOS line. Each legend entry is a pressed-state visibility button;
 pointer or keyboard focus thickens that line and mutes the others. The renderer is a
 tenant-owned SVG widget with no CDN or external chart-library dependency. Internally,
-`gdd_multi_year_renderer.py` owns that widget's HTML, CSS, and JavaScript rendering lifecycle.
-`gdd_multi_year_widget.py` consumes those assets directly and owns the fixed subscription,
+`gdd_multi_year_template.py` owns the widget's accessible HTML and CSS presentation, while
+`gdd_multi_year_controller.py` owns telemetry normalization and the JavaScript SVG lifecycle.
+`gdd_multi_year_widget.py` consumes both owners directly and owns the fixed subscription,
 default configuration, widget-type descriptor, and dashboard-instance payload without
-re-exporting the renderer surface.
+re-exporting either asset surface.
 
 Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetry data-key
 construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py` consumes that

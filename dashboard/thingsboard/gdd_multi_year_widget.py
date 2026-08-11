@@ -1,9 +1,9 @@
 """Assemble ThingsBoard payloads for the multi-year GDD comparison widget.
 
 This module owns the fixed comparison subscription, default settings, tenant
-widget-type descriptor, and generated dashboard instance. HTML, CSS, and
-JavaScript rendering assets live in
-:mod:`dashboard.thingsboard.gdd_multi_year_renderer`.
+widget-type descriptor, and generated dashboard instance. HTML and CSS live in
+:mod:`dashboard.thingsboard.gdd_multi_year_template`; the JavaScript rendering
+lifecycle lives in :mod:`dashboard.thingsboard.gdd_multi_year_controller`.
 """
 
 from __future__ import annotations
@@ -14,8 +14,10 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from dashboard.thingsboard.gdd_multi_year_renderer import (
+from dashboard.thingsboard.gdd_multi_year_controller import (
     CONTROLLER_SCRIPT as _CONTROLLER_SCRIPT,
+)
+from dashboard.thingsboard.gdd_multi_year_template import (
     TEMPLATE_CSS as _TEMPLATE_CSS,
     TEMPLATE_HTML as _TEMPLATE_HTML,
 )

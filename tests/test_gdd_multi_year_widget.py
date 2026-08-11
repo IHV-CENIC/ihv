@@ -8,10 +8,11 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import dashboard.thingsboard.gdd_multi_year_renderer as renderer
+import dashboard.thingsboard.gdd_multi_year_controller as controller_owner
+import dashboard.thingsboard.gdd_multi_year_template as template_owner
 import dashboard.thingsboard.gdd_multi_year_widget as widget_owner
-from dashboard.thingsboard.gdd_multi_year_renderer import (
-    CONTROLLER_SCRIPT,
+from dashboard.thingsboard.gdd_multi_year_controller import CONTROLLER_SCRIPT
+from dashboard.thingsboard.gdd_multi_year_template import (
     TEMPLATE_CSS,
     TEMPLATE_HTML,
 )
@@ -61,15 +62,21 @@ def test_widget_type_and_dashboard_instance_use_a_fixed_timeseries_subscription(
     assert widget["config"]["settings"]["atmosYears"] == [2026]
 
 
-def test_widget_owner_consumes_renderer_assets_without_reexporting_them() -> None:
-    """Keep renderer content behind its direct asset owner."""
+def test_widget_owner_consumes_direct_assets_without_reexporting_them() -> None:
+    """Keep presentation and controller content behind their direct owners."""
 
     source = Path(widget_owner.__file__).read_text(encoding="utf-8")
+    retired_renderer = Path(widget_owner.__file__).with_name("gdd_multi_year_renderer.py")
 
-    assert "gdd_multi_year_renderer import" in source
+    assert "gdd_multi_year_controller import" in source
+    assert "gdd_multi_year_template import" in source
+    assert "gdd_multi_year_renderer" not in source
     assert "self.renderComparison" not in source
-    for asset_name in renderer.__all__:
+    assert controller_owner.__all__ == ["CONTROLLER_SCRIPT"]
+    assert template_owner.__all__ == ["TEMPLATE_CSS", "TEMPLATE_HTML"]
+    for asset_name in [*controller_owner.__all__, *template_owner.__all__]:
         assert asset_name not in widget_owner.__dict__
+    assert not retired_renderer.exists()
 
 
 def test_controller_overlays_each_ksts_year_and_only_available_atmos_years() -> None:

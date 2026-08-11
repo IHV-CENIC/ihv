@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split the multi-year GDD widget's accessible HTML/CSS presentation from its JavaScript SVG
+  controller and removed the former aggregate renderer module. Widget assembly and tests now
+  import both direct owners without compatibility exports, while preserving the exact tenant
+  widget payload and dependency-free rendering behavior.
+
 - Split recursive KML geometry recognition, GeoJSON conversion, coordinate parsing, and
   coordinate counting from GIS reference document normalization. The hierarchy/metadata
   composer now uses the direct geometry owner without forwarding exports, while preserving
