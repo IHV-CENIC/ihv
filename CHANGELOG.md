@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split i360 calibration inputs into direct sorter-report and ffprobe-duration owners and
+  removed their aggregate source module. The report parser now decomposes set sections from
+  point-chunk records while preserving candidate order, first-record precedence, optional-file
+  behavior, normalized records, and duration payloads.
+
 - Split sorter timestamp and GPS seam-boundary measurement from hard block-transition summary
   policy. The summary composes the direct analysis owner without forwarding its API, while
   independent timestamp/GPS scans preserve first-largest selection, rounded report fields,

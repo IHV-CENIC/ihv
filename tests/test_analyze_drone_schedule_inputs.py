@@ -6,7 +6,12 @@ import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from GIS.field_capture import analyze_drone_schedule_inputs, i360_calibration
+from GIS.field_capture import (
+    analyze_drone_schedule_inputs,
+    i360_calibration,
+    i360_duration_sources,
+    i360_report_sources,
+)
 from GIS.field_capture.drone_schedule_inputs_sources import classify_style, parse_style_color
 from GIS.field_capture.drone_schedule_planning import (
     build_drone_calibration,
@@ -16,8 +21,8 @@ from GIS.field_capture.i360_calibration_observations import (
     collect_i360_calibration_evidence,
 )
 from GIS.field_capture.i360_calibration_reporting import build_i360_calibration_report
-from GIS.field_capture.i360_calibration_sources import (
-    parse_i360_duration_dumps,
+from GIS.field_capture.i360_duration_sources import parse_i360_duration_dumps
+from GIS.field_capture.i360_report_sources import (
     parse_i360_report_candidates,
 )
 
@@ -98,23 +103,39 @@ def test_parse_i360_report_candidates_keeps_video_point_chunks(tmp_path: Path) -
     }
 
 
-def test_calibration_builder_uses_direct_file_source_owner() -> None:
-    """Keep source, observation-policy, and report ownership outside the composition root."""
+def test_calibration_builder_uses_direct_evidence_source_owners() -> None:
+    """Keep each source format, observation policy, and reporting outside composition."""
 
     calibration_source = Path(i360_calibration.__file__).read_text(encoding="utf-8")
-    source_owner = Path(i360_calibration.__file__).with_name("i360_calibration_sources.py")
+    retired_source_bundle = Path(i360_calibration.__file__).with_name(
+        "i360_calibration_sources.py"
+    )
+    duration_owner = Path(i360_duration_sources.__file__)
+    report_source_owner = Path(i360_report_sources.__file__)
     observation_owner = Path(i360_calibration.__file__).with_name(
         "i360_calibration_observations.py"
     )
     report_owner = Path(i360_calibration.__file__).with_name("i360_calibration_reporting.py")
 
-    assert "from GIS.field_capture.i360_calibration_sources import (" in calibration_source
+    assert "from GIS.field_capture.i360_duration_sources import" in calibration_source
+    assert "from GIS.field_capture.i360_report_sources import (" in calibration_source
     assert "def parse_i360_duration_dumps" not in calibration_source
     assert "def parse_i360_report_candidates" not in calibration_source
     assert "def collect_i360_calibration_evidence" not in calibration_source
     assert "def build_i360_calibration_report" not in calibration_source
-    assert "def parse_i360_duration_dumps" in source_owner.read_text(encoding="utf-8")
-    assert "def parse_i360_report_candidates" in source_owner.read_text(encoding="utf-8")
+    assert not retired_source_bundle.exists()
+    assert "def parse_i360_duration_dumps" in duration_owner.read_text(encoding="utf-8")
+    assert "def parse_i360_report_candidates" in report_source_owner.read_text(
+        encoding="utf-8"
+    )
+    assert i360_duration_sources.__all__ == [
+        "I360_METADATA_DUMPS",
+        "parse_i360_duration_dumps",
+    ]
+    assert i360_report_sources.__all__ == [
+        "I360_REPORT_CANDIDATES",
+        "parse_i360_report_candidates",
+    ]
     assert "def collect_i360_calibration_evidence" in observation_owner.read_text(
         encoding="utf-8"
     )

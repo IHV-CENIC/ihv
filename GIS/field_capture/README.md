@@ -10,9 +10,10 @@
   totals, and weekly cadence policy, and the script retains only source orchestration and
   cached-payload persistence. Run it from the repository root with
   `python -m GIS.field_capture.analyze_drone_schedule_inputs`.
-- `i360_calibration_sources.py` owns optional i360 report parsing and ffprobe duration loading.
-  `i360_calibration_observations.py` combines those records with maintained manual timings and
-  classifies acreage-rate, exact-override, and excluded evidence.
+- `i360_report_sources.py` owns optional sorter-report sections and point-chunk parsing, while
+  `i360_duration_sources.py` independently owns ffprobe duration-dump loading.
+  `i360_calibration_observations.py` combines those direct source records with maintained
+  manual timings and classifies acreage-rate, exact-override, and excluded evidence.
   `i360_calibration_reporting.py` aggregates the classified evidence into the stable
   minutes-per-acre payload. `i360_calibration.py` is only their source-to-policy composition
   root.

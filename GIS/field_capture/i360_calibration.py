@@ -1,8 +1,8 @@
 """Compose i360 calibration sources, observation policy, and planner reporting.
 
-The source owner reads optional checked-in evidence, the observation owner normalizes and
-classifies usable timings, and the reporting owner builds the stable schedule-planner payload.
-This module is the only composition boundary between those direct owners.
+Direct report and duration owners read optional checked-in evidence, the observation owner
+normalizes and classifies usable timings, and the reporting owner builds the stable
+schedule-planner payload. This module is the only composition boundary between those owners.
 """
 
 from __future__ import annotations
@@ -13,9 +13,9 @@ from GIS.field_capture.i360_calibration_observations import (
     collect_i360_calibration_evidence,
 )
 from GIS.field_capture.i360_calibration_reporting import build_i360_calibration_report
-from GIS.field_capture.i360_calibration_sources import (
+from GIS.field_capture.i360_duration_sources import parse_i360_duration_dumps
+from GIS.field_capture.i360_report_sources import (
     I360_REPORT_CANDIDATES,
-    parse_i360_duration_dumps,
     parse_i360_report_candidates,
 )
 

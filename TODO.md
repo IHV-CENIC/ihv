@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split i360 sorter-report parsing from ffprobe duration sources, remove their aggregate
+      module, and migrate direct ownership coverage.
+
 - [x] Split sorter timestamp/GPS seam-boundary evidence from hard block-transition summary
       policy and migrate direct coverage.
 
