@@ -8,6 +8,7 @@ import subprocess
 
 import map.ingestion.review_action_alignment as alignment
 import map.ingestion.review_action_alignment_script as alignment_script
+import map.ingestion.review_action_alignment_shell as alignment_shell
 from map.ingestion.review_actions import write_review_action_workflow
 from map_ingestion_review_action_support import (
     review_action_workflow_request,
@@ -81,6 +82,29 @@ def test_alignment_plan_and_shell_rendering_keep_direct_module_boundaries() -> N
     assert "write_alignment_shell_script" not in alignment.__dict__
     assert alignment.__all__ == ["write_review_action_alignment_artifacts"]
     assert alignment_script.__all__ == ["write_alignment_shell_script"]
+    assert "render_alignment_shell_script" not in alignment_script.__dict__
+    assert alignment_shell.__all__ == ["render_alignment_shell_script"]
+    writer_source = Path(alignment_script.__file__).read_text(encoding="utf-8")
+    assert "_alignment_shell.render_alignment_shell_script(" in writer_source
+
+
+def test_alignment_shell_renderer_escapes_moves_and_reports_count_directly() -> None:
+    """Render approved move lines and completion metadata without the filesystem writer."""
+
+    script_text = alignment_shell.render_alignment_shell_script(
+        [
+            {
+                "source_ihv_path": "_unsorted/folder/$capture",
+                "destination_blocks_path": 'H4/2026-08-10/"capture"',
+            }
+        ]
+    )
+
+    assert (
+        'move_path "$SRC_BASE/_unsorted/folder/\\$capture" '
+        '"$DST_BASE/H4/2026-08-10/\\"capture\\""' in script_text
+    )
+    assert 'echo "done: planned moves=1"' in script_text
 
 
 def test_write_review_action_workflow_sequences_alignment_artifacts(

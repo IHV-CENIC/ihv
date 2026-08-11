@@ -310,6 +310,10 @@ duplicating nested GPS and split candidate fixtures. A source-boundary regressio
 retired mixed module absent and every focused module below the repository's 500-line hotspot
 threshold.
 
+Review-action alignment coverage imports the deterministic shell renderer and executable-file
+writer directly, verifies escaping and move-count output at the render owner, and prevents the
+writer or approval-plan owner from forwarding that API.
+
 CVAT shim HTTP coverage imports shared contracts and focused route registrars directly, keeps
 the application factory free of compatibility exports, and verifies that both direct model
 image contexts stage every runtime owner.

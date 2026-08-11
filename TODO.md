@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split the static local-alignment Bash template and approved-move rendering from
+      executable file output, with byte-for-byte artifact parity and direct coverage.
+
 - [x] Split mixed Scout owner-scope behavior and source-boundary regression, with deterministic
       module-level test doubles and unchanged private/public coverage.
 

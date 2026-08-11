@@ -1192,6 +1192,11 @@ Internally, candidate mutation, safe split-child materialization, and top-level 
 routing have separate direct owners; the operator-facing review contract and report schemas
 remain shared across the editable sheet and Launchpad inputs.
 
+Local alignment artifacts also keep rendering separate from output effects. The direct shell
+owner renders the static dry-run template, escaped approved-move commands, cleanup, inventory,
+and conflict summary; the script writer only creates the artifact path and applies executable
+permissions. Neither output owner is forwarded through approval-plan assembly.
+
 - `approve_set_ids`: newline or comma separated set IDs to approve.
 - `reject_set_ids`: newline or comma separated set IDs to reject.
 - `block_overrides_json`: a JSON object mapping set IDs to operator-selected block IDs, for
