@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Split versioned browser UI-state decoding/persistence from catalog-record restoration and
+  removed the mixed state aggregate. `MapApp` now consumes the direct storage owner while the
+  catalog-record owner privately restores selection, draw order, vegetation indices, and RGB
+  rendering without compatibility exports, preserving the storage key and stale-catalog guard.
+
 - Split Field Capture standalone/session record state, browser geolocation, event creation, and
   attachment-upload lifecycle from submission-form presentation. The form now consumes the
   direct lifecycle hook without forwarding exports while preserving tracked Scout coordinates,

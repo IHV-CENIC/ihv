@@ -293,10 +293,13 @@ ASR, so the private workspace should not promise reliable transcription for othe
 `map/frontend/src/MapApp.tsx` is the composition boundary for persisted UI state, the public
 map shell, and its focused owners. `catalog/mapCatalogRequests.ts` owns the three independent,
 cookie-free public-source requests; `catalog/mapCatalogRecords.ts` turns their payloads into
-persisted-selection-aware datasets, boundaries, and sensors. `hooks/useMapCatalogData.ts` owns
-only the cancellable React lifecycle state around those two catalog owners.
-`hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style, and
-`hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
+persisted-selection-aware datasets, boundaries, and sensors. It privately owns compatible
+selection, draw-order, vegetation-index, and RGB-rendering restoration for those current
+records. `uiStateStorage.ts` separately validates and persists the versioned browser snapshot
+consumed by `MapApp.tsx`; the retired mixed `uiState.ts` module is not a compatibility surface.
+`hooks/useMapCatalogData.ts` owns only the cancellable React lifecycle state around the two
+catalog owners. `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its
+basemap style, and `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
 `components/ScoutRecordBrowser.tsx` owns the source inventory, filter fields, record summaries,
 and attachment playback shared by the authenticated and public Scout browsers.
 `ScoutRecordsPanel.tsx` retains owner-only visibility and route actions, while

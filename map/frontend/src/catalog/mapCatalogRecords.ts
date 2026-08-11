@@ -5,20 +5,15 @@ import {
   datasetDate,
   datasetKind,
   findRasterAsset,
+  isVegetationIndex,
   isTinyOrthomosaicCog,
   supportsRgbVari,
   vegetationIndexFromFeature,
 } from "../mapDatasetMetadata";
-import { safeLayerId } from "../mapFeatureState";
-import { tileUrl, usesVegetationScale } from "../mapRasterRendering";
+import { featureStateId, safeLayerId } from "../mapFeatureState";
+import { isRgbRendering, tileUrl, usesVegetationScale } from "../mapRasterRendering";
 import { sensorName } from "../mapSensorPresentation";
 import type { Boundary, Dataset, MapFeature, PersistedUiState, Sensor } from "../types";
-import {
-  restoreDatasetOrder,
-  restoreEnabledFeatures,
-  restoreRgbRenderings,
-  restoreVegetationIndices,
-} from "../uiState";
 import type { MapSourcePayload } from "./mapCatalogRequests";
 
 /** Return whether a source payload has the public feature-collection shape. */
@@ -29,6 +24,76 @@ export function hasSourceFeatures(payload: MapSourcePayload): boolean {
 /** Return source features when the public payload has the expected collection shape. */
 export function sourceFeatures(payload: MapSourcePayload): MapFeature[] {
   return hasSourceFeatures(payload) ? (payload.features as MapFeature[]) : [];
+}
+
+function storedRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Restore feature selection only when the saved catalog overlaps the current catalog. */
+function restoreEnabledFeatures<T extends { enabled: boolean; feature: MapFeature }>(
+  items: T[],
+  selectedIds: unknown,
+  knownIds: unknown,
+): T[] {
+  if (!Array.isArray(selectedIds) || !selectedIds.every((id) => typeof id === "string")) {
+    return items;
+  }
+  if (
+    Array.isArray(knownIds) &&
+    knownIds.length > 0 &&
+    knownIds.every((id) => typeof id === "string") &&
+    !knownIds.some((id) => items.some((item) => featureStateId(item.feature) === id))
+  ) {
+    return items;
+  }
+  const selected = new Set(selectedIds.map(String));
+  return items.map((item) => {
+    const id = featureStateId(item.feature);
+    return { ...item, enabled: id !== null && selected.has(id) };
+  });
+}
+
+/** Restore saved dataset order while leaving newly published datasets at the end. */
+function restoreDatasetOrder(datasets: Dataset[], orderedIds: unknown): Dataset[] {
+  if (!Array.isArray(orderedIds) || !orderedIds.every((id) => typeof id === "string")) {
+    return datasets;
+  }
+  const positions = new Map(orderedIds.map((id, index) => [String(id), index]));
+  return [...datasets].sort((left, right) => {
+    const leftPosition = positions.get(featureStateId(left.feature) || "");
+    const rightPosition = positions.get(featureStateId(right.feature) || "");
+    if (leftPosition === undefined && rightPosition === undefined) return 0;
+    if (leftPosition === undefined) return 1;
+    if (rightPosition === undefined) return -1;
+    return leftPosition - rightPosition;
+  });
+}
+
+/** Restore valid vegetation indices only on current multispectral datasets. */
+function restoreVegetationIndices(
+  datasets: Dataset[],
+  vegetationIndexByDatasetId: unknown,
+): Dataset[] {
+  if (!storedRecord(vegetationIndexByDatasetId)) return datasets;
+  return datasets.map((dataset) => {
+    const stored = vegetationIndexByDatasetId[featureStateId(dataset.feature) || ""];
+    if (dataset.kind !== "multispectral" || !isVegetationIndex(stored)) return dataset;
+    return { ...dataset, vegetationIndex: stored };
+  });
+}
+
+/** Restore RGB/VARI settings only on current orthomosaics that expose that choice. */
+function restoreRgbRenderings(
+  datasets: Dataset[],
+  rgbRenderingByDatasetId: unknown,
+): Dataset[] {
+  if (!storedRecord(rgbRenderingByDatasetId)) return datasets;
+  return datasets.map((dataset) => {
+    const stored = rgbRenderingByDatasetId[featureStateId(dataset.feature) || ""];
+    if (!dataset.supportsRgbVari || !isRgbRendering(stored)) return dataset;
+    return { ...dataset, rgbRendering: stored };
+  });
 }
 
 /**

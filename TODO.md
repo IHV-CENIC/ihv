@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split browser UI-state serialization/persistence from catalog-record restoration, move
+      one-consumer restoration policy into the catalog owner, remove the mixed aggregate, and
+      migrate direct consumers without compatibility exports.
+
 - [x] Split Field Capture geolocation, event creation, and attachment-upload lifecycle from
       submission-form presentation, migrate the component to a direct hook without forwarding
       exports, and preserve standalone/session behavior and status messages.

@@ -1,3 +1,8 @@
+/** Decode and persist the public map's versioned browser UI state. */
+
+import { isVegetationIndex } from "./mapDatasetMetadata";
+import { featureStateId } from "./mapFeatureState";
+import { isRgbRendering } from "./mapRasterRendering";
 import type {
   Basemap,
   Boundary,
@@ -13,11 +18,8 @@ import type {
   VegetationIndex,
   Viewport,
 } from "./types";
-import { isVegetationIndex } from "./mapDatasetMetadata";
-import { featureStateId } from "./mapFeatureState";
-import { isRgbRendering } from "./mapRasterRendering";
 
-export const UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2";
+const UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2";
 const UI_STATE_VERSION = 2;
 
 function emptyUiState(): PersistedUiState {
@@ -104,6 +106,7 @@ function overlayCardPositions(value: unknown): OverlayCardPositions | undefined 
   return Object.keys(next).length ? next : undefined;
 }
 
+/** Decode only fields valid for the current storage schema and domain contracts. */
 function parsedUiState(value: unknown): PersistedUiState {
   if (!record(value) || value.version !== UI_STATE_VERSION) return emptyUiState();
   const next = emptyUiState();
@@ -146,6 +149,7 @@ function parsedUiState(value: unknown): PersistedUiState {
   return next;
 }
 
+/** Load current-schema browser state, returning an empty state when storage is unavailable. */
 export function loadPersistedUiState(): PersistedUiState {
   try {
     const serialized = window.localStorage.getItem(UI_STATE_STORAGE_KEY);
@@ -154,69 +158,6 @@ export function loadPersistedUiState(): PersistedUiState {
   } catch {
     return emptyUiState();
   }
-}
-
-export function restoreEnabledFeatures<T extends { enabled: boolean; feature: MapFeature }>(
-  items: T[],
-  selectedIds: unknown,
-  knownIds: unknown,
-): T[] {
-  if (!Array.isArray(selectedIds) || !selectedIds.every((id) => typeof id === "string")) {
-    return items;
-  }
-  if (
-    Array.isArray(knownIds) &&
-    knownIds.length > 0 &&
-    knownIds.every((id) => typeof id === "string") &&
-    !knownIds.some((id) => items.some((item) => featureStateId(item.feature) === id))
-  ) {
-    return items;
-  }
-  const selected = new Set(selectedIds.map(String));
-  return items.map((item) => {
-    const id = featureStateId(item.feature);
-    return { ...item, enabled: id !== null && selected.has(id) };
-  });
-}
-
-export function restoreDatasetOrder(datasets: Dataset[], orderedIds: unknown): Dataset[] {
-  if (!Array.isArray(orderedIds) || !orderedIds.every((id) => typeof id === "string")) {
-    return datasets;
-  }
-  const positions = new Map(orderedIds.map((id, index) => [String(id), index]));
-  return [...datasets].sort((left, right) => {
-    const leftPosition = positions.get(featureStateId(left.feature) || "");
-    const rightPosition = positions.get(featureStateId(right.feature) || "");
-    if (leftPosition === undefined && rightPosition === undefined) return 0;
-    if (leftPosition === undefined) return 1;
-    if (rightPosition === undefined) return -1;
-    return leftPosition - rightPosition;
-  });
-}
-
-export function restoreVegetationIndices(
-  datasets: Dataset[],
-  vegetationIndexByDatasetId: unknown,
-): Dataset[] {
-  if (!record(vegetationIndexByDatasetId)) return datasets;
-  return datasets.map((dataset) => {
-    const stored = vegetationIndexByDatasetId[featureStateId(dataset.feature) || ""];
-    if (dataset.kind !== "multispectral" || !isVegetationIndex(stored)) return dataset;
-    return { ...dataset, vegetationIndex: stored };
-  });
-}
-
-/** Restore RGB/VARI settings only for current RGB orthomosaics that expose that choice. */
-export function restoreRgbRenderings(
-  datasets: Dataset[],
-  rgbRenderingByDatasetId: unknown,
-): Dataset[] {
-  if (!record(rgbRenderingByDatasetId)) return datasets;
-  return datasets.map((dataset) => {
-    const stored = rgbRenderingByDatasetId[featureStateId(dataset.feature) || ""];
-    if (!dataset.supportsRgbVari || !isRgbRendering(stored)) return dataset;
-    return { ...dataset, rgbRendering: stored };
-  });
 }
 
 function selectedFeatureIds(
@@ -233,6 +174,7 @@ function featureIds(items: Array<{ feature: MapFeature }>): string[] {
   );
 }
 
+/** Merge loaded map slices and persist one current-schema browser-state snapshot. */
 export function persistUiState({
   basemap,
   boundaries,

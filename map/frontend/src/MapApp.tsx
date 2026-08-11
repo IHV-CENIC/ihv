@@ -29,7 +29,7 @@ import type {
   OverlayCardPositions,
   Viewport,
 } from "./types";
-import { loadPersistedUiState, persistUiState } from "./uiState";
+import { loadPersistedUiState, persistUiState } from "./uiStateStorage";
 
 export default function MapApp() {
   const initialUiState = useRef(loadPersistedUiState()).current;

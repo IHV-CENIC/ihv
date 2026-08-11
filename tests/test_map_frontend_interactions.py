@@ -91,35 +91,40 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     basemap = (ROOT / "map/frontend/src/mapBasemap.ts").read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
-    state = (ROOT / "map/frontend/src/uiState.ts").read_text()
+    state_storage = (ROOT / "map/frontend/src/uiStateStorage.ts").read_text()
     raster_rendering = (ROOT / "map/frontend/src/mapRasterRendering.ts").read_text()
     dataset_ordering = (ROOT / "map/frontend/src/mapDatasetOrdering.ts").read_text()
     presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
-    assert 'UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2"' in state
-    assert "loadPersistedUiState" in state
-    assert "parsedUiState" in state
-    assert "stringArray" in state
-    assert "vegetationIndexRecord" in state
-    assert "knownDatasetIds" in state
-    assert "knownBoundaryIds" in state
-    assert "knownSensorIds" in state
-    assert "persistUiState" in state
-    assert "restoreEnabledFeatures" in state
-    assert "restoreDatasetOrder" in state
-    assert "restoreVegetationIndices" in state
-    assert "vegetationIndexByDatasetId" in state
-    assert "overlayCardPositions" in state
-    assert "basemap" in state
-    assert "localStorage" in state
+    assert not (ROOT / "map/frontend/src/uiState.ts").exists()
+    assert 'from "./uiStateStorage"' in app
+    assert 'UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2"' in state_storage
+    assert "loadPersistedUiState" in state_storage
+    assert "parsedUiState" in state_storage
+    assert "stringArray" in state_storage
+    assert "vegetationIndexRecord" in state_storage
+    assert "knownDatasetIds" in state_storage
+    assert "knownBoundaryIds" in state_storage
+    assert "knownSensorIds" in state_storage
+    assert "persistUiState" in state_storage
+    assert state_storage.count("export function") == 2
+    assert "vegetationIndexByDatasetId" in state_storage
+    assert "overlayCardPositions" in state_storage
+    assert "basemap" in state_storage
+    assert "localStorage" in state_storage
     assert "fetchMapCatalogSources" in catalog
     assert "Promise.allSettled" not in catalog
     assert 'credentials: "omit"' in catalog_requests
     assert "buildMapDatasets" in catalog_records
     assert "buildMapBoundaries" in catalog_records
     assert "buildMapSensors" in catalog_records
+    assert "restoreEnabledFeatures" in catalog_records
+    assert "restoreDatasetOrder" in catalog_records
     assert "restoreVegetationIndices" in catalog_records
+    assert "restoreRgbRenderings" in catalog_records
+    assert "export function restore" not in catalog_records
+    assert 'from "../uiState"' not in catalog_records
     assert "}, [initialUiState]);" in catalog
     assert "reorderedDatasetItems" in dataset_ordering
     assert "FeatureSelectionActions" in imagery_controls
@@ -180,7 +185,7 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     ).read_text()
     browsing = (ROOT / "map/frontend/src/mapDatasetBrowsing.ts").read_text()
     dataset_metadata = (ROOT / "map/frontend/src/mapDatasetMetadata.ts").read_text()
-    state = (ROOT / "map/frontend/src/uiState.ts").read_text()
+    state_storage = (ROOT / "map/frontend/src/uiStateStorage.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
     assert "imageryGrouping" in app
@@ -205,9 +210,9 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     assert 'value: "block"' in browsing
     assert 'value: "date"' in browsing
     assert "datasetBlock" in dataset_metadata
-    assert "datasetGrouping(value.imageryGrouping)" in state
-    assert "datasetSort(value.imagerySort)" in state
-    assert "datasetSortDirection(value.imagerySortDirection)" in state
+    assert "datasetGrouping(value.imageryGrouping)" in state_storage
+    assert "datasetSort(value.imagerySort)" in state_storage
+    assert "datasetSortDirection(value.imagerySortDirection)" in state_storage
     assert ".imagery-selection-toolbar" in styles
     assert ".imagery-browse-control" in styles
     assert ".imagery-sort-control" in styles
@@ -230,7 +235,7 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
     ).read_text()
     active_layers = (ROOT / "map/frontend/src/components/ActiveLayerStack.tsx").read_text()
-    state = (ROOT / "map/frontend/src/uiState.ts").read_text()
+    state_storage = (ROOT / "map/frontend/src/uiStateStorage.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
     assert 'msavi: "MSAVI"' in raster_rendering
@@ -249,8 +254,7 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     assert "updateDatasetRgbRendering" in selection_list
     assert "rgbRendering" in catalog_records
     assert "restoreRgbRenderings" in catalog_records
-    assert "rgbRenderingByDatasetId" in state
-    assert "restoreRgbRenderings" in state
+    assert "rgbRenderingByDatasetId" in state_storage
     assert 'dataset.rgbRendering === "vari"' in active_layers
     assert "VegetationIndexHelpDialog" in app
     assert 'aria-label="Open vegetation index guide"' not in app

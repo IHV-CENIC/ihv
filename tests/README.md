@@ -70,7 +70,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_frontend_field_capture.py`                      | workspace, lifecycle-hook, and auth bounds           |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |
 | `test_field_capture_record_owners.py`                     | direct capture, Scout, and media record owners       |
-| `test_map_frontend_interactions.py`                       | public controls, persistence, and imagery state      |
+| `test_map_frontend_interactions.py`                       | direct UI-storage and catalog-restore owners         |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog, reference, and CLI owner boundaries         |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |

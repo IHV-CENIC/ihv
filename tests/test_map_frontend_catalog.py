@@ -194,10 +194,11 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
         ROOT / "map/frontend/src/components/VegetationIndexHelpDialog.tsx"
     ).read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
-    ui_state = (ROOT / "map/frontend/src/uiState.ts").read_text()
+    ui_state_storage = (ROOT / "map/frontend/src/uiStateStorage.ts").read_text()
 
     assert not (ROOT / "map/frontend/src/mapConfig.ts").exists()
     assert not (ROOT / "map/frontend/src/mapUtils.ts").exists()
+    assert not (ROOT / "map/frontend/src/uiState.ts").exists()
     assert "basemapStyle" in basemap
     assert "catalogRasterSource" in catalog_raster
     assert "featureCollection" in feature_sources
@@ -226,9 +227,10 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     assert 'from "../mapFeatureSources"' in layer_sync
     assert 'from "../mapReferenceLayers"' in layer_sync
     assert "mapConfig" not in layer_sync
-    assert 'from "./mapDatasetMetadata"' in ui_state
-    assert 'from "./mapRasterRendering"' in ui_state
-    assert 'from "./mapFeatureState"' in ui_state
+    assert 'from "./mapDatasetMetadata"' in ui_state_storage
+    assert 'from "./mapRasterRendering"' in ui_state_storage
+    assert 'from "../uiState"' not in catalog_records
+    assert 'from "./mapFeatureState"' in ui_state_storage
 
 
 def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
