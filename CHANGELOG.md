@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split Field Capture account modes, Better Auth commands, credential state, and account-scoped
+  messages from the unauthenticated account-card presentation. The card now consumes the direct
+  lifecycle hook without forwarding exports while preserving native sign-in, registration,
+  email verification, password recovery/reset, CILogon, and every existing field-workspace
+  message and form state.
+
 - Split COLMAP S3 input staging and image preflight from runtime metadata, phase checkpoints,
   S3 output selection, and PVC persistence, then removed the mixed helper module. The runtime,
   container, local archive, and in-cluster build context now consume both direct owners without

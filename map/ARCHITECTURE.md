@@ -343,14 +343,15 @@ service validates the token against the broker's issuer, audience, and JWKS befo
 route. Owner checks constrain session, event, media, playback, route, and visibility operations
 to the JWT subject.
 
-Within the frontend, `FieldCaptureAccountCard` owns native and CILogon sign-in, registration,
-email-verification state, password recovery/reset, and their account-scoped messages.
-`FieldCaptureWorkspace` owns the session gate, guarded sign-out, capture-session creation, and
-composition of the authenticated Scout tools. The workspace consumes the account card directly
-and refreshes its session only after a successful native sign-in. `ScoutRecordBrowser` owns
-only the source inventory and record-filter/list/media presentation shared by the private and
-public Scout surfaces; each surrounding surface retains its distinct request, selection, route,
-and visibility policy.
+Within the frontend, `useFieldCaptureAccount` owns URL-derived account modes, native and
+CILogon sign-in, registration, email-verification transitions, password recovery/reset, and
+their account-scoped messages. `FieldCaptureAccountCard` owns only the unauthenticated account
+and verification presentation. `FieldCaptureWorkspace` owns the session gate, guarded sign-out,
+capture-session creation, and composition of the authenticated Scout tools. The workspace
+consumes the account card directly and refreshes its session only after a successful native
+sign-in. `ScoutRecordBrowser` owns only the source inventory and record-filter/list/media
+presentation shared by the private and public Scout surfaces; each surrounding surface retains
+its distinct request, selection, route, and visibility policy.
 
 The API generates S3 keys under `IHV/SCOUT/` and issues short-lived PUT URLs. After the browser
 uploads the declared bytes, the API uses `HeadObject` to confirm the expected size before it
@@ -561,17 +562,17 @@ use the report/manifest for a data-processing claim.
 
 ## Source ownership and change map
 
-| Change area                                   | Primary owner                                                                                                               | Related contracts                                                          |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Public map composition and UI state           | `map/frontend/src/MapApp.tsx`, `uiState.ts`                                                                                 | [WEBAPP.md](WEBAPP.md) and current frontend tests.                         |
-| Catalog requests and MapLibre synchronization | `frontend/src/catalog/`, `frontend/src/hooks/`, `mapDatasetMetadata.ts`, `mapRasterRendering.ts`, `mapCatalogRaster.ts`     | Same-origin source paths and STAC/TiTiler contracts.                       |
-| Shared Scout record presentation              | `ScoutRecordBrowser.tsx`                                                                                                    | Filter, record-list, and attachment display contracts.                     |
-| Public Scout controls and layer               | `ScoutPublicMapControls.tsx`, `useScoutPublicMapLayer.ts`                                                                   | Public visibility-gated field-capture API.                                 |
-| Private workspace and capture client          | `FieldCaptureAccountCard.tsx`, `FieldCaptureWorkspace.tsx`, `ScoutRecordsPanel.tsx`, `fieldCaptureApi.ts`, `field_capture/` | Better Auth JWT and PostGIS/S3 media contract.                             |
-| Ingestion and registration                    | `map/ingestion/`                                                                                                            | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions. |
-| Kubernetes stack                              | `map/k8s/`                                                                                                                  | Secrets, ServiceAccounts, immutable image policy, and namespace resources. |
-| Image/deployment helpers                      | `map/scripts/`                                                                                                              | In-cluster build and digest rollout contract.                              |
-| Local access                                  | `map/macos/`                                                                                                                | Per-user launchd configuration and rclone report mount.                    |
+| Change area                                   | Primary owner                                                                                                                                            | Related contracts                                                          |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Public map composition and UI state           | `map/frontend/src/MapApp.tsx`, `uiState.ts`                                                                                                              | [WEBAPP.md](WEBAPP.md) and current frontend tests.                         |
+| Catalog requests and MapLibre synchronization | `frontend/src/catalog/`, `frontend/src/hooks/`, `mapDatasetMetadata.ts`, `mapRasterRendering.ts`, `mapCatalogRaster.ts`                                  | Same-origin source paths and STAC/TiTiler contracts.                       |
+| Shared Scout record presentation              | `ScoutRecordBrowser.tsx`                                                                                                                                 | Filter, record-list, and attachment display contracts.                     |
+| Public Scout controls and layer               | `ScoutPublicMapControls.tsx`, `useScoutPublicMapLayer.ts`                                                                                                | Public visibility-gated field-capture API.                                 |
+| Private workspace and capture client          | `useFieldCaptureAccount.ts`, `FieldCaptureAccountCard.tsx`, `FieldCaptureWorkspace.tsx`, `ScoutRecordsPanel.tsx`, `fieldCaptureApi.ts`, `field_capture/` | Better Auth JWT and PostGIS/S3 media contract.                             |
+| Ingestion and registration                    | `map/ingestion/`                                                                                                                                         | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions. |
+| Kubernetes stack                              | `map/k8s/`                                                                                                                                               | Secrets, ServiceAccounts, immutable image policy, and namespace resources. |
+| Image/deployment helpers                      | `map/scripts/`                                                                                                                                           | In-cluster build and digest rollout contract.                              |
+| Local access                                  | `map/macos/`                                                                                                                                             | Per-user launchd configuration and rclone report mount.                    |
 
 Keep this guide synchronized whenever a public route, storage authority, Dagster trigger,
 component owner, secret boundary, or operator command changes. Keep implementation detail in

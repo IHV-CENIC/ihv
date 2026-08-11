@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Field Capture account lifecycle state and Better Auth commands from account-card
+      presentation, migrate the component to a direct hook without forwarding exports, and
+      preserve all five account modes and messages.
+
 - [x] Split COLMAP input staging and image preflight from output metadata, checkpoint, and
       persistence helpers, remove the mixed helper module, and stage both direct owners through
       every image-build context without compatibility shims, stale extractor paths, or an

@@ -1,5 +1,3 @@
-import { useState, type FormEvent } from "react";
-
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,11 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-import { authClient } from "../authClient";
-
-type AccountMode = "sign-in" | "sign-up" | "recover" | "reset" | "verify-email";
-
-const EMAIL_VERIFICATION_PENDING_PATH = "/field-capture?registration=pending";
+import { useFieldCaptureAccount } from "../hooks/useFieldCaptureAccount";
 
 /** Callbacks supplied by the authenticated workspace shell. */
 interface FieldCaptureAccountCardProps {
@@ -21,139 +15,25 @@ interface FieldCaptureAccountCardProps {
   onAuthenticated: () => Promise<void>;
 }
 
-/** Own the unauthenticated Field Capture account and verification lifecycle. */
+/** Present the unauthenticated Field Capture account and verification forms. */
 export function FieldCaptureAccountCard({ onAuthenticated }: FieldCaptureAccountCardProps) {
-  const searchParameters = new URLSearchParams(window.location.search);
-  const resetToken = searchParameters.get("token");
-  const registrationPending = searchParameters.get("registration") === "pending";
-  const [accountMode, setAccountMode] = useState<AccountMode>(
-    resetToken ? "reset" : registrationPending ? "verify-email" : "sign-in",
-  );
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordConfirmation, setPasswordConfirmation] = useState("");
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [isSubmittingAccount, setIsSubmittingAccount] = useState(false);
-
-  function switchAccountMode(mode: AccountMode) {
-    if (mode === "sign-in" && registrationPending) {
-      window.history.replaceState({}, "", "/field-capture");
-    }
-    setAccountMode(mode);
-    setActionError(null);
-    setActionMessage(null);
-    setPassword("");
-    setPasswordConfirmation("");
-  }
-
-  async function submitAccount(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setActionError(null);
-    setActionMessage(null);
-    if (
-      (accountMode === "sign-up" || accountMode === "reset") &&
-      password !== passwordConfirmation
-    ) {
-      setActionError("Passwords do not match.");
-      return;
-    }
-
-    setIsSubmittingAccount(true);
-    try {
-      if (accountMode === "recover") {
-        const result = await authClient.requestPasswordReset({
-          email: email.trim(),
-          redirectTo: `${window.location.origin}/field-capture`,
-        });
-        if (result.error) {
-          setActionError(result.error.message || "Unable to start password recovery.");
-          return;
-        }
-        setActionMessage(
-          "If that address has an account, a password-reset link is on its way.",
-        );
-        return;
-      }
-
-      if (accountMode === "reset") {
-        if (!resetToken) {
-          setActionError("This password-reset link is missing its token. Request a new link.");
-          return;
-        }
-        const result = await authClient.resetPassword({
-          newPassword: password,
-          token: resetToken,
-        });
-        if (result.error) {
-          setActionError(
-            result.error.message || "Unable to reset that password. Request a new link.",
-          );
-          return;
-        }
-        window.history.replaceState({}, "", "/field-capture");
-        setPassword("");
-        setPasswordConfirmation("");
-        setAccountMode("sign-in");
-        setActionMessage("Password updated. Sign in with your new password.");
-        return;
-      }
-
-      const result =
-        accountMode === "sign-up"
-          ? await authClient.signUp.email({
-              callbackURL: EMAIL_VERIFICATION_PENDING_PATH,
-              email: email.trim(),
-              name: name.trim(),
-              password,
-            })
-          : await authClient.signIn.email({
-              callbackURL: "/field-capture",
-              email: email.trim(),
-              password,
-            });
-      if (result.error) {
-        if (accountMode === "sign-in" && result.error.code === "EMAIL_NOT_VERIFIED") {
-          setActionMessage(
-            "Check your inbox for a fresh verification link, then sign in again.",
-          );
-        }
-        setActionError(
-          result.error.message ||
-            (accountMode === "sign-up"
-              ? "Unable to create that field-workspace account."
-              : "Unable to sign in with that email and password."),
-        );
-        return;
-      }
-      setPassword("");
-      setPasswordConfirmation("");
-      if (accountMode === "sign-up") {
-        window.history.replaceState({}, "", EMAIL_VERIFICATION_PENDING_PATH);
-        setAccountMode("verify-email");
-        return;
-      }
-      await onAuthenticated();
-    } catch (error) {
-      setActionError(
-        error instanceof Error ? error.message : "Unable to complete that account action.",
-      );
-    } finally {
-      setIsSubmittingAccount(false);
-    }
-  }
-
-  async function signInWithCilogon() {
-    setActionError(null);
-    const result = await authClient.signIn.oauth2({
-      callbackURL: "/field-capture",
-      errorCallbackURL: "/field-capture",
-      providerId: "cilogon",
-    });
-    if (result.error)
-      setActionError(result.error.message || "Unable to start CILogon sign-in.");
-  }
+  const {
+    accountMode,
+    actionError,
+    actionMessage,
+    email,
+    isSubmittingAccount,
+    name,
+    password,
+    passwordConfirmation,
+    setEmail,
+    setName,
+    setPassword,
+    setPasswordConfirmation,
+    signInWithCilogon,
+    submitAccount,
+    switchAccountMode,
+  } = useFieldCaptureAccount(onAuthenticated);
 
   return (
     <main className="auth-page">
