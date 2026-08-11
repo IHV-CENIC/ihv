@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Coder local env/runtime helpers and deployment readiness policy from
+      deployment/verification entrypoints, eliminate duplicated env decoding, and migrate both
+      commands to direct owners without compatibility wrappers.
+
 - [x] Split placeholder/Kaniko manifest rendering from Kubernetes manifest/Job lifecycle,
       remove the mixed helper, and migrate render-only and cluster-mutating consumers to direct
       owners without compatibility wrappers.

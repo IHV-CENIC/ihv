@@ -31,6 +31,12 @@ The admin bootstrap credential Secret exists only while the Job runs and is dele
 Job completes. The operator-managed PostgreSQL credentials and `coder-db-url` remain in
 Kubernetes; no credential values belong in tracked files.
 
+The operator entrypoints share exact-key ignored-file and command validation through
+`scripts/coder_runtime.sh`. Deployment-only wildcard admission, PostgreSQL readiness, Coder
+rollout, and public-health polling live in `scripts/coder_deploy_readiness.sh`; `deploy.sh`
+retains release, Secret, and bootstrap orchestration, while `verify.sh` consumes only the local
+runtime owner before exercising the public API.
+
 `make coder-verify` checks public health, performs an actual password login, verifies the owner
 role, and revokes the resulting test session without printing the password or session token.
 
@@ -62,6 +68,8 @@ the live control plane.
 - `values-wildcard.yaml` is the post-exception overlay.
 - `k8s/postgres.yaml` owns the PostgreSQL operator resource.
 - `k8s/bootstrap-admin.job.yaml` owns the one-time initial-owner Job.
+- `scripts/coder_runtime.sh` owns shared command and ignored-environment-file mechanics.
+- `scripts/coder_deploy_readiness.sh` owns bounded admission and readiness checks.
 - `scripts/deploy.sh` reconciles the complete deployment and secrets.
 - `scripts/verify.sh` proves health and owner authentication through the public endpoint.
 

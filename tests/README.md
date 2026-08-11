@@ -144,6 +144,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sort_unsorted_launch_scripts.py`                    | sort-unsorted CronJob launcher regressions           |
 | `test_sort_unsorted_trigger_launch.py`                    | sort-unsorted manual Job trigger regressions         |
 | `test_common_sh_helpers.py`                               | direct kubectl, Secret, storage, and RBAC owners     |
+| `test_coder_shell_helpers.py`                             | Coder runtime and deployment-readiness owners        |
 | `test_splat_manifest_helper_ownership.py`                 | render-only and cluster-lifecycle owner boundaries   |
 | `test_splat_run_verification.py`                          | direct run transport/stage policy and log snapshots  |
 | `test_colmap_helper_ownership.py`                         | COLMAP input/reconstruction/output ownership         |
@@ -264,6 +265,10 @@ pull-secret, and failed-node-affinity manifest, and require one combined status 
 Splat manifest-helper regressions keep placeholder and Kaniko text rendering separate from
 ConfigMap, apply, delete, and Job-wait lifecycle. They prevent the retired mixed helper from
 returning and require render-only builders to avoid loading the cluster-mutation owner.
+
+Coder shell regressions keep exact-key ignored-file access and command checks separate from
+wildcard admission and bounded PostgreSQL, rollout, and public-health readiness policy. They
+also require deployment and verification entrypoints to consume only their direct owners.
 
 COLMAP helper regressions keep image acquisition/preflight and output persistence in disjoint
 direct owners, prevent the removed aggregate helper from returning, and require the runner,

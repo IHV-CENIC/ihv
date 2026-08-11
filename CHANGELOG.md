@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split shared Coder command and ignored-environment-file mechanics plus deployment-only
+  admission/readiness policy from the deployment and verification entrypoints. Both commands
+  now consume direct owners without compatibility wrappers or duplicate env decoding while
+  preserving exact-key credentials, atomic mode-0600 password persistence, wildcard server dry
+  runs, bounded PostgreSQL/rollout/public-health checks, Helm/Secret/bootstrap sequencing,
+  public API verification, and existing Make targets.
+
 - Split placeholder/Kaniko manifest text rendering from Kubernetes apply, ConfigMap, delete,
   and Job-wait lifecycle, removed `common_manifest_jobs.sh`, and migrated every caller to the
   direct owners without a compatibility wrapper. Render-only image builders and sorter

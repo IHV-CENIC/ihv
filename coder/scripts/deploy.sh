@@ -1,14 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Purpose: Reconcile the IHV Coder PostgreSQL, Helm release, Secrets, and initial owner.
+# Usage: coder/scripts/deploy.sh [--wildcard]
+# Environment: CODER_NAMESPACE and CODER_ENV_FILE select the namespace and ignored credential
+#   file; the wildcard mode requires the NRP-provisioned ssl-key Secret and admission exception.
+# Inputs/outputs: Reads Coder identity settings and checked-in manifests/values, then reports the
+#   ready public URL.
+# Side effects: May update the ignored credential file and reconcile PostgreSQL, Secrets, Helm,
+#   the Coder Deployment, and the one-time owner-bootstrap Job.
+# Exit behavior: Fails for invalid arguments, missing prerequisites, denied admission, or bounded
+#   database, rollout, bootstrap, and public-health failures.
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CODER_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_ROOT="$(cd "${CODER_DIR}/.." && pwd)"
+
+# shellcheck source=./coder_runtime.sh
+source "${SCRIPT_DIR}/coder_runtime.sh"
+# shellcheck source=./coder_deploy_readiness.sh
+source "${SCRIPT_DIR}/coder_deploy_readiness.sh"
 
 NAMESPACE="${CODER_NAMESPACE:-ihv-cenic-coder}"
 ENV_FILE="${CODER_ENV_FILE:-${REPO_ROOT}/.env}"
 CHART_VERSION="2.33.11"
 ACCESS_URL="https://ihv-cenic-coder.nrp-nautilus.io"
+WILDCARD_HOST="*.ihv-cenic-coder.nrp-nautilus.io"
 POSTGRES_SECRET="coder.coder-postgres.credentials.postgresql.acid.zalan.do"
 USE_WILDCARD=false
 
@@ -34,130 +51,15 @@ case "${1:-}" in
 	;;
 esac
 
-require_command() {
-	if ! command -v "$1" >/dev/null 2>&1; then
-		echo "Missing required command: $1" >&2
-		exit 1
-	fi
-}
-
-read_env_value() {
-	local key="$1"
-	awk -v key="${key}" '
-		index($0, key "=") == 1 {
-			value = substr($0, length(key) + 2)
-			gsub(/\r$/, "", value)
-			print value
-			exit
-		}
-	' "${ENV_FILE}"
-}
-
-write_env_value() {
-	local key="$1"
-	local value="$2"
-	local env_tmp
-	env_tmp="$(mktemp "${ENV_FILE}.XXXXXX")"
-	chmod 600 "${env_tmp}"
-	awk -v key="${key}" -v value="${value}" '
-		BEGIN { found = 0 }
-		index($0, key "=") == 1 {
-			print key "=" value
-			found = 1
-			next
-		}
-		{ print }
-		END {
-			if (!found) {
-				print key "=" value
-			}
-		}
-	' "${ENV_FILE}" >"${env_tmp}"
-	mv "${env_tmp}" "${ENV_FILE}"
-}
-
-wait_for_postgres() {
-	local status
-	local _
-	for _ in $(seq 1 180); do
-		status="$(
-			kubectl get postgresql coder-postgres -n "${NAMESPACE}" \
-				-o jsonpath='{.status.PostgresClusterStatus}' 2>/dev/null || true
-		)"
-		if [[ "${status}" == "Running" ]]; then
-			return 0
-		fi
-		sleep 5
-	done
-	echo "PostgreSQL did not reach Running within fifteen minutes." >&2
-	return 1
-}
-
-check_wildcard_ready() {
-	if ! kubectl get secret ssl-key -n "${NAMESPACE}" >/dev/null 2>&1; then
-		echo "Wildcard deployment requires the NRP-provisioned ssl-key Secret." >&2
-		return 1
-	fi
-	kubectl apply --dry-run=server -n "${NAMESPACE}" -f - >/dev/null <<EOF
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: coder-wildcard-policy-check
-spec:
-  ingressClassName: haproxy
-  rules:
-    - host: '*.ihv-cenic-coder.nrp-nautilus.io'
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: coder
-                port:
-                  number: 80
-  tls:
-    - hosts:
-        - '*.ihv-cenic-coder.nrp-nautilus.io'
-      secretName: ssl-key
-EOF
-}
-
-wait_for_public_health() {
-	local _
-	for _ in $(seq 1 12); do
-		if curl -fsS "${ACCESS_URL}/healthz" >/dev/null; then
-			return 0
-		fi
-		sleep 5
-	done
-	echo "Coder is running in Kubernetes, but ${ACCESS_URL}/healthz is not reachable yet." >&2
-	return 1
-}
-
-wait_for_coder_rollout() {
-	local _
-	for _ in $(seq 1 15); do
-		if kubectl rollout status deployment/coder -n "${NAMESPACE}" --timeout=60s; then
-			return 0
-		fi
-	done
-	echo "Coder did not complete its rollout within fifteen minutes." >&2
-	return 1
-}
-
 for command_name in awk base64 curl helm kubectl mktemp openssl python3; do
-	require_command "${command_name}"
+	coder_require_command "${command_name}"
 done
 
-if [[ ! -f "${ENV_FILE}" ]]; then
-	echo "Missing environment file: ${ENV_FILE}" >&2
-	exit 1
-fi
+coder_require_env_file "${ENV_FILE}"
 
-coder_user="$(read_env_value CODER_USER)"
-coder_email="$(read_env_value CODER_EMAIL)"
-coder_password="$(read_env_value CODER_PASS)"
+coder_user="$(coder_read_env_value "${ENV_FILE}" CODER_USER)"
+coder_email="$(coder_read_env_value "${ENV_FILE}" CODER_EMAIL)"
+coder_password="$(coder_read_env_value "${ENV_FILE}" CODER_PASS)"
 if [[ -z "${coder_user}" || -z "${coder_email}" ]]; then
 	echo "CODER_USER and CODER_EMAIL must be set in ${ENV_FILE}." >&2
 	exit 1
@@ -165,7 +67,7 @@ fi
 
 if [[ -z "${coder_password}" ]]; then
 	coder_password="$(openssl rand -hex 24)"
-	write_env_value CODER_PASS "${coder_password}"
+	coder_write_env_value "${ENV_FILE}" CODER_PASS "${coder_password}"
 	echo "Generated CODER_PASS and stored it in the local .env file."
 fi
 chmod 600 "${ENV_FILE}"
@@ -175,11 +77,11 @@ if [[ "$(kubectl auth can-i create deployments -n "${NAMESPACE}")" != "yes" ]]; 
 	exit 1
 fi
 if [[ "${USE_WILDCARD}" == true ]]; then
-	check_wildcard_ready
+	coder_check_wildcard_ready "${NAMESPACE}" "${WILDCARD_HOST}" ssl-key
 fi
 
 kubectl apply -f "${CODER_DIR}/k8s/postgres.yaml"
-wait_for_postgres
+coder_wait_for_postgres "${NAMESPACE}"
 
 db_password="$(
 	kubectl get secret "${POSTGRES_SECRET}" -n "${NAMESPACE}" \
@@ -226,7 +128,7 @@ helm "${helm_args[@]}"
 if [[ "${release_exists}" == true && "${secret_changed}" == true ]]; then
 	kubectl rollout restart deployment/coder -n "${NAMESPACE}"
 fi
-wait_for_coder_rollout
+coder_wait_for_rollout "${NAMESPACE}"
 
 if ! kubectl get job coder-bootstrap-admin -n "${NAMESPACE}" >/dev/null 2>&1; then
 	printf 'CODER_USERNAME=%s\n' "${coder_user}" >"${secret_dir}/admin.env"
@@ -245,5 +147,5 @@ if ! kubectl wait --for=condition=complete job/coder-bootstrap-admin \
 fi
 kubectl delete secret coder-bootstrap-admin -n "${NAMESPACE}" --ignore-not-found
 
-wait_for_public_health
+coder_wait_for_public_health "${ACCESS_URL}"
 echo "Coder is ready at ${ACCESS_URL} for the CODER_USER account."
