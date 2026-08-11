@@ -7,9 +7,9 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    prepare_generated_dashboard_export,
-    replace_generated_dashboard_widgets,
+from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (
     is_supported_soil_entry,
@@ -53,7 +53,7 @@ def generate_dashboard(
         ValueError: If required template, telemetry, mapping, or layout payloads
             are missing or malformed.
     """
-    prepared_dashboard = prepare_generated_dashboard_export(
+    prepared_dashboard = _prepare_generated_dashboard_export(
         template,
         title="Soil Sensors by Block",
         description=(
@@ -81,7 +81,7 @@ def generate_dashboard(
 
     generated_maps = generated_widget_maps(mapping, entries, existing_dashboard)
 
-    replace_generated_dashboard_widgets(
+    _replace_generated_dashboard_widgets(
         configuration,
         layout_sections,
         widgets=generated_maps.widgets,

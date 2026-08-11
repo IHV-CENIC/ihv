@@ -37,6 +37,11 @@
 
 ## Pending Tasks
 
+- [x] Consolidate exact chart-template selection into the strict ThingsBoard template owner,
+      split generated-export normalization into a direct owner, remove the mixed
+      generated-dashboard helper, and migrate all dashboard families without compatibility
+      exports.
+
 - [x] Split Nerfstudio notebook submission, Kubernetes monitoring, and S3 output-inspection
       cell owners, remove the mixed run-cell module, and compose the notebook spec directly
       without compatibility exports.

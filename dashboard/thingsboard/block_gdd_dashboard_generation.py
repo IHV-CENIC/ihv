@@ -16,10 +16,12 @@ from dashboard.thingsboard.block_gdd_dashboard_widgets import (
 )
 from dashboard.thingsboard.block_gdd_sources import resolve_block_gdd_sources
 from dashboard.thingsboard.gdd_dashboard_timewindow import configure_gdd_timewindow
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    chart_widget_template_parts,
-    prepare_generated_dashboard_export,
-    replace_generated_dashboard_widgets,
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    chart_widget_template_parts as _chart_widget_template_parts,
+)
+from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
 from scripts.json_helpers import load_json_object, write_json
 
@@ -59,20 +61,20 @@ def build_block_gdd_dashboard(
     """
 
     sources = resolve_block_gdd_sources(telemetry_inventory, mapping)
-    prepared = prepare_generated_dashboard_export(
+    prepared = _prepare_generated_dashboard_export(
         source,
         title=DASHBOARD_TITLE,
         description=DASHBOARD_DESCRIPTION,
         error_prefix="Block GDD dashboard",
         show_entities_select=False,
     )
-    template = chart_widget_template_parts(prepared.configuration)
+    template = _chart_widget_template_parts(prepared.configuration)
     configure_gdd_timewindow(prepared.configuration)
     settings = prepared.configuration.get("settings")
     if isinstance(settings, dict):
         settings["showDashboardTimewindow"] = False
     content = build_block_gdd_dashboard_content(template, sources)
-    replace_generated_dashboard_widgets(
+    _replace_generated_dashboard_widgets(
         prepared.configuration,
         prepared.layout_sections,
         widgets=content.widgets,

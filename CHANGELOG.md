@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Consolidated exact chart-template selection with strict ThingsBoard template extraction,
+  split generated-export normalization and widget/layout replacement into a direct owner, and
+  removed the mixed generated-dashboard helper. Block GDD, vineyard GDD, device-health,
+  PurpleAir, soil, matric, and CO2 builders now import the applicable owners privately without
+  compatibility exports, while their tracked dashboard artifacts remain unchanged.
+
 - Split Nerfstudio notebook Job submission, Kubernetes monitoring, and S3 output inspection
   into direct cell owners, and removed the mixed run-cell module. The notebook spec now
   composes all three phases through private imports without compatibility exports, while the

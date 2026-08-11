@@ -8,10 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    chart_widget_template_parts,
-    prepare_generated_dashboard_export,
-    replace_generated_dashboard_widgets,
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    chart_widget_template_parts as _chart_widget_template_parts,
+)
+from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_defaults import (
     default_layout_positions,
@@ -120,7 +122,7 @@ def generate_dashboard(
     configuration = template.get("configuration")
     if not isinstance(configuration, dict):
         raise ValueError("Template dashboard configuration is missing")
-    template_parts = chart_widget_template_parts(configuration)
+    template_parts = _chart_widget_template_parts(configuration)
 
     all_entries = device_entries(telemetry_inventory, mapping)
     entries = [entry for entry in all_entries if entry.metric == spec.metric]
@@ -129,7 +131,7 @@ def generate_dashboard(
     widget_size = preferred_widget_size(layout_dashboard)
     source_cells = title_to_layout_cells(layout_dashboard)
 
-    prepared_dashboard = prepare_generated_dashboard_export(
+    prepared_dashboard = _prepare_generated_dashboard_export(
         template,
         title=spec.title,
         description=spec.description,
@@ -193,7 +195,7 @@ def generate_dashboard(
             col=col,
         )
 
-    replace_generated_dashboard_widgets(
+    _replace_generated_dashboard_widgets(
         generated_configuration,
         layout_sections,
         widgets=widget_map,

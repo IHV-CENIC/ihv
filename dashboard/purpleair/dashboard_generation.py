@@ -16,10 +16,12 @@ from dashboard.thingsboard.thingsboard_datasource_helpers import (
     retarget_datasource,
     stable_widget_id,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    chart_widget_template_parts,
-    prepare_generated_dashboard_export,
-    replace_generated_dashboard_widgets,
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    chart_widget_template_parts as _chart_widget_template_parts,
+)
+from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
 
 
@@ -163,14 +165,14 @@ def build_public_dashboard(
         raise ValueError("PurpleAir dashboard requires a non-empty device ID")
     if not atmos41_device_id.strip():
         raise ValueError("PurpleAir dashboard requires a non-empty ATMOS 41 device ID")
-    prepared = prepare_generated_dashboard_export(
+    prepared = _prepare_generated_dashboard_export(
         source,
         title=_specs.DASHBOARD_TITLE,
         description=_specs.DASHBOARD_DESCRIPTION,
         error_prefix="PurpleAir dashboard",
         show_entities_select=False,
     )
-    template = chart_widget_template_parts(
+    template = _chart_widget_template_parts(
         prepared.configuration,
         type_full_fqn="system.line_chart",
     )
@@ -213,7 +215,7 @@ def build_public_dashboard(
         }
     )
     prepared.layout_sections.default_state["root"] = True
-    replace_generated_dashboard_widgets(
+    _replace_generated_dashboard_widgets(
         configuration,
         prepared.layout_sections,
         widgets=widgets,

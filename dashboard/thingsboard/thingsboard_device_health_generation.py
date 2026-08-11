@@ -1,7 +1,7 @@
 """Generate ThingsBoard device-health dashboard exports.
 
-Metric selection and chart rendering remain local while the shared generated-dashboard helper
-owns export normalization, metadata, and widget/layout replacement.
+Metric selection and chart rendering remain local while the strict template and generated
+export owners provide chart selection, normalization, metadata, and widget/layout replacement.
 """
 
 from __future__ import annotations
@@ -23,10 +23,12 @@ from dashboard.thingsboard.thingsboard_device_health_metrics import (
     select_devices,
     widget_id_for_metric,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    chart_widget_template_parts,
-    prepare_generated_dashboard_export,
-    replace_generated_dashboard_widgets,
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    chart_widget_template_parts as _chart_widget_template_parts,
+)
+from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_telemetry_helpers import telemetry_devices
 
@@ -123,14 +125,14 @@ def generate_dashboard(
         ValueError: If the template configuration is missing or malformed.
     """
     devices = telemetry_devices(telemetry_inventory)
-    prepared = prepare_generated_dashboard_export(
+    prepared = _prepare_generated_dashboard_export(
         template,
         title=DASHBOARD_TITLE,
         description=DASHBOARD_DESCRIPTION,
         error_prefix="Device health dashboard",
         show_entities_select=False,
     )
-    template_parts = chart_widget_template_parts(prepared.configuration)
+    template_parts = _chart_widget_template_parts(prepared.configuration)
 
     widget_map: dict[str, Any] = {}
     layout_map: dict[str, Any] = {}
@@ -157,7 +159,7 @@ def generate_dashboard(
             col=(index % 2) * 12,
         )
 
-    replace_generated_dashboard_widgets(
+    _replace_generated_dashboard_widgets(
         prepared.configuration,
         prepared.layout_sections,
         widgets=widget_map,

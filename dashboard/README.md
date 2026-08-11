@@ -36,11 +36,11 @@ credentials.
 - `dashboard/thingsboard/thingsboard_dashboard_helpers.py`: tolerant readers for optional
   existing-dashboard widgets, layout cells, titles, and dimensions used to preserve layouts
 - `dashboard/thingsboard/thingsboard_dashboard_templates.py`: strict template widget, layout,
-  datasource, and data-key extraction used by generated dashboard builders
-- `dashboard/thingsboard/thingsboard_generated_dashboard_helpers.py`: canonical generated
-  export normalization, exact chart-template selection, live-server field removal, shared
-  metadata, and widget/layout replacement used by the PurpleAir, device-health, and GDD
-  builders
+  datasource, and data-key extraction plus exact chart-template selection used by generated
+  dashboard builders
+- `dashboard/thingsboard/thingsboard_generated_dashboard_export.py`: canonical generated export
+  normalization, live-server field removal, shared metadata, and widget/layout replacement used
+  by the PurpleAir, device-health, GDD, soil, matric, and CO2 builders
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
 - `dashboard/thingsboard/thingsboard_device_queries.py`: authenticated device-info pagination,
@@ -1108,10 +1108,11 @@ Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetr
 construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py` consumes that
 owner directly and retains stable widget IDs, datasource targets, and chart payloads;
 `gdd_dashboard_layout.py` independently owns their matching main-layout cells.
-`growing_degree_days_dashboard_generation.py` remains the composition root for export metadata,
-the selected-year timewindow, server-assigned field cleanup, and command-line JSON I/O. The
-generator consumes both direct maps without re-exporting either lower-level construction
-surface.
+`growing_degree_days_dashboard_generation.py` remains the composition root for the
+selected-year timewindow and command-line JSON I/O. Strict chart selection belongs to
+`thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
+export metadata and server-assigned field cleanup. The generator consumes those owners and both
+direct widget/layout maps without re-exporting any lower-level construction surface.
 
 Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
 `airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through August 4, all

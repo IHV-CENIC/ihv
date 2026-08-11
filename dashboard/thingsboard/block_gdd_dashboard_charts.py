@@ -29,8 +29,8 @@ from dashboard.thingsboard.thingsboard_datasource_helpers import (
     retarget_datasource,
     stable_widget_id,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    ChartWidgetTemplateParts,
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
 )
 
 
@@ -105,7 +105,7 @@ def _line_key(
 
 
 def _reference_datasources(
-    template: ChartWidgetTemplateParts,
+    template: _ChartWidgetTemplateParts,
 ) -> list[dict[str, Any]]:
     """Build the shared corrected-ATMOS and independent-KSTS references.
 
@@ -149,7 +149,7 @@ def _reference_datasources(
 
 
 def _overview_widget(
-    template: ChartWidgetTemplateParts,
+    template: _ChartWidgetTemplateParts,
     sources: tuple[BlockGddSources, ...],
     *,
     soil: bool,
@@ -212,7 +212,7 @@ def _overview_widget(
 
 
 def build_overview_widgets(
-    template: ChartWidgetTemplateParts,
+    template: _ChartWidgetTemplateParts,
     sources: tuple[BlockGddSources, ...],
 ) -> dict[str, dict[str, Any]]:
     """Build both full-width corrected block-GDD overview charts.
@@ -232,7 +232,7 @@ def build_overview_widgets(
 
 
 def build_block_widget(
-    template: ChartWidgetTemplateParts,
+    template: _ChartWidgetTemplateParts,
     block: BlockGddSources,
 ) -> dict[str, Any]:
     """Compare one block's corrected slope air/soil GDD with ATMOS 41.

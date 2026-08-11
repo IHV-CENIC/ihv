@@ -32,8 +32,8 @@ from dashboard.thingsboard.thingsboard_datasource_helpers import (
     retarget_datasource,
     stable_widget_id,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    ChartWidgetTemplateParts,
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
 )
 
 
@@ -55,7 +55,7 @@ SEASON_END_MONTH = 9
 TIMEZONE = "America/Los_Angeles"
 
 
-def _gdd_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
+def _gdd_widget(template: _ChartWidgetTemplateParts) -> dict[str, Any]:
     """Build daily bars plus corrected ATMOS and independent KSTS curves.
 
     Args:
@@ -126,7 +126,7 @@ def _gdd_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
     return parts.widget
 
 
-def _temperature_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
+def _temperature_widget(template: _ChartWidgetTemplateParts) -> dict[str, Any]:
     """Build the daily temperature input chart used to audit the GDD curve.
 
     Args:
@@ -180,7 +180,7 @@ def _temperature_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
     return parts.widget
 
 
-def _multi_year_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
+def _multi_year_widget(template: _ChartWidgetTemplateParts) -> dict[str, Any]:
     """Build the fixed-window annual cumulative GDD overlay card.
 
     Args:
@@ -226,7 +226,7 @@ def _multi_year_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
 
 
 def build_gdd_dashboard_widgets(
-    template: ChartWidgetTemplateParts,
+    template: _ChartWidgetTemplateParts,
 ) -> dict[str, dict[str, Any]]:
     """Build every generated GDD widget from one chart template.
 

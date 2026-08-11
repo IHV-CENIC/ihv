@@ -1,8 +1,8 @@
-"""Own deterministic composition of generated ThingsBoard dashboard exports.
+"""Normalize and rewrite generated ThingsBoard dashboard export payloads.
 
-Dashboard builders use this module to select a chart template, remove live-server identity
-fields, apply shared metadata, and replace widget/layout maps without duplicating export-shape
-logic.
+Dashboard builders use this owner to remove live-server identity fields, apply shared metadata,
+and replace widget/layout maps. Strict chart-template extraction remains in
+``thingsboard_dashboard_templates``.
 """
 
 from __future__ import annotations
@@ -12,10 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from dashboard.thingsboard.thingsboard_dashboard_templates import (
-    first_datakey,
-    first_datasource,
-    first_layout_payload,
-    required_mapping,
+    required_mapping as _required_mapping,
 )
 
 
@@ -59,82 +56,12 @@ class GeneratedDashboardExport:
     layout_sections: DashboardLayoutSections
 
 
-@dataclass(frozen=True)
-class ChartWidgetTemplateParts:
-    """Template sections required to render generated chart widgets.
-
-    Attributes:
-        widget: Widget payload to clone for each generated chart.
-        layout: Layout-cell payload associated with the template widget.
-        datasource: First datasource payload from the template widget.
-        datakey: First data-key payload from the template datasource.
-    """
-
-    widget: dict[str, Any]
-    layout: dict[str, Any]
-    datasource: dict[str, Any]
-    datakey: dict[str, Any]
-
-
-def chart_widget_template_parts(
-    configuration: dict[str, Any],
-    *,
-    type_full_fqn: str | None = None,
-) -> ChartWidgetTemplateParts:
-    """Return the first chart widget, layout cell, datasource, and data key.
-
-    Generated dashboard scripts use these four payloads together when cloning a
-    ThingsBoard chart template into many concrete widgets. Widgets without a
-    datasource, such as dashboard controls, are skipped. Callers that require a
-    particular ThingsBoard widget implementation can restrict selection by its
-    full FQN.
-
-    Args:
-        configuration: ThingsBoard dashboard ``configuration`` object to inspect.
-        type_full_fqn: Optional exact ``typeFullFqn`` value required on the selected
-            widget.
-
-    Returns:
-        The first chart widget and its associated layout, datasource, and data key.
-
-    Raises:
-        ValueError: If the template dashboard does not expose the required widget,
-            layout, datasource, or data-key payload.
-    """
-    widgets = required_mapping(
-        configuration,
-        "widgets",
-        "Template dashboard has no widgets",
-    )
-    for widget_id, widget in widgets.items():
-        if not isinstance(widget, dict) or (
-            type_full_fqn is not None and widget.get("typeFullFqn") != type_full_fqn
-        ):
-            continue
-        try:
-            datasource = first_datasource(widget)
-            datakey = first_datakey(datasource)
-        except ValueError:
-            continue
-        return ChartWidgetTemplateParts(
-            widget=widget,
-            layout=first_layout_payload(configuration, widget_id),
-            datasource=datasource,
-            datakey=datakey,
-        )
-    required_type = f" with type {type_full_fqn!r}" if type_full_fqn is not None else ""
-    raise ValueError(f"Template dashboard has no chart widget{required_type} with a data key")
-
-
-def dashboard_layout_sections(
+def _dashboard_layout_sections(
     configuration: dict[str, Any],
     *,
     error_prefix: str,
 ) -> DashboardLayoutSections:
     """Return required default-state and main-layout sections from a configuration.
-
-    Generated dashboard scripts use this when replacing the widget map and main layout
-    after cloning a ThingsBoard template export.
 
     Args:
         configuration: ThingsBoard dashboard ``configuration`` object to inspect.
@@ -146,22 +73,22 @@ def dashboard_layout_sections(
     Raises:
         ValueError: If any required state or layout section is missing or not object-shaped.
     """
-    states = required_mapping(
+    states = _required_mapping(
         configuration,
         "states",
         f"{error_prefix} states are missing",
     )
-    default_state = required_mapping(
+    default_state = _required_mapping(
         states,
         "default",
         f"{error_prefix} default state is missing",
     )
-    layouts = required_mapping(
+    layouts = _required_mapping(
         default_state,
         "layouts",
         f"{error_prefix} layouts are missing",
     )
-    main_layout = required_mapping(
+    main_layout = _required_mapping(
         layouts,
         "main",
         f"{error_prefix} main layout is missing",
@@ -169,7 +96,7 @@ def dashboard_layout_sections(
     return DashboardLayoutSections(default_state=default_state, main_layout=main_layout)
 
 
-def configure_generated_dashboard(
+def _configure_generated_dashboard(
     configuration: dict[str, Any],
     *,
     state_name: str,
@@ -177,7 +104,7 @@ def configure_generated_dashboard(
     error_prefix: str,
     show_entities_select: bool | None = None,
 ) -> DashboardLayoutSections:
-    """Apply shared generated-dashboard metadata and return mutable layout sections.
+    """Apply shared metadata and return the generated dashboard's layout sections.
 
     Args:
         configuration: ThingsBoard dashboard ``configuration`` object to mutate.
@@ -198,7 +125,7 @@ def configure_generated_dashboard(
     if show_entities_select is not None and isinstance(settings, dict):
         settings["showEntitiesSelect"] = show_entities_select
 
-    layout_sections = dashboard_layout_sections(configuration, error_prefix=error_prefix)
+    layout_sections = _dashboard_layout_sections(configuration, error_prefix=error_prefix)
     layout_sections.default_state["name"] = state_name
     return layout_sections
 
@@ -242,12 +169,12 @@ def prepare_generated_dashboard_export(
     dashboard["resources"] = None
     for field in _SERVER_ASSIGNED_DASHBOARD_FIELDS:
         dashboard.pop(field, None)
-    configuration = required_mapping(
+    configuration = _required_mapping(
         dashboard,
         "configuration",
         "Generated dashboard configuration is missing",
     )
-    layout_sections = configure_generated_dashboard(
+    layout_sections = _configure_generated_dashboard(
         configuration,
         state_name=title,
         description=description,
@@ -277,7 +204,7 @@ def replace_generated_dashboard_widgets(
     Args:
         configuration: Generated dashboard configuration object to mutate.
         layout_sections: Mutable layout sections returned by
-            :func:`configure_generated_dashboard`.
+            :func:`prepare_generated_dashboard_export`.
         widgets: Widget payloads keyed by widget ID.
         layout_widgets: Main-layout cell payloads keyed by widget ID.
 
@@ -286,3 +213,11 @@ def replace_generated_dashboard_widgets(
     """
     configuration["widgets"] = widgets
     layout_sections.main_layout["widgets"] = layout_widgets
+
+
+__all__ = [
+    "DashboardLayoutSections",
+    "GeneratedDashboardExport",
+    "prepare_generated_dashboard_export",
+    "replace_generated_dashboard_widgets",
+]

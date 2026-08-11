@@ -18,8 +18,8 @@ from dashboard.thingsboard.block_gdd_dashboard_guide import (
 )
 from dashboard.thingsboard.block_gdd_sources import BlockGddSources
 from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_cell
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    ChartWidgetTemplateParts,
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
 )
 
 
@@ -37,7 +37,7 @@ class BlockGddDashboardContent:
 
 
 def build_block_gdd_dashboard_content(
-    template: ChartWidgetTemplateParts,
+    template: _ChartWidgetTemplateParts,
     sources: tuple[BlockGddSources, ...],
 ) -> BlockGddDashboardContent:
     """Build two overviews, per-block charts, and the correction guide.

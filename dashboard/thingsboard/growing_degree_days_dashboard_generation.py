@@ -16,10 +16,12 @@ from dashboard.thingsboard.gdd_dashboard_timewindow import (
 from dashboard.thingsboard.gdd_dashboard_widgets import (
     build_gdd_dashboard_widgets as _build_gdd_dashboard_widgets,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
-    chart_widget_template_parts,
-    prepare_generated_dashboard_export,
-    replace_generated_dashboard_widgets,
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
+    chart_widget_template_parts as _chart_widget_template_parts,
+)
+from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
 
 
@@ -48,20 +50,20 @@ def build_growing_degree_days_dashboard(source: dict[str, Any]) -> dict[str, Any
         ValueError: If required dashboard, layout, chart, datasource, data-key, or
             timewindow sections are missing.
     """
-    prepared = prepare_generated_dashboard_export(
+    prepared = _prepare_generated_dashboard_export(
         source,
         title=DASHBOARD_TITLE,
         description=DASHBOARD_DESCRIPTION,
         error_prefix="GDD dashboard",
         show_entities_select=False,
     )
-    template = chart_widget_template_parts(prepared.configuration)
+    template = _chart_widget_template_parts(prepared.configuration)
     _configure_gdd_timewindow(prepared.configuration)
     settings = prepared.configuration.get("settings")
     if isinstance(settings, dict):
         settings["showDashboardTimewindow"] = False
 
-    replace_generated_dashboard_widgets(
+    _replace_generated_dashboard_widgets(
         prepared.configuration,
         prepared.layout_sections,
         widgets=_build_gdd_dashboard_widgets(template),

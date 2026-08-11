@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
+
 import pytest
 
 from dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
 from dashboard.thingsboard import thingsboard_dashboard_templates as dashboard_templates
+from dashboard.thingsboard import (
+    thingsboard_generated_dashboard_export as generated_exports,
+)
 
 
 def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces() -> None:
@@ -22,6 +27,8 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "widget_titles_by_id",
     }
     assert set(dashboard_templates.__all__) == {
+        "ChartWidgetTemplateParts",
+        "chart_widget_template_parts",
         "first_datakey",
         "first_datasource",
         "first_layout_payload",
@@ -29,10 +36,19 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "required_mapping",
         "widget_datasources",
     }
+    assert set(generated_exports.__all__) == {
+        "DashboardLayoutSections",
+        "GeneratedDashboardExport",
+        "prepare_generated_dashboard_export",
+        "replace_generated_dashboard_widgets",
+    }
     for name in dashboard_templates.__all__:
         assert name not in dashboard_readers.__dict__
     for name in dashboard_readers.__all__:
         assert name not in dashboard_templates.__dict__
+    for name in generated_exports.__all__:
+        assert name not in dashboard_templates.__dict__
+    assert find_spec("dashboard.thingsboard.thingsboard_generated_dashboard_helpers") is None
 
 
 def test_dashboard_readers_tolerate_missing_data_while_templates_fail_explicitly() -> None:
@@ -69,3 +85,39 @@ def test_template_widget_datasources_share_strict_shape_validation() -> None:
 
     with pytest.raises(ValueError, match="Template widget config is missing"):
         dashboard_templates.widget_datasources({})
+
+
+def test_chart_template_selection_stays_with_strict_template_extraction() -> None:
+    """Select the first matching data-bearing chart and its exact layout fragments."""
+    configuration = {
+        "widgets": {
+            "control": {"typeFullFqn": "system.control", "config": {"datasources": []}},
+            "chart": {
+                "typeFullFqn": "system.line_chart",
+                "config": {
+                    "datasources": [
+                        {
+                            "deviceId": "device-a",
+                            "dataKeys": [{"name": "temperature", "label": "Temperature"}],
+                        }
+                    ]
+                },
+            },
+        },
+        "states": {"default": {"layouts": {"main": {"widgets": {"chart": {"row": 1}}}}}},
+    }
+
+    parts = dashboard_templates.chart_widget_template_parts(
+        configuration,
+        type_full_fqn="system.line_chart",
+    )
+
+    assert parts.widget is configuration["widgets"]["chart"]
+    assert parts.layout == {"row": 1}
+    assert parts.datasource["deviceId"] == "device-a"
+    assert parts.datakey == {"name": "temperature", "label": "Temperature"}
+    with pytest.raises(ValueError, match="system.bar_chart"):
+        dashboard_templates.chart_widget_template_parts(
+            configuration,
+            type_full_fqn="system.bar_chart",
+        )
