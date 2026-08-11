@@ -35,8 +35,10 @@ source "${here}/scene_identity.sh"
 source "${here}/kubectl_runtime.sh"
 # shellcheck source=./kubernetes_secret_sync.sh
 source "${here}/kubernetes_secret_sync.sh"
-# shellcheck source=./common_manifest_jobs.sh
-source "${here}/common_manifest_jobs.sh"
+# shellcheck source=./manifest_rendering.sh
+source "${here}/manifest_rendering.sh"
+# shellcheck source=./kubernetes_manifest_jobs.sh
+source "${here}/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
 # shellcheck source=./scene_gpu_preflight_manifest.sh
 source "${here}/scene_gpu_preflight_manifest.sh"

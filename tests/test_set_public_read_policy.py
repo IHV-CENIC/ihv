@@ -41,7 +41,11 @@ def setup_storage_wrapper_repo(tmp_path: Path, *script_names: str) -> tuple[Path
         "prepare_incluster_storage_job() { printf 'run-123\\n'; }\n",
         encoding="utf-8",
     )
-    (splat_scripts_dir / "common_manifest_jobs.sh").write_text(
+    (splat_scripts_dir / "manifest_rendering.sh").write_text(
+        "#!/bin/bash\nset -euo pipefail\n",
+        encoding="utf-8",
+    )
+    (splat_scripts_dir / "kubernetes_manifest_jobs.sh").write_text(
         "#!/bin/bash\n"
         "set -euo pipefail\n"
         'run_rendered_k8s_job() { printf \'%s\\n\' "$@" >"$RUN_LOG"; }\n',

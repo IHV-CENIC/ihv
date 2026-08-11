@@ -52,8 +52,9 @@ Core entrypoints:
   run-ID allocation
 - `nerfstudio_submit_permissions.sh`: read-only Nerfstudio submit and cross-namespace Secret
   RBAC validation
-- `common_manifest_jobs.sh`: reusable manifest rendering and staged ConfigMap/job-submit
-  helpers
+- `manifest_rendering.sh`: side-effect-free placeholder and Kaniko Job template rendering
+- `kubernetes_manifest_jobs.sh`: staged/rendered apply, ConfigMap, delete, and Job-wait
+  lifecycle; rendered paths consume `manifest_rendering.sh` directly in their entrypoint
 
 S3 build-context helpers:
 

@@ -17,8 +17,10 @@ source "${storage_repo_root}/splat/scripts/kubectl_runtime.sh"
 source "${storage_repo_root}/splat/scripts/kubernetes_secret_sync.sh"
 # shellcheck source=../../splat/scripts/incluster_storage_job.sh
 source "${storage_repo_root}/splat/scripts/incluster_storage_job.sh"
-# shellcheck source=../../splat/scripts/common_manifest_jobs.sh
-source "${storage_repo_root}/splat/scripts/common_manifest_jobs.sh"
+# shellcheck source=../../splat/scripts/manifest_rendering.sh
+source "${storage_repo_root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=../../splat/scripts/kubernetes_manifest_jobs.sh
+source "${storage_repo_root}/splat/scripts/kubernetes_manifest_jobs.sh"
 load_storage_config
 
 # run_incluster_storage_job renders and submits one storage maintenance Job with the shared S3

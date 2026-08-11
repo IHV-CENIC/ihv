@@ -52,8 +52,10 @@ repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # shellcheck source=./kubectl_runtime.sh
 source "${repo_root}/splat/scripts/kubectl_runtime.sh"
-# shellcheck source=./common_manifest_jobs.sh
-source "${repo_root}/splat/scripts/common_manifest_jobs.sh"
+# shellcheck source=./manifest_rendering.sh
+source "${repo_root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=./kubernetes_manifest_jobs.sh
+source "${repo_root}/splat/scripts/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
 
 namespace="${K8S_NAMESPACE:-ihv-cenic}"

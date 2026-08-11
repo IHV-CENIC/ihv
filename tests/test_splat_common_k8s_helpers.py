@@ -1,4 +1,4 @@
-"""Regression tests for direct splat manifest Job shell helpers."""
+"""Regression tests for the direct Splat Kubernetes manifest/Job owner."""
 
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ from shell_script_test_support import (
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
-COMMON_MANIFEST_JOBS_SH = REPO_ROOT / "splat" / "scripts" / "common_manifest_jobs.sh"
+MANIFEST_RENDERING_SH = REPO_ROOT / "splat" / "scripts" / "manifest_rendering.sh"
+KUBERNETES_MANIFEST_JOBS_SH = REPO_ROOT / "splat" / "scripts" / "kubernetes_manifest_jobs.sh"
 
 
 def test_apply_file_configmap_creates_and_applies_yaml(tmp_path: Path) -> None:
@@ -48,7 +49,7 @@ def test_apply_file_configmap_creates_and_applies_yaml(tmp_path: Path) -> None:
 
     proc = run_shell(
         f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
-        f"source '{COMMON_MANIFEST_JOBS_SH}'\n"
+        f"source '{KUBERNETES_MANIFEST_JOBS_SH}'\n"
         "apply_file_configmap demo-ns demo-cm --from-file=context.tgz=/tmp/archive.tgz\n",
         env,
     )
@@ -82,7 +83,7 @@ def test_delete_k8s_job_if_present_uses_ignore_not_found(tmp_path: Path) -> None
 
     proc = run_shell(
         f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
-        f"source '{COMMON_MANIFEST_JOBS_SH}'\n"
+        f"source '{KUBERNETES_MANIFEST_JOBS_SH}'\n"
         "delete_k8s_job_if_present demo-ns rerun-job\n",
         env,
     )
@@ -124,7 +125,8 @@ def test_apply_rendered_k8s_manifest_renders_template_before_apply(tmp_path: Pat
 
     proc = run_shell(
         f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
-        f"source '{COMMON_MANIFEST_JOBS_SH}'\n"
+        f"source '{MANIFEST_RENDERING_SH}'\n"
+        f"source '{KUBERNETES_MANIFEST_JOBS_SH}'\n"
         f"apply_rendered_k8s_manifest '{template_path}' demo-ns NAME rendered-cm\n",
         env,
     )

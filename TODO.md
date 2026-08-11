@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split placeholder/Kaniko manifest rendering from Kubernetes manifest/Job lifecycle,
+      remove the mixed helper, and migrate render-only and cluster-mutating consumers to direct
+      owners without compatibility wrappers.
+
 - [x] Split GPU-preflight node/manifest rendering from Kubernetes diagnostics, polling, and
       retry execution, remove the mixed helper, and migrate scene submission to direct owners
       without compatibility wrappers.

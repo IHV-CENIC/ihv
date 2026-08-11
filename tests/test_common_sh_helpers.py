@@ -26,6 +26,7 @@ def test_aggregate_common_sh_stays_absent() -> None:
     """Prevent direct helper owners from regressing to an aggregate shell facade."""
 
     assert not (REPO_ROOT / "splat" / "scripts" / "common.sh").exists()
+    assert not (REPO_ROOT / "splat" / "scripts" / "common_manifest_jobs.sh").exists()
     assert not RETIRED_KUBERNETES_ENVIRONMENT_SH.exists()
 
 
@@ -64,32 +65,50 @@ def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
             "kubernetes_secret_sync.sh",
             "incluster_storage_job.sh",
             "nerfstudio_submit_permissions.sh",
+            "manifest_rendering.sh",
+            "kubernetes_manifest_jobs.sh",
         },
         "splat/scripts/submit_nerfstudio_viewer_job.sh": {
             "kubectl_runtime.sh",
             "kubernetes_secret_sync.sh",
             "incluster_storage_job.sh",
+            "manifest_rendering.sh",
+            "kubernetes_manifest_jobs.sh",
         },
         "splat/scripts/submit_scene.sh": {
             "kubectl_runtime.sh",
             "kubernetes_secret_sync.sh",
+            "manifest_rendering.sh",
+            "kubernetes_manifest_jobs.sh",
             "scene_gpu_preflight_manifest.sh",
             "scene_gpu_preflight_execution.sh",
         },
         "scripts/push_image_from_pod.sh": {
             "kubectl_runtime.sh",
             "kubernetes_secret_sync.sh",
+            "manifest_rendering.sh",
+            "kubernetes_manifest_jobs.sh",
         },
         "storage/scripts/common.sh": {
             "kubectl_runtime.sh",
             "kubernetes_secret_sync.sh",
             "incluster_storage_job.sh",
+            "manifest_rendering.sh",
+            "kubernetes_manifest_jobs.sh",
         },
-        "splat/scripts/expose_nerfstudio_viewer.sh": {"kubectl_runtime.sh"},
+        "splat/scripts/expose_nerfstudio_viewer.sh": {
+            "kubectl_runtime.sh",
+            "manifest_rendering.sh",
+            "kubernetes_manifest_jobs.sh",
+        },
         "splat/scripts/cleanup_scene.sh": {"kubectl_runtime.sh"},
         "splat/scripts/verify_run.sh": {"kubectl_runtime.sh", "verify_run_stages.sh"},
         "splat/scripts/verify_run_stages.sh": {"verify_run_kubernetes.sh"},
-        "splat/scripts/upload_buildctx_from_archive.sh": {"kubectl_runtime.sh"},
+        "splat/scripts/upload_buildctx_from_archive.sh": {
+            "kubectl_runtime.sh",
+            "manifest_rendering.sh",
+            "kubernetes_manifest_jobs.sh",
+        },
     }
 
     for relative_path, helper_names in expected_helpers.items():
@@ -110,7 +129,9 @@ def test_push_image_from_pod_uses_direct_splat_helpers_and_templates() -> None:
     assert 'source "${root}/splat/scripts/scene_identity.sh"' in script
     assert 'source "${root}/splat/scripts/kubectl_runtime.sh"' in script
     assert 'source "${root}/splat/scripts/kubernetes_secret_sync.sh"' in script
-    assert 'source "${root}/splat/scripts/common_manifest_jobs.sh"' in script
+    assert 'source "${root}/splat/scripts/manifest_rendering.sh"' in script
+    assert 'source "${root}/splat/scripts/kubernetes_manifest_jobs.sh"' in script
+    assert "common_manifest_jobs.sh" not in script
     assert '"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml"' in script
     assert '"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml"' in script
     assert "SOURCE_TAR_FETCH_RETRIES:=5" in script

@@ -341,7 +341,7 @@ def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
         encoding="utf-8"
     )
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
-    renderer = Path("splat/scripts/common_manifest_jobs.sh").read_text(encoding="utf-8")
+    renderer = Path("splat/scripts/manifest_rendering.sh").read_text(encoding="utf-8")
 
     assert "KANIKO_OUTPUT_ARGS_BLOCK" not in builder
     assert "--skip-push-permission-check" not in builder

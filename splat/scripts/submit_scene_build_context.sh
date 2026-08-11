@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Purpose: Validate and submit the optional scene build-context upload Job.
-# Usage: Source after common_manifest_jobs.sh; the parent submitter owns tmpdir and initializes
+# Usage: Source after kubernetes_manifest_jobs.sh; the parent submitter owns tmpdir and initializes
 #   SUBMIT_BUILDCTX_UPLOAD_JOB before calling these functions.
 # Environment: SUBMIT_BUILDCTX_UPLOAD_JOB enables the optional job; S3_CONTEXT_BUCKET and
 #   S3_CONTEXT_KEY identify its destination.

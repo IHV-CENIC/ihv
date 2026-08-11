@@ -24,8 +24,10 @@ root="$(cd "${here}/.." && pwd)"
 source "${here}/scene_identity.sh"
 # shellcheck source=./kubectl_runtime.sh
 source "${here}/kubectl_runtime.sh"
-# shellcheck source=./common_manifest_jobs.sh
-source "${here}/common_manifest_jobs.sh"
+# shellcheck source=./manifest_rendering.sh
+source "${here}/manifest_rendering.sh"
+# shellcheck source=./kubernetes_manifest_jobs.sh
+source "${here}/kubernetes_manifest_jobs.sh"
 ensure_kubectl_binary
 
 : "${K8S_NAMESPACE:=ihv-cenic}"

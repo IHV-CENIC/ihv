@@ -36,11 +36,11 @@ root="$(cd "${here}/.." && pwd)"
 
 dockerfile_path="${root}/k8s/Dockerfile.restart-tools"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
-common_manifest_jobs_sh="${root}/splat/scripts/common_manifest_jobs.sh"
+manifest_rendering_sh="${root}/splat/scripts/manifest_rendering.sh"
 image_build_common_sh="${root}/scripts/k8s_image_build_common.sh"
 
-if [[ ! -f "${common_manifest_jobs_sh}" ]]; then
-	echo "Missing manifest helper: ${common_manifest_jobs_sh}" >&2
+if [[ ! -f "${manifest_rendering_sh}" ]]; then
+	echo "Missing manifest-rendering helper: ${manifest_rendering_sh}" >&2
 	exit 2
 fi
 if [[ ! -f "${image_build_common_sh}" ]]; then
@@ -48,8 +48,8 @@ if [[ ! -f "${image_build_common_sh}" ]]; then
 	exit 2
 fi
 
-# shellcheck source=../splat/scripts/common_manifest_jobs.sh
-source "${common_manifest_jobs_sh}"
+# shellcheck source=../splat/scripts/manifest_rendering.sh
+source "${manifest_rendering_sh}"
 # shellcheck source=./k8s_image_build_common.sh
 source "${image_build_common_sh}"
 

@@ -31,7 +31,8 @@ root="$(cd "${here}/../.." && pwd)"
 : "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
 
 # shellcheck disable=SC1091
-source "${root}/splat/scripts/common_manifest_jobs.sh"
+# shellcheck source=../../splat/scripts/manifest_rendering.sh
+source "${root}/splat/scripts/manifest_rendering.sh"
 # shellcheck disable=SC1091
 source "${root}/scripts/k8s_image_build_common.sh"
 

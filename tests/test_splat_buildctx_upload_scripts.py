@@ -16,7 +16,10 @@ UPLOAD_BUILDCTX_FROM_ARCHIVE = (
 )
 SPLAT_SCENE_IDENTITY = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
 SPLAT_KUBECTL_RUNTIME = REPO_ROOT / "splat" / "scripts" / "kubectl_runtime.sh"
-SPLAT_COMMON_MANIFEST_JOBS = REPO_ROOT / "splat" / "scripts" / "common_manifest_jobs.sh"
+SPLAT_MANIFEST_RENDERING = REPO_ROOT / "splat" / "scripts" / "manifest_rendering.sh"
+SPLAT_KUBERNETES_MANIFEST_JOBS = (
+    REPO_ROOT / "splat" / "scripts" / "kubernetes_manifest_jobs.sh"
+)
 
 
 def test_upload_splat_buildctx_facade_stays_absent() -> None:
@@ -39,7 +42,11 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
     )
     copy_executable(SPLAT_SCENE_IDENTITY, scripts_dir / "scene_identity.sh")
     copy_executable(SPLAT_KUBECTL_RUNTIME, scripts_dir / "kubectl_runtime.sh")
-    copy_executable(SPLAT_COMMON_MANIFEST_JOBS, scripts_dir / "common_manifest_jobs.sh")
+    copy_executable(SPLAT_MANIFEST_RENDERING, scripts_dir / "manifest_rendering.sh")
+    copy_executable(
+        SPLAT_KUBERNETES_MANIFEST_JOBS,
+        scripts_dir / "kubernetes_manifest_jobs.sh",
+    )
 
     archive_path = tmp_path / "context.tgz"
     archive_path.write_bytes(b"demo")

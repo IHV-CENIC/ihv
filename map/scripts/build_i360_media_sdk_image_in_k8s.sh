@@ -42,12 +42,12 @@ root="$(cd "${here}/../.." && pwd)"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.i360-media-sdk"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
-common_manifest_jobs_sh="${root}/splat/scripts/common_manifest_jobs.sh"
+manifest_rendering_sh="${root}/splat/scripts/manifest_rendering.sh"
 image_build_common_sh="${root}/scripts/k8s_image_build_common.sh"
 upload_helper="${root}/splat/scripts/upload_buildctx_from_archive.sh"
 
-# shellcheck source=../../splat/scripts/common_manifest_jobs.sh
-source "${common_manifest_jobs_sh}"
+# shellcheck source=../../splat/scripts/manifest_rendering.sh
+source "${manifest_rendering_sh}"
 # shellcheck source=../../scripts/k8s_image_build_common.sh
 source "${image_build_common_sh}"
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Purpose: Render one Splat Kaniko Job with its selected context, auth, and image-tar storage.
-# Usage: Source after common_manifest_jobs.sh and splat_image_build_context.sh.
+# Usage: Source after manifest_rendering.sh and splat_image_build_context.sh.
 # Environment: IMAGE_TAR_PVC_NAME, registry/Git/S3/Kaniko/skopeo settings, and the context
 #   owner's active bucket and authentication blocks configure the rendered manifest.
 # Inputs/outputs: Accepts a template, Job/image/Dockerfile/context values, build arguments, and

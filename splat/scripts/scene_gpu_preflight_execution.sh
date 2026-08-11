@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Purpose: Execute, diagnose, and retry Splat GPU-preflight Kubernetes Jobs.
-# Usage: Source after scene_identity.sh, common_manifest_jobs.sh, and
+# Usage: Source after scene_identity.sh, kubernetes_manifest_jobs.sh, and
 #   scene_gpu_preflight_manifest.sh before calling run_gpu_driver_preflight.
 # Environment: GPU_PREFLIGHT_ENABLED and GPU_PREFLIGHT_MAX_ATTEMPTS control execution; the parent
 #   scene submitter supplies scene/run identity, manifest staging, and image-pull settings.

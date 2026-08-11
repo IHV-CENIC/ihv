@@ -31,8 +31,10 @@ source "${root}/splat/scripts/scene_identity.sh"
 source "${root}/splat/scripts/kubectl_runtime.sh"
 # shellcheck source=../splat/scripts/kubernetes_secret_sync.sh
 source "${root}/splat/scripts/kubernetes_secret_sync.sh"
-# shellcheck source=../splat/scripts/common_manifest_jobs.sh
-source "${root}/splat/scripts/common_manifest_jobs.sh"
+# shellcheck source=../splat/scripts/manifest_rendering.sh
+source "${root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=../splat/scripts/kubernetes_manifest_jobs.sh
+source "${root}/splat/scripts/kubernetes_manifest_jobs.sh"
 
 [[ -x "${root}/scripts/wait_job.sh" ]] || {
 	echo "Missing canonical Job wait helper: ${root}/scripts/wait_job.sh" >&2

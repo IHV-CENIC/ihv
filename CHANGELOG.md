@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split placeholder/Kaniko manifest text rendering from Kubernetes apply, ConfigMap, delete,
+  and Job-wait lifecycle, removed `common_manifest_jobs.sh`, and migrated every caller to the
+  direct owners without a compatibility wrapper. Render-only image builders and sorter
+  launchers no longer load cluster-mutation functions; operational entrypoints explicitly
+  compose both owners while preserving templates, temporary-manifest cleanup, apply order,
+  idempotent Job replacement, wait modes, and public commands.
+
 - Split GPU-preflight node placement and Job rendering from Kubernetes diagnostics, polling,
   cleanup, and retry execution, removed `scene_gpu_preflight.sh`, and migrated scene submission
   to both direct owners without a compatibility wrapper. The manifest owner now preserves YAML

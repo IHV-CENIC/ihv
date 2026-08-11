@@ -6,7 +6,7 @@
 # Notes: Kubernetes bootstrap and manifest Job rendering live in their direct sibling helpers.
 
 SPLAT_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# This sourced-library contract is consumed by common_manifest_jobs.sh in the caller's shell.
+# This sourced-library contract is consumed by kubernetes_manifest_jobs.sh in the caller's shell.
 # shellcheck disable=SC2034
 SPLAT_ROOT="$(cd "${SPLAT_SCRIPTS_DIR}/.." && pwd)"
 
