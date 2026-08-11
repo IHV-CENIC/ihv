@@ -43,6 +43,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |
 | `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation      |
 | `test_gdd_multi_year_widget.py`                           | direct GDD template, controller, and widget owners   |
+| `test_growing_degree_days_dashboard.py`                   | direct GDD widget, layout, and artifact parity       |
 | `test_block_gdd.py`                                       | direct block GDD math, plan, and materialization     |
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |

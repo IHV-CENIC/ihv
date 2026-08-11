@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split GDD widget construction from stable main-layout placement and removed the typed
+  widget/layout aggregate bundle. The dashboard generator and tests compose both direct owners
+  without re-exports while preserving widget IDs, selector overlays, chart positions, and the
+  tracked ThingsBoard dashboard artifact exactly.
+
 - Split sorted-mismatch AWS process/object transport from correction-specific destination
   verification and removed the former aggregate S3 owner. Report coordination, guarded
   execution, and tests now import the two direct owners without compatibility exports while

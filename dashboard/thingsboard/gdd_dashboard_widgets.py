@@ -6,7 +6,6 @@ Chart-series keys, post-processing, and axis policy live in
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 from dashboard.thingsboard.gdd_dashboard_series import (
@@ -29,7 +28,6 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_DAILY_GDD_KEY,
 )
 from dashboard.thingsboard.thingsboard_datasource_helpers import (
-    clone_layout_cell,
     clone_timeseries_widget_shell,
     retarget_datasource,
     stable_widget_id,
@@ -55,19 +53,6 @@ SEASON_YEAR = 2026
 SEASON_START_MONTH = 1
 SEASON_END_MONTH = 9
 TIMEZONE = "America/Los_Angeles"
-
-
-@dataclass(frozen=True)
-class GddDashboardContent:
-    """Widget and layout maps ready for generated-dashboard replacement.
-
-    Attributes:
-        widgets: Dashboard widget payloads keyed by their stable widget IDs.
-        layouts: Matching main-layout cells keyed by the same widget IDs.
-    """
-
-    widgets: dict[str, Any]
-    layouts: dict[str, Any]
 
 
 def _gdd_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
@@ -240,25 +225,22 @@ def _multi_year_widget(template: ChartWidgetTemplateParts) -> dict[str, Any]:
     )
 
 
-def build_gdd_dashboard_content(
+def build_gdd_dashboard_widgets(
     template: ChartWidgetTemplateParts,
-) -> GddDashboardContent:
-    """Build the complete GDD widget and placement maps from one chart template.
-
-    The returned maps share stable widget IDs and can be passed directly to
-    ``replace_generated_dashboard_widgets``.
+) -> dict[str, dict[str, Any]]:
+    """Build every generated GDD widget from one chart template.
 
     Args:
         template: Chart widget, layout, datasource, and data-key template parts.
 
     Returns:
-        The generated widgets and their matching main-layout cells.
+        Generated widget payloads keyed by their stable widget IDs.
 
     Raises:
         ValueError: If required widget, data-key, or axis settings are missing from the
             template.
     """
-    widgets = {
+    return {
         TEMPERATURE_WIDGET_ID: _temperature_widget(template),
         TEMPERATURE_YEAR_SELECTOR_WIDGET_ID: dashboard_widget(
             widget_id=TEMPERATURE_YEAR_SELECTOR_WIDGET_ID,
@@ -279,48 +261,12 @@ def build_gdd_dashboard_content(
         ),
         MULTI_YEAR_WIDGET_ID: _multi_year_widget(template),
     }
-    layouts = {
-        GDD_WIDGET_ID: clone_layout_cell(
-            template.layout,
-            widget_size=(24, 14),
-            row=0,
-            col=0,
-        ),
-        GDD_YEAR_SELECTOR_WIDGET_ID: {
-            "sizeX": 7,
-            "sizeY": 2,
-            "mobileHeight": None,
-            "row": 0,
-            "col": 17,
-        },
-        TEMPERATURE_WIDGET_ID: clone_layout_cell(
-            template.layout,
-            widget_size=(24, 10),
-            row=14,
-            col=0,
-        ),
-        TEMPERATURE_YEAR_SELECTOR_WIDGET_ID: {
-            "sizeX": 7,
-            "sizeY": 2,
-            "mobileHeight": None,
-            "row": 14,
-            "col": 17,
-        },
-        MULTI_YEAR_WIDGET_ID: clone_layout_cell(
-            template.layout,
-            widget_size=(24, 13),
-            row=24,
-            col=0,
-        ),
-    }
-    return GddDashboardContent(widgets=widgets, layouts=layouts)
 
 
 __all__ = [
     "DAY_MS",
     "GDD_YEAR_SELECTOR_WIDGET_ID",
     "GDD_WIDGET_ID",
-    "GddDashboardContent",
     "MULTI_YEAR_WIDGET_ID",
     "NWS_REFERENCE_DEVICE_ID",
     "SEASON_END_MONTH",
@@ -330,5 +276,5 @@ __all__ = [
     "TEMPERATURE_YEAR_SELECTOR_WIDGET_ID",
     "TIMEZONE",
     "WEATHER_STATION_DEVICE_ID",
-    "build_gdd_dashboard_content",
+    "build_gdd_dashboard_widgets",
 ]

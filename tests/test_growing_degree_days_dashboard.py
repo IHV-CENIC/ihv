@@ -9,6 +9,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import dashboard.thingsboard.growing_degree_days_dashboard_generation as generation
+import dashboard.thingsboard.gdd_dashboard_layout as layout_owner
+import dashboard.thingsboard.gdd_dashboard_widgets as widget_owner
 from dashboard.thingsboard.gdd_dashboard_series import (
     ATMOS_AVAILABLE_YEAR_POST_FUNC,
     SEASON_TEMPERATURE_POST_FUNC,
@@ -125,14 +127,20 @@ def test_tracked_gdd_dashboard_is_safe_as_its_own_generation_source() -> None:
     assert build_growing_degree_days_dashboard(source) == source
 
 
-def test_gdd_generator_uses_the_direct_widget_owner_without_reexports() -> None:
-    """Keep chart policy and widget assembly out of the export composition root."""
+def test_gdd_generator_composes_direct_widget_and_layout_owners() -> None:
+    """Keep chart and placement policy out of the export composition root."""
 
     source = Path(generation.__file__).read_text(encoding="utf-8")
 
-    assert "_build_gdd_dashboard_content(" in source
+    assert "_build_gdd_dashboard_widgets(" in source
+    assert "_build_gdd_dashboard_layout(" in source
     assert "clone_timeseries_widget_shell" not in source
+    assert "clone_layout_cell" not in source
     assert "retarget_datasource" not in source
+    assert not hasattr(widget_owner, "GddDashboardContent")
+    assert not hasattr(widget_owner, "build_gdd_dashboard_content")
+    assert layout_owner.__all__ == ["build_gdd_dashboard_layout"]
+    assert "build_gdd_dashboard_widgets" in widget_owner.__all__
     for retired_export in (
         "ATMOS_AVAILABLE_YEAR_POST_FUNC",
         "GDD_YEAR_SELECTOR_WIDGET_ID",
@@ -142,7 +150,8 @@ def test_gdd_generator_uses_the_direct_widget_owner_without_reexports() -> None:
         "TEMPERATURE_WIDGET_ID",
         "TEMPERATURE_YEAR_SELECTOR_WIDGET_ID",
         "WEATHER_STATION_DEVICE_ID",
-        "build_gdd_dashboard_content",
+        "build_gdd_dashboard_layout",
+        "build_gdd_dashboard_widgets",
     ):
         assert not hasattr(generation, retired_export)
 

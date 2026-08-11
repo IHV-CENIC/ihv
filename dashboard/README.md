@@ -94,8 +94,10 @@ credentials.
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing
   scripts, telemetry data-key construction, and chart-axis policy
 - `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable widget IDs,
-  datasource binding, chart construction, matching layout cells, and synchronized selectors
-  embedded in both single-season cards
+  datasource binding, chart construction, and synchronized selectors embedded in both
+  single-season cards
+- `dashboard/thingsboard/gdd_dashboard_layout.py`: matching stable main-layout placement for
+  the single-season charts, selectors, and multi-year comparison card
 - `dashboard/thingsboard/gdd_dashboard_timewindow.py`: the shared exact vineyard-season
   dashboard timewindow owner used by both GDD generators
 - `dashboard/thingsboard/gdd_year_selector_widget.py`: the tenant widget definition and exact
@@ -1104,11 +1106,12 @@ re-exporting either asset surface.
 
 Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetry data-key
 construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py` consumes that
-owner directly and retains stable widget IDs, datasource targets, chart payloads, and matching
-layout cells. `growing_degree_days_dashboard_generation.py` remains the composition root for
-export metadata, the selected-year timewindow, server-assigned field cleanup, and command-line
-JSON I/O. The generator consumes the widget owner's typed widget/layout bundle without
-re-exporting either lower-level construction surface.
+owner directly and retains stable widget IDs, datasource targets, and chart payloads;
+`gdd_dashboard_layout.py` independently owns their matching main-layout cells.
+`growing_degree_days_dashboard_generation.py` remains the composition root for export metadata,
+the selected-year timewindow, server-assigned field cleanup, and command-line JSON I/O. The
+generator consumes both direct maps without re-exporting either lower-level construction
+surface.
 
 Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
 `airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through August 4, all

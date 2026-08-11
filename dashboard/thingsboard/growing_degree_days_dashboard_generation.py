@@ -7,11 +7,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.gdd_dashboard_widgets import (
-    build_gdd_dashboard_content as _build_gdd_dashboard_content,
+from dashboard.thingsboard.gdd_dashboard_layout import (
+    build_gdd_dashboard_layout as _build_gdd_dashboard_layout,
 )
 from dashboard.thingsboard.gdd_dashboard_timewindow import (
     configure_gdd_timewindow as _configure_gdd_timewindow,
+)
+from dashboard.thingsboard.gdd_dashboard_widgets import (
+    build_gdd_dashboard_widgets as _build_gdd_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
     chart_widget_template_parts,
@@ -58,12 +61,11 @@ def build_growing_degree_days_dashboard(source: dict[str, Any]) -> dict[str, Any
     if isinstance(settings, dict):
         settings["showDashboardTimewindow"] = False
 
-    content = _build_gdd_dashboard_content(template)
     replace_generated_dashboard_widgets(
         prepared.configuration,
         prepared.layout_sections,
-        widgets=content.widgets,
-        layout_widgets=content.layouts,
+        widgets=_build_gdd_dashboard_widgets(template),
+        layout_widgets=_build_gdd_dashboard_layout(template.layout),
     )
     return prepared.dashboard
 

@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split GDD widget construction from layout placement, remove the typed aggregate bundle,
+      and migrate the generator without re-exports.
+
 - [x] Split raw sorted-mismatch AWS transport from destination verification, remove the
       aggregate S3 owner, and migrate direct consumers without compatibility exports.
 
