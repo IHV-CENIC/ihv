@@ -6,7 +6,8 @@ import argparse
 import json
 from pathlib import Path
 import stat
-import subprocess
+
+from dashboard import kubectl_transport
 
 
 NAMESPACE = "ihv-cenic"
@@ -35,19 +36,6 @@ CONFIG_MAP_FILES = {
     "thingsboard_device_telemetry.py": (THINGSBOARD_DIR / "thingsboard_device_telemetry.py"),
     "thingsboard_telemetry_batches.py": (THINGSBOARD_DIR / "thingsboard_telemetry_batches.py"),
 }
-
-
-def _run_kubectl(args: list[str], *, input_text: str | None = None) -> str:
-    """Run one captured kubectl operation and return standard output."""
-
-    result = subprocess.run(
-        ["kubectl", *args],
-        check=True,
-        capture_output=True,
-        text=True,
-        input=input_text,
-    )
-    return result.stdout
 
 
 def _environment_names(path: Path) -> set[str]:
@@ -83,10 +71,10 @@ def deploy(env_file: Path) -> None:
         f"--from-file={key}={path}" for key, path in CONFIG_MAP_FILES.items()
     )
     config_map_args.extend(["--dry-run=client", "-o", "yaml"])
-    config_map = _run_kubectl(config_map_args)
-    _run_kubectl(["apply", "-f", "-"], input_text=config_map)
+    config_map = kubectl_transport.run(config_map_args)
+    kubectl_transport.apply_rendered_manifest(config_map)
 
-    secret = _run_kubectl(
+    secret = kubectl_transport.run(
         [
             "-n",
             NAMESPACE,
@@ -100,8 +88,8 @@ def deploy(env_file: Path) -> None:
             "yaml",
         ]
     )
-    _run_kubectl(["apply", "-f", "-"], input_text=secret)
-    _run_kubectl(["apply", "-f", str(CRONJOB_MANIFEST_PATH)])
+    kubectl_transport.apply_rendered_manifest(secret)
+    kubectl_transport.run(["apply", "-f", str(CRONJOB_MANIFEST_PATH)])
 
 
 def main() -> int:

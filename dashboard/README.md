@@ -164,8 +164,10 @@ credentials.
   report
 - `dashboard/thingsboard/weather_gov_reference_device.py`: the immutable KSTS reference-device
   profile and station/distance provenance-attribute owner
+- `dashboard/kubectl_transport.py`: checked, captured kubectl subprocess execution and
+  stdin-only rendered-manifest application shared by dashboard collector deployments
 - `dashboard/thingsboard/weather_gov_sync_deployment.py`: the scoped device-token Secret,
-  package-source ConfigMap, and hourly Kubernetes collector deployment owner
+  package-source ConfigMap, and hourly Kubernetes collector deployment composition owner
 - `dashboard/thingsboard/provision_weather_gov_reference.py`: the thin package command that
   composes station resolution, reference-device provisioning, and collector deployment
 - `dashboard/thingsboard/k8s/weather-gov-observation-sync.yaml`: the bounded, non-root hourly

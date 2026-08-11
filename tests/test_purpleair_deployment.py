@@ -6,6 +6,7 @@ from pathlib import Path
 
 import yaml
 
+from dashboard import kubectl_transport
 from dashboard.purpleair import deployment
 
 
@@ -56,7 +57,7 @@ def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
             return "kind: Secret\n"
         return ""
 
-    monkeypatch.setattr(deployment, "_run_kubectl", run)
+    monkeypatch.setattr(kubectl_transport, "run", run)
 
     deployment.deploy(env_file)
 

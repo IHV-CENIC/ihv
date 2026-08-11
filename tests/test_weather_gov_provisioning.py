@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
+from dashboard import kubectl_transport
 from dashboard.thingsboard import backfill_ksts_historical as ksts_backfill
 from dashboard.thingsboard import provision_weather_gov_reference as provision
 from dashboard.thingsboard import thingsboard_reference_device as reference_device
@@ -101,8 +102,8 @@ def test_deployment_stages_every_collector_owner(
             return "secret-manifest"
         return ""
 
-    monkeypatch.setattr(sync_deployment, "_run_kubectl", fake_run)
-    monkeypatch.setattr(sync_deployment, "_apply_rendered_manifest", applied.append)
+    monkeypatch.setattr(kubectl_transport, "run", fake_run)
+    monkeypatch.setattr(kubectl_transport, "apply_rendered_manifest", applied.append)
 
     sync_deployment.deploy_sync(token="device-token", namespace="test-namespace")
 

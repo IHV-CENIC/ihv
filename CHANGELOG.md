@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Consolidated the byte-identical PurpleAir and Weather.gov kubectl subprocess wrappers in one
+  dashboard transport owner. Both deployment commands now share checked output capture and
+  stdin-only rendered-manifest application without forwarding aliases while retaining their
+  domain-specific ConfigMap, Secret, manifest, and temporary-token policy.
+
 - Removed the final standalone canonical S3 URI parser calls from consumer test suites. Sorted
   scanning, sorter runtime setup, and UgCS loading continue to prove bucket/prefix parsing
   through their scanner, runtime-context, and AWS-command integration paths, while direct

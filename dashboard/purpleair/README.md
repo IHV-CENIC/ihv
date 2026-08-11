@@ -127,7 +127,9 @@ The collector runs as a bounded Kubernetes CronJob in `ihv-cenic`; see the check
 and deployment command below. Its Secret contains the PurpleAir read key plus the two
 least-privilege sink tokens, while source modules are staged in a ConfigMap. InfluxDB writes
 use the direct in-cluster service because the public hostname intentionally terminates at a
-read-only proxy whose write path returns HTTP 404.
+read-only proxy whose write path returns HTTP 404. The deployment command builds these
+PurpleAir resources while shared `dashboard.kubectl_transport` owns captured kubectl execution
+and stdin-only application of generated manifests.
 
 ```bash
 ./.venv/bin/python -m dashboard.purpleair.deployment

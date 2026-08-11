@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-import subprocess
 import tempfile
+
+from dashboard import kubectl_transport
 
 
 NAMESPACE = "ihv-cenic"
@@ -24,40 +25,6 @@ TELEMETRY_ADAPTER_SOURCE_PATH = Path(__file__).with_name("weather_gov_telemetry.
 TELEMETRY_BATCH_SOURCE_PATH = Path(__file__).with_name("thingsboard_telemetry_batches.py")
 DEVICE_TELEMETRY_SOURCE_PATH = Path(__file__).with_name("thingsboard_device_telemetry.py")
 CRONJOB_MANIFEST_PATH = Path(__file__).with_name("k8s") / "weather-gov-observation-sync.yaml"
-
-
-def _run_kubectl(args: list[str], *, input_text: str | None = None) -> str:
-    """Run one bounded kubectl operation.
-
-    Args:
-        args: Arguments appended to the ``kubectl`` executable.
-        input_text: Optional manifest supplied on standard input.
-
-    Returns:
-        Captured standard output.
-
-    Raises:
-        subprocess.CalledProcessError: If kubectl exits unsuccessfully.
-    """
-
-    result = subprocess.run(
-        ["kubectl", *args],
-        check=True,
-        capture_output=True,
-        text=True,
-        input=input_text,
-    )
-    return result.stdout
-
-
-def _apply_rendered_manifest(manifest: str) -> None:
-    """Apply one generated manifest without logging its contents.
-
-    Args:
-        manifest: Complete Kubernetes YAML sent to ``kubectl apply`` over standard input.
-    """
-
-    _run_kubectl(["apply", "-f", "-"], input_text=manifest)
 
 
 def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
@@ -75,7 +42,7 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
         subprocess.CalledProcessError: If any kubectl operation fails.
     """
 
-    config_map = _run_kubectl(
+    config_map = kubectl_transport.run(
         [
             "-n",
             namespace,
@@ -94,7 +61,7 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             "yaml",
         ]
     )
-    _apply_rendered_manifest(config_map)
+    kubectl_transport.apply_rendered_manifest(config_map)
 
     temporary_path: str | None = None
     try:
@@ -107,7 +74,7 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             temporary.write(token)
             temporary_path = temporary.name
         os.chmod(temporary_path, 0o600)
-        secret = _run_kubectl(
+        secret = kubectl_transport.run(
             [
                 "-n",
                 namespace,
@@ -121,12 +88,12 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
                 "yaml",
             ]
         )
-        _apply_rendered_manifest(secret)
+        kubectl_transport.apply_rendered_manifest(secret)
     finally:
         if temporary_path is not None:
             Path(temporary_path).unlink(missing_ok=True)
 
-    _run_kubectl(["apply", "-f", str(CRONJOB_MANIFEST_PATH)])
+    kubectl_transport.run(["apply", "-f", str(CRONJOB_MANIFEST_PATH)])
 
 
 __all__ = [

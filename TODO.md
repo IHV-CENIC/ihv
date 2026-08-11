@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Consolidate duplicated PurpleAir and Weather.gov kubectl subprocess and rendered-manifest
+      application mechanics in one dashboard transport owner, migrate both deployment commands
+      and tests directly, and remove their private transport copies.
+
 - [x] Remove the final standalone canonical S3 URI parser calls from the sorted scanner, sorter
       runtime, and UgCS consumer suites while retaining their parser-backed scan,
       runtime-context, and remote-load integration coverage.
