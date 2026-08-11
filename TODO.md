@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Consolidate ATMOS 41 rule-node reconciliation in a direct metadata-plan owner separate
+      from tenant command orchestration.
+
 - [x] Split Apogee UV record planning from bounded replay orchestration and replace the replay
       argument bundle with typed settings.
 

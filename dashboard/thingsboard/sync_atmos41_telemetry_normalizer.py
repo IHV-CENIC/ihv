@@ -1,175 +1,29 @@
-"""Install the narrowly scoped ATMOS 41 raw-telemetry normalizer.
+"""Test or install the narrowly scoped ATMOS 41 telemetry normalizer.
 
-The Dragino SDI-12-LS uplink for the ATMOS station already reaches ThingsBoard
-as ``data_data_sum``.  This helper adds a filter and transform branch to the
-root rule chain which applies the checked-in JavaScript only to
-``SDI-12-LS-US915-3`` and sends the normalized message through the existing
-``Save Timeseries`` node.  The original telemetry path is preserved.
+Rule-node reconciliation and graph planning belong to
+:mod:`dashboard.thingsboard.atmos41_normalizer_rule_chain`. This command retains authenticated
+tenant reads, JavaScript-engine tests, snapshot-protected mutation, CLI output, and exit flow.
 """
 
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 from pathlib import Path
 from typing import Any
 
+from dashboard.thingsboard import atmos41_normalizer_rule_chain
 from dashboard.thingsboard.thingsboard_api import (
     ThingsBoardSession,
     load_authenticated_session,
     session_request,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
-    append_missing_connections as _append_missing_connections,
-)
-from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
-)
-from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
-    rule_chain_node as _rule_chain_node,
-)
-from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
-    rule_node_index as _rule_node_index,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
     run_update_script_test as _run_update_script_test,
 )
-
-
-DEVICE_NAME = "SDI-12-LS-US915-3"
-FILTER_NODE_NAME = "ATMOS 41 raw payload filter"
-TRANSFORM_NODE_NAME = "ATMOS 41 Gen2 R0! normalizer"
-SAVE_TIMESERIES_NODE_NAME = "Save Timeseries"
-SCRIPT_PATH = Path(__file__).with_name("atmos41_telemetry_normalizer.js")
-
-
-def load_normalizer_script() -> str:
-    """Load the checked-in ThingsBoard transform script.
-
-    Returns:
-        JavaScript source for the ATMOS 41 Gen2 normalizer.
-    """
-
-    return SCRIPT_PATH.read_text(encoding="utf-8")
-
-
-def normalize_filter_script() -> str:
-    """Build the fail-closed routing condition for the sole ATMOS device.
-
-    Returns:
-        ThingsBoard JavaScript that accepts only nonempty raw payloads from
-        :data:`DEVICE_NAME`.
-    """
-
-    return (
-        f'return metadata.deviceName === "{DEVICE_NAME}" && '
-        'typeof msg.data_data_sum === "string" && msg.data_data_sum.length > 0;'
-    )
-
-
-def normalizer_metadata_update(metadata: dict[str, Any]) -> tuple[dict[str, Any], bool]:
-    """Build the idempotent ATMOS branch update for root-chain metadata.
-
-    Args:
-        metadata: Current ThingsBoard root rule-chain metadata.
-
-    Returns:
-        Deep-copied metadata plus whether nodes, scripts, or connections changed.
-
-    Raises:
-        ValueError: If the root-chain graph is malformed or has ambiguous required nodes.
-    """
-
-    updated = copy.deepcopy(metadata)
-    rule_chain_id = updated.get("ruleChainId")
-    if not isinstance(rule_chain_id, dict):
-        raise ValueError("Rule-chain metadata has no object-shaped ruleChainId")
-
-    nodes = updated.get("nodes")
-    connections = updated.get("connections")
-    if not isinstance(nodes, list) or not isinstance(connections, list):
-        raise ValueError("Rule-chain metadata has no nodes/connections lists")
-
-    changed = False
-    type_switch_index = _rule_node_index(nodes, name="Message Type Switch")
-    save_timeseries_index = _rule_node_index(nodes, name=SAVE_TIMESERIES_NODE_NAME)
-
-    filter_matches = [
-        index for index, node in enumerate(nodes) if node.get("name") == FILTER_NODE_NAME
-    ]
-    if len(filter_matches) > 1:
-        raise ValueError(f"Found duplicate rule nodes named {FILTER_NODE_NAME!r}")
-    if filter_matches:
-        filter_index = filter_matches[0]
-        filter_node = nodes[filter_index]
-        if filter_node.get("type") != "org.thingsboard.rule.engine.filter.TbJsFilterNode":
-            raise ValueError(f"Rule node {FILTER_NODE_NAME!r} has an unexpected type")
-        expected_filter = normalize_filter_script()
-        if filter_node.get("configuration", {}).get("jsScript") != expected_filter:
-            filter_node.setdefault("configuration", {})["jsScript"] = expected_filter
-            changed = True
-    else:
-        filter_index = len(nodes)
-        nodes.append(
-            _rule_chain_node(
-                rule_chain_id=rule_chain_id,
-                name=FILTER_NODE_NAME,
-                node_type="org.thingsboard.rule.engine.filter.TbJsFilterNode",
-                configuration={
-                    "jsScript": normalize_filter_script(),
-                    "scriptLang": "JS",
-                    "tbelScript": "",
-                },
-                layout_x=940,
-                layout_y=350,
-            )
-        )
-        changed = True
-
-    transform_matches = [
-        index for index, node in enumerate(nodes) if node.get("name") == TRANSFORM_NODE_NAME
-    ]
-    if len(transform_matches) > 1:
-        raise ValueError(f"Found duplicate rule nodes named {TRANSFORM_NODE_NAME!r}")
-    if transform_matches:
-        transform_index = transform_matches[0]
-        transform_node = nodes[transform_index]
-        if (
-            transform_node.get("type")
-            != "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
-        ):
-            raise ValueError(f"Rule node {TRANSFORM_NODE_NAME!r} has an unexpected type")
-        script = load_normalizer_script()
-        if transform_node.get("configuration", {}).get("jsScript") != script:
-            transform_node.setdefault("configuration", {})["jsScript"] = script
-            changed = True
-    else:
-        transform_index = len(nodes)
-        nodes.append(
-            _rule_chain_node(
-                rule_chain_id=rule_chain_id,
-                name=TRANSFORM_NODE_NAME,
-                node_type="org.thingsboard.rule.engine.transform.TbTransformMsgNode",
-                configuration={
-                    "jsScript": load_normalizer_script(),
-                    "scriptLang": "JS",
-                    "tbelScript": "",
-                },
-                layout_x=1200,
-                layout_y=350,
-            )
-        )
-        changed = True
-
-    expected_connections = (
-        (type_switch_index, filter_index, "Post telemetry"),
-        (filter_index, transform_index, "True"),
-        (transform_index, save_timeseries_index, "Success"),
-    )
-    changed = _append_missing_connections(connections, expected_connections) or changed
-
-    return updated, changed
 
 
 def test_normalizer_script(
@@ -185,14 +39,15 @@ def test_normalizer_script(
         Object-shaped telemetry emitted by the normalizer.
 
     Raises:
+        OSError: If the checked-in transform script cannot be read.
         ValueError: If the tenant engine reports an error or returns malformed output.
     """
 
     return _run_update_script_test(
         session,
-        script=load_normalizer_script(),
+        script=atmos41_normalizer_rule_chain.load_normalizer_script(),
         message={"data_data_sum": raw_response},
-        metadata={"deviceName": DEVICE_NAME},
+        metadata={"deviceName": atmos41_normalizer_rule_chain.DEVICE_NAME},
     )
 
 
@@ -203,6 +58,7 @@ def main() -> None:
     tenant-side JavaScript tests do not mutate the rule chain.
 
     Raises:
+        OSError: If the checked-in script or requested snapshot cannot be read or written.
         ValueError: If an apply lacks a snapshot or the tenant rule-chain contract is invalid.
     """
 
@@ -235,7 +91,7 @@ def main() -> None:
         print(json.dumps(result, indent=2))
         return
     metadata = _fetch_root_rule_chain_metadata(session)
-    updated, changed = normalizer_metadata_update(metadata)
+    updated, changed = atmos41_normalizer_rule_chain.normalizer_metadata_update(metadata)
     if not changed:
         print("ATMOS 41 normalizer is already current")
         return
@@ -255,6 +111,9 @@ def main() -> None:
         payload=updated,
     )
     print(f"Applied ATMOS 41 normalizer; prior metadata saved to {args.snapshot}")
+
+
+__all__ = ["main", "test_normalizer_script"]
 
 
 if __name__ == "__main__":

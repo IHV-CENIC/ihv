@@ -7,9 +7,11 @@ import json
 import pytest
 
 from dashboard.thingsboard import thingsboard_rule_chain_scripts
-from dashboard.thingsboard.sync_atmos41_telemetry_normalizer import (
+from dashboard.thingsboard.atmos41_normalizer_rule_chain import (
     DEVICE_NAME,
     load_normalizer_script,
+)
+from dashboard.thingsboard.sync_atmos41_telemetry_normalizer import (
     test_normalizer_script as run_normalizer_script_test,
 )
 from dashboard.thingsboard.sync_sensor_telemetry_sanitizer import (

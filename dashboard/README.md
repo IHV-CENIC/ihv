@@ -238,9 +238,10 @@ credentials.
   final result classification, and report command orchestration
 - `dashboard/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`
   decoder used by the scoped ThingsBoard rule-chain branch
-- `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests
-  the decoder in the tenant JavaScript engine, snapshots the root chain, and installs only the
-  `SDI-12-LS-US915-3` normalization branch
+- `dashboard/thingsboard/atmos41_normalizer_rule_chain.py`: checked-in script and fail-closed
+  filter ownership plus consolidated, idempotent filter/transform node and connection planning
+- `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: authenticated tenant test,
+  root-chain readback, snapshot-protected apply, and CLI output orchestration
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
   series, imperial conversion scripts, and stable chart-axis assignments
 - `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported chart
@@ -960,6 +961,11 @@ from the repository. The normalizer command now owns only tenant-side script tes
 snapshot-protected root rule-chain installation. Its one-time remover for the already-retired
 persisted rolling-rainfall branch is gone as well; selected-window accumulation remains a
 dashboard-only display calculation.
+
+`atmos41_normalizer_rule_chain.py` directly owns the checked-in transform, fail-closed device
+filter, consolidated node reconciliation, and required graph connections. The sync command
+consumes that plan without forwarding its symbols and retains only tenant testing,
+snapshot-protected mutation, and operator output.
 
 The tracked dashboard surfaces every non-compatibility ATMOS measurement in separate
 conditions, wind, pressure/humidity, rain/lightning, and orientation widgets. A full-width

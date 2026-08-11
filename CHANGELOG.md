@@ -2,6 +2,12 @@
 
 ## 2026-08-10
 
+- Consolidated duplicated ATMOS 41 filter and transform node reconciliation in a direct
+  rule-chain plan owner. Checked-in scripts, fail-closed filtering, typed node specifications,
+  idempotent upserts, and required connections are now separate from tenant testing,
+  snapshot-protected mutation, and CLI output, removing the prior complexity violation without
+  forwarding exports.
+
 - Split pure Apogee UV response decoding and missing-record planning from bounded ThingsBoard
   replay. The runtime now uses typed replay settings and direct record ownership, preserves
   failure checkpoints through isolated plan/write phases, and removes all three prior

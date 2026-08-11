@@ -6,11 +6,8 @@ import json
 import subprocess
 from pathlib import Path
 
-from dashboard.thingsboard.sync_atmos41_telemetry_normalizer import (
-    FILTER_NODE_NAME,
-    TRANSFORM_NODE_NAME,
-    normalizer_metadata_update,
-)
+from dashboard.thingsboard import atmos41_normalizer_rule_chain as rule_chain
+from dashboard.thingsboard import sync_atmos41_telemetry_normalizer as command
 
 
 SCRIPT_PATH = Path("dashboard/thingsboard/atmos41_telemetry_normalizer.js")
@@ -160,11 +157,11 @@ def test_rule_chain_update_is_idempotent_and_preserves_existing_flow() -> None:
         "connections": [{"fromIndex": 1, "toIndex": 0, "type": "Post telemetry"}],
     }
 
-    updated, changed = normalizer_metadata_update(metadata)
+    updated, changed = rule_chain.normalizer_metadata_update(metadata)
     assert changed is True
     names = [node["name"] for node in updated["nodes"]]
-    assert names.count(FILTER_NODE_NAME) == 1
-    assert names.count(TRANSFORM_NODE_NAME) == 1
+    assert names.count(rule_chain.FILTER_NODE_NAME) == 1
+    assert names.count(rule_chain.TRANSFORM_NODE_NAME) == 1
     assert {tuple(connection.items()) for connection in updated["connections"]} >= {
         (("fromIndex", 1), ("toIndex", 0), ("type", "Post telemetry")),
         (("fromIndex", 1), ("toIndex", 2), ("type", "Post telemetry")),
@@ -172,6 +169,54 @@ def test_rule_chain_update_is_idempotent_and_preserves_existing_flow() -> None:
         (("fromIndex", 3), ("toIndex", 0), ("type", "Success")),
     }
 
-    repeated, repeated_changed = normalizer_metadata_update(updated)
+    repeated, repeated_changed = rule_chain.normalizer_metadata_update(updated)
     assert repeated == updated
     assert repeated_changed is False
+
+
+def test_rule_chain_update_reconciles_both_node_scripts_through_one_policy() -> None:
+    """Repair filter and transform drift without replacing their existing nodes."""
+
+    metadata = {
+        "ruleChainId": {"entityType": "RULE_CHAIN", "id": "root"},
+        "nodes": [
+            {"name": "Save Timeseries", "type": "save", "configuration": {}},
+            {"name": "Message Type Switch", "type": "switch", "configuration": {}},
+        ],
+        "connections": [],
+    }
+    installed, _changed = rule_chain.normalizer_metadata_update(metadata)
+    installed_nodes = installed["nodes"]
+    for node in installed_nodes:
+        if node["name"] in {
+            rule_chain.FILTER_NODE_NAME,
+            rule_chain.TRANSFORM_NODE_NAME,
+        }:
+            node["configuration"]["jsScript"] = "return false;"
+
+    reconciled, changed = rule_chain.normalizer_metadata_update(installed)
+
+    assert changed is True
+    scripts = {
+        node["name"]: node["configuration"].get("jsScript") for node in reconciled["nodes"]
+    }
+    assert scripts[rule_chain.FILTER_NODE_NAME] == rule_chain.normalize_filter_script()
+    assert scripts[rule_chain.TRANSFORM_NODE_NAME] == rule_chain.load_normalizer_script()
+
+
+def test_normalizer_command_delegates_rule_chain_plan_ownership() -> None:
+    """Keep node reconciliation and graph policy out of tenant command orchestration."""
+
+    command_source = Path(command.__file__).read_text(encoding="utf-8")
+    plan_source = Path(rule_chain.__file__).read_text(encoding="utf-8")
+
+    assert command.__all__ == ["main", "test_normalizer_script"]
+    for moved_definition in (
+        "def load_normalizer_script(",
+        "def normalize_filter_script(",
+        "def normalizer_metadata_update(",
+    ):
+        assert moved_definition not in command_source
+    assert "atmos41_normalizer_rule_chain.normalizer_metadata_update(" in command_source
+    assert "class _RuleNodeSpec:" in plan_source
+    assert "def _upsert_node(" in plan_source
