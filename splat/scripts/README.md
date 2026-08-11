@@ -35,8 +35,10 @@ Core entrypoints:
 
 S3 build-context helpers:
 
-- `prepare_colmap_buildctx.sh`: stage a minimal COLMAP runner build context under `tmp/` and
-  archive it for S3 build-context mode
+- `prepare_colmap_buildctx.sh`: stage a complete minimal COLMAP runner build context under
+  `tmp/`, including the shared runtime, direct input/output helper owners, and current frame
+  extractor source, then archive it under the top-level `splat/` path required by S3
+  build-context mode
 - `upload_buildctx_from_archive.sh`: upload a caller-provided tarball with the checked-in
   `k8s/jobs/upload-buildctx.job.yaml` flow; set `ARCHIVE_PATH` to that tarball
 

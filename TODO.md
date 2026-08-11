@@ -37,6 +37,11 @@
 
 ## Pending Tasks
 
+- [x] Split COLMAP input staging and image preflight from output metadata, checkpoint, and
+      persistence helpers, remove the mixed helper module, and stage both direct owners through
+      every image-build context without compatibility shims, stale extractor paths, or an
+      incompatible local archive root.
+
 - [x] Consolidate exact chart-template selection into the strict ThingsBoard template owner,
       split generated-export normalization into a direct owner, remove the mixed
       generated-dashboard helper, and migrate all dashboard families without compatibility

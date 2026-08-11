@@ -10,7 +10,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PIPELINE_COMMON = REPO_ROOT / "splat" / "images" / "splat-trainer" / "pipeline_common.sh"
-COLMAP_HELPERS = REPO_ROOT / "splat" / "images" / "colmap-runner" / "colmap_helpers.sh"
+COLMAP_OUTPUT_HELPERS = (
+    REPO_ROOT / "splat" / "images" / "colmap-runner" / "colmap_output_helpers.sh"
+)
 TRAINING_HELPERS = REPO_ROOT / "splat" / "images" / "splat-trainer" / "nerfstudio_helpers.sh"
 UPLOAD_ENV_NAMES = ("UPLOAD_S3", "S3_BUCKET", "S3_PREFIX_OUT", "S3_ENDPOINT_URL")
 
@@ -131,7 +133,7 @@ sync_s3_output_tree() {
 COLMAP_ROOT="/work/custom-colmap"
 maybe_upload_s3
 """,
-        helper=COLMAP_HELPERS,
+        helper=COLMAP_OUTPUT_HELPERS,
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -181,7 +183,7 @@ def test_stage_helpers_do_not_reintroduce_shared_upload_policy() -> None:
 
     common_source = PIPELINE_COMMON.read_text(encoding="utf-8")
     stage_sources = [
-        COLMAP_HELPERS.read_text(encoding="utf-8"),
+        COLMAP_OUTPUT_HELPERS.read_text(encoding="utf-8"),
         TRAINING_HELPERS.read_text(encoding="utf-8"),
     ]
 

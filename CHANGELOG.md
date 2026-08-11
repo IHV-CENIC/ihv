@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split COLMAP S3 input staging and image preflight from runtime metadata, phase checkpoints,
+  S3 output selection, and PVC persistence, then removed the mixed helper module. The runtime,
+  container, local archive, and in-cluster build context now consume both direct owners without
+  a compatibility shim; both context producers also stage the required shared runtime and the
+  current frame-extractor source instead of the retired `scripts/python/` path. The local
+  minimal archive now uses the top-level `splat/` tree consumed by the cluster build job.
+
 - Consolidated exact chart-template selection with strict ThingsBoard template extraction,
   split generated-export normalization and widget/layout replacement into a direct owner, and
   removed the mixed generated-dashboard helper. Block GDD, vineyard GDD, device-health,

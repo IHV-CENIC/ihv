@@ -25,8 +25,10 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./pipeline_common.sh
 source "${script_dir}/pipeline_common.sh"
-# shellcheck source=./colmap_helpers.sh
-source "${script_dir}/colmap_helpers.sh"
+# shellcheck source=./colmap_input_helpers.sh
+source "${script_dir}/colmap_input_helpers.sh"
+# shellcheck source=./colmap_output_helpers.sh
+source "${script_dir}/colmap_output_helpers.sh"
 
 # main orchestrates the full COLMAP pipeline:
 # - optional S3 download

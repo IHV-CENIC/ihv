@@ -5,7 +5,7 @@
 # Environment: WORK_DIR, AWS_RETRY_*, UPLOAD_S3, S3_BUCKET, S3_PREFIX_OUT, and
 #   S3_ENDPOINT_URL configure logging, retries, and output uploads.
 # Notes: This path is copied into both runtime images; stage-specific artifact selection remains
-#   in colmap_helpers.sh and nerfstudio_helpers.sh.
+#   in colmap_output_helpers.sh and nerfstudio_helpers.sh.
 
 log() {
 	# log prints a timestamped message to stderr.

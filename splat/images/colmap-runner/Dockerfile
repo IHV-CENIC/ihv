@@ -41,9 +41,10 @@ RUN python3 -m pip install --no-cache-dir pyyaml
 # Build context is `splat/` (the checked-in in-cluster image-build workflow stages it there).
 COPY configs/colmap.yaml /opt/splat/configs/colmap.yaml
 COPY images/splat-trainer/pipeline_common.sh /opt/splat/bin/pipeline_common.sh
-COPY images/colmap-runner/colmap_helpers.sh /opt/splat/bin/colmap_helpers.sh
+COPY images/colmap-runner/colmap_input_helpers.sh /opt/splat/bin/colmap_input_helpers.sh
+COPY images/colmap-runner/colmap_output_helpers.sh /opt/splat/bin/colmap_output_helpers.sh
 COPY images/colmap-runner/run_colmap.sh /opt/splat/bin/run_colmap.sh
-COPY scripts/python/extract_video_frames.py /opt/splat/scripts/extract_video_frames.py
+COPY scripts/extract_video_frames.py /opt/splat/scripts/extract_video_frames.py
 
 RUN chmod +x /opt/splat/bin/run_colmap.sh /opt/splat/scripts/extract_video_frames.py
 
