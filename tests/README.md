@@ -9,7 +9,7 @@ elsewhere in the repo do not run during normal validation.
 
 | File                                                      | Coverage area                                        |
 | --------------------------------------------------------- | ---------------------------------------------------- |
-| `test_gps_seam_detection.py`                              | GPS seam boundary and hard-transition behavior       |
+| `test_gps_seam_detection.py`                              | direct seam evidence and hard-transition owners      |
 | `test_gen_nerfstudio_notebook.py`                         | split Nerfstudio notebook generator assembly         |
 | `test_gps_exiftool.py`                                    | ExifTool embedded GPS extraction helpers             |
 | `test_gps_sidecar.py`                                     | GPS sidecar parsing and alignment helpers            |

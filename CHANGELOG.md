@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split sorter timestamp and GPS seam-boundary measurement from hard block-transition summary
+  policy. The summary composes the direct analysis owner without forwarding its API, while
+  independent timestamp/GPS scans preserve first-largest selection, rounded report fields,
+  unreadable-file tolerance, and the former output payloads.
+
 - Split unsorted-intake capture grouping from path identity and migrated inventory, set
   assembly, and exact-set filtering to the direct owner without a forwarding export. The
   grouping policy now removes its unreachable Mini folder branch, retains strict DJI-key

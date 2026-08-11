@@ -1,4 +1,4 @@
-"""Tests for GPS seam boundary analysis in set_report_gps_seam."""
+"""Tests for direct seam-boundary analysis and hard-transition summaries."""
 
 from __future__ import annotations
 
@@ -8,12 +8,11 @@ from pathlib import Path
 
 import pytest
 
+from scripts.ihv_sorter import set_report_gps_seam, set_report_seam_analysis
 from scripts.ihv_sorter.kml_distance import haversine_dist_m
 from scripts.ihv_sorter.models import FileAssignment
-from scripts.ihv_sorter.set_report_gps_seam import (
-    _locate_seam_boundary,
-    build_folder_gps_seam_summary,
-)
+from scripts.ihv_sorter.set_report_gps_seam import build_folder_gps_seam_summary
+from scripts.ihv_sorter.set_report_seam_analysis import locate_seam_boundary
 
 
 # ---------------------------------------------------------------------------
@@ -78,7 +77,7 @@ class TestHaversineDistM:
 
 
 # ---------------------------------------------------------------------------
-# _locate_seam_boundary
+# locate_seam_boundary
 # ---------------------------------------------------------------------------
 
 
@@ -91,7 +90,7 @@ class TestLocateSeamBoundary:
             _asgn("a.jpg", "A", gps=(-122.40, 38.50)),
             _asgn("b.jpg", "B", gps=(-121.90, 38.50)),  # large jump
         ]
-        result = _locate_seam_boundary(asgns, 0, 1, media_files=None)
+        result = locate_seam_boundary(asgns, 0, 1, media_files=None)
         assert result["gps_seam_before"] == "a.jpg"
         assert result["gps_seam_after"] == "b.jpg"
         assert result["gps_distance_m"] == pytest.approx(
@@ -105,7 +104,7 @@ class TestLocateSeamBoundary:
             _asgn("b.jpg", "UNKNOWN", gps=(-122.39, 38.50)),  # small jump
             _asgn("c.jpg", "B", gps=(-121.80, 38.50)),  # large jump
         ]
-        result = _locate_seam_boundary(asgns, 0, 2, media_files=None)
+        result = locate_seam_boundary(asgns, 0, 2, media_files=None)
         assert result["gps_seam_before"] == "b.jpg"
         assert result["gps_seam_after"] == "c.jpg"
 
@@ -115,7 +114,7 @@ class TestLocateSeamBoundary:
             _asgn("a.jpg", "A"),
             _asgn("b.jpg", "B"),
         ]
-        result = _locate_seam_boundary(asgns, 0, 1, media_files=None)
+        result = locate_seam_boundary(asgns, 0, 1, media_files=None)
         assert "gps_seam_before" not in result
         assert "gps_distance_m" not in result
 
@@ -133,7 +132,7 @@ class TestLocateSeamBoundary:
             _asgn("a.jpg", "A"),
             _asgn("b.jpg", "B"),
         ]
-        result = _locate_seam_boundary(asgns, 0, 1, media_files=[file_a, file_b])
+        result = locate_seam_boundary(asgns, 0, 1, media_files=[file_a, file_b])
         assert result["timestamp_seam_before"] == "a.jpg"
         assert result["timestamp_seam_after"] == "b.jpg"
         assert result["timestamp_gap_s"] == pytest.approx(300.0, abs=1.0)
@@ -149,7 +148,7 @@ class TestLocateSeamBoundary:
             files.append(p)
 
         asgns = [_asgn(f"f{i}.jpg", "A" if i < 2 else "B") for i in range(3)]
-        result = _locate_seam_boundary(asgns, 0, 2, media_files=files)
+        result = locate_seam_boundary(asgns, 0, 2, media_files=files)
         assert result["timestamp_seam_before"] == "f1.jpg"
         assert result["timestamp_seam_after"] == "f2.jpg"
 
@@ -162,14 +161,23 @@ class TestLocateSeamBoundary:
             _asgn("missing.jpg", "B"),
         ]
         # Should not raise even though "missing.jpg" is absent from media_files
-        result = _locate_seam_boundary(asgns, 0, 1, media_files=[existing])
+        result = locate_seam_boundary(asgns, 0, 1, media_files=[existing])
         assert "timestamp_seam_before" not in result
 
     def test_from_equals_to_returns_empty(self) -> None:
         """Verify seam lookup returns an empty payload for a zero-width span."""
         asgns = [_asgn("a.jpg", "A", gps=(-122.4, 38.5))]
-        result = _locate_seam_boundary(asgns, 0, 0, media_files=None)
+        result = locate_seam_boundary(asgns, 0, 0, media_files=None)
         assert result == {}
+
+    def test_summary_composes_the_direct_owner_without_forwarding_it(self) -> None:
+        """Keep boundary analysis public only from its direct module."""
+
+        summary_source = Path(set_report_gps_seam.__file__).read_text(encoding="utf-8")
+
+        assert set_report_seam_analysis.__all__ == ["locate_seam_boundary"]
+        assert not hasattr(set_report_gps_seam, "locate_seam_boundary")
+        assert "_set_report_seam_analysis.locate_seam_boundary(" in summary_source
 
 
 # ---------------------------------------------------------------------------

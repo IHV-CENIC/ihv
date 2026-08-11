@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split sorter timestamp/GPS seam-boundary evidence from hard block-transition summary
+      policy and migrate direct coverage.
+
 - [x] Split unsorted-intake capture grouping from path identity, migrate direct consumers, and
       remove the retired Mini fallback from sorting documentation.
 

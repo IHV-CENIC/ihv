@@ -1,8 +1,8 @@
-"""GPS seam analysis for folder-set sorter reports.
+"""Hard block-transition summary policy for folder-set sorter reports.
 
-This module owns the report payload that explains hard jumps between non-adjacent
-vineyard blocks inside one folder set. Range compression remains in
-``set_report_ranges`` so chunk builders can reuse it without depending on seam policy.
+This module owns the report payload that explains hard jumps between non-adjacent vineyard
+blocks inside one folder set. Timestamp/GPS boundary measurement lives in
+``set_report_seam_analysis`` and range compression remains in ``set_report_ranges``.
 """
 
 from __future__ import annotations
@@ -10,77 +10,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import scripts.ihv_sorter.set_report_seam_analysis as _set_report_seam_analysis
 from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
-from scripts.ihv_sorter.kml_distance import haversine_dist_m
 from scripts.ihv_sorter.models import FileAssignment
 from scripts.ihv_sorter.set_report_ranges import compress_value_ranges
-
-
-def _locate_seam_boundary(
-    assignments: list[FileAssignment],
-    from_idx: int,
-    to_idx: int,
-    *,
-    media_files: list[Path] | None,
-) -> dict[str, Any]:
-    """Pinpoint the strongest timestamp and GPS evidence around a seam.
-
-    Checks each consecutive file pair in ``[from_idx, to_idx]`` using 0-based inclusive
-    indices. Timestamp and GPS evidence are independent, so they may identify different
-    file pairs when UNKNOWN-assigned files sit between the two known block regions.
-
-    Args:
-        assignments: Ordered file assignments for the folder set.
-        from_idx: Index of the last file in the before-block run.
-        to_idx: Index of the first file in the after-block run.
-        media_files: Optional local media paths used for timestamp gap analysis.
-
-    Returns:
-        A seam-analysis payload containing the strongest timestamp and GPS evidence that
-        could be derived from the provided assignments and media paths.
-    """
-    by_name: dict[str, Path] = {}
-    if media_files is not None:
-        by_name = {file_path.name: file_path for file_path in media_files}
-
-    best_ts: tuple[int, float] | None = None
-    best_gps: tuple[int, float] | None = None
-
-    for index in range(from_idx, to_idx):
-        asgn_a = assignments[index]
-        asgn_b = assignments[index + 1]
-
-        if by_name:
-            path_a = by_name.get(asgn_a.file_name)
-            path_b = by_name.get(asgn_b.file_name)
-            if path_a is not None and path_b is not None:
-                try:
-                    gap_s = abs(path_b.stat().st_mtime - path_a.stat().st_mtime)
-                except OSError:
-                    pass
-                else:
-                    if best_ts is None or gap_s > best_ts[1]:
-                        best_ts = (index, gap_s)
-
-        if asgn_a.gps_point is not None and asgn_b.gps_point is not None:
-            lon_a, lat_a = asgn_a.gps_point
-            lon_b, lat_b = asgn_b.gps_point
-            dist_m = haversine_dist_m(lon_a, lat_a, lon_b, lat_b)
-            if best_gps is None or dist_m > best_gps[1]:
-                best_gps = (index, dist_m)
-
-    result: dict[str, Any] = {}
-    if best_ts is not None:
-        ts_idx, ts_gap = best_ts
-        result["timestamp_seam_before"] = assignments[ts_idx].file_name
-        result["timestamp_seam_after"] = assignments[ts_idx + 1].file_name
-        result["timestamp_gap_s"] = round(ts_gap, 1)
-    if best_gps is not None:
-        gps_idx, gps_dist = best_gps
-        result["gps_seam_before"] = assignments[gps_idx].file_name
-        result["gps_seam_after"] = assignments[gps_idx + 1].file_name
-        result["gps_distance_m"] = round(gps_dist, 1)
-    return result
 
 
 def build_folder_gps_seam_summary(
@@ -147,7 +80,7 @@ def build_folder_gps_seam_summary(
         before_end_asgn_idx = non_unknown_ranges[index - 1][1] - 1
         after_start, after_end, _, after_count = chunks[index]
         after_start_asgn_idx = non_unknown_ranges[index][0] - 1
-        seam_analysis = _locate_seam_boundary(
+        seam_analysis = _set_report_seam_analysis.locate_seam_boundary(
             assignments,
             before_end_asgn_idx,
             after_start_asgn_idx,
