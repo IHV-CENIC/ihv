@@ -6,9 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.i360_metadata_attachment import (
+from map.ingestion import i360_metadata_attachment as attachment_runtime
+from map.ingestion import i360_metadata_attachment_codec as attachment_codec
+from map.ingestion.i360_metadata_attachment import build_i360_metadata_attachment
+from map.ingestion.i360_metadata_attachment_codec import (
     I360_METADATA_ATTACHMENT_SCHEMA,
-    build_i360_metadata_attachment,
     decode_i360_metadata_attachment,
     verify_i360_metadata_readback,
 )
@@ -69,3 +71,28 @@ def test_i360_metadata_attachment_rejects_tampered_payload(tmp_path: Path) -> No
 
     with pytest.raises(ValueError, match="digest mismatch"):
         decode_i360_metadata_attachment(attachment)
+
+
+def test_i360_metadata_attachment_owners_do_not_forward_codec_policy() -> None:
+    """Keep filesystem orchestration separate from the pure codec surface."""
+    assert attachment_runtime.__all__ == ["build_i360_metadata_attachment", "main"]
+    assert set(attachment_codec.__all__) == {
+        "I360_METADATA_ATTACHMENT_ENCODING",
+        "I360_METADATA_ATTACHMENT_SCHEMA",
+        "I360NativeStabilization",
+        "I360SourceIdentity",
+        "decode_i360_metadata_attachment",
+        "encode_i360_metadata_attachment",
+        "validate_i360_source_metadata",
+        "verify_i360_metadata_readback",
+    }
+    for name in attachment_codec.__all__:
+        assert name not in attachment_runtime.__dict__
+
+
+def test_i360_metadata_attachment_rejects_metadata_before_source_io(tmp_path: Path) -> None:
+    """Preserve fail-fast metadata validation before filesystem access."""
+    missing_source = tmp_path / "missing.insv"
+
+    with pytest.raises(ValueError, match="non-empty JSON list"):
+        build_i360_metadata_attachment({}, [missing_source])

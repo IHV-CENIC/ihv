@@ -84,6 +84,7 @@ cp "${root}/map/ingestion/__init__.py" "${tmpdir}/context/map/ingestion/__init__
 cp "${root}/map/ingestion/i360_media_sdk_adapter.py" "${tmpdir}/context/map/ingestion/i360_media_sdk_adapter.py"
 cp "${root}/map/ingestion/i360_media_sdk_command.py" "${tmpdir}/context/map/ingestion/i360_media_sdk_command.py"
 cp "${root}/map/ingestion/i360_metadata_attachment.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment.py"
+cp "${root}/map/ingestion/i360_metadata_attachment_codec.py" "${tmpdir}/context/map/ingestion/i360_metadata_attachment_codec.py"
 cp "${I360_SDK_ZIP_PATH}" "${tmpdir}/context/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 

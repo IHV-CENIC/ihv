@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split the pure I360 metadata-attachment codec and validation contract from filesystem and
+      CLI ownership, then migrate processor imports and image packaging.
+
 - [x] Split the soil-block widget entry contract from template discovery and quad enrichment,
       and consolidate datasource decoding.
 

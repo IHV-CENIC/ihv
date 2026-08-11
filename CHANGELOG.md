@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split the pure I360 metadata-attachment codec and validation contract from filesystem and CLI
+  orchestration. Generated processor validation now imports the decoder directly, the MediaSDK
+  image and build context package both owners, and the runtime no longer forwards schema or
+  codec APIs while preserving byte-identical attachment JSON.
+
 - Split the immutable soil-block widget entry contract from template discovery and quad-device
   enrichment. Strict datasource-list decoding is now shared, live widget/layout-map assembly
   belongs to the layout owner, and the CLI retains export orchestration; all four former
