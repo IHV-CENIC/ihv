@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split pure Apogee UV response decoding and missing-record planning from bounded ThingsBoard
+  replay. The runtime now uses typed replay settings and direct record ownership, preserves
+  failure checkpoints through isolated plan/write phases, and removes all three prior
+  complexity violations from the record, runtime, and command path without changing the CLI.
+
 - Split EM500 DR2 uplink capture and exact ThingsBoard correlation from extension runtime
   orchestration. A direct evidence owner now handles bounded retained-event selection, RF
   matching, delivery-lag checks, and evaluation boundaries; the command retains live profile,

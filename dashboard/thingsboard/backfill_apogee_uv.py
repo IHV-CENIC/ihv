@@ -1,14 +1,21 @@
-"""Re-decode retained Apogee SU-221 raw packets into canonical telemetry."""
+"""Coordinate dry-run-first Apogee SU-221 historical replay.
+
+This command validates operator policy, resolves replay boundaries, persists progress, and
+proves applied runs idempotent through the direct bounded replay owner.
+"""
 
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
+from functools import partial
 import json
 from pathlib import Path
 import time
 from typing import Any
 
 from dashboard.thingsboard.apogee_uv_backfill import (
+    ApogeeBackfillSettings,
     backfill_apogee_uv,
     first_raw_timestamp,
     resolve_device_id,
@@ -18,7 +25,11 @@ from scripts.json_helpers import write_json
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the dry-run-first replay command parser."""
+    """Build the dry-run-first replay command parser.
+
+    Returns:
+        Parser for replay boundaries, batching, retry policy, and report output.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -41,9 +52,18 @@ def _run(
     args: argparse.Namespace,
     *,
     apply: bool,
-    report_callback: Any = None,
+    report_callback: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
-    """Resolve current boundaries and execute one replay pass."""
+    """Resolve current boundaries and execute one replay pass.
+
+    Args:
+        args: Validated command arguments.
+        apply: Whether to write planned records.
+        report_callback: Optional durable progress checkpoint.
+
+    Returns:
+        Credential-free replay report.
+    """
 
     session = load_authenticated_session(args.config)
     current_device_id = resolve_device_id(session)
@@ -58,19 +78,27 @@ def _run(
         current_device_id=current_device_id,
         start_ts=start_ts,
         end_ts=end_ts,
-        chunk_ms=int(args.chunk_hours * 60 * 60 * 1000),
-        write_batch_size=args.write_batch_size,
-        max_write_attempts=args.max_write_attempts,
-        write_retry_delay_seconds=args.write_retry_delay_seconds,
-        apply=apply,
+        settings=ApogeeBackfillSettings(
+            chunk_ms=int(args.chunk_hours * 60 * 60 * 1000),
+            write_batch_size=args.write_batch_size,
+            max_write_attempts=args.max_write_attempts,
+            write_retry_delay_seconds=args.write_retry_delay_seconds,
+            apply=apply,
+        ),
         report_callback=report_callback,
     )
 
 
-def main() -> int:
-    """Plan or apply the replay and prove an applied run is idempotent."""
+def _validate_args(args: argparse.Namespace) -> None:
+    """Reject unsafe replay, batching, retry, and report arguments.
 
-    args = build_parser().parse_args()
+    Args:
+        args: Parsed command arguments.
+
+    Raises:
+        ValueError: If a numeric policy is invalid or apply mode lacks a report path.
+    """
+
     if args.chunk_hours <= 0:
         raise ValueError("--chunk-hours must be positive")
     if args.write_batch_size < 1:
@@ -82,31 +110,72 @@ def main() -> int:
     if args.apply and args.report is None:
         raise ValueError("--apply requires --report")
 
-    def checkpoint(report: dict[str, Any]) -> None:
-        """Persist apply progress after every completed chunk."""
 
-        if args.report is not None:
-            write_json(args.report, report, create_parents=True, sort_keys=True)
+def _verify_applied_report(args: argparse.Namespace, report: dict[str, Any]) -> None:
+    """Attach a bounded dry-run proof that a completed apply is idempotent.
+
+    Args:
+        args: Validated apply command arguments.
+        report: Mutable completed apply report.
+
+    Side Effects:
+        Adds post-apply verification and marks residual missing records as failure.
+    """
+
+    if not args.apply or not report["complete"]:
+        return
+    verification_args = argparse.Namespace(**vars(args))
+    verification_args.start_ts = report["start_ts"]
+    verification_args.end_ts = report["end_ts"]
+    report["post_apply_verification"] = _run(verification_args, apply=False)
+    if report["post_apply_verification"]["records_needing_backfill"] != 0:
+        report["failure"] = "Post-apply verification still found missing records"
+        report["complete"] = False
+
+
+def _result_name(report: dict[str, Any], *, apply: bool) -> str:
+    """Return the stable command result label for final report state.
+
+    Args:
+        report: Final replay report state.
+        apply: Whether this was an applying pass.
+
+    Returns:
+        Stable failure, dry-run, or completed-apply result label.
+    """
+
+    if report["failure"] is not None:
+        return "failed"
+    if apply:
+        return "historical-backfill-complete-and-idempotent"
+    return "dry-run-complete"
+
+
+def main() -> int:
+    """Plan or apply the replay and prove an applied run is idempotent.
+
+    Returns:
+        Zero for a successful plan or apply, or one for a reported replay failure.
+
+    Raises:
+        ValueError: If replay, batching, retry, or report arguments are unsafe.
+    """
+
+    args = build_parser().parse_args()
+    _validate_args(args)
+    checkpoint = (
+        partial(write_json, args.report, create_parents=True, sort_keys=True)
+        if args.apply and args.report is not None
+        else None
+    )
 
     report = _run(
         args,
         apply=args.apply,
-        report_callback=checkpoint if args.apply else None,
+        report_callback=checkpoint,
     )
-    if args.apply and report["complete"]:
-        verification_args = argparse.Namespace(**vars(args))
-        verification_args.start_ts = report["start_ts"]
-        verification_args.end_ts = report["end_ts"]
-        report["post_apply_verification"] = _run(verification_args, apply=False)
-        if report["post_apply_verification"]["records_needing_backfill"] != 0:
-            report["failure"] = "Post-apply verification still found missing records"
-            report["complete"] = False
-    if report["failure"] is not None:
-        report["result"] = "failed"
-    elif args.apply:
-        report["result"] = "historical-backfill-complete-and-idempotent"
-    else:
-        report["result"] = "dry-run-complete"
+    _verify_applied_report(args, report)
+    report["result"] = _result_name(report, apply=args.apply)
     if args.report is not None:
         write_json(args.report, report, create_parents=True, sort_keys=True)
     print(json.dumps(report, indent=2, sort_keys=True))

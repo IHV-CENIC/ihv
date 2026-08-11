@@ -230,8 +230,12 @@ credentials.
 - `dashboard/thingsboard/reconciliation/apogee-uv-historical-backfill.json`: credential-free
   150,210-row write result and complete zero-missing post-apply reread for retained SU-221 raw
   telemetry
-- `dashboard/thingsboard/backfill_apogee_uv.py`: dry-run-first, conflict-rejecting,
-  timestamp-preserving SU-221 historical decoder and replay command
+- `dashboard/thingsboard/apogee_uv_records.py`: pure SU-221 response decoding, duplicate and
+  conflict policy, bounded invalid-row evidence, and timestamp-preserving missing-record plans
+- `dashboard/thingsboard/apogee_uv_backfill.py`: typed replay settings, exact device discovery,
+  bounded ThingsBoard reads, batched writes, retry accounting, and resumable checkpoint state
+- `dashboard/thingsboard/backfill_apogee_uv.py`: dry-run-first replay, apply verification,
+  final result classification, and report command orchestration
 - `dashboard/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`
   decoder used by the scoped ThingsBoard rule-chain branch
 - `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: read/apply helper that tests

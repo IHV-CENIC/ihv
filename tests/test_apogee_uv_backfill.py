@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
 
 from dashboard.thingsboard import apogee_uv_backfill as backfill
+from dashboard.thingsboard import apogee_uv_records as records
+from dashboard.thingsboard import backfill_apogee_uv as command
 from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
 
 
@@ -23,11 +26,11 @@ def test_parse_uv_w_m2_removes_one_character_address(
     raw: str,
     expected: float | None,
 ) -> None:
-    assert backfill.parse_uv_w_m2(raw) == expected
+    assert records.parse_uv_w_m2(raw) == expected
 
 
 def test_plan_missing_records_preserves_timestamp_and_skips_equal_value() -> None:
-    records, invalid, present = backfill.plan_missing_records(
+    planned, invalid, present = records.plan_missing_records(
         [
             {"ts": 1000, "value": "00.0087 57\r8'W\r\n"},
             {"ts": 2000, "value": "0-0.0058 57\r8R6\r\n"},
@@ -36,14 +39,14 @@ def test_plan_missing_records_preserves_timestamp_and_skips_equal_value() -> Non
         [{"ts": 1000, "value": 0.0087}],
     )
 
-    assert records == [{"ts": 2000, "values": {backfill.TARGET_KEY: -0.0058}}]
+    assert planned == [{"ts": 2000, "values": {records.TARGET_KEY: -0.0058}}]
     assert invalid == 1
     assert present == 1
 
 
 def test_plan_missing_records_rejects_existing_value_conflict() -> None:
     with pytest.raises(ValueError, match="conflicts with raw packet at 1000"):
-        backfill.plan_missing_records(
+        records.plan_missing_records(
             [{"ts": 1000, "value": "00.0087 57\r8'W\r\n"}],
             [{"ts": 1000, "value": 99.0}],
         )
@@ -55,11 +58,11 @@ def test_backfill_writes_only_missing_records(monkeypatch: pytest.MonkeyPatch) -
         backfill,
         "fetch_timeseries_rows",
         lambda *_args, **_kwargs: {
-            backfill.RAW_KEY: [
+            records.RAW_KEY: [
                 {"ts": 1000, "value": "00.0087 57\r8'W\r\n"},
                 {"ts": 2000, "value": "0-0.0058 57\r8R6\r\n"},
             ],
-            backfill.TARGET_KEY: [{"ts": 1000, "value": 0.0087}],
+            records.TARGET_KEY: [{"ts": 1000, "value": 0.0087}],
         },
     )
 
@@ -78,15 +81,79 @@ def test_backfill_writes_only_missing_records(monkeypatch: pytest.MonkeyPatch) -
         current_device_id="device-id",
         start_ts=1,
         end_ts=3000,
-        chunk_ms=3000,
-        write_batch_size=500,
-        max_write_attempts=4,
-        write_retry_delay_seconds=0,
-        apply=True,
+        settings=backfill.ApogeeBackfillSettings(
+            chunk_ms=3000,
+            write_batch_size=500,
+            max_write_attempts=4,
+            write_retry_delay_seconds=0,
+            apply=True,
+        ),
     )
 
     assert report["complete"] is True
     assert report["raw_rows"] == 2
     assert report["already_present_records"] == 1
     assert report["written_records"] == 1
-    assert written == [[{"ts": 2000, "values": {backfill.TARGET_KEY: -0.0058}}]]
+    assert written == [[{"ts": 2000, "values": {records.TARGET_KEY: -0.0058}}]]
+
+
+def test_backfill_failure_retains_planned_chunk_and_retry_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Checkpoint planned counts and retries when the chunk write fails."""
+
+    monkeypatch.setattr(
+        backfill,
+        "fetch_timeseries_rows",
+        lambda *_args, **_kwargs: {
+            records.RAW_KEY: [{"ts": 1000, "value": "00.0087 57\r8'W\r\n"}],
+            records.TARGET_KEY: [],
+        },
+    )
+    monkeypatch.setattr(
+        backfill,
+        "write_batch_with_retries",
+        lambda *_args, **_kwargs: (2, "write rejected"),
+    )
+
+    report = backfill.backfill_apogee_uv(
+        cast(ThingsBoardSession, object()),
+        current_device_id="device-id",
+        start_ts=1,
+        end_ts=3000,
+        settings=backfill.ApogeeBackfillSettings(
+            chunk_ms=3000,
+            write_batch_size=500,
+            max_write_attempts=4,
+            write_retry_delay_seconds=0,
+            apply=True,
+        ),
+    )
+
+    assert report["chunks"] == 1
+    assert report["records_needing_backfill"] == 1
+    assert report["write_retries"] == 2
+    assert report["written_records"] == 0
+    assert report["failed_chunk_start_ts"] == 1
+    assert report["failed_chunk_end_ts"] == 3000
+    assert report["failure"] == "RuntimeError: write rejected"
+    assert report["complete"] is False
+
+
+def test_apogee_replay_uses_direct_record_and_settings_owners() -> None:
+    """Keep pure planning out of runtime and long replay options out of the call surface."""
+
+    runtime_source = Path(backfill.__file__).read_text(encoding="utf-8")
+    command_source = Path(command.__file__).read_text(encoding="utf-8")
+
+    assert backfill.__all__ == [
+        "ApogeeBackfillSettings",
+        "backfill_apogee_uv",
+        "first_raw_timestamp",
+        "resolve_device_id",
+    ]
+    assert "def parse_uv_w_m2(" not in runtime_source
+    assert "def plan_missing_records(" not in runtime_source
+    assert "apogee_uv_records.plan_missing_records(" in runtime_source
+    assert "settings: ApogeeBackfillSettings" in runtime_source
+    assert "settings=ApogeeBackfillSettings(" in command_source

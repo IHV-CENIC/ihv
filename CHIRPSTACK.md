@@ -175,7 +175,9 @@ one post-repair value already existed, and a complete reread found zero remainin
 rows. The 28 omitted rows are address-only `0<cr><lf>` service responses, not measurements. Run
 `PYTHONPATH=. .venv/bin/python -m dashboard.thingsboard.backfill_apogee_uv` to preview the same
 idempotent plan; apply mode requires `--apply --report PATH` and persists per-chunk
-checkpoints.
+checkpoints. `apogee_uv_records.py` owns pure decoding, conflict rejection, and missing-record
+projection; `apogee_uv_backfill.py` owns typed chunk/write policy, bounded ThingsBoard replay,
+retry accounting, and checkpoint state behind that command.
 
 There is no earlier ThingsBoard source to replay. The entity now named `Apogee SU-221 UV` was
 created at `2026-05-28T21:08:01.935Z`, only 47.834 seconds before its first raw packet, first

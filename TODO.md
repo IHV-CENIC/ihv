@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split Apogee UV record planning from bounded replay orchestration and replace the replay
+      argument bundle with typed settings.
+
 - [x] Split EM500 DR2 uplink evidence from extension runtime orchestration.
 
 - [x] Split EM500 RF window analysis and extension-audit ownership from command orchestration.
