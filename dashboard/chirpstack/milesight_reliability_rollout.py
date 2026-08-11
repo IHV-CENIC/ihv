@@ -1,15 +1,13 @@
-"""Enable and verify device-side reliability features for the Milesight fleet.
+"""Apply and verify device-side reliability features for the Milesight fleet.
 
-This module owns the exact active-device allowlist, documented setting payloads, concurrent
-delivery, and feature-specific response evidence. Shared event parsing, freshness, and queue
-correlation live in :mod:`dashboard.chirpstack.device_event_capture`; device-profile policy and
-command-line concerns live in separate owners.
+This guarded mutation owner performs queue preflight, confirmed downlink delivery, correlated
+event capture, and concurrent fleet reporting. Fleet identity and command bytes belong to the
+pure :mod:`dashboard.chirpstack.milesight_reliability_policy` owner.
 """
 
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
@@ -18,71 +16,18 @@ import grpc
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
 from dashboard.chirpstack.device_event_capture import ParsedDeviceEvent as _ParsedDeviceEvent
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
-from dashboard.chirpstack.history_recovery import DownlinkQuery
-
-
-@dataclass(frozen=True)
-class MilesightTarget:
-    """Identify one managed Milesight device and its history payload family.
-
-    Attributes:
-        name: Exact ChirpStack device display name.
-        dev_eui: Canonical hexadecimal DevEUI.
-        family: History-decoder family used by reconciliation reports.
-    """
-
-    name: str
-    dev_eui: str
-    family: str
-
-
-TARGETS = (
-    MilesightTarget("EM500-CO2-915M-1", "24e124126f015410", "em500-co2"),
-    MilesightTarget("EM500-CO2-915M-2", "24e124126f015418", "em500-co2"),
-    MilesightTarget("EM500-CO2-915M-3", "24e124126f211868", "em500-co2"),
-    MilesightTarget("EM500-CO2-915M-4", "24e124126f218775", "em500-co2"),
-    MilesightTarget("EM500-CO2-915M-5", "24e124126f426180", "em500-co2"),
-    MilesightTarget("EM500-CO2-915M-6", "24e124126f427032", "em500-co2"),
-    MilesightTarget("EM500-CO2-915M-7", "24e124126f427423", "em500-co2"),
-    MilesightTarget("EM500-CO2-915M-8", "24e124126f427446", "em500-co2"),
-    MilesightTarget("EM500-PP-4842", "24e124126e471477", "em500-pp"),
+from dashboard.chirpstack.milesight_reliability_policy import (
+    FEATURE_RESPONSES,
+    TARGETS,
+    MilesightTarget,
+    milesight_feature_downlink,
 )
-FEATURE_COMMANDS = {
-    "data-storage": bytes.fromhex("ff6801"),
-    "data-retransmission": bytes.fromhex("ff6901"),
-    "rejoin-mode": bytes.fromhex("7e05090050da01017e"),
-}
-FEATURE_RESPONSES = {
-    "data-storage": bytes.fromhex("fe6801"),
-    "data-retransmission": bytes.fromhex("fe6901"),
-    "rejoin-mode": bytes.fromhex("7e850600007e"),
-}
 
 
 def _utc_now() -> str:
     """Return the current UTC time in the report timestamp format."""
 
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def milesight_feature_downlink(feature: str) -> DownlinkQuery:
-    """Build one documented Milesight enable command for default FPort 85.
-
-    Args:
-        feature: Supported reliability feature name.
-
-    Returns:
-        Confirmable downlink payload with no history-record expectation.
-
-    Raises:
-        ValueError: If the feature is not in the documented command allowlist.
-    """
-
-    try:
-        payload = FEATURE_COMMANDS[feature]
-    except KeyError as error:
-        raise ValueError(f"Unsupported Milesight reliability feature: {feature}") from error
-    return DownlinkQuery(f_port=85, payload=payload, maximum_records=0)
 
 
 def apply_feature_to_device(
@@ -275,12 +220,4 @@ def apply_fleet_feature(
     return report
 
 
-__all__ = [
-    "FEATURE_COMMANDS",
-    "FEATURE_RESPONSES",
-    "TARGETS",
-    "MilesightTarget",
-    "apply_feature_to_device",
-    "apply_fleet_feature",
-    "milesight_feature_downlink",
-]
+__all__ = ["apply_feature_to_device", "apply_fleet_feature"]

@@ -20,7 +20,8 @@ from dashboard.chirpstack import (
     device_management,
     milesight_dr2_pilot_execution,
     milesight_dr2_pilot_planning,
-    milesight_reliability_features,
+    milesight_reliability_policy,
+    milesight_reliability_rollout,
 )
 from dashboard.chirpstack.client import load_settings
 from scripts.json_helpers import write_json
@@ -56,7 +57,7 @@ def main() -> int:
         "operation",
         choices=(
             "dr2-pilot",
-            *milesight_reliability_features.FEATURE_COMMANDS,
+            *milesight_reliability_policy.FEATURE_COMMANDS,
         ),
     )
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
@@ -64,7 +65,7 @@ def main() -> int:
     parser.add_argument(
         "--target",
         action="append",
-        choices=[item.name for item in milesight_reliability_features.TARGETS],
+        choices=[item.name for item in milesight_reliability_policy.TARGETS],
         help="Limit an operation to an exact device name; may be repeated",
     )
     parser.add_argument("--apply", action="store_true")
@@ -83,7 +84,7 @@ def main() -> int:
             )
             targets = tuple(
                 item
-                for item in milesight_reliability_features.TARGETS
+                for item in milesight_reliability_policy.TARGETS
                 if item.name in selected_names
             )
             report = milesight_dr2_pilot_execution.apply_dr2_pilot(
@@ -95,10 +96,10 @@ def main() -> int:
             selected_names = set(args.target or ())
             targets = tuple(
                 item
-                for item in milesight_reliability_features.TARGETS
+                for item in milesight_reliability_policy.TARGETS
                 if not selected_names or item.name in selected_names
             )
-            report = milesight_reliability_features.apply_fleet_feature(
+            report = milesight_reliability_rollout.apply_fleet_feature(
                 settings=settings,
                 manager=manager,
                 feature=args.operation,

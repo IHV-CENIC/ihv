@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split the exact Milesight fleet inventory and documented reliability command/reply bytes from
+  authenticated concurrent feature rollout execution. Read-only audits, DR2 planning, the
+  reliability CLI, and rollout tests now consume the two direct owners; the mixed feature
+  module is removed without compatibility exports while target selection, queue safeguards,
+  confirmed delivery, correlated evidence, report schemas, and command behavior remain
+  unchanged.
+
 - Split persisted public-map application state and catalog lifecycle from shell/render
   composition. `MapApp.tsx` now consumes the direct `useMapAppState` hook without storage or
   catalog forwarding exports while preserving restored preferences, loaded-slice persistence,

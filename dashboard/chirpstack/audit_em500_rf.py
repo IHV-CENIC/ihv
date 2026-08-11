@@ -17,7 +17,7 @@ import sys
 from typing import Any
 
 from dashboard.chirpstack import em500_rf_extension_audit, em500_rf_window_analysis
-from dashboard.chirpstack.milesight_reliability_features import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import TARGETS
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     device_name,

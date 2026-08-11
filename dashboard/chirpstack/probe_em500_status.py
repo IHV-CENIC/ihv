@@ -22,7 +22,7 @@ from dashboard.chirpstack import em500_status_resume as status_resume
 from dashboard.chirpstack import em500_status_stream as status_stream
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from dashboard.chirpstack.history_recovery import DownlinkQuery
-from dashboard.chirpstack.milesight_reliability_features import TARGETS, MilesightTarget
+from dashboard.chirpstack.milesight_reliability_policy import TARGETS, MilesightTarget
 from scripts.json_helpers import write_json
 
 

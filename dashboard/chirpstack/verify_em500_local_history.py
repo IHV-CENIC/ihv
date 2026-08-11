@@ -22,7 +22,7 @@ from dashboard.chirpstack import em500_local_history_comparison as history_compa
 from dashboard.chirpstack import em500_local_history_resume as history_resume
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from dashboard.chirpstack.history_recovery import MilesightFamily
-from dashboard.chirpstack.milesight_reliability_features import TARGETS, MilesightTarget
+from dashboard.chirpstack.milesight_reliability_policy import TARGETS, MilesightTarget
 from dashboard.chirpstack.probe_milesight_history import probe_range
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,

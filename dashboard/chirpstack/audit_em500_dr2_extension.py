@@ -24,7 +24,7 @@ from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_CANDIDATES,
     PILOT_PROFILE_NAME,
 )
-from dashboard.chirpstack.milesight_reliability_features import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import TARGETS
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     device_name,

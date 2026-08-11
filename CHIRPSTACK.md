@@ -543,10 +543,12 @@ not add an undocumented SE0X history protocol.
 - `dashboard/chirpstack/milesight_dr2_pilot_execution.py` owns profile creation or
   transactional reconciliation, selected-device assignment, complete persisted-state
   verification, and partial-mutation rollback.
-- `dashboard/chirpstack/milesight_reliability_features.py` owns the exact active fleet,
-  documented setting payloads, concurrent confirmed delivery, and queue-correlated evidence.
+- `dashboard/chirpstack/milesight_reliability_policy.py` owns the exact active fleet plus the
+  documented setting command and response bytes without ChirpStack transport dependencies.
+- `dashboard/chirpstack/milesight_reliability_rollout.py` owns queue preflight, concurrent
+  confirmed delivery, queue-correlated evidence, and fleet result reporting.
 - `dashboard/chirpstack/milesight_reliability.py` is the thin package command that selects
-  targets and composes the direct manager with one policy owner.
+  targets and composes the direct manager, policy, and rollout owners.
 - `dashboard/chirpstack/adr_plugins/default_dr2_cap.js` preserves ChirpStack v4.19 default ADR
   behavior while clamping the selected profile's output to DR2.
 - `dashboard/chirpstack/apogee_uv_contract.py` owns the current Apogee device identities and

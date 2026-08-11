@@ -25,7 +25,7 @@ from dashboard.chirpstack.audit_em500_history_integrity import (
     analyze_measurement_history,
 )
 from dashboard.chirpstack.client import ChirpStackSettings
-from dashboard.chirpstack.milesight_reliability_features import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import TARGETS
 
 
 class FakeEvents:

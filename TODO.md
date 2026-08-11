@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Milesight fleet and reliability-command policy from concurrent ChirpStack feature
+      rollout execution, remove the mixed feature owner, and migrate every consumer to the
+      direct modules without compatibility exports.
+
 - [x] Split persisted public-map application state and catalog lifecycle from `MapApp`
       shell/render composition, migrate runtime and control consumers to the direct hook, and
       remove `MapApp` storage/catalog ownership without compatibility exports.

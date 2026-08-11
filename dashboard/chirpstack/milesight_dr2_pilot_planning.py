@@ -13,7 +13,7 @@ from typing import Any
 from chirpstack_api.api import device_pb2, device_profile_pb2
 
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
-from dashboard.chirpstack.milesight_reliability_features import (
+from dashboard.chirpstack.milesight_reliability_policy import (
     TARGETS,
     MilesightTarget,
 )

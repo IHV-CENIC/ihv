@@ -184,8 +184,9 @@ credentials.
   collector CronJob deployed in `ihv-cenic`
 - `dashboard/chirpstack/`: direct ChirpStack device/profile management, guarded Milesight
   history probing and timestamp-preserving reconciliation, separate read-only DR2 planning,
-  guarded DR2 execution, device-feature rollout policy, thin package commands, and current
-  runtime audits; see the root [ChirpStack runbook](../CHIRPSTACK.md)
+  guarded DR2 execution, pure fleet/feature policy, authenticated device-feature rollout, thin
+  package commands, and current runtime audits; see the root
+  [ChirpStack runbook](../CHIRPSTACK.md)
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json`: redacted gateway
   transmission, confirmed device acknowledgement, ThingsBoard observation, and Milesight
   no-data response evidence for the bounded EM500-CO2 storage probe

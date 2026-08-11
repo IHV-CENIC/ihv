@@ -14,7 +14,7 @@ from typing import Any
 import grpc
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
-from dashboard.chirpstack.milesight_reliability_features import MilesightTarget
+from dashboard.chirpstack.milesight_reliability_policy import MilesightTarget
 
 
 RF_KEYS = ("f_cnt", "dr", "rssi", "snr")

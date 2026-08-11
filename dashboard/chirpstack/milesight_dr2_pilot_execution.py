@@ -22,7 +22,7 @@ from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     plan_dr2_pilot,
     require_matching_profile,
 )
-from dashboard.chirpstack.milesight_reliability_features import MilesightTarget
+from dashboard.chirpstack.milesight_reliability_policy import MilesightTarget
 
 
 def _utc_now() -> str:

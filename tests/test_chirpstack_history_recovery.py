@@ -12,7 +12,7 @@ import pytest
 from chirpstack_api.api import application_pb2, device_pb2, device_profile_pb2
 
 from dashboard.chirpstack.client import ChirpStackSettings, load_settings
-from dashboard.chirpstack import milesight_reliability_features
+from dashboard.chirpstack import milesight_reliability_rollout
 from dashboard.chirpstack.device_event_capture import ParsedDeviceEvent
 from dashboard.chirpstack.milesight_dr2_pilot_execution import apply_dr2_pilot
 from dashboard.chirpstack.milesight_dr2_pilot_planning import (
@@ -21,13 +21,13 @@ from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_PROFILE_NAME,
     PILOT_TARGET,
 )
-from dashboard.chirpstack.milesight_reliability_features import (
+from dashboard.chirpstack.milesight_reliability_policy import (
     FEATURE_COMMANDS,
     FEATURE_RESPONSES,
     TARGETS,
-    apply_feature_to_device,
     milesight_feature_downlink,
 )
+from dashboard.chirpstack.milesight_reliability_rollout import apply_feature_to_device
 from dashboard.chirpstack.history_recovery import (
     HistoricalRecord,
     MilesightFamily,
@@ -391,6 +391,19 @@ def test_milesight_reliability_commands_match_documented_fport_85_payloads() -> 
         milesight_feature_downlink("unknown")
 
 
+def test_milesight_reliability_has_no_mixed_feature_owner() -> None:
+    """Keep policy consumers independent of authenticated rollout execution."""
+
+    module = (
+        Path(__file__).parents[1]
+        / "dashboard"
+        / "chirpstack"
+        / "milesight_reliability_features.py"
+    )
+
+    assert not module.exists()
+
+
 def test_dr2_pilot_clones_profile_and_changes_only_unit_5() -> None:
     """Constrain unit 5 without penalizing the seven devices on the shared profile."""
 
@@ -589,7 +602,7 @@ def test_feature_apply_correlates_ack_and_device_response(
 
     FakeReliabilityClient.feature = feature
     monkeypatch.setattr(
-        milesight_reliability_features,
+        milesight_reliability_rollout,
         "ChirpStackClient",
         FakeReliabilityClient,
     )

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dashboard.chirpstack.milesight_reliability_features import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import TARGETS
 
 
 REPORT_PATH = Path("dashboard/chirpstack/reconciliation/em500-co2-toolbox-calibration.json")

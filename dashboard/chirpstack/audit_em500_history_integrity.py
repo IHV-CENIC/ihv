@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from dashboard.chirpstack.milesight_reliability_features import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import TARGETS
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     device_name,
