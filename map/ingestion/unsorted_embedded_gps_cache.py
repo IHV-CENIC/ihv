@@ -1,31 +1,27 @@
-"""Cache embedded GPS metadata for mutable unsorted-intake media objects."""
+"""Own embedded-GPS cache identity, metadata envelopes, and local/S3 dispatch.
+
+Reusable direct-S3 client and object-transport mechanics belong to
+:mod:`map.ingestion.embedded_gps_cache_s3`.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 from collections.abc import Mapping
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import map.ingestion.embedded_gps_cache_s3 as _cache_s3
 from map.ingestion.dagster_artifact_io import (
     ArtifactLocation as _ArtifactLocation,
     join_artifact_uri as _join_artifact_uri,
     read_json_report as _read_json_report,
     write_json_report as _write_json_report,
 )
-from map.environment import positive_int_env as _positive_int_env
 from map.ingestion.s3_paths import is_s3_uri as _is_s3_uri
-from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 6
-_S3_CACHE_MISSING_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
-_DEFAULT_S3_CONNECT_TIMEOUT_SECONDS = 5
-_DEFAULT_S3_READ_TIMEOUT_SECONDS = 30
-_DEFAULT_S3_MAX_ATTEMPTS = 5
-_DEFAULT_S3_POOL_CONNECTIONS = 16
 
 
 def unsorted_embedded_gps_cache_path(
@@ -143,125 +139,45 @@ def write_unsorted_embedded_gps_cache(
 
 
 def _read_cache_payload(location: _ArtifactLocation) -> dict[str, Any] | None:
-    """Read one local or direct-S3 cache payload without starting an AWS CLI process."""
+    """Dispatch one cache-payload read to its local or direct-S3 owner.
+
+    Args:
+        location: Local path or S3 object URI for the payload.
+
+    Returns:
+        Decoded cache mapping, or ``None`` when a remote object is absent or its JSON root is
+        not a mapping.
+
+    Raises:
+        OSError: If local persistence cannot read the payload.
+        RuntimeError: If direct-S3 transport fails.
+        json.JSONDecodeError: If the stored payload is not valid JSON.
+    """
 
     if not _is_s3_uri(location):
         return _read_json_report(location)
-    bucket, key = _parse_cache_s3_uri(str(location))
-    client = _s3_cache_client()
-    from botocore.exceptions import BotoCoreError, ClientError
-
-    body: Any = None
-    try:
-        response = client.get_object(Bucket=bucket, Key=key)
-        body = response.get("Body")
-        if body is None or not hasattr(body, "read"):
-            raise RuntimeError(f"embedded-GPS cache response has no body: {location}")
-        content = body.read()
-    except ClientError as exc:
-        error_code = str(exc.response.get("Error", {}).get("Code") or "")
-        if error_code in _S3_CACHE_MISSING_CODES:
-            return None
-        raise RuntimeError(f"embedded-GPS cache read failed for {location}: {exc}") from exc
-    except BotoCoreError as exc:
-        raise RuntimeError(f"embedded-GPS cache read failed for {location}: {exc}") from exc
-    finally:
-        close = getattr(body, "close", None)
-        if callable(close):
-            close()
-    payload = json.loads(content)
-    return dict(payload) if isinstance(payload, Mapping) else None
+    return _cache_s3.read_s3_cache_payload(str(location))
 
 
 def _write_cache_payload(
     location: _ArtifactLocation,
     payload: Mapping[str, Any],
 ) -> None:
-    """Write one local or direct-S3 cache payload without starting an AWS CLI process."""
+    """Dispatch one cache-payload write to its local or direct-S3 owner.
+
+    Args:
+        location: Local path or S3 object URI for the payload.
+        payload: JSON-serializable cache mapping.
+
+    Raises:
+        OSError: If local persistence cannot write the payload.
+        RuntimeError: If direct-S3 transport fails.
+    """
 
     if not _is_s3_uri(location):
         _write_json_report(location, payload)
         return
-    bucket, key = _parse_cache_s3_uri(str(location))
-    body = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    from botocore.exceptions import BotoCoreError, ClientError
-
-    try:
-        _s3_cache_client().put_object(
-            Bucket=bucket,
-            Key=key,
-            Body=body,
-            ContentType="application/json",
-        )
-    except (BotoCoreError, ClientError) as exc:
-        raise RuntimeError(f"embedded-GPS cache write failed for {location}: {exc}") from exc
-
-
-def _parse_cache_s3_uri(uri: str) -> tuple[str, str]:
-    """Parse one cache object URI and retain best-effort cache error handling."""
-
-    try:
-        bucket, key = _parse_s3_uri(uri)
-    except ValueError as exc:
-        raise RuntimeError(f"invalid embedded-GPS cache URI: {uri}") from exc
-    if not key:
-        raise RuntimeError(f"embedded-GPS cache URI has no object key: {uri}")
-    return bucket, key
-
-
-def _s3_cache_client() -> Any:
-    """Return a reusable boto3 client with bounded cache request settings."""
-
-    return _cached_s3_cache_client(
-        os.environ.get("S3_ENDPOINT_URL") or None,
-        os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-        _positive_int_env(
-            "MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT",
-            _DEFAULT_S3_CONNECT_TIMEOUT_SECONDS,
-        ),
-        _positive_int_env(
-            "MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT",
-            _DEFAULT_S3_READ_TIMEOUT_SECONDS,
-        ),
-        _positive_int_env(
-            "MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS",
-            _DEFAULT_S3_MAX_ATTEMPTS,
-        ),
-        _positive_int_env(
-            "MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS",
-            _DEFAULT_S3_POOL_CONNECTIONS,
-        ),
-        os.environ.get("MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE", "adaptive"),
-    )
-
-
-@lru_cache(maxsize=8)
-def _cached_s3_cache_client(
-    endpoint_url: str | None,
-    region_name: str,
-    connect_timeout: int,
-    read_timeout: int,
-    max_attempts: int,
-    max_pool_connections: int,
-    retry_mode: str,
-) -> Any:
-    """Build one reusable direct-S3 client for a resolved cache configuration."""
-
-    import boto3
-    from botocore.config import Config
-
-    return boto3.client(
-        "s3",
-        endpoint_url=endpoint_url,
-        region_name=region_name,
-        config=Config(
-            connect_timeout=connect_timeout,
-            read_timeout=read_timeout,
-            retries={"max_attempts": max_attempts, "mode": retry_mode},
-            max_pool_connections=max_pool_connections,
-            s3={"addressing_style": "path"},
-        ),
-    )
+    _cache_s3.write_s3_cache_payload(str(location), payload)
 
 
 __all__ = [

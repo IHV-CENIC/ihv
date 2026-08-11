@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split embedded-GPS cache identity and local/S3 dispatch from reusable bounded direct-S3
+      transport, migrate transport tests to the direct owner, and remove boto3 client and URI
+      mechanics from the cache module without compatibility exports.
+
 - [x] Split pre-upload reconcile local move/deduplication/quarantine mechanics from ephemeral
       rclone S3 environment, URI, and command execution, migrate the installed backup workflow
       to both direct owners, and remove the mixed runtime module.

@@ -12,6 +12,7 @@ from botocore.exceptions import ClientError
 from botocore.response import StreamingBody
 
 from map.ingestion.altitude_samples import AltitudeSample
+from map.ingestion import embedded_gps_cache_s3
 from map.ingestion import unsorted_embedded_gps
 from map.ingestion import unsorted_embedded_gps_cache
 from map.ingestion import unsorted_embedded_gps_records
@@ -57,18 +58,24 @@ def _extraction_settings(
 
 
 def test_unsorted_embedded_gps_cache_exposes_only_cache_operations() -> None:
-    """The unsorted cache should not re-export artifact-writer implementation helpers."""
+    """The cache owner should not re-export artifact or direct-S3 implementation helpers."""
 
     assert "ArtifactLocation" not in unsorted_embedded_gps_cache.__dict__
     assert "is_s3_uri" not in unsorted_embedded_gps_cache.__dict__
     assert "join_artifact_uri" not in unsorted_embedded_gps_cache.__dict__
     assert "read_json_report" not in unsorted_embedded_gps_cache.__dict__
     assert "write_json_report" not in unsorted_embedded_gps_cache.__dict__
+    assert "_s3_cache_client" not in unsorted_embedded_gps_cache.__dict__
+    assert "_cached_s3_cache_client" not in unsorted_embedded_gps_cache.__dict__
     assert set(unsorted_embedded_gps_cache.__all__) == {
         "UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION",
         "cached_unsorted_embedded_gps_metadata",
         "unsorted_embedded_gps_cache_path",
         "write_unsorted_embedded_gps_cache",
+    }
+    assert set(embedded_gps_cache_s3.__all__) == {
+        "read_s3_cache_payload",
+        "write_s3_cache_payload",
     }
 
 
@@ -212,7 +219,7 @@ def test_unsorted_embedded_gps_cache_uses_direct_s3_get_and_put(monkeypatch) -> 
             "S3 embedded-GPS cache I/O should not use artifact AWS CLI helpers"
         )
 
-    monkeypatch.setattr(unsorted_embedded_gps_cache, "_s3_cache_client", FakeS3Client)
+    monkeypatch.setattr(embedded_gps_cache_s3, "_s3_cache_client", FakeS3Client)
     monkeypatch.setattr(
         unsorted_embedded_gps_cache,
         "_read_json_report",
@@ -265,7 +272,7 @@ def test_unsorted_embedded_gps_direct_s3_cache_miss_is_best_effort(monkeypatch) 
                 "GetObject",
             )
 
-    monkeypatch.setattr(unsorted_embedded_gps_cache, "_s3_cache_client", MissingS3Client)
+    monkeypatch.setattr(embedded_gps_cache_s3, "_s3_cache_client", MissingS3Client)
 
     assert (
         unsorted_embedded_gps_cache.cached_unsorted_embedded_gps_metadata(
@@ -293,7 +300,7 @@ def test_unsorted_embedded_gps_direct_s3_write_failure_is_best_effort(
                 "PutObject",
             )
 
-    monkeypatch.setattr(unsorted_embedded_gps_cache, "_s3_cache_client", FailingS3Client)
+    monkeypatch.setattr(embedded_gps_cache_s3, "_s3_cache_client", FailingS3Client)
 
     unsorted_embedded_gps_cache.write_unsorted_embedded_gps_cache(
         "s3://ihv-cenic/cache/embedded-gps",
@@ -326,13 +333,13 @@ def test_unsorted_embedded_gps_direct_s3_client_is_bounded_and_reused(
     monkeypatch.setenv("MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS", "4")
     monkeypatch.setenv("MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS", "9")
     monkeypatch.setenv("MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE", "standard")
-    unsorted_embedded_gps_cache._cached_s3_cache_client.cache_clear()
+    embedded_gps_cache_s3._cached_s3_cache_client.cache_clear()
 
     try:
-        assert unsorted_embedded_gps_cache._s3_cache_client() is client
-        assert unsorted_embedded_gps_cache._s3_cache_client() is client
+        assert embedded_gps_cache_s3._s3_cache_client() is client
+        assert embedded_gps_cache_s3._s3_cache_client() is client
     finally:
-        unsorted_embedded_gps_cache._cached_s3_cache_client.cache_clear()
+        embedded_gps_cache_s3._cached_s3_cache_client.cache_clear()
 
     assert len(created) == 1
     assert created[0]["endpoint_url"] == "http://rook-ceph-rgw-nautiluss3.rook"

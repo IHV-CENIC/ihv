@@ -1382,17 +1382,20 @@ unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/embedded-gps`, and per-set
 partial reports are cached by set inventory signature under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/sorted-set-reports`. The
-shared embedded-GPS cache owner reads and writes S3 cache objects through one reusable boto3
-client, so a set no longer starts an AWS CLI process for every cache GET and PUT. Its requests
-default to 5-second connect and 30-second read timeouts, five adaptive retry attempts, and a
-16-connection pool. Override those bounds with `MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`,
-`MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`, `MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`,
-`MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and `MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when
-an alternate S3 endpoint requires different settings. Live verification on
-`Ce/2025-12-15/mini/images` read all 437 cached objects in 55.714 seconds through one client.
-Cache-forced Dagster run `75eddd13-c3b9-41f6-a167-63687f896c01` then rebuilt that 437-file set
-in a 65-second extraction step and published byte-matching 1,279,083-byte partial and final
-reports. Sidecar-backed sets skip embedded GPS downloads by default; set
+shared embedded-GPS cache owner delegates S3 objects to a direct transport owner with one
+reusable boto3 client, so a set no longer starts an AWS CLI process for every cache GET and
+PUT. The cache owner retains identity, metadata envelopes, local JSON persistence, and local/S3
+dispatch; the transport owner retains URI validation, streaming reads, writes, client settings,
+and S3 error translation. Requests default to 5-second connect and 30-second read timeouts,
+five adaptive retry attempts, and a 16-connection pool. Override those bounds with
+`MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`, `MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`,
+`MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`, `MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and
+`MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when an alternate S3 endpoint requires different
+settings. Live verification on `Ce/2025-12-15/mini/images` read all 437 cached objects in
+55.714 seconds through one client. Cache-forced Dagster run
+`75eddd13-c3b9-41f6-a167-63687f896c01` then rebuilt that 437-file set in a 65-second extraction
+step and published byte-matching 1,279,083-byte partial and final reports. Sidecar-backed sets
+skip embedded GPS downloads by default; set
 `MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` or pass
 `--extract-embedded-gps-with-sidecars` for an exhaustive embedded pass. M3M multispectral
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a

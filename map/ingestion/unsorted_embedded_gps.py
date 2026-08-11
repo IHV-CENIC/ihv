@@ -1,7 +1,8 @@
 """Coordinate embedded-GPS cache lookup and extraction for unsorted media.
 
-Typed extraction limits plus single/batch loader dispatch live here. Cache identity and I/O
-belong to ``unsorted_embedded_gps_cache``; eligibility and file-record metadata belong to
+Typed extraction limits plus single/batch loader dispatch live here. Cache identity and
+local/S3 dispatch belong to ``unsorted_embedded_gps_cache``; reusable direct-S3 transport
+belongs to ``embedded_gps_cache_s3``; eligibility and file-record metadata belong to
 ``unsorted_embedded_gps_records``.
 """
 

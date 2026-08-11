@@ -377,8 +377,10 @@ The behavior in this document is distributed across these focused owners:
   oversized, and sidecar-satisfied record metadata.
 - `unsorted_embedded_gps.py` — typed extraction limits, cache coordination, and single/batch
   loader dispatch without record-policy exports.
-- `unsorted_embedded_gps_cache.py` — shared cache identity, local JSON persistence, and
-  reusable bounded direct-S3 GET/PUT transport for sorted and unsorted extraction.
+- `unsorted_embedded_gps_cache.py` — shared cache identity, metadata envelopes, local JSON
+  persistence, and local/S3 dispatch for sorted and unsorted extraction.
+- `embedded_gps_cache_s3.py` — reusable bounded boto3 client, cache-URI validation, streaming
+  GET cleanup, PUT serialization, and direct-S3 error translation.
 - `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for
   sorted reports.
 - `sorted_single_block_source_grouping.py` — sorted source/day/block validation grouping and

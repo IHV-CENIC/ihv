@@ -2,6 +2,13 @@
 
 ## 2026-08-11
 
+- Split shared embedded-GPS cache identity, metadata envelopes, local JSON persistence, and
+  local/S3 dispatch from bounded direct-S3 transport. The cache now delegates URI validation,
+  pooled boto3 client configuration, streaming-body cleanup, stable PUT serialization, and S3
+  error translation to the direct transport owner without compatibility exports while cache
+  keys, payloads, best-effort misses and writes, timeout/retry settings, and callers remain
+  unchanged.
+
 - Split backup pre-upload local move, verified duplicate removal, conflict naming, and empty
   directory pruning from ephemeral rclone S3 environment, URI, prefix, and subprocess policy.
   Every sorted/unsorted workflow consumer and the installed macOS payload now use the two
