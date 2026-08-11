@@ -10,6 +10,7 @@ from types import ModuleType
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOKS_DIR = REPO_ROOT / "notebooks"
+SPEC_PATH = NOTEBOOKS_DIR / "nerfstudio_notebook_spec.py"
 
 
 def _load_module(module_name: str, module_path: Path) -> ModuleType:
@@ -29,7 +30,7 @@ def _load_module(module_name: str, module_path: Path) -> ModuleType:
 
 SPEC_MODULE = _load_module(
     "ihv_nerfstudio_notebook_spec",
-    NOTEBOOKS_DIR / "nerfstudio_notebook_spec.py",
+    SPEC_PATH,
 )
 
 build_notebook = SPEC_MODULE.build_notebook
@@ -50,6 +51,27 @@ def test_build_notebook_returns_expected_structure() -> None:
     )
     assert notebook["cells"][-1]["cell_type"] == "code"
     assert "_download_key" in "".join(notebook["cells"][-1]["source"])
+
+
+def test_notebook_spec_composes_direct_cell_owners_without_setup_aggregate() -> None:
+    """Keep environment, input, and run phases direct and remove the old aggregate."""
+    environment_owner = _load_module(
+        "ihv_nerfstudio_notebook_environment_cells",
+        NOTEBOOKS_DIR / "nerfstudio_notebook_environment_cells.py",
+    )
+    input_owner = _load_module(
+        "ihv_nerfstudio_notebook_input_cells",
+        NOTEBOOKS_DIR / "nerfstudio_notebook_input_cells.py",
+    )
+    source = SPEC_PATH.read_text(encoding="utf-8")
+
+    assert environment_owner.__all__ == ["build_environment_cells"]
+    assert input_owner.__all__ == ["build_input_cells"]
+    assert SPEC_MODULE.__all__ == ["OUTPUT_NOTEBOOK_PATH", "build_notebook"]
+    assert "nerfstudio_notebook_environment_cells import" in source
+    assert "nerfstudio_notebook_input_cells import" in source
+    assert "build_setup_cells" not in source
+    assert not (NOTEBOOKS_DIR / "nerfstudio_notebook_setup_cells.py").exists()
 
 
 def test_build_notebook_includes_submit_and_monitor_cells() -> None:

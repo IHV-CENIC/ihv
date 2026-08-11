@@ -2,6 +2,11 @@
 
 ## 2026-08-10
 
+- Split Nerfstudio notebook environment bootstrap from run configuration, credentials, and S3
+  input validation, and removed the former setup-cell aggregate. The notebook spec and tests
+  consume both direct owners without compatibility exports while preserving cell order,
+  content, metadata, and the tracked generated notebook byte for byte.
+
 - Split block-GDD telemetry key families, the plan contract, and deterministic per-device
   record merging from source-specific corrected-series planning. Backfill, chart, telemetry,
   and test consumers now import the materialization owner directly without forwarding exports,

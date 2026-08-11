@@ -37,6 +37,9 @@
 
 ## Pending Tasks
 
+- [x] Split Nerfstudio notebook environment bootstrap from S3 input configuration, remove the
+      setup-cell aggregate, and migrate direct consumers without re-exports.
+
 - [x] Split block-GDD telemetry key/materialization ownership from corrected-series planning,
       migrating direct consumers without re-exports.
 
