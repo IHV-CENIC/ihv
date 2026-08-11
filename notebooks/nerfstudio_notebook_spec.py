@@ -5,23 +5,38 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from nerfstudio_notebook_cells import finalize_notebook_cells
-from nerfstudio_notebook_environment_cells import build_environment_cells
-from nerfstudio_notebook_input_cells import build_input_cells
-from nerfstudio_notebook_run_cells import build_run_cells
+from nerfstudio_notebook_cells import finalize_notebook_cells as _finalize_notebook_cells
+from nerfstudio_notebook_environment_cells import (
+    build_environment_cells as _build_environment_cells,
+)
+from nerfstudio_notebook_input_cells import build_input_cells as _build_input_cells
+from nerfstudio_notebook_monitoring_cells import (
+    build_monitoring_cells as _build_monitoring_cells,
+)
+from nerfstudio_notebook_output_cells import build_output_cells as _build_output_cells
+from nerfstudio_notebook_submission_cells import (
+    build_submission_cells as _build_submission_cells,
+)
 
 
 OUTPUT_NOTEBOOK_PATH = Path(__file__).with_name("nerfstudio_standalone_workflow.ipynb")
 
 
 def build_notebook() -> dict[str, Any]:
-    """Build the tracked Nerfstudio workflow notebook JSON payload."""
+    """Build the tracked Nerfstudio workflow notebook JSON payload.
+
+    Returns:
+        Notebook JSON with direct phase cells, stable cell IDs, and fixed kernel metadata.
+    """
+
     return {
-        "cells": finalize_notebook_cells(
+        "cells": _finalize_notebook_cells(
             [
-                *build_environment_cells(),
-                *build_input_cells(),
-                *build_run_cells(),
+                *_build_environment_cells(),
+                *_build_input_cells(),
+                *_build_submission_cells(),
+                *_build_monitoring_cells(),
+                *_build_output_cells(),
             ]
         ),
         "metadata": {

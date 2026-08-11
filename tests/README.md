@@ -10,7 +10,7 @@ elsewhere in the repo do not run during normal validation.
 | File                                                      | Coverage area                                        |
 | --------------------------------------------------------- | ---------------------------------------------------- |
 | `test_gps_seam_detection.py`                              | direct seam evidence and hard-transition owners      |
-| `test_gen_nerfstudio_notebook.py`                         | direct notebook owners and reproducible artifact     |
+| `test_gen_nerfstudio_notebook.py`                         | direct phase owners and reproducible notebook asset  |
 | `test_gps_exiftool.py`                                    | direct ExifTool runtime and track-policy owners      |
 | `test_gps_sidecar.py`                                     | GPS sidecar parsing and alignment helpers            |
 | `test_analyze_drone_schedule_inputs.py`                   | direct block, cadence, and i360 planning owners      |

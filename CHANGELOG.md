@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Split Nerfstudio notebook Job submission, Kubernetes monitoring, and S3 output inspection
+  into direct cell owners, and removed the mixed run-cell module. The notebook spec now
+  composes all three phases through private imports without compatibility exports, while the
+  generated 22-cell notebook, stable cell IDs, and serialized artifact remain byte-identical.
+
 - Split grouped lineage-marker writes, destination copies, and verify-before-delete source
   cleanup from review-action report assembly, and removed the mixed copy/move module. Copy and
   rollback report orchestration now share the direct report owner, while S3 side effects use a

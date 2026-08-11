@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split Nerfstudio notebook submission, Kubernetes monitoring, and S3 output-inspection
+      cell owners, remove the mixed run-cell module, and compose the notebook spec directly
+      without compatibility exports.
+
 - [x] Split grouped copy, marker, and source-delete execution from review-action report
       assembly, remove the mixed copy/move module, and consolidate copy/rollback report
       orchestration without compatibility exports.
