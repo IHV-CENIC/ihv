@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split in-cluster Splat image-build context/authentication policy and Kaniko manifest
+  rendering into direct shell owners, leaving `build_images_in_k8s.sh` as the documented public
+  configuration and Job-sequencing root without compatibility wrappers. Git-before-S3 auto
+  selection, SSH/HTTPS credentials, archive roots, image-tar PVCs, build arguments, three-Job
+  ordering, waits, tracking guidance, and export output remain unchanged.
+
 - Split kubectl installation/in-cluster configuration, cross-namespace Secret synchronization,
   storage-Job bootstrap, and Nerfstudio submit RBAC validation into four direct shell owners,
   removed `kubernetes_environment.sh`, and migrated every caller without a compatibility shim.

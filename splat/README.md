@@ -70,7 +70,10 @@ mode, set `BUILD_CONTEXT_SOURCE=s3` together with `S3_CONTEXT_BUCKET` and `S3_CO
 large image tarballs are hitting `unexpected EOF` on the build pod's local `emptyDir`, set
 `IMAGE_TAR_PVC_NAME=<pvc>` (for example `splat-work`). The jobs still use
 `/workspace/image.tar`, but that path is backed by the PVC so Kaniko, skopeo, and the relay
-helper keep the same interface while the tarball lives off the build-context volume.
+helper keep the same interface while the tarball lives off the build-context volume. The public
+builder owns configuration and Job sequencing; `splat_image_build_context.sh` directly owns
+Git/S3 and authentication policy, while `splat_image_build_manifest.sh` owns Kaniko manifest
+rendering.
 
 When you need to refresh the S3 build-context tarballs manually, use
 `./splat/scripts/prepare_colmap_buildctx.sh` for the minimal COLMAP context. To archive the

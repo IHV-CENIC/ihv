@@ -12,6 +12,8 @@ from shell_script_test_support import run_shell
 REPO_ROOT = Path(__file__).resolve().parents[1]
 COMMON_SH = REPO_ROOT / "scripts" / "k8s_image_build_common.sh"
 SPLAT_IMAGE_BUILDER = REPO_ROOT / "splat" / "images" / "build_images_in_k8s.sh"
+SPLAT_BUILD_CONTEXT = REPO_ROOT / "splat" / "images" / "splat_image_build_context.sh"
+SPLAT_BUILD_MANIFEST = REPO_ROOT / "splat" / "images" / "splat_image_build_manifest.sh"
 
 
 def test_k8s_image_build_common_sanitizes_tags_and_job_names() -> None:
@@ -59,19 +61,129 @@ def test_k8s_image_build_common_reports_missing_required_environment() -> None:
     assert "Missing required env var: IHV_REQUIRED_IMAGE_BUILD_VALUE" in proc.stderr
 
 
-def test_splat_image_builder_uses_shared_validation_and_sanitizers() -> None:
-    """Keep the splat image builder on the established direct helper owner."""
+def test_splat_image_builder_composes_direct_build_owners() -> None:
+    """Keep context policy and manifest rendering out of the public sequencing root."""
 
     source = SPLAT_IMAGE_BUILDER.read_text(encoding="utf-8")
+    context_source = SPLAT_BUILD_CONTEXT.read_text(encoding="utf-8")
+    manifest_source = SPLAT_BUILD_MANIFEST.read_text(encoding="utf-8")
 
     assert 'source "${image_build_common_sh}"' in source
+    assert 'source "${build_context_sh}"' in source
+    assert 'source "${build_manifest_sh}"' in source
     assert "k8s_image_require_env K8S_NAMESPACE" in source
     assert "k8s_image_require_env REGISTRY_REPO" in source
     assert "k8s_image_sanitize_tag" in source
     assert "k8s_image_sanitize_k8s_name" in source
+    assert "configure_splat_image_build_context" in source
+    assert "render_splat_image_build_job" in source
+    assert "\nconfigure_splat_image_build_context() {" in context_source
+    assert "\nrender_splat_image_build_job() {" in manifest_source
+    assert "\nconfigure_splat_image_build_context() {" not in source
+    assert "\nrender_splat_image_build_job() {" not in source
     assert "\nrequire() {" not in source
     assert "\nsanitize_k8s_name() {" not in source
     assert "\nsanitize_tag() {" not in source
+
+
+def test_splat_build_context_prefers_git_auth_and_normalizes_https_url() -> None:
+    """Auto mode should keep Git priority and construct the HTTPS credential contract."""
+
+    proc = run_shell(
+        f"set -euo pipefail\n"
+        f"source '{SPLAT_BUILD_CONTEXT}'\n"
+        "BUILD_CONTEXT_SOURCE=auto\n"
+        "GIT_CLONE_URL=git@gitlab.example:group/repo.git\n"
+        "GIT_CLONE_REF=main\n"
+        "GIT_CLONE_SECRET_NAME=git-auth\n"
+        "GIT_CLONE_SSH_SECRET_NAME=\n"
+        "GIT_CLONE_SSH_PORT=30622\n"
+        "S3_CONTEXT_BUCKET=fallback-bucket\n"
+        "S3_CONTEXT_KEY=fallback.tgz\n"
+        "COLMAP_S3_CONTEXT_KEY=\n"
+        "TRAIN_CONTEXT_SUBPATH=splat/images/splat-trainer\n"
+        "configure_splat_image_build_context\n"
+        'printf \'%s\\n\' "$build_context_source" "$GIT_CLONE_URL"\n'
+        '[[ "$git_auth_env_block" == *GIT_USERNAME* ]]\n'
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == [
+        "git",
+        "https://gitlab.example/group/repo.git",
+    ]
+
+
+def test_splat_build_context_configures_s3_archive_roots() -> None:
+    """S3 mode should disable Git and route trainer and COLMAP archive keys directly."""
+
+    proc = run_shell(
+        f"set -euo pipefail\n"
+        f"source '{SPLAT_BUILD_CONTEXT}'\n"
+        "BUILD_CONTEXT_SOURCE=s3\n"
+        "GIT_CLONE_URL=git@example.invalid:group/repo.git\n"
+        "GIT_CLONE_REF=main\n"
+        "GIT_CLONE_SECRET_NAME=\n"
+        "GIT_CLONE_SSH_SECRET_NAME=\n"
+        "GIT_CLONE_SSH_PORT=30622\n"
+        "S3_CONTEXT_BUCKET=context-bucket\n"
+        "S3_CONTEXT_KEY=trainer.tgz\n"
+        "COLMAP_S3_CONTEXT_KEY=colmap.tgz\n"
+        "TRAIN_CONTEXT_SUBPATH=splat/images/splat-trainer\n"
+        "configure_splat_image_build_context\n"
+        'printf \'%s\\n\' "$build_context_source" "$GIT_CLONE_URL" '
+        '"$GIT_CLONE_REF" "$TRAIN_CONTEXT_SUBPATH" '
+        '"$active_s3_context_bucket" "$active_train_s3_context_key" '
+        '"$active_colmap_s3_context_key"\n'
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == [
+        "s3",
+        "",
+        "",
+        "",
+        "context-bucket",
+        "trainer.tgz",
+        "colmap.tgz",
+    ]
+
+
+def test_splat_build_manifest_passes_context_contract_to_template_owner() -> None:
+    """The manifest owner should materialize workspace, tar, S3, and template inputs."""
+
+    proc = run_shell(
+        f"set -euo pipefail\n"
+        f"source '{SPLAT_BUILD_MANIFEST}'\n"
+        "IMAGE_TAR_PVC_NAME=\n"
+        "REGISTRY_SECRET_NAME=registry-auth\n"
+        "GIT_CLONE_URL=\n"
+        "GIT_CLONE_REF=\n"
+        "git_auth_env_block=\n"
+        "S3_SECRET_NAME=s3-auth\n"
+        "active_s3_context_bucket=context-bucket\n"
+        "KANIKO_REGISTRY_MIRROR=mirror.example\n"
+        "KANIKO_IMAGE_DOWNLOAD_RETRY=3\n"
+        "SKOPEO_IMAGE=skopeo:stable\n"
+        "git_ssh_env_block=\n"
+        "git_ssh_volume_block=\n"
+        "git_ssh_volume_mount_block=\n"
+        "render_kaniko_job_template() {\n"
+        '  printf \'%s\\n\' "$KANIKO_CONTEXT" "$IMAGE_TAR_PATH" '
+        '"$S3_CONTEXT_BUCKET" "$S3_CONTEXT_KEY" "$*"\n'
+        "}\n"
+        "render_splat_image_build_job template.yaml build-job image:tag Dockerfile "
+        "trainer '            - --build-arg=DEMO=1' context.tgz\n"
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == [
+        "/workspace/trainer",
+        "/image-tar/build-job/image.tar",
+        "context-bucket",
+        "context.tgz",
+        "template.yaml build-job image:tag Dockerfile",
+    ]
 
 
 def test_splat_image_builder_preserves_required_environment_failure() -> None:

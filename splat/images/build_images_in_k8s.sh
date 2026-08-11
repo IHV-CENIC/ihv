@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the `colmap-runner` image plus the split trainer base/final images inside Kubernetes with Kaniko.
-#
-# This is the preferred image-build path for the Nautilus workflow because it keeps Docker
-# off the operator laptop and uses the same cluster-side registry access pattern that was
-# validated during the successful `20260318-ptest5` COLMAP rerun and the subsequent trainer
-# replay work.
+# Purpose: Configure and sequence COLMAP plus trainer image builds inside Kubernetes with Kaniko.
+# Usage: Set K8S_NAMESPACE and REGISTRY_REPO, configure one build-context credential, then run
+#   ./splat/images/build_images_in_k8s.sh.
+# Environment: Build selection, Git/S3 context, registry, Kaniko, skopeo, image-tar, and wait
+#   settings are documented below.
+# Inputs/outputs: Reads checked-in Job templates and prints reusable image export statements.
+# Side effects: Applies up to three Kubernetes build Jobs and optionally waits for completion.
+# Exit behavior: Exits 2 for missing/invalid configuration or helpers and propagates render,
+#   kubectl apply, and Job-wait failures.
+# Notes: This is the preferred Nautilus path because Docker stays off the operator laptop and
+#   the build uses the cluster-side registry access pattern validated by prior COLMAP/trainer runs.
 #
 # Required env vars:
 #   K8S_NAMESPACE
@@ -53,6 +58,8 @@ root="$(cd "${here}/.." && pwd)"
 wait_job_helper="${root}/../scripts/wait_job.sh"
 common_manifest_jobs_sh="${root}/scripts/common_manifest_jobs.sh"
 image_build_common_sh="${root}/../scripts/k8s_image_build_common.sh"
+build_context_sh="${here}/splat_image_build_context.sh"
+build_manifest_sh="${here}/splat_image_build_manifest.sh"
 
 if [[ ! -f "${common_manifest_jobs_sh}" ]]; then
 	echo "Missing manifest helper: ${common_manifest_jobs_sh}" >&2
@@ -62,11 +69,23 @@ if [[ ! -f "${image_build_common_sh}" ]]; then
 	echo "Missing image-build helper: ${image_build_common_sh}" >&2
 	exit 2
 fi
+if [[ ! -f "${build_context_sh}" ]]; then
+	echo "Missing Splat build-context helper: ${build_context_sh}" >&2
+	exit 2
+fi
+if [[ ! -f "${build_manifest_sh}" ]]; then
+	echo "Missing Splat build-manifest helper: ${build_manifest_sh}" >&2
+	exit 2
+fi
 
 # shellcheck source=../scripts/common_manifest_jobs.sh
 source "${common_manifest_jobs_sh}"
 # shellcheck source=../../scripts/k8s_image_build_common.sh
 source "${image_build_common_sh}"
+# shellcheck source=./splat_image_build_context.sh
+source "${build_context_sh}"
+# shellcheck source=./splat_image_build_manifest.sh
+source "${build_manifest_sh}"
 
 k8s_image_require_env K8S_NAMESPACE
 k8s_image_require_env REGISTRY_REPO
@@ -95,96 +114,10 @@ TRAIN_BASE_DOCKERFILE="${TRAIN_BASE_DOCKERFILE:-Dockerfile}"
 TRAIN_DOCKERFILE="${TRAIN_DOCKERFILE:-Dockerfile.patch}"
 IMAGE_TAR_PVC_NAME="${IMAGE_TAR_PVC_NAME:-}"
 
-require_s3_build_context() {
-	if [[ -z "${S3_CONTEXT_BUCKET}" || -z "${S3_CONTEXT_KEY}" ]]; then
-		echo "If using S3 build context, set both S3_CONTEXT_BUCKET and S3_CONTEXT_KEY" >&2
-		exit 2
-	fi
-}
-
-resolve_build_context_source() {
-	case "${BUILD_CONTEXT_SOURCE}" in
-	auto)
-		if [[ -n "${GIT_CLONE_SSH_SECRET_NAME}" || -n "${GIT_CLONE_SECRET_NAME}" ]]; then
-			printf 'git\n'
-			return 0
-		fi
-		if [[ -n "${S3_CONTEXT_BUCKET}" || -n "${S3_CONTEXT_KEY}" ]]; then
-			require_s3_build_context
-			printf 's3\n'
-			return 0
-		fi
-		echo "No build context source available. Set GIT_CLONE_SSH_SECRET_NAME or GIT_CLONE_SECRET_NAME for repo-clone builds, or set BUILD_CONTEXT_SOURCE=s3 with S3_CONTEXT_BUCKET and S3_CONTEXT_KEY." >&2
-		exit 2
-		;;
-	git)
-		if [[ -z "${GIT_CLONE_URL}" ]]; then
-			echo "BUILD_CONTEXT_SOURCE=git requires GIT_CLONE_URL" >&2
-			exit 2
-		fi
-		if [[ -z "${GIT_CLONE_SSH_SECRET_NAME}" && -z "${GIT_CLONE_SECRET_NAME}" ]]; then
-			echo "BUILD_CONTEXT_SOURCE=git requires GIT_CLONE_SSH_SECRET_NAME or GIT_CLONE_SECRET_NAME for this repo" >&2
-			exit 2
-		fi
-		printf 'git\n'
-		;;
-	s3)
-		require_s3_build_context
-		printf 's3\n'
-		;;
-	*)
-		echo "Unsupported BUILD_CONTEXT_SOURCE: ${BUILD_CONTEXT_SOURCE} (expected auto, git, or s3)" >&2
-		exit 2
-		;;
-	esac
-}
-
-build_context_source="$(resolve_build_context_source)"
-active_s3_context_bucket=""
-active_train_s3_context_key=""
-active_colmap_s3_context_key=""
-
-case "${build_context_source}" in
-	git)
-		echo "Using git clone build context: ${GIT_CLONE_URL}" >&2
-		;;
-	s3)
-		# Disable repo clone when the S3 build-context mode is selected.
-		GIT_CLONE_URL=""
-		GIT_CLONE_REF=""
-		# S3 trainer tarballs are scoped to the trainer files themselves, so the archive root
-		# becomes the build context when Kaniko extracts it.
-		TRAIN_CONTEXT_SUBPATH=""
-		active_s3_context_bucket="${S3_CONTEXT_BUCKET}"
-		active_train_s3_context_key="${S3_CONTEXT_KEY}"
-		active_colmap_s3_context_key="${COLMAP_S3_CONTEXT_KEY:-${S3_CONTEXT_KEY}}"
-		echo "Using S3 build-context mode: s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}" >&2
-		;;
-esac
+configure_splat_image_build_context
 
 if [[ -n "${IMAGE_TAR_PVC_NAME}" ]]; then
 	echo "Using PVC-backed image tar staging: ${IMAGE_TAR_PVC_NAME}" >&2
-fi
-
-
-git_ssh_env_block=""
-git_ssh_volume_block=""
-git_ssh_volume_mount_block=""
-if [[ -n "${GIT_CLONE_SSH_SECRET_NAME}" ]]; then
-	git_ssh_env_block=$'            - name: GIT_SSH_COMMAND\n              value: "ssh -p '"${GIT_CLONE_SSH_PORT}"$' -i /git-ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"\n'
-	git_ssh_volume_block=$'        - name: git-ssh-key\n          secret:\n            secretName: '"${GIT_CLONE_SSH_SECRET_NAME}"$'\n            defaultMode: 0400\n            items:\n              - key: id_ed25519\n                path: id_ed25519\n'
-	git_ssh_volume_mount_block=$'            - name: git-ssh-key\n              mountPath: /git-ssh\n'
-fi
-
-git_auth_env_block=""
-if [[ -n "${GIT_CLONE_SECRET_NAME}" ]]; then
-	git_auth_env_block=$'            - name: GIT_USERNAME\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: username\n                  optional: true\n            - name: GIT_PASSWORD\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: password\n                  optional: true\n'
-	if [[ "${GIT_CLONE_URL}" == git@*:* ]]; then
-		gitlab_host="${GIT_CLONE_URL#git@}"
-		gitlab_host="${gitlab_host%%:*}"
-		gitlab_path="${GIT_CLONE_URL#*:}"
-		GIT_CLONE_URL="https://${gitlab_host}/${gitlab_path}"
-	fi
 fi
 
 TAG="$(k8s_image_sanitize_tag "$TAG")"
@@ -208,61 +141,12 @@ fi
 
 train_build_args_block=$'            - --build-arg=BASE_TRAIN_IMAGE='"${train_base_image}"$'\n'
 
-# render writes a Kaniko Job manifest with the selected build context and destination image.
-# The job template stays generic; this helper injects the repo/S3 source, registry target, and
-# optional build args so the checked-in YAML does not need per-run edits.
-# Args:
-#   $1: template file path
-#   $2: job name
-#   $3: destination image (including tag)
-#   $4: dockerfile path (relative to build context)
-#   $5: build context subpath inside the extracted archive or cloned repo
-#   $6: kaniko build args block
-render() {
-	local src="$1"
-	local job_name="$2"
-	local destination_image="$3"
-	local dockerfile="$4"
-	local context_subpath="$5"
-	local build_args_block="$6"
-	local s3_context_key="$7"
-	local context_path="/workspace"
-	local image_tar_path="/image-tar/${job_name}/image.tar"
-	local image_tar_volume_block=$'        - name: image-tar\n          emptyDir: {}'
-	if [[ -n "${IMAGE_TAR_PVC_NAME}" ]]; then
-		image_tar_volume_block=$'        - name: image-tar\n          persistentVolumeClaim:\n            claimName: '"${IMAGE_TAR_PVC_NAME}"
-	fi
-	if [[ -n "${context_subpath}" ]]; then
-		context_path="/workspace/${context_subpath}"
-	fi
-	# Use Python for templating because macOS/BSD sed can't safely replace
-	# multi-line blocks (e.g. build args) in-place.
-	KANIKO_CONTEXT="${context_path}" \
-	IMAGE_TAR_PATH="${image_tar_path}" \
-	IMAGE_TAR_VOLUME_BLOCK="${image_tar_volume_block}" \
-		REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
-		GIT_CLONE_URL="${GIT_CLONE_URL}" \
-		GIT_CLONE_REF="${GIT_CLONE_REF}" \
-		GIT_AUTH_ENV_BLOCK="${git_auth_env_block}" \
-		S3_SECRET_NAME="${S3_SECRET_NAME}" \
-		S3_CONTEXT_BUCKET="${active_s3_context_bucket}" \
-		S3_CONTEXT_KEY="${s3_context_key}" \
-		KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
-		KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
-		SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
-		GIT_SSH_ENV_BLOCK="${git_ssh_env_block}" \
-		GIT_SSH_VOLUME_BLOCK="${git_ssh_volume_block}" \
-		GIT_SSH_VOLUME_MOUNT_BLOCK="${git_ssh_volume_mount_block}" \
-		KANIKO_BUILD_ARGS_BLOCK="${build_args_block}" \
-		render_kaniko_job_template "${src}" "${job_name}" "${destination_image}" "${dockerfile}"
-}
-
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-render "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "Dockerfile" "colmap-buildctx" "" "${active_colmap_s3_context_key}" >"${tmpdir}/build-colmap.yaml"
-render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train-base.yaml"
-render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train.yaml"
+render_splat_image_build_job "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "Dockerfile" "colmap-buildctx" "" "${active_colmap_s3_context_key}" >"${tmpdir}/build-colmap.yaml"
+render_splat_image_build_job "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train-base.yaml"
+render_splat_image_build_job "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train.yaml"
 
 kubectl_apply_validate_args=()
 if [[ "${KUBECTL_VALIDATE}" == "false" ]]; then

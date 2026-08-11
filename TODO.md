@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Split in-cluster image-build context/authentication policy and Kaniko manifest rendering
+      into direct shell owners, leaving `build_images_in_k8s.sh` as the public configuration
+      and Job-sequencing root without compatibility wrappers.
+
 - [x] Split kubectl runtime bootstrap, cross-namespace Secret synchronization, storage-Job
       setup, and Nerfstudio RBAC validation into direct shell owners, remove
       `kubernetes_environment.sh`, and migrate every caller without compatibility shims.
