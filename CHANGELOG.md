@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Audited the reference-device test cluster after lifecycle consolidation. Shared creation,
+  exact-name reuse, ID, attribute, token, and public-assignment behavior now has one direct
+  test owner; the PurpleAir and Weather.gov suites retain only their source profiles and
+  composition contracts, removing two redundant scenarios and more than one hundred lines of
+  repeated setup.
+
 - Consolidated duplicated PurpleAir and Weather.gov ThingsBoard exact-device lookup, idempotent
   creation, ID extraction, server-attribute transport, device-token retrieval, and
   Public-customer assignment in one direct reference-device lifecycle owner. PurpleAir and KSTS

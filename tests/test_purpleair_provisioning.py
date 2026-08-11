@@ -16,8 +16,6 @@ from dashboard.purpleair import (
     provision,
     thingsboard_device,
 )
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
-from dashboard.thingsboard import thingsboard_reference_device as reference_device
 
 
 def _influx_context() -> InfluxRequestContext:
@@ -165,8 +163,8 @@ def test_local_environment_loader_reads_only_literal_assignments(tmp_path: Path)
     )
 
 
-def test_thingsboard_device_provisioning_contract(monkeypatch) -> None:
-    """Create and annotate the exact dedicated air-quality device."""
+def test_thingsboard_device_profile_and_consumers_are_source_specific() -> None:
+    """Keep only PurpleAir identity, attributes, and consumer bindings in this suite."""
 
     assert thingsboard_device.__all__ == [
         "DEVICE_PROFILE",
@@ -184,58 +182,11 @@ def test_thingsboard_device_provisioning_contract(monkeypatch) -> None:
     ):
         assert lifecycle_name not in thingsboard_device.__dict__
 
-    calls: list[tuple[str, str, object]] = []
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.test",
-        headers={"X-Authorization": "Bearer token"},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
-    )
-
-    def request(
-        _session: ThingsBoardSession,
-        *,
-        path: str,
-        method: str,
-        payload: object = None,
-    ) -> object:
-        calls.append((path, method, payload))
-        if path.startswith("/api/tenant/devices"):
-            return None
-        if path == "/api/device":
-            return {
-                "id": {"id": "device-1"},
-                "name": thingsboard_device.DEVICE_PROFILE.name,
-            }
-        if path.endswith("/credentials"):
-            return {"credentialsType": "ACCESS_TOKEN", "credentialsId": "device-token"}
-        return None
-
-    monkeypatch.setattr(reference_device, "session_request", request)
-
-    device, created = reference_device.ensure_device(
-        session,
-        profile=thingsboard_device.DEVICE_PROFILE,
-    )
-    current_id = reference_device.device_id(device)
-    reference_device.update_server_attributes(
-        session,
-        current_device_id=current_id,
-        attributes=thingsboard_device.server_attributes("http://192.168.1.32/json"),
-    )
-
-    assert created is True
-    assert current_id == "device-1"
-    assert (
-        reference_device.access_token(session, current_device_id=current_id) == "device-token"
-    )
-    create_payload = calls[1][2]
-    assert isinstance(create_payload, dict)
-    assert create_payload["type"] == "air-quality"
-    attributes = calls[2][2]
-    assert isinstance(attributes, dict)
+    assert thingsboard_device.DEVICE_PROFILE.name == "PurpleAir IHV"
+    assert thingsboard_device.DEVICE_PROFILE.device_type == "air-quality"
+    attributes = thingsboard_device.server_attributes("http://192.168.1.32/json")
     assert attributes["purpleAirSensorIndex"] == "286076"
+    assert attributes["localEndpoint"] == "http://192.168.1.32/json"
 
     for consumer_path in (
         "dashboard/purpleair/compare_atmos41.py",
@@ -246,55 +197,6 @@ def test_thingsboard_device_provisioning_contract(monkeypatch) -> None:
     ):
         source = Path(consumer_path).read_text(encoding="utf-8")
         assert "thingsboard_reference_device as _reference_device" in source
-
-
-def test_thingsboard_device_public_assignment_is_explicit_and_idempotent(
-    monkeypatch,
-) -> None:
-    """Publish the PurpleAir device once so anonymous dashboard widgets can read it."""
-
-    calls: list[tuple[str, str]] = []
-    responses = iter(({"customerIsPublic": False}, None, {"customerIsPublic": True}))
-
-    def request(
-        _session: ThingsBoardSession,
-        *,
-        path: str,
-        method: str,
-        payload: object = None,
-    ) -> object:
-        assert payload is None
-        calls.append((path, method))
-        return next(responses)
-
-    monkeypatch.setattr(reference_device, "session_request", request)
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example.test",
-        headers={},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
-    )
-
-    assert (
-        reference_device.ensure_device_public(
-            session,
-            current_device_id="device-1",
-        )
-        is True
-    )
-    assert (
-        reference_device.ensure_device_public(
-            session,
-            current_device_id="device-1",
-        )
-        is False
-    )
-    assert calls == [
-        ("/api/device/info/device-1", "GET"),
-        ("/api/customer/public/device/device-1", "POST"),
-        ("/api/device/info/device-1", "GET"),
-    ]
 
 
 def test_provision_dry_run_does_not_load_credentials(monkeypatch, capsys) -> None:

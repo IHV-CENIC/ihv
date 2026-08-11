@@ -264,42 +264,9 @@ def test_provisioner_cli_composes_device_and_deployment_owners(
     )
 
 
-def test_reference_device_owner_preserves_lifecycle_contracts(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Exercise device creation, provenance, credentials, and public assignment directly."""
+def test_weather_gov_reference_profile_is_source_specific() -> None:
+    """Keep only the KSTS identity and provenance contract in this suite."""
 
-    calls: list[tuple[str, str, object | None]] = []
-
-    def fake_request(
-        _session: ThingsBoardSession,
-        *,
-        path: str,
-        method: str,
-        payload: object | None = None,
-    ) -> object:
-        calls.append((path, method, payload))
-        if path.startswith("/api/tenant/devices?"):
-            return None
-        if path == "/api/device":
-            return {"id": {"id": "device-id"}}
-        if path == "/api/device/device-id/credentials":
-            return {
-                "credentialsType": "ACCESS_TOKEN",
-                "credentialsId": "device-token",
-            }
-        if path == "/api/device/info/device-id":
-            return {"customerIsPublic": False}
-        return None
-
-    monkeypatch.setattr(reference_device, "session_request", fake_request)
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example",
-        headers={},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
-    )
     station = station_policy.WeatherStation(
         station_id="KSTS",
         name="KSTS reference",
@@ -308,79 +275,23 @@ def test_reference_device_owner_preserves_lifecycle_contracts(
         distance_km=8.7384,
     )
 
-    device, created = reference_device.ensure_device(
-        session,
-        profile=device_profile.DEVICE_PROFILE,
-    )
-    current_device_id = reference_device.device_id(device)
-    reference_device.update_server_attributes(
-        session,
-        current_device_id=current_device_id,
-        attributes=device_profile.station_attributes(station),
-    )
+    assert device_profile.__all__ == ["DEVICE_PROFILE", "station_attributes"]
+    for lifecycle_name in (
+        "access_token",
+        "create_device",
+        "device_id",
+        "ensure_device",
+        "ensure_device_public",
+        "find_device",
+        "update_station_attributes",
+    ):
+        assert lifecycle_name not in device_profile.__dict__
 
-    assert created is True
-    assert current_device_id == "device-id"
-    assert (
-        reference_device.access_token(session, current_device_id=current_device_id)
-        == "device-token"
-    )
-    assert (
-        reference_device.ensure_device_public(
-            session,
-            current_device_id=current_device_id,
-        )
-        is True
-    )
-    attributes = next(
-        payload
-        for path, method, payload in calls
-        if path.endswith("/attributes/SERVER_SCOPE") and method == "POST"
-    )
-    assert isinstance(attributes, dict)
+    assert device_profile.DEVICE_PROFILE.name == "NWS KSTS Reference"
+    assert device_profile.DEVICE_PROFILE.device_type == "default"
+    attributes = device_profile.station_attributes(station)
     assert attributes["weatherGovStationId"] == "KSTS"
     assert attributes["distanceKm"] == 8.738
-    assert calls[-1][:2] == ("/api/customer/public/device/device-id", "POST")
-
-
-def test_reference_device_owner_reuses_an_exact_existing_device(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Return an existing exact-name match without issuing a create request."""
-
-    existing = {"id": {"id": "device-id"}}
-    calls: list[tuple[str, str]] = []
-
-    def fake_request(
-        _session: ThingsBoardSession,
-        *,
-        path: str,
-        method: str,
-        payload: object | None = None,
-    ) -> object:
-        assert payload is None
-        calls.append((path, method))
-        return existing
-
-    monkeypatch.setattr(reference_device, "session_request", fake_request)
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example",
-        headers={},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
-    )
-
-    device, created = reference_device.ensure_device(
-        session,
-        profile=device_profile.DEVICE_PROFILE,
-    )
-
-    assert device is existing
-    assert created is False
-    assert calls == [
-        ("/api/tenant/devices?deviceName=NWS%20KSTS%20Reference", "GET"),
-    ]
 
 
 def test_historical_backfill_uses_reference_device_owner_directly(
@@ -454,28 +365,6 @@ def test_historical_backfill_uses_reference_device_owner_directly(
 def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:
     """Prevent the composition root from becoming an aggregate compatibility facade."""
 
-    assert reference_device.__all__ == [
-        "ReferenceDeviceProfile",
-        "access_token",
-        "create_device",
-        "device_id",
-        "ensure_device",
-        "ensure_device_public",
-        "find_device",
-        "update_server_attributes",
-    ]
-    assert device_profile.__all__ == ["DEVICE_PROFILE", "station_attributes"]
-    for lifecycle_name in (
-        "access_token",
-        "create_device",
-        "device_id",
-        "ensure_device",
-        "ensure_device_public",
-        "find_device",
-        "update_station_attributes",
-    ):
-        assert lifecycle_name not in device_profile.__dict__
-
     for owner_name in (
         "access_token",
         "create_device",
@@ -497,39 +386,3 @@ def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:
     assert "weather_gov_sync_deployment as sync_deployment" in provision_source
     assert "thingsboard_reference_device as _reference_device" in backfill_source
     assert "provision_weather_gov_reference import" not in backfill_source
-
-
-def test_public_reference_assignment_is_explicit_and_idempotent(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Do not repeat the sharing mutation when the NOAA reference is already public."""
-
-    calls: list[tuple[str, str]] = []
-
-    def fake_request(
-        _session: ThingsBoardSession,
-        *,
-        path: str,
-        method: str,
-        payload: object | None = None,
-    ) -> object:
-        assert payload is None
-        calls.append((path, method))
-        return {"customerIsPublic": True}
-
-    monkeypatch.setattr(reference_device, "session_request", fake_request)
-    session = ThingsBoardSession(
-        base_url="https://thingsboard.example",
-        headers={},
-        ssl_context=None,
-        auth_mode="test",
-        has_refresh_token=False,
-    )
-
-    created = reference_device.ensure_device_public(
-        session,
-        current_device_id="device-id",
-    )
-
-    assert created is False
-    assert calls == [("/api/device/info/device-id", "GET")]

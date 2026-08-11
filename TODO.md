@@ -37,6 +37,10 @@
 
 ## Pending Tasks
 
+- [x] Remove duplicated ThingsBoard reference-device lifecycle tests from the PurpleAir and
+      Weather.gov suites, retain source-profile and composition coverage, and give the shared
+      lifecycle one direct behavior-test owner.
+
 - [x] Consolidate duplicated PurpleAir and Weather.gov ThingsBoard reference-device lookup,
       creation, ID, access-token, attribute-write, and public-assignment mechanics in one
       direct lifecycle owner while keeping each source profile domain-owned.

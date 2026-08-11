@@ -27,13 +27,14 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_apogee_uv_codec.py`                      | direct UV sources, correlation, retired boundaries   |
 | `test_apogee_uv_backfill.py`                              | direct UV records, sources, and replay runtime       |
 | `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries   |
-| `test_weather_gov_provisioning.py`                        | shared lifecycle, KSTS profile, and deployment       |
+| `test_weather_gov_provisioning.py`                        | KSTS profile and deployment composition              |
 | `test_purpleair_collection.py`                            | local/API normalization owners and dual-sink flow    |
-| `test_purpleair_provisioning.py`                          | shared lifecycle, PurpleAir profile, and sink setup  |
+| `test_purpleair_provisioning.py`                          | PurpleAir profile and sink setup                     |
 | `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment        |
 | `test_purpleair_backfill.py`                              | API history records, replay, and parity boundaries   |
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |
 | `test_purpleair_atmos41_comparison.py`                    | aligned correction, bias, and siting assessment      |
+| `test_thingsboard_reference_device.py`                    | shared reference-device lifecycle behavior           |
 | `test_thingsboard_device_telemetry.py`                    | device-token telemetry transport contract            |
 | `test_thingsboard_telemetry_batches.py`                   | shared batching and authenticated write transport    |
 | `test_thingsboard_dashboard_readers.py`                   | ThingsBoard reader/template/export owner boundaries  |
