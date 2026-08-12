@@ -10,7 +10,7 @@ from map.ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
     load_s3_embedded_gps_metadata_batch,
 )
-from map.ingestion.extractor_execution import (
+from map.ingestion.extractor_execution_contracts import (
     ExtractorRunner,
     RasterioReader,
 )

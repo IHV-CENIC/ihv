@@ -41,7 +41,7 @@ from map.ingestion.sorted_set_report_cache import (
 
 if TYPE_CHECKING:
     from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
-    from map.ingestion.extractor_execution import ExtractorRunner, RasterioReader
+    from map.ingestion.extractor_execution_contracts import ExtractorRunner, RasterioReader
     from map.ingestion.spatial_kml import BlockPolygons
 
 

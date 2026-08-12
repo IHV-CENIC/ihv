@@ -8,7 +8,7 @@ from map.ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader as _EmbeddedGpsLoader,
 )
-from map.ingestion.extractor_execution import (
+from map.ingestion.extractor_execution_contracts import (
     ExtractorRunner as _ExtractorRunner,
     RasterioReader as _RasterioReader,
 )

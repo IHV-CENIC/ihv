@@ -10,27 +10,19 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
-
-ExtractorRunner = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
-RasterioReader = Callable[[Path], Mapping[str, Any]]
-
-
-class ExtractorExecutionConfig(Protocol):
-    """Configuration fields used while executing local metadata extractors."""
-
-    max_output_bytes: int
-    rasterio_reader: RasterioReader | None
-    runner: ExtractorRunner | None
+from map.ingestion.extractor_execution_contracts import (
+    ExtractorExecutionConfig as _ExtractorExecutionConfig,
+)
 
 
 def extractor_outputs_for_path(
     requirements: Sequence[Mapping[str, Any]],
     local_path: Path | None,
-    config: ExtractorExecutionConfig,
+    config: _ExtractorExecutionConfig,
 ) -> list[dict[str, Any]]:
     """Run supported extractors for one local file and normalize their outputs.
 
@@ -110,7 +102,7 @@ def read_rasterio_metadata(path: Path) -> dict[str, Any]:
 def _extractor_output(
     requirement: Mapping[str, Any],
     local_path: Path | None,
-    config: ExtractorExecutionConfig,
+    config: _ExtractorExecutionConfig,
 ) -> dict[str, Any]:
     """Return one normalized result for an executable metadata requirement."""
 
@@ -162,7 +154,7 @@ def _extractor_output(
 def _rasterio_output(
     base: Mapping[str, Any],
     local_path: Path,
-    config: ExtractorExecutionConfig,
+    config: _ExtractorExecutionConfig,
 ) -> dict[str, Any]:
     """Run the optional Rasterio reader and normalize its success or failure record."""
 
@@ -235,9 +227,6 @@ def _bounded_text(value: str | bytes | None, max_bytes: int) -> str:
 
 
 __all__ = [
-    "ExtractorExecutionConfig",
-    "ExtractorRunner",
-    "RasterioReader",
     "extractor_output_summary",
     "extractor_outputs_for_path",
     "read_rasterio_metadata",

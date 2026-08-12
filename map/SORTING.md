@@ -372,6 +372,10 @@ The behavior in this document is distributed across these focused owners:
   role/kind policy without extractor dependencies.
 - `metadata_report_files.py` — extractor-backed common file records plus sidecar pairing and
   bounded text-summary payloads.
+- `extractor_execution_contracts.py` — injectable runner, Rasterio-reader, and execution-config
+  typing without runtime execution policy.
+- `extractor_execution.py` — local command execution, Rasterio reads, bounded output decoding,
+  and status aggregation.
 - `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
   current unsorted intake set builder before path-specific validation.
 - `dagster_production_assets.py` — ordered production stages.

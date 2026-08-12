@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split injectable extractor runner, Rasterio-reader, and execution-config contracts from local
+  command execution and output aggregation. Configuration and report-entrypoint consumers now
+  import the lightweight contract owner without loading subprocess or Rasterio policy.
+
 - Split metadata-report extension sets, sidecar-loader typing, and file role/kind policy from
   extractor-backed file records and sidecar relation payloads. Type-only, inventory, and role
   consumers now import the lightweight contract owner without loading extractor execution.

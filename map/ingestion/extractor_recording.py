@@ -15,10 +15,10 @@ from pathlib import Path
 import tempfile
 from typing import Any, Iterator
 
-from map.ingestion.extractor_execution import (
+from map.ingestion.extractor_execution import extractor_outputs_for_path
+from map.ingestion.extractor_execution_contracts import (
     ExtractorRunner,
     RasterioReader,
-    extractor_outputs_for_path,
 )
 from map.ingestion.extractor_s3_materialization import download_s3_object
 

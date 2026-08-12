@@ -310,6 +310,11 @@
 
 ## Maintenance
 
+- [x] Split extractor execution contracts from runtime execution.
+  - Six external production consumers now import the 31-line contract owner directly; the
+    former 244-line mixed module is a 233-line runtime owner with moved names absent. Focused
+    coverage passes 46 tests with 6 skipped, and `make all` passes 1,837 tests with 12 skipped.
+
 - [x] Split metadata file contracts from report payload construction.
   - Eleven production consumers now import the 117-line file-contract owner directly; the
     former 210-line mixed helper is a 151-line extractor-backed payload owner with moved names

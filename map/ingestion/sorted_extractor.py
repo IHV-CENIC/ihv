@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from map.ingestion.extractor_execution import (
+from map.ingestion.extractor_execution import extractor_output_summary
+from map.ingestion.extractor_execution_contracts import (
     ExtractorRunner,
     RasterioReader,
-    extractor_output_summary,
 )
 from map.ingestion.metadata_report import build_sorted_media_metadata_report_for_set
 from map.ingestion.metadata_file_contracts import SidecarLoader

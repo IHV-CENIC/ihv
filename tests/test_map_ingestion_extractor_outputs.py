@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from map.ingestion import extractor_execution, extractor_execution_contracts
 from map.ingestion.extractor_execution import extractor_output_summary
 from map.ingestion.extractor_recording import (
     ExtractorOutputConfig,
@@ -22,14 +23,21 @@ from map.ingestion.extractor_requirements import (
 
 
 def test_extractor_recording_and_execution_have_direct_owners() -> None:
-    """Keep S3 input recording separate from local extractor execution and aggregation."""
+    """Keep contracts, S3 recording, and local extractor execution directly owned."""
 
     root = Path(__file__).resolve().parents[1]
-    execution = (root / "map/ingestion/extractor_execution.py").read_text(encoding="utf-8")
     recording = (root / "map/ingestion/extractor_recording.py").read_text(encoding="utf-8")
 
-    assert "extractor_outputs_for_path" in execution
-    assert "extractor_output_summary" in execution
+    moved_names = {"ExtractorExecutionConfig", "ExtractorRunner", "RasterioReader"}
+    assert set(extractor_execution_contracts.__all__) == moved_names
+    assert moved_names.isdisjoint(extractor_execution.__dict__)
+    assert set(extractor_execution.__all__) == {
+        "extractor_output_summary",
+        "extractor_outputs_for_path",
+        "read_rasterio_metadata",
+    }
+    for name in ("Any", "Callable", "Mapping", "Path", "Protocol", "Sequence", "subprocess"):
+        assert name not in extractor_execution_contracts.__dict__
     assert "extractor_outputs_for_key" in recording
     assert "attach_extractor_outputs" in recording
     assert not (root / "map/ingestion/extractor_outputs.py").exists()
