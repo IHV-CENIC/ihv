@@ -172,8 +172,9 @@ external-tool execution over every object.
   independently processable set discovery for full reports, selected-set extraction, and
   Dagster fan-out.
 - `map.ingestion.metadata_report.build_sorted_media_metadata_report` owns public sorted-report
-  entrypoints, per-set cache routing, and envelope assembly for object-level metadata, parsed
-  path fields, and sidecar pairings.
+  entrypoints, per-set cache routing, and envelope assembly. `metadata_file_contracts` owns
+  extensions, sidecar-loader typing, and file role/kind policy; `metadata_report_files` owns
+  extractor-backed file records and sidecar relation payloads.
 - `map.ingestion.metadata_set_validation` groups sorted files, classifies each set, and builds
   validation summary counts.
 - `map.ingestion.metadata_set_validation_findings` compares sorted paths with classifier,
@@ -261,6 +262,8 @@ external-tool execution over every object.
 - [map/ingestion/extractor_recording.py](ingestion/extractor_recording.py)
 - [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
+- [map/ingestion/metadata_file_contracts.py](ingestion/metadata_file_contracts.py)
+- [map/ingestion/metadata_report_files.py](ingestion/metadata_report_files.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
 - [map/ingestion/sorted_metadata_report_payload.py](ingestion/sorted_metadata_report_payload.py)
 - [map/ingestion/single_block_source_grouping.py](ingestion/single_block_source_grouping.py)

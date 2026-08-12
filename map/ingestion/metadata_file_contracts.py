@@ -1,0 +1,117 @@
+"""Define metadata-report file types, loader typing, and role policy."""
+
+from __future__ import annotations
+
+from collections.abc import Callable as _Callable, Collection as _Collection
+from pathlib import Path as _Path
+
+
+MEDIA_EXTENSIONS = {
+    ".dng",
+    ".heic",
+    ".heif",
+    ".insv",
+    ".jpeg",
+    ".jpg",
+    ".lrv",
+    ".m4v",
+    ".mov",
+    ".mp4",
+    ".png",
+    ".ply",
+    ".tif",
+    ".tiff",
+}
+SIDECAR_EXTENSIONS = {
+    ".csv",
+    ".db",
+    ".gpx",
+    ".json",
+    ".mrk",
+    ".nav",
+    ".obs",
+    ".srt",
+    ".txt",
+    ".xml",
+    ".xmp",
+}
+TEXT_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".json", ".srt", ".txt", ".xml", ".xmp"}
+
+SidecarLoader = _Callable[[str, str, str | None, int], str | None]
+
+
+def extension(path: str) -> str:
+    """Return the normalized filename extension for a path.
+
+    Args:
+        path: File path or object key to inspect.
+
+    Returns:
+        The lowercased final suffix, including its leading period.
+    """
+
+    return _Path(path).suffix.lower()
+
+
+def file_role(
+    ext: str,
+    *,
+    extra_media_extensions: _Collection[str] = (),
+    extra_sidecar_extensions: _Collection[str] = (),
+) -> str:
+    """Classify a file extension as media, sidecar, or other.
+
+    Args:
+        ext: Normalized filename extension.
+        extra_media_extensions: Caller-specific extensions treated as media.
+        extra_sidecar_extensions: Caller-specific extensions treated as sidecars.
+
+    Returns:
+        ``"media"``, ``"sidecar"``, or ``"other"``.
+    """
+
+    if ext in MEDIA_EXTENSIONS or ext in extra_media_extensions:
+        return "media"
+    if ext in SIDECAR_EXTENSIONS or ext in extra_sidecar_extensions:
+        return "sidecar"
+    return "other"
+
+
+def media_kind(
+    ext: str,
+    *,
+    extra_video_extensions: _Collection[str] = (),
+) -> str:
+    """Map a file extension to the higher-level media kind used in reports.
+
+    Args:
+        ext: Normalized filename extension.
+        extra_video_extensions: Caller-specific extensions treated as video.
+
+    Returns:
+        The canonical ``video``, ``image``, ``raster``, ``point_cloud``, or ``metadata`` kind.
+    """
+
+    if (
+        ext in {".insv", ".lrf", ".lrv", ".m4v", ".mov", ".mp4"}
+        or ext in extra_video_extensions
+    ):
+        return "video"
+    if ext in {".dng", ".heic", ".heif", ".jpeg", ".jpg", ".png"}:
+        return "image"
+    if ext in {".tif", ".tiff"}:
+        return "raster"
+    if ext == ".ply":
+        return "point_cloud"
+    return "metadata"
+
+
+__all__ = [
+    "MEDIA_EXTENSIONS",
+    "SIDECAR_EXTENSIONS",
+    "TEXT_SIDECAR_EXTENSIONS",
+    "SidecarLoader",
+    "extension",
+    "file_role",
+    "media_kind",
+]

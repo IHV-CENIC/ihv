@@ -9,10 +9,12 @@ from typing import Any
 from map.ingestion.classifier import classify_media_signals
 from map.ingestion.extractor_recording import ExtractorOutputConfig
 from map.ingestion.extractor_requirements import extraction_requirements
-from map.ingestion.metadata_report_files import (
+from map.ingestion.metadata_file_contracts import (
     SidecarLoader,
     file_role as base_file_role,
     media_kind as base_media_kind,
+)
+from map.ingestion.metadata_report_files import (
     scanned_file_record,
 )
 from map.ingestion.unsorted_intake_sidecar_gps import (

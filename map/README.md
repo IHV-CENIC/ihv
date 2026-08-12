@@ -1442,7 +1442,10 @@ contract without importing S3 orchestration. `map.ingestion.sorted_metadata_repo
 adapts sorted-report options to the maintained unsorted-intake assembly and preserves
 embedded-GPS cache status. Its output passes through
 `map.ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate
-evidence; the shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M
+evidence. `map.ingestion.metadata_file_contracts` owns shared extensions, sidecar-loader
+typing, and file role/kind policy without importing extractor execution;
+`map.ingestion.metadata_report_files` owns extractor-backed file records and sidecar relation
+payloads. The shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M
 band reuse. `map.ingestion.sorted_metadata_report_merge` owns partial file/set deduplication
 and the ordered spatial-relation, combination-lineage, source-grouping, sibling-split, and
 duplicate-lineage reconciliation pipeline. It passes final records to

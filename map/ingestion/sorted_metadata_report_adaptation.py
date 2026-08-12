@@ -9,9 +9,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
-from map.ingestion.metadata_report_files import (
+from map.ingestion.metadata_file_contracts import (
     TEXT_SIDECAR_EXTENSIONS as _TEXT_SIDECAR_EXTENSIONS,
     SidecarLoader as _SidecarLoader,
+)
+from map.ingestion.metadata_report_files import (
     media_for_sidecar as _media_for_sidecar,
     sidecar_content_metadata as _sidecar_content_metadata,
     sidecars_for_media as _sidecars_for_media,

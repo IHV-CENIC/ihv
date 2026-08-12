@@ -107,7 +107,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorting_approval.py`                  | forward approval and rollback operation owners       |
 | `test_map_ingestion_unsorted_intake.py`                   | direct options, orchestration, and CLI boundaries    |
 | `test_map_ingestion_unsorted_intake_cache.py`             | optional local and S3 per-set report caching         |
-| `test_map_ingestion_unsorted_intake_metadata.py`          | unsorted file roles and source classification        |
+| `test_map_ingestion_unsorted_intake_metadata.py`          | file contracts, roles, and source classification     |
 | `test_map_ingestion_unsorted_intake_grouping.py`          | source grouping and relative-parent ownership        |
 | `test_map_ingestion_unsorted_intake_paths.py`             | source identity and set-listing path contracts       |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces                     |

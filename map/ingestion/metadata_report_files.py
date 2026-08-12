@@ -2,63 +2,35 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
-from pathlib import Path
-from typing import Any, Callable
+from collections.abc import Mapping as _Mapping, Sequence as _Sequence
+from pathlib import Path as _Path
+from typing import Any as _Any
 
 from map.ingestion.extractor_recording import (
-    ExtractorOutputConfig,
-    extractor_outputs_for_key,
+    ExtractorOutputConfig as _ExtractorOutputConfig,
+    extractor_outputs_for_key as _extractor_outputs_for_key,
 )
 from map.ingestion.filename_metadata import (
     parse_filename_metadata as _parse_filename_metadata,
 )
+from map.ingestion.metadata_file_contracts import (
+    MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS,
+    SIDECAR_EXTENSIONS as _SIDECAR_EXTENSIONS,
+    SidecarLoader as _SidecarLoader,
+)
 from map.ingestion.path_helpers import relative_parent_path as _relative_parent_path
-
-MEDIA_EXTENSIONS = {
-    ".dng",
-    ".heic",
-    ".heif",
-    ".insv",
-    ".jpeg",
-    ".jpg",
-    ".lrv",
-    ".m4v",
-    ".mov",
-    ".mp4",
-    ".png",
-    ".ply",
-    ".tif",
-    ".tiff",
-}
-SIDECAR_EXTENSIONS = {
-    ".csv",
-    ".db",
-    ".gpx",
-    ".json",
-    ".mrk",
-    ".nav",
-    ".obs",
-    ".srt",
-    ".txt",
-    ".xml",
-    ".xmp",
-}
-TEXT_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".json", ".srt", ".txt", ".xml", ".xmp"}
-
-SidecarLoader = Callable[[str, str, str | None, int], str | None]
 
 
 def scanned_file_record(
     bucket: str,
-    item: Any,
+    item: _Any,
     *,
     extension: str,
     role: str,
     media_kind_name: str,
-    requirements: Sequence[Mapping[str, Any]],
-    extractor_output_config: ExtractorOutputConfig | None = None,
-) -> dict[str, Any]:
+    requirements: _Sequence[_Mapping[str, _Any]],
+    extractor_output_config: _ExtractorOutputConfig | None = None,
+) -> dict[str, _Any]:
     """Build the common metadata report fields for one scanned object.
 
     Args:
@@ -79,17 +51,17 @@ def scanned_file_record(
         "key": item.key,
         "uri": f"s3://{bucket}/{item.key}",
         "relative_path": relative_path,
-        "file_name": Path(relative_path).name,
+        "file_name": _Path(relative_path).name,
         "extension": extension,
         "role": role,
         "media_kind": media_kind_name,
         "size": item.size,
         "last_modified": item.last_modified,
         "etag": item.etag,
-        "filename_metadata": _parse_filename_metadata(Path(relative_path).name),
+        "filename_metadata": _parse_filename_metadata(_Path(relative_path).name),
         "extraction_requirements": [dict(requirement) for requirement in requirements],
     }
-    outputs = extractor_outputs_for_key(
+    outputs = _extractor_outputs_for_key(
         item.key,
         requirements,
         extractor_output_config,
@@ -109,9 +81,9 @@ def sidecars_for_media(
 ) -> list[str]:
     """Collect matching sidecar keys for one media object."""
     parent = _relative_parent_path(relative_path)
-    stem = Path(relative_path).stem
+    stem = _Path(relative_path).stem
     keys = []
-    for ext in sorted(SIDECAR_EXTENSIONS):
+    for ext in sorted(_SIDECAR_EXTENSIONS):
         for suffix in (ext, ext.upper()):
             key = f"{sorted_prefix}/{parent}/{stem}{suffix}".strip("/")
             if key in sidecar_keys:
@@ -127,9 +99,9 @@ def media_for_sidecar(
 ) -> list[str]:
     """Collect matching media keys for one sidecar object."""
     parent = _relative_parent_path(relative_path)
-    stem = Path(relative_path).stem
+    stem = _Path(relative_path).stem
     keys = []
-    for ext in sorted(MEDIA_EXTENSIONS):
+    for ext in sorted(_MEDIA_EXTENSIONS):
         for suffix in (ext, ext.upper()):
             key = f"{sorted_prefix}/{parent}/{stem}{suffix}".strip("/")
             if key in media_keys:
@@ -143,15 +115,15 @@ def sidecar_content_metadata(
     key: str,
     endpoint_url: str | None,
     max_sidecar_bytes: int,
-    sidecar_loader: SidecarLoader,
+    sidecar_loader: _SidecarLoader,
     extension: str,
-) -> dict[str, Any]:
+) -> dict[str, _Any]:
     """Load and summarize parseable text-sidecar content."""
     text = sidecar_loader(bucket, key, endpoint_url, max_sidecar_bytes)
     if text is None:
         return {"parsed": False, "reason": "not loaded or exceeded max_sidecar_bytes"}
     lines = text.splitlines()
-    metadata: dict[str, Any] = {
+    metadata: dict[str, _Any] = {
         "parsed": True,
         "line_count": len(lines),
         "byte_count": len(text.encode("utf-8")),
@@ -161,46 +133,7 @@ def sidecar_content_metadata(
     return metadata
 
 
-def extension(path: str) -> str:
-    """Return the lowercased suffix for a path-like string."""
-    return Path(path).suffix.lower()
-
-
-def file_role(
-    ext: str,
-    *,
-    extra_media_extensions: Collection[str] = (),
-    extra_sidecar_extensions: Collection[str] = (),
-) -> str:
-    """Classify a file extension as media, sidecar, or other."""
-    if ext in MEDIA_EXTENSIONS or ext in extra_media_extensions:
-        return "media"
-    if ext in SIDECAR_EXTENSIONS or ext in extra_sidecar_extensions:
-        return "sidecar"
-    return "other"
-
-
-def media_kind(
-    ext: str,
-    *,
-    extra_video_extensions: Collection[str] = (),
-) -> str:
-    """Map a file extension to the higher-level media kind used in reports."""
-    if (
-        ext in {".insv", ".lrf", ".lrv", ".m4v", ".mov", ".mp4"}
-        or ext in extra_video_extensions
-    ):
-        return "video"
-    if ext in {".dng", ".heic", ".heif", ".jpeg", ".jpg", ".png"}:
-        return "image"
-    if ext in {".tif", ".tiff"}:
-        return "raster"
-    if ext == ".ply":
-        return "point_cloud"
-    return "metadata"
-
-
-def _srt_metadata(lines: list[str]) -> dict[str, Any]:
+def _srt_metadata(lines: list[str]) -> dict[str, _Any]:
     """Summarize timestamp markers from SRT subtitle lines."""
     timing_lines = [line for line in lines if "-->" in line]
     return {
@@ -208,3 +141,11 @@ def _srt_metadata(lines: list[str]) -> dict[str, Any]:
         "first_timing": timing_lines[0] if timing_lines else None,
         "last_timing": timing_lines[-1] if timing_lines else None,
     }
+
+
+__all__ = [
+    "media_for_sidecar",
+    "scanned_file_record",
+    "sidecar_content_metadata",
+    "sidecars_for_media",
+]

@@ -17,7 +17,7 @@ from map.ingestion.extractor_execution import (
 from map.ingestion.extractor_recording import (
     build_extractor_output_config,
 )
-from map.ingestion.metadata_report_files import SidecarLoader
+from map.ingestion.metadata_file_contracts import SidecarLoader
 from map.ingestion.s3_text_objects import load_s3_text_object
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.unsorted_intake_sets import SetRecordOptions

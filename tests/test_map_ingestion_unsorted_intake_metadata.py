@@ -4,7 +4,34 @@ from __future__ import annotations
 
 import pytest
 
+from map.ingestion import metadata_file_contracts, metadata_report_files
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
+
+
+def test_metadata_file_contracts_are_separate_from_report_payload_construction() -> None:
+    """File role and loader contracts should not be exported by the record builder."""
+
+    moved_names = {
+        "MEDIA_EXTENSIONS",
+        "SIDECAR_EXTENSIONS",
+        "TEXT_SIDECAR_EXTENSIONS",
+        "SidecarLoader",
+        "extension",
+        "file_role",
+        "media_kind",
+    }
+    assert set(metadata_file_contracts.__all__) == moved_names
+    assert moved_names.isdisjoint(metadata_report_files.__dict__)
+    assert set(metadata_report_files.__all__) == {
+        "media_for_sidecar",
+        "scanned_file_record",
+        "sidecar_content_metadata",
+        "sidecars_for_media",
+    }
+    for name in ("Any", "ExtractorOutputConfig", "Mapping", "Path", "Sequence"):
+        assert name not in metadata_report_files.__dict__
+    for name in ("Callable", "Collection", "Path"):
+        assert name not in metadata_file_contracts.__dict__
 
 
 def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> None:

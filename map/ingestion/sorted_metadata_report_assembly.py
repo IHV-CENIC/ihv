@@ -19,7 +19,7 @@ from map.ingestion.extractor_execution import (
     ExtractorRunner as _ExtractorRunner,
     RasterioReader as _RasterioReader,
 )
-from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
+from map.ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion.s3_text_objects import load_s3_text_object as _load_s3_text_object
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons

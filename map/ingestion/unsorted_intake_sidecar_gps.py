@@ -14,7 +14,7 @@ from map.ingestion.altitude_samples import AltitudeSample
 from map.ingestion.altitude_summaries import (
     altitude_summary_from_samples,
 )
-from map.ingestion.metadata_report_files import SidecarLoader
+from map.ingestion.metadata_file_contracts import SidecarLoader
 from map.ingestion.unsorted_intake_sidecar_altitude import (
     parse_sidecar_altitude_samples_text,
 )

@@ -12,7 +12,7 @@ from map.ingestion.extractor_execution import (
     ExtractorRunner as _ExtractorRunner,
     RasterioReader as _RasterioReader,
 )
-from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
+from map.ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from map.ingestion.unsorted_intake_grouping import group_path as _unsorted_group_path

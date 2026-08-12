@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split metadata-report extension sets, sidecar-loader typing, and file role/kind policy from
+  extractor-backed file records and sidecar relation payloads. Type-only, inventory, and role
+  consumers now import the lightweight contract owner without loading extractor execution.
+
 - Split the canonical sorted-media source and immutable scan-result records from S3 execution.
   Configuration, classification, path, and validation consumers now import the lightweight
   contract owner directly, while the scanner exposes only effectful inventory construction.

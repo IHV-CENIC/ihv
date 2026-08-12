@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Iterable, Mapping, Sequence
 
-from map.ingestion.metadata_report_files import (
+from map.ingestion.metadata_file_contracts import (
     SidecarLoader as _SidecarLoader,
 )
 from map.ingestion.metadata_set_validation import (

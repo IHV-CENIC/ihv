@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split metadata file contracts from report payload construction.
+  - Eleven production consumers now import the 117-line file-contract owner directly; the
+    former 210-line mixed helper is a 151-line extractor-backed payload owner with moved names
+    absent. Focused coverage passes 86 tests with 6 skipped, and `make all` passes 1,837 tests
+    with 12 skipped.
+
 - [x] Split sorted-media scan contracts from S3 execution.
   - Nine production consumers now import the 94-line contract owner directly; the former
     184-line mixed scanner is a 124-line effectful owner exposing only scan execution, and

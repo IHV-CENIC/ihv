@@ -368,6 +368,10 @@ The behavior in this document is distributed across these focused owners:
   records shared without importing S3 execution.
 - `s3_scanner.py` — S3 listing, object filtering, parent-prefix grouping, and scan
   construction.
+- `metadata_file_contracts.py` — extension sets, sidecar-loader typing, and shared file
+  role/kind policy without extractor dependencies.
+- `metadata_report_files.py` — extractor-backed common file records plus sidecar pairing and
+  bounded text-summary payloads.
 - `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
   current unsorted intake set builder before path-specific validation.
 - `dagster_production_assets.py` — ordered production stages.
