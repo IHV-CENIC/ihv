@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split Dagster preview rendering into direct media-report, sorted-registration, and full
+  validation owners. Five production asset/job modules now import only their materialization's
+  renderer, and the mixed preview aggregate is removed without compatibility exports.
+
 - Split dataset lifecycle/search CLI adapters from report-driven catalog ingestion,
   registration, and publication. Parser and dispatcher composition now consume both direct
   registry owners, and the mixed catalog command module is removed without compatibility

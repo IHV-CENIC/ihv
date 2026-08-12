@@ -18,7 +18,7 @@ from map.ingestion import (
     sorted_metadata_report_assembly,
 )
 from map.ingestion.cli import main as ingestion_main
-from map.ingestion.dagster_previews import sorted_media_metadata_preview
+from map.ingestion.dagster_media_report_previews import sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report,
 )

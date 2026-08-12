@@ -139,9 +139,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_direct_odm_batch_retries.py`          | publication and operator-selected retry behavior     |
 | `test_map_ingestion_direct_odm_batch_boundaries.py`       | runner ownership and publication verification        |
 | `test_map_environment_contract.py`                        | map-wide environment readers and canonical aliases   |
-| `test_map_ingestion_dagster_module_surfaces.py`           | Dagster module export boundaries                     |
+| `test_map_ingestion_dagster_module_surfaces.py`           | Dagster and direct preview owner boundaries          |
 | `test_map_ingestion_dagster_definitions.py`               | optional definitions, schedules, and assets          |
-| `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and human-readable previews    |
+| `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and direct preview behavior    |
 | `test_map_ingestion_dagster_artifact_s3.py`               | direct S3 artifact transport and retry policy        |
 | `test_map_ingestion_dagster_k8s.py`                       | Kubernetes runtime manifest and RBAC contract        |
 | `test_map_ingestion_dagster_config_defaults.py`           | artifact/media defaults and module boundaries        |
@@ -344,11 +344,13 @@ direct owners retain their own planning, move, and fetch contracts without test-
 compatibility imports.
 
 Map-ingestion Dagster regressions are separated by module surface, optional-definition
-assembly, generic artifact dispatch, direct S3 artifact transport, file-backed previews,
-Kubernetes runtime, production pipeline wiring, and payload execution ownership. Definition and
-run-config suites share optional-definition loading plus run-config op-name and op-config
-access through `map_ingestion_dagster_test_support.py`, so assertions focus on behavior instead
-of nested Dagster config dictionary plumbing.
+assembly, generic artifact dispatch, direct S3 artifact transport, direct materialization
+preview behavior, Kubernetes runtime, production pipeline wiring, and payload execution
+ownership. Media-report, registration, and validation preview exports are guarded on their
+focused owners with the retired mixed aggregate absent. Definition and run-config suites share
+optional-definition loading plus run-config op-name and op-config access through
+`map_ingestion_dagster_test_support.py`, so assertions focus on behavior instead of nested
+Dagster config dictionary plumbing.
 
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their

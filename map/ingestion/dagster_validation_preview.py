@@ -1,0 +1,52 @@
+"""Render the consolidated Dagster validation-report materialization preview."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping as _Mapping
+from typing import Any as _Any
+
+
+def map_validation_reports_preview(summary: _Mapping[str, _Any]) -> str:
+    """Render a Dagster run-page preview for the full validation reports job.
+
+    Args:
+        summary: Combined validation summary containing unsorted intake, review
+            table, sorted metadata, and sorted-registration payloads.
+
+    Returns:
+        Human-readable preview text linking the generated validation reports and
+        report-local sorted catalog.
+    """
+
+    unsorted = dict(summary.get("unsorted_intake") or {})
+    unsorted_summary = dict(unsorted.get("summary") or {})
+    review_table = dict(summary.get("unsorted_review_table") or {})
+    review_table_summary = dict(review_table.get("summary") or {})
+    metadata = dict(summary.get("sorted_metadata") or {})
+    metadata_summary = dict(metadata.get("summary") or {})
+    registration = dict(summary.get("sorted_registration") or {})
+    review_summary = dict(unsorted_summary.get("review_queue") or {})
+    return "\n".join(
+        [
+            "Map validation reports",
+            "No S3 copy/tagging is performed by this job.",
+            "",
+            f"Sorted metadata report: {metadata.get('output_path', 'unknown')}",
+            f"Sorted files: {int(metadata_summary.get('file_count', 0)):,}",
+            "",
+            f"Unsorted dry-run report: {unsorted.get('output_path', 'unknown')}",
+            f"Unsorted objects: {int(unsorted_summary.get('object_count', 0)):,}",
+            f"Unsorted sets: {int(unsorted_summary.get('set_count', 0)):,}",
+            f"Review items: {int(review_summary.get('review_item_count', 0)):,}",
+            "",
+            f"Review table: {review_table.get('markdown_path', 'unknown')}",
+            f"Review rows: {int(review_table_summary.get('row_count', 0)):,}",
+            "",
+            f"Sorted validation catalog: {registration.get('store_root', 'unknown')}",
+            f"Registered sorted sets: {int(registration.get('registered_count', 0)):,}",
+            f"Sorted sets needing review: {int(registration.get('review_needed_count', 0)):,}",
+        ]
+    )
+
+
+__all__ = ["map_validation_reports_preview"]

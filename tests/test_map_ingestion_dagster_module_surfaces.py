@@ -11,8 +11,10 @@ from map.ingestion import (
     dagster_artifact_io,
     dagster_artifact_s3,
     dagster_asset_payloads,
-    dagster_previews,
+    dagster_media_report_previews,
+    dagster_registration_preview,
     dagster_report_writers,
+    dagster_validation_preview,
 )
 
 
@@ -81,25 +83,48 @@ def test_dagster_asset_payloads_exposes_only_payload_operations() -> None:
     }
 
 
-def test_dagster_previews_exposes_only_preview_operations() -> None:
-    """The preview owner should not re-export report and candidate helpers."""
+def test_dagster_previews_have_direct_materialization_owners() -> None:
+    """Keep media, registration, and validation rendering on direct owners."""
 
     for name in (
+        "Any",
+        "Mapping",
         "report_source",
         "sorting_candidate",
         "sorting_candidate_reasons",
         "sorting_candidate_status",
         "store_root_default",
     ):
-        assert name not in dagster_previews.__dict__
-    assert set(dagster_previews.__all__) == {
-        "human_readable_bytes",
-        "map_validation_reports_preview",
+        assert name not in dagster_media_report_previews.__dict__
+        assert name not in dagster_registration_preview.__dict__
+        assert name not in dagster_validation_preview.__dict__
+    assert dagster_media_report_previews.__all__ == [
         "sorted_media_metadata_preview",
-        "sorted_media_registration_preview",
-        "source_uri",
         "unsorted_media_intake_preview",
+    ]
+    assert dagster_registration_preview.__all__ == ["sorted_media_registration_preview"]
+    assert dagster_validation_preview.__all__ == ["map_validation_reports_preview"]
+    assert "human_readable_bytes" not in dagster_media_report_previews.__dict__
+    assert "source_uri" not in dagster_registration_preview.__dict__
+    assert not Path("map/ingestion/dagster_previews.py").exists()
+
+    direct_consumers = {
+        "map/ingestion/dagster_operator_review_assets.py": "dagster_media_report_previews",
+        "map/ingestion/dagster_sorted_metadata_parallel.py": "dagster_media_report_previews",
+        "map/ingestion/dagster_standalone_sorted_assets.py": "dagster_media_report_previews",
+        "map/ingestion/dagster_standalone_validation_assets.py": "dagster_validation_preview",
+        "map/ingestion/dagster_unsorted_intake_parallel.py": "dagster_media_report_previews",
     }
+    for path, owner in direct_consumers.items():
+        source = Path(path).read_text(encoding="utf-8")
+        assert f"from map.ingestion.{owner} import" in source
+        assert "dagster_previews" not in source
+    standalone_sorted_source = Path(
+        "map/ingestion/dagster_standalone_sorted_assets.py"
+    ).read_text(encoding="utf-8")
+    assert "from map.ingestion.dagster_registration_preview import" in (
+        standalone_sorted_source
+    )
 
 
 def test_dagster_outputs_exposes_only_file_backed_output_operations() -> None:

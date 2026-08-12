@@ -27,7 +27,7 @@ from map.ingestion.dagster_operator_schemas import (
     UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA as _UNSORTED_CONFIG_SCHEMA,
     UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS as _UNSORTED_DEFAULTS,
 )
-from map.ingestion.dagster_previews import (
+from map.ingestion.dagster_media_report_previews import (
     unsorted_media_intake_preview as _unsorted_media_intake_preview,
 )
 from map.ingestion.dagster_artifact_io import (

@@ -130,6 +130,13 @@ while retaining each consumer's public configuration exception. Runtime consumer
 map-wide owner directly; there is no ingestion-specific environment facade, Dagster-specific
 facade, or per-runtime bounded parser copy.
 
+Dagster materialization previews also follow direct ownership. The sorted and unsorted media
+inventory assets share `dagster_media_report_previews.py`; sorted catalog registration uses
+`dagster_registration_preview.py`; and the consolidated no-write validation asset uses
+`dagster_validation_preview.py`. Five asset/job modules import only the renderer for their own
+materialization. The retired mixed `dagster_previews.py` module and its incidental byte-count
+and source-URI exports are not compatibility surfaces.
+
 ### Intake trigger and safety boundary
 
 The ordinary map intake path is a scheduled Dagster inventory/report refresh or an intentional

@@ -19,7 +19,7 @@ from map.ingestion.dagster_operator_review_assets import (
     operator_review_table as _operator_review_table,
     operator_review_unsorted_intake as _operator_review_unsorted_intake,
 )
-from map.ingestion.dagster_previews import (
+from map.ingestion.dagster_validation_preview import (
     map_validation_reports_preview as _map_validation_reports_preview,
 )
 from map.ingestion.dagster_standalone_sorted_assets import (

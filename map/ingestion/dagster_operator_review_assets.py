@@ -18,7 +18,7 @@ from map.ingestion.dagster_operator_schemas import (
     UNSORTED_REVIEW_INTAKE_DEFAULTS as _UNSORTED_REVIEW_INTAKE_DEFAULTS,
     UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA as _UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA,
 )
-from map.ingestion.dagster_previews import (
+from map.ingestion.dagster_media_report_previews import (
     unsorted_media_intake_preview as _unsorted_media_intake_preview,
 )
 from map.ingestion.dagster_standalone_outputs import (

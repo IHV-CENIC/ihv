@@ -16,11 +16,11 @@ from map.ingestion.dagster_outputs import (
     review_table_output,
     sorted_registration_output,
 )
-from map.ingestion.dagster_previews import (
-    map_validation_reports_preview,
-    sorted_media_registration_preview,
+from map.ingestion.dagster_media_report_previews import (
     unsorted_media_intake_preview,
 )
+from map.ingestion.dagster_registration_preview import sorted_media_registration_preview
+from map.ingestion.dagster_validation_preview import map_validation_reports_preview
 
 
 def test_asset_payload_report_helpers_write_json(

@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split mixed Dagster previews by materialization ownership.
+  - Five production asset/job modules now import the 153-line media-report, 56-line
+    registration, or 52-line validation preview owner directly; the former 272-line mixed
+    aggregate and its incidental helper exports are absent. Focused coverage passes 22 tests
+    with 6 skipped, and `make all` passes 1,837 tests with 12 skipped.
+
 - [x] Split dataset lifecycle CLI commands from report catalog workflows.
   - Two production composition roots now consume the 142-line dataset or 125-line report
     catalog owner directly; the former 244-line mixed module is absent, and CLI ownership tests

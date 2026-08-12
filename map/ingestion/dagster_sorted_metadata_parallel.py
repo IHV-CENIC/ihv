@@ -29,7 +29,7 @@ from map.ingestion.dagster_media_defaults import (
 from map.ingestion.dagster_operator_schemas import (
     SORTED_MEDIA_METADATA_CONFIG_SCHEMA as _SORTED_METADATA_SCHEMA,
 )
-from map.ingestion.dagster_previews import (
+from map.ingestion.dagster_media_report_previews import (
     sorted_media_metadata_preview as _sorted_media_metadata_preview,
 )
 from map.ingestion.dagster_artifact_io import (
