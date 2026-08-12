@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split spatial boundary-label classification from capture-specific polygon scope. Eighteen
+  production consumers now import direct label or source/altitude policy owners, sorting-review
+  details live with their sole consumer, and the obsolete mixed route-boundary module is
+  absent.
+
 - Replaced the high-fan-out mixed sorter KML block module with direct polygon-lookup and
   block-hit-summary owners. Sorter, GIS, and map-ingestion consumers now import only their
   required geometry or reporting contract, and the obsolete mixed module is absent.

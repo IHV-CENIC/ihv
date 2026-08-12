@@ -15,8 +15,10 @@ from typing import Any
 
 from map.ingestion.altitude_samples import coerce_altitude_m
 from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.spatial_route_boundaries import filter_big_route_boundaries_for_capture
-from map.ingestion.spatial_route_boundaries import SINGLE_BLOCK_SOURCE_TOKENS
+from map.ingestion.spatial_capture_boundary_policy import (
+    SINGLE_BLOCK_SOURCE_TOKENS,
+    filter_big_route_boundaries_for_capture,
+)
 
 
 @dataclass(frozen=True)

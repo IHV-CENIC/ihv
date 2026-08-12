@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.spatial_kml import parse_kml_polygons
-from map.ingestion.spatial_route_boundaries import is_route_boundary
+from map.ingestion.spatial_boundary_labels import is_route_boundary
 from scripts.ihv_sorter.block_polygon_lookup import build_block_bounds
 from scripts.ihv_sorter.reporting_io import write_progress_update
 

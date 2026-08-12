@@ -13,7 +13,7 @@ from map.ingestion.sorted_combination_lineage import (
     TRACKED_COMBINATION,
     combination_tracking_classification,
 )
-from map.ingestion.spatial_route_boundaries import SINGLE_BLOCK_SOURCE_TOKENS
+from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 
 _PATH_TIMESTAMP_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})")
 

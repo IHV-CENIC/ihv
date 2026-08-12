@@ -12,7 +12,7 @@ from map.ingestion.spatial_assignment_contract import (
     BlockAssignment as _BlockAssignment,
     block_assignment_payload as _block_assignment_payload,
 )
-from map.ingestion.spatial_route_boundaries import SINGLE_BLOCK_SOURCE_TOKENS
+from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.unsorted_intake_paths import set_id_for_path
 from map.ingestion.value_helpers import mapping_or_empty as _mapping
 

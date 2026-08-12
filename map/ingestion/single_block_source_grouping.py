@@ -15,7 +15,7 @@ from map.ingestion.spatial_geometry import (
     build_capture_geometry,
     points_from_capture_geometry,
 )
-from map.ingestion.spatial_route_boundaries import SINGLE_BLOCK_SOURCE_TOKENS
+from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.unsorted_intake_extracted_metadata import build_extracted_metadata
 from map.ingestion.unsorted_intake_paths import set_id_for_path, sorting_destination_prefix
 

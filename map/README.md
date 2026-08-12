@@ -1186,6 +1186,8 @@ Big-route match. Big-number route boundaries are only eligible for M3M multispec
 the set-level average altitude is greater than 50 m. Relative altitude is preferred when
 available; MRK `Ellh` is accepted as the fallback for current M3M route captures, while MSL,
 GPS, absolute, and generic altitude tags do not unlock Big-number route boundaries.
+`spatial_boundary_labels.py` owns field/route/Big label classification, and
+`spatial_capture_boundary_policy.py` owns source and altitude applicability.
 
 Review decisions should usually be entered by editing
 `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv`, which contains all

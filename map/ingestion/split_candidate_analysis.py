@@ -15,7 +15,7 @@ from scripts.ihv_sorter.block_polygon_lookup import build_block_bounds, blocks_f
 
 from map.ingestion.spatial_best_fit import preferred_point_boundary
 from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.spatial_route_boundaries import is_route_boundary
+from map.ingestion.spatial_boundary_labels import is_route_boundary
 from map.ingestion.split_candidate_evidence import GpsEvidence
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.split_candidate_sections import SplitCandidatePoint

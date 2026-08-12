@@ -93,6 +93,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_stac_registrar.py`                    | report-set catalog registration and skip behavior    |
 | `test_map_ingestion_stac_serialization.py`                | browser-loadable STAC asset serialization            |
 | `test_map_ingestion_spatial_boundary_fit.py`              | direct geometry owners and fit-report policy         |
+| `test_map_ingestion_spatial_route_boundaries.py`          | boundary-label and capture-policy owners             |
 | `test_map_ingestion_spatial_assignment.py`                | GPS polygon assignment and review policy             |
 | `test_map_ingestion_split_candidate_analysis.py`          | split point matching and policy owner boundary       |
 | `test_map_ingestion_split_candidate_policy.py`            | split threshold and context filtering policy         |

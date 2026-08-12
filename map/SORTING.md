@@ -387,8 +387,10 @@ The behavior in this document is distributed across these focused owners:
   file-parent rewrites for single-block sources.
 - `metadata_set_validation.py` and `metadata_set_validation_findings.py` — sorted-set grouping
   and classification plus path, classifier, split, and spatial review-finding policy.
-- `spatial_capture_context.py` and `spatial_route_boundaries.py` — source-specific polygon
-  scope.
+- `spatial_boundary_labels.py` — field-block, route-boundary, and Big-route label
+  classification.
+- `spatial_capture_context.py` and `spatial_capture_boundary_policy.py` — source- and
+  altitude-specific polygon scope.
 - `spatial_footprint_points.py` and `spatial_footprint_geometry.py` — endpoint/home-point
   filtering plus discontinuity-safe segmented convex-footprint construction and serialization.
 - `spatial_boundary_geometry.py` and `spatial_boundary_fit.py` — direct polygon coverage and

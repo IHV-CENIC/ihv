@@ -19,7 +19,7 @@ from map.ingestion.spatial_best_fit import (
     is_weak_route_boundary_best_fit,
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
-from map.ingestion.spatial_route_boundaries import is_route_boundary
+from map.ingestion.spatial_boundary_labels import is_route_boundary
 from scripts.ihv_sorter.block_hit_summaries import ranked_block_counts
 
 

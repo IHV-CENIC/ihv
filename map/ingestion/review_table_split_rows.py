@@ -6,11 +6,11 @@ from collections import Counter
 from typing import Any, Mapping
 
 from map.ingestion.review_table_cells import compact_json_cell
-from map.ingestion.spatial_route_boundaries import (
+from map.ingestion.spatial_boundary_labels import (
     ROUTE_BOUNDARY_KIND,
-    SINGLE_BLOCK_SOURCE_TOKENS,
     is_route_boundary,
 )
+from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.review_table_split_cells import split_section_cells as _split_section_cells
 from map.ingestion.value_helpers import positive_int_or_zero as _positive_int

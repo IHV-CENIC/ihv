@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split spatial boundary labels from capture scope policy.
+  - Eighteen production consumers now use the 41-line label and 148-line capture-policy owners
+    directly; sole-use review details moved to sorting-candidate planning, and the 184-line
+    mixed module is removed. Focused coverage passes 91 tests, and `make all` passes 1,833
+    tests with 12 skipped.
+
 - [x] Split block polygon lookup from hit summaries.
   - Twenty-two production consumers now use the 61-line polygon and 129-line hit-summary owners
     directly; the 202-line mixed KML block module is removed without compatibility exports.

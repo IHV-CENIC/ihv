@@ -15,7 +15,7 @@ from GIS.kmz.kml_polygon_geometry import (
     point_segment_distance as _point_segment_distance,
 )
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
-from map.ingestion.spatial_route_boundaries import boundary_kind as _boundary_kind
+from map.ingestion.spatial_boundary_labels import boundary_kind as _boundary_kind
 
 _ON_EDGE_EPSILON = 1e-10
 

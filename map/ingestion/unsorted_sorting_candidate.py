@@ -11,11 +11,27 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from map.ingestion.spatial_route_boundaries import (
-    route_boundary_assignment_id,
-    route_boundary_review_reason,
-)
+from map.ingestion.spatial_boundary_labels import is_route_boundary as _is_route_boundary
 from map.ingestion.unsorted_intake_paths import sorting_destination_prefix
+
+
+def _route_boundary_assignment_id(
+    spatial_assignment: Mapping[str, Any] | None,
+) -> str | None:
+    """Return explicit route-boundary evidence from a spatial assignment."""
+
+    if not isinstance(spatial_assignment, Mapping):
+        return None
+    route_boundary_id = str(spatial_assignment.get("route_boundary_id") or "").strip()
+    if route_boundary_id and _is_route_boundary(route_boundary_id):
+        return route_boundary_id
+    return None
+
+
+def _route_boundary_review_reason(block_id: str) -> str:
+    """Return the sorting-review reason for a route-boundary assignment."""
+
+    return f"route boundary {block_id} requires field-block review"
 
 
 def build_sorting_candidate(
@@ -50,11 +66,11 @@ def build_sorting_candidate(
 
     reasons = list(classification.get("reasons") or [])
     if block_id is None:
-        route_boundary_match = route_boundary_assignment_id(spatial_assignment)
+        route_boundary_match = _route_boundary_assignment_id(spatial_assignment)
         if spatial_assignment:
             reasons.extend(str(reason) for reason in spatial_assignment.get("reasons") or [])
         if route_boundary_match:
-            reasons.append(route_boundary_review_reason(route_boundary_match))
+            reasons.append(_route_boundary_review_reason(route_boundary_match))
         elif not spatial_assignment or not spatial_assignment.get("reasons"):
             reasons.append("block assignment requires GPS/GIS classification")
     if capture_date is None:

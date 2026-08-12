@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion.spatial_route_boundaries import (
+from map.ingestion.spatial_boundary_labels import (
     FIELD_BLOCK_KIND,
     ROUTE_BOUNDARY_KIND,
     is_route_boundary,

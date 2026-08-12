@@ -36,7 +36,7 @@ from map.ingestion.spatial_point_assignment import (
     build_point_assignment as _build_point_assignment,
 )
 from map.ingestion.spatial_points import valid_lon_lat_points as _valid_lon_lat_points
-from map.ingestion.spatial_route_boundaries import is_route_boundary as _is_route_boundary
+from map.ingestion.spatial_boundary_labels import is_route_boundary as _is_route_boundary
 from scripts.ihv_sorter.block_hit_summaries import (
     count_point_block_hits as _count_point_block_hits,
 )

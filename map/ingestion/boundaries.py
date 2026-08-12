@@ -14,7 +14,7 @@ import re
 from typing import Any
 
 from map.ingestion.spatial_kml import Coordinate, parse_kml_polygons
-from map.ingestion.spatial_route_boundaries import is_route_boundary
+from map.ingestion.spatial_boundary_labels import is_route_boundary
 
 VINEYARD_BLOCK_BOUNDARY_TYPE = "vineyard_block"
 UGCS_ROUTE_BOUNDARY_TYPE = "ugcs_route_boundary"

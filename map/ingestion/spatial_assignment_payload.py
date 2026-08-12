@@ -13,7 +13,7 @@ from map.ingestion.spatial_assignment_contract import (
     block_assignment_payload as _block_assignment_payload,
 )
 from map.ingestion.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_RATIO
-from map.ingestion.spatial_route_boundaries import is_route_boundary
+from map.ingestion.spatial_boundary_labels import is_route_boundary
 from scripts.ihv_sorter.block_hit_summaries import ordered_block_count_payload
 
 

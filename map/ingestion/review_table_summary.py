@@ -12,7 +12,10 @@ from collections.abc import Callable
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.report_sets import report_relative_set_path, report_set_id
-from map.ingestion.spatial_route_boundaries import ROUTE_BOUNDARY_KIND, is_big_route_boundary
+from map.ingestion.spatial_boundary_labels import (
+    ROUTE_BOUNDARY_KIND,
+    is_big_route_boundary,
+)
 
 
 def annotate_source_set_row_counts(

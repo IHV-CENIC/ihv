@@ -1,15 +1,13 @@
-"""Route-boundary predicates and capture-type filters for spatial matching.
+"""Scope field and route boundaries to the current capture context.
 
-UgCS route boundaries are useful report evidence for M3M multispectral flights,
-but they are not canonical field blocks. This module owns the label predicates
-and Big-number filtering rules shared by spatial assignment, split-candidate
-detection, and best-fit scoring.
+Big-number UgCS route boundaries are useful evidence for M3M multispectral
+flights, but they are not canonical field blocks and do not apply to every
+capture source.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-import re
 from typing import Any
 
 from map.ingestion.altitude_samples import (
@@ -17,38 +15,16 @@ from map.ingestion.altitude_samples import (
     RELATIVE_ALTITUDE_REFERENCE,
     coerce_altitude_m,
 )
-from map.ingestion.altitude_summaries import (
-    has_only_altitude_reference,
+from map.ingestion.altitude_summaries import has_only_altitude_reference
+from map.ingestion.spatial_boundary_labels import (
+    is_big_route_boundary as _is_big_route_boundary,
+)
+from map.ingestion.spatial_boundary_labels import (
+    is_route_boundary as _is_route_boundary,
 )
 
-FIELD_BLOCK_KIND = "field_block"
-ROUTE_BOUNDARY_KIND = "route_boundary"
-BIG_ROUTE_BOUNDARY_RE = re.compile(r"^big\s*\d+\b")
 BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M = 50.0
 SINGLE_BLOCK_SOURCE_TOKENS = frozenset({"glasses", "i360", "iphone", "phone"})
-
-
-def boundary_kind(block_id: str) -> str:
-    """Return the coarse boundary kind for a field or UgCS route label."""
-
-    normalized = block_id.strip().lower()
-    if normalized.endswith(" boundary"):
-        return ROUTE_BOUNDARY_KIND
-    return FIELD_BLOCK_KIND
-
-
-def is_route_boundary(block_id: str) -> bool:
-    """Return whether a boundary label represents a UgCS route-style boundary."""
-
-    return boundary_kind(block_id) == ROUTE_BOUNDARY_KIND
-
-
-def is_big_route_boundary(block_id: str) -> bool:
-    """Return whether a boundary label is one of the Big-number flight boundaries."""
-
-    return is_route_boundary(block_id) and bool(
-        BIG_ROUTE_BOUNDARY_RE.match(block_id.strip().lower())
-    )
 
 
 def big_route_boundaries_apply_to(
@@ -67,6 +43,16 @@ def big_route_boundaries_apply_to(
     so all-ellipsoid summaries are also allowed as an M3M-specific fallback.
     Mini, non-M3M, and M3M captures whose altitude is GPS/MSL/absolute/generic
     height should not be matched against Big-number route boundaries.
+
+    Args:
+        source: Normalized or raw capture-source name.
+        asset_class: Classified asset class for the capture.
+        modality: Classified capture modality.
+        average_altitude_m: Set-level average altitude in meters.
+        altitude_summary: Altitude-reference provenance for the set.
+
+    Returns:
+        Whether Big-number route polygons may participate in spatial matching.
     """
 
     if str(source or "").strip().lower() != "m3m":
@@ -114,13 +100,25 @@ def filter_big_route_boundaries_for_capture(
     average_altitude_m: Any = None,
     altitude_summary: Mapping[str, Any] | None = None,
 ) -> dict[str, list[list[tuple[float, float]]]]:
-    """Return polygons after applying source-specific route-boundary scope rules."""
+    """Return polygons after applying source-specific route-boundary scope rules.
+
+    Args:
+        block_polygons: Field and route polygons keyed by boundary label.
+        source: Normalized or raw capture-source name.
+        asset_class: Classified asset class for the capture.
+        modality: Classified capture modality.
+        average_altitude_m: Set-level average altitude in meters.
+        altitude_summary: Altitude-reference provenance for the set.
+
+    Returns:
+        Polygon copies limited to boundaries applicable to the capture.
+    """
 
     if field_blocks_only_for_capture(source=source):
         return {
             str(block_id): [list(polygon) for polygon in polygons]
             for block_id, polygons in block_polygons.items()
-            if not is_route_boundary(str(block_id))
+            if not _is_route_boundary(str(block_id))
         }
 
     if big_route_boundaries_apply_to(
@@ -137,48 +135,14 @@ def filter_big_route_boundaries_for_capture(
     return {
         str(block_id): [list(polygon) for polygon in polygons]
         for block_id, polygons in block_polygons.items()
-        if not is_big_route_boundary(str(block_id))
+        if not _is_big_route_boundary(str(block_id))
     }
-
-
-def route_boundary_assignment_id(
-    spatial_assignment: Mapping[str, object] | None,
-) -> str | None:
-    """Return explicit route-boundary evidence from a spatial assignment.
-
-    Args:
-        spatial_assignment: Serialized spatial assignment payload from the
-            assignment helper.
-
-    Returns:
-        The route-boundary ID when assignment evidence selected one, or ``None``.
-    """
-
-    if not isinstance(spatial_assignment, Mapping):
-        return None
-    route_boundary_id = str(spatial_assignment.get("route_boundary_id") or "").strip()
-    if route_boundary_id and is_route_boundary(route_boundary_id):
-        return route_boundary_id
-    return None
-
-
-def route_boundary_review_reason(block_id: str) -> str:
-    """Return the sorting-review reason for a route-boundary assignment."""
-
-    return f"route boundary {block_id} requires field-block review"
 
 
 __all__ = [
     "BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M",
-    "FIELD_BLOCK_KIND",
-    "ROUTE_BOUNDARY_KIND",
     "SINGLE_BLOCK_SOURCE_TOKENS",
     "big_route_boundaries_apply_to",
-    "boundary_kind",
     "field_blocks_only_for_capture",
     "filter_big_route_boundaries_for_capture",
-    "is_big_route_boundary",
-    "is_route_boundary",
-    "route_boundary_assignment_id",
-    "route_boundary_review_reason",
 ]
