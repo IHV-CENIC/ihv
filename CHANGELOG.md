@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split sorted-media acquisition, unsorted-intake acquisition, and prepared-report workflow CLI
+  adapters into direct parser/runner registry owners. Both composition roots now consume those
+  owners directly, and the mixed intake command module is removed without compatibility
+  exports.
+
 - Split per-object mounted/S3-temporary extractor recording from threaded mutation of report
   file collections. Sorted file records now import the object owner directly, while unsorted
   set assembly retains the collection attachment owner without compatibility exports.

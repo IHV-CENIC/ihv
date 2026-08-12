@@ -22,8 +22,10 @@ from map.ingestion import cli as ingestion_cli
 from map.ingestion import (
     cli_catalog_commands,
     cli_derivative_commands,
-    cli_intake_commands,
+    cli_intake_workflow_commands,
     cli_reference_commands,
+    cli_sorted_media_commands,
+    cli_unsorted_intake_commands,
 )
 from map.ingestion import cli_commands
 from map.ingestion import cli_output, cli_parser
@@ -109,7 +111,9 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
     registered_commands = set().union(*(set(group) for group in command_groups))
     parser_groups = (
         cli_catalog_commands.COMMAND_PARSERS,
-        cli_intake_commands.COMMAND_PARSERS,
+        cli_sorted_media_commands.COMMAND_PARSERS,
+        cli_unsorted_intake_commands.COMMAND_PARSERS,
+        cli_intake_workflow_commands.COMMAND_PARSERS,
         cli_derivative_commands.COMMAND_PARSERS,
         cli_reference_commands.COMMAND_PARSERS,
     )
@@ -144,7 +148,26 @@ def test_command_registry_covers_every_ingestion_subcommand_once() -> None:
     assert cli_output.__all__ == ["json_command_result", "report_command_result"]
     assert cli_catalog_commands.__all__ == ["CATALOG_COMMANDS", "COMMAND_PARSERS"]
     assert cli_reference_commands.__all__ == ["COMMAND_PARSERS", "LIVE_SOURCE_COMMANDS"]
+    direct_intake_owners = (
+        (cli_sorted_media_commands, {"metadata-report", "scan-s3"}),
+        (cli_unsorted_intake_commands, {"unsorted-intake"}),
+        (
+            cli_intake_workflow_commands,
+            {
+                "asset-organize",
+                "sorting-approval-plan",
+                "spatial-classify",
+                "storage-locations",
+            },
+        ),
+    )
+    for owner, expected_commands in direct_intake_owners:
+        assert owner.__all__ == ["COMMAND_PARSERS", "POST_CATALOG_COMMANDS"]
+        assert set(owner.COMMAND_PARSERS) == expected_commands
+        assert set(owner.POST_CATALOG_COMMANDS) == expected_commands
+        assert all(name not in owner.__dict__ for name in ("Any", "Callable", "argparse"))
     assert "LIVE_SOURCE_COMMANDS" not in cli_catalog_commands.__dict__
+    assert not Path("map/ingestion/cli_intake_commands.py").exists()
     assert not Path("map/ingestion/cli_report_commands.py").exists()
     cli_source = Path(ingestion_cli.__file__).read_text(encoding="utf-8")
     parser_source = Path(cli_parser.__file__).read_text(encoding="utf-8")

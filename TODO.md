@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split mixed intake CLI commands by workflow ownership.
+  - Two production composition roots now consume the 115-line sorted-media, 91-line
+    unsorted-intake, and 137-line prepared-report workflow owners directly; the former 279-line
+    mixed module is absent. Focused coverage passes 71 tests, and `make all` passes 1,837 tests
+    with 12 skipped.
+
 - [x] Split per-object extractor recording from threaded attachment.
   - One sorted production consumer now imports the 111-line object owner directly; the former
     158-line mixed module is a 65-line threaded attachment owner with the moved helper absent.

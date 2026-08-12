@@ -14,8 +14,10 @@ from typing import Any
 import map.ingestion.catalog_backends as _catalog_backends
 import map.ingestion.cli_catalog_commands as _catalog_commands
 import map.ingestion.cli_derivative_commands as _derivative_commands
-import map.ingestion.cli_intake_commands as _intake_commands
+import map.ingestion.cli_intake_workflow_commands as _intake_workflow_commands
 import map.ingestion.cli_reference_commands as _reference_commands
+import map.ingestion.cli_sorted_media_commands as _sorted_media_commands
+import map.ingestion.cli_unsorted_intake_commands as _unsorted_intake_commands
 
 _CommandHandler = Callable[[argparse.Namespace], dict[str, Any]]
 _CatalogCommandHandler = Callable[[argparse.Namespace, Any], dict[str, Any]]
@@ -85,7 +87,9 @@ _EARLY_COMMANDS = dict(_derivative_commands.EARLY_COMMANDS)
 _LIVE_SOURCE_COMMANDS = dict(_reference_commands.LIVE_SOURCE_COMMANDS)
 _CATALOG_COMMANDS: dict[str, _CatalogCommandHandler] = dict(_catalog_commands.CATALOG_COMMANDS)
 _POST_CATALOG_COMMANDS = _merge_command_handlers(
-    _intake_commands.POST_CATALOG_COMMANDS,
+    _sorted_media_commands.POST_CATALOG_COMMANDS,
+    _unsorted_intake_commands.POST_CATALOG_COMMANDS,
+    _intake_workflow_commands.POST_CATALOG_COMMANDS,
     _derivative_commands.POST_CATALOG_COMMANDS,
 )
 
