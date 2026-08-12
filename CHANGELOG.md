@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-08-12
+
+- Split the high-fan-out ThingsBoard API facade into direct authentication, JSON transport, and
+  entity-ID owners. Dashboard, telemetry, ChirpStack audit, PurpleAir, and test consumers now
+  import only their required contract; the mixed module is removed with an absence guard while
+  API-key, static-JWT, username/password, session, request, and nested-ID behavior remains
+  unchanged.
+
 ## 2026-08-11
 
 - Split typed fleet source-packet projection and canonical Influx serialization from safe

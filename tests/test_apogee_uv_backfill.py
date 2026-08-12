@@ -11,7 +11,7 @@ from dashboard.thingsboard import apogee_uv_backfill as backfill
 from dashboard.thingsboard import apogee_uv_records as records
 from dashboard.thingsboard import apogee_uv_replay_sources as replay_sources
 from dashboard.thingsboard import backfill_apogee_uv as command
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
 @pytest.mark.parametrize(

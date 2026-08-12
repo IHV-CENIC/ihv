@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from dashboard.thingsboard import sync_thingsboard_device_blocks, thingsboard_telemetry_keys
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )

@@ -29,7 +29,7 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries as _write_batch_with_retries,
 )

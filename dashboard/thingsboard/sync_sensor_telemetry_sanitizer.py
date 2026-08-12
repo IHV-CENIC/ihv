@@ -14,13 +14,13 @@ from pathlib import Path as _Path
 from typing import Any as _Any
 
 from dashboard.thingsboard import sensor_telemetry_sanitizer_rule_chain as _rule_chain
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
 )
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
-from dashboard.thingsboard.thingsboard_api import session_request as _session_request
+from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
 )

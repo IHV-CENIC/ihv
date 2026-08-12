@@ -303,8 +303,12 @@ credentials.
   ownership for repository-controlled fields and Weather Station live-layout preservation
 - `dashboard/thingsboard/thingsboard_import_dashboard.py`: live-import command composition for
   checked-in ThingsBoard dashboard exports, with create-or-replace-by-title behavior
-- `dashboard/thingsboard/thingsboard_api.py`: the shared authenticated-session, REST transport,
-  and entity-ID owner for ThingsBoard scripts
+- `dashboard/thingsboard/thingsboard_auth.py`: credential-mode selection, login, configured
+  session construction, and current-user identity validation for ThingsBoard scripts
+- `dashboard/thingsboard/thingsboard_transport.py`: typed authenticated sessions and generic
+  JSON REST transport shared by ThingsBoard domain clients
+- `dashboard/thingsboard/thingsboard_entities.py`: strict flat-or-nested entity-ID
+  normalization at ThingsBoard domain boundaries
 - `dashboard/thingsboard/thingsboard_telemetry_reads.py`: shared inclusive read windows,
   device-timeseries query construction, authenticated dispatch, and row normalization used by
   ATMOS replay/audit and GDD aggregation
@@ -453,11 +457,12 @@ curl --request POST "$INFLUX_URL/api/v2/query?org=$INFLUX_ORG" \
 For Thingsboard, sign in through the live UI, confirm you can open the dashboard, and export a
 fresh JSON snapshot before changing widgets, datasources, or aliases.
 
-If you prefer not to rely on Swagger for the first hop,
-`dashboard/thingsboard/thingsboard_api.py` reads
+If you prefer not to rely on Swagger for the first hop, `thingsboard_auth.py` reads
 `dashboard/thingsboard-credentials.secret.yaml` and creates an API-key, static-JWT, or
-username/password session. `thingsboard_inventory.py` uses that session to confirm the current
-user through `/api/auth/user` and delegates dashboard reads to `thingsboard_dashboards.py`.
+username/password `thingsboard_transport.py` session. `thingsboard_inventory.py` uses that
+session to confirm the current user through `/api/auth/user`, normalizes tenant/customer IDs
+through `thingsboard_entities.py`, and delegates dashboard reads to
+`thingsboard_dashboards.py`.
 
 If you are using the REST API directly, prefer an API key header:
 

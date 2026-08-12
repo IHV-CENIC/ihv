@@ -20,7 +20,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_name,
     load_device_snapshot,
 )
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 from scripts.json_helpers import load_json_object, write_json

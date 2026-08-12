@@ -11,7 +11,7 @@ from dashboard.thingsboard import thingsboard_reference_device as _reference_dev
 from dashboard.thingsboard import weather_gov_reference_device as _device_profile
 from dashboard.thingsboard import weather_gov_station as station_policy
 from dashboard.thingsboard import weather_gov_sync_deployment as sync_deployment
-from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 
 
 def main() -> int:

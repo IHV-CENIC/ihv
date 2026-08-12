@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from typing import Any
 from urllib.parse import quote
 
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
     session_request as _session_request,
 )

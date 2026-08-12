@@ -13,10 +13,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from dashboard.thingsboard.thingsboard_api import (
-    ThingsBoardSession,
-    entity_id_from_value as _entity_id_from_value,
+from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
+)
+from dashboard.thingsboard.thingsboard_entities import (
+    entity_id_from_value as _entity_id_from_value,
+)
+from dashboard.thingsboard.thingsboard_transport import (
+    ThingsBoardSession,
     session_request as _session_request,
 )
 

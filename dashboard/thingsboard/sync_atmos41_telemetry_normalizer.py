@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from dashboard.thingsboard import atmos41_normalizer_rule_chain
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
+from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
-    load_authenticated_session,
     session_request,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (

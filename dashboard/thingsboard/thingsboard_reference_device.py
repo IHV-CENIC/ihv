@@ -13,9 +13,9 @@ from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import quote
 
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_entities import entity_id_from_value
+from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
-    entity_id_from_value,
     session_request,
 )
 

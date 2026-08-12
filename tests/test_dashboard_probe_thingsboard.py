@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from dashboard.thingsboard import (
-    thingsboard_api,
+    thingsboard_auth,
     thingsboard_dashboards,
+    thingsboard_entities,
     thingsboard_inventory,
+    thingsboard_transport,
     thingsboard_variable_markdown,
     thingsboard_variable_summary,
     thingsboard_variables,
 )
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.thingsboard_test_support import patch_function_globals
 
 
@@ -133,17 +136,22 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
         assert name not in thingsboard_inventory.__dict__
     assert set(thingsboard_inventory.__all__) == {"collect_inventory", "print_summary"}
 
-    for name in ("Request", "dataclass", "urlopen"):
-        assert name not in thingsboard_api.__dict__
-    assert set(thingsboard_api.__all__) == {
-        "ThingsBoardSession",
-        "api_request",
-        "entity_id_from_value",
+    assert find_spec("dashboard.thingsboard.thingsboard_api") is None
+    for name in ("ThingsBoardSession", "api_request", "session_request"):
+        assert name not in thingsboard_auth.__dict__
+    assert set(thingsboard_auth.__all__) == {
         "fetch_current_user",
         "load_authenticated_session",
         "login_headers",
+    }
+    for name in ("Request", "dataclass", "urlopen"):
+        assert name not in thingsboard_transport.__dict__
+    assert set(thingsboard_transport.__all__) == {
+        "ThingsBoardSession",
+        "api_request",
         "session_request",
     }
+    assert thingsboard_entities.__all__ == ["entity_id_from_value"]
     assert "api_request" not in thingsboard_dashboards.__dict__
     assert set(thingsboard_dashboards.__all__) == {
         "dashboard_id_from_item",
@@ -155,7 +163,16 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
     }
 
 
-def test_thingsboard_api_login_headers_uses_the_shared_rest_transport(
+def test_thingsboard_entity_ids_accept_only_nonempty_flat_or_nested_ids() -> None:
+    """Normalize the two ThingsBoard entity-ID shapes without coercing invalid values."""
+
+    assert thingsboard_entities.entity_id_from_value("device-1") == "device-1"
+    assert thingsboard_entities.entity_id_from_value({"id": "device-2"}) == "device-2"
+    assert thingsboard_entities.entity_id_from_value({"id": ""}) is None
+    assert thingsboard_entities.entity_id_from_value(42) is None
+
+
+def test_thingsboard_auth_login_headers_uses_the_shared_rest_transport(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Build JWT headers through the session client's single JSON-request owner."""
@@ -170,11 +187,11 @@ def test_thingsboard_api_login_headers_uses_the_shared_rest_transport(
 
     patch_function_globals(
         monkeypatch,
-        thingsboard_api.login_headers,
-        {"api_request": fake_api_request},
+        thingsboard_auth.login_headers,
+        {"_api_request": fake_api_request},
     )
 
-    headers, auth_mode, has_refresh_token = thingsboard_api.login_headers(
+    headers, auth_mode, has_refresh_token = thingsboard_auth.login_headers(
         base_url="https://thingsboard.example.invalid",
         config={"auth": {"username": "operator", "password": "secret"}},
         ssl_context=None,
@@ -216,11 +233,14 @@ def test_thingsboard_session_request_uses_the_shared_rest_transport(
     )
     patch_function_globals(
         monkeypatch,
-        thingsboard_api.session_request,
+        thingsboard_transport.session_request,
         {"api_request": fake_api_request},
     )
 
-    assert thingsboard_api.session_request(session, path="/api/dashboard", method="GET") == {}
+    assert (
+        thingsboard_transport.session_request(session, path="/api/dashboard", method="GET")
+        == {}
+    )
     assert calls == [
         {
             "base_url": "https://thingsboard.example.invalid",

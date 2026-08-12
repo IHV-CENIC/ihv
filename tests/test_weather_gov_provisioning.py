@@ -20,7 +20,7 @@ from dashboard.thingsboard import thingsboard_reference_device as reference_devi
 from dashboard.thingsboard import weather_gov_reference_device as device_profile
 from dashboard.thingsboard import weather_gov_station as station_policy
 from dashboard.thingsboard import weather_gov_sync_deployment as sync_deployment
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
 def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> None:

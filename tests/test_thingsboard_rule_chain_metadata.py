@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
     append_missing_connections,
     fetch_root_rule_chain_metadata,

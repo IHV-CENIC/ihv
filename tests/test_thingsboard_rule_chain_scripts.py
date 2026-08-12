@@ -20,7 +20,7 @@ from dashboard.thingsboard.sync_atmos41_telemetry_normalizer import (
 from dashboard.thingsboard.sync_sensor_telemetry_sanitizer import (
     test_sanitizer_script as run_sanitizer_script_test,
 )
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_rule_chain_scripts import run_update_script_test
 from tests.thingsboard_test_support import patch_function_globals
 

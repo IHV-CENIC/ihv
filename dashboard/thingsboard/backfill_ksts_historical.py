@@ -13,7 +13,7 @@ from dashboard.thingsboard.ksts_archive_source import (
     fetch_archive_range,
 )
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
-from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
 from scripts.json_helpers import write_json
 

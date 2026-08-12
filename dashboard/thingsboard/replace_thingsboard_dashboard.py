@@ -16,7 +16,7 @@ from dashboard.thingsboard.thingsboard_dashboard_payloads import (
 from dashboard.thingsboard.thingsboard_dashboard_payloads import (
     prepare_dashboard_payload as _prepare_dashboard_payload,
 )
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (

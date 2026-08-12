@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
     session_request as _session_request,
 )

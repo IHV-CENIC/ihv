@@ -10,7 +10,10 @@ from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from dashboard.purpleair.dashboard_generation import build_public_dashboard
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession, session_request
+from dashboard.thingsboard.thingsboard_transport import (
+    ThingsBoardSession,
+    session_request,
+)
 from dashboard.thingsboard.thingsboard_dashboard_payloads import prepare_dashboard_payload
 from dashboard.thingsboard.thingsboard_dashboards import (
     dashboard_id_from_item,

@@ -10,7 +10,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import write_json
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (

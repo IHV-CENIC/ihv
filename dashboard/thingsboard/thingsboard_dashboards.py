@@ -5,9 +5,13 @@ from __future__ import annotations
 from typing import Any as _Any
 from urllib.parse import urlencode as _urlencode
 
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession as _ThingsBoardSession
-from dashboard.thingsboard.thingsboard_api import entity_id_from_value as _entity_id_from_value
-from dashboard.thingsboard.thingsboard_api import session_request as _session_request
+from dashboard.thingsboard.thingsboard_transport import (
+    ThingsBoardSession as _ThingsBoardSession,
+)
+from dashboard.thingsboard.thingsboard_entities import (
+    entity_id_from_value as _entity_id_from_value,
+)
+from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
 
 
 def dashboard_id_from_item(item: dict[str, _Any]) -> str | None:

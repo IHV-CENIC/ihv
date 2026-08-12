@@ -9,8 +9,10 @@ from __future__ import annotations
 import json as _json
 from typing import Any as _Any
 
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession as _ThingsBoardSession
-from dashboard.thingsboard.thingsboard_api import session_request as _session_request
+from dashboard.thingsboard.thingsboard_transport import (
+    ThingsBoardSession as _ThingsBoardSession,
+)
+from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
 
 
 def run_update_script_test(

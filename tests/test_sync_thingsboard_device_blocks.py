@@ -10,7 +10,7 @@ from dashboard.thingsboard import sync_thingsboard_device_blocks
 from dashboard.thingsboard import thingsboard_device_block_sync_execution as sync_execution
 from dashboard.thingsboard import thingsboard_device_block_sync_inventory as sync_inventory
 from dashboard.thingsboard import thingsboard_device_block_sync_preview as sync_preview
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     DeviceBlockUpdate,
     MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS,

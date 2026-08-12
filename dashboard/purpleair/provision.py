@@ -16,7 +16,7 @@ from dashboard.purpleair.environment import load_environment_value
 from dashboard.purpleair.influxdb_authorization import ensure_bucket_write_token
 from dashboard.purpleair.source import DEFAULT_SENSOR_URL
 from dashboard.purpleair import thingsboard_device as _device_profile
-from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from scripts.config_placeholders import is_placeholder
 

@@ -15,13 +15,13 @@ from collections.abc import Sequence as _Sequence
 from pathlib import Path as _Path
 from typing import Any as _Any
 
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_entities import (
     entity_id_from_value as _entity_id_from_value,
 )
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
-from dashboard.thingsboard.thingsboard_api import session_request as _session_request
+from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
 from scripts.json_helpers import write_json as _write_json
 
 _DEFAULT_CONFIG_PATH = _Path("dashboard/thingsboard-credentials.secret.yaml")

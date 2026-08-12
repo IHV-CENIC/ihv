@@ -10,13 +10,11 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 from scripts.json_helpers import write_json
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_entities import (
     entity_id_from_value as _entity_id_from_value,
 )
-from dashboard.thingsboard.thingsboard_api import (
-    fetch_current_user as _fetch_current_user,
-)
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_auth import fetch_current_user as _fetch_current_user
+from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (

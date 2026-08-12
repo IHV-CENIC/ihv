@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from dashboard.thingsboard import thingsboard_reference_device as reference_device
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
 def test_reference_device_lifecycle_is_idempotent(

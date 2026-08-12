@@ -11,8 +11,10 @@ from __future__ import annotations
 from collections.abc import Sequence as _Sequence
 from typing import Any as _Any
 
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession as _ThingsBoardSession
-from dashboard.thingsboard.thingsboard_api import session_request as _session_request
+from dashboard.thingsboard.thingsboard_transport import (
+    ThingsBoardSession as _ThingsBoardSession,
+)
+from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
 
 
 ROOT_RULE_CHAIN_NAME = "Root Rule Chain"

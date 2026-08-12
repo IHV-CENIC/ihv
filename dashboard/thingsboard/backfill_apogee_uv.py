@@ -22,7 +22,7 @@ from dashboard.thingsboard.apogee_uv_replay_sources import (
     first_raw_timestamp,
     resolve_device_id,
 )
-from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from scripts.json_helpers import write_json
 
 

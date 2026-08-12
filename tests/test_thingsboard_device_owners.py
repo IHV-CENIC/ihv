@@ -11,7 +11,7 @@ from dashboard.thingsboard import (
     thingsboard_device_queries,
     thingsboard_telemetry_inventory,
 )
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.thingsboard_test_support import patch_function_globals
 
 

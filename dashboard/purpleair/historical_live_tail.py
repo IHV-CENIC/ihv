@@ -13,7 +13,7 @@ from typing import Any
 from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.influxdb_sink import write_telemetry as _write_influxdb
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
-from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_queries import fetch_timeseries_keys
 from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
 

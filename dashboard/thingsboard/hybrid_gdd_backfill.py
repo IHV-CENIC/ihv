@@ -17,7 +17,7 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY as _KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY as _KSTS_DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_telemetry_reads import (
     fetch_timeseries as _fetch_timeseries,
 )

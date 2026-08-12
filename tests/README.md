@@ -22,7 +22,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries     |
 | `test_dashboard_probe_influxdb.py`                        | InfluxDB dashboard probe helper coverage             |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |
-| `test_dashboard_probe_thingsboard.py`                     | ThingsBoard dashboard probe helper coverage          |
+| `test_dashboard_probe_thingsboard.py`                     | ThingsBoard auth, transport, and entity owners       |
 | `test_dashboard_kubectl_transport.py`                     | shared dashboard kubectl subprocess boundary         |
 | `test_chirpstack_history_recovery.py`                     | history query, decode, and replay safety contracts   |
 | `test_chirpstack_apogee_uv_codec.py`                      | direct UV sources, correlation, retired boundaries   |

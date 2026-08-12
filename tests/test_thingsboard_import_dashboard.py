@@ -13,7 +13,7 @@ from dashboard.thingsboard import (
     thingsboard_dashboard_payloads,
     thingsboard_import_dashboard,
 )
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_dashboard_payloads import (
     prepare_dashboard_payload,
 )

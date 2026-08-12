@@ -8,9 +8,9 @@ from typing import Any
 from urllib.parse import urlencode
 
 from dashboard.chirpstack.em300_di_audit_contract import DEVICE_NAME, UPLINK_KEYS
-from dashboard.thingsboard.thingsboard_api import (
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
+from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
-    load_authenticated_session,
     session_request,
 )
 from dashboard.thingsboard.thingsboard_device_queries import (

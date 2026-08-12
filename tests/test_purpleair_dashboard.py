@@ -10,7 +10,7 @@ import pytest
 from dashboard.purpleair import dashboard_chart_specs as specs
 from dashboard.purpleair import dashboard_generation, dashboard_provisioning
 from dashboard.purpleair.dashboard_generation import build_public_dashboard
-from dashboard.thingsboard.thingsboard_api import ThingsBoardSession
+from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from scripts.json_helpers import load_json_object
 
 

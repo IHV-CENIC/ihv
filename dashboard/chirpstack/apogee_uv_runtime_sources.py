@@ -20,10 +20,8 @@ from dashboard.chirpstack.sync_influxdb_integration_token import (
     InfluxIntegrationSynchronizer,
     probe_v2_token,
 )
-from dashboard.thingsboard.thingsboard_api import (
-    load_authenticated_session,
-    session_request,
-)
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
+from dashboard.thingsboard.thingsboard_transport import session_request
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     fetch_device_infos,

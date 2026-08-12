@@ -10,7 +10,7 @@ from urllib.error import HTTPError, URLError
 
 from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from dashboard.purpleair.dashboard_provisioning import provision_public_dashboard
-from dashboard.thingsboard.thingsboard_api import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 
 
 DEFAULT_TEMPLATE = Path("dashboard/thingsboard/weather_station.json")
