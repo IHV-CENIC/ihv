@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Purpose: Share bounded Kubernetes target discovery, persistence, and Job diagnostics.
+# Usage: Source this file from Bash failure-log wrappers and Job check/wait helpers.
+# Environment: FAILURE_LOG_TARGET_REQUEST_TIMEOUT bounds the single pod-owner lookup (default: 5s).
+# Notes: Target lookup is fail-soft so an unavailable API falls back to the supplied resource.
+
 job_failure_logging_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # shellcheck source=scripts/failure_logging_path_common.sh
@@ -22,9 +27,9 @@ persist_k8s_failure_logs_if_enabled() {
     local reason="$4"
     local persist_log_tail="${5:-2000}"
 
-	if [[ "${PERSIST_FAILURE_LOGS:-1}" == "0" ]]; then
-		return 0
-	fi
+    if [[ "${PERSIST_FAILURE_LOGS:-1}" == "0" ]]; then
+        return 0
+    fi
     if [[ ! -f "${failure_log_persist_helper}" ]]; then
         echo "WARNING: failure-log helper not found: ${failure_log_persist_helper}" >&2
         return 0
@@ -40,25 +45,26 @@ persist_k8s_failure_logs_if_enabled() {
 # Prints:
 #   One tab-delimited line: <resource-type> <resource-name>
 resolve_failure_log_target() {
-	local namespace="$1"
-	local default_type="$2"
-	local default_name="$3"
-	local resource_type resource_name
-	resource_type="${LOG_CAPTURE_RESOURCE_TYPE:-${RESOURCE_TYPE:-}}"
-	resource_name="${LOG_CAPTURE_RESOURCE_NAME:-${RESOURCE_NAME:-}}"
+    local namespace="$1"
+    local default_type="$2"
+    local default_name="$3"
+    local resource_type resource_name target_lookup_timeout
+    resource_type="${LOG_CAPTURE_RESOURCE_TYPE:-${RESOURCE_TYPE:-}}"
+    resource_name="${LOG_CAPTURE_RESOURCE_NAME:-${RESOURCE_NAME:-}}"
+    target_lookup_timeout="${FAILURE_LOG_TARGET_REQUEST_TIMEOUT:-5s}"
 
-	if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
-		if [[ -n "${POD_NAME:-}" ]] && command -v kubectl >/dev/null 2>&1; then
-			resource_name="$(kubectl -n "${namespace}" get "pod/${POD_NAME}" -o 'jsonpath={.metadata.labels.job-name}' 2>/dev/null || true)"
-			if [[ -n "${resource_name}" ]]; then
-				resource_type='job'
-			fi
-		fi
-	fi
+    if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
+        if [[ -n "${POD_NAME:-}" ]] && command -v kubectl >/dev/null 2>&1; then
+            resource_name="$(kubectl --request-timeout="${target_lookup_timeout}" -n "${namespace}" get "pod/${POD_NAME}" -o 'jsonpath={.metadata.labels.job-name}' 2>/dev/null || true)"
+            if [[ -n "${resource_name}" ]]; then
+                resource_type='job'
+            fi
+        fi
+    fi
 
-	resource_type="${resource_type:-${default_type}}"
-	resource_name="${resource_name:-${default_name}}"
-	printf '%s\t%s\n' "${resource_type}" "${resource_name}"
+    resource_type="${resource_type:-${default_type}}"
+    resource_name="${resource_name:-${default_name}}"
+    printf '%s\t%s\n' "${resource_type}" "${resource_name}"
 }
 
 # persist_current_k8s_failure_logs_if_enabled resolves the active workload target first.
@@ -74,14 +80,14 @@ persist_current_k8s_failure_logs_if_enabled() {
     local default_name="${4:-${POD_NAME:-$(hostname)}}"
     local target resource_type resource_name
 
-	target="$(resolve_failure_log_target "${namespace}" "${default_type}" "${default_name}")"
-	resource_type="${target%%$'\t'*}"
-	resource_name="${target#*$'\t'}"
-	persist_k8s_failure_logs_if_enabled \
-		"${resource_type}" \
-		"${resource_name}" \
-		"${namespace}" \
-		"${reason}"
+    target="$(resolve_failure_log_target "${namespace}" "${default_type}" "${default_name}")"
+    resource_type="${target%%$'\t'*}"
+    resource_name="${target#*$'\t'}"
+    persist_k8s_failure_logs_if_enabled \
+        "${resource_type}" \
+        "${resource_name}" \
+        "${namespace}" \
+        "${reason}"
 }
 
 # print_k8s_job_failure_diagnostics prints the selected triage commands for one Job.
@@ -91,16 +97,16 @@ persist_current_k8s_failure_logs_if_enabled() {
 #   $3: include pods flag (1|0, default: 0)
 #   $4: include logs flag (1|0, default: 1)
 print_k8s_job_failure_diagnostics() {
-	local job_name="$1"
-	local namespace="$2"
-	local include_pods="${3:-0}"
-	local include_logs="${4:-1}"
+    local job_name="$1"
+    local namespace="$2"
+    local include_pods="${3:-0}"
+    local include_logs="${4:-1}"
 
-	kubectl -n "${namespace}" describe "job/${job_name}" >&2 || true
-	if [[ "${include_pods}" == "1" ]]; then
-		kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide >&2 || true
-	fi
-	if [[ "${include_logs}" == "1" ]]; then
-		kubectl -n "${namespace}" logs -l "job-name=${job_name}" --all-containers --tail=2000 >&2 || true
-	fi
+    kubectl -n "${namespace}" describe "job/${job_name}" >&2 || true
+    if [[ "${include_pods}" == "1" ]]; then
+        kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide >&2 || true
+    fi
+    if [[ "${include_logs}" == "1" ]]; then
+        kubectl -n "${namespace}" logs -l "job-name=${job_name}" --all-containers --tail=2000 >&2 || true
+    fi
 }

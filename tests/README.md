@@ -174,14 +174,14 @@ elsewhere in the repo do not run during normal validation.
 | `test_k8s_image_build_common.py`                          | image context, manifest, and sequencing owners       |
 | `test_yolo_cvat_seed_task_client.py`                      | direct CVAT seed lookup and submission owner         |
 | `test_failure_log_upload.py`                              | Python-native S3 failure-log upload helper           |
-| `test_job_failure_logging_common.py`                      | shared job failure-logging shell helpers             |
+| `test_job_failure_logging_common.py`                      | bounded target lookup and shared shell helpers       |
 | `test_check_job_failure_logging.py`                       | S3 failure bundles from job inspection               |
 | `test_gitlab_registry_diagnose.py`                        | direct challenge, API v4, and CLI owner boundaries   |
 | `test_wait_job_failure_logging.py`                        | S3 failure bundles from shared job waiting           |
 | `test_persist_k8s_failure_logs_statefulset.py`            | statefulset failure-log bundle persistence           |
 | `test_run_with_python_failure_logging.py`                 | Python wrapper failure bundle and alerts             |
 | `test_run_with_rclone_failure_logging.py`                 | rclone wrapper failure bundle and alerts             |
-| `test_wrap_k8s_job_with_logging.py`                       | Kubernetes wrapper failure bundle and alerts         |
+| `test_wrap_k8s_job_with_logging.py`                       | wrapper fallback, temp cleanup, bundle, and alerts   |
 | `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest             |
 | `test_send_k8s_failure_alert.py`                          | failure-alert transition and message policy          |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner         |

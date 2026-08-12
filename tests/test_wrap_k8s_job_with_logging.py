@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -16,12 +17,24 @@ from failure_log_kubectl_test_support import (
     ControllerFailureLogKubectlFake,
     write_current_pod_job_lookup_kubectl_fake,
     write_controller_failure_log_kubectl_fake,
+    write_failing_target_lookup_kubectl_fake,
 )
 from failure_log_s3_test_support import setup_fake_s3_failure_log_harness
 from shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _assert_unique_cleaned_stderr_path(alert_call: str) -> None:
+    """Require a portable unique stderr path that the wrapper removed on exit."""
+
+    arguments = shlex.split(alert_call)
+    details_index = arguments.index("--details-file")
+    details_path = Path(arguments[details_index + 1])
+    assert details_path.name.startswith("ihv-wrapped-command.")
+    assert "XXXXXX" not in details_path.name
+    assert not details_path.exists()
 
 
 def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
@@ -44,6 +57,8 @@ def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
     colocated_owner = (
         'failure_log_persist_helper="${job_failure_logging_dir}/persist_k8s_failure_logs.sh"'
     )
+    bounded_lookup = 'kubectl --request-timeout="${target_lookup_timeout}"'
+    unique_stderr_template = 'mktemp "${TMPDIR:-/tmp}/ihv-wrapped-command.XXXXXX"'
     assert source_command in wrapper_source
     assert 'if [[ -f "${HERE}/job_failure_logging_common.sh" ]]' not in wrapper_source
     assert colocated_owner in job_common_source
@@ -52,6 +67,11 @@ def test_wrap_k8s_job_requires_the_generated_job_resolution_helper() -> None:
     assert "  job_failure_logging_common.sh: |" in configmap_manifest
     assert f"    {colocated_owner}" in configmap_manifest
     assert f"    {source_command}" in configmap_manifest
+    for source in (job_common_source, configmap_manifest):
+        assert bounded_lookup in source
+    for source in (wrapper_source, configmap_manifest):
+        assert unique_stderr_template in source
+        assert "ihv-wrapped-command.XXXXXX.stderr" not in source
     assert '    if [[ -f "${HERE}/job_failure_logging_common.sh" ]]' not in configmap_manifest
     assert "FAILURE_ALERT_HELPER" not in wrapper_source
     assert "FAILURE_ALERT_HELPER" not in alert_common_source
@@ -177,8 +197,12 @@ def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
     """Do not treat JOB_NAME as a compatibility alias for RESOURCE_NAME."""
     wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
     alert_harness = setup_alert_module_python_harness(tmp_path)
+    kubectl_log = tmp_path / "kubectl.log"
+    write_failing_target_lookup_kubectl_fake(alert_harness.executable.parent / "kubectl")
     env = alert_harness.env_with(
+        FAILURE_LOG_TARGET_REQUEST_TIMEOUT="2s",
         K8S_NAMESPACE="demo-ns",
+        KUBECTL_LOG=kubectl_log,
         JOB_NAME="removed-alias",
         PERSIST_FAILURE_LOGS="0",
         POD_NAME="demo-pod",
@@ -200,7 +224,12 @@ def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
     )
     assert len(alert_call) == 1
     assert alert_call[0].startswith(f"{expected_prefix} --details-file ")
-    assert alert_call[0].endswith(".stderr")
+    _assert_unique_cleaned_stderr_path(alert_call[0])
+    assert (
+        kubectl_log.read_text(encoding="utf-8")
+        .strip()
+        .startswith("--request-timeout=2s -n demo-ns get pod/demo-pod")
+    )
 
 
 def test_wrap_k8s_job_with_logging_ignores_removed_namespace_alias(
@@ -210,7 +239,10 @@ def test_wrap_k8s_job_with_logging_ignores_removed_namespace_alias(
 
     wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
     alert_harness = setup_alert_module_python_harness(tmp_path)
+    kubectl_log = tmp_path / "kubectl.log"
+    write_failing_target_lookup_kubectl_fake(alert_harness.executable.parent / "kubectl")
     env = alert_harness.env_with(
+        KUBECTL_LOG=kubectl_log,
         NAMESPACE="removed-alias",
         PERSIST_FAILURE_LOGS="0",
         POD_NAME="demo-pod",
@@ -232,7 +264,12 @@ def test_wrap_k8s_job_with_logging_ignores_removed_namespace_alias(
     )
     assert len(alert_call) == 1
     assert alert_call[0].startswith(f"{expected_prefix} --details-file ")
-    assert alert_call[0].endswith(".stderr")
+    _assert_unique_cleaned_stderr_path(alert_call[0])
+    assert (
+        kubectl_log.read_text(encoding="utf-8")
+        .strip()
+        .startswith("--request-timeout=5s -n ihv-cenic get pod/demo-pod")
+    )
 
 
 def test_wrap_k8s_job_with_logging_retries_direct_kubectl_and_captures_stderr(

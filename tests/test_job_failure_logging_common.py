@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from failure_log_kubectl_test_support import write_failing_target_lookup_kubectl_fake
 from shell_script_test_support import read_lines, run_shell, write_arg_logger_executable
 
 
@@ -79,6 +80,39 @@ def test_print_k8s_job_failure_diagnostics_honors_pods_and_logs_flags(
         "-n demo-ns get pods -l job-name=demo-job -o wide",
         "-n demo-ns describe job/demo-job",
         "-n demo-ns logs -l job-name=demo-job --all-containers --tail=2000",
+    ]
+
+
+def test_target_lookup_bounds_kubectl_and_falls_back_to_the_current_pod(
+    tmp_path: Path,
+) -> None:
+    """Bound pod-owner discovery and preserve the supplied fallback when lookup fails."""
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    kubectl_log = tmp_path / "kubectl.log"
+    write_failing_target_lookup_kubectl_fake(fake_bin / "kubectl")
+    env = os.environ.copy()
+    env.update(
+        {
+            "FAILURE_LOG_TARGET_REQUEST_TIMEOUT": "2s",
+            "KUBECTL_LOG": str(kubectl_log),
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "POD_NAME": "demo-pod",
+        }
+    )
+
+    proc = run_shell(
+        f"set -euo pipefail\nsource '{HELPER_SH}'\n"
+        "resolve_failure_log_target demo-ns pod demo-pod\n",
+        env,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == "pod\tdemo-pod\n"
+    assert read_lines(kubectl_log) == [
+        "--request-timeout=2s -n demo-ns get pod/demo-pod "
+        "-o jsonpath={.metadata.labels.job-name}"
     ]
 
 

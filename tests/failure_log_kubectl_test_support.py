@@ -36,6 +36,8 @@ def write_current_pod_job_lookup_kubectl_fake(
             JOB_NAME = {job_name!r}
 
             args = sys.argv[1:]
+            if args and args[0].startswith("--request-timeout="):
+                args = args[1:]
             if args[:2] == ["-n", NAMESPACE]:
                 args = args[2:]
 
@@ -47,6 +49,22 @@ def write_current_pod_job_lookup_kubectl_fake(
             raise SystemExit(1)
             """
         ),
+    )
+
+
+def write_failing_target_lookup_kubectl_fake(path: Path) -> None:
+    """Write a ``kubectl`` fake that records and rejects a pod-owner lookup.
+
+    Args:
+        path: Destination executable path. ``KUBECTL_LOG`` selects its argument log.
+    """
+
+    write_executable(
+        path,
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        'printf \'%s\\n\' "$*" >>"${KUBECTL_LOG}"\n'
+        "exit 1\n",
     )
 
 

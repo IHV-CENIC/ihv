@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Bounded failure-log pod-owner discovery to one fail-soft kubectl request before falling back
+  to the supplied pod target. Wrapper fallback tests now install an isolated kubectl double,
+  and portable unique stderr files are removed after alert delivery instead of leaving a
+  literal macOS template path that could be shared across runs.
+
 - Split the high-fan-out ThingsBoard API facade into direct authentication, JSON transport, and
   entity-ID owners. Dashboard, telemetry, ChirpStack audit, PurpleAir, and test consumers now
   import only their required contract; the mixed module is removed with an absence guard while

@@ -310,11 +310,10 @@
 
 ## Maintenance
 
-- [ ] Make failure-log wrapper stderr capture terminate reliably on the current macOS shell.
-  - `make all` and a clean isolated 30-second run hang in
-    `test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias`; every other warning-strict
-    Python test passes. Investigate the wrapper's process-substitution and temporary-file
-    lifecycle without weakening failure capture.
+- [x] Bound failure-log target discovery and isolate fallback tests.
+  - Pod-owner discovery now makes one fail-soft kubectl request with a five-second default
+    timeout, wrapper tests install an isolated failing client, and portable unique stderr files
+    are removed on exit. The full warning-strict suite completes with 1,830 passes and 12 skips.
 
 - [x] Split ThingsBoard authentication, transport, and entity ID ownership.
   - Direct auth, transport, and entity owners replace the mixed API module across dashboard,

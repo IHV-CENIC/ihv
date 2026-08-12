@@ -18,6 +18,7 @@ set -euo pipefail
 #   RESOURCE_NAME          Optional explicit target resource name.
 #   POD_NAMESPACE          Namespace override.
 #   K8S_NAMESPACE          Fallback namespace override.
+#   FAILURE_LOG_TARGET_REQUEST_TIMEOUT  Bounds pod-owner discovery (default: 5s).
 #   KUBECTL_RETRY_*         Bounds direct kubectl command retries.
 #
 # The script will:
@@ -49,7 +50,7 @@ persist_logs="${PERSIST_FAILURE_LOGS:-1}"
 persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
 resource_type="${RESOURCE_TYPE:-}"
 resource_name="${RESOURCE_NAME:-}"
-command_stderr="$(mktemp "${TMPDIR:-/tmp}/ihv-wrapped-command.XXXXXX.stderr")"
+command_stderr="$(mktemp "${TMPDIR:-/tmp}/ihv-wrapped-command.XXXXXX")"
 trap 'rm -f "${command_stderr}"' EXIT
 
 if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
