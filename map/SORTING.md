@@ -364,6 +364,10 @@ The behavior in this document is distributed across these focused owners:
 - `dagster_unsorted_intake_parallel.py` — dynamic unsorted review job and report artifacts.
 - `dagster_schema.py` — direct default/type-to-Dagster-Field conversion shared by specialized
   asset decorators without changing their local configuration keys.
+- `sorted_media_scan_contracts.py` — canonical sorted source plus immutable set and scan
+  records shared without importing S3 execution.
+- `s3_scanner.py` — S3 listing, object filtering, parent-prefix grouping, and scan
+  construction.
 - `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
   current unsorted intake set builder before path-specific validation.
 - `dagster_production_assets.py` — ordered production stages.

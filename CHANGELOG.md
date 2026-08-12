@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split the canonical sorted-media source and immutable scan-result records from S3 execution.
+  Configuration, classification, path, and validation consumers now import the lightweight
+  contract owner directly, while the scanner exposes only effectful inventory construction.
+
 - Split unsorted-intake URI/prefix defaults and its immutable options record from S3 discovery,
   per-set assembly, caching, and report merging. Configuration and spatial consumers now import
   the lightweight options owner directly, and orchestration no longer re-exports that contract.

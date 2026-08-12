@@ -10,7 +10,7 @@ import pytest
 from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.dataset_contracts import validate_dataset_record
 from map.ingestion import pipeline as ingestion_pipeline
-from map.ingestion.s3_scanner import SortedMediaSet
+from map.ingestion.sorted_media_scan_contracts import SortedMediaSet
 from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
 from map.ingestion.sorted_media_registration import register_sorted_media_scan
 from map.ingestion.store import CatalogStore

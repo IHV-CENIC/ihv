@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass as _dataclass
 
-from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI
+from map.ingestion.sorted_media_scan_contracts import (
+    DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
+)
 
 
 @_dataclass(frozen=True)

@@ -1,9 +1,13 @@
-"""S3 scanner for sorted map media assets."""
+"""Execute sorted-media S3 inventory filtering, grouping, and scan construction.
+
+Source defaults and immutable result records live in
+:mod:`map.ingestion.sorted_media_scan_contracts` so contract-only consumers avoid this
+transport owner.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Iterable as _Iterable
 
 from map.ingestion.grouping_helpers import (
     group_items_by_key as _group_items_by_key,
@@ -12,86 +16,27 @@ from map.ingestion.grouping_helpers import (
 from map.ingestion.path_helpers import relative_parent_path as _relative_parent_path
 from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
+from map.ingestion.sorted_media_scan_contracts import (
+    DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
+    SortedMediaScan as _SortedMediaScan,
+    SortedMediaSet as _SortedMediaSet,
+)
 import scripts.s3_cli as _s3_cli
 from scripts.s3_object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
-DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
-DEFAULT_SAMPLE_LIMIT = 5
-
-
-@dataclass(frozen=True)
-class SortedMediaSet:
-    """A parent-prefix group of sorted media objects."""
-
-    bucket: str
-    set_prefix: str
-    relative_set_path: str
-    object_count: int
-    total_size: int
-    latest_modified: str | None
-    sample_keys: tuple[str, ...]
-
-    def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-serializable set summary.
-
-        Returns:
-            A dictionary form suitable for JSON output or downstream reporting.
-        """
-
-        return {
-            "bucket": self.bucket,
-            "set_prefix": self.set_prefix,
-            "relative_set_path": self.relative_set_path,
-            "object_count": self.object_count,
-            "total_size": self.total_size,
-            "latest_modified": self.latest_modified,
-            "sample_keys": list(self.sample_keys),
-        }
-
-
-@dataclass(frozen=True)
-class SortedMediaScan:
-    """Summary of objects and parent-prefix groups under a sorted-media S3 prefix."""
-
-    bucket: str
-    prefix: str
-    object_count: int
-    total_size: int
-    set_count: int
-    sets: tuple[SortedMediaSet, ...]
-
-    def to_dict(self, *, set_limit: int | None = None) -> dict[str, Any]:
-        """Return a JSON-serializable scan summary.
-
-        Args:
-            set_limit: Optional limit on how many grouped sets to include in the output.
-
-        Returns:
-            A dictionary form suitable for JSON output or downstream reporting.
-        """
-
-        sets = self.sets[:set_limit] if set_limit is not None else self.sets
-        return {
-            "bucket": self.bucket,
-            "prefix": self.prefix,
-            "object_count": self.object_count,
-            "total_size": self.total_size,
-            "set_count": self.set_count,
-            "returned_set_count": len(sets),
-            "sets": [item.to_dict() for item in sets],
-        }
+_DEFAULT_SAMPLE_LIMIT = 5
 
 
 def scan_sorted_media(
-    uri: str = DEFAULT_SORTED_MEDIA_URI,
+    uri: str = _DEFAULT_SORTED_MEDIA_URI,
     *,
     endpoint_url: str | None = None,
     object_lister: _S3ObjectLister | None = None,
-    sample_limit: int = DEFAULT_SAMPLE_LIMIT,
-) -> SortedMediaScan:
+    sample_limit: int = _DEFAULT_SAMPLE_LIMIT,
+) -> _SortedMediaScan:
     """Scan sorted media objects and group them by parent S3 prefix.
 
     Args:
@@ -120,7 +65,7 @@ def scan_sorted_media(
         if _is_scannable_s3_object_key(payload.get("Key"))
     ]
     sets = _group_objects(bucket, sorted_prefix, objects, sample_limit=sample_limit)
-    return SortedMediaScan(
+    return _SortedMediaScan(
         bucket=bucket,
         prefix=sorted_prefix,
         object_count=len(objects),
@@ -133,10 +78,10 @@ def scan_sorted_media(
 def _group_objects(
     bucket: str,
     sorted_prefix: str,
-    objects: Iterable[_S3MediaObject],
+    objects: _Iterable[_S3MediaObject],
     *,
     sample_limit: int,
-) -> list[SortedMediaSet]:
+) -> list[_SortedMediaSet]:
     """Group sorted-media objects by parent prefix and build aggregate summaries.
 
     Args:
@@ -157,7 +102,7 @@ def _group_objects(
             part for part in (sorted_prefix, relative_parent.strip("/")) if part
         )
         sets.append(
-            SortedMediaSet(
+            _SortedMediaSet(
                 bucket=bucket,
                 set_prefix=set_prefix,
                 relative_set_path=relative_parent,
@@ -176,9 +121,4 @@ def _relative_parent_group_key(item: _S3MediaObject) -> str:
     return _relative_parent_path(item.relative_path)
 
 
-__all__ = [
-    "DEFAULT_SORTED_MEDIA_URI",
-    "SortedMediaScan",
-    "SortedMediaSet",
-    "scan_sorted_media",
-]
+__all__ = ["scan_sorted_media"]

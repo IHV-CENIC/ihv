@@ -692,6 +692,11 @@ python -m map.ingestion.cli scan-s3 \
   --set-limit 25
 ```
 
+`map.ingestion.sorted_media_scan_contracts` owns the canonical source URI and immutable scan
+records consumed by configuration, classification, path parsing, and validation.
+`map.ingestion.s3_scanner` alone owns S3 listing, object filtering, grouping, and scan-result
+construction, so contract-only consumers do not import the transport stack.
+
 This first scanner pass reports object totals, total bytes, and discovered parent prefixes. The
 sorted-path parser then extracts block, capture date, source, and set name fields from prefixes
 such as `IHV/SORTED/BLOCKS/H4/2025-10-03/m3m/DJI_.../`. Classification remains a separate step:

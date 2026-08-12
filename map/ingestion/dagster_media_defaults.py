@@ -19,7 +19,9 @@ from map.environment import (
 from map.ingestion.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
-from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI
+from map.ingestion.sorted_media_scan_contracts import (
+    DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
+)
 from map.ingestion.unsorted_intake_options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
     DEFAULT_UNSORTED_MEDIA_URI as _DEFAULT_UNSORTED_MEDIA_URI,

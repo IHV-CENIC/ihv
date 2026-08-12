@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion import s3_scanner
-from map.ingestion.s3_scanner import (
+from map.ingestion import s3_scanner, sorted_media_scan_contracts
+from map.ingestion.s3_scanner import scan_sorted_media
+from map.ingestion.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI,
-    scan_sorted_media,
 )
 from map.ingestion.sorted_paths import parse_sorted_set_path
 
@@ -16,9 +16,9 @@ def test_sorted_media_scanner_default_uses_only_the_canonical_prefix() -> None:
     """A fresh scan cannot silently return to the retired sorted-media tree."""
 
     assert DEFAULT_SORTED_MEDIA_URI == "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
-    assert "IHV_UPLOAD/_sorted_data" not in Path(s3_scanner.__file__).read_text(
-        encoding="utf-8"
-    )
+    assert "IHV_UPLOAD/_sorted_data" not in Path(
+        sorted_media_scan_contracts.__file__
+    ).read_text(encoding="utf-8")
 
 
 def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
@@ -119,14 +119,20 @@ def test_parse_sorted_set_path_without_blocks_prefix() -> None:
 
 
 def test_s3_scanner_does_not_reexport_grouping_or_value_helpers() -> None:
-    """The scanner should expose scanner contracts, not imported helper implementations."""
+    """The effectful scanner should not re-export contracts or helper implementations."""
 
     assert "group_items_by_key" not in s3_scanner.__dict__
     assert "latest_timestamp" not in s3_scanner.__dict__
     assert "parse_s3_uri" not in s3_scanner.__dict__
-    assert set(s3_scanner.__all__) == {
+    assert "DEFAULT_SAMPLE_LIMIT" not in s3_scanner.__dict__
+    assert "DEFAULT_SORTED_MEDIA_URI" not in s3_scanner.__dict__
+    assert "Iterable" not in s3_scanner.__dict__
+    assert "SortedMediaScan" not in s3_scanner.__dict__
+    assert "SortedMediaSet" not in s3_scanner.__dict__
+    assert set(s3_scanner.__all__) == {"scan_sorted_media"}
+    assert set(sorted_media_scan_contracts.__all__) == {
         "DEFAULT_SORTED_MEDIA_URI",
         "SortedMediaScan",
         "SortedMediaSet",
-        "scan_sorted_media",
     }
+    assert "dataclass" not in sorted_media_scan_contracts.__dict__

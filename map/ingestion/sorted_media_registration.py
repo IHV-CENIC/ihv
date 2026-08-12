@@ -14,7 +14,8 @@ from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.dataset_contracts import DatasetRecord
 from map.ingestion.pipeline import register_dataset
 from map.ingestion.s3_media_objects import S3ObjectLister
-from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI, scan_sorted_media
+from map.ingestion.s3_scanner import scan_sorted_media
+from map.ingestion.sorted_media_scan_contracts import DEFAULT_SORTED_MEDIA_URI
 from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
 
 

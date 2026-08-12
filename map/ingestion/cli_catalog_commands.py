@@ -15,7 +15,7 @@ import map.ingestion.pipeline as _pipeline
 import map.ingestion.sorted_media_registration as _sorted_media_registration
 from map.ingestion.cli_output import json_command_result
 from map.ingestion.publish_service import apply_publish_report_from_path
-from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI
+from map.ingestion.sorted_media_scan_contracts import DEFAULT_SORTED_MEDIA_URI
 from map.ingestion.stac_registrar import register_report_stac_items_from_path
 
 _Subcommands = argparse._SubParsersAction

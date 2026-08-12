@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split sorted-media scan contracts from S3 execution.
+  - Nine production consumers now import the 94-line contract owner directly; the former
+    184-line mixed scanner is a 124-line effectful owner exposing only scan execution, and
+    moved names are absent. Focused coverage passes 80 tests with 10 skipped, and `make all`
+    passes 1,836 tests with 12 skipped.
+
 - [x] Split unsorted-intake options from S3 orchestration.
   - Seven production consumers now import the 72-line options owner directly;
     configuration-only callers avoid the 245-line S3 orchestration stack, whose moved names are

@@ -102,7 +102,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_odm_pipeline.py`               | direct ODM plan and verified registration boundary   |
 | `test_map_ingestion_sorted_metadata_report.py`            | sorted-media metadata-report CLI output              |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership    |
-| `test_map_ingestion_sorted_scan.py`                       | sorted-media S3 scanning and path parsing            |
+| `test_map_ingestion_sorted_scan.py`                       | scan contracts, S3 execution, and path parsing       |
 | `test_map_ingestion_sorted_mismatch_corrections.py`       | mismatch S3 preflight/execution safety boundaries    |
 | `test_map_ingestion_sorting_approval.py`                  | forward approval and rollback operation owners       |
 | `test_map_ingestion_unsorted_intake.py`                   | direct options, orchestration, and CLI boundaries    |

@@ -15,7 +15,8 @@ from map.ingestion.cli_output import json_command_result, report_command_result
 from map.ingestion.metadata_report import build_sorted_media_metadata_report
 from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.prefixes import DEFAULT_ROOT
-from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI, scan_sorted_media
+from map.ingestion.s3_scanner import scan_sorted_media
+from map.ingestion.sorted_media_scan_contracts import DEFAULT_SORTED_MEDIA_URI
 from map.ingestion.sorting_approval import write_sorting_approval_workflow
 from map.ingestion.spatial_classifier import build_spatial_classification_report
 from map.ingestion.storage_locations import build_storage_location_report

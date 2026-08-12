@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from map.ingestion.source_normalization import normalize_source
-from map.ingestion.s3_scanner import SortedMediaSet
+from map.ingestion.sorted_media_scan_contracts import SortedMediaSet
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 DATASET_ID_RE = re.compile(r"[^a-z0-9]+")
