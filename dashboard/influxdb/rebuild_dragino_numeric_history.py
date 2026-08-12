@@ -13,7 +13,6 @@ from urllib.error import HTTPError, URLError
 import grpc
 
 from dashboard.influxdb.dragino_numeric_materialization import (
-    HISTORY_START,
     DraginoMaterializationSettings,
     materialize_numeric_history,
 )
@@ -22,6 +21,7 @@ from dashboard.influxdb.dragino_numeric_mutation import (
     apply_numeric_history,
     replay_numeric_history,
 )
+from dashboard.influxdb.dragino_numeric_planning import HISTORY_START
 from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from scripts.json_helpers import write_json
 

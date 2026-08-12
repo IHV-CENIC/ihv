@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 
 from dashboard.influxdb import dragino_numeric_mutation
-from dashboard.influxdb.dragino_numeric_materialization import numeric_line
 from dashboard.influxdb.dragino_numeric_mutation import (
     DraginoMutationSettings,
     apply_numeric_history,
     replay_numeric_history,
 )
+from dashboard.influxdb.dragino_numeric_planning import numeric_line, plan_numeric_packet
 from dashboard.influxdb.fleet_backfill_planning import ChirpStackTarget, SourceValue
 from dashboard.influxdb.write_transport import InfluxWriteResponse
 
@@ -76,6 +76,41 @@ def test_numeric_line_requires_numeric_thingsboard_storage() -> None:
             f_port="2",
             timestamp_ns=1_000_000_000,
         )
+
+
+def test_numeric_packet_plan_selects_canonical_or_thingsboard_timestamp() -> None:
+    """Keep frame-counter timestamp admission and numeric-field filtering deterministic."""
+
+    values = {
+        "data_temp_SOIL": SourceValue(12.5, "float"),
+        "data_status": SourceValue("ignored", "string"),
+        "f_cnt": SourceValue(42, "integer"),
+        "f_port": SourceValue(2, "integer"),
+    }
+    canonical_ns = 1_000_000_123
+
+    canonical = plan_numeric_packet(
+        TARGET,
+        timestamp_ms=1_000,
+        values=values,
+        frame_times={(TARGET.device_name, 42): [canonical_ns]},
+    )
+    fallback = plan_numeric_packet(
+        TARGET,
+        timestamp_ms=1_000,
+        values=values,
+        frame_times={},
+    )
+
+    assert canonical is not None
+    assert canonical.timestamp_source == "canonical_influx"
+    assert [line.measurement for line in canonical.lines] == [
+        "device_frmpayload_data_temp_SOIL"
+    ]
+    assert canonical.lines[0].line.endswith(f" {canonical_ns}")
+    assert fallback is not None
+    assert fallback.timestamp_source == "thingsboard"
+    assert fallback.lines[0].line.endswith(" 1000000000")
 
 
 def test_apply_deletes_both_replicas_before_writing_verified_artifact(
@@ -156,8 +191,8 @@ def test_replay_requires_an_applied_materialization(tmp_path: Path) -> None:
         replay_numeric_history(settings, "secret")
 
 
-def test_cli_keeps_materialization_and_mutation_owners_separate() -> None:
-    """Keep the public command thin and the read-only owner free of mutation transport."""
+def test_dragino_rebuild_owners_keep_direct_dependency_boundaries() -> None:
+    """Keep the CLI thin and packet/source/materialization/mutation owners direct."""
 
     repository = Path(__file__).resolve().parents[1]
     command = (repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py").read_text(
@@ -166,8 +201,21 @@ def test_cli_keeps_materialization_and_mutation_owners_separate() -> None:
     materialization = (
         repository / "dashboard/influxdb/dragino_numeric_materialization.py"
     ).read_text(encoding="utf-8")
+    planning = (repository / "dashboard/influxdb/dragino_numeric_planning.py").read_text(
+        encoding="utf-8"
+    )
+    sources = (repository / "dashboard/influxdb/dragino_numeric_sources.py").read_text(
+        encoding="utf-8"
+    )
 
     assert "def _post(" not in command
     assert "def _materialize(" not in command
     assert "dragino_numeric_mutation" not in materialization
     assert "urllib.request" not in materialization
+    assert "def numeric_line(" not in materialization
+    assert "SELECT key_id, key" not in materialization
+    assert "psycopg2" not in planning
+    assert "concurrent.futures" not in planning
+    assert "gzip" not in planning
+    assert "psycopg2" not in sources
+    assert "gzip" not in sources

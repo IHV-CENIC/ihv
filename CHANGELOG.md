@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split Dragino numeric packet planning and ThingsBoard cursor mechanics from artifact
+  materialization. A dependency-free owner now holds numeric schema, frame-correlated timestamp
+  admission, and typed line plans; a direct source owner holds bounded merged server-side
+  cursors; and the materializer retains discovery, concurrency, gzip assembly, hashing,
+  invariants, and credential-free reporting without forwarding exports.
+
 - Split deterministic ATMOS41 payload recovery planning from live-service orchestration. The
   direct plan owner now holds the exact source window, timestamp-parity gates, typed line
   rendering, exclusions, and credential-free report schema; the live command retains only

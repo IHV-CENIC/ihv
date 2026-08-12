@@ -755,8 +755,10 @@ pending bytes on the direct standby URL and the temporary normalization proxy is
 `dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`.
 
 The Dragino rebuild command keeps read-only and destructive responsibilities separate.
+`dragino_numeric_planning.py` owns numeric schema and timestamp policy,
+`dragino_numeric_sources.py` owns bounded ThingsBoard cursors, and
 `dragino_numeric_materialization.py` discovers the eight exact sources and constructs the
-hash-addressed gzip artifact without mutation; `dragino_numeric_mutation.py` admits apply or
+hash-addressed gzip artifact without mutation. `dragino_numeric_mutation.py` admits apply or
 replay only after verifying the persisted report state and artifact digest, then owns the
 primary/standby delete and primary write ordering.
 

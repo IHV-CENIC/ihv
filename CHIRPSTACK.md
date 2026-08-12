@@ -621,9 +621,13 @@ not add an undocumented SE0X history protocol.
   counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults;
   `backfill_thingsboard_fleet.py` retains only CLI, connection, iteration, verification, and
   report composition.
-- `dashboard/influxdb/dragino_numeric_materialization.py` owns read-only eight-device numeric
-  source streaming, safe timestamp selection, typed line construction, gzip assembly, counts,
-  and artifact hashing.
+- `dashboard/influxdb/dragino_numeric_planning.py` owns the numeric field contract,
+  frame-correlated timestamp admission, and typed packet-line planning without live service
+  dependencies; `dragino_numeric_sources.py` owns numeric key lookup and merged server-side
+  ThingsBoard cursors.
+- `dashboard/influxdb/dragino_numeric_materialization.py` owns read-only eight-device
+  discovery, concurrent target materialization, gzip assembly, count invariants, artifact
+  hashing, and credential-free reporting.
 - `dashboard/influxdb/dragino_numeric_mutation.py` owns applied-state and artifact-hash
   admission, exact primary/standby measurement deletion, primary artifact writes, and repaired
   direct-replication replay; `rebuild_dragino_numeric_history.py` only parses and dispatches

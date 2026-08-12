@@ -3,6 +3,10 @@
 The materializer reads the exact eight SE01-LS/SE0X-LS sources, preserves safe existing Influx
 event timestamps when frame counters correlate, and writes a hash-addressed gzip artifact for
 later separately authorized mutation.
+
+The direct planning and source modules own numeric packet policy and ThingsBoard cursor
+mechanics. This owner retains live discovery, concurrent target materialization, artifact
+assembly, hashing, invariants, and credential-free reporting.
 """
 
 from __future__ import annotations
@@ -13,8 +17,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import gzip
 import hashlib
-import heapq
-import math
 from pathlib import Path
 import shutil
 from typing import Any
@@ -25,13 +27,9 @@ from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb.fleet_backfill_influx import frame_times, merge_frame_times
 from dashboard.influxdb.fleet_backfill_planning import (
     ChirpStackTarget,
-    SourcePacket,
     SourceValue,
     flux_timestamp,
-    integer_value,
-    nearest_frame_timestamp,
     parse_timestamp,
-    port_value,
     source_value_from_columns,
 )
 from dashboard.influxdb.fleet_backfill_sources import (
@@ -39,30 +37,10 @@ from dashboard.influxdb.fleet_backfill_sources import (
     match_sources,
     read_thingsboard_devices,
 )
-from dashboard.influxdb.line_protocol import escape_measurement, render_tags
-
-
-HISTORY_START = "2025-10-23T00:00:00Z"
-NUMERIC_KEYS = frozenset(
-    {
-        "data_Soil_dielectric_constant",
-        "data_Soil_dielectric_constant1",
-        "data_Soil_dielectric_constant2",
-        "data_Soil_dielectric_constant3",
-        "data_Soil_dielectric_constant4",
-        "data_s_flag",
-        "data_temp_DS18B20",
-        "data_temp_SOIL",
-        "data_temp_SOIL1",
-        "data_temp_SOIL2",
-        "data_temp_SOIL3",
-        "data_temp_SOIL4",
-        "data_water_SOIL",
-        "data_water_SOIL1",
-        "data_water_SOIL2",
-        "data_water_SOIL3",
-        "data_water_SOIL4",
-    }
+from dashboard.influxdb.dragino_numeric_planning import plan_numeric_packet
+from dashboard.influxdb.dragino_numeric_sources import (
+    numeric_source_key_ids,
+    stream_numeric_rows,
 )
 
 
@@ -97,112 +75,6 @@ class DraginoMaterializationSettings:
     output: Path
 
 
-def numeric_value(source: SourceValue) -> float:
-    """Return a finite float only from ThingsBoard numeric storage columns.
-
-    Args:
-        source: Typed ThingsBoard value from one numeric sensor field.
-
-    Returns:
-        Finite floating-point representation used by the canonical Influx schema.
-
-    Raises:
-        ValueError: If the source uses string/boolean storage or is non-finite.
-    """
-
-    if source.kind not in {"float", "integer"}:
-        raise ValueError(
-            f"numeric schema source used ThingsBoard {source.kind} storage: {source.value!r}"
-        )
-    value = float(source.value)
-    if not math.isfinite(value):
-        raise ValueError(f"non-finite numeric schema source: {source.value!r}")
-    return value
-
-
-def numeric_line(
-    target: ChirpStackTarget,
-    *,
-    source_key: str,
-    source_value: SourceValue,
-    f_port: str,
-    timestamp_ns: int,
-) -> str:
-    """Build one float-valued canonical ChirpStack payload line.
-
-    Args:
-        target: Canonical application/device identity used for tags.
-        source_key: ThingsBoard numeric payload key.
-        source_value: Typed ThingsBoard numeric value.
-        f_port: Canonical string representation of the packet FPort.
-        timestamp_ns: Selected event timestamp in Unix nanoseconds.
-
-    Returns:
-        Complete InfluxDB line-protocol row.
-
-    Raises:
-        ValueError: If the source value violates the numeric schema.
-    """
-
-    measurement = escape_measurement(f"device_frmpayload_{source_key}")
-    tags = {
-        "application_name": target.application_name,
-        "dev_eui": target.dev_eui,
-        "device_name": target.device_name,
-        "f_port": f_port,
-    }
-    return (
-        f"{measurement},{render_tags(tags)} value={repr(numeric_value(source_value))} "
-        f"{timestamp_ns}"
-    )
-
-
-def _source_key_ids(connection: Any) -> dict[int, str]:
-    """Resolve only numeric payload keys plus packet-correlation keys."""
-
-    requested = sorted(NUMERIC_KEYS | {"f_cnt", "f_port"})
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT key_id, key FROM key_dictionary WHERE key = ANY(%s)",
-            (requested,),
-        )
-        return dict(cursor.fetchall())
-
-
-def _stream_rows(
-    connection: Any,
-    *,
-    device_id: str,
-    key_ids: dict[int, str],
-    start_ms: int,
-    end_ms: int,
-) -> Any:
-    """Yield merged key streams through server-side cursors instead of loading all history."""
-
-    cursors = []
-    try:
-        streams = []
-        for key_id, key in sorted(key_ids.items()):
-            cursor = connection.cursor(name=f"numeric_{device_id.replace('-', '')}_{key_id}")
-            cursor.itersize = 20_000
-            cursor.execute(
-                """
-                SELECT %s, t.ts, t.dbl_v, t.long_v, t.str_v, t.bool_v
-                FROM ts_kv t
-                WHERE t.entity_id = %s AND t.key = %s
-                  AND t.ts >= %s AND t.ts <= %s
-                ORDER BY t.ts
-                """,
-                (key, device_id, key_id, start_ms, end_ms),
-            )
-            cursors.append(cursor)
-            streams.append(iter(cursor))
-        yield from heapq.merge(*streams, key=lambda row: (row[1], row[0]))
-    finally:
-        for cursor in cursors:
-            cursor.close()
-
-
 def _flush_packet(
     output: Any,
     *,
@@ -214,40 +86,18 @@ def _flush_packet(
 ) -> None:
     """Validate and write one timestamp-grouped numeric payload packet."""
 
-    fields = {key: value for key, value in values.items() if key in NUMERIC_KEYS}
-    if not fields:
-        return
-    if "f_cnt" not in values or "f_port" not in values:
-        raise ValueError(
-            f"{target.device_name} numeric payload at {timestamp_ms} lacks f_cnt or f_port"
-        )
-    packet = SourcePacket(
-        target=target,
+    packet_plan = plan_numeric_packet(
+        target,
         timestamp_ms=timestamp_ms,
-        frame_counter=integer_value(values["f_cnt"]),
-        f_port=port_value(values["f_port"]),
-        fields=fields,
+        values=values,
+        frame_times=frames,
     )
-    timestamp_ns = nearest_frame_timestamp(packet, frames)
-    if timestamp_ns is None:
-        timestamp_ns = timestamp_ms * 1_000_000
-        counts["thingsboard_timestamp_points"] += len(fields)
-    else:
-        counts["canonical_influx_timestamp_points"] += len(fields)
-    for source_key, source_value in fields.items():
-        output.write(
-            (
-                numeric_line(
-                    target,
-                    source_key=source_key,
-                    source_value=source_value,
-                    f_port=packet.f_port,
-                    timestamp_ns=timestamp_ns,
-                )
-                + "\n"
-            ).encode()
-        )
-        counts[f"measurement:device_frmpayload_{source_key}"] += 1
+    if packet_plan is None:
+        return
+    counts[f"{packet_plan.timestamp_source}_timestamp_points"] += len(packet_plan.lines)
+    for planned_line in packet_plan.lines:
+        output.write((planned_line.line + "\n").encode())
+        counts[f"measurement:{planned_line.measurement}"] += 1
         counts[f"device:{target.device_name}"] += 1
         counts["line_count"] += 1
 
@@ -290,7 +140,7 @@ def materialize_numeric_history(
     matches, missing = match_sources(targets, read_thingsboard_devices(connection))
     if missing or len(matches) != 8:
         raise ValueError(f"expected 8 mapped Dragino sources; missing={missing}")
-    source_keys = _source_key_ids(connection)
+    source_keys = numeric_source_key_ids(connection)
     frames: dict[tuple[str, int], list[int]] = {}
     for target in targets:
         merge_frame_times(
@@ -326,7 +176,7 @@ def materialize_numeric_history(
         with gzip.open(temp_path, "wb", compresslevel=6) as output:
             current_ts: int | None = None
             values: dict[str, SourceValue] = {}
-            for key, timestamp_ms, dbl_v, long_v, str_v, bool_v in _stream_rows(
+            for key, timestamp_ms, dbl_v, long_v, str_v, bool_v in stream_numeric_rows(
                 worker_connection,
                 device_id=matches[target],
                 key_ids=source_keys,

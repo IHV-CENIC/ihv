@@ -310,6 +310,10 @@
 
 ## Maintenance
 
+- [x] Split Dragino numeric packet planning and source cursors from materialization.
+  - A 189-line pure planner and 79-line cursor owner leave the 265-line materializer focused on
+    discovery, concurrency, artifact assembly, hashing, invariants, and reporting.
+
 - [x] Split the ATMOS41 payload recovery plan from live-service orchestration.
   - A 159-line dependency-free plan owns validation, typed rendering, and report composition;
     the 163-line command retains ThingsBoard, ChirpStack, Influx, persistence, and diagnostics.
