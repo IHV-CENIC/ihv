@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Moved capture-source normalization and dataset review-reason policy out of the dataset schema
+  contract. Path classifiers and catalog writers now import direct owners, while the contract
+  module exposes only allowed values, its typed record, and validation.
+
 - Split spatial boundary-label classification from capture-specific polygon scope. Eighteen
   production consumers now import direct label or source/altitude policy owners, sorting-review
   details live with their sole consumer, and the obsolete mixed route-boundary module is

@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from map.ingestion.catalog_audit import LocalCatalogAudit
-from map.ingestion.dataset_contracts import DatasetRecord, dataset_review_reasons
+from map.ingestion.dataset_contracts import DatasetRecord
+from map.ingestion.dataset_review_policy import dataset_review_reasons
 from map.ingestion.validation import utc_timestamp
 from scripts.json_helpers import load_json_object_if_exists, write_json
 

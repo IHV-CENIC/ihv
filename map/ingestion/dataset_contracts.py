@@ -1,14 +1,13 @@
-"""Validate, normalize, and classify review needs for map-visible datasets.
+"""Validate and normalize map-visible dataset records.
 
-The local and live dataset components, STAC serialization, and path classifiers consume this
-owner directly. Operator-note validation deliberately lives in :mod:`note_contracts` because
-it has a separate schema and lifecycle.
+The local and live catalog components and STAC serialization consume this owner directly.
+Capture-source normalization and review decisions have independent owners, while operator-note
+validation lives in :mod:`note_contracts` because it has a separate schema and lifecycle.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-import re
 from typing import Any, Mapping
 
 from map.ingestion.contract_validation import (
@@ -49,55 +48,6 @@ _REQUIRED_FIELDS = (
     "storage_uri",
     "processing_state",
 )
-
-
-def normalize_source(value: Any) -> str:
-    """Normalize device-labelled iPhone source paths while preserving other tokens.
-
-    iPhone exports are commonly stored under device-labelled folders such as ``iphone16`` while
-    the catalog source contract uses the stable ``iphone`` value. Other source labels retain
-    their lower-cased spelling so noncanonical values remain visible to review.
-
-    Args:
-        value: Raw source label from a path, inventory entry, or metadata payload.
-
-    Returns:
-        The canonical catalog source label, or ``"unknown"`` for an empty value.
-    """
-
-    source = str(value or "").strip().lower()
-    compact = re.sub(r"[^a-z0-9]+", "", source)
-    if compact.startswith("iphone"):
-        return "iphone"
-    if compact in {"metaglasses", "raybanmeta", "raybanmetaglasses"}:
-        return "glasses"
-    if compact in {"androidphone", "phone"}:
-        return "phone"
-    return source or "unknown"
-
-
-def dataset_review_reasons(record: "DatasetRecord") -> list[str]:
-    """Return stable review reasons for incomplete or ambiguous dataset metadata.
-
-    Args:
-        record: Validated dataset whose catalog readiness should be evaluated.
-
-    Returns:
-        Human-readable reasons that require an operator review record.
-    """
-
-    reasons: list[str] = []
-    if record.processing_state == "needs_review":
-        reasons.append("processing_state is needs_review")
-    if record.asset_class != "sensor_timeseries" and not record.block_id:
-        reasons.append("missing block_id for spatial media")
-    if record.asset_class != "sensor_timeseries" and record.data.get("bbox") is None:
-        reasons.append("missing bbox for spatial media")
-    if record.data.get("assignment_confidence") in {"low", "needs_review"}:
-        reasons.append("low or review-needed assignment confidence")
-    if record.data.get("review_notes"):
-        reasons.append("review_notes present")
-    return reasons
 
 
 @dataclass(frozen=True)
@@ -219,7 +169,5 @@ __all__ = [
     "ALLOWED_ASSET_CLASSES",
     "ALLOWED_PROCESSING_STATES",
     "DatasetRecord",
-    "dataset_review_reasons",
-    "normalize_source",
     "validate_dataset_record",
 ]

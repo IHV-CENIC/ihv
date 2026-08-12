@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split source normalization and review policy from dataset validation.
+  - Six production consumers now use the 35-line source and 32-line review owners directly; the
+    dataset contract is reduced from 225 to 173 lines and exposes only schema constants, its
+    typed record, and validation. Focused coverage passes 77 tests, and `make all` passes 1,833
+    tests with 12 skipped.
+
 - [x] Split spatial boundary labels from capture scope policy.
   - Eighteen production consumers now use the 41-line label and 148-line capture-policy owners
     directly; sole-use review details moved to sorting-candidate planning, and the 184-line

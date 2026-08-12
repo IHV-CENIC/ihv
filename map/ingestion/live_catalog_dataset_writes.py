@@ -9,8 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from map.ingestion.dataset_contracts import (
-    DatasetRecord as _DatasetRecord,
+from map.ingestion.dataset_contracts import DatasetRecord as _DatasetRecord
+from map.ingestion.dataset_review_policy import (
     dataset_review_reasons as _dataset_review_reasons,
 )
 from map.ingestion.live_catalog_audit import write_audit as _write_audit

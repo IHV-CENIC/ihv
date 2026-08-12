@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import contract_validation, dataset_contracts
+from map.ingestion import contract_validation, source_normalization
 from map.ingestion.dataset_contracts import validate_dataset_record
 from map.ingestion.note_contracts import validate_note_record
 from map.ingestion.pipeline import load_metadata
@@ -40,8 +40,8 @@ def test_contract_scalar_validation_has_one_direct_owner() -> None:
 def test_i360_source_alias_stays_absent_from_map_policy_owners() -> None:
     """Only the canonical I360 token should activate map-specific source policy."""
 
-    assert dataset_contracts.normalize_source("I360") == "i360"
-    assert dataset_contracts.normalize_source("Insta360") == "insta360"
+    assert source_normalization.normalize_source("I360") == "i360"
+    assert source_normalization.normalize_source("Insta360") == "insta360"
     source_paths = (
         "map/ingestion/dataset_contracts.py",
         "map/ingestion/i360_embedded_metadata.py",

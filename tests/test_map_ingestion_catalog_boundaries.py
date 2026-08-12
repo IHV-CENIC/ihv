@@ -27,7 +27,14 @@ from map.ingestion import (
 )
 from map.ingestion import cli_commands
 from map.ingestion import cli_output, cli_parser
-from map.ingestion import contract_validation, dataset_contracts, note_contracts, validation
+from map.ingestion import (
+    contract_validation,
+    dataset_contracts,
+    dataset_review_policy,
+    note_contracts,
+    source_normalization,
+    validation,
+)
 from map.ingestion import store as catalog_store_module
 from map.ingestion.live_catalog import LiveCatalogStore
 from map.ingestion.store import CatalogStore
@@ -444,10 +451,14 @@ def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
         "ALLOWED_ASSET_CLASSES",
         "ALLOWED_PROCESSING_STATES",
         "DatasetRecord",
-        "dataset_review_reasons",
-        "normalize_source",
         "validate_dataset_record",
     }
+    assert dataset_review_policy.__all__ == ["dataset_review_reasons"]
+    assert source_normalization.__all__ == ["normalize_source"]
+    assert "dataset_review_reasons" not in dataset_contracts.__dict__
+    assert "normalize_source" not in dataset_contracts.__dict__
+    assert "DatasetRecord" not in dataset_review_policy.__dict__
+    assert "DatasetRecord" not in source_normalization.__dict__
     assert "NoteRecord" not in dataset_contracts.__dict__
     assert "validate_note_record" not in dataset_contracts.__dict__
     assert set(note_contracts.__all__) == {

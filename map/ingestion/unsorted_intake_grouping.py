@@ -6,7 +6,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from map.ingestion.dataset_contracts import normalize_source
+from map.ingestion.source_normalization import normalize_source
 from map.ingestion.path_helpers import relative_parent_path as _relative_parent_path
 from map.ingestion.unsorted_intake_i360 import i360_group_path
 from scripts.ihv_sorter.dji_capture_keys import groupable_dji_capture_key

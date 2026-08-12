@@ -6,7 +6,7 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from map.ingestion.dataset_contracts import normalize_source
+from map.ingestion.source_normalization import normalize_source
 from map.ingestion.s3_scanner import SortedMediaSet
 from map.ingestion.sorted_paths import parse_sorted_set_path
 

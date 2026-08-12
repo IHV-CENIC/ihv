@@ -552,9 +552,11 @@ Current limitations:
 The first ingestion slice lives in [ingestion/](ingestion/). It provides:
 
 - Dataset metadata validation against the fields in [SCHEMA.md](SCHEMA.md). Dataset
-  registration, STAC, and path-normalization code import `map.ingestion.dataset_contracts`
-  directly; operator observations use the independent `map.ingestion.note_contracts` schema,
-  while `map.ingestion.validation` owns their common error and timestamp primitives.
+  registration and STAC code import `map.ingestion.dataset_contracts` directly;
+  `source_normalization.py` owns capture-source path normalization, and
+  `dataset_review_policy.py` owns review-queue reasons. Operator observations use the
+  independent `map.ingestion.note_contracts` schema, while `map.ingestion.validation` owns
+  their common error and timestamp primitives.
 - IHV S3 prefix helpers for canonical `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/set/`,
   `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/` layouts.
   Operational intake and sorted scans continue to use `IHV_UPLOAD/_unsorted/` and

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.dataset_contracts import normalize_source
+from map.ingestion.source_normalization import normalize_source
 from map.ingestion.filename_metadata import filename_metadata_date
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_media_objects import S3MediaObject

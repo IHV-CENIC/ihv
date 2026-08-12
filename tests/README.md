@@ -323,11 +323,11 @@ lines without a new aggregate test-support facade. Existing grouping, watcher, s
 review-action tests also enforce the shared path, strict string, and operation-limit owners; no
 duplicate helper scenarios were added.
 
-Map-ingestion dataset and operator-note contracts remain separate direct owners. Catalog, STAC,
-and path classification use `dataset_contracts.py`; observation validation uses
-`note_contracts.py`; and `validation.py` contains only their shared error and timestamp
-primitives. Focused contract coverage guards those exports and the absence of the former mixed
-contract module.
+Map-ingestion dataset and operator-note contracts remain separate direct owners. Catalog and
+STAC validation use `dataset_contracts.py`, source labels use `source_normalization.py`, review
+decisions use `dataset_review_policy.py`, observation validation uses `note_contracts.py`, and
+`validation.py` contains only their shared error and timestamp primitives. Focused contract
+coverage guards those exports and the absence of the former mixed contract module.
 
 I360 capture discovery owns canonical video keys, capture-level LRV proxy naming, and preferred
 one-video set construction. The Mini/drone/generic source owner retains shared media suffixes
