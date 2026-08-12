@@ -13,14 +13,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from map.ingestion.kubernetes_job_support import (
+from map.ingestion.kubernetes_job_identity import (
     bounded_kubernetes_job_name,
-    build_kubernetes_job_manifest,
-    build_rclone_container,
-    kubernetes_job_resources,
     kubernetes_stage_labels,
+)
+from map.ingestion.kubernetes_job_manifest import (
+    build_kubernetes_job_manifest,
+    kubernetes_job_resources,
     volume_mounts,
 )
+from map.ingestion.kubernetes_rclone_container import build_rclone_container
 
 FULLRES_COG_JOB_NAMESPACE = "ihv-cenic"
 FULLRES_COG_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.5.6"

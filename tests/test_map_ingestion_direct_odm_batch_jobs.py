@@ -15,7 +15,9 @@ import map.ingestion.direct_odm_orthophoto_tiled as direct_odm_orthophoto_tiled
 import map.ingestion.fullres_cog_jobs as fullres_cog_jobs
 import map.ingestion.i360_stitch_process_job as i360_stitch_process_job
 import map.ingestion.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
-import map.ingestion.kubernetes_job_support as kubernetes_job_support
+import map.ingestion.kubernetes_job_identity as kubernetes_job_identity
+import map.ingestion.kubernetes_job_manifest as kubernetes_job_manifest
+import map.ingestion.kubernetes_rclone_container as kubernetes_rclone_container
 from map.ingestion.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     DIRECT_ODM_SCRATCH_CLAIM,
@@ -262,8 +264,8 @@ def test_direct_odm_modules_keep_recovery_strategies_on_their_owners() -> None:
     assert "def gdal_tool_preflight" in gdal_source
 
 
-def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() -> None:
-    """Keep common Kubernetes fragments and optional profile labels on their owner."""
+def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
+    """Keep identity, Job fragments, and rclone policy on separate direct owners."""
 
     direct_odm_process_source = Path(direct_odm_batch_process_job.__file__).read_text(
         encoding="utf-8"
@@ -274,7 +276,9 @@ def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() 
     fullres_cog_source = Path(fullres_cog_jobs.__file__).read_text(encoding="utf-8")
     i360_process_source = Path(i360_stitch_process_job.__file__).read_text(encoding="utf-8")
     i360_transfer_source = Path(i360_stitch_transfer_jobs.__file__).read_text(encoding="utf-8")
-    support_source = Path(kubernetes_job_support.__file__).read_text(encoding="utf-8")
+    identity_source = Path(kubernetes_job_identity.__file__).read_text(encoding="utf-8")
+    manifest_source = Path(kubernetes_job_manifest.__file__).read_text(encoding="utf-8")
+    rclone_source = Path(kubernetes_rclone_container.__file__).read_text(encoding="utf-8")
 
     for source in (
         direct_odm_process_source,
@@ -290,22 +294,37 @@ def test_batch_job_renderers_keep_common_kubernetes_primitives_on_their_owner() 
         assert "def _mounts" not in source
         assert "def _profile_labels" not in source
         assert "def _labels" not in source
-    assert "def build_kubernetes_job_manifest" in support_source
-    assert "def build_rclone_container" in support_source
-    assert "def rclone_config_script" in support_source
-    assert "def kubernetes_job_resources" in support_source
-    assert "def kubernetes_stage_labels" in support_source
-    assert "def volume_mounts" in support_source
-    assert "build_rclone_container" in kubernetes_job_support.__all__
+        assert "kubernetes_job_support" not in source
+    assert "def kubernetes_stage_labels" in identity_source
+    assert "def build_kubernetes_job_manifest" in manifest_source
+    assert "def kubernetes_job_resources" in manifest_source
+    assert "def volume_mounts" in manifest_source
+    assert "def build_rclone_container" in rclone_source
+    assert "def rclone_config_script" in rclone_source
+    assert kubernetes_job_identity.__all__ == [
+        "bounded_kubernetes_job_name",
+        "kubernetes_slug",
+        "kubernetes_stage_labels",
+    ]
+    assert kubernetes_job_manifest.__all__ == [
+        "build_kubernetes_job_manifest",
+        "kubernetes_job_resources",
+        "volume_mounts",
+    ]
+    assert kubernetes_rclone_container.__all__ == [
+        "build_rclone_container",
+        "rclone_config_script",
+    ]
+    assert not Path("map/ingestion/kubernetes_job_support.py").exists()
 
 
 def test_kubernetes_stage_labels_owns_optional_resource_profile() -> None:
     """Render stable labels with a profile only when a stage explicitly selects one."""
 
-    unprofiled = kubernetes_job_support.kubernetes_stage_labels(
+    unprofiled = kubernetes_job_identity.kubernetes_stage_labels(
         "map-direct-odm-batch", "batch 1", "dataset 1", "workspace-upload"
     )
-    profiled = kubernetes_job_support.kubernetes_stage_labels(
+    profiled = kubernetes_job_identity.kubernetes_stage_labels(
         "map-i360-stitch-batch",
         "batch 1",
         "dataset 1",

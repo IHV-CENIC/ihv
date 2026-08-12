@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split Kubernetes Job identity, manifest, and rclone support into direct owners.
+  - Seven production renderers now import the 87-line identity, 116-line generic manifest, or
+    66-line rclone-container owner directly; the former 247-line mixed support module is
+    absent. Focused manifest and ownership coverage passes 31 tests, and `make all` passes
+    1,839 tests with 12 skipped.
+
 - [x] Split sorted and unsorted Dagster media defaults into direct owners.
   - Seven production consumers now import the 78-line shared environment, 137-line
     sorted-media, or 88-line unsorted-intake owner directly; the former 264-line mixed

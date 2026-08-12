@@ -17,13 +17,13 @@ from map.ingestion.i360_stitch_job_support import (
     i360_workspace_id,
     validate_i360_stitch_entry,
 )
-from map.ingestion.kubernetes_job_support import (
+from map.ingestion.kubernetes_job_identity import kubernetes_stage_labels
+from map.ingestion.kubernetes_job_manifest import (
     build_kubernetes_job_manifest,
-    build_rclone_container,
     kubernetes_job_resources,
-    kubernetes_stage_labels,
     volume_mounts,
 )
+from map.ingestion.kubernetes_rclone_container import build_rclone_container
 
 
 def i360_stitch_download_job_name(

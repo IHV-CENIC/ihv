@@ -22,14 +22,16 @@ from map.ingestion.direct_odm_batch_profiles import (
     DirectOdmResourceProfile,
     direct_odm_resource_profile,
 )
-from map.ingestion.kubernetes_job_support import (
-    build_kubernetes_job_manifest,
-    build_rclone_container,
-    kubernetes_job_resources,
+from map.ingestion.kubernetes_job_identity import (
     kubernetes_slug,
     kubernetes_stage_labels,
+)
+from map.ingestion.kubernetes_job_manifest import (
+    build_kubernetes_job_manifest,
+    kubernetes_job_resources,
     volume_mounts,
 )
+from map.ingestion.kubernetes_rclone_container import build_rclone_container
 
 
 def build_direct_odm_download_job(

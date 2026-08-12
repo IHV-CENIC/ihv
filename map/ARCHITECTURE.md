@@ -650,7 +650,11 @@ live-source, catalog, and post-catalog phases. `cli_output.py` owns the shared f
 versus summary-only JSON result policy. The retired mixed `cli_catalog_commands.py`,
 `cli_intake_commands.py`, and `cli_report_commands.py` modules are not compatibility surfaces.
 
-`kubernetes_job_support.py` owns shared Job manifests, rclone envelopes, and stage labels.
+Shared Kubernetes batch mechanics have direct owners: `kubernetes_job_identity.py` owns bounded
+names, slugs, and stage labels; `kubernetes_job_manifest.py` owns the generic `batch/v1`
+envelope, resource requirements, and volume-mount fragments; and
+`kubernetes_rclone_container.py` owns the rclone image, secret, and S3 bootstrap contract. The
+retired mixed `kubernetes_job_support.py` module is not a compatibility surface.
 `direct_odm_batch_job_support.py` owns the direct-ODM namespace, scratch-PVC contract, and
 bounded stage names. `direct_odm_batch_process_job.py` owns the high-resource ODM processor
 manifest, while `direct_odm_batch_transfer_jobs.py` owns low-resource source download and

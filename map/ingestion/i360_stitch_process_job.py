@@ -14,10 +14,10 @@ from map.ingestion.i360_stitch_job_support import (
     validate_i360_stitch_entry,
 )
 from map.ingestion.i360_stitch_process_scripts import build_stitch_process_script
-from map.ingestion.kubernetes_job_support import (
+from map.ingestion.kubernetes_job_identity import kubernetes_stage_labels
+from map.ingestion.kubernetes_job_manifest import (
     build_kubernetes_job_manifest,
     kubernetes_job_resources,
-    kubernetes_stage_labels,
     volume_mounts,
 )
 

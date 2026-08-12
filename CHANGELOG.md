@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split shared Kubernetes batch support into direct Job identity, generic manifest/Pod
+  fragment, and rclone-container owners. Seven direct-ODM, full-resolution COG, and I360 stage
+  renderers now import only the primitives they use, and the mixed support aggregate is removed
+  without compatibility exports.
+
 - Split shared Dagster media environment policy from direct sorted-media and unsorted-intake
   defaults. Seven production consumers now import only their workflow owner, and the mixed
   defaults aggregate plus its misleading unsorted-only shared limit name are removed without

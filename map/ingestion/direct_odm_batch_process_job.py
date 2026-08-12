@@ -20,11 +20,13 @@ from map.ingestion.direct_odm_batch_profiles import (
     DirectOdmResourceProfile,
     direct_odm_resource_profile,
 )
-from map.ingestion.kubernetes_job_support import (
-    build_kubernetes_job_manifest,
-    kubernetes_job_resources,
+from map.ingestion.kubernetes_job_identity import (
     kubernetes_slug,
     kubernetes_stage_labels,
+)
+from map.ingestion.kubernetes_job_manifest import (
+    build_kubernetes_job_manifest,
+    kubernetes_job_resources,
     volume_mounts,
 )
 

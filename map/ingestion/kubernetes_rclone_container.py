@@ -1,0 +1,66 @@
+"""Build rclone transfer containers for map-ingestion Kubernetes Jobs.
+
+Transfer-stage owners supply commands, resources, and mounts. This module owns the shared
+rclone image, credential reference, and in-container IHV S3 configuration bootstrap.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+
+def rclone_config_script() -> str:
+    """Return the in-container rclone configuration bootstrap for IHV S3 storage.
+
+    Returns:
+        POSIX shell that writes the authenticated path-style rclone configuration expected by
+        transfer containers.
+    """
+
+    return (
+        "set -eu\nmkdir -p /config/rclone\ncat > /config/rclone/rclone.conf <<EOF\n"
+        "[s3]\ntype = s3\nprovider = Other\nenv_auth = true\n"
+        "region = ${AWS_DEFAULT_REGION:-us-east-1}\nendpoint = ${AWS_S3_ENDPOINT}\n"
+        "force_path_style = true\nEOF\n"
+    )
+
+
+def build_rclone_container(
+    *,
+    name: str,
+    script: str,
+    resources: Mapping[str, Mapping[str, str]],
+    volume_mounts: Sequence[Mapping[str, str]],
+    bootstrap_config: bool = True,
+) -> dict[str, Any]:
+    """Build one rclone transfer container with the IHV storage configuration contract.
+
+    Stage owners provide their command, resources, and mounts. The COG upload stage may disable
+    configuration bootstrap because its preceding init container has already written the shared
+    rclone configuration volume.
+
+    Args:
+        name: Kubernetes container name for the pipeline stage.
+        script: POSIX shell command sequence owned by the calling stage.
+        resources: Kubernetes resource requirements for the transfer container.
+        volume_mounts: Mounts required by the stage, including its rclone configuration volume.
+        bootstrap_config: Whether to write the rclone configuration before running ``script``.
+
+    Returns:
+        Kubernetes container definition using the standard rclone image and IHV credentials.
+    """
+
+    configuration = rclone_config_script() if bootstrap_config else ""
+    return {
+        "name": name,
+        "image": "docker.io/rclone/rclone:1",
+        "command": ["/bin/sh", "-c"],
+        "args": [configuration + script],
+        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
+        "resources": dict(resources),
+        "volumeMounts": list(volume_mounts),
+    }
+
+
+__all__ = ["build_rclone_container", "rclone_config_script"]

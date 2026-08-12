@@ -108,10 +108,12 @@ external-tool execution over every object.
 - `map.ingestion.derivative_planning` builds planned COG, NDVI COG, thumbnail, frame-sample,
   proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets, while
   `map.ingestion.derivative_generator` owns JSON report loading and writing.
-- `map.ingestion.kubernetes_job_support` owns the shared `batch/v1` Job envelope, resource
-  requirements, rclone bootstrap, volume mounts, and bounded identity mechanics used by the
-  direct-ODM, full-resolution COG, and I360 stage renderers. Those renderers retain their
-  pipeline-specific containers, resource-profile choices, PVC contracts, and execution stages.
+- `map.ingestion.kubernetes_job_identity` owns bounded names, slugs, and stage labels;
+  `map.ingestion.kubernetes_job_manifest` owns the shared `batch/v1` Job envelope, resource
+  requirements, and volume mounts; and `map.ingestion.kubernetes_rclone_container` owns the
+  transfer image, secret, and S3 bootstrap. Direct-ODM, full-resolution COG, and I360 renderers
+  import those owners directly while retaining pipeline-specific containers, resource-profile
+  choices, PVC contracts, and execution stages.
 - `map.ingestion.direct_odm_batch_job_support` owns the direct-ODM namespace, shared scratch
   PVC, and bounded names. `map.ingestion.direct_odm_batch_process_job` owns the high-resource
   ODM processor, while `map.ingestion.direct_odm_batch_transfer_jobs` owns low-resource source

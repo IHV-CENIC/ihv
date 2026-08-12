@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from map.ingestion.kubernetes_job_support import bounded_kubernetes_job_name
+from map.ingestion.kubernetes_job_identity import bounded_kubernetes_job_name
 
 DIRECT_ODM_JOB_NAMESPACE = "ihv-cenic"
 DIRECT_ODM_SCRATCH_CLAIM = "map-direct-odm-scratch"

@@ -7,7 +7,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion.kubernetes_job_support import (
+from map.ingestion.kubernetes_job_identity import (
     bounded_kubernetes_job_name,
     kubernetes_slug,
 )
