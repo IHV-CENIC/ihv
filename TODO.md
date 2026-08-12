@@ -310,6 +310,10 @@
 
 ## Maintenance
 
+- [x] Split fleet Influx backfill planning, source discovery, and transport into direct owners.
+  - The command is now 273 lines of CLI/report orchestration, the Dragino rebuild consumes
+    public owners instead of private command helpers, and timestamp/write contracts are intact.
+
 - [x] Consolidate Influx line-protocol escaping and tag rendering in one direct owner.
   - The ATMOS gap backfill, fleet backfill, Dragino numeric rebuild, and primary-replica replay
     now share one documented measurement/tag renderer without forwarding aliases.

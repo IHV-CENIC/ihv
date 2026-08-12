@@ -19,12 +19,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
 from scripts.json_helpers import write_json
 
 
-DEFAULT_ORG = "Iron Horse Vineyards"
-DEFAULT_BUCKET = "ihv"
 TAG_KEYS = ("application_name", "dev_eui", "device_name", "dr", "f_port", "frequency")
 _RFC3339 = re.compile(
     r"^(?P<seconds>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"

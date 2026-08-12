@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Split the 808-line fleet Influx backfill command into direct planning, ChirpStack/ThingsBoard
+  source, and Influx transport owners. The command now retains CLI/report orchestration, the
+  Dragino numeric rebuild consumes public owners instead of command-private helpers, and the
+  primary-replica replay shares the same recovery defaults without compatibility exports.
+
 - Consolidated duplicate Influx line-protocol measurement/tag escaping and ordered tag
   rendering in one direct owner. The ATMOS gap backfill, fleet backfill, Dragino numeric
   rebuild, and primary-replica replay commands now consume that contract without local helpers

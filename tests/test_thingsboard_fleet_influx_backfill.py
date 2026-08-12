@@ -1,14 +1,18 @@
 """Test fleet-wide ThingsBoard-to-Influx missing-data planning."""
 
+from pathlib import Path
+
 import pytest
 
-from dashboard.influxdb.backfill_thingsboard_fleet import (
+from dashboard.influxdb.fleet_backfill_planning import (
     ChirpStackTarget,
     SourcePacket,
     SourceValue,
+    build_packets,
     line_protocol,
     plan_missing_points,
 )
+from dashboard.influxdb.fleet_backfill_sources import match_sources
 
 
 TARGET = ChirpStackTarget("soil-app", "soil-1", "a840410000000001")
@@ -27,6 +31,48 @@ def _packet(timestamp_ms: int, frame_counter: int) -> SourcePacket:
             "data_s_flag": SourceValue(1, "integer"),
         },
     )
+
+
+def test_build_packets_preserves_typed_payload_and_correlation_fields() -> None:
+    """Project one complete ThingsBoard timestamp into a typed source packet."""
+
+    packet_timestamp = 1_786_000_000_020
+    packets, stats = build_packets(
+        TARGET,
+        [
+            ("data_temperature", packet_timestamp, 21.5, None, None, None),
+            ("f_cnt", packet_timestamp, None, 42, None, None),
+            ("f_port", packet_timestamp, 2.0, None, None, None),
+        ],
+    )
+
+    assert packets == [
+        SourcePacket(
+            target=TARGET,
+            timestamp_ms=packet_timestamp,
+            frame_counter=42,
+            f_port="2",
+            fields={"data_temperature": SourceValue(21.5, "float")},
+        )
+    ]
+    assert stats == {"source_packets": 1, "source_payload_points": 1}
+
+
+def test_match_sources_prefers_deveui_then_falls_back_to_names() -> None:
+    """Match canonical targets without allowing a name collision to override DevEUI."""
+
+    second = ChirpStackTarget("weather-app", "weather-1", "a840410000000002")
+    matches, missing = match_sources(
+        [TARGET, second],
+        [
+            {"id": "wrong-name", "name": TARGET.device_name},
+            {"id": "by-eui", "name": "legacy-soil", "dev_eui": TARGET.dev_eui.upper()},
+            {"id": "by-app", "name": second.application_name},
+        ],
+    )
+
+    assert matches == {TARGET: "by-eui", second: "by-app"}
+    assert missing == []
 
 
 def test_matched_packet_uses_canonical_time_and_only_plans_missing_field() -> None:
@@ -117,3 +163,21 @@ def test_canonical_numeric_field_rejects_thingsboard_string_storage() -> None:
 
     with pytest.raises(ValueError, match="canonical numeric field"):
         line_protocol(planned[0])
+
+
+def test_cli_and_rebuild_consume_direct_owners() -> None:
+    """Keep the command thin and the Dragino rebuild off command-private helpers."""
+
+    repository = Path(__file__).resolve().parents[1]
+    command_source = (
+        repository / "dashboard/influxdb/backfill_thingsboard_fleet.py"
+    ).read_text(encoding="utf-8")
+    rebuild_source = (
+        repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py"
+    ).read_text(encoding="utf-8")
+
+    assert "def build_packets(" not in command_source
+    assert "def match_sources(" not in command_source
+    assert "def frame_times(" not in command_source
+    assert "backfill_thingsboard_fleet" not in rebuild_source
+    assert "fleet._" not in rebuild_source

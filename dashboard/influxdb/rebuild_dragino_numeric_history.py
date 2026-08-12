@@ -25,7 +25,28 @@ import grpc
 import psycopg2
 
 from dashboard.chirpstack.client import load_settings
-from dashboard.influxdb import backfill_thingsboard_fleet as fleet
+from dashboard.influxdb.fleet_backfill_influx import (
+    DEFAULT_BUCKET,
+    DEFAULT_ORG,
+    frame_times,
+    merge_frame_times,
+)
+from dashboard.influxdb.fleet_backfill_planning import (
+    ChirpStackTarget,
+    SourcePacket,
+    SourceValue,
+    flux_timestamp,
+    integer_value,
+    nearest_frame_timestamp,
+    parse_timestamp,
+    port_value,
+    source_value_from_columns,
+)
+from dashboard.influxdb.fleet_backfill_sources import (
+    discover_chirpstack_targets,
+    match_sources,
+    read_thingsboard_devices,
+)
 from dashboard.influxdb.line_protocol import escape_measurement, render_tags
 from scripts.json_helpers import write_json
 
@@ -54,7 +75,7 @@ NUMERIC_KEYS = frozenset(
 )
 
 
-def _numeric_value(source: fleet.SourceValue) -> float:
+def _numeric_value(source: SourceValue) -> float:
     """Return a finite float only from ThingsBoard numeric storage columns."""
 
     if source.kind not in {"float", "integer"}:
@@ -68,10 +89,10 @@ def _numeric_value(source: fleet.SourceValue) -> float:
 
 
 def _numeric_line(
-    target: fleet.ChirpStackTarget,
+    target: ChirpStackTarget,
     *,
     source_key: str,
-    source_value: fleet.SourceValue,
+    source_value: SourceValue,
     f_port: str,
     timestamp_ns: int,
 ) -> str:
@@ -140,9 +161,9 @@ def _stream_rows(
 def _flush_packet(
     output: Any,
     *,
-    target: fleet.ChirpStackTarget,
+    target: ChirpStackTarget,
     timestamp_ms: int,
-    values: dict[str, fleet.SourceValue],
+    values: dict[str, SourceValue],
     frames: dict[tuple[str, int], list[int]],
     counts: Counter[str],
 ) -> None:
@@ -155,14 +176,14 @@ def _flush_packet(
         raise ValueError(
             f"{target.device_name} numeric payload at {timestamp_ms} lacks f_cnt or f_port"
         )
-    packet = fleet.SourcePacket(
+    packet = SourcePacket(
         target=target,
         timestamp_ms=timestamp_ms,
-        frame_counter=fleet._integer(values["f_cnt"]),
-        f_port=fleet._port(values["f_port"]),
+        frame_counter=integer_value(values["f_cnt"]),
+        f_port=port_value(values["f_port"]),
         fields=fields,
     )
-    timestamp_ns = fleet._nearest_frame_timestamp(packet, frames)
+    timestamp_ns = nearest_frame_timestamp(packet, frames)
     if timestamp_ns is None:
         timestamp_ns = timestamp_ms * 1_000_000
         counts["thingsboard_timestamp_points"] += len(fields)
@@ -189,8 +210,8 @@ def _flush_packet(
 def _materialize(args: argparse.Namespace, token: str, tb_password: str) -> dict[str, Any]:
     """Build a complete compressed recovery stream before destructive work."""
 
-    start_ms = fleet._parse_timestamp(args.start)
-    end_ms = fleet._parse_timestamp(args.end)
+    start_ms = parse_timestamp(args.start)
+    end_ms = parse_timestamp(args.end)
     connection = psycopg2.connect(
         host=args.tb_host,
         port=args.tb_port,
@@ -201,18 +222,18 @@ def _materialize(args: argparse.Namespace, token: str, tb_password: str) -> dict
     )
     targets = [
         target
-        for target in fleet._chirpstack_targets(load_settings(args.chirpstack_env))
+        for target in discover_chirpstack_targets(load_settings(args.chirpstack_env))
         if target.device_name.startswith(("SE01-LS-", "SE0X-LS-"))
     ]
-    matches, missing = fleet.match_sources(targets, fleet._thingsboard_devices(connection))
+    matches, missing = match_sources(targets, read_thingsboard_devices(connection))
     if missing or len(matches) != 8:
         raise ValueError(f"expected 8 mapped Dragino sources; missing={missing}")
     source_keys = _source_key_ids(connection)
     frames: dict[tuple[str, int], list[int]] = {}
     for target in targets:
-        fleet._merge_frame_times(
+        merge_frame_times(
             frames,
-            fleet._influx_frames(
+            frame_times(
                 args.influx_url,
                 token,
                 args.org,
@@ -227,7 +248,7 @@ def _materialize(args: argparse.Namespace, token: str, tb_password: str) -> dict
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temp_paths: dict[str, Path] = {}
 
-    def materialize_target(target: fleet.ChirpStackTarget) -> tuple[Path, Counter[str]]:
+    def materialize_target(target: ChirpStackTarget) -> tuple[Path, Counter[str]]:
         worker_connection = psycopg2.connect(
             host=args.tb_host,
             port=args.tb_port,
@@ -240,7 +261,7 @@ def _materialize(args: argparse.Namespace, token: str, tb_password: str) -> dict
         temp_path = args.output.with_name(f"{args.output.name}.{target.device_name}.part.gz")
         with gzip.open(temp_path, "wb", compresslevel=6) as output:
             current_ts: int | None = None
-            values: dict[str, fleet.SourceValue] = {}
+            values: dict[str, SourceValue] = {}
             for key, timestamp_ms, dbl_v, long_v, str_v, bool_v in _stream_rows(
                 worker_connection,
                 device_id=matches[target],
@@ -259,7 +280,7 @@ def _materialize(args: argparse.Namespace, token: str, tb_password: str) -> dict
                     )
                     values = {}
                 current_ts = timestamp_ms
-                source = fleet._source_value((dbl_v, long_v, str_v, bool_v))
+                source = source_value_from_columns((dbl_v, long_v, str_v, bool_v))
                 if source is None:
                     raise ValueError(f"malformed ThingsBoard {key} at {timestamp_ms}")
                 values[key] = source
@@ -311,8 +332,8 @@ def _materialize(args: argparse.Namespace, token: str, tb_password: str) -> dict
             "ChirpStack": "JavaScript number",
             "InfluxDB": "float",
         },
-        "window_start": fleet._flux_timestamp(start_ms),
-        "window_end": fleet._flux_timestamp(end_ms),
+        "window_start": flux_timestamp(start_ms),
+        "window_end": flux_timestamp(end_ms),
         "device_count": len(targets),
         "line_count": counts["line_count"],
         "canonical_influx_timestamp_points": counts["canonical_influx_timestamp_points"],
@@ -495,8 +516,8 @@ def main() -> int:
     parser.add_argument("--influx-url", default="http://127.0.0.1:18086")
     parser.add_argument("--standby-url", default="http://127.0.0.1:18087")
     parser.add_argument("--influx-token-env", default="INFLUXDB_TOKEN")
-    parser.add_argument("--org", default=fleet.DEFAULT_ORG)
-    parser.add_argument("--bucket", default=fleet.DEFAULT_BUCKET)
+    parser.add_argument("--org", default=DEFAULT_ORG)
+    parser.add_argument("--bucket", default=DEFAULT_BUCKET)
     parser.add_argument("--tb-host", default="::1")
     parser.add_argument("--tb-port", type=int, default=15432)
     parser.add_argument("--tb-db", default="thingsboard")

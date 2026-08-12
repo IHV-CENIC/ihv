@@ -604,6 +604,15 @@ not add an undocumented SE0X history protocol.
 - `dashboard/influxdb/line_protocol.py` owns measurement/tag escaping and ordered tag rendering
   shared by the ATMOS gap backfill, fleet backfill, Dragino numeric rebuild, and
   primary-replica replay commands.
+- `dashboard/influxdb/fleet_backfill_planning.py` owns typed ThingsBoard packet projection,
+  frame-counter timestamp correlation, missing-point planning, and canonical payload line
+  rendering without live service dependencies.
+- `dashboard/influxdb/fleet_backfill_sources.py` owns ChirpStack target discovery, ThingsBoard
+  identity matching, telemetry-key selection, and bounded typed source reads.
+- `dashboard/influxdb/fleet_backfill_influx.py` owns canonical frame/payload presence queries,
+  counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults;
+  `backfill_thingsboard_fleet.py` retains only CLI, connection, iteration, verification, and
+  report composition.
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json` preserves the redacted,
   correlated original transmission and confirmed no-data repeat evidence.
 - `dashboard/chirpstack/reconciliation/milesight-fleet-history-proof.json` preserves all nine
