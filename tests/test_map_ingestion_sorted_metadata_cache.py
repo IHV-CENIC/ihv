@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from map.ingestion import sorted_set_report_cache
-from map.ingestion.metadata_report import (
-    build_sorted_media_metadata_report,
-    build_sorted_media_metadata_report_for_set,
-)
+from map.ingestion.metadata_report import build_sorted_media_metadata_report
 from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.s3_media_objects import S3MediaObject
+from map.ingestion.sorted_metadata_report_fanout import (
+    build_sorted_media_metadata_report_for_set,
+)
 from map.ingestion.sorted_set_report_cache import (
     SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     sorted_set_report_cache_path,

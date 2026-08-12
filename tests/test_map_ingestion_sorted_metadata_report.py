@@ -8,7 +8,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from map.ingestion import metadata_report
+from map.ingestion import (
+    metadata_report,
+    sorted_metadata_report_builder,
+    sorted_metadata_report_fanout,
+)
 from map.ingestion import (
     sorted_metadata_report_adaptation,
     sorted_metadata_report_assembly,
@@ -22,8 +26,8 @@ from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.s3_text_objects import load_s3_text_object
 
 
-def test_metadata_report_exposes_only_report_operations() -> None:
-    """The metadata report owner should not re-export imported implementation helpers."""
+def test_metadata_report_owners_expose_only_direct_operations() -> None:
+    """Full, fan-out, and builder owners should not re-export one another's operations."""
 
     for name in (
         "EmbeddedGpsLoader",
@@ -37,12 +41,22 @@ def test_metadata_report_exposes_only_report_operations() -> None:
         "write_sorted_media_metadata_report",
     ):
         assert name not in metadata_report.__dict__
-    assert set(metadata_report.__all__) == {
-        "build_sorted_media_metadata_report",
+    fanout_names = {
         "build_sorted_media_metadata_report_for_set",
         "discover_sorted_media_metadata_sets",
         "merge_sorted_media_metadata_reports",
     }
+    assert metadata_report.__all__ == ["build_sorted_media_metadata_report"]
+    assert fanout_names.isdisjoint(metadata_report.__dict__)
+    assert set(sorted_metadata_report_fanout.__all__) == fanout_names
+    assert "build_sorted_media_metadata_report" not in sorted_metadata_report_fanout.__dict__
+    assert sorted_metadata_report_builder.__all__ == [
+        "build_sorted_metadata_report_from_objects"
+    ]
+    assert "build_sorted_metadata_report_from_objects" not in metadata_report.__dict__
+    assert "build_sorted_metadata_report_from_objects" not in (
+        sorted_metadata_report_fanout.__dict__
+    )
 
 
 def test_metadata_report_options_exposes_only_the_configuration_contract() -> None:

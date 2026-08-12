@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split full sorted metadata reports from fan-out and object assembly.
+  - Two full-report and two fan-out production consumers now import the 82-line full or
+    155-line fan-out owner directly; both reuse the 97-line object-to-envelope builder, and the
+    former 275-line mixed owner no longer exposes the moved operations. Focused coverage passes
+    62 tests with 7 skipped, and `make all` passes 1,837 tests with 12 skipped.
+
 - [x] Split mixed intake CLI commands by workflow ownership.
   - Two production composition roots now consume the 115-line sorted-media, 91-line
     unsorted-intake, and 137-line prepared-report workflow owners directly; the former 279-line

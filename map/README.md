@@ -1444,7 +1444,10 @@ skip embedded GPS downloads by default; set
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
 bounded S3 header range before falling back to a full object download. Within each sorted set,
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
-one ExifTool process per media file. `map.ingestion.metadata_report_options` owns the immutable
+one ExifTool process per media file. `map.ingestion.metadata_report` owns the full-inventory
+entrypoint, `map.ingestion.sorted_metadata_report_fanout` owns per-set discovery, cache
+routing, construction, and merging, and `map.ingestion.sorted_metadata_report_builder` owns
+shared object-to-envelope assembly. `map.ingestion.metadata_report_options` owns the immutable
 sorted-report configuration shared by the CLI, Dagster, inventory, and record assembly.
 `map.ingestion.unsorted_intake_options` owns the corresponding unsorted source and extraction
 contract without importing S3 orchestration. `map.ingestion.sorted_metadata_report_assembly`

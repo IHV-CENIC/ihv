@@ -47,7 +47,7 @@ from map.ingestion.dagster_report_writers import (
 from map.ingestion.dagster_run_config import (
     sorted_media_metadata_run_config as _sorted_media_metadata_run_config,
 )
-from map.ingestion.metadata_report import (
+from map.ingestion.sorted_metadata_report_fanout import (
     build_sorted_media_metadata_report_for_set as _build_sorted_metadata_report_for_set,
     discover_sorted_media_metadata_sets as _discover_sorted_metadata_sets,
     merge_sorted_media_metadata_reports as _merge_sorted_metadata_reports,

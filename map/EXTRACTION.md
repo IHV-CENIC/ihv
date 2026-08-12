@@ -179,10 +179,12 @@ external-tool execution over every object.
   scannable-object filtering, derivative exclusion, bounded extractor-media selection, and
   independently processable set discovery for full reports, selected-set extraction, and
   Dagster fan-out.
-- `map.ingestion.metadata_report.build_sorted_media_metadata_report` owns public sorted-report
-  entrypoints, per-set cache routing, and envelope assembly. `metadata_file_contracts` owns
-  extensions, sidecar-loader typing, and file role/kind policy; `metadata_report_files` owns
-  extractor-backed file records and sidecar relation payloads.
+- `map.ingestion.metadata_report.build_sorted_media_metadata_report` owns the full-inventory
+  sorted-report entrypoint; `sorted_metadata_report_fanout` owns per-set discovery, cache
+  routing, construction, and merging; `sorted_metadata_report_builder` owns shared
+  object-to-envelope assembly. `metadata_file_contracts` owns extensions, sidecar-loader
+  typing, and file role/kind policy; `metadata_report_files` owns extractor-backed file records
+  and sidecar relation payloads.
 - `map.ingestion.metadata_set_validation` groups sorted files, classifies each set, and builds
   validation summary counts.
 - `map.ingestion.metadata_set_validation_findings` compares sorted paths with classifier,
@@ -277,6 +279,8 @@ external-tool execution over every object.
 - [map/ingestion/metadata_file_contracts.py](ingestion/metadata_file_contracts.py)
 - [map/ingestion/metadata_report_files.py](ingestion/metadata_report_files.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
+- [map/ingestion/sorted_metadata_report_builder.py](ingestion/sorted_metadata_report_builder.py)
+- [map/ingestion/sorted_metadata_report_fanout.py](ingestion/sorted_metadata_report_fanout.py)
 - [map/ingestion/sorted_metadata_report_payload.py](ingestion/sorted_metadata_report_payload.py)
 - [map/ingestion/single_block_source_grouping.py](ingestion/single_block_source_grouping.py)
 - [map/ingestion/sorted_single_block_source_grouping.py](ingestion/sorted_single_block_source_grouping.py)

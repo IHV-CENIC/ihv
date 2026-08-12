@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion.metadata_report import (
+from map.ingestion.sorted_metadata_report_fanout import (
     build_sorted_media_metadata_report_for_set,
     discover_sorted_media_metadata_sets,
     merge_sorted_media_metadata_reports,

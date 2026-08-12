@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split full sorted metadata reporting from per-set discovery/cache/fan-out/merge and shared
+  object-to-envelope assembly. Serial, parallel, and selected-set consumers now import their
+  direct owners without compatibility exports from the full-report module.
+
 - Split sorted-media acquisition, unsorted-intake acquisition, and prepared-report workflow CLI
   adapters into direct parser/runner registry owners. Both composition roots now consume those
   owners directly, and the mixed intake command module is removed without compatibility

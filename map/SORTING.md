@@ -382,8 +382,11 @@ The behavior in this document is distributed across these focused owners:
 - `extractor_object_recording.py` — mounted or temporary-S3 input selection and normalized
   per-object outcomes.
 - `extractor_recording.py` — threaded output attachment to report file collections.
-- `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
-  current unsorted intake set builder before path-specific validation.
+- `metadata_report.py` — full-inventory sorted-report entrypoint.
+- `sorted_metadata_report_fanout.py` — per-set discovery, cache routing, construction, and
+  merge entrypoints for parallel and selected-set workflows.
+- `sorted_metadata_report_builder.py` — shared object-to-envelope assembly and path-specific
+  validation handoff.
 - `dagster_production_assets.py` — ordered production stages.
 - `unsorted_intake_options.py` — unsorted source defaults and immutable discovery, extraction,
   cache, and report settings shared without importing S3 orchestration.
