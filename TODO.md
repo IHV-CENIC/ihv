@@ -309,3 +309,7 @@
       `dashboard/chirpstack/reconciliation/atmos41-influx-auth-gap.json`.
 
 ## Maintenance
+
+- [x] Consolidate Influx line-protocol escaping and tag rendering in one direct owner.
+  - The ATMOS gap backfill, fleet backfill, Dragino numeric rebuild, and primary-replica replay
+    now share one documented measurement/tag renderer without forwarding aliases.

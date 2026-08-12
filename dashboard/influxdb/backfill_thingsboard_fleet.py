@@ -33,6 +33,7 @@ from chirpstack_api.api import application_pb2, application_pb2_grpc
 from chirpstack_api.api import device_pb2, device_pb2_grpc
 
 from dashboard.chirpstack.client import ChirpStackSettings, load_settings
+from dashboard.influxdb.line_protocol import escape_measurement, render_tags
 from scripts.json_helpers import write_json
 
 
@@ -260,20 +261,6 @@ def plan_missing_points(
     return planned, dict(stats)
 
 
-def _escape_measurement(value: str) -> str:
-    """Escape an Influx line-protocol measurement."""
-
-    return value.replace("\\", "\\\\").replace(",", "\\,").replace(" ", "\\ ")
-
-
-def _escape_tag(value: str) -> str:
-    """Escape an Influx line-protocol tag value."""
-
-    return (
-        value.replace("\\", "\\\\").replace(",", "\\,").replace("=", "\\=").replace(" ", "\\ ")
-    )
-
-
 def _field_value(source_key: str, source: SourceValue) -> str:
     """Render a typed ThingsBoard value using the primary Influx field contract."""
 
@@ -307,11 +294,9 @@ def line_protocol(point: PlannedPoint) -> str:
         "device_name": point.target.device_name,
         "f_port": point.f_port,
     }
-    rendered_tags = ",".join(
-        f"{_escape_tag(key)}={_escape_tag(value)}" for key, value in tags.items()
-    )
+    rendered_tags = render_tags(tags)
     return (
-        f"{_escape_measurement(point.measurement)},{rendered_tags} "
+        f"{escape_measurement(point.measurement)},{rendered_tags} "
         f"value={_field_value(point.source_key, point.source_value)} {point.timestamp_ns}"
     )
 

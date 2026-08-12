@@ -19,6 +19,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
 from scripts.json_helpers import write_json
 
 
@@ -42,20 +43,6 @@ def _timestamp_ns(value: str) -> int:
     )
     fraction = (match.group("fraction") or "").ljust(9, "0")
     return int(seconds.timestamp()) * 1_000_000_000 + int(fraction or "0")
-
-
-def _escape_measurement(value: str) -> str:
-    return value.replace("\\", "\\\\").replace(",", "\\,").replace(" ", "\\ ")
-
-
-def _escape_tag(value: str) -> str:
-    return (
-        value.replace("\\", "\\\\").replace(",", "\\,").replace("=", "\\=").replace(" ", "\\ ")
-    )
-
-
-def _escape_field_key(value: str) -> str:
-    return _escape_tag(value)
 
 
 def _field_literal(kind: str, value: str) -> str:
@@ -85,10 +72,10 @@ def _field_literal(kind: str, value: str) -> str:
 def line_protocol(row: dict[str, str]) -> str:
     """Rebuild one canonical row from the typed Flux projection."""
 
-    tags = [f"{_escape_tag(key)}={_escape_tag(row[key])}" for key in TAG_KEYS if row.get(key)]
-    measurement = _escape_measurement(row["measurement"])
+    tags = [f"{escape_tag(key)}={escape_tag(row[key])}" for key in TAG_KEYS if row.get(key)]
+    measurement = escape_measurement(row["measurement"])
     series = ",".join([measurement, *tags])
-    field = _escape_field_key(row["field"])
+    field = escape_tag(row["field"])
     value = _field_literal(row["value_type"], row["value_text"])
     return f"{series} {field}={value} {_timestamp_ns(row['timestamp'])}"
 

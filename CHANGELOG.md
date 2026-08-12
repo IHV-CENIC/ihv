@@ -2,6 +2,11 @@
 
 ## 2026-08-11
 
+- Consolidated duplicate Influx line-protocol measurement/tag escaping and ordered tag
+  rendering in one direct owner. The ATMOS gap backfill, fleet backfill, Dragino numeric
+  rebuild, and primary-replica replay commands now consume that contract without local helpers
+  or forwarding aliases; direct owner and existing consumer tests preserve their emitted lines.
+
 - Standardized the live Dragino SE01/SE0X decoder contract on JavaScript numbers, matching
   ThingsBoard's numeric storage and Influx floats instead of retaining a float/string split. A
   verified backup preceded the exact primary/standby rebuild of 14,212,738 historical soil

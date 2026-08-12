@@ -31,6 +31,7 @@ from dashboard.chirpstack.client import load_settings
 from dashboard.chirpstack.sync_influxdb_integration_token import (
     InfluxIntegrationSynchronizer,
 )
+from dashboard.influxdb.line_protocol import escape_measurement, render_tags
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
 from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
@@ -54,20 +55,6 @@ PAYLOAD_FIELDS = {
     "data_data_sum": ("device_frmpayload_data_data_sum", "string"),
 }
 SOURCE_KEYS = (*PAYLOAD_FIELDS, "f_port")
-
-
-def _escape_measurement(value: str) -> str:
-    """Escape one Influx line-protocol measurement name."""
-
-    return value.replace("\\", "\\\\").replace(",", "\\,").replace(" ", "\\ ")
-
-
-def _escape_tag(value: str) -> str:
-    """Escape one Influx line-protocol tag key or value."""
-
-    return (
-        value.replace("\\", "\\\\").replace(",", "\\,").replace("=", "\\=").replace(" ", "\\ ")
-    )
 
 
 def _field_value(value: object, kind: str) -> str:
@@ -151,12 +138,10 @@ def build_line_protocol(
             "device_name": DEVICE_NAME,
             "f_port": str(indexed["f_port"][timestamp]),
         }
-        rendered_tags = ",".join(
-            f"{_escape_tag(key)}={_escape_tag(value)}" for key, value in tags.items()
-        )
+        rendered_tags = render_tags(tags)
         for source_key, (measurement, field_kind) in PAYLOAD_FIELDS.items():
             lines.append(
-                f"{_escape_measurement(measurement)},{rendered_tags} "
+                f"{escape_measurement(measurement)},{rendered_tags} "
                 f"value={_field_value(indexed[source_key][timestamp], field_kind)} "
                 f"{timestamp}"
             )

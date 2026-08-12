@@ -601,6 +601,9 @@ not add an undocumented SE0X history protocol.
   canonical ChirpStack telemetry field shared by runtime auditing and historical replay.
 - `dashboard/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
   InfluxDB v2 token synchronization and post-apply authentication checks.
+- `dashboard/influxdb/line_protocol.py` owns measurement/tag escaping and ordered tag rendering
+  shared by the ATMOS gap backfill, fleet backfill, Dragino numeric rebuild, and
+  primary-replica replay commands.
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json` preserves the redacted,
   correlated original transmission and confirmed no-data repeat evidence.
 - `dashboard/chirpstack/reconciliation/milesight-fleet-history-proof.json` preserves all nine

@@ -26,6 +26,7 @@ import psycopg2
 
 from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb import backfill_thingsboard_fleet as fleet
+from dashboard.influxdb.line_protocol import escape_measurement, render_tags
 from scripts.json_helpers import write_json
 
 
@@ -76,16 +77,14 @@ def _numeric_line(
 ) -> str:
     """Build one float-valued canonical ChirpStack payload line."""
 
-    measurement = fleet._escape_measurement(f"device_frmpayload_{source_key}")
+    measurement = escape_measurement(f"device_frmpayload_{source_key}")
     tags = {
         "application_name": target.application_name,
         "dev_eui": target.dev_eui,
         "device_name": target.device_name,
         "f_port": f_port,
     }
-    rendered_tags = ",".join(
-        f"{fleet._escape_tag(key)}={fleet._escape_tag(value)}" for key, value in tags.items()
-    )
+    rendered_tags = render_tags(tags)
     return (
         f"{measurement},{rendered_tags} value={repr(_numeric_value(source_value))} "
         f"{timestamp_ns}"
