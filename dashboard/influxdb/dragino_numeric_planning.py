@@ -7,14 +7,14 @@ from dataclasses import dataclass
 import math
 from typing import Literal
 
-from dashboard.influxdb.fleet_backfill_planning import (
+from dashboard.influxdb.fleet_backfill_packets import (
     ChirpStackTarget,
     SourcePacket,
     SourceValue,
     integer_value,
-    nearest_frame_timestamp,
     port_value,
 )
+from dashboard.influxdb.fleet_backfill_planning import nearest_frame_timestamp
 from dashboard.influxdb.line_protocol import escape_measurement, render_tags
 
 

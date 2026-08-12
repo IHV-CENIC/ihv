@@ -310,6 +310,10 @@
 
 ## Maintenance
 
+- [x] Split fleet source packets and line serialization from correlation planning.
+  - A 178-line packet owner and 85-line serializer leave the 169-line planner focused on safe
+    timestamp correlation and missing-point selection, with retired exports guarded absent.
+
 - [x] Split Dragino numeric packet planning and source cursors from materialization.
   - A 189-line pure planner and 79-line cursor owner leave the 265-line materializer focused on
     discovery, concurrency, artifact assembly, hashing, invariants, and reporting.

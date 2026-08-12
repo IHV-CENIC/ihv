@@ -612,9 +612,11 @@ not add an undocumented SE0X history protocol.
   and rejected response-body capture for ChirpStack token probes, ATMOS/fleet/Dragino recovery,
   primary-replica replay, and PurpleAir collection. Each caller retains its exact endpoint,
   precision, batching, accepted-status policy, and report schema.
-- `dashboard/influxdb/fleet_backfill_planning.py` owns typed ThingsBoard packet projection,
-  frame-counter timestamp correlation, missing-point planning, and canonical payload line
-  rendering without live service dependencies.
+- `dashboard/influxdb/fleet_backfill_packets.py` owns typed ThingsBoard column adaptation,
+  packet-correlation field validation, and complete source-packet projection.
+- `dashboard/influxdb/fleet_backfill_planning.py` owns safe frame-counter timestamp correlation
+  and missing-point selection; `fleet_backfill_serialization.py` owns canonical field typing,
+  tags, and Influx line rendering. All three remain free of live service dependencies.
 - `dashboard/influxdb/fleet_backfill_sources.py` owns ChirpStack target discovery, ThingsBoard
   identity matching, telemetry-key selection, and bounded typed source reads.
 - `dashboard/influxdb/fleet_backfill_influx.py` owns canonical frame/payload presence queries,

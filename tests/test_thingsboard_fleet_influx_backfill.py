@@ -4,14 +4,17 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.influxdb.fleet_backfill_planning import (
+from dashboard.influxdb import fleet_backfill_planning
+from dashboard.influxdb.fleet_backfill_packets import (
     ChirpStackTarget,
     SourcePacket,
     SourceValue,
     build_packets,
-    line_protocol,
+)
+from dashboard.influxdb.fleet_backfill_planning import (
     plan_missing_points,
 )
+from dashboard.influxdb.fleet_backfill_serialization import line_protocol
 from dashboard.influxdb.fleet_backfill_sources import match_sources
 
 
@@ -166,7 +169,7 @@ def test_canonical_numeric_field_rejects_thingsboard_string_storage() -> None:
 
 
 def test_cli_and_rebuild_consume_direct_owners() -> None:
-    """Keep the command thin and the Dragino rebuild off command-private helpers."""
+    """Keep commands thin and packet/planning/serialization owners direct."""
 
     repository = Path(__file__).resolve().parents[1]
     command_source = (
@@ -175,9 +178,28 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     rebuild_source = (
         repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py"
     ).read_text(encoding="utf-8")
+    planning_source = (repository / "dashboard/influxdb/fleet_backfill_planning.py").read_text(
+        encoding="utf-8"
+    )
+    packets_source = (repository / "dashboard/influxdb/fleet_backfill_packets.py").read_text(
+        encoding="utf-8"
+    )
+    influx_source = (repository / "dashboard/influxdb/fleet_backfill_influx.py").read_text(
+        encoding="utf-8"
+    )
 
     assert "def build_packets(" not in command_source
     assert "def match_sources(" not in command_source
     assert "def frame_times(" not in command_source
     assert "backfill_thingsboard_fleet" not in rebuild_source
     assert "fleet._" not in rebuild_source
+    assert "def build_packets(" not in planning_source
+    assert "def line_protocol(" not in planning_source
+    assert "line_protocol" not in packets_source
+    assert "fleet_backfill_packets import build_packets" in command_source
+    assert "fleet_backfill_serialization import line_protocol" in influx_source
+    assert not hasattr(fleet_backfill_planning, "ChirpStackTarget")
+    assert not hasattr(fleet_backfill_planning, "SourcePacket")
+    assert not hasattr(fleet_backfill_planning, "SourceValue")
+    assert not hasattr(fleet_backfill_planning, "build_packets")
+    assert not hasattr(fleet_backfill_planning, "line_protocol")

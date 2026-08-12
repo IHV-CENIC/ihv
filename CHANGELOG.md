@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split typed fleet source-packet projection and canonical Influx serialization from safe
+  correlation planning. Direct packet, planning, and serialization owners now separate
+  ThingsBoard column adaptation, frame-counter timestamp selection, missing-point policy, and
+  field/tag rendering; all production consumers import their current owner directly, and
+  runtime absence guards reject the retired planning exports.
+
 - Split Dragino numeric packet planning and ThingsBoard cursor mechanics from artifact
   materialization. A dependency-free owner now holds numeric schema, frame-correlated timestamp
   admission, and typed line plans; a direct source owner holds bounded merged server-side

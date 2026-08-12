@@ -10,7 +10,7 @@ from chirpstack_api.api import application_pb2, application_pb2_grpc
 from chirpstack_api.api import device_pb2, device_pb2_grpc
 
 from dashboard.chirpstack.client import ChirpStackSettings
-from dashboard.influxdb.fleet_backfill_planning import ChirpStackTarget
+from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget
 
 
 def discover_chirpstack_targets(settings: ChirpStackSettings) -> list[ChirpStackTarget]:

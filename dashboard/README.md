@@ -752,7 +752,10 @@ pending bytes on the direct standby URL and the temporary normalization proxy is
 49-key payload audit found zero ThingsBoard/Influx type mismatches. See
 `dashboard/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json`,
 `dashboard/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json`, and
-`dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`.
+`dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`. Fleet recovery keeps
+typed source-packet projection in `fleet_backfill_packets.py`, safe frame-counter correlation
+and missing-point selection in `fleet_backfill_planning.py`, and canonical Influx rendering in
+`fleet_backfill_serialization.py`; live source and Influx transport remain separate owners.
 
 The Dragino rebuild command keeps read-only and destructive responsibilities separate.
 `dragino_numeric_planning.py` owns numeric schema and timestamp policy,

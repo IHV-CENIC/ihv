@@ -32,9 +32,9 @@ from dashboard.influxdb.fleet_backfill_influx import (
     payload_presence,
     write_points,
 )
+from dashboard.influxdb.fleet_backfill_packets import build_packets
 from dashboard.influxdb.fleet_backfill_planning import (
     PlannedPoint,
-    build_packets,
     flux_timestamp,
     parse_timestamp,
     plan_missing_points,

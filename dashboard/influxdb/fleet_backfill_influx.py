@@ -13,8 +13,8 @@ from urllib.request import Request, urlopen
 from dashboard.influxdb.fleet_backfill_planning import (
     PlannedPoint,
     flux_timestamp,
-    line_protocol,
 )
+from dashboard.influxdb.fleet_backfill_serialization import line_protocol
 from dashboard.influxdb.write_transport import post_line_protocol
 
 
