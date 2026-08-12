@@ -1,0 +1,124 @@
+{
+  "applied_at": "2026-08-11T18:19:49.077476Z",
+  "apply": true,
+  "artifact": "/tmp/dragino-numeric-history.lp.gz",
+  "artifact_sha256": "1be4115c8f8cd5283d1c3b44eddbe74d0f92f8b2dab0f655c66d79acc408d065",
+  "backup_job": "influxdb-backup-manual-163550",
+  "canonical_influx_timestamp_points": 12102502,
+  "codec_verification": {
+    "SE01-LS": {
+      "all_fixed_point_calculations_numeric": true,
+      "profile_sha256": "365ba5923fb674a25a059107102094742adbb2c0434e10754d36f2bc717dd077"
+    },
+    "SE0X-LS": {
+      "all_fixed_point_calculations_numeric": true,
+      "profile_sha256": "ce4ea9652c3603ca1ff145841e98bcfa373bea43dc823fcc617bed3b26c38ebe",
+      "s_flag_numeric": true
+    }
+  },
+  "delete_statuses": {
+    "device_frmpayload_data_s_flag": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_temp_DS18B20": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_temp_SOIL": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_temp_SOIL1": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_temp_SOIL2": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_temp_SOIL3": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_temp_SOIL4": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_water_SOIL": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_water_SOIL1": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_water_SOIL2": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_water_SOIL3": {
+      "primary": 204,
+      "standby": 204
+    },
+    "device_frmpayload_data_water_SOIL4": {
+      "primary": 204,
+      "standby": 204
+    }
+  },
+  "device_count": 8,
+  "devices": {
+    "SE01-LS-1": 918267,
+    "SE01-LS-2": 919795,
+    "SE01-LS-3": 1142384,
+    "SE01-LS-4": 1152890,
+    "SE0X-LS-1": 2238790,
+    "SE0X-LS-2": 2177219,
+    "SE0X-LS-3": 2916557,
+    "SE0X-LS-4": 2746836
+  },
+  "direct_replication_replay": {
+    "replayed_at": "2026-08-11T18:31:02.320830Z",
+    "write_http_statuses": {
+      "204": 285
+    },
+    "written_line_count": 14212738
+  },
+  "line_count": 14212738,
+  "history_verification": {
+    "all_measurements_float_on_primary": true,
+    "all_measurements_float_on_standby": true,
+    "different_measurement_count": 0,
+    "primary_point_count": 14212738,
+    "standby_point_count": 14212738
+  },
+  "measurements": {
+    "device_frmpayload_data_s_flag": 2056173,
+    "device_frmpayload_data_temp_DS18B20": 1973099,
+    "device_frmpayload_data_temp_SOIL": 1044198,
+    "device_frmpayload_data_temp_SOIL1": 1011953,
+    "device_frmpayload_data_temp_SOIL2": 1011858,
+    "device_frmpayload_data_temp_SOIL3": 1011858,
+    "device_frmpayload_data_temp_SOIL4": 1011866,
+    "device_frmpayload_data_water_SOIL": 1044198,
+    "device_frmpayload_data_water_SOIL1": 1011953,
+    "device_frmpayload_data_water_SOIL2": 1011858,
+    "device_frmpayload_data_water_SOIL3": 1011858,
+    "device_frmpayload_data_water_SOIL4": 1011866
+  },
+  "recorded_at": "2026-08-11T17:13:07.803384Z",
+  "schema_version": 1,
+  "thingsboard_timestamp_points": 2110236,
+  "token_in_report": false,
+  "type_contract": {
+    "ChirpStack": "JavaScript number",
+    "InfluxDB": "float",
+    "ThingsBoard": "dbl_v or long_v only"
+  },
+  "window_end": "2026-08-11T16:46:00.000Z",
+  "window_start": "2025-10-23T00:00:00.000Z",
+  "write_http_statuses": {
+    "204": 1422
+  },
+  "written_line_count": 14212738
+}

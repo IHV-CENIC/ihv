@@ -1,6 +1,8 @@
 {
-  "backfill_applied": false,
-  "backfill_blocker": "ThingsBoard retained sink-arrival timestamps, not the original ChirpStack event timestamps required to recreate canonical InfluxDB rows without time drift.",
+  "backfill_applied": true,
+  "backfill_recorded_at": "2026-08-11T15:20:25.722261Z",
+  "backfill_report": "dashboard/chirpstack/reconciliation/atmos41-influx-payload-backfill.json",
+  "backfill_scope": "Five packet-payload measurements with complete retained values, timestamps, and canonical InfluxDB tags.",
   "counter_only_rows": [
     {
       "f_cnt": 70675,
@@ -25,6 +27,24 @@
   "raw_and_counter_timestamp_parity": false,
   "raw_only_timestamps": [],
   "recorded_at": "2026-08-09T15:47:20.343627Z",
+  "timestamp_analysis": {
+    "synthetic_delta_applied": false,
+    "pre_upgrade_paired_frames": 4668,
+    "pre_upgrade_thingsboard_minus_influx_ms": {
+      "min": 0,
+      "median": 0,
+      "max": 0
+    },
+    "post_upgrade_paired_frames": 140,
+    "post_upgrade_thingsboard_minus_influx_ms": {
+      "min": -72,
+      "median": 12.5,
+      "p95": 24,
+      "p99": 33.1,
+      "max": 1058
+    },
+    "decision": "Use the retained ThingsBoard timestamp unchanged. The pre-upgrade contract has exact millisecond parity, while the post-upgrade lag is non-constant and does not support one corrective offset."
+  },
   "thingsboard_counter_rows_between_boundaries": 10487,
   "thingsboard_raw_rows_between_boundaries": 10486,
   "token_in_report": false

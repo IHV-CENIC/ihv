@@ -464,9 +464,55 @@ HTTP 401. Use the separate in-cluster owner authorization for readback.
 
 The ATMOS authentication gap was bounded from Influx frame 66094 at `2026-07-31T16:07:43.804Z`
 to recovered frame 76680 at `2026-08-09T15:42:38.38351118Z`. ThingsBoard retained 10,486
-intervening raw packets and one counter-only status packet. No replay was applied because
-ThingsBoard preserved sink-arrival times rather than the original ChirpStack event timestamps
-required to recreate canonical InfluxDB rows without drift.
+intervening raw packets and one counter-only packet. The timestamp review found exact
+millisecond parity on all 4,668 paired pre-upgrade frames. The 140 paired post-upgrade frames
+had non-constant ThingsBoard-minus-Influx timing from -72 to +33 ms through p99, plus one
++1,058 ms outlier, so no synthetic offset is defensible. The 2026-08-11 backfill therefore used
+the retained ThingsBoard timestamp unchanged and restored 52,430 points: 10,486 rows each for
+raw `data_sum`, `BatV`, `EXTI_Trigger`, `Node_type`, and `Payver`. In-cluster readback found
+exact counts, tags, timestamps, and values after the same carriage-return normalization present
+in the pre-outage Influx series.
+
+The `device_uplink` fields were not fabricated because ThingsBoard did not retain their
+per-packet Influx `frequency` tag. Frame 70675 has no surviving payload measurement, and the
+periodic `device_status` rows are outside this packet-payload recovery scope. See
+`dashboard/chirpstack/reconciliation/atmos41-influx-auth-gap.json` and
+`dashboard/chirpstack/reconciliation/atmos41-influx-payload-backfill.json`.
+
+## InfluxDB Type and Replica Recovery
+
+The live SE01-LS and SE0X-LS decoders previously used JavaScript `toFixed()`, which returns a
+string, for sensor values that ThingsBoard stores in `dbl_v` or `long_v`. A standby seed had
+materialized those same measurements as Influx floats, so native replication stopped on field
+type conflicts. The canonical contract is now unambiguous: the decoder emits JavaScript
+numbers, ThingsBoard stores numeric values, and Influx stores floats. The live SE01 and SE0X
+profile hashes are recorded with the rebuild evidence, and all current fixed-point calculations
+perform an explicit `Number` or `parseFloat` conversion.
+
+After backup job `influxdb-backup-manual-163550` completed and verified, the repair deleted
+only the 12 affected soil measurements from both replicas and restored 14,212,738 points from
+ThingsBoard numeric columns. Both nodes now have identical per-measurement counts and report
+every rebuilt measurement as a float. The fleet pass replayed 895,613 retained payload points
+across all 27 matched sources; a second canonical-primary replay restored 859,576 device
+payload, uplink, and status fields that ThingsBoard could not reproduce. The affected window
+has exact primary/standby parity across 72 measurement/field series, direct replication reports
+zero remaining bytes, and the temporary type-normalization proxy has been removed.
+
+The fleet timestamp rule remains conservative: use the exact existing Influx event timestamp
+when a device/frame-counter match exists, otherwise use the retained ThingsBoard timestamp
+unchanged. No synthetic sink delta is applied. A current comparison of all 49 actively emitted
+payload keys found zero ThingsBoard/Influx type mismatches. EM300-DI remains routed through an
+alternate source, so its two resumed packets at 18:54 and 19:04 UTC required the final bounded
+ThingsBoard reconciliation; both Influx nodes now contain the 19:04 packet. See
+`dashboard/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json`,
+`dashboard/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json`, and
+`dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`.
+
+The production watchdog now limits ingest-freshness alarms to the canonical `ihv` bucket. The
+`ihv-lsn50` recovery bucket has been dormant since 2026-07-31 and is not a target of any
+current ChirpStack integration, so treating it as active ingest produced false failed Jobs
+despite a healthy primary, standby, and replica. A post-repair watchdog run passed all eight
+checks.
 
 ## Dragino and SenseCAP Guardrails
 

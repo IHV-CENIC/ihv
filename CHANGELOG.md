@@ -2,6 +2,24 @@
 
 ## 2026-08-11
 
+- Standardized the live Dragino SE01/SE0X decoder contract on JavaScript numbers, matching
+  ThingsBoard's numeric storage and Influx floats instead of retaining a float/string split. A
+  verified backup preceded the exact primary/standby rebuild of 14,212,738 historical soil
+  points. The fleet recovery then replayed 895,613 ThingsBoard-retained payload points and
+  859,576 canonical primary Influx device fields, including uplink RF/status rows that
+  ThingsBoard cannot reconstruct. Native direct replication now has zero pending bytes, exact
+  859,576-point/72-series primary-standby parity for the affected window, and no type conflict;
+  the temporary normalization proxy was removed. A current 49-key ThingsBoard/Influx payload
+  type comparison found zero mismatches. The live watchdog now checks freshness only for the
+  canonical `ihv` ingest bucket instead of failing on the dormant `ihv-lsn50` recovery bucket;
+  its post-repair run passed all eight health, replication, snapshot, and ingest checks.
+
+- Backfilled the bounded ATMOS InfluxDB authentication gap from retained ThingsBoard packet
+  telemetry. Pre-upgrade timestamp pairs had exact millisecond parity and post-upgrade sink lag
+  was non-constant, so no synthetic offset was applied. The guarded backfill wrote and exactly
+  reread 52,430 canonical payload points across five measurements. It intentionally did not
+  fabricate `device_uplink` rows because their per-packet frequency tags were not retained.
+
 - Eliminated the final three exact production-function duplicate groups. Upload-watcher
   snapshot and cursor owners now share strict optional-string normalization through
   `value_helpers`; sorted reporting, scanning, and intake grouping share `path_helpers`; and

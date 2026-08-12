@@ -723,11 +723,36 @@ targeting the `ihv` bucket. The replacement write token was preflighted, install
 across all 11 applications with HTTP 204. ATMOS frame 76680 produced a fresh raw InfluxDB row
 at `2026-08-09T15:42:38.38351118Z` and the same ThingsBoard value and counter 18 ms later.
 
-The bounded gap contains 10,486 ATMOS raw packets retained only in ThingsBoard between frames
-66094 and 76680, plus one counter-only status packet. A direct replay was not applied because
-the surviving ThingsBoard timestamps are sink-arrival times, not the original ChirpStack event
-times required to recreate canonical InfluxDB rows without drift. See
-`dashboard/chirpstack/reconciliation/atmos41-influx-auth-gap.json`.
+The bounded gap contained 10,486 ATMOS raw packets retained only in ThingsBoard between frames
+66094 and 76680, plus one counter-only packet. All 4,668 paired pre-upgrade frames had exact
+millisecond timestamp parity. The 140 paired post-upgrade frames had non-constant sink timing,
+so the backfill applied no synthetic delta and used each retained ThingsBoard timestamp
+unchanged. On 2026-08-11 it restored 52,430 canonical payload points: 10,486 rows each for raw
+`data_sum`, `BatV`, `EXTI_Trigger`, `Node_type`, and `Payver`. In-cluster readback verified
+exact counts, timestamp sets, values, and tags. `device_uplink` remains intentionally absent
+because ThingsBoard did not retain its canonical per-packet frequency tag; the counter-only
+frame has no surviving payload measurement. See
+`dashboard/chirpstack/reconciliation/atmos41-influx-auth-gap.json` and
+`dashboard/chirpstack/reconciliation/atmos41-influx-payload-backfill.json`.
+
+The 2026-08-11 replica repair removed the Dragino float/string split rather than preserving it.
+SE01-LS and SE0X-LS now emit numeric fixed-point sensor values, matching ThingsBoard numeric
+storage and canonical Influx floats. After a verified backup, 14,212,738 affected historical
+soil points were rebuilt on primary and standby with identical counts and float types. The
+fleet recovery replayed 895,613 ThingsBoard-retained payload points, followed by 859,576 exact
+primary Influx device fields to restore uplink RF/status rows that ThingsBoard does not retain.
+The affected window now has exact 859,576-point parity across 72 series; replication has zero
+pending bytes on the direct standby URL and the temporary normalization proxy is gone. A live
+49-key payload audit found zero ThingsBoard/Influx type mismatches. See
+`dashboard/chirpstack/reconciliation/dragino-numeric-influx-rebuild.json`,
+`dashboard/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json`, and
+`dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`.
+
+The production watchdog now checks ingest freshness only for the canonical `ihv` bucket. The
+dormant `ihv-lsn50` recovery bucket is not targeted by any current ChirpStack integration and
+had been causing false failed Jobs. A post-repair run passed all eight primary, standby,
+replication, snapshot, and ingest checks; both read-proxy replicas were also ready with zero
+restarts after replacing the pod OOM-killed during the bulk reconciliation.
 
 The fleet-wide 2026-08-04 correlation found all 25 then-active LoRaWAN devices current in both
 ChirpStack and ThingsBoard, with corresponding latest timestamps under one second apart. The
