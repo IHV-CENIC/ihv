@@ -7,14 +7,15 @@ from pathlib import Path
 from map.ingestion import (
     spatial_boundary_fit,
     spatial_boundary_geometry,
+    spatial_capture_geometry,
     spatial_footprint_geometry,
-    spatial_geometry,
+    spatial_record_candidates,
 )
 from map.ingestion.spatial_boundary_fit import build_boundary_fit_analysis
 
 
 def test_spatial_geometry_owners_are_direct() -> None:
-    """Keep footprint construction and polygon measurement out of report policy."""
+    """Keep capture construction, record projection, and boundary policy separate."""
 
     assert spatial_footprint_geometry.__all__ == [
         "build_convex_footprint_segments",
@@ -36,10 +37,36 @@ def test_spatial_geometry_owners_are_direct() -> None:
         "footprint_geojson",
     ):
         assert not hasattr(spatial_boundary_fit, implementation_name)
-    assert not hasattr(spatial_geometry, "convex_footprint_polygon")
-    source = Path(spatial_geometry.__file__).read_text(encoding="utf-8")
-    assert "from map.ingestion.spatial_footprint_geometry import" in source
-    assert "from map.ingestion.spatial_boundary_fit import" not in source
+    assert spatial_capture_geometry.__all__ == [
+        "build_capture_geometry",
+        "points_from_capture_geometry",
+    ]
+    assert spatial_record_candidates.__all__ == [
+        "build_spatial_record_candidates",
+        "capture_path_route_id",
+    ]
+    assert not hasattr(spatial_capture_geometry, "convex_footprint_polygon")
+    assert "build_spatial_record_candidates" not in spatial_capture_geometry.__dict__
+    assert "build_capture_geometry" not in spatial_record_candidates.__dict__
+    assert "spatial_asset_id" not in spatial_record_candidates.__dict__
+    capture_source = Path(spatial_capture_geometry.__file__).read_text(encoding="utf-8")
+    assert "from map.ingestion.spatial_footprint_geometry import" in capture_source
+    assert "from map.ingestion.spatial_boundary_fit import" not in capture_source
+    assert not Path("map/ingestion/spatial_geometry.py").exists()
+
+    direct_consumers = {
+        "map/ingestion/single_block_source_grouping.py": "spatial_capture_geometry",
+        "map/ingestion/unsorted_intake_set_record_analysis.py": "spatial_capture_geometry",
+        "map/ingestion/unsorted_intake_extracted_metadata.py": "spatial_record_candidates",
+    }
+    for path, owner in direct_consumers.items():
+        source = Path(path).read_text(encoding="utf-8")
+        assert f"from map.ingestion.{owner} import" in source
+        assert "spatial_geometry" not in source
+    classifier_source = Path("map/ingestion/spatial_classifier.py").read_text(encoding="utf-8")
+    assert "from map.ingestion.spatial_capture_geometry import" in classifier_source
+    assert "from map.ingestion.spatial_record_candidates import" in classifier_source
+    assert "spatial_geometry" not in classifier_source
 
 
 def test_boundary_fit_selects_smallest_contained_field() -> None:

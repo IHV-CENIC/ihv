@@ -15,10 +15,10 @@ from map.ingestion.spatial_assignment import (
     candidate_block_id_for_assignment,
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
-from map.ingestion.spatial_geometry import (
+from map.ingestion.spatial_capture_geometry import points_from_capture_geometry
+from map.ingestion.spatial_record_candidates import (
     build_spatial_record_candidates,
     capture_path_route_id,
-    points_from_capture_geometry,
 )
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.summary_helpers import sorted_string_counts

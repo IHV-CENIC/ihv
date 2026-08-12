@@ -49,8 +49,10 @@ carry review reasons forward so they can be routed into the review queue.
   or embedded GPS points with those polygons when `block_kml_dir` is configured. It delegates
   drone containment decisions to `spatial_footprint_assignment` and ordinary or single-block
   point-vote decisions to `spatial_point_assignment`.
-- `map.ingestion.spatial_geometry` turns bounded GPS samples into GeoJSON point or `LineString`
-  capture geometry, bbox footprints, and future spatial-record candidates.
+- `map.ingestion.spatial_capture_geometry` turns bounded GPS samples into GeoJSON point or
+  `LineString` capture geometry, bounds, and derived footprints.
+- `map.ingestion.spatial_record_candidates` projects that geometry and assignment evidence into
+  stable dataset-facing spatial records.
 - `map.ingestion.unsorted_sorting_candidate.build_sorting_candidate` constructs the proposed
   sorted destination prefix and marks sets as `ready` or `needs_review`.
 - `map.ingestion.unsorted_intake.build_unsorted_media_intake_report` writes those candidates
@@ -124,7 +126,8 @@ The current queue categories are:
 - [map/ingestion/classifier.py](ingestion/classifier.py)
 - [map/ingestion/unsorted_intake_sets.py](ingestion/unsorted_intake_sets.py)
 - [map/ingestion/unsorted_sorting_candidate.py](ingestion/unsorted_sorting_candidate.py)
-- [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)
+- [map/ingestion/spatial_capture_geometry.py](ingestion/spatial_capture_geometry.py)
+- [map/ingestion/spatial_record_candidates.py](ingestion/spatial_record_candidates.py)
 - [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)
 - [map/ingestion/pipeline.py](ingestion/pipeline.py)
 - [map/ingestion/catalog_backends.py](ingestion/catalog_backends.py)

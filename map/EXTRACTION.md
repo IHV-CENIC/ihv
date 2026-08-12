@@ -93,8 +93,9 @@ external-tool execution over every object.
   owns segmented convex rings and their GeoJSON serialization, while
   `map.ingestion.spatial_boundary_geometry` owns polygon coverage and field adjacency.
   `map.ingestion.spatial_boundary_fit` composes that evidence into the stable fit report, and
-  `map.ingestion.spatial_geometry` retains the raw capture path plus local spatial-record
-  candidates.
+  `map.ingestion.spatial_capture_geometry` retains the raw capture path and derived footprint.
+  `map.ingestion.spatial_record_candidates` separately projects that evidence into local
+  dataset-facing records.
 - `map.ingestion.split_candidates` derives ordered route sections and independently checks each
   section footprint. `map.ingestion.sorted_split_candidate_plan` refuses unresolved or shared
   media, duplicates complete sidecars, and emits plaintext split-lineage marker plans.
@@ -323,7 +324,8 @@ external-tool execution over every object.
 - [map/ingestion/live_catalog_related_record_writes.py](ingestion/live_catalog_related_record_writes.py)
 - [map/ingestion/publish_service.py](ingestion/publish_service.py)
 - [map/ingestion/spatial_classifier.py](ingestion/spatial_classifier.py)
-- [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)
+- [map/ingestion/spatial_capture_geometry.py](ingestion/spatial_capture_geometry.py)
+- [map/ingestion/spatial_record_candidates.py](ingestion/spatial_record_candidates.py)
 - [map/ingestion/sorting_approval_candidates.py](ingestion/sorting_approval_candidates.py)
 - [map/ingestion/sorting_rollback_operations.py](ingestion/sorting_rollback_operations.py)
 - [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)

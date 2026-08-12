@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split bounded GPS capture-path/footprint construction from dataset-facing spatial-record
+  projection and stable IDs. Four production consumers now import their direct owner, and the
+  mixed spatial geometry module is removed without compatibility exports.
+
 - Split Dagster preview rendering into direct media-report, sorted-registration, and full
   validation owners. Five production asset/job modules now import only their materialization's
   renderer, and the mixed preview aggregate is removed without compatibility exports.

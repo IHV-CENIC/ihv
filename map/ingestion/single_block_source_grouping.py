@@ -11,7 +11,7 @@ from map.ingestion.spatial_assignment_contract import (
     BlockAssignment as _BlockAssignment,
     block_assignment_payload as _block_assignment_payload,
 )
-from map.ingestion.spatial_geometry import (
+from map.ingestion.spatial_capture_geometry import (
     build_capture_geometry,
     points_from_capture_geometry,
 )

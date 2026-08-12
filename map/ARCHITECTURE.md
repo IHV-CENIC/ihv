@@ -207,6 +207,13 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    exposing a data class in the frontend; publishing refreshes the STAC items that public map
    search sees.
 
+`spatial_capture_geometry.py` owns bounded GPS-to-GeoJSON point/path construction, derived
+footprints, and assignment-ready point extraction. `spatial_record_candidates.py` separately
+owns stable spatial asset IDs and projection of capture geometry plus block evidence into
+dataset-facing records. Intake analysis, regrouping, extracted-metadata assembly, and spatial
+reclassification import those direct owners; the retired mixed `spatial_geometry.py` module is
+not a compatibility surface.
+
 `geojson_polygon_geometry` is the direct PostGIS GeoJSON decoder shared by the live map
 reference and the transient sorter exporter. It validates coordinate pairs once, preserves full
 polygon ring groups for KMZ rendering, projects exterior rings for block lookup, recurses

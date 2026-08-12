@@ -20,7 +20,7 @@ from map.ingestion.gps_metadata_summary import (
     set_altitude_summary,
 )
 from map.ingestion.i360_embedded_metadata import i360_embedded_metadata_reference
-from map.ingestion.spatial_geometry import build_spatial_record_candidates
+from map.ingestion.spatial_record_candidates import build_spatial_record_candidates
 from map.ingestion.summary_helpers import sorted_string_counts
 
 

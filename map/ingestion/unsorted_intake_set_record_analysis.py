@@ -23,7 +23,9 @@ from map.ingestion.spatial_assignment import (
 from map.ingestion.spatial_capture_context import (
     SpatialCaptureContext as _SpatialCaptureContext,
 )
-from map.ingestion.spatial_geometry import build_capture_geometry as _build_capture_geometry
+from map.ingestion.spatial_capture_geometry import (
+    build_capture_geometry as _build_capture_geometry,
+)
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from map.ingestion.split_candidates import build_split_candidate as _build_split_candidate
 from map.ingestion.unsorted_intake_extracted_metadata import (

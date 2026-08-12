@@ -310,6 +310,11 @@
 
 ## Maintenance
 
+- [x] Split capture geometry from spatial-record projection.
+  - Four production consumers now import the 136-line capture or 153-line record-candidate
+    owner directly; the former 251-line mixed module and its incidental asset-ID surface are
+    absent. Focused coverage passes 41 tests, and `make all` passes 1,837 tests with 12 skipped.
+
 - [x] Split mixed Dagster previews by materialization ownership.
   - Five production asset/job modules now import the 153-line media-report, 56-line
     registration, or 52-line validation preview owner directly; the former 272-line mixed
