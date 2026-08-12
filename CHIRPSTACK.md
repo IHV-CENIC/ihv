@@ -613,6 +613,13 @@ not add an undocumented SE0X history protocol.
   counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults;
   `backfill_thingsboard_fleet.py` retains only CLI, connection, iteration, verification, and
   report composition.
+- `dashboard/influxdb/dragino_numeric_materialization.py` owns read-only eight-device numeric
+  source streaming, safe timestamp selection, typed line construction, gzip assembly, counts,
+  and artifact hashing.
+- `dashboard/influxdb/dragino_numeric_mutation.py` owns applied-state and artifact-hash
+  admission, exact primary/standby measurement deletion, primary artifact writes, and repaired
+  direct-replication replay; `rebuild_dragino_numeric_history.py` only parses and dispatches
+  the three public modes.
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json` preserves the redacted,
   correlated original transmission and confirmed no-data repeat evidence.
 - `dashboard/chirpstack/reconciliation/milesight-fleet-history-proof.json` preserves all nine

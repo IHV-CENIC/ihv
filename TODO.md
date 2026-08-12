@@ -310,6 +310,10 @@
 
 ## Maintenance
 
+- [x] Split Dragino numeric artifact materialization from destructive Influx mutation.
+  - Replaced the 558-line mixed command with a 103-line public CLI, a 415-line read-only
+    materialization owner, and a 253-line hash-guarded delete/write/replay owner.
+
 - [x] Split fleet Influx backfill planning, source discovery, and transport into direct owners.
   - The command is now 273 lines of CLI/report orchestration, the Dragino rebuild consumes
     public owners instead of private command helpers, and timestamp/write contracts are intact.

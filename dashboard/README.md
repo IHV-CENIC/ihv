@@ -748,6 +748,12 @@ pending bytes on the direct standby URL and the temporary normalization proxy is
 `dashboard/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json`, and
 `dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`.
 
+The Dragino rebuild command keeps read-only and destructive responsibilities separate.
+`dragino_numeric_materialization.py` discovers the eight exact sources and constructs the
+hash-addressed gzip artifact without mutation; `dragino_numeric_mutation.py` admits apply or
+replay only after verifying the persisted report state and artifact digest, then owns the
+primary/standby delete and primary write ordering.
+
 The production watchdog now checks ingest freshness only for the canonical `ihv` bucket. The
 dormant `ihv-lsn50` recovery bucket is not targeted by any current ChirpStack integration and
 had been causing false failed Jobs. A post-repair run passed all eight primary, standby,

@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split the mixed Dragino numeric rebuild command into read-only artifact materialization and
+  destructive Influx mutation owners, reducing the public CLI from 558 to 103 lines. Typed
+  settings now make each mode's service and artifact contract explicit; apply/replay retain
+  report-state, SHA-256, count, delete-order, and HTTP-status guards without compatibility
+  exports.
+
 - Split the 808-line fleet Influx backfill command into direct planning, ChirpStack/ThingsBoard
   source, and Influx transport owners. The command now retains CLI/report orchestration, the
   Dragino numeric rebuild consumes public owners instead of command-private helpers, and the
