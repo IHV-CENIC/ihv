@@ -1156,6 +1156,9 @@ approval workflow is intentionally separate from the scanner:
 6. If a copied destination needs rollback, use the generated rollback manifest to delete only
    the approved destination copies. The rollback plan never deletes source objects.
 
+`map.ingestion.sorting_approval` owns the inert approval and rollback payload policy;
+`map.ingestion.sorting_approval_workflow` owns report loading and manifest filesystem writes.
+
 ### Review Table Artifacts
 
 `operator_review_table` turns the full unsorted intake report into compact operator-facing

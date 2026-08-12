@@ -229,11 +229,11 @@ external-tool execution over every object.
   skipped dataset reasons.
 - First-class `review_queue` records for unresolved timestamp, GPS, source-type, and block
   assignment decisions.
-- Approval and rollback manifests generated from the report by
-  `map.ingestion.sorting_approval`; `sorting_approval_candidates` owns forward candidate and
-  copy plans, while `sorting_rollback_operations` owns approved-candidate selection and guarded
-  destination deletes. These manifests are inert and do not copy, tag, move, or delete S3
-  objects.
+- Approval and rollback payloads composed by `map.ingestion.sorting_approval`, with report
+  loading and manifest writes owned by `sorting_approval_workflow`;
+  `sorting_approval_candidates` owns forward candidate and copy plans, while
+  `sorting_rollback_operations` owns approved-candidate selection and guarded destination
+  deletes. These manifests are inert and do not copy, tag, move, or delete S3 objects.
 - Fresh sorted-media metadata reports that do not depend on standalone sorter output, including
   set-level validation findings for sorted groups whose path metadata or classification
   confidence still need review.
@@ -314,5 +314,6 @@ external-tool execution over every object.
 - [map/ingestion/sorting_approval_candidates.py](ingestion/sorting_approval_candidates.py)
 - [map/ingestion/sorting_rollback_operations.py](ingestion/sorting_rollback_operations.py)
 - [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)
+- [map/ingestion/sorting_approval_workflow.py](ingestion/sorting_approval_workflow.py)
 - [map/ingestion/dagster_defs.py](ingestion/dagster_defs.py)
 - [map/ingestion/cli.py](ingestion/cli.py)

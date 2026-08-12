@@ -27,7 +27,7 @@ from map.ingestion.review_action_updates import apply_review_actions
 from map.ingestion.review_action_alignment import (
     write_review_action_alignment_artifacts,
 )
-from map.ingestion.sorting_approval import write_sorting_approval_manifest
+from map.ingestion.sorting_approval_workflow import write_sorting_approval_manifest
 
 
 def write_review_action_workflow(

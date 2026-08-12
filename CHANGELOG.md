@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split pure sorting approval/rollback plan composition from report loading and manifest
+  writes. CLI and review-action orchestration now import the direct filesystem workflow owner,
+  while policy consumers retain the inert plan owner without compatibility exports.
+
 - Split injectable extractor runner, Rasterio-reader, and execution-config contracts from local
   command execution and output aggregation. Configuration and report-entrypoint consumers now
   import the lightweight contract owner without loading subprocess or Rasterio policy.

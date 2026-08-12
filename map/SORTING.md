@@ -456,9 +456,10 @@ The behavior in this document is distributed across these focused owners:
 - `review_action_candidate_updates.py`, `review_action_split_sets.py`, and
   `review_action_updates.py` — reviewed block destination mutation, safe split-child
   materialization, and top-level decision routing.
-- `asset_organizer.py`, `sorting_approval_candidates.py`, `sorting_rollback_operations.py`, and
-  `sorting_approval.py` — canonical destinations, forward copy plans, guarded rollback deletes,
-  and composed approval manifests.
+- `asset_organizer.py`, `sorting_approval_candidates.py`, `sorting_rollback_operations.py`,
+  `sorting_approval.py`, and `sorting_approval_workflow.py` — canonical destinations, forward
+  copy plans, guarded rollback deletes, composed approval payloads, and manifest filesystem
+  writes.
 - `review_action_copy_requests.py`, `review_action_copy_report.py`, and
   `review_action_copy_execution.py` — approved-operation selection, copy report envelopes,
   result payloads, and grouped marker/copy/delete execution.

@@ -1,17 +1,14 @@
 """Build inert approval and rollback manifests for unsorted-media sorting candidates.
 
 The approval manifest is the explicit operator handoff between map-ingestion reports and the
-guarded S3 copy/tagging step. Ready candidates remain pending until their set IDs are approved,
-and execution moves accepted source media by deleting each source object only after its sorted
-destination copy is verified. Direct candidate and rollback owners build the inert operation
-payloads; this module composes complete manifests and owns their filesystem workflow.
+guarded S3 copy/tagging step. Ready candidates remain pending until their set IDs are approved.
+Direct candidate and rollback owners build the inert operation payloads; this module composes
+complete manifest payloads without reading or writing report files.
 """
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from map.ingestion.report_sets import report_source, report_source_bucket
@@ -23,7 +20,6 @@ from map.ingestion.sorting_rollback_operations import (
     approved_candidates,
     build_rollback_operations,
 )
-from scripts.json_helpers import write_json
 
 
 def build_sorting_approval_plan(
@@ -143,102 +139,4 @@ def build_sorting_rollback_plan(
     }
 
 
-def write_sorting_approval_workflow(
-    report_path: str | Path,
-    approval_output_path: str | Path,
-    rollback_output_path: str | Path,
-    *,
-    approved_set_ids: Iterable[str] = (),
-    approved_by: str | None = None,
-) -> dict[str, Any]:
-    """Read an intake report and write approval plus rollback JSON manifests.
-
-    Args:
-        report_path: JSON report path containing unsorted or organized intake sets.
-        approval_output_path: Destination path for the approval manifest.
-        rollback_output_path: Destination path for the rollback manifest.
-        approved_set_ids: Set IDs that should be marked approved in the approval manifest.
-        approved_by: Operator identity recorded on approved candidates.
-
-    Returns:
-        Paths and summary dictionaries for the written approval and rollback manifests.
-
-    Raises:
-        json.JSONDecodeError: If ``report_path`` does not contain valid JSON.
-        OSError: If report reading or manifest writing fails.
-    """
-
-    _, approval = _approval_plan_from_report_path(
-        report_path,
-        approved_set_ids=approved_set_ids,
-        approved_by=approved_by,
-    )
-    rollback = build_sorting_rollback_plan(approval)
-    approval_file = Path(approval_output_path)
-    rollback_file = Path(rollback_output_path)
-    write_json(approval_file, approval, create_parents=True, sort_keys=True)
-    write_json(rollback_file, rollback, create_parents=True, sort_keys=True)
-    return {
-        "approval_output": str(approval_file),
-        "rollback_output": str(rollback_file),
-        "summary": approval["summary"],
-        "rollback_summary": rollback["summary"],
-    }
-
-
-def write_sorting_approval_manifest(
-    report_path: str | Path,
-    approval_output_path: str | Path,
-    *,
-    approved_set_ids: Iterable[str] = (),
-    approved_by: str | None = None,
-) -> dict[str, Any]:
-    """Read an intake report and write only the approval JSON manifest.
-
-    Review-action workflows use this helper before building execution reports
-    because that path writes the rollback manifest together with rollback
-    execution output.
-
-    Args:
-        report_path: JSON report path containing unsorted or organized intake sets.
-        approval_output_path: Destination path for the approval manifest.
-        approved_set_ids: Set IDs that should be marked approved in the approval manifest.
-        approved_by: Operator identity recorded on approved candidates.
-
-    Returns:
-        Path and summary dictionary for the written approval manifest.
-
-    Raises:
-        json.JSONDecodeError: If ``report_path`` does not contain valid JSON.
-        OSError: If report reading or manifest writing fails.
-    """
-
-    _, approval = _approval_plan_from_report_path(
-        report_path,
-        approved_set_ids=approved_set_ids,
-        approved_by=approved_by,
-    )
-    approval_file = Path(approval_output_path)
-    write_json(approval_file, approval, create_parents=True, sort_keys=True)
-    return {
-        "approval_output": str(approval_file),
-        "summary": approval["summary"],
-    }
-
-
-def _approval_plan_from_report_path(
-    report_path: str | Path,
-    *,
-    approved_set_ids: Iterable[str],
-    approved_by: str | None,
-) -> tuple[Path, dict[str, Any]]:
-    """Return a sorting approval plan loaded from a report path."""
-
-    report_file = Path(report_path)
-    report = json.loads(report_file.read_text(encoding="utf-8"))
-    return report_file, build_sorting_approval_plan(
-        report,
-        report_uri=str(report_file),
-        approved_set_ids=approved_set_ids,
-        approved_by=approved_by,
-    )
+__all__ = ["build_sorting_approval_plan", "build_sorting_rollback_plan"]

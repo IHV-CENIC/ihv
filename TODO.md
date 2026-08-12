@@ -310,6 +310,11 @@
 
 ## Maintenance
 
+- [x] Split sorting approval planning from manifest filesystem workflow.
+  - Two production write consumers now import the 117-line workflow owner directly; the former
+    244-line mixed module is a 142-line pure plan owner with write helpers absent. Focused
+    coverage passes 69 tests with 6 skipped, and `make all` passes 1,837 tests with 12 skipped.
+
 - [x] Split extractor execution contracts from runtime execution.
   - Six external production consumers now import the 31-line contract owner directly; the
     former 244-line mixed module is a 233-line runtime owner with moved names absent. Focused

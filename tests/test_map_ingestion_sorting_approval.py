@@ -6,12 +6,17 @@ import copy
 from importlib.util import find_spec
 import json
 
-from map.ingestion import sorting_approval_candidates, sorting_rollback_operations
+from map.ingestion import (
+    sorting_approval,
+    sorting_approval_candidates,
+    sorting_approval_workflow,
+    sorting_rollback_operations,
+)
 from map.ingestion.sorting_approval import (
     build_sorting_approval_plan,
     build_sorting_rollback_plan,
-    write_sorting_approval_workflow,
 )
+from map.ingestion.sorting_approval_workflow import write_sorting_approval_workflow
 
 
 def intake_report() -> dict[str, object]:
@@ -209,9 +214,21 @@ def test_write_sorting_approval_workflow(tmp_path) -> None:
 
 
 def test_sorting_operation_owners_have_direct_surfaces() -> None:
-    """Keep forward copy planning separate from rollback destination deletes."""
+    """Keep plan, workflow, forward-copy, and rollback owners directly surfaced."""
 
     assert find_spec("map.ingestion.sorting_approval_operations") is None
+    assert sorting_approval.__all__ == [
+        "build_sorting_approval_plan",
+        "build_sorting_rollback_plan",
+    ]
+    assert sorting_approval_workflow.__all__ == [
+        "write_sorting_approval_manifest",
+        "write_sorting_approval_workflow",
+    ]
+    for name in sorting_approval_workflow.__all__:
+        assert not hasattr(sorting_approval, name)
+    for name in sorting_approval.__all__:
+        assert not hasattr(sorting_approval_workflow, name)
     assert sorting_approval_candidates.__all__ == [
         "build_approval_candidates",
         "build_skipped_sets",
