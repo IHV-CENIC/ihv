@@ -1,58 +1,39 @@
-"""STAC collection and item serialization helpers for map ingestion."""
+"""Serialize validated map datasets as browser-loadable STAC items."""
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping
-from urllib.parse import urlsplit
+from collections.abc import Iterable as _Iterable
+from collections.abc import Mapping as _Mapping
+from typing import Any as _Any
+from urllib.parse import urlsplit as _urlsplit
 
-from map.ingestion.bbox_helpers import normalize_bbox
-from map.ingestion.dataset_contracts import DatasetRecord
-
-STAC_VERSION = "1.0.0"
-
-ASSET_CLASS_COLLECTIONS = {
-    "i360_row_video": "ihv-i360-row-video",
-    "drone_rgb_image": "ihv-drone-rgb-imagery",
-    "drone_rgb_video": "ihv-drone-rgb-video",
-    "drone_multispectral": "ihv-drone-multispectral",
-    "sensor_timeseries": "ihv-sensor-timeseries",
-    "derived_raster": "ihv-derived-rasters",
-    "derived_3d_asset": "ihv-derived-3d-assets",
-}
-
-COLLECTION_TITLES = {
-    "i360_row_video": "IHV Insta360 Row Video",
-    "drone_rgb_image": "IHV Drone RGB Imagery",
-    "drone_rgb_video": "IHV Drone RGB Video",
-    "drone_multispectral": "IHV Drone Multispectral",
-    "sensor_timeseries": "IHV Sensor Time-Series References",
-    "derived_raster": "IHV Derived Rasters",
-    "derived_3d_asset": "IHV Derived 3D Assets",
-}
-
-
-def initial_stac_collections() -> list[dict[str, Any]]:
-    """Return the initial STAC collection structure for IHV map asset classes."""
-    return [
-        _collection(asset_class, collection_id)
-        for asset_class, collection_id in ASSET_CLASS_COLLECTIONS.items()
-    ]
-
-
-def stac_collection_id(record: DatasetRecord) -> str:
-    """Return the STAC collection ID for a dataset record."""
-    return ASSET_CLASS_COLLECTIONS[record.asset_class]
+from map.ingestion.bbox_helpers import normalize_bbox as _normalize_bbox
+from map.ingestion.dataset_contracts import DatasetRecord as _DatasetRecord
+from map.ingestion.stac_collections import (
+    STAC_VERSION as _STAC_VERSION,
+    stac_collection_id as _stac_collection_id,
+)
 
 
 def dataset_to_stac_item(
-    record: DatasetRecord,
+    record: _DatasetRecord,
     *,
-    attached_assets: Iterable[Mapping[str, Any]] = (),
-    products: Iterable[Mapping[str, Any]] = (),
-) -> dict[str, Any]:
-    """Convert a validated dataset record to a STAC Item-like feature."""
+    attached_assets: _Iterable[_Mapping[str, _Any]] = (),
+    products: _Iterable[_Mapping[str, _Any]] = (),
+) -> dict[str, _Any]:
+    """Convert a validated dataset record to a STAC Item-like feature.
+
+    Args:
+        record: Validated map dataset to serialize.
+        attached_assets: Additional source or supporting assets associated with the dataset.
+        products: Derived product records associated with the dataset.
+
+    Returns:
+        STAC Item-like feature with browser-loadable published URLs when available.
+    """
+
     data = record.to_dict()
-    bbox = normalize_bbox(data.get("bbox"))
+    bbox = _normalize_bbox(data.get("bbox"))
     properties = {
         "datetime": _single_datetime(data),
         "start_datetime": data["capture_start"],
@@ -87,9 +68,9 @@ def dataset_to_stac_item(
 
     return {
         "type": "Feature",
-        "stac_version": STAC_VERSION,
+        "stac_version": _STAC_VERSION,
         "id": record.dataset_id,
-        "collection": stac_collection_id(record),
+        "collection": _stac_collection_id(record),
         "bbox": list(bbox) if bbox else None,
         "geometry": _stac_geometry(data, bbox),
         "properties": properties,
@@ -98,8 +79,9 @@ def dataset_to_stac_item(
     }
 
 
-def infer_scale(record: DatasetRecord) -> str:
+def infer_scale(record: _DatasetRecord) -> str:
     """Infer the map scale for a dataset until records carry explicit scale."""
+
     if record.asset_class == "sensor_timeseries":
         return "point"
     if record.block_id:
@@ -109,34 +91,18 @@ def infer_scale(record: DatasetRecord) -> str:
     return "global"
 
 
-def _single_datetime(data: Mapping[str, Any]) -> str | None:
+def _single_datetime(data: _Mapping[str, _Any]) -> str | None:
     """Return a single STAC datetime when capture start and end match."""
+
     if data["capture_start"] == data["capture_end"]:
         return str(data["capture_start"])
     return None
 
 
-def _collection(asset_class: str, collection_id: str) -> dict[str, Any]:
-    """Build one STAC collection payload for an asset class."""
-    return {
-        "type": "Collection",
-        "stac_version": STAC_VERSION,
-        "id": collection_id,
-        "title": COLLECTION_TITLES[asset_class],
-        "description": f"Catalog collection for {COLLECTION_TITLES[asset_class]}.",
-        "license": "proprietary",
-        "extent": {
-            "spatial": {"bbox": [[-180.0, -90.0, 180.0, 90.0]]},
-            "temporal": {"interval": [[None, None]]},
-        },
-        "links": [],
-        "summaries": {"ihv:asset_class": [asset_class]},
-    }
-
-
-def _item_links(record: DatasetRecord) -> list[dict[str, str]]:
+def _item_links(record: _DatasetRecord) -> list[dict[str, str]]:
     """Build the minimal link set for a STAC item."""
-    collection_id = stac_collection_id(record)
+
+    collection_id = _stac_collection_id(record)
     return [
         {
             "rel": "collection",
@@ -147,11 +113,12 @@ def _item_links(record: DatasetRecord) -> list[dict[str, str]]:
 
 
 def _stac_assets(
-    record: DatasetRecord,
-    attached_assets: Iterable[Mapping[str, Any]],
-    products: Iterable[Mapping[str, Any]],
-) -> dict[str, dict[str, Any]]:
+    record: _DatasetRecord,
+    attached_assets: _Iterable[_Mapping[str, _Any]],
+    products: _Iterable[_Mapping[str, _Any]],
+) -> dict[str, dict[str, _Any]]:
     """Build the STAC asset map for a dataset item."""
+
     assets = {
         "data": {
             "href": _asset_href(
@@ -183,30 +150,36 @@ def _stac_assets(
     return assets
 
 
-def _asset_href(storage_uri: Any, public_asset_uri: Any) -> str:
+def _asset_href(storage_uri: _Any, public_asset_uri: _Any) -> str:
     """Prefer an explicitly published HTTP(S) URL over an internal storage URI."""
+
     fallback = str(storage_uri)
     if not public_asset_uri:
         return fallback
     published = str(public_asset_uri)
-    if urlsplit(published).scheme.lower() not in {"http", "https"}:
+    if _urlsplit(published).scheme.lower() not in {"http", "https"}:
         raise ValueError("public_asset_uri must use http:// or https://")
     return published
 
 
-def _asset_title(public_asset_uri: Any) -> str:
+def _asset_title(public_asset_uri: _Any) -> str:
     """Describe whether the primary STAC asset has a browser-loadable URL."""
+
     return "Published HTTP asset" if public_asset_uri else "Dataset storage URI"
 
 
-def _set_media_type(asset: dict[str, Any], media_type: Any) -> None:
+def _set_media_type(asset: dict[str, _Any], media_type: _Any) -> None:
     """Add an explicit STAC media type when the catalog record provides one."""
+
     if media_type:
         asset["type"] = str(media_type)
 
 
-def _bbox_geometry(bbox: tuple[float, float, float, float] | None) -> dict[str, Any] | None:
+def _bbox_geometry(
+    bbox: tuple[float, float, float, float] | None,
+) -> dict[str, _Any] | None:
     """Convert a bounding box into polygon geometry."""
+
     if bbox is None:
         return None
     minx, miny, maxx, maxy = bbox
@@ -225,10 +198,15 @@ def _bbox_geometry(bbox: tuple[float, float, float, float] | None) -> dict[str, 
 
 
 def _stac_geometry(
-    data: Mapping[str, Any], bbox: tuple[float, float, float, float] | None
-) -> dict[str, Any] | None:
+    data: _Mapping[str, _Any],
+    bbox: tuple[float, float, float, float] | None,
+) -> dict[str, _Any] | None:
     """Return explicit dataset geometry when available, otherwise derive from bbox."""
+
     geometry = data.get("geometry")
-    if isinstance(geometry, Mapping):
+    if isinstance(geometry, _Mapping):
         return dict(geometry)
     return _bbox_geometry(bbox)
+
+
+__all__ = ["dataset_to_stac_item", "infer_scale"]

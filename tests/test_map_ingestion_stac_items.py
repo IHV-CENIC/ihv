@@ -1,4 +1,4 @@
-"""Tests for browser-loadable STAC item serialization from catalog datasets."""
+"""Tests for direct STAC collection and browser-loadable item owners."""
 
 from __future__ import annotations
 
@@ -6,12 +6,43 @@ from pathlib import Path
 
 import pytest
 
+from map.ingestion import stac_collections, stac_items
 from map.ingestion.dataset_contracts import validate_dataset_record
 from map.ingestion.pipeline import load_metadata
-from map.ingestion.stac_serialization import dataset_to_stac_item
+from map.ingestion.stac_items import dataset_to_stac_item
 
 
 FIXTURES = Path("map/fixtures/datasets")
+
+
+def test_stac_collections_and_items_have_direct_owners() -> None:
+    """Keep collection definitions separate from item and asset rendering."""
+
+    assert stac_collections.__all__ == [
+        "STAC_VERSION",
+        "initial_stac_collections",
+        "stac_collection_id",
+    ]
+    assert stac_items.__all__ == ["dataset_to_stac_item", "infer_scale"]
+    for name in ("dataset_to_stac_item", "infer_scale"):
+        assert name not in stac_collections.__dict__
+    for name in ("initial_stac_collections", "stac_collection_id"):
+        assert name not in stac_items.__dict__
+    for name in ("Any", "DatasetRecord", "Iterable", "Mapping", "normalize_bbox"):
+        assert name not in stac_collections.__dict__
+        assert name not in stac_items.__dict__
+    assert "ASSET_CLASS_COLLECTIONS" not in stac_collections.__dict__
+    assert "COLLECTION_TITLES" not in stac_collections.__dict__
+    assert not Path("map/ingestion/stac_serialization.py").exists()
+
+    pipeline_source = Path("map/ingestion/pipeline.py").read_text(encoding="utf-8")
+    search_source = Path("map/ingestion/stac.py").read_text(encoding="utf-8")
+    assert "from map.ingestion.stac_collections import" in pipeline_source
+    assert "from map.ingestion.stac_items import" in pipeline_source
+    assert "from map.ingestion.stac_collections import" in search_source
+    assert "from map.ingestion.stac_items import" in search_source
+    assert "stac_serialization" not in pipeline_source
+    assert "stac_serialization" not in search_source
 
 
 def test_stac_item_prefers_explicit_published_http_asset_urls() -> None:

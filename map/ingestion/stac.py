@@ -9,8 +9,8 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping
 
 from map.ingestion.dataset_contracts import DatasetRecord as _DatasetRecord
-from map.ingestion.stac_serialization import (
-    STAC_VERSION as _STAC_VERSION,
+from map.ingestion.stac_collections import STAC_VERSION as _STAC_VERSION
+from map.ingestion.stac_items import (
     dataset_to_stac_item as _dataset_to_stac_item,
     infer_scale as _infer_scale,
 )

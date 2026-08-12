@@ -332,6 +332,11 @@ authoritative write API. The registrar writes PostGIS spatial records and pgSTAC
 explicit steps so a failed processing or catalog action can be retried without silently
 changing unrelated storage.
 
+`stac_collections.py` owns the STAC version, initial collection payloads, and stable
+dataset-to-collection IDs. `stac_items.py` separately owns dataset properties, geometry, links,
+and browser-loadable asset serialization. Pipeline registration and local search import those
+direct owners; the retired mixed `stac_serialization.py` module is not a compatibility surface.
+
 Catalog-agnostic ingestion code depends on the typed component boundary in
 `catalog_backends.py`: `dataset_queries` owns validated load/list operations, `dataset_writes`
 owns audited save/update and derived review records, `related_record_queries` owns asset and

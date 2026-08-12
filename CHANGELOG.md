@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split initial STAC collection definitions/IDs from dataset item, geometry, and asset
+  serialization. Pipeline and search consumers now import their direct owners, and the mixed
+  serialization module is removed without compatibility exports.
+
 - Split bounded GPS capture-path/footprint construction from dataset-facing spatial-record
   projection and stable IDs. Four production consumers now import their direct owner, and the
   mixed spatial geometry module is removed without compatibility exports.

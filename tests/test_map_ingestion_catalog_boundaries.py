@@ -58,7 +58,7 @@ def test_live_catalog_regressions_stay_split_by_direct_owner() -> None:
     focused_modules = (
         Path("tests/test_map_ingestion_live_catalog_store.py"),
         Path("tests/test_map_ingestion_live_catalog_sources.py"),
-        Path("tests/test_map_ingestion_stac_serialization.py"),
+        Path("tests/test_map_ingestion_stac_items.py"),
         Path("tests/test_map_ingestion_catalog_cli.py"),
     )
 

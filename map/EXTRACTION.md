@@ -156,8 +156,10 @@ external-tool execution over every object.
   source metadata; `map.ingestion.stac_dataset_enrichment` owns optional geometry, spatial,
   I360, derivative-job, and vegetation-index fields; and `map.ingestion.stac_registrar` owns
   catalog writes, skip reporting, and local STAC or live pgSTAC registration.
-- `map.ingestion.stac_query` owns the normalized STAC-style query contract and serialization;
-  `map.ingestion.stac` owns local FeatureCollection assembly and dataset-record matching.
+- `map.ingestion.stac_query` owns the normalized STAC-style query contract and query payload;
+  `map.ingestion.stac_collections` owns collection definitions and stable IDs;
+  `map.ingestion.stac_items` owns dataset item/asset serialization; and `map.ingestion.stac`
+  owns local FeatureCollection assembly and dataset-record matching.
 - `map.ingestion.live_catalog_dataset_queries` owns validated dataset reads;
   `map.ingestion.live_catalog_dataset_writes` owns audited dataset, geometry, and review
   upserts; `map.ingestion.live_catalog_related_record_queries` owns live asset/product reads;
@@ -314,6 +316,8 @@ external-tool execution over every object.
 - [map/ingestion/stac_dataset_metadata.py](ingestion/stac_dataset_metadata.py)
 - [map/ingestion/sorted_media_registration.py](ingestion/sorted_media_registration.py)
 - [map/ingestion/stac_query.py](ingestion/stac_query.py)
+- [map/ingestion/stac_collections.py](ingestion/stac_collections.py)
+- [map/ingestion/stac_items.py](ingestion/stac_items.py)
 - [map/ingestion/stac.py](ingestion/stac.py)
 - [map/ingestion/stac_registrar.py](ingestion/stac_registrar.py)
 - [map/ingestion/live_catalog_sql_params.py](ingestion/live_catalog_sql_params.py)

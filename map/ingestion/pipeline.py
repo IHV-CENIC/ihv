@@ -10,13 +10,13 @@ from map.ingestion.catalog_backends import CatalogBackend
 from map.ingestion.dataset_contracts import DatasetRecord, validate_dataset_record
 from map.ingestion.prefixes import dataset_storage_prefix
 from map.ingestion.stac import search_feature_collection
-from map.ingestion.validation import utc_timestamp
 from map.ingestion.stac_query import CatalogSearchQuery
-from map.ingestion.stac_serialization import (
-    dataset_to_stac_item,
+from map.ingestion.stac_collections import (
     initial_stac_collections,
     stac_collection_id,
 )
+from map.ingestion.stac_items import dataset_to_stac_item
+from map.ingestion.validation import utc_timestamp
 
 
 def load_metadata(path: str | Path) -> dict[str, Any]:

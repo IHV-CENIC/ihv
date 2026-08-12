@@ -85,9 +85,10 @@ Recommended fields:
 - `media_type`: Optional STAC asset media type, such as
   `image/tiff; application=geotiff; profile=cloud-optimized` for a COG.
 
-STAC serialization prefers `public_asset_uri` only when it uses HTTP(S); it never guesses a
-public URL from an internal `s3://` or `influxdb://` reference. This keeps catalog-only records
-honest while allowing QGIS and other clients to open published assets directly.
+STAC item serialization in `map.ingestion.stac_items` prefers `public_asset_uri` only when it
+uses HTTP(S); it never guesses a public URL from an internal `s3://` or `influxdb://`
+reference. This keeps catalog-only records honest while allowing QGIS and other clients to open
+published assets directly.
 
 ## Catalog Audit History
 

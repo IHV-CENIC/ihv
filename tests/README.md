@@ -93,7 +93,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters      |
 | `test_map_ingestion_stac_dataset_metadata.py`             | base/enrichment metadata ownership and job grouping  |
 | `test_map_ingestion_stac_registrar.py`                    | report-set catalog registration and skip behavior    |
-| `test_map_ingestion_stac_serialization.py`                | browser-loadable STAC asset serialization            |
+| `test_map_ingestion_stac_items.py`                        | collection ownership and browser-loadable items      |
 | `test_map_ingestion_spatial_boundary_fit.py`              | capture, record, and fit geometry owner boundaries   |
 | `test_map_ingestion_spatial_route_boundaries.py`          | boundary-label and capture-policy owners             |
 | `test_map_ingestion_spatial_assignment.py`                | GPS polygon assignment and review policy             |
