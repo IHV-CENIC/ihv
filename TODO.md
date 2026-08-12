@@ -310,6 +310,10 @@
 
 ## Maintenance
 
+- [x] Split the ATMOS41 payload recovery plan from live-service orchestration.
+  - A 159-line dependency-free plan owns validation, typed rendering, and report composition;
+    the 163-line command retains ThingsBoard, ChirpStack, Influx, persistence, and diagnostics.
+
 - [x] Consolidate authenticated Influx line writes behind one transport owner.
   - Six consumers now share request construction and rejected response capture while retaining
     caller-owned batching, endpoint precision, status policy, and recovery reports.

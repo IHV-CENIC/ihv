@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
-from dashboard.chirpstack import backfill_atmos41_influx
+from dashboard.influxdb import atmos41_payload_plan
 
 
 def _payload() -> dict[str, list[dict[str, object]]]:
-    timestamp = backfill_atmos41_influx.FIRST_RETAINED_TIMESTAMP_MS
+    timestamp = atmos41_payload_plan.FIRST_RETAINED_TIMESTAMP_MS
     return {
         "data_BatV": [{"ts": timestamp, "value": "3.384"}],
         "data_EXTI_Trigger": [{"ts": timestamp, "value": "FALSE"}],
@@ -24,14 +26,14 @@ def test_line_protocol_preserves_payload_types_and_canonical_tags(
 ) -> None:
     """Render recoverable packet fields without inventing uplink-frequency tags."""
 
-    monkeypatch.setattr(backfill_atmos41_influx, "EXPECTED_PACKET_COUNT", 1)
+    monkeypatch.setattr(atmos41_payload_plan, "EXPECTED_PACKET_COUNT", 1)
     monkeypatch.setattr(
-        backfill_atmos41_influx,
+        atmos41_payload_plan,
         "LAST_RETAINED_TIMESTAMP_MS",
-        backfill_atmos41_influx.FIRST_RETAINED_TIMESTAMP_MS,
+        atmos41_payload_plan.FIRST_RETAINED_TIMESTAMP_MS,
     )
 
-    lines = backfill_atmos41_influx.build_line_protocol(_payload())
+    lines = atmos41_payload_plan.build_line_protocol(_payload())
 
     assert len(lines) == 5
     assert all("application_name=SDI-12-LS" in line for line in lines)
@@ -50,17 +52,17 @@ def test_source_validation_requires_complete_timestamp_parity(
 ) -> None:
     """Reject a partial key rather than writing an incomplete historical packet."""
 
-    monkeypatch.setattr(backfill_atmos41_influx, "EXPECTED_PACKET_COUNT", 1)
+    monkeypatch.setattr(atmos41_payload_plan, "EXPECTED_PACKET_COUNT", 1)
     monkeypatch.setattr(
-        backfill_atmos41_influx,
+        atmos41_payload_plan,
         "LAST_RETAINED_TIMESTAMP_MS",
-        backfill_atmos41_influx.FIRST_RETAINED_TIMESTAMP_MS,
+        atmos41_payload_plan.FIRST_RETAINED_TIMESTAMP_MS,
     )
     payload = _payload()
     payload["data_BatV"] = []
 
     with pytest.raises(ValueError, match="exact timestamp parity"):
-        backfill_atmos41_influx.validate_source_rows(payload)
+        atmos41_payload_plan.validate_source_rows(payload)
 
 
 def test_source_validation_rejects_noncanonical_fport(
@@ -68,23 +70,23 @@ def test_source_validation_rejects_noncanonical_fport(
 ) -> None:
     """Keep the reconstructed packet tag set fixed to the observed FPort contract."""
 
-    monkeypatch.setattr(backfill_atmos41_influx, "EXPECTED_PACKET_COUNT", 1)
+    monkeypatch.setattr(atmos41_payload_plan, "EXPECTED_PACKET_COUNT", 1)
     monkeypatch.setattr(
-        backfill_atmos41_influx,
+        atmos41_payload_plan,
         "LAST_RETAINED_TIMESTAMP_MS",
-        backfill_atmos41_influx.FIRST_RETAINED_TIMESTAMP_MS,
+        atmos41_payload_plan.FIRST_RETAINED_TIMESTAMP_MS,
     )
     payload = _payload()
     payload["f_port"][0]["value"] = "3"
 
     with pytest.raises(ValueError, match="FPort 2"):
-        backfill_atmos41_influx.validate_source_rows(payload)
+        atmos41_payload_plan.validate_source_rows(payload)
 
 
 def test_report_records_excluded_unrecoverable_uplink_contract() -> None:
     """Keep the missing frequency tag and counter-only packet explicit in the audit."""
 
-    report = backfill_atmos41_influx.build_report(
+    report = atmos41_payload_plan.build_report(
         apply=True,
         line_count=52_430,
         statuses=[204] * 21,
@@ -94,3 +96,22 @@ def test_report_records_excluded_unrecoverable_uplink_contract() -> None:
     assert report["write_http_statuses"] == [204]
     assert "frequency" in report["excluded"]["device_uplink"]
     assert "70675" in next(iter(key for key in report["excluded"] if "70675" in key))
+
+
+def test_recovery_plan_has_no_live_service_dependencies_or_command_exports() -> None:
+    """Keep deterministic recovery policy directly importable without live clients."""
+
+    repository = Path(__file__).resolve().parents[1]
+    plan_source = (repository / "dashboard/influxdb/atmos41_payload_plan.py").read_text(
+        encoding="utf-8"
+    )
+    command_source = (
+        repository / "dashboard/chirpstack/backfill_atmos41_influx.py"
+    ).read_text(encoding="utf-8")
+
+    assert "import grpc" not in plan_source
+    assert "urllib" not in plan_source
+    assert "load_authenticated_session" not in plan_source
+    assert "def build_line_protocol(" not in command_source
+    assert "def validate_source_rows(" not in command_source
+    assert "def build_report(" not in command_source

@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Split deterministic ATMOS41 payload recovery planning from live-service orchestration. The
+  direct plan owner now holds the exact source window, timestamp-parity gates, typed line
+  rendering, exclusions, and credential-free report schema; the live command retains only
+  ThingsBoard/ChirpStack discovery, guarded Influx writes, report persistence, and diagnostics
+  without forwarding exports.
+
 - Consolidated six authenticated InfluxDB line-write request implementations behind one direct
   transport owner. ChirpStack token probes, ATMOS/fleet/Dragino recovery, primary-replica
   replay, and PurpleAir collection now share authorization, content type, POST construction,

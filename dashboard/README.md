@@ -736,7 +736,10 @@ exact counts, timestamp sets, values, and tags. `device_uplink` remains intentio
 because ThingsBoard did not retain its canonical per-packet frequency tag; the counter-only
 frame has no surviving payload measurement. See
 `dashboard/chirpstack/reconciliation/atmos41-influx-auth-gap.json` and
-`dashboard/chirpstack/reconciliation/atmos41-influx-payload-backfill.json`.
+`dashboard/chirpstack/reconciliation/atmos41-influx-payload-backfill.json`. The dependency-free
+`dashboard.influxdb.atmos41_payload_plan` owns the exact source-window, timestamp-parity,
+line-rendering, exclusion, and report contracts; the ChirpStack command owns only live service
+discovery, guarded writes, report persistence, and CLI diagnostics.
 
 The 2026-08-11 replica repair removed the Dragino float/string split rather than preserving it.
 SE01-LS and SE0X-LS now emit numeric fixed-point sensor values, matching ThingsBoard numeric
