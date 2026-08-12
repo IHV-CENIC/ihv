@@ -65,7 +65,9 @@ external-tool execution over every object.
 - `map.ingestion.extractor_execution_contracts` owns injectable runner, Rasterio-reader, and
   execution-config typing without importing command or output-normalization policy.
 - `map.ingestion.extractor_execution` owns supported local commands, bounded stdout/stderr or
-  Rasterio metadata normalization, and per-report status summaries.
+  Rasterio metadata normalization.
+- `map.ingestion.extractor_output_summary` owns pure per-report status and tool aggregation
+  without importing local execution policy.
 - `map.ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - `map.ingestion.altitude_samples` owns finite-value coercion, source tags, and
@@ -264,6 +266,7 @@ external-tool execution over every object.
 - [map/ingestion/extractor_recording.py](ingestion/extractor_recording.py)
 - [map/ingestion/extractor_execution_contracts.py](ingestion/extractor_execution_contracts.py)
 - [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)
+- [map/ingestion/extractor_output_summary.py](ingestion/extractor_output_summary.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_file_contracts.py](ingestion/metadata_file_contracts.py)
 - [map/ingestion/metadata_report_files.py](ingestion/metadata_report_files.py)

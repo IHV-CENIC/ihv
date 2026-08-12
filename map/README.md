@@ -465,14 +465,15 @@ ExifTool/ffmpeg/GDAL/Rasterio extractors are required and can parse bounded GPS 
 and it can optionally record bounded extractor outputs from local files, but it does not
 execute those external extractors across full media files by default or automatically execute
 derivative processors. Injectable runner and Rasterio-reader typing lives in
-`map.ingestion.extractor_execution_contracts`; local command, output-normalization, and summary
-policy lives in `map.ingestion.extractor_execution`. It can now write a derivative-generation
-plan for ready organized sets, and `map_ingestion_production_pipeline_job` materializes the
-production path as numbered Dagster assets in sequence: unsorted intake, spatial
-classification, asset organization, derivative planning, storage locations, STAC registration,
-publish decision, and final summary. The production job defaults to a report-local catalog and
-catalog-only publish decisions; set `store_kind=live` and `catalog_only=false` only for an
-intentional production catalog publish.
+`map.ingestion.extractor_execution_contracts`; local command and output-normalization policy
+lives in `map.ingestion.extractor_execution`; pure report aggregation lives in
+`map.ingestion.extractor_output_summary`. It can now write a derivative-generation plan for
+ready organized sets, and `map_ingestion_production_pipeline_job` materializes the production
+path as numbered Dagster assets in sequence: unsorted intake, spatial classification, asset
+organization, derivative planning, storage locations, STAC registration, publish decision, and
+final summary. The production job defaults to a report-local catalog and catalog-only publish
+decisions; set `store_kind=live` and `catalog_only=false` only for an intentional production
+catalog publish.
 
 Explicit COG publication is now proven for a production drone RGB raster: the June 1 Pix4D
 orthomosaic is available at

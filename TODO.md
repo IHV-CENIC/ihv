@@ -310,6 +310,11 @@
 
 ## Maintenance
 
+- [x] Split extractor output aggregation from runtime execution.
+  - Three production report consumers now import the 43-line summary owner directly; the former
+    233-line runtime module is 200 lines with the moved helper absent. Focused coverage passes
+    39 tests with 6 skipped, and `make all` passes 1,837 tests with 12 skipped.
+
 - [x] Split sorting approval planning from manifest filesystem workflow.
   - Two production write consumers now import the 117-line workflow owner directly; the former
     244-line mixed module is a 142-line pure plan owner with write helpers absent. Focused

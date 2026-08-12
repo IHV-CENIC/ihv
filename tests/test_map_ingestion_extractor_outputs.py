@@ -7,8 +7,12 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import extractor_execution, extractor_execution_contracts
-from map.ingestion.extractor_execution import extractor_output_summary
+from map.ingestion import (
+    extractor_execution,
+    extractor_execution_contracts,
+    extractor_output_summary as extractor_output_summary_owner,
+)
+from map.ingestion.extractor_output_summary import extractor_output_summary
 from map.ingestion.extractor_recording import (
     ExtractorOutputConfig,
     attach_extractor_outputs,
@@ -32,10 +36,13 @@ def test_extractor_recording_and_execution_have_direct_owners() -> None:
     assert set(extractor_execution_contracts.__all__) == moved_names
     assert moved_names.isdisjoint(extractor_execution.__dict__)
     assert set(extractor_execution.__all__) == {
-        "extractor_output_summary",
         "extractor_outputs_for_path",
         "read_rasterio_metadata",
     }
+    assert "extractor_output_summary" not in extractor_execution.__dict__
+    assert extractor_output_summary_owner.__all__ == ["extractor_output_summary"]
+    for name in ("Any", "Mapping", "Sequence"):
+        assert name not in extractor_output_summary_owner.__dict__
     for name in ("Any", "Callable", "Mapping", "Path", "Protocol", "Sequence", "subprocess"):
         assert name not in extractor_execution_contracts.__dict__
     assert "extractor_outputs_for_key" in recording

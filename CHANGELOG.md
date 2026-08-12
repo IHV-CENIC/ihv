@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split pure extractor status/tool aggregation from local command and Rasterio execution. Three
+  report consumers now import the lightweight summary owner directly, and the runtime owner no
+  longer exposes the moved aggregation helper.
+
 - Split pure sorting approval/rollback plan composition from report loading and manifest
   writes. CLI and review-action orchestration now import the direct filesystem workflow owner,
   while policy consumers retain the inert plan owner without compatibility exports.

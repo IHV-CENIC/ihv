@@ -1,7 +1,8 @@
 """Locate extractor inputs and attach bounded execution records to report files.
 
-Local command construction, Rasterio inspection, output decoding, and summary aggregation are
-owned by ``map.ingestion.extractor_execution``. This module decides whether a mounted path or a
+Local command construction, Rasterio inspection, and output decoding are owned by
+``map.ingestion.extractor_execution``; per-report aggregation belongs to
+``map.ingestion.extractor_output_summary``. This module decides whether a mounted path or a
 temporary S3 download can be used, then attaches the resulting records to report file payloads.
 """
 

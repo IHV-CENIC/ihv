@@ -3,7 +3,7 @@
 Input discovery, S3 materialization, and concurrent record attachment belong to
 ``map.ingestion.extractor_recording``. This module only turns one local path and its planned
 requirements into stable extractor-output data, which lets sorted and unsorted reports share
-the same execution and summary policy.
+the same execution policy.
 """
 
 from __future__ import annotations
@@ -40,38 +40,6 @@ def extractor_outputs_for_path(
         for requirement in requirements
         if str(requirement.get("tool") or "") != "sidecar_parser"
     ]
-
-
-def extractor_output_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Aggregate extractor-output statuses across file records.
-
-    Args:
-        files: Intake or sorted-report file records with optional extractor output lists.
-
-    Returns:
-        Stable output counts grouped by status and extractor tool.
-    """
-
-    by_tool: dict[str, dict[str, int]] = {}
-    by_status: dict[str, int] = {}
-    output_count = 0
-    for item in files:
-        for output in item.get("extractor_outputs", []):
-            if not isinstance(output, Mapping):
-                continue
-            output_count += 1
-            tool = str(output.get("tool") or "unknown")
-            status = str(output.get("status") or "unknown")
-            by_status[status] = by_status.get(status, 0) + 1
-            tool_counts = by_tool.setdefault(tool, {})
-            tool_counts[status] = tool_counts.get(status, 0) + 1
-    return {
-        "output_count": output_count,
-        "by_status": dict(sorted(by_status.items())),
-        "by_tool": {
-            tool: dict(sorted(counts.items())) for tool, counts in sorted(by_tool.items())
-        },
-    }
 
 
 def read_rasterio_metadata(path: Path) -> dict[str, Any]:
@@ -227,7 +195,6 @@ def _bounded_text(value: str | bytes | None, max_bytes: int) -> str:
 
 
 __all__ = [
-    "extractor_output_summary",
     "extractor_outputs_for_path",
     "read_rasterio_metadata",
 ]

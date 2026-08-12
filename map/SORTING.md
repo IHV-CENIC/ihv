@@ -375,7 +375,8 @@ The behavior in this document is distributed across these focused owners:
 - `extractor_execution_contracts.py` — injectable runner, Rasterio-reader, and execution-config
   typing without runtime execution policy.
 - `extractor_execution.py` — local command execution, Rasterio reads, bounded output decoding,
-  and status aggregation.
+  and normalized result records.
+- `extractor_output_summary.py` — pure per-report status and tool aggregation.
 - `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
   current unsorted intake set builder before path-specific validation.
 - `dagster_production_assets.py` — ordered production stages.
