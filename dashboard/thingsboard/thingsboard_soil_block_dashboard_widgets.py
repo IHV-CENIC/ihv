@@ -18,13 +18,13 @@ from dashboard.thingsboard.thingsboard_template_payloads import (
 from dashboard.thingsboard.thingsboard_template_payloads import (
     widget_datasources as _widget_datasources,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
-    clone_widget_shell as _clone_widget_shell,
-)
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
+from dashboard.thingsboard.thingsboard_datasource_payloads import (
     retarget_datasource as _retarget_datasource,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
+from dashboard.thingsboard.thingsboard_widget_shells import (
+    clone_widget_shell as _clone_widget_shell,
+)
+from dashboard.thingsboard.thingsboard_widget_shells import (
     stable_widget_id as _stable_widget_id,
 )
 from dashboard.thingsboard.thingsboard_soil_block_entry_contract import (

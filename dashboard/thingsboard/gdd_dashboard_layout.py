@@ -11,7 +11,7 @@ from dashboard.thingsboard.gdd_dashboard_widgets import (
     TEMPERATURE_WIDGET_ID,
     TEMPERATURE_YEAR_SELECTOR_WIDGET_ID,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_cell
+from dashboard.thingsboard.thingsboard_widget_shells import clone_layout_cell
 
 
 def build_gdd_dashboard_layout(

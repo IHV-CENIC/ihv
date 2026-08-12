@@ -9,10 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
+from dashboard.thingsboard.thingsboard_datasource_payloads import (
     build_data_key,
-    clone_layout_cell,
-    clone_timeseries_widget_shell,
     retarget_datasource,
 )
 from dashboard.thingsboard.thingsboard_device_health_metrics import (
@@ -31,6 +29,10 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_telemetry_helpers import telemetry_devices
+from dashboard.thingsboard.thingsboard_widget_shells import (
+    clone_layout_cell,
+    clone_timeseries_widget_shell,
+)
 
 
 DASHBOARD_TITLE = "Device Health"

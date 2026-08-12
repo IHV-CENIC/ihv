@@ -303,6 +303,10 @@ credentials.
   import/update baselines for the tracked ThingsBoard dashboard exports
 - `dashboard/thingsboard/thingsboard_dashboard_payloads.py`: pure create/update payload
   ownership for repository-controlled fields and Weather Station live-layout preservation
+- `dashboard/thingsboard/thingsboard_datasource_payloads.py`: cloned telemetry data-key and
+  datasource retargeting policy for generated dashboards
+- `dashboard/thingsboard/thingsboard_widget_shells.py`: deterministic widget IDs, cloned widget
+  shells, shared timeseries settings, and detached layout-cell placement
 - `dashboard/thingsboard/thingsboard_import_dashboard.py`: live-import command composition for
   checked-in ThingsBoard dashboard exports, with create-or-replace-by-title behavior
 - `dashboard/thingsboard/thingsboard_auth.py`: credential-mode selection, login, configured

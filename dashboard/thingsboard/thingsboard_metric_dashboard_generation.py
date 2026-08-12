@@ -5,17 +5,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
+from dashboard.thingsboard.thingsboard_datasource_payloads import (
     build_data_key,
-    clone_timeseries_widget_shell,
     retarget_datasource,
-    stable_widget_id,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_helpers import widget_title
 from dashboard.thingsboard.thingsboard_metric_entries import (
     DeviceEntry,
     entry_sort_key,
     legend_prefix,
+)
+from dashboard.thingsboard.thingsboard_widget_shells import (
+    clone_timeseries_widget_shell,
+    stable_widget_id,
 )
 
 COLOR_PALETTE = ["#2196F3", "#4CAF50", "#FF9800", "#9C27B0"]

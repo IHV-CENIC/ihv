@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split generated ThingsBoard datasource/data-key payload construction from deterministic
+  widget shell, layout, and ID construction. Fourteen dashboard consumers now import their
+  direct owner, and the high-fan-out aggregate helper is removed without compatibility exports.
+
 - Split ThingsBoard telemetry snapshots from bounded historical reads. Inventory and GIS
   consumers now use the direct key/latest-value owner, while replay, audit, PurpleAir, and GDD
   consumers use the direct window-planning and row-normalization owner; the mixed reader is

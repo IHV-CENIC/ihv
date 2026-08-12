@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_datasource_helpers import stable_widget_id
+from dashboard.thingsboard.thingsboard_widget_shells import stable_widget_id
 
 
 CORRECTION_GUIDE_WIDGET_ID = stable_widget_id("block-gdd", "correction-guide")

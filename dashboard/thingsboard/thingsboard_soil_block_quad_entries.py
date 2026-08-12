@@ -13,7 +13,7 @@ from dashboard.thingsboard.thingsboard_template_payloads import (
     first_datasource,
     required_mapping,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
+from dashboard.thingsboard.thingsboard_datasource_payloads import (
     data_key_label,
     retarget_datasource,
 )

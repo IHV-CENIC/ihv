@@ -310,6 +310,11 @@
 
 ## Maintenance
 
+- [x] Split datasource payloads from generated widget shells.
+  - Fourteen production consumers now use the 99-line datasource/data-key or 174-line widget
+    shell/layout owner directly; the 254-line aggregate helper is removed without compatibility
+    exports. Focused coverage passes 46 tests, and `make all` passes 1,835 tests with 12 skipped.
+
 - [x] Split telemetry snapshot reads from historical windows.
   - Seventeen production consumers now use the 94-line snapshot or 181-line historical-window
     owner directly; the 259-line mixed reader is removed without compatibility exports. Focused

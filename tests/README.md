@@ -38,7 +38,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_reference_device.py`                    | shared reference-device lifecycle behavior           |
 | `test_thingsboard_device_telemetry.py`                    | device-token telemetry transport contract            |
 | `test_thingsboard_telemetry_batches.py`                   | shared batching and authenticated write transport    |
-| `test_thingsboard_dashboard_readers.py`                   | reader/payload/template/export owner boundaries      |
+| `test_thingsboard_dashboard_readers.py`                   | reader/template/payload/shell owner boundaries       |
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_sensor_telemetry_sanitizer.py`                      | sanitizer transform and direct graph-plan owner      |
 | `test_thingsboard_upgrade_backup.py`                      | upgrade-backup policy and remote-helper guards       |
@@ -245,8 +245,8 @@ below 500 lines.
 
 ThingsBoard dashboard readers tolerate missing existing-layout data, while generated-dashboard
 template extractors require complete widget, layout, datasource, and data-key payloads. Their
-focused regression imports both direct owners and prevents the reader module from retaining
-template-validation exports.
+focused regression imports the direct reader, template, datasource-payload, widget-shell, and
+export owners; it prevents cross-ownership exports and guards retired aggregate helpers absent.
 
 Dashboard import regressions exercise pure create/update payload policy and authenticated
 dashboard endpoint operations through their direct owners. Boundary coverage keeps the import,

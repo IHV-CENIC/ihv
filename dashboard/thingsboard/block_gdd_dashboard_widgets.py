@@ -25,10 +25,10 @@ from dashboard.thingsboard.block_gdd_dashboard_overview import (
     build_overview_widgets as _build_overview_widgets,
 )
 from dashboard.thingsboard.block_gdd_sources import BlockGddSources
-from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_cell
 from dashboard.thingsboard.thingsboard_dashboard_templates import (
     ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
 )
+from dashboard.thingsboard.thingsboard_widget_shells import clone_layout_cell
 
 
 @dataclass(frozen=True)

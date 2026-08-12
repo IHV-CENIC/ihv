@@ -1,4 +1,4 @@
-"""Regression coverage for ThingsBoard dashboard reader and template boundaries."""
+"""Regression coverage for generated ThingsBoard dashboard owner boundaries."""
 
 from __future__ import annotations
 
@@ -8,7 +8,9 @@ import pytest
 
 from dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
 from dashboard.thingsboard import thingsboard_dashboard_templates as dashboard_templates
+from dashboard.thingsboard import thingsboard_datasource_payloads as datasource_payloads
 from dashboard.thingsboard import thingsboard_template_payloads as template_payloads
+from dashboard.thingsboard import thingsboard_widget_shells as widget_shells
 from dashboard.thingsboard import (
     thingsboard_generated_dashboard_export as generated_exports,
 )
@@ -55,6 +57,87 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
     for name in generated_exports.__all__:
         assert name not in dashboard_templates.__dict__
     assert find_spec("dashboard.thingsboard.thingsboard_generated_dashboard_helpers") is None
+
+
+def test_generated_payload_builders_have_disjoint_public_surfaces() -> None:
+    """Keep datasource adaptation separate from widget shell and layout construction."""
+
+    assert set(datasource_payloads.__all__) == {
+        "build_data_key",
+        "data_key_label",
+        "retarget_datasource",
+    }
+    assert set(widget_shells.__all__) == {
+        "TimeseriesWidgetParts",
+        "clone_layout_cell",
+        "clone_timeseries_widget_shell",
+        "clone_widget_shell",
+        "configure_timeseries_widget_settings",
+        "stable_widget_id",
+    }
+    for name in datasource_payloads.__all__:
+        assert name not in widget_shells.__dict__
+    for name in widget_shells.__all__:
+        assert name not in datasource_payloads.__dict__
+    assert find_spec("dashboard.thingsboard.thingsboard_datasource_helpers") is None
+
+
+def test_generated_payload_builders_clone_templates_without_cross_mutation() -> None:
+    """Preserve template payloads while applying datasource and widget placement policy."""
+
+    data_key_template = {"name": "template", "label": "Template", "_hash": 7}
+    data_key = datasource_payloads.build_data_key(
+        data_key_template,
+        key_name="temperature",
+        label="Temperature",
+        color="#1565c0",
+        units="°C",
+        decimals=2,
+    )
+    datasource_template = {"name": "Template", "dataKeys": [data_key_template]}
+    datasource = datasource_payloads.retarget_datasource(
+        datasource_template,
+        name="ATMOS 41",
+        device_id="device-1",
+        data_keys=[data_key],
+        prefix_data_key_labels=True,
+    )
+    widget_template = {
+        "config": {
+            "settings": {
+                "legendConfig": {"showAvg": True},
+                "yAxis": {"label": "Template"},
+            }
+        }
+    }
+    widget_id = widget_shells.stable_widget_id("temperature")
+    parts = widget_shells.clone_timeseries_widget_shell(
+        widget_template,
+        widget_id=widget_id,
+        widget_size=(12, 8),
+        y_axis_label="Temperature",
+        row=3,
+        col=4,
+    )
+
+    assert data_key == {
+        "name": "temperature",
+        "label": "Temperature",
+        "color": "#1565c0",
+        "units": "°C",
+        "decimals": 2,
+    }
+    assert datasource["dataKeys"][0]["label"] == "ATMOS 41: Temperature"
+    assert datasource["deviceId"] == "device-1"
+    assert parts.widget["id"] == widget_id
+    assert parts.widget["sizeX"] == 12
+    assert parts.widget["sizeY"] == 8
+    assert parts.widget["row"] == 3
+    assert parts.widget["col"] == 4
+    assert parts.config["settings"]["yAxis"]["label"] == "Temperature"
+    assert data_key_template == {"name": "template", "label": "Template", "_hash": 7}
+    assert datasource_template == {"name": "Template", "dataKeys": [data_key_template]}
+    assert widget_template["config"]["settings"]["yAxis"]["label"] == "Template"
 
 
 def test_dashboard_readers_tolerate_missing_data_while_templates_fail_explicitly() -> None:

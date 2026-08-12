@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_datasource_helpers import stable_widget_id
 from dashboard.thingsboard.thingsboard_telemetry_helpers import telemetry_key_names
+from dashboard.thingsboard.thingsboard_widget_shells import stable_widget_id
 
 
 @dataclass(frozen=True)

@@ -9,12 +9,9 @@ from __future__ import annotations
 from typing import Any
 
 from dashboard.purpleair import dashboard_chart_specs as _specs
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
+from dashboard.thingsboard.thingsboard_datasource_payloads import (
     build_data_key,
-    clone_layout_cell,
-    clone_timeseries_widget_shell,
     retarget_datasource,
-    stable_widget_id,
 )
 from dashboard.thingsboard.thingsboard_dashboard_templates import (
     chart_widget_template_parts as _chart_widget_template_parts,
@@ -22,6 +19,11 @@ from dashboard.thingsboard.thingsboard_dashboard_templates import (
 from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
+)
+from dashboard.thingsboard.thingsboard_widget_shells import (
+    clone_layout_cell,
+    clone_timeseries_widget_shell,
+    stable_widget_id,
 )
 
 

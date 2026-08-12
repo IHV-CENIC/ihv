@@ -28,7 +28,7 @@ from dashboard.thingsboard.thingsboard_grouped_layout_source import (
     preferred_widget_size,
     title_to_layout_cells,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_cell
+from dashboard.thingsboard.thingsboard_widget_shells import clone_layout_cell
 from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
     MetricWidgetRenderRequest,
     configure_widget,

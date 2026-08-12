@@ -25,13 +25,13 @@ from dashboard.thingsboard.hybrid_gdd_backfill import (
 from dashboard.thingsboard.thingsboard_dashboard_templates import (
     ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
-    clone_timeseries_widget_shell as _clone_timeseries_widget_shell,
-)
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
+from dashboard.thingsboard.thingsboard_datasource_payloads import (
     retarget_datasource as _retarget_datasource,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
+from dashboard.thingsboard.thingsboard_widget_shells import (
+    clone_timeseries_widget_shell as _clone_timeseries_widget_shell,
+)
+from dashboard.thingsboard.thingsboard_widget_shells import (
     stable_widget_id as _stable_widget_id,
 )
 

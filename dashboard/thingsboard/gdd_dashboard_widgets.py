@@ -27,13 +27,13 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import (
-    clone_timeseries_widget_shell,
-    retarget_datasource,
-    stable_widget_id,
-)
+from dashboard.thingsboard.thingsboard_datasource_payloads import retarget_datasource
 from dashboard.thingsboard.thingsboard_dashboard_templates import (
     ChartWidgetTemplateParts as _ChartWidgetTemplateParts,
+)
+from dashboard.thingsboard.thingsboard_widget_shells import (
+    clone_timeseries_widget_shell,
+    stable_widget_id,
 )
 
 
