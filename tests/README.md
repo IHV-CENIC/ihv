@@ -38,7 +38,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_reference_device.py`                    | shared reference-device lifecycle behavior           |
 | `test_thingsboard_device_telemetry.py`                    | device-token telemetry transport contract            |
 | `test_thingsboard_telemetry_batches.py`                   | shared batching and authenticated write transport    |
-| `test_thingsboard_dashboard_readers.py`                   | ThingsBoard reader/template/export owner boundaries  |
+| `test_thingsboard_dashboard_readers.py`                   | reader/payload/template/export owner boundaries      |
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_sensor_telemetry_sanitizer.py`                      | sanitizer transform and direct graph-plan owner      |
 | `test_thingsboard_upgrade_backup.py`                      | upgrade-backup policy and remote-helper guards       |

@@ -35,9 +35,11 @@ credentials.
   as the template source for the grouped dashboard generators
 - `dashboard/thingsboard/thingsboard_dashboard_helpers.py`: tolerant readers for optional
   existing-dashboard widgets, layout cells, titles, and dimensions used to preserve layouts
-- `dashboard/thingsboard/thingsboard_dashboard_templates.py`: strict template widget, layout,
-  datasource, and data-key extraction plus exact chart-template selection used by generated
-  dashboard builders
+- `dashboard/thingsboard/thingsboard_template_payloads.py`: strict traversal of required
+  template widgets, layout cells, datasources, and data keys used by generated dashboard
+  builders
+- `dashboard/thingsboard/thingsboard_dashboard_templates.py`: exact composite chart-template
+  selection for builders that consume a widget, layout, datasource, and data key together
 - `dashboard/thingsboard/thingsboard_generated_dashboard_export.py`: canonical generated export
   normalization, live-server field removal, shared metadata, and widget/layout replacement used
   by the PurpleAir, device-health, GDD, soil, matric, and CO2 builders

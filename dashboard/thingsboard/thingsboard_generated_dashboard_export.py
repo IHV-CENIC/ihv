@@ -11,7 +11,7 @@ import copy
 from dataclasses import dataclass
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_templates import (
+from dashboard.thingsboard.thingsboard_template_payloads import (
     required_mapping as _required_mapping,
 )
 

@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split strict ThingsBoard template traversal from composite chart-template selection.
+  Generated dashboard consumers now import required widget, layout, datasource, and data-key
+  readers from the direct payload owner, while the template selector exposes only its
+  chart-parts contract.
+
 - Moved generic map-ingestion S3 object adaptation and listing contracts out of the
   sorted-media scanner. Eighteen sorted and unsorted production consumers now use the direct
   `s3_media_objects` owner, while the scanner retains only sorted filtering, grouping, and

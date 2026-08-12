@@ -12,10 +12,10 @@ from typing import Any as _Any
 from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     widget_size_from_payload as _widget_size_from_payload,
 )
-from dashboard.thingsboard.thingsboard_dashboard_templates import (
+from dashboard.thingsboard.thingsboard_template_payloads import (
     required_mapping as _required_mapping,
 )
-from dashboard.thingsboard.thingsboard_dashboard_templates import (
+from dashboard.thingsboard.thingsboard_template_payloads import (
     widget_datasources as _widget_datasources,
 )
 from dashboard.thingsboard.thingsboard_datasource_helpers import (

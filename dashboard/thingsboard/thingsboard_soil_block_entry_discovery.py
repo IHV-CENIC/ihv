@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_templates import (
+from dashboard.thingsboard.thingsboard_template_payloads import (
     first_datasource,
     required_mapping,
     widget_datasources,

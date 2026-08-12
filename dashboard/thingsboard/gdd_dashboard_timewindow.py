@@ -13,7 +13,7 @@ from dashboard.thingsboard.gdd_dashboard_widgets import (
     SEASON_YEAR,
     TIMEZONE,
 )
-from dashboard.thingsboard.thingsboard_dashboard_templates import required_mapping
+from dashboard.thingsboard.thingsboard_template_payloads import required_mapping
 
 
 def configure_gdd_timewindow(configuration: dict[str, Any]) -> None:

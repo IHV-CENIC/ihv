@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split strict ThingsBoard template traversal from chart selection.
+  - Six generated-dashboard consumers now use the 196-line `thingsboard_template_payloads`
+    owner directly; the former mixed module is reduced from 269 to 87 lines and exposes only
+    composite chart selection. Focused coverage passes 29 tests, and `make all` passes 1,833
+    tests with 12 skipped.
+
 - [x] Move shared S3 object inventory contracts out of the sorted-media scanner.
   - Eighteen production importers now consume the 75-line `s3_media_objects` owner directly;
     the scanner is reduced from 237 to 184 lines and retains only sorted filtering, grouping,

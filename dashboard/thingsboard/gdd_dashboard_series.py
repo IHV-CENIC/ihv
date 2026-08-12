@@ -11,8 +11,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_templates import required_mapping
 from dashboard.thingsboard.thingsboard_datasource_helpers import build_data_key
+from dashboard.thingsboard.thingsboard_template_payloads import required_mapping
 
 
 _SEASON_MONTH_JAVASCRIPT = """var timestamp = Number(time);

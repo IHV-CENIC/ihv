@@ -8,6 +8,7 @@ import pytest
 
 from dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
 from dashboard.thingsboard import thingsboard_dashboard_templates as dashboard_templates
+from dashboard.thingsboard import thingsboard_template_payloads as template_payloads
 from dashboard.thingsboard import (
     thingsboard_generated_dashboard_export as generated_exports,
 )
@@ -29,6 +30,8 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
     assert set(dashboard_templates.__all__) == {
         "ChartWidgetTemplateParts",
         "chart_widget_template_parts",
+    }
+    assert set(template_payloads.__all__) == {
         "first_datakey",
         "first_datasource",
         "first_layout_payload",
@@ -42,9 +45,12 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "prepare_generated_dashboard_export",
         "replace_generated_dashboard_widgets",
     }
-    for name in dashboard_templates.__all__:
+    for name in (*dashboard_templates.__all__, *template_payloads.__all__):
         assert name not in dashboard_readers.__dict__
     for name in dashboard_readers.__all__:
+        assert name not in dashboard_templates.__dict__
+        assert name not in template_payloads.__dict__
+    for name in template_payloads.__all__:
         assert name not in dashboard_templates.__dict__
     for name in generated_exports.__all__:
         assert name not in dashboard_templates.__dict__
@@ -72,7 +78,7 @@ def test_dashboard_readers_tolerate_missing_data_while_templates_fail_explicitly
     assert dashboard_readers.main_layout_widgets(None) == {}
 
     with pytest.raises(ValueError, match="Template dashboard has no widgets"):
-        dashboard_templates.first_widget_payload({})
+        template_payloads.first_widget_payload({})
 
 
 def test_template_widget_datasources_share_strict_shape_validation() -> None:
@@ -80,11 +86,11 @@ def test_template_widget_datasources_share_strict_shape_validation() -> None:
     datasources = [{"deviceId": "device-a"}]
     widget = {"config": {"datasources": datasources}}
 
-    assert dashboard_templates.widget_datasources(widget) is datasources
-    assert dashboard_templates.first_datasource(widget) is datasources[0]
+    assert template_payloads.widget_datasources(widget) is datasources
+    assert template_payloads.first_datasource(widget) is datasources[0]
 
     with pytest.raises(ValueError, match="Template widget config is missing"):
-        dashboard_templates.widget_datasources({})
+        template_payloads.widget_datasources({})
 
 
 def test_chart_template_selection_stays_with_strict_template_extraction() -> None:
