@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Move shared S3 object inventory contracts out of the sorted-media scanner.
+  - Eighteen production importers now consume the 75-line `s3_media_objects` owner directly;
+    the scanner is reduced from 237 to 184 lines and retains only sorted filtering, grouping,
+    and summaries. Retired names are absent, and the full suite passes 1,833 tests with 12
+    skips.
+
 - [x] Split GPS coordinate validation from sidecar parsing.
   - An 81-line coordinate owner and 230-line sidecar-format owner replace the 289-line mixed
     parser. Sorter, map ingestion, ExifTool, and tests import their direct contract, the

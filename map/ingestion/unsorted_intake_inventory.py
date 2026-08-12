@@ -8,7 +8,7 @@ from map.ingestion.processed_unsorted_sources import (
     filter_unprocessed_objects,
     load_processed_source_index,
 )
-from map.ingestion.s3_scanner import ObjectLister, SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject, S3ObjectLister
 from map.ingestion.unsorted_intake_grouping import group_path as unsorted_group_path
 from map.ingestion.unsorted_intake_sets import is_intake_object
 
@@ -19,9 +19,9 @@ def listed_unsorted_objects(
     *,
     endpoint_url: str | None,
     processed_copy_report_path: str | None,
-    lister: ObjectLister,
+    lister: S3ObjectLister,
     sorted_prefix: str | None = None,
-) -> list[SortedMediaObject]:
+) -> list[S3MediaObject]:
     """List scannable S3 objects under an unsorted prefix.
 
     Args:
@@ -41,9 +41,9 @@ def listed_unsorted_objects(
 
     relative_root = (sorted_prefix or list_prefix).strip("/")
     objects = [
-        SortedMediaObject.from_s3_object(
+        S3MediaObject.from_s3_object(
             bucket=bucket,
-            sorted_prefix=relative_root,
+            root_prefix=relative_root,
             payload=payload,
         )
         for payload in lister(bucket, list_prefix.strip("/"), endpoint_url)
@@ -54,7 +54,7 @@ def listed_unsorted_objects(
 
 
 def discovered_unsorted_set_paths(
-    objects: list[SortedMediaObject],
+    objects: list[S3MediaObject],
     *,
     max_sets: int | None = None,
 ) -> list[str]:

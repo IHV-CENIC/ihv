@@ -13,8 +13,8 @@ from typing import Protocol
 from map.ingestion.grouping_helpers import group_items_by_key as _group_items_by_key
 from map.ingestion.metadata_report_files import MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS
 from map.ingestion.path_helpers import relative_parent_path as _relative_parent
-from map.ingestion.s3_scanner import ObjectLister as _ObjectLister
-from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
+from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
 from scripts.s3_object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
@@ -52,9 +52,9 @@ def list_sorted_metadata_objects(
     sorted_prefix: str,
     *,
     config: SortedMetadataReportInventoryOptions,
-    object_lister: _ObjectLister | None,
+    object_lister: _S3ObjectLister | None,
     list_prefix: str,
-) -> list[_SortedMediaObject]:
+) -> list[_S3MediaObject]:
     """List sorted objects and apply the report's extraction inventory policy.
 
     Args:
@@ -70,9 +70,9 @@ def list_sorted_metadata_objects(
 
     lister = object_lister or _list_s3_objects
     objects = [
-        _SortedMediaObject.from_s3_object(
+        _S3MediaObject.from_s3_object(
             bucket=bucket,
-            sorted_prefix=sorted_prefix,
+            root_prefix=sorted_prefix,
             payload=payload,
         )
         for payload in lister(bucket, list_prefix, config.endpoint_url)
@@ -96,7 +96,7 @@ def list_sorted_metadata_objects(
 
 
 def discover_sorted_metadata_set_paths(
-    objects: list[_SortedMediaObject],
+    objects: list[_S3MediaObject],
 ) -> list[str]:
     """Return sorted parent paths for independently processable metadata sets.
 
@@ -123,8 +123,8 @@ def list_sorted_metadata_set_objects(
     config: SortedMetadataReportInventoryOptions,
     bucket: str,
     sorted_prefix: str,
-    object_lister: _ObjectLister | None,
-) -> tuple[str, list[_SortedMediaObject]]:
+    object_lister: _S3ObjectLister | None,
+) -> tuple[str, list[_S3MediaObject]]:
     """List exactly one sorted metadata set without including nested child sets.
 
     Args:

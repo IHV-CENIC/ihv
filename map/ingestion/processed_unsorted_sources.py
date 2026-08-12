@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 from scripts.s3_object_metadata import normalize_s3_etag
 
 
@@ -18,7 +18,7 @@ class ProcessedSourceIndex:
 
     etags_by_key: Mapping[str, frozenset[str]]
 
-    def matches(self, item: SortedMediaObject) -> bool:
+    def matches(self, item: S3MediaObject) -> bool:
         """Return whether a discovered unsorted object was already processed."""
 
         etags = self.etags_by_key.get(item.key)
@@ -58,9 +58,9 @@ def load_processed_source_index(copy_report_path: str | None) -> ProcessedSource
 
 
 def filter_unprocessed_objects(
-    objects: Iterable[SortedMediaObject],
+    objects: Iterable[S3MediaObject],
     processed_sources: ProcessedSourceIndex,
-) -> list[SortedMediaObject]:
+) -> list[S3MediaObject]:
     """Return objects that are not present in the processed-source ledger."""
 
     return [item for item in objects if not processed_sources.matches(item)]

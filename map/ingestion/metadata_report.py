@@ -20,10 +20,8 @@ from map.ingestion.metadata_set_validation import (
 from map.ingestion.metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
-from map.ingestion.s3_scanner import (
-    ObjectLister as _ObjectLister,
-    SortedMediaObject as _SortedMediaObject,
-)
+from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
+from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
 from map.ingestion.sorted_metadata_report_inventory import (
     discover_sorted_metadata_set_paths as _discover_sorted_metadata_set_paths,
     list_sorted_metadata_objects as _list_sorted_metadata_objects,
@@ -50,7 +48,7 @@ if TYPE_CHECKING:
 def build_sorted_media_metadata_report(
     options: _MetadataReportOptions | None = None,
     *,
-    object_lister: _ObjectLister | None = None,
+    object_lister: _S3ObjectLister | None = None,
     sidecar_loader: _SidecarLoader | None = None,
     embedded_gps_loader: EmbeddedGpsLoader | None = None,
     embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
@@ -100,7 +98,7 @@ def build_sorted_media_metadata_report(
 def discover_sorted_media_metadata_sets(
     options: _MetadataReportOptions | None = None,
     *,
-    object_lister: _ObjectLister | None = None,
+    object_lister: _S3ObjectLister | None = None,
 ) -> list[str]:
     """Return sorted-media set paths that should be processed independently."""
 
@@ -120,7 +118,7 @@ def build_sorted_media_metadata_report_for_set(
     relative_set_path: str,
     options: _MetadataReportOptions | None = None,
     *,
-    object_lister: _ObjectLister | None = None,
+    object_lister: _S3ObjectLister | None = None,
     sidecar_loader: _SidecarLoader | None = None,
     embedded_gps_loader: EmbeddedGpsLoader | None = None,
     embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
@@ -217,7 +215,7 @@ def _build_sorted_media_metadata_report_from_objects(
     config: _MetadataReportOptions,
     bucket: str,
     sorted_prefix: str,
-    objects: Sequence[_SortedMediaObject],
+    objects: Sequence[_S3MediaObject],
     *,
     sidecar_loader: _SidecarLoader | None,
     embedded_gps_loader: EmbeddedGpsLoader | None,

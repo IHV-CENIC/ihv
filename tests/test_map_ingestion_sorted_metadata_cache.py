@@ -10,7 +10,7 @@ from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report_for_set,
 )
 from map.ingestion.metadata_report_options import MetadataReportOptions
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 from map.ingestion.sorted_set_report_cache import (
     SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     sorted_set_report_cache_path,
@@ -23,7 +23,7 @@ def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
 
     assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 13
 
-    object_record = SortedMediaObject(
+    object_record = S3MediaObject(
         bucket="ihv-cenic",
         key=("IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"),
         relative_path=("H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"),

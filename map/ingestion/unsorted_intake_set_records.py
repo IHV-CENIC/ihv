@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from map.ingestion.grouping_helpers import latest_timestamp as _latest_timestamp
-from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion.unsorted_intake_set_record_analysis import (
     analyze_set_record as _analyze_set_record,
 )
@@ -26,7 +26,7 @@ def build_set_record(
     bucket: str,
     unsorted_prefix: str,
     relative_set_path: str,
-    members: list[_SortedMediaObject],
+    members: list[_S3MediaObject],
     *,
     options: SetRecordOptions,
     parse_embedded_gps_content: bool,

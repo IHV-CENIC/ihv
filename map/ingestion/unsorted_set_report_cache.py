@@ -16,7 +16,7 @@ from map.ingestion.dagster_artifact_io import (
     read_optional_json_report as _read_optional_json_report,
     write_optional_json_report as _write_optional_json_report,
 )
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 
 # Bump when report semantics change, not only when the S3 object inventory changes.
 UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 16
@@ -46,7 +46,7 @@ class UnsortedSetReportCacheOptions(Protocol):
 def unsorted_set_report_cache_path(
     config: UnsortedSetReportCacheOptions,
     relative_set_path: str,
-    objects: Sequence[SortedMediaObject],
+    objects: Sequence[S3MediaObject],
 ) -> _ArtifactLocation | None:
     """Build a cache path for one per-set unsorted intake report.
 

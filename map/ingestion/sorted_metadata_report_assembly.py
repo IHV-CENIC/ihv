@@ -20,7 +20,7 @@ from map.ingestion.extractor_execution import (
     RasterioReader as _RasterioReader,
 )
 from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
-from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion.s3_text_objects import load_s3_text_object as _load_s3_text_object
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from map.ingestion.sorted_metadata_report_adaptation import (
@@ -43,7 +43,7 @@ def build_sorted_set_records(
     config: MetadataReportOptions,
     bucket: str,
     sorted_prefix: str,
-    objects: Sequence[_SortedMediaObject],
+    objects: Sequence[_S3MediaObject],
     *,
     sidecar_loader: _SidecarLoader | None,
     embedded_gps_loader: _EmbeddedGpsLoader | None,
@@ -156,7 +156,7 @@ def _local_cached_embedded_gps_keys(
     config: MetadataReportOptions,
     *,
     bucket: str,
-    objects: Sequence[_SortedMediaObject],
+    objects: Sequence[_S3MediaObject],
 ) -> set[str]:
     """Return embedded-GPS keys cached before the current set build starts."""
 

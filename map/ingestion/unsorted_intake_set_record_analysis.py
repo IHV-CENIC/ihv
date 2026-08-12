@@ -15,7 +15,7 @@ from map.ingestion.gps_metadata_summary import (
     set_altitude_summary as _set_altitude_summary,
     sidecar_gps_points as _sidecar_gps_points,
 )
-from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion.spatial_assignment import (
     assign_points_to_block as _assign_points_to_block,
     candidate_block_id_for_assignment as _candidate_block_id_for_assignment,
@@ -64,7 +64,7 @@ class SetRecordAnalysis:
 def analyze_set_record(
     bucket: str,
     relative_set_path: str,
-    members: Sequence[_SortedMediaObject],
+    members: Sequence[_S3MediaObject],
     files: Sequence[Mapping[str, Any]],
     *,
     options: SetRecordOptions,

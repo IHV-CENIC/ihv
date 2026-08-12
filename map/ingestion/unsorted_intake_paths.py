@@ -9,7 +9,7 @@ from typing import Any, Mapping, Sequence
 from map.ingestion.dataset_contracts import normalize_source
 from map.ingestion.filename_metadata import filename_metadata_date
 from map.ingestion.grouping_helpers import latest_timestamp
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
@@ -19,7 +19,7 @@ DATE_FOLDER_RE = re.compile(r"^20\d{2}[-_]\d{1,2}[-_]\d{1,2}$")
 def capture_date_for_set(
     files: Sequence[Mapping[str, Any]],
     relative_set_path: str,
-    members: list[SortedMediaObject],
+    members: list[S3MediaObject],
 ) -> dict[str, str | None]:
     """Infer the best capture date from path, filename, or S3 timestamps.
 

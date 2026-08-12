@@ -3,74 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any, Iterable
 
 from map.ingestion.grouping_helpers import (
     group_items_by_key as _group_items_by_key,
     latest_timestamp as _latest_timestamp,
 )
 from map.ingestion.path_helpers import relative_parent_path as _relative_parent_path
-from map.ingestion.value_helpers import optional_str as _optional_str
+from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
+from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
 import scripts.s3_cli as _s3_cli
 from scripts.s3_object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
-from scripts.s3_object_metadata import normalize_s3_etag as _normalize_s3_etag
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
 DEFAULT_SAMPLE_LIMIT = 5
-
-ObjectLister = Callable[[str, str, str | None], list[dict[str, Any]]]
-
-
-def _relative_key(key: str, prefix: str) -> str:
-    """Return an object key relative to the configured sorted-media prefix."""
-    normalized_prefix = prefix.strip("/")
-    if normalized_prefix and key.startswith(f"{normalized_prefix}/"):
-        return key[len(normalized_prefix) + 1 :]
-    return key
-
-
-@dataclass(frozen=True)
-class SortedMediaObject:
-    """One S3 object discovered under the sorted-media prefix."""
-
-    bucket: str
-    key: str
-    relative_path: str
-    size: int
-    last_modified: str | None
-    etag: str | None
-
-    @classmethod
-    def from_s3_object(
-        cls,
-        *,
-        bucket: str,
-        sorted_prefix: str,
-        payload: Mapping[str, Any],
-    ) -> "SortedMediaObject":
-        """Build a normalized object record from AWS CLI object metadata.
-
-        Args:
-            bucket: Bucket that owns the discovered object.
-            sorted_prefix: Root sorted-media prefix used to derive relative paths.
-            payload: Raw AWS CLI object metadata dictionary.
-
-        Returns:
-            A normalized ``SortedMediaObject`` instance.
-        """
-
-        key = str(payload["Key"]).strip("/")
-        return cls(
-            bucket=bucket,
-            key=key,
-            relative_path=_relative_key(key, sorted_prefix),
-            size=int(payload.get("Size") or 0),
-            last_modified=_optional_str(payload.get("LastModified")),
-            etag=_normalize_s3_etag(payload.get("ETag")) or None,
-        )
 
 
 @dataclass(frozen=True)
@@ -140,7 +89,7 @@ def scan_sorted_media(
     uri: str = DEFAULT_SORTED_MEDIA_URI,
     *,
     endpoint_url: str | None = None,
-    object_lister: ObjectLister | None = None,
+    object_lister: _S3ObjectLister | None = None,
     sample_limit: int = DEFAULT_SAMPLE_LIMIT,
 ) -> SortedMediaScan:
     """Scan sorted media objects and group them by parent S3 prefix.
@@ -162,9 +111,9 @@ def scan_sorted_media(
     sorted_prefix = prefix.strip("/")
     lister = object_lister or _s3_cli.list_s3_objects
     objects = [
-        SortedMediaObject.from_s3_object(
+        _S3MediaObject.from_s3_object(
             bucket=bucket,
-            sorted_prefix=sorted_prefix,
+            root_prefix=sorted_prefix,
             payload=payload,
         )
         for payload in lister(bucket, sorted_prefix, endpoint_url)
@@ -184,7 +133,7 @@ def scan_sorted_media(
 def _group_objects(
     bucket: str,
     sorted_prefix: str,
-    objects: Iterable[SortedMediaObject],
+    objects: Iterable[_S3MediaObject],
     *,
     sample_limit: int,
 ) -> list[SortedMediaSet]:
@@ -221,7 +170,7 @@ def _group_objects(
     return sets
 
 
-def _relative_parent_group_key(item: SortedMediaObject) -> str:
+def _relative_parent_group_key(item: _S3MediaObject) -> str:
     """Return the normalized parent-path grouping key for one sorted media object."""
 
     return _relative_parent_path(item.relative_path)
@@ -229,8 +178,6 @@ def _relative_parent_group_key(item: SortedMediaObject) -> str:
 
 __all__ = [
     "DEFAULT_SORTED_MEDIA_URI",
-    "ObjectLister",
-    "SortedMediaObject",
     "SortedMediaScan",
     "SortedMediaSet",
     "scan_sorted_media",

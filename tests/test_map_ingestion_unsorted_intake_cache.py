@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from map.ingestion import unsorted_set_report_cache
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 from map.ingestion.unsorted_intake import UnsortedIntakeOptions
 from map.ingestion.unsorted_set_report_cache import (
     UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
@@ -13,10 +13,10 @@ from map.ingestion.unsorted_set_report_cache import (
 )
 
 
-def _object() -> SortedMediaObject:
+def _object() -> S3MediaObject:
     """Build one stable object identity for cache-path tests."""
 
-    return SortedMediaObject(
+    return S3MediaObject(
         bucket="ihv-cenic",
         key="IHV_UPLOAD/_unsorted/Mini/2025-12-15/DCIM/DJI_001/file.SRT",
         relative_path="Mini/2025-12-15/DCIM/DJI_001/file.SRT",

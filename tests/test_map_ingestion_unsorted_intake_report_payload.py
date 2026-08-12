@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 from map.ingestion.unsorted_intake_report_payload import (
     build_unsorted_intake_report_payload,
     merge_unsorted_intake_report_payload,
@@ -91,8 +91,8 @@ def test_merge_unsorted_intake_report_payload_dedupes_sets_by_relative_path() ->
     assert report["summary"]["review_queue"]["review_item_count"] == 0
 
 
-def _object(key: str, size: int) -> SortedMediaObject:
-    return SortedMediaObject(
+def _object(key: str, size: int) -> S3MediaObject:
+    return S3MediaObject(
         bucket="ihv-cenic",
         key=key,
         relative_path=key.removeprefix("IHV_UPLOAD/_unsorted/"),

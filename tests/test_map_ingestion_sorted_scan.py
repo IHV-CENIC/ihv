@@ -7,7 +7,6 @@ from pathlib import Path
 from map.ingestion import s3_scanner
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI,
-    SortedMediaObject,
     scan_sorted_media,
 )
 from map.ingestion.sorted_paths import parse_sorted_set_path
@@ -19,29 +18,6 @@ def test_sorted_media_scanner_default_uses_only_the_canonical_prefix() -> None:
     assert DEFAULT_SORTED_MEDIA_URI == "s3://ihv-cenic/IHV/SORTED/BLOCKS/"
     assert "IHV_UPLOAD/_sorted_data" not in Path(s3_scanner.__file__).read_text(
         encoding="utf-8"
-    )
-
-
-def test_sorted_media_object_from_s3_object_normalizes_relative_path_and_etag() -> None:
-    """Normalize AWS object metadata into a stable sorted-media object record."""
-    media_object = SortedMediaObject.from_s3_object(
-        bucket="ihv-cenic",
-        sorted_prefix="IHV/SORTED/BLOCKS",
-        payload={
-            "Key": "IHV/SORTED/BLOCKS/OFFICE/set/file.MP4",
-            "Size": 42,
-            "LastModified": "2026-03-23T19:14:33+00:00",
-            "ETag": '"etag-1"',
-        },
-    )
-
-    assert media_object == SortedMediaObject(
-        bucket="ihv-cenic",
-        key="IHV/SORTED/BLOCKS/OFFICE/set/file.MP4",
-        relative_path="OFFICE/set/file.MP4",
-        size=42,
-        last_modified="2026-03-23T19:14:33+00:00",
-        etag="etag-1",
     )
 
 
@@ -147,12 +123,9 @@ def test_s3_scanner_does_not_reexport_grouping_or_value_helpers() -> None:
 
     assert "group_items_by_key" not in s3_scanner.__dict__
     assert "latest_timestamp" not in s3_scanner.__dict__
-    assert "optional_str" not in s3_scanner.__dict__
     assert "parse_s3_uri" not in s3_scanner.__dict__
     assert set(s3_scanner.__all__) == {
         "DEFAULT_SORTED_MEDIA_URI",
-        "ObjectLister",
-        "SortedMediaObject",
         "SortedMediaScan",
         "SortedMediaSet",
         "scan_sorted_media",

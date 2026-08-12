@@ -14,9 +14,7 @@ from map.ingestion.extractor_execution import (
     RasterioReader as _RasterioReader,
 )
 from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
-from map.ingestion.s3_scanner import (
-    ObjectLister as _ObjectLister,
-)
+from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from map.ingestion.unsorted_intake_grouping import group_path as _unsorted_group_path
 from map.ingestion.unsorted_intake_inventory import (
@@ -78,7 +76,7 @@ class UnsortedIntakeOptions:
 def build_unsorted_media_intake_report(
     options: UnsortedIntakeOptions | None = None,
     *,
-    object_lister: _ObjectLister | None = None,
+    object_lister: _S3ObjectLister | None = None,
     sidecar_loader: _SidecarLoader | None = None,
     block_polygons: _BlockPolygons | None = None,
     embedded_gps_loader: _EmbeddedGpsLoader | None = None,
@@ -141,7 +139,7 @@ def build_unsorted_media_intake_report(
 def discover_unsorted_media_intake_sets(
     options: UnsortedIntakeOptions | None = None,
     *,
-    object_lister: _ObjectLister | None = None,
+    object_lister: _S3ObjectLister | None = None,
 ) -> list[str]:
     """Discover grouped unsorted media set paths without extracting metadata."""
 
@@ -162,7 +160,7 @@ def build_unsorted_media_intake_report_for_set(
     relative_set_path: str,
     options: UnsortedIntakeOptions | None = None,
     *,
-    object_lister: _ObjectLister | None = None,
+    object_lister: _S3ObjectLister | None = None,
     sidecar_loader: _SidecarLoader | None = None,
     block_polygons: _BlockPolygons | None = None,
     embedded_gps_loader: _EmbeddedGpsLoader | None = None,

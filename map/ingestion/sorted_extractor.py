@@ -13,7 +13,7 @@ from map.ingestion.extractor_execution import (
 from map.ingestion.metadata_report import build_sorted_media_metadata_report_for_set
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.metadata_report_options import MetadataReportOptions
-from map.ingestion.s3_scanner import ObjectLister
+from map.ingestion.s3_media_objects import S3ObjectLister
 from map.ingestion.spatial_kml import BlockPolygons
 
 
@@ -21,7 +21,7 @@ def build_selected_sorted_extractor_report(
     selected_set_path: str,
     options: MetadataReportOptions,
     *,
-    object_lister: ObjectLister | None = None,
+    object_lister: S3ObjectLister | None = None,
     sidecar_loader: SidecarLoader | None = None,
     block_polygons: BlockPolygons | None = None,
     extractor_runner: ExtractorRunner | None = None,

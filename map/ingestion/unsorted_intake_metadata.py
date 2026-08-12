@@ -19,7 +19,7 @@ from map.ingestion.unsorted_intake_sidecar_gps import (
     GPS_SIDECAR_EXTENSIONS,
     sidecar_gps_metadata,
 )
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 
 
 UNSORTED_MEDIA_EXTENSIONS = frozenset({".lrf"})
@@ -28,7 +28,7 @@ UNSORTED_SIDECAR_EXTENSIONS = frozenset({".lrv", ".scr", ".thm"})
 
 def file_record(
     bucket: str,
-    item: SortedMediaObject,
+    item: S3MediaObject,
     *,
     endpoint_url: str | None,
     max_sidecar_bytes: int,

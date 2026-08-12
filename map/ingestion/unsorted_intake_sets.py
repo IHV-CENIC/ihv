@@ -21,7 +21,7 @@ from map.ingestion.extractor_recording import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
 )
 from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
-from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from map.ingestion.unsorted_intake_grouping import (
     group_path as _group_path,
@@ -72,7 +72,7 @@ class SetRecordOptions:
 def build_set_records(
     bucket: str,
     unsorted_prefix: str,
-    objects: list[_SortedMediaObject],
+    objects: list[_S3MediaObject],
     *,
     options: SetRecordOptions,
 ) -> list[dict[str, Any]]:
@@ -117,8 +117,8 @@ def build_set_records(
 
 
 def _group_objects(
-    objects: Iterable[_SortedMediaObject],
-) -> list[tuple[str, list[_SortedMediaObject]]]:
+    objects: Iterable[_S3MediaObject],
+) -> list[tuple[str, list[_S3MediaObject]]]:
     """Group unsorted objects into logical capture sets keyed by relative path.
 
     Args:

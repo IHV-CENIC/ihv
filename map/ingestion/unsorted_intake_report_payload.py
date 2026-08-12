@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.single_block_source_grouping import (
     group_single_block_source_sets as _group_single_block_source_sets,
@@ -26,7 +26,7 @@ def build_unsorted_intake_report_payload(
     bucket: str,
     unsorted_prefix: str,
     uri: str,
-    objects: list[SortedMediaObject],
+    objects: list[S3MediaObject],
     sets: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
     """Return the standard unsorted intake report payload.
@@ -121,7 +121,7 @@ def _sets_by_relative_path(
 
 
 def summarize_intake_sets(
-    objects: list[SortedMediaObject],
+    objects: list[S3MediaObject],
     sets: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
     """Build top-level counts for the unsorted intake report."""

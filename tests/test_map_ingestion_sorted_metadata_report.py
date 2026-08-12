@@ -28,8 +28,8 @@ def test_metadata_report_exposes_only_report_operations() -> None:
     for name in (
         "EmbeddedGpsLoader",
         "MetadataReportOptions",
-        "ObjectLister",
-        "SortedMediaObject",
+        "S3ObjectLister",
+        "S3MediaObject",
         "build_set_records",
         "cached_sorted_set_metadata_report",
         "metadata_report_files",

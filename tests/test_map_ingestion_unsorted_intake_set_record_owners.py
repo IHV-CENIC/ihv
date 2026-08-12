@@ -60,7 +60,7 @@ def test_unsorted_intake_owners_keep_batching_and_set_construction_separate() ->
         "attach_extractor_outputs",
         "extractor_outputs_for_key",
         "SidecarLoader",
-        "SortedMediaObject",
+        "S3MediaObject",
         "assign_points_to_block",
         "candidate_block_id_for_assignment",
         "SpatialCaptureContext",

@@ -16,7 +16,7 @@ from map.ingestion.extractor_recording import (
 from map.ingestion.gps_metadata_summary import (
     sidecar_gps_points as _sidecar_gps_points,
 )
-from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion import unsorted_embedded_gps as _unsorted_embedded_gps
 from map.ingestion.unsorted_embedded_gps_records import (
     mark_embedded_gps_skipped_for_sidecars as _mark_embedded_gps_skipped_for_sidecars,
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
 def build_set_files(
     bucket: str,
-    members: Sequence[_SortedMediaObject],
+    members: Sequence[_S3MediaObject],
     *,
     options: SetRecordOptions,
     parse_embedded_gps_content: bool,

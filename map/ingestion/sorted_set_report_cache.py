@@ -16,7 +16,7 @@ from map.ingestion.dagster_artifact_io import (
     read_optional_json_report as _read_optional_json_report,
     write_optional_json_report as _write_optional_json_report,
 )
-from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_media_objects import S3MediaObject
 
 
 SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 13
@@ -53,7 +53,7 @@ def cached_sorted_set_metadata_report(
     bucket: str,
     sorted_prefix: str,
     relative_parent: str,
-    objects: Sequence[SortedMediaObject],
+    objects: Sequence[S3MediaObject],
 ) -> dict[str, Any] | None:
     """Load a cached per-set report when the inventory signature is unchanged.
 
@@ -87,7 +87,7 @@ def write_sorted_set_metadata_report_cache(
     bucket: str,
     sorted_prefix: str,
     relative_parent: str,
-    objects: Sequence[SortedMediaObject],
+    objects: Sequence[S3MediaObject],
     report: Mapping[str, Any],
 ) -> None:
     """Persist one sorted-set report under its inventory and option signature.
@@ -131,7 +131,7 @@ def sorted_set_report_cache_path(
     bucket: str,
     sorted_prefix: str,
     relative_parent: str,
-    objects: Sequence[SortedMediaObject],
+    objects: Sequence[S3MediaObject],
 ) -> _ArtifactLocation | None:
     """Return the per-set report cache path for the current inventory signature.
 
@@ -164,7 +164,7 @@ def sorted_set_report_signature_payload(
     bucket: str,
     sorted_prefix: str,
     relative_parent: str,
-    objects: Sequence[SortedMediaObject],
+    objects: Sequence[S3MediaObject],
 ) -> dict[str, Any]:
     """Build the stable cache signature for one sorted-media set report.
 

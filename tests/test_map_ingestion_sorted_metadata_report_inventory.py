@@ -16,8 +16,8 @@ def test_inventory_owner_exposes_only_inventory_operations() -> None:
     """The direct inventory owner should not publish imported implementation helpers."""
 
     for name in (
-        "ObjectLister",
-        "SortedMediaObject",
+        "S3ObjectLister",
+        "S3MediaObject",
         "group_items_by_key",
         "list_s3_objects",
         "parse_s3_uri",

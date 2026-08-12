@@ -33,7 +33,7 @@ def test_unsorted_intake_exposes_only_intake_operations() -> None:
 
     for name in (
         "EmbeddedGpsLoader",
-        "ObjectLister",
+        "S3ObjectLister",
         "build_set_records",
         "listed_unsorted_objects",
         "parse_s3_uri",

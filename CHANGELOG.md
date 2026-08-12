@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Moved generic map-ingestion S3 object adaptation and listing contracts out of the
+  sorted-media scanner. Eighteen sorted and unsorted production consumers now use the direct
+  `s3_media_objects` owner, while the scanner retains only sorted filtering, grouping, and
+  summary construction without forwarding the retired names.
+
 - Split repository-wide GPS coordinate validation from CSV, GPX, and SRT sidecar parsing.
   Sorter discovery, local/S3 localization, ExifTool, and map ingestion now import the direct
   owner for their contract, the mixed parser module is removed without forwarding exports, and

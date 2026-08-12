@@ -1301,7 +1301,10 @@ ingestion and the sorter. It uses `MAP_AWS_CLI` when the runtime supplies an exp
 executable; local commands otherwise resolve `aws` from `PATH`. Dagster run pods set
 `MAP_AWS_CLI` in their launcher configuration, so they do not infer an executable from the
 Dagster home, virtual environment, or an image-specific path. Map and sorter inventory owners
-apply their own media and placeholder policy after that shared raw listing.
+apply their own media and placeholder policy after that shared raw listing. Within map
+ingestion, `s3_media_objects.py` owns the normalized object record and listing callback shared
+by sorted and unsorted paths; scanners retain only their source-specific filtering and
+grouping.
 
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
