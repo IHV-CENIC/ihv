@@ -25,7 +25,7 @@ from dashboard.purpleair.backfill_historical import (
 from dashboard.purpleair.environment import load_environment_file
 from dashboard.purpleair.historical_live_tail import live_records_from_timeseries
 from dashboard.purpleair.historical_replay import telemetry_records
-from dashboard.purpleair.historical_source import load_history_cache
+from dashboard.purpleair.historical_cache import load_history_cache
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session

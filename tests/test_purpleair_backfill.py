@@ -9,8 +9,10 @@ from urllib.parse import parse_qs, urlparse
 from dashboard.purpleair import (
     api_telemetry,
     backfill_historical,
+    historical_cache,
     historical_live_tail,
     historical_replay,
+    historical_request_plan,
     historical_source,
     verify_historical,
 )
@@ -27,7 +29,7 @@ def _history_row(timestamp: int, *, value_a: float, value_b: float) -> dict[str,
         "temperature": 92.25,
         "pressure": 1002.4,
     }
-    for field in historical_source.HISTORICAL_FIELDS:
+    for field in historical_request_plan.HISTORICAL_FIELDS:
         row.setdefault(field, value_b if field.endswith("_b") else value_a)
     return row
 
@@ -36,9 +38,9 @@ def _cache() -> dict[str, object]:
     """Return a two-resolution history cache for sink tests."""
 
     return {
-        "schemaVersion": historical_source.CACHE_SCHEMA_VERSION,
+        "schemaVersion": historical_cache.CACHE_SCHEMA_VERSION,
         "sensorIndex": 286076,
-        "fields": list(historical_source.HISTORICAL_FIELDS),
+        "fields": list(historical_request_plan.HISTORICAL_FIELDS),
         "requests": [
             {
                 "average_minutes": 1440,
@@ -56,14 +58,61 @@ def _cache() -> dict[str, object]:
     }
 
 
+def test_history_plan_source_and_cache_expose_direct_owner_surfaces() -> None:
+    """Keep inert request policy and filesystem cache ownership outside API download."""
+
+    assert historical_request_plan.__all__ == [
+        "FIRST_LIVE_TIMESTAMP",
+        "HISTORICAL_FIELDS",
+        "HistoryWindow",
+        "SENSOR_CREATED_TIMESTAMP",
+        "history_url",
+        "plan_history_windows",
+    ]
+    assert historical_cache.__all__ == [
+        "CACHE_SCHEMA_VERSION",
+        "cache_summary",
+        "load_history_cache",
+        "write_history_cache",
+    ]
+    assert historical_source.__all__ == [
+        "API_REQUEST_INTERVAL_SECONDS",
+        "download_history",
+    ]
+    moved_names = set(historical_request_plan.__all__) | set(historical_cache.__all__)
+    assert moved_names.isdisjoint(vars(historical_source))
+    assert "_get_api_json" not in vars(historical_request_plan)
+    assert "_get_api_json" not in vars(historical_cache)
+
+
+def test_history_cache_owns_private_atomic_persistence(tmp_path: Path) -> None:
+    """Persist one reusable credential-free cache with its direct schema owner."""
+
+    path = tmp_path / "nested" / "history.json"
+    payload = _cache()
+
+    historical_cache.write_history_cache(path, payload)
+
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert historical_cache.load_history_cache(path, sensor_index=286076) == payload
+    assert historical_cache.cache_summary(payload) == {
+        "sensorIndex": 286076,
+        "requestCount": 2,
+        "rowCount": 2,
+        "rowsByAverageMinutes": {"1440": 1, "10": 1},
+        "firstTimestamp": 110,
+        "lastTimestamp": 210,
+    }
+
+
 def test_history_plan_is_gapless_nonoverlapping_and_coarse_to_fine() -> None:
     """Cover the full pre-live range with bounded daily, hourly, and ten-minute calls."""
 
-    windows = historical_source.plan_history_windows()
+    windows = historical_request_plan.plan_history_windows()
 
     assert [window.average_minutes for window in windows] == [1440, 60, 60, 10, 10]
-    assert windows[0].start_timestamp == historical_source.SENSOR_CREATED_TIMESTAMP
-    assert windows[-1].end_timestamp == historical_source.FIRST_LIVE_TIMESTAMP
+    assert windows[0].start_timestamp == historical_request_plan.SENSOR_CREATED_TIMESTAMP
+    assert windows[-1].end_timestamp == historical_request_plan.FIRST_LIVE_TIMESTAMP
     assert all(
         current.end_timestamp == following.start_timestamp
         for current, following in zip(windows, windows[1:], strict=False)
@@ -73,7 +122,7 @@ def test_history_plan_is_gapless_nonoverlapping_and_coarse_to_fine() -> None:
 def test_download_spaces_requests_and_preserves_every_returned_channel() -> None:
     """Spend API points once per planned request without applying an A/B quality filter."""
 
-    windows = historical_source.plan_history_windows()
+    windows = historical_request_plan.plan_history_windows()
     sleeps: list[float] = []
 
     def fetch(url: str, key: str) -> object:
@@ -83,7 +132,7 @@ def test_download_spaces_requests_and_preserves_every_returned_channel() -> None
         values = _history_row(timestamp, value_a=1.25, value_b=9.75)
         response_fields = [
             "time_stamp",
-            *reversed(historical_source.HISTORICAL_FIELDS),
+            *reversed(historical_request_plan.HISTORICAL_FIELDS),
         ]
         return {
             "fields": response_fields,
@@ -99,7 +148,7 @@ def test_download_spaces_requests_and_preserves_every_returned_channel() -> None
     )
 
     assert sleeps == [historical_source.API_REQUEST_INTERVAL_SECONDS] * 4
-    assert historical_source.cache_summary(payload)["rowCount"] == 5
+    assert historical_cache.cache_summary(payload)["rowCount"] == 5
     records = historical_replay.telemetry_records(payload)
     assert records[0]["values"]["pm2_5Cf1A"] == 1.25
     assert records[0]["values"]["pm2_5Cf1B"] == 9.75
@@ -108,12 +157,12 @@ def test_download_spaces_requests_and_preserves_every_returned_channel() -> None
 def test_download_discards_only_utc_aligned_edge_duplicates() -> None:
     """Assign an aggregation bucket returned before a request start to the prior tier."""
 
-    window = historical_source.HistoryWindow(
+    window = historical_request_plan.HistoryWindow(
         average_minutes=60,
         start_timestamp=3700,
         end_timestamp=7300,
     )
-    fields = ["time_stamp", *historical_source.HISTORICAL_FIELDS]
+    fields = ["time_stamp", *historical_request_plan.HISTORICAL_FIELDS]
     edge = _history_row(3600, value_a=1.0, value_b=2.0)
     inside = _history_row(7200, value_a=3.0, value_b=4.0)
 

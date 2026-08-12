@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split PurpleAir historical request planning and private cache lifecycle from throttled API
+  download. Command, replay, and verification consumers now import their direct owners, and the
+  effectful source module no longer exposes moved policy or filesystem operations.
+
 - Split shared daily GDD device/calendar policy and pure ATMOS/KSTS record serialization from
   ThingsBoard aggregate reads. Ten production consumers now import only their direct owner, the
   effectful backfill module no longer exposes moved policy/builders, and the base-temperature

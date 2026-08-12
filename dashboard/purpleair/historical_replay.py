@@ -13,7 +13,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 from dashboard.purpleair.api_telemetry import historical_telemetry_record
-from dashboard.purpleair.historical_source import cache_summary
+from dashboard.purpleair.historical_cache import cache_summary
 from dashboard.purpleair.influxdb_sink import write_telemetry as _write_influxdb
 from dashboard.thingsboard.thingsboard_device_telemetry import (
     upload_telemetry as _write_thingsboard,

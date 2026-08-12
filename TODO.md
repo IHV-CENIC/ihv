@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split PurpleAir history planning and cache ownership from API download.
+  - The 153-line immutable request-plan and 99-line private-cache owners split from the former
+    258-line mixed module, which is now a 133-line validated download owner. Three production
+    consumers import only their direct owner, and the effectful source no longer exposes moved
+    policy or filesystem operations. Focused warnings-fatal coverage passes 45 tests, and
+    `make all` passes 1,842 tests with 12 skipped.
+
 - [x] Split GDD daily contracts and pure record building from ThingsBoard reads.
   - The 82-line calendar/device contract and 125-line pure record builder split from the former
     283-line mixed module, which is now a 126-line ThingsBoard read owner. Ten production

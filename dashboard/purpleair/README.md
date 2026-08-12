@@ -151,13 +151,15 @@ timestamp, or supported measurements.
 The PurpleAir API sensor index is `286076`. API replay requires the PurpleAir API key; the
 project and organization identifiers are not request parameters. A private read key is needed
 only if the sensor or requested history is private. Keep credentials outside the repository.
-`historical_source.py` plans five non-overlapping, coarse-to-fine API windows and waits 1.1
-seconds between calls. Download once to the ignored, credential-free mode-`0600` cache, preview
-the cache by default, and then replay it idempotently through the production adapters.
-`historical_replay.py` owns cache-to-record projection, bounded sink retries, batching, and the
-two-sink replay. `historical_live_tail.py` owns typed ThingsBoard readback and exact live-tail
-restoration to InfluxDB. `backfill_historical.py` retains only preview, download, apply,
-restore, and report command coordination:
+`historical_request_plan.py` owns the canonical fields and five non-overlapping, coarse-to-fine
+API windows. `historical_source.py` validates responses and waits 1.1 seconds between calls,
+while `historical_cache.py` owns mode-`0600` persistence, schema validation, and operator
+summaries. Download once to the ignored, credential-free cache, preview it by default, and then
+replay it idempotently through the production adapters. `historical_replay.py` owns
+cache-to-record projection, bounded sink retries, batching, and the two-sink replay.
+`historical_live_tail.py` owns typed ThingsBoard readback and exact live-tail restoration to
+InfluxDB. `backfill_historical.py` retains only preview, download, apply, restore, and report
+command coordination:
 
 ```bash
 ./.venv/bin/python -m dashboard.purpleair.backfill_historical --download
