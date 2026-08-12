@@ -152,9 +152,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_dagster_config_defaults.py`           | direct workflow defaults and environment boundaries  |
 | `test_map_ingestion_dagster_step_run_config.py`           | sorted/unsorted fan-out and step-pod settings        |
 | `test_map_ingestion_dagster_job_run_config.py`            | validation and smoke job run-config defaults         |
-| `test_map_ingestion_dagster_production_surfaces.py`       | production module export boundaries                  |
+| `test_map_ingestion_dagster_production_surfaces.py`       | direct workflow and result-owner boundaries          |
 | `test_map_ingestion_dagster_production_pipeline.py`       | production wiring, run-config, and guidance          |
-| `test_map_ingestion_dagster_production_payloads.py`       | production and smoke payload execution               |
+| `test_map_ingestion_dagster_production_payloads.py`       | effectful production and smoke payload execution     |
 | `test_sorter_reporting_failures.py`                       | sorter failure records and retry continuation        |
 | `test_sorter_reporting_paths.py`                          | report path/date resolution and cache helpers        |
 | `test_sorter_reporting_records.py`                        | sorter waypoint and position record helpers          |
@@ -355,7 +355,9 @@ ownership. Media-report, registration, and validation preview exports are guarde
 focused owners with the retired mixed aggregate absent. Definition and run-config suites share
 optional-definition loading plus run-config op-name and op-config access through
 `map_ingestion_dagster_test_support.py`, so assertions focus on behavior instead of nested
-Dagster config dictionary plumbing.
+Dagster config dictionary plumbing. Production surface tests also keep effectful standalone
+stage execution separate from pure typed final-result shaping and require the retired mixed
+pipeline-results module to remain absent.
 
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their

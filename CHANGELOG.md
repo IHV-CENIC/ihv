@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split sequential production report-stage execution from pure typed result shaping. The
+  standalone workflow and Dagster stage-eight asset now consume their direct owners, and the
+  mixed pipeline-results module is removed without compatibility exports.
+
 - Split shared Kubernetes batch support into direct Job identity, generic manifest/Pod
   fragment, and rclone-container owners. Seven direct-ODM, full-resolution COG, and I360 stage
   renderers now import only the primitives they use, and the mixed support aggregate is removed

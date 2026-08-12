@@ -310,6 +310,14 @@
 
 ## Maintenance
 
+- [x] Split production stage execution from Dagster result shaping.
+  - The 94-line effectful standalone workflow and 173-line pure typed result owner replace the
+    244-line mixed module. Production output and stage-eight asset consumers now import their
+    direct owner, the retired module is absent, and surface coverage rejects compatibility
+    exports. Focused validation passed in both environments: 20 Dagster tests, plus 15 main-env
+    tests with 5 expected optional-dependency skips. `make all` passes with 1839 tests and 12
+    expected skips.
+
 - [x] Split Kubernetes Job identity, manifest, and rclone support into direct owners.
   - Seven production renderers now import the 87-line identity, 116-line generic manifest, or
     66-line rclone-container owner directly; the former 247-line mixed support module is

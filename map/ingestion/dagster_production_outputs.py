@@ -15,7 +15,7 @@ from map.ingestion.dagster_guidance import (
     production_pipeline_sequence_markdown as _production_pipeline_sequence_markdown,
     production_stage_preview as _production_stage_preview,
 )
-from map.ingestion.dagster_pipeline_results import (
+from map.ingestion.dagster_production_results import (
     PRODUCTION_STAGE_REPORT_PATH_KEYS as _PRODUCTION_STAGE_REPORT_PATH_KEYS,
 )
 from map.ingestion.dagster_production_sequence import (

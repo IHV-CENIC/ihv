@@ -13,7 +13,7 @@ from dagster import MetadataValue, Output, asset  # type: ignore[import-not-foun
 from map.ingestion.dagster_guidance import (
     production_ingestion_preview as _production_ingestion_preview,
 )
-from map.ingestion.dagster_pipeline_results import (
+from map.ingestion.dagster_production_results import (
     ProductionStageOutputs as _ProductionStageOutputs,
     production_ingestion_result_from_stage_outputs as _result_from_stage_outputs,
 )

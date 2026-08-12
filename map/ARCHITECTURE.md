@@ -151,6 +151,12 @@ guards for the direct-ODM schedule. `dagster_defs.py` composes those owners with
 upload-watcher sensor. The retired mixed `dagster_jobs.py` module is not a compatibility
 surface.
 
+Production result ownership is direct as well. `dagster_production_workflow.py` owns sequential
+execution of the six effectful report stages for the standalone helper, while
+`dagster_production_results.py` owns the typed materialized-stage contract and pure final
+summary/path shaping used by the stage-eight asset. The retired mixed
+`dagster_pipeline_results.py` module is not a compatibility surface.
+
 ### Intake trigger and safety boundary
 
 The ordinary map intake path is a scheduled Dagster inventory/report refresh or an intentional

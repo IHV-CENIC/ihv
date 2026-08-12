@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from map.ingestion import (
@@ -35,10 +37,10 @@ def test_dagster_production_payloads_exposes_only_stage_operations() -> None:
     }
 
 
-def test_dagster_pipeline_results_exposes_only_result_contracts() -> None:
-    """The result-shaping owner should not re-export stage implementation helpers."""
+def test_dagster_production_workflow_and_results_have_direct_owners() -> None:
+    """Keep effectful stage execution separate from pure final-result shaping."""
 
-    from map.ingestion import dagster_pipeline_results
+    from map.ingestion import dagster_production_results, dagster_production_workflow
 
     for name in (
         "asset_organization_report_output",
@@ -49,16 +51,30 @@ def test_dagster_pipeline_results_exposes_only_result_contracts() -> None:
         "storage_location_report_output",
         "production_pipeline_sequence",
         "report_stage_output",
+        "production_ingestion_result",
     ):
-        assert name not in dagster_pipeline_results.__dict__
-    assert set(dagster_pipeline_results.__all__) == {
+        assert name not in dagster_production_results.__dict__
+    assert set(dagster_production_results.__all__) == {
         "PRODUCTION_STAGE_REPORT_PATH_KEYS",
         "PRODUCTION_STAGE_REPORT_PATHS",
         "PRODUCTION_STAGE_SUMMARIES",
         "ProductionStageOutputs",
-        "production_ingestion_result",
         "production_ingestion_result_from_stage_outputs",
     }
+    for name in (
+        "ProductionStageOutputs",
+        "asset_organization_report_output",
+        "derivative_generation_report_output",
+        "production_ingestion_result_from_stage_outputs",
+        "publish_report_output",
+        "report_stage_output",
+        "spatial_classification_report_output",
+        "stac_registration_report_output",
+        "storage_location_report_output",
+    ):
+        assert name not in dagster_production_workflow.__dict__
+    assert dagster_production_workflow.__all__ == ["production_ingestion_result"]
+    assert not Path("map/ingestion/dagster_pipeline_results.py").exists()
 
 
 def test_dagster_guidance_exposes_only_guidance_operations() -> None:

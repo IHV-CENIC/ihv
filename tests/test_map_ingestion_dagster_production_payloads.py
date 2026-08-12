@@ -9,7 +9,7 @@ import pytest
 
 from map.ingestion.dagster_cluster_smoke import ready_sorting_candidate_ids
 from map.ingestion.dagster_cluster_smoke_payloads import cluster_smoke_preview
-from map.ingestion.dagster_pipeline_results import production_ingestion_result
+from map.ingestion.dagster_production_workflow import production_ingestion_result
 
 
 def test_cluster_smoke_payload_helpers_are_readable(tmp_path: Path) -> None:

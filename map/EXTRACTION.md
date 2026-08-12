@@ -29,7 +29,10 @@ tool output. This selected batch path carries an extractor-only Kubernetes resou
 rather than inheriting the generic report-job cap: `throughput` requests 16 CPU and 32 GiB for
 16 workers, and the pod releases that allocation immediately after the run completes. In
 Dagster, the production job exposes each report step as a numbered stage asset so operators can
-see the sequence before and after a run.
+see the sequence before and after a run. `dagster_production_workflow` owns sequential
+execution for the standalone report-chain helper; `dagster_production_results` separately
+shapes the already-materialized stage outputs used by the final asset without invoking report
+builders.
 
 As of 2026-08-12, the checked-in definitions assemble 10 explicit named jobs, 20 assets, 3
 schedules, and 1 sensor. `dagster_asset_jobs` owns the ordered jobs, `dagster_schedules` owns
