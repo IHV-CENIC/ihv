@@ -2,6 +2,12 @@
 
 ## 2026-08-12
 
+- Split Dagster asset-job construction from report/direct-ODM schedule policy. The optional
+  definitions root now composes both direct owners with the watcher sensor, and the mixed job
+  aggregate is removed without compatibility exports. Dedicated local requirements now install
+  dagster-k8s with Dagster so Kubernetes run config cannot fall back to the multiprocess
+  executor or conflict with the general environment's ChirpStack Protobuf runtime.
+
 - Split I360 metadata-attachment contracts, deterministic encoding, and decode/readback
   validation into direct owners. Runtime, generated processor, and MediaSDK image packaging now
   consume those owners directly, and the mixed codec is removed without compatibility exports.

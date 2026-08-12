@@ -14,16 +14,18 @@ def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     if definitions is None:
         return
 
-    assert definitions.get_job_def("standalone_validation_reports_job") is not None
-    assert definitions.get_job_def("operator_review_table_job") is not None
-    assert definitions.get_job_def("operator_review_actions_job") is not None
-    assert definitions.get_job_def("operator_sorted_mismatch_corrections_job") is not None
-    assert definitions.get_job_def("standalone_sorted_media_metadata_report_job") is not None
-    assert definitions.get_job_def("standalone_cluster_smoke_job") is not None
-    assert definitions.get_job_def("map_ingestion_production_pipeline_job") is not None
-    assert definitions.get_job_def("map_sorted_odm_pipeline_job") is not None
-    assert definitions.get_job_def("map_sorted_extractor_job") is not None
-    assert definitions.get_job_def("map_direct_odm_batch_job") is not None
+    assert definitions.resolve_job_def("standalone_validation_reports_job") is not None
+    assert definitions.resolve_job_def("operator_review_table_job") is not None
+    assert definitions.resolve_job_def("operator_review_actions_job") is not None
+    assert definitions.resolve_job_def("operator_sorted_mismatch_corrections_job") is not None
+    assert (
+        definitions.resolve_job_def("standalone_sorted_media_metadata_report_job") is not None
+    )
+    assert definitions.resolve_job_def("standalone_cluster_smoke_job") is not None
+    assert definitions.resolve_job_def("map_ingestion_production_pipeline_job") is not None
+    assert definitions.resolve_job_def("map_sorted_odm_pipeline_job") is not None
+    assert definitions.resolve_job_def("map_sorted_extractor_job") is not None
+    assert definitions.resolve_job_def("map_direct_odm_batch_job") is not None
     job_names = {job.name for job in definitions.get_repository_def().get_all_jobs()}
     assert "map_unsorted_media_intake_job" not in job_names
     assert "map_register_sorted_media_scan_job" not in job_names
@@ -61,7 +63,7 @@ def test_direct_odm_schedule_guard_queries_all_nonterminal_runs() -> None:
     """Do not launch overlapping direct-ODM batches while a prior run is blocked."""
 
     dagster = pytest.importorskip("dagster")
-    from map.ingestion import dagster_jobs
+    from map.ingestion import dagster_schedules
 
     class _Instance:
         def __init__(self) -> None:
@@ -73,7 +75,7 @@ def test_direct_odm_schedule_guard_queries_all_nonterminal_runs() -> None:
 
     instance = _Instance()
 
-    assert dagster_jobs._direct_odm_batch_has_active_run(instance) is True
+    assert dagster_schedules._direct_odm_batch_has_active_run(instance) is True
     assert instance.filters.job_name == "map_direct_odm_batch_job"
     assert set(instance.filters.statuses) == {
         status
@@ -105,6 +107,7 @@ def test_dagster_assets_are_split_into_operator_groups() -> None:
     assert "operator_guide" not in groups
     assert groups["operator_review"] == {
         "operator_review_actions",
+        "operator_sorted_mismatch_corrections",
         "operator_review_table",
         "operator_review_unsorted_intake",
     }

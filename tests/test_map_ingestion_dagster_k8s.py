@@ -7,6 +7,15 @@ from pathlib import Path
 import yaml
 
 
+def test_local_dagster_dependencies_include_kubernetes_executor() -> None:
+    """Local definitions must not fall back to multiprocess for Kubernetes run config."""
+
+    requirements = Path("requirements-dagster.txt").read_text(encoding="utf-8").splitlines()
+
+    assert "dagster>=1.8.0" in requirements
+    assert "dagster-k8s>=0.24.0" in requirements
+
+
 def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> None:
     """Cluster Dagster pods must load every product package from one image revision."""
 

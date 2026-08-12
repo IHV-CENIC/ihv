@@ -221,11 +221,11 @@ def test_standalone_asset_modules_expose_only_asset_declarations() -> None:
         assert private_names.difference(expected_exports).isdisjoint(module.__dict__)
 
 
-def test_dagster_jobs_exposes_only_job_definition_operations() -> None:
-    """The job aggregate should not re-export imported configs or prebuilt jobs."""
+def test_dagster_job_and_schedule_owners_are_direct() -> None:
+    """Job construction and schedule policy should have separate owner surfaces."""
 
     pytest.importorskip("dagster")
-    from map.ingestion import dagster_jobs
+    from map.ingestion import dagster_asset_jobs, dagster_schedules
 
     for name in (
         "map_cluster_smoke_run_config",
@@ -236,11 +236,13 @@ def test_dagster_jobs_exposes_only_job_definition_operations() -> None:
         "standalone_sorted_media_metadata_report_job",
         "operator_review_table_job",
     ):
-        assert name not in dagster_jobs.__dict__
-    assert set(dagster_jobs.__all__) == {
-        "DagsterJobDefinitions",
-        "build_dagster_job_definitions",
+        assert name not in dagster_asset_jobs.__dict__
+    assert set(dagster_asset_jobs.__all__) == {
+        "DagsterAssetJobs",
+        "build_dagster_asset_jobs",
     }
+    assert dagster_schedules.__all__ == ["build_dagster_schedules"]
+    assert not Path("map/ingestion/dagster_jobs.py").exists()
 
 
 def test_dagster_definitions_exposes_only_entrypoint_operations() -> None:
@@ -253,11 +255,15 @@ def test_dagster_definitions_exposes_only_entrypoint_operations() -> None:
         "asset",
         "operator_review_actions",
         "operator_sorted_mismatch_corrections",
-        "build_dagster_job_definitions",
+        "build_dagster_asset_jobs",
+        "build_dagster_schedules",
+        "build_unified_upload_watcher_sensor",
         "PRODUCTION_PIPELINE_ASSETS",
         "STANDALONE_DAGSTER_ASSET_SET",
         "STANDALONE_DAGSTER_ASSETS",
+        "dagster_asset_jobs",
         "dagster_jobs",
+        "dagster_schedules",
     ):
         assert name not in dagster_defs.__dict__
     assert set(dagster_defs.__all__) == {"defs", "load_definitions"}

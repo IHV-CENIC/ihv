@@ -1,8 +1,8 @@
-"""Optional Dagster definitions for map ingestion.
+"""Compose optional Dagster definitions for map ingestion.
 
-The module exposes the assembled ``defs`` bundle and its ``load_definitions`` entrypoint;
-Dagster symbols, asset declarations, and assembly helpers remain private implementation
-dependencies.
+The module combines direct asset-job, schedule, and sensor owners into the ``defs`` bundle and
+exposes only that bundle plus ``load_definitions``. Dagster symbols, asset declarations, and
+assembly helpers remain private implementation dependencies.
 """
 
 from __future__ import annotations
@@ -27,14 +27,17 @@ except ImportError:  # pragma: no cover - exercised by callers when Dagster is a
 
 
 if _asset is not None:
-    from map.ingestion.dagster_jobs import (
-        build_dagster_job_definitions as _build_dagster_job_definitions,
+    from map.ingestion.dagster_asset_jobs import (
+        build_dagster_asset_jobs as _build_dagster_asset_jobs,
+    )
+    from map.ingestion.dagster_direct_odm_batch_assets import (
+        DIRECT_ODM_BATCH_ASSETS as _DIRECT_ODM_BATCH_ASSETS,
     )
     from map.ingestion.dagster_production_assets import (
         PRODUCTION_PIPELINE_ASSETS as _PRODUCTION_PIPELINE_ASSETS,
     )
-    from map.ingestion.dagster_direct_odm_batch_assets import (
-        DIRECT_ODM_BATCH_ASSETS as _DIRECT_ODM_BATCH_ASSETS,
+    from map.ingestion.dagster_schedules import (
+        build_dagster_schedules as _build_dagster_schedules,
     )
     from map.ingestion.dagster_sorted_odm_assets import (
         SORTED_ODM_PIPELINE_ASSETS as _SORTED_ODM_PIPELINE_ASSETS,
@@ -46,8 +49,11 @@ if _asset is not None:
         STANDALONE_DAGSTER_ASSET_SET as _STANDALONE_DAGSTER_ASSET_SET,
         STANDALONE_DAGSTER_ASSETS as _STANDALONE_DAGSTER_ASSETS,
     )
+    from map.ingestion.dagster_upload_watcher_sensor import (
+        build_unified_upload_watcher_sensor as _build_unified_upload_watcher_sensor,
+    )
 
-    _dagster_jobs = _build_dagster_job_definitions(
+    _dagster_asset_jobs = _build_dagster_asset_jobs(
         operator_review_actions=_operator_review_actions,
         operator_sorted_mismatch_corrections=_operator_sorted_mismatch_corrections,
         standalone_assets=_STANDALONE_DAGSTER_ASSET_SET,
@@ -56,6 +62,7 @@ if _asset is not None:
         sorted_extractor_assets=_SORTED_EXTRACTOR_ASSETS,
         direct_odm_batch_assets=_DIRECT_ODM_BATCH_ASSETS,
     )
+    _dagster_schedules = _build_dagster_schedules(_dagster_asset_jobs.by_name)
 
     defs = _Definitions(
         assets=[
@@ -67,9 +74,13 @@ if _asset is not None:
             _operator_review_actions,
             _operator_sorted_mismatch_corrections,
         ],
-        jobs=_dagster_jobs.jobs,
-        schedules=_dagster_jobs.schedules,
-        sensors=_dagster_jobs.sensors,
+        jobs=_dagster_asset_jobs.jobs,
+        schedules=_dagster_schedules,
+        sensors=[
+            _build_unified_upload_watcher_sensor(
+                _dagster_asset_jobs.by_name["map_ingestion_production_pipeline_job"]
+            )
+        ],
     )
 else:
     defs = None

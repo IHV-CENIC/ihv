@@ -310,11 +310,25 @@
 
 ## Maintenance
 
+- [x] Split Dagster asset-job construction from schedule policy.
+  - The 160-line job and 114-line schedule owners replace the 285-line mixed module, while
+    definitions compose both owners directly and keep the total assembly surface at 380 lines.
+    The dedicated Dagster environment resolves Dagster 1.13.17 with dagster-k8s 0.29.17 and
+    passes 39 focused tests; the isolated main environment retains ChirpStack's Protobuf 7
+    runtime, and `make all` passes 1,839 tests with 12 skipped.
+
+- [ ] Align local and deployed Dagster dependency contracts.
+  - Dedicated local requirements install a compatible Dagster/dagster-k8s pair without the
+    ChirpStack Protobuf runtime, but allow current releases while the deployed image pins
+    Dagster 1.8.13 and dagster-k8s 0.24.13. A local install resolved Dagster 1.13.17 with
+    dagster-k8s 0.29.17. Choose one supported version policy, align both dependency surfaces,
+    and retain warning-strict definitions coverage.
+
 - [x] Split I360 metadata attachment contracts, encoding, and validation.
   - The 100-line contract, 89-line encoder, and 123-line decoder owners replace the 274-line
     mixed codec across the runtime, generated processor, and MediaSDK image build path without
-    compatibility exports. pytest-xdist 3.8.0 is installed and recorded for reproducible
-    worker control. Focused coverage passes 16 tests, and `make all` passes 1,838 tests with 12
+    compatibility exports. pytest-xdist 3.8.0 is installed and recorded for reproducible worker
+    control. Focused coverage passes 16 tests, and `make all` passes 1,838 tests with 12
     skipped.
 
 - [x] Split STAC collection definitions from item serialization.

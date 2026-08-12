@@ -137,12 +137,20 @@ inventory assets share `dagster_media_report_previews.py`; sorted catalog regist
 materialization. The retired mixed `dagster_previews.py` module and its incidental byte-count
 and source-URI exports are not compatibility surfaces.
 
+Dagster execution definitions use the same direct composition boundary. `dagster_asset_jobs.py`
+constructs the ten explicit named asset jobs in stable display order, while
+`dagster_schedules.py` owns the two nightly report schedules plus approval and active-run
+guards for the direct-ODM schedule. `dagster_defs.py` composes those owners with the unified
+upload-watcher sensor. The retired mixed `dagster_jobs.py` module is not a compatibility
+surface.
+
 ### Intake trigger and safety boundary
 
 The ordinary map intake path is a scheduled Dagster inventory/report refresh or an intentional
 manual run. The current schedules refresh sorted-media metadata at `03:00 UTC` and the unsorted
-review table at `04:00 UTC`. There is no deployed direct S3 event-notification trigger for this
-workflow.
+review table at `04:00 UTC`; a separate ten-minute schedule advances only an explicitly
+approved direct-ODM manifest and skips while an earlier batch remains active. There is no
+deployed direct S3 event-notification trigger for this workflow.
 
 The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event listener. Its
 `dagster_upload_watcher_sensor` adapter supplies the daemon runtime, while

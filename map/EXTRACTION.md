@@ -31,7 +31,9 @@ rather than inheriting the generic report-job cap: `throughput` requests 16 CPU 
 Dagster, the production job exposes each report step as a numbered stage asset so operators can
 see the sequence before and after a run.
 
-As of 2026-07-13, the live definitions expose 7 jobs, 17 assets, and 2 nightly schedules. The
+As of 2026-08-12, the checked-in definitions assemble 10 explicit named jobs, 20 assets, 3
+schedules, and 1 sensor. `dagster_asset_jobs` owns the ordered jobs, `dagster_schedules` owns
+nightly and guarded direct-ODM policy, and `dagster_defs` composes those direct owners. The
 latest scheduled sorted-media report contains 78,848 objects across 130 sets, but records 0
 extractor outputs because the scheduled path is requirement/report-first rather than a full
 external-tool execution over every object.
@@ -335,5 +337,7 @@ external-tool execution over every object.
 - [map/ingestion/sorting_rollback_operations.py](ingestion/sorting_rollback_operations.py)
 - [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)
 - [map/ingestion/sorting_approval_workflow.py](ingestion/sorting_approval_workflow.py)
+- [map/ingestion/dagster_asset_jobs.py](ingestion/dagster_asset_jobs.py)
+- [map/ingestion/dagster_schedules.py](ingestion/dagster_schedules.py)
 - [map/ingestion/dagster_defs.py](ingestion/dagster_defs.py)
 - [map/ingestion/cli.py](ingestion/cli.py)

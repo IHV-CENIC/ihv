@@ -1,0 +1,3 @@
+# Keep local Dagster definitions on the Kubernetes executor used by the deployed runtime.
+dagster>=1.8.0
+dagster-k8s>=0.24.0

@@ -142,8 +142,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_direct_odm_batch_retries.py`          | publication and operator-selected retry behavior     |
 | `test_map_ingestion_direct_odm_batch_boundaries.py`       | runner ownership and publication verification        |
 | `test_map_environment_contract.py`                        | map-wide environment readers and canonical aliases   |
-| `test_map_ingestion_dagster_module_surfaces.py`           | Dagster and direct preview owner boundaries          |
-| `test_map_ingestion_dagster_definitions.py`               | optional definitions, schedules, and assets          |
+| `test_map_ingestion_dagster_module_surfaces.py`           | direct job, schedule, and preview owner boundaries   |
+| `test_map_ingestion_dagster_definitions.py`               | assembled jobs, schedules, sensors, and assets       |
 | `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and direct preview behavior    |
 | `test_map_ingestion_dagster_artifact_s3.py`               | direct S3 artifact transport and retry policy        |
 | `test_map_ingestion_dagster_k8s.py`                       | Kubernetes runtime manifest and RBAC contract        |
@@ -403,6 +403,12 @@ image contexts stage every runtime owner.
 ```bash
 # Full repo test suite
 ./.venv/bin/python -m pytest -W error
+
+# Dagster/Kubernetes tests in the isolated dependency environment
+./.venv/dagster-k8s/bin/python -m pytest -W error \
+  tests/test_map_ingestion_dagster_definitions.py \
+  tests/test_map_ingestion_dagster_module_surfaces.py \
+  tests/test_map_ingestion_dagster_k8s.py
 
 # With coverage for maintained first-party code
 ./.venv/bin/python -m pytest tests/ \

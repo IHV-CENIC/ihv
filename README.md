@@ -91,6 +91,11 @@ recovery notes.
 python3 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
 
+# Optional Dagster/Kubernetes definitions environment
+python3 -m venv .venv/dagster-k8s
+./.venv/dagster-k8s/bin/python -m pip install \
+  -r requirements-dagster.txt -r requirements-dev.txt
+
 # Make target discovery
 make help
 
@@ -116,6 +121,11 @@ make map-build
 `make all` runs formatting, all lint checks, the frontend typecheck/build, and every Python,
 JavaScript, and shell test in that order. Formatter and linter ignore rules exclude
 dependencies, vendored SDKs, reference material, generated output, and runtime data.
+
+Dagster and dagster-k8s use the dedicated nested environment because their Protobuf constraint
+is incompatible with the ChirpStack API generated-code runtime required by the general
+environment. Use `./.venv/dagster-k8s/bin/python -m pytest` for Dagster-focused execution; the
+normal suite keeps Dagster optional.
 
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
 out of normal validation unless you opt into them explicitly. Ruff and Prettier also exclude
