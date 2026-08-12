@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split Dagster artifact roots from media defaults.
+  - Ten production consumers now use the 29-line artifact-root or 262-line media-default owner
+    directly; artifact-only publishers avoid the media stack, and the 282-line mixed module is
+    removed without compatibility exports. Focused coverage passes 40 tests with 11 skipped, and
+    `make all` passes 1,836 tests with 12 skipped.
+
 - [x] Split KML tree queries from mutations.
   - Twelve production consumers now use the 299-line read-only query or 131-line mutation owner
     directly; immutable images require both, and the 212-line mixed helper is removed without

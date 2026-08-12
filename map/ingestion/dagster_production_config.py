@@ -9,7 +9,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
-from map.ingestion.dagster_config import (
+from map.ingestion.dagster_media_defaults import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
 )
 from map.environment import bool_env as _bool_env, int_env as _int_env

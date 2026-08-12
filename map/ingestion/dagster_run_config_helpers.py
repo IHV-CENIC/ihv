@@ -6,7 +6,7 @@ import os as _os
 from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
-from map.ingestion.dagster_config import (
+from map.ingestion.dagster_media_defaults import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
     DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES as _DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
     SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,

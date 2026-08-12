@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from map.ingestion.dagster_config import DEFAULT_DAGSTER_S3_ARTIFACT_ROOT
+from map.ingestion.dagster_artifact_config import DEFAULT_DAGSTER_S3_ARTIFACT_ROOT
 from map.ingestion.dagster_run_config import (
     sorted_media_metadata_run_config,
     unsorted_media_review_table_run_config,

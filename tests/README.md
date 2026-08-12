@@ -142,7 +142,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and human-readable previews    |
 | `test_map_ingestion_dagster_artifact_s3.py`               | direct S3 artifact transport and retry policy        |
 | `test_map_ingestion_dagster_k8s.py`                       | Kubernetes runtime manifest and RBAC contract        |
-| `test_map_ingestion_dagster_config_defaults.py`           | configuration defaults and module boundaries         |
+| `test_map_ingestion_dagster_config_defaults.py`           | artifact/media defaults and module boundaries        |
 | `test_map_ingestion_dagster_step_run_config.py`           | sorted/unsorted fan-out and step-pod settings        |
 | `test_map_ingestion_dagster_job_run_config.py`            | validation and smoke job run-config defaults         |
 | `test_map_ingestion_dagster_production_surfaces.py`       | production module export boundaries                  |

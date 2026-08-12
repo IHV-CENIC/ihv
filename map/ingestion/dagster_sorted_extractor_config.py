@@ -5,7 +5,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
-from map.ingestion.dagster_config import (
+from map.ingestion.dagster_media_defaults import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_METADATA_DEFAULTS,
 )
 from map.environment import bool_env as _bool_env

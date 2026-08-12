@@ -579,9 +579,10 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
   `gis.map_catalog_audit`.
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
 - Optional Dagster assets, jobs, and schedules in `map.ingestion.dagster_defs`, with
-  zero-config ingestion defaults in `map.ingestion.dagster_config`, validation/review/smoke
-  defaults in `map.ingestion.dagster_operational_config`, job launch config in
-  `map.ingestion.dagster_run_config`, and materialization preview renderers in
+  intermediate S3-root policy in `map.ingestion.dagster_artifact_config`, zero-config sorted
+  and unsorted media defaults in `map.ingestion.dagster_media_defaults`,
+  validation/review/smoke defaults in `map.ingestion.dagster_operational_config`, job launch
+  config in `map.ingestion.dagster_run_config`, and materialization preview renderers in
   `map.ingestion.dagster_previews`.
 - Fixture datasets in [fixtures/datasets/](fixtures/datasets/) for tests and local smoke runs.
 
@@ -1296,10 +1297,11 @@ Unsorted and sorted per-set partial reports, embedded GPS caches, and per-set re
 default to S3 under `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`. Override
 `MAP_DAGSTER_ARTIFACT_ROOT` to move all intermediate roots together, or use the scoped
 `MAP_UNSORTED_*` / `MAP_SORTED_MEDIA_*` cache, partial-root, and final-report variables for one
-report type. Review-action publication uses the separate
-`MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT`. Final operator-facing JSON/CSV/Markdown
-reports still write to `/var/lib/map-ingestion/reports` so they remain available through the
-reports PVC/WebDAV mount.
+report type. The lightweight `dagster_artifact_config` owner supplies this root to media,
+validation, and review publishers without importing their workflow defaults. Review-action
+publication uses the separate `MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT`. Final
+operator-facing JSON/CSV/Markdown reports still write to `/var/lib/map-ingestion/reports` so
+they remain available through the reports PVC/WebDAV mount.
 
 Repository-wide `scripts.s3_cli` owns AWS executable and endpoint selection, captured text
 execution, checked object-shaped JSON decoding, and paginated raw-object listing for both map

@@ -5,7 +5,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any as _Any
 
-from map.ingestion.dagster_config import (
+from map.ingestion.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
 from map.environment import int_env as _int_env

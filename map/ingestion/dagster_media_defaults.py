@@ -1,11 +1,9 @@
-"""Define environment-backed Dagster configuration defaults for map ingestion.
+"""Define environment-backed Dagster media-workflow defaults for map ingestion.
 
 The functions in this module collect process environment overrides into plain
-configuration dictionaries used by Dagster assets, schedules, and run-config
-builders. Its private embedded-GPS builder keeps the unsorted and sorted
-environment prefixes independent while sharing their common field contract.
-Defaults are evaluated once at import time for the module-level constants
-consumed by the Dagster definitions.
+configuration dictionaries used by sorted and unsorted Dagster workflows. Its private
+embedded-GPS builder keeps the environment prefixes independent while sharing their common
+field contract. Defaults are evaluated once at import time for the module-level constants.
 """
 
 from __future__ import annotations
@@ -18,6 +16,9 @@ from map.environment import (
     int_env as _int_env,
     store_root_default as _store_root_default,
 )
+from map.ingestion.dagster_artifact_config import (
+    dagster_artifact_root_default as _dagster_artifact_root_default,
+)
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI
 from map.ingestion.unsorted_intake import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
@@ -27,25 +28,6 @@ from map.ingestion.unsorted_intake import (
 DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES = 4_000_000
 DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES = 5_000_000_000
 DEFAULT_CLUSTER_BOUNDARY_SOURCE = "/var/lib/map-ingestion/gis/IHV-current.kmz"
-DEFAULT_DAGSTER_S3_ARTIFACT_ROOT = "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion"
-
-
-def dagster_artifact_root_default(*parts: str) -> str:
-    """Return the default S3-backed root for intermediate Dagster artifacts.
-
-    Args:
-        *parts: Optional path components appended below the configured artifact root.
-
-    Returns:
-        The configured artifact root with empty or slash-padded components normalized.
-    """
-
-    root = _os.environ.get(
-        "MAP_DAGSTER_ARTIFACT_ROOT",
-        DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
-    )
-    clean_parts = [part.strip("/") for part in parts if part.strip("/")]
-    return "/".join([root.rstrip("/"), *clean_parts])
 
 
 def _embedded_gps_defaults(
@@ -95,7 +77,7 @@ def _embedded_gps_defaults(
         ),
         "embedded_gps_cache_root": _os.environ.get(
             f"{env_prefix}_EMBEDDED_GPS_CACHE_ROOT",
-            dagster_artifact_root_default("cache", "embedded-gps"),
+            _dagster_artifact_root_default("cache", "embedded-gps"),
         ),
     }
 
@@ -141,11 +123,11 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
         ),
         "set_report_cache_root": _os.environ.get(
             "MAP_UNSORTED_SET_REPORT_CACHE_ROOT",
-            dagster_artifact_root_default("cache", "unsorted-set-reports"),
+            _dagster_artifact_root_default("cache", "unsorted-set-reports"),
         ),
         "partial_output_root": _os.environ.get(
             "MAP_UNSORTED_INTAKE_PARTIAL_OUTPUT_ROOT",
-            dagster_artifact_root_default("reports", "unsorted-media-intake-set-parts"),
+            _dagster_artifact_root_default("reports", "unsorted-media-intake-set-parts"),
         ),
         "processed_copy_report_path": _os.environ.get(
             "MAP_UNSORTED_PROCESSED_COPY_REPORT_PATH",
@@ -205,15 +187,15 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
         ),
         "set_report_cache_root": _os.environ.get(
             "MAP_SORTED_MEDIA_SET_REPORT_CACHE_ROOT",
-            dagster_artifact_root_default("cache", "sorted-set-reports"),
+            _dagster_artifact_root_default("cache", "sorted-set-reports"),
         ),
         "partial_output_root": _os.environ.get(
             "MAP_SORTED_MEDIA_METADATA_PARTIAL_OUTPUT_ROOT",
-            dagster_artifact_root_default("reports", "sorted-media-metadata-set-parts"),
+            _dagster_artifact_root_default("reports", "sorted-media-metadata-set-parts"),
         ),
         "final_report_root": _os.environ.get(
             "MAP_SORTED_MEDIA_FINAL_REPORT_ROOT",
-            dagster_artifact_root_default("reports"),
+            _dagster_artifact_root_default("reports"),
         ),
         "record_extractor_outputs": _bool_env(
             "MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS",
@@ -269,13 +251,11 @@ SORTED_MEDIA_REGISTRATION_DEFAULTS = sorted_media_registration_defaults()
 
 __all__ = [
     "DEFAULT_CLUSTER_BOUNDARY_SOURCE",
-    "DEFAULT_DAGSTER_S3_ARTIFACT_ROOT",
     "DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES",
     "DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES",
     "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
     "SORTED_MEDIA_REGISTRATION_DEFAULTS",
     "UNSORTED_MEDIA_INTAKE_DEFAULTS",
-    "dagster_artifact_root_default",
     "sorted_media_metadata_defaults",
     "sorted_media_registration_defaults",
     "unsorted_media_intake_defaults",

@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover - Dagster remains optional for local tes
 
 
 if _asset is not None:
-    from map.ingestion.dagster_config import (
+    from map.ingestion.dagster_artifact_config import (
         dagster_artifact_root_default as _dagster_artifact_root_default,
     )
     from map.ingestion.dagster_review_action_config import (

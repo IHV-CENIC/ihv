@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split the lightweight Dagster intermediate-artifact root from sorted and unsorted media
+  defaults. Operational and review publishers now avoid importing the media-intake stack, media
+  consumers import their direct defaults owner, and the mixed config module is absent.
+
 - Split generic KML ElementTree queries from in-place mutations. Twelve GIS and field-capture
   consumers now import their direct traversal or mutation owner, and the mixed tree helper is
   removed without compatibility exports.
