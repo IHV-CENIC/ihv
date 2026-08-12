@@ -130,14 +130,15 @@ external-tool execution over every object.
   output sizing, model selection, codec/bitrate validation, and Desktop MediaSDK command
   assembly. `map.ingestion.i360_media_sdk_adapter` retains environment defaults, source
   probing, subprocess execution, and CLI behavior without forwarding that policy.
-  `map.ingestion.i360_metadata_attachment_codec` owns typed source/stabilization inputs,
-  deterministic schema encoding, complete decode validation, and exact XMP readback checks;
+  `map.ingestion.i360_metadata_attachment_contracts` owns typed inputs, schema markers, source
+  validation, and telemetry summaries; direct encoder and decoder modules own deterministic
+  payload construction and complete integrity/readback validation, respectively.
   `map.ingestion.i360_metadata_attachment` retains filesystem hashing, JSON I/O, and its build
-  and verify commands without forwarding the codec. The generated script imports the decoder
-  directly, and the processor image packages both owners. The script emits only options
-  consumed by this active contract. Together they wrap Insta360's Desktop MediaSDK C++ APIs for
-  `.insv` to 2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding, and
-  source-bitrate preservation. Processor Jobs select MediaSDK's software codec path because
+  and verify commands without forwarding those owners. The generated script imports the decoder
+  directly, and the processor image packages every direct dependency. The script emits only
+  options consumed by this active contract. Together they wrap Insta360's Desktop MediaSDK C++
+  APIs for `.insv` to 2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding,
+  and source-bitrate preservation. Processor Jobs select MediaSDK's software codec path because
   Nautilus' isolated GPU device contract does not expose NVENC video capabilities; the GPU
   remains reserved for MediaSDK stitching and rendering. The script groups common dual-lens
   `_00_`/`_10_` raw tracks as one MediaSDK segment; ffmpeg is only used for concat-copying

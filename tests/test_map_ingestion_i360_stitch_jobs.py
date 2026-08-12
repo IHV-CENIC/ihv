@@ -146,7 +146,8 @@ def test_i360_stitch_process_script_uses_media_sdk_contract_and_validates_metada
     assert "--stabilization" in script
     assert '"-XMP-dc:Description<=${attachment_path}"' in script
     assert "map.ingestion.i360_metadata_attachment verify" in script
-    assert "from map.ingestion.i360_metadata_attachment_codec import (" in script
+    assert "from map.ingestion.i360_metadata_attachment_decoder import (" in script
+    assert "i360_metadata_attachment_codec" not in script
     assert "attach_all_available_source_metadata_to_stitched_mp4" in script
     assert "I360 metadata attachment source count does not match inputs" in script
     assert "stabilized.validation.json" in script

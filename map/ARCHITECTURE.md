@@ -663,22 +663,24 @@ catalog, deterministic planned Job rows, and the I360 MediaSDK output and proces
 `i360_media_sdk_command.py` owns typed, pure MediaSDK sizing, model, codec, bitrate, and
 command assembly; `i360_media_sdk_adapter.py` retains environment defaults, source probing,
 subprocess execution, and CLI behavior without re-exporting that policy.
-`i360_metadata_attachment_codec.py` owns the typed source/stabilization contract, deterministic
-gzip+base64 schema, decode validation, and XMP readback parity; `i360_metadata_attachment.py`
-retains file hashing, JSON I/O, and command orchestration without re-exporting the codec. The
-generated processor imports the decoder directly, and the MediaSDK image packages both owners.
-The generated processor script emits only options consumed by this active contract.
-`derivative_planning.py` retains set eligibility, canonical source extraction, report metadata,
-events, and summaries without re-exporting the product-policy surface. `value_helpers.py` owns
-neutral value normalization shared by sorted metadata merging, source/day/block grouping, split
-planning, mismatch artifacts, split-candidate reports, and spatial analysis. Its mapping,
-strict optional-string, false-like text, non-negative integer, zero-clamping positive-count,
-and guarded one-decimal percentage contracts keep malformed payload handling and report
-rounding consistent without changing those owners' report or review behavior. `path_helpers.py`
-owns relative-parent normalization shared by sorted reports, scanners, and unsorted grouping.
-`filename_metadata.py` owns capture-token parsing, date/timestamp rendering, and stable
-report-file ordering for scanners, review tables, and split-candidate planning.
-`sorted_metadata_report_merge.py` owns partial file/set deduplication and the ordered cross-set
-spatial, combination, grouping, sibling-split, and duplicate-lineage reconciliation pipeline.
-It passes final records to `sorted_metadata_report_payload.py`, which owns only the source
-envelope and aggregate file/set summary.
+`i360_metadata_attachment_contracts.py` owns typed source/stabilization inputs, schema markers,
+source validation, and telemetry summaries. `i360_metadata_attachment_encoder.py` owns
+deterministic gzip+base64 payload construction, while `i360_metadata_attachment_decoder.py`
+owns attachment integrity checks and exact XMP readback parity. `i360_metadata_attachment.py`
+retains file hashing, JSON I/O, and command orchestration without re-exporting those owners.
+The generated processor imports the decoder directly, and the MediaSDK image packages every
+direct dependency. The generated processor script emits only options consumed by this active
+contract. `derivative_planning.py` retains set eligibility, canonical source extraction, report
+metadata, events, and summaries without re-exporting the product-policy surface.
+`value_helpers.py` owns neutral value normalization shared by sorted metadata merging,
+source/day/block grouping, split planning, mismatch artifacts, split-candidate reports, and
+spatial analysis. Its mapping, strict optional-string, false-like text, non-negative integer,
+zero-clamping positive-count, and guarded one-decimal percentage contracts keep malformed
+payload handling and report rounding consistent without changing those owners' report or review
+behavior. `path_helpers.py` owns relative-parent normalization shared by sorted reports,
+scanners, and unsorted grouping. `filename_metadata.py` owns capture-token parsing,
+date/timestamp rendering, and stable report-file ordering for scanners, review tables, and
+split-candidate planning. `sorted_metadata_report_merge.py` owns partial file/set deduplication
+and the ordered cross-set spatial, combination, grouping, sibling-split, and duplicate-lineage
+reconciliation pipeline. It passes final records to `sorted_metadata_report_payload.py`, which
+owns only the source envelope and aggregate file/set summary.

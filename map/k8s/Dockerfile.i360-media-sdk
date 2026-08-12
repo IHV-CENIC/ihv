@@ -38,7 +38,9 @@ COPY map/ingestion/__init__.py /opt/ihv/map/ingestion/__init__.py
 COPY map/ingestion/i360_media_sdk_adapter.py /opt/ihv/map/ingestion/i360_media_sdk_adapter.py
 COPY map/ingestion/i360_media_sdk_command.py /opt/ihv/map/ingestion/i360_media_sdk_command.py
 COPY map/ingestion/i360_metadata_attachment.py /opt/ihv/map/ingestion/i360_metadata_attachment.py
-COPY map/ingestion/i360_metadata_attachment_codec.py /opt/ihv/map/ingestion/i360_metadata_attachment_codec.py
+COPY map/ingestion/i360_metadata_attachment_contracts.py /opt/ihv/map/ingestion/i360_metadata_attachment_contracts.py
+COPY map/ingestion/i360_metadata_attachment_decoder.py /opt/ihv/map/ingestion/i360_metadata_attachment_decoder.py
+COPY map/ingestion/i360_metadata_attachment_encoder.py /opt/ihv/map/ingestion/i360_metadata_attachment_encoder.py
 
 RUN set -eux; \
     mkdir -p /opt/insta360/sdk /opt/insta360/mediasdk; \

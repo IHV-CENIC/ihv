@@ -9,12 +9,16 @@ import json
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.i360_metadata_attachment_codec import (
+from map.ingestion.i360_metadata_attachment_contracts import (
     I360NativeStabilization as _I360NativeStabilization,
     I360SourceIdentity as _I360SourceIdentity,
-    encode_i360_metadata_attachment as _encode_i360_metadata_attachment,
     validate_i360_source_metadata as _validate_i360_source_metadata,
+)
+from map.ingestion.i360_metadata_attachment_decoder import (
     verify_i360_metadata_readback as _verify_i360_metadata_readback,
+)
+from map.ingestion.i360_metadata_attachment_encoder import (
+    encode_i360_metadata_attachment as _encode_i360_metadata_attachment,
 )
 
 

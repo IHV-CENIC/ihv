@@ -310,10 +310,18 @@
 
 ## Maintenance
 
+- [x] Split I360 metadata attachment contracts, encoding, and validation.
+  - The 100-line contract, 89-line encoder, and 123-line decoder owners replace the 274-line
+    mixed codec across the runtime, generated processor, and MediaSDK image build path without
+    compatibility exports. pytest-xdist 3.8.0 is installed and recorded for reproducible
+    worker control. Focused coverage passes 16 tests, and `make all` passes 1,838 tests with 12
+    skipped.
+
 - [x] Split STAC collection definitions from item serialization.
   - Pipeline registration and local search now import the 66-line collection or 212-line item
     owner directly; the former 234-line mixed module and its incidental mapping exports are
-    absent. Focused coverage passes 41 tests, and `make all` passes 1,838 tests with 12 skipped.
+    absent. Focused coverage passes 41 tests, and `make all` passes 1,838 tests with 12
+    skipped.
 
 - [x] Split capture geometry from spatial-record projection.
   - Four production consumers now import the 136-line capture or 153-line record-candidate

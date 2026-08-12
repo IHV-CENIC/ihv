@@ -2,6 +2,13 @@
 
 ## 2026-08-12
 
+- Split I360 metadata-attachment contracts, deterministic encoding, and decode/readback
+  validation into direct owners. Runtime, generated processor, and MediaSDK image packaging now
+  consume those owners directly, and the mixed codec is removed without compatibility exports.
+
+- Add pytest-xdist to the reproducible development environment so focused serial runs may use
+  the same explicit worker-control option as xdist-enabled validation environments.
+
 - Split initial STAC collection definitions/IDs from dataset item, geometry, and asset
   serialization. Pipeline and search consumers now import their direct owners, and the mixed
   serialization module is removed without compatibility exports.

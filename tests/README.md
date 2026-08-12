@@ -86,6 +86,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options             |
 | `test_map_ingestion_cli_owners.py`                        | parser, dispatcher, and direct registry ownership    |
 | `test_map_ingestion_embedded_gps_exiftool.py`             | ExifTool CSV GPS and altitude parsing                |
+| `test_map_ingestion_i360_metadata_attachment.py`          | I360 attachment owners, integrity, and round trips   |
+| `test_map_ingestion_i360_stitch_jobs.py`                  | I360 staged Job and processor-script contracts       |
+| `test_map_i360_media_sdk_image_build.py`                  | I360 SDK image and direct dependency packaging       |
 | `test_map_ingestion_extractor_outputs.py`                 | extractor object, attachment, and summary owners     |
 | `test_map_ingestion_s3_media_objects.py`                  | generic S3 object and lister contracts               |
 | `test_map_ingestion_s3_paths.py`                          | map S3 classification and URI construction           |

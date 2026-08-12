@@ -141,7 +141,7 @@ def build_stitch_process_script(
         "import sys",
         "from pathlib import Path",
         "",
-        "from map.ingestion.i360_metadata_attachment_codec import (",
+        "from map.ingestion.i360_metadata_attachment_decoder import (",
         "    decode_i360_metadata_attachment,",
         ")",
         "",
