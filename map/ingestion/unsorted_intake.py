@@ -1,8 +1,7 @@
-"""Unsorted S3 intake scanning and sorting-candidate planning."""
+"""Orchestrate unsorted S3 discovery, set assembly, caching, and report merging."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.embedded_gps import (
@@ -22,6 +21,9 @@ from map.ingestion.unsorted_intake_inventory import (
     listed_unsorted_objects as _listed_unsorted_objects,
     set_listing_prefix as _set_listing_prefix,
 )
+from map.ingestion.unsorted_intake_options import (
+    UnsortedIntakeOptions as _UnsortedIntakeOptions,
+)
 from map.ingestion.unsorted_intake_record_options import (
     build_unsorted_set_record_options as _build_unsorted_set_record_options,
 )
@@ -38,43 +40,9 @@ from map.ingestion.unsorted_set_report_cache import (
 from scripts.s3_cli import list_s3_objects as _list_s3_objects
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
-DEFAULT_UNSORTED_MEDIA_URI = "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"
-DEFAULT_SORTED_PREFIX = "IHV/SORTED/BLOCKS"
-
-
-@dataclass(frozen=True)
-class UnsortedIntakeOptions:
-    """Options for unsorted upload intake scanning."""
-
-    uri: str = DEFAULT_UNSORTED_MEDIA_URI
-    endpoint_url: str | None = None
-    sorted_prefix: str = DEFAULT_SORTED_PREFIX
-    sample_limit: int = 25
-    max_sets: int | None = None
-    max_sidecar_bytes: int = 64_000
-    parse_sidecar_content: bool = False
-    block_kml_dir: str | None = None
-    parse_embedded_gps_content: bool = False
-    max_embedded_gps_files_per_set: int = 0
-    max_embedded_gps_sets: int = 0
-    max_embedded_gps_media_bytes: int = 0
-    embedded_gps_max_points: int = 500
-    embedded_gps_sample_every: int = 1
-    skip_embedded_gps_when_sidecar_points: bool = True
-    embedded_gps_cache_root: str | None = None
-    set_report_cache_root: str | None = None
-    partial_output_root: str | None = None
-    processed_copy_report_path: str | None = None
-    record_extractor_outputs: bool = False
-    extractor_local_root: str | None = None
-    max_extractor_output_bytes: int = 64_000
-    extractor_s3_temp_root: str | None = None
-    max_extractor_input_bytes: int = 0
-    extractor_workers: int = 1
-
 
 def build_unsorted_media_intake_report(
-    options: UnsortedIntakeOptions | None = None,
+    options: _UnsortedIntakeOptions | None = None,
     *,
     object_lister: _S3ObjectLister | None = None,
     sidecar_loader: _SidecarLoader | None = None,
@@ -101,7 +69,7 @@ def build_unsorted_media_intake_report(
         The serialized unsorted-media report payload.
     """
 
-    config = options or UnsortedIntakeOptions()
+    config = options or _UnsortedIntakeOptions()
     bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     lister = object_lister or _list_s3_objects
@@ -137,13 +105,21 @@ def build_unsorted_media_intake_report(
 
 
 def discover_unsorted_media_intake_sets(
-    options: UnsortedIntakeOptions | None = None,
+    options: _UnsortedIntakeOptions | None = None,
     *,
     object_lister: _S3ObjectLister | None = None,
 ) -> list[str]:
-    """Discover grouped unsorted media set paths without extracting metadata."""
+    """Discover grouped unsorted media set paths without extracting metadata.
 
-    config = options or UnsortedIntakeOptions()
+    Args:
+        options: Intake source, filtering, and set-limit settings.
+        object_lister: Optional replacement for S3 inventory listing.
+
+    Returns:
+        Relative set paths in deterministic discovery order.
+    """
+
+    config = options or _UnsortedIntakeOptions()
     bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     objects = _listed_unsorted_objects(
@@ -158,7 +134,7 @@ def discover_unsorted_media_intake_sets(
 
 def build_unsorted_media_intake_report_for_set(
     relative_set_path: str,
-    options: UnsortedIntakeOptions | None = None,
+    options: _UnsortedIntakeOptions | None = None,
     *,
     object_lister: _S3ObjectLister | None = None,
     sidecar_loader: _SidecarLoader | None = None,
@@ -185,7 +161,7 @@ def build_unsorted_media_intake_report_for_set(
         A standard unsorted-media report payload scoped to the requested set.
     """
 
-    config = options or UnsortedIntakeOptions()
+    config = options or _UnsortedIntakeOptions()
     bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     lister = object_lister or _list_s3_objects
@@ -238,11 +214,19 @@ def build_unsorted_media_intake_report_for_set(
 
 def merge_unsorted_media_intake_reports(
     reports: Sequence[Mapping[str, Any]],
-    options: UnsortedIntakeOptions | None = None,
+    options: _UnsortedIntakeOptions | None = None,
 ) -> dict[str, Any]:
-    """Merge per-set unsorted intake reports into the standard report shape."""
+    """Merge per-set unsorted intake reports into the standard report shape.
 
-    config = options or UnsortedIntakeOptions()
+    Args:
+        reports: Per-set report payloads from one source root.
+        options: Intake source settings recorded in the merged envelope.
+
+    Returns:
+        A normalized unsorted-intake report containing all supplied set records.
+    """
+
+    config = options or _UnsortedIntakeOptions()
     bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     return _merge_unsorted_intake_report_payload(
@@ -254,9 +238,6 @@ def merge_unsorted_media_intake_reports(
 
 
 __all__ = [
-    "DEFAULT_SORTED_PREFIX",
-    "DEFAULT_UNSORTED_MEDIA_URI",
-    "UnsortedIntakeOptions",
     "build_unsorted_media_intake_report",
     "build_unsorted_media_intake_report_for_set",
     "discover_unsorted_media_intake_sets",

@@ -22,7 +22,7 @@ from map.ingestion.spatial_geometry import (
 )
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX
+from map.ingestion.unsorted_intake_options import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
 from map.ingestion.value_helpers import optional_stripped_text
 

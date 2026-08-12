@@ -367,6 +367,9 @@ The behavior in this document is distributed across these focused owners:
 - `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
   current unsorted intake set builder before path-specific validation.
 - `dagster_production_assets.py` — ordered production stages.
+- `unsorted_intake_options.py` — unsorted source defaults and immutable discovery, extraction,
+  cache, and report settings shared without importing S3 orchestration.
+- `unsorted_intake.py` — S3 discovery, set assembly, per-set caching, and report merging.
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
 - `single_block_source_grouping.py` — unsorted ready-media grouping into one source/day/block

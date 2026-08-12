@@ -19,11 +19,11 @@ from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI, scan_sorted_media
 from map.ingestion.sorting_approval import write_sorting_approval_workflow
 from map.ingestion.spatial_classifier import build_spatial_classification_report
 from map.ingestion.storage_locations import build_storage_location_report
-from map.ingestion.unsorted_intake import (
+from map.ingestion.unsorted_intake import build_unsorted_media_intake_report
+from map.ingestion.unsorted_intake_options import (
     DEFAULT_SORTED_PREFIX,
     DEFAULT_UNSORTED_MEDIA_URI,
     UnsortedIntakeOptions,
-    build_unsorted_media_intake_report,
 )
 
 _Subcommands = argparse._SubParsersAction

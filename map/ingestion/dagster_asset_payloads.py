@@ -20,6 +20,10 @@ from map.ingestion.metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 import map.ingestion.unsorted_intake as _unsorted_intake
+from map.ingestion.unsorted_intake_options import (
+    DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
+    UnsortedIntakeOptions as _UnsortedIntakeOptions,
+)
 
 
 def sorted_metadata_report_output(
@@ -99,13 +103,13 @@ def sorted_metadata_options(
 
 def unsorted_intake_options(
     config: Mapping[str, Any],
-) -> _unsorted_intake.UnsortedIntakeOptions:
+) -> _UnsortedIntakeOptions:
     """Build unsorted intake report options from Dagster asset config."""
 
-    return _unsorted_intake.UnsortedIntakeOptions(
+    return _UnsortedIntakeOptions(
         uri=str(config["s3_uri"]),
         endpoint_url=_endpoint_url(config),
-        sorted_prefix=config.get("sorted_prefix", _unsorted_intake.DEFAULT_SORTED_PREFIX),
+        sorted_prefix=config.get("sorted_prefix", _DEFAULT_SORTED_PREFIX),
         sample_limit=config.get("sample_limit", 25),
         max_sets=_positive_int_or_none(config.get("max_sets")),
         max_sidecar_bytes=config.get("max_sidecar_bytes", 64_000),

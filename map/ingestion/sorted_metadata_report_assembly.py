@@ -29,7 +29,9 @@ from map.ingestion.sorted_metadata_report_adaptation import (
 from map.ingestion.unsorted_embedded_gps_cache import (
     cached_unsorted_embedded_gps_metadata as _cached_unsorted_embedded_gps_metadata,
 )
-from map.ingestion.unsorted_intake import UnsortedIntakeOptions as _UnsortedIntakeOptions
+from map.ingestion.unsorted_intake_options import (
+    UnsortedIntakeOptions as _UnsortedIntakeOptions,
+)
 from map.ingestion.unsorted_intake_record_options import (
     build_unsorted_set_record_options as _build_unsorted_set_record_options,
 )

@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from map.ingestion.altitude_samples import AltitudeSample
-from map.ingestion.unsorted_intake import (
-    UnsortedIntakeOptions,
-    build_unsorted_media_intake_report,
-)
+from map.ingestion.unsorted_intake import build_unsorted_media_intake_report
+from map.ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from map.ingestion.sorting_approval import build_sorting_approval_plan
 from tests.map_ingestion_unsorted_report_support import (
     I360_KEY,

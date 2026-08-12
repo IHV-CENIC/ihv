@@ -13,7 +13,9 @@ from map.ingestion.dagster_media_defaults import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
 )
 from map.environment import bool_env as _bool_env, int_env as _int_env
-from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX
+from map.ingestion.unsorted_intake_options import (
+    DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
+)
 
 PRODUCTION_REPORT_DIR = "/var/lib/map-ingestion/reports"
 

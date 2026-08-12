@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split unsorted-intake URI/prefix defaults and its immutable options record from S3 discovery,
+  per-set assembly, caching, and report merging. Configuration and spatial consumers now import
+  the lightweight options owner directly, and orchestration no longer re-exports that contract.
+
 - Split the lightweight Dagster intermediate-artifact root from sorted and unsorted media
   defaults. Operational and review publishers now avoid importing the media-intake stack, media
   consumers import their direct defaults owner, and the mixed config module is absent.

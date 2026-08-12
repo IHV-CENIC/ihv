@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import unsorted_intake
+from map.ingestion import unsorted_intake, unsorted_intake_options
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.unsorted_intake import (
-    UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
     build_unsorted_media_intake_report_for_set,
     discover_unsorted_media_intake_sets,
 )
+from map.ingestion.unsorted_intake_options import UnsortedIntakeOptions
 
 
 def _s3_object(key: str, *, size: int) -> dict[str, object]:
@@ -29,7 +29,7 @@ def _s3_object(key: str, *, size: int) -> dict[str, object]:
 
 
 def test_unsorted_intake_exposes_only_intake_operations() -> None:
-    """The intake owner should not re-export imported implementation helpers."""
+    """Intake orchestration should not re-export options or implementation helpers."""
 
     for name in (
         "EmbeddedGpsLoader",
@@ -40,17 +40,23 @@ def test_unsorted_intake_exposes_only_intake_operations() -> None:
         "unsorted_group_path",
         "write_json",
         "write_unsorted_media_intake_report",
-    ):
-        assert name not in unsorted_intake.__dict__
-    assert set(unsorted_intake.__all__) == {
         "DEFAULT_SORTED_PREFIX",
         "DEFAULT_UNSORTED_MEDIA_URI",
         "UnsortedIntakeOptions",
+    ):
+        assert name not in unsorted_intake.__dict__
+    assert set(unsorted_intake.__all__) == {
         "build_unsorted_media_intake_report",
         "build_unsorted_media_intake_report_for_set",
         "discover_unsorted_media_intake_sets",
         "merge_unsorted_media_intake_reports",
     }
+    assert set(unsorted_intake_options.__all__) == {
+        "DEFAULT_SORTED_PREFIX",
+        "DEFAULT_UNSORTED_MEDIA_URI",
+        "UnsortedIntakeOptions",
+    }
+    assert "dataclass" not in unsorted_intake_options.__dict__
 
 
 def test_unsorted_intake_splits_mini_folder_into_timestamp_sets() -> None:

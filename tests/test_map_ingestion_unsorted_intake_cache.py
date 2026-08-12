@@ -6,7 +6,7 @@ from pathlib import Path
 
 from map.ingestion import unsorted_set_report_cache
 from map.ingestion.s3_media_objects import S3MediaObject
-from map.ingestion.unsorted_intake import UnsortedIntakeOptions
+from map.ingestion.unsorted_intake_options import UnsortedIntakeOptions
 from map.ingestion.unsorted_set_report_cache import (
     UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     unsorted_set_report_cache_path,

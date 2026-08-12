@@ -38,6 +38,8 @@ external-tool execution over every object.
 
 ## What runs today
 
+- `map.ingestion.unsorted_intake_options` owns the unsorted source defaults and immutable
+  discovery, extraction, cache, and report settings without importing the S3 workflow.
 - `map.ingestion.unsorted_intake.build_unsorted_media_intake_report` scans
   `IHV_UPLOAD/_unsorted/`, groups candidate upload sets, and records per-file metadata.
 - `map.ingestion.unsorted_intake_metadata.file_record` captures object key, URI, size, ETag,
@@ -250,6 +252,7 @@ external-tool execution over every object.
 
 ## Related implementation files
 
+- [map/ingestion/unsorted_intake_options.py](ingestion/unsorted_intake_options.py)
 - [map/ingestion/unsorted_intake.py](ingestion/unsorted_intake.py)
 - [map/ingestion/unsorted_intake_set_records.py](ingestion/unsorted_intake_set_records.py)
 - [map/ingestion/unsorted_intake_set_record_files.py](ingestion/unsorted_intake_set_record_files.py)

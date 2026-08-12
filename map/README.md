@@ -731,6 +731,11 @@ python -m map.ingestion.cli unsorted-intake \
   --output tmp/unsorted-media-intake-report.json
 ```
 
+`map.ingestion.unsorted_intake_options` owns the source URI, sorted-prefix defaults, and
+immutable extraction/cache settings shared by CLI, Dagster, spatial, and report consumers.
+`map.ingestion.unsorted_intake` uses that contract to orchestrate S3 discovery, per-set
+assembly, cache reads and writes, and report merging without re-exporting the options surface.
+
 The matching standalone Dagster asset is `operator_review_unsorted_intake`; the matching
 production stage is `map_ingestion_01_unsorted_intake`. Their cluster output paths should live
 under `/var/lib/map-ingestion/reports/`, for example
@@ -1427,8 +1432,10 @@ bounded S3 header range before falling back to a full object download. Within ea
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
 one ExifTool process per media file. `map.ingestion.metadata_report_options` owns the immutable
 sorted-report configuration shared by the CLI, Dagster, inventory, and record assembly.
-`map.ingestion.sorted_metadata_report_assembly` adapts sorted-report options to the maintained
-unsorted-intake assembly and preserves embedded-GPS cache status. Its output passes through
+`map.ingestion.unsorted_intake_options` owns the corresponding unsorted source and extraction
+contract without importing S3 orchestration. `map.ingestion.sorted_metadata_report_assembly`
+adapts sorted-report options to the maintained unsorted-intake assembly and preserves
+embedded-GPS cache status. Its output passes through
 `map.ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate
 evidence; the shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M
 band reuse. `map.ingestion.sorted_metadata_report_merge` owns partial file/set deduplication

@@ -105,7 +105,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_scan.py`                       | sorted-media S3 scanning and path parsing            |
 | `test_map_ingestion_sorted_mismatch_corrections.py`       | mismatch S3 preflight/execution safety boundaries    |
 | `test_map_ingestion_sorting_approval.py`                  | forward approval and rollback operation owners       |
-| `test_map_ingestion_unsorted_intake.py`                   | top-level unsorted-intake workflow and CLI           |
+| `test_map_ingestion_unsorted_intake.py`                   | direct options, orchestration, and CLI boundaries    |
 | `test_map_ingestion_unsorted_intake_cache.py`             | optional local and S3 per-set report caching         |
 | `test_map_ingestion_unsorted_intake_metadata.py`          | unsorted file roles and source classification        |
 | `test_map_ingestion_unsorted_intake_grouping.py`          | source grouping and relative-parent ownership        |
