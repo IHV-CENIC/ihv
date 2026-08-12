@@ -2,6 +2,12 @@
 
 ## 2026-08-12
 
+- Split ThingsBoard device inventory reads from telemetry reads. The device-query owner now
+  retains only device pagination, identity, server attributes, and authenticated snapshots;
+  telemetry-key discovery and latest-value normalization moved to the existing windowed-read
+  owner, and dashboard, ChirpStack, PurpleAir, GIS, and test consumers import it directly
+  without forwarding exports.
+
 - Bounded failure-log pod-owner discovery to one fail-soft kubectl request before falling back
   to the supplied pod target. Wrapper fallback tests now install an isolated kubectl double,
   and portable unique stderr files are removed after alert delivery instead of leaving a

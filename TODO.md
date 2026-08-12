@@ -310,10 +310,17 @@
 
 ## Maintenance
 
+- [x] Split ThingsBoard device inventory from telemetry reads.
+  - The 174-line inventory owner retains device pagination, identity, attributes, and
+    snapshots; the 259-line telemetry owner now also holds key discovery and latest-value
+    reads. Consumers import the direct owner, moved exports are absent, and the full suite
+    passes 1,831 tests with 12 skips.
+
 - [x] Bound failure-log target discovery and isolate fallback tests.
   - Pod-owner discovery now makes one fail-soft kubectl request with a five-second default
     timeout, wrapper tests install an isolated failing client, and portable unique stderr files
-    are removed on exit. The full warning-strict suite completes with 1,830 passes and 12 skips.
+    are removed on exit. The full warning-strict suite completes with 1,830 passes and 12
+    skips.
 
 - [x] Split ThingsBoard authentication, transport, and entity ID ownership.
   - Direct auth, transport, and entity owners replace the mixed API module across dashboard,

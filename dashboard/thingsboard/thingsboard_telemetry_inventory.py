@@ -8,9 +8,9 @@ from typing import Any
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     device_name,
-    fetch_timeseries_keys,
     load_device_snapshot,
 )
+from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_keys
 
 
 def collect_telemetry_inventory(config_path: Path, page_size: int) -> dict[str, Any]:

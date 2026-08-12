@@ -28,9 +28,9 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     device_name,
     fetch_device_attributes,
-    fetch_latest_timeseries_values,
     load_device_snapshot,
 )
+from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_latest_timeseries_values
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"

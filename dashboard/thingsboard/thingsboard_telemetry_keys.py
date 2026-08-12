@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Run the ThingsBoard telemetry-key inventory command.
 
-Report assembly belongs to ``thingsboard_telemetry_inventory`` and authenticated device reads
-belong to ``thingsboard_device_queries``. This module is intentionally limited to command-line
-parsing, output formatting, and exit behavior.
+Report assembly belongs to ``thingsboard_telemetry_inventory``; authenticated telemetry reads
+belong to ``thingsboard_telemetry_reads`` and inventory reads to
+``thingsboard_device_queries``. This module is intentionally limited to command-line parsing,
+output formatting, and exit behavior.
 """
 
 from __future__ import annotations

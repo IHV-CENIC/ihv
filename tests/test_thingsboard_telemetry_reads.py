@@ -83,6 +83,40 @@ def test_timeseries_read_owner_normalizes_rows(
     assert "DEVICE/device-1/values/timeseries" in str(requests[0]["path"])
 
 
+def test_timeseries_read_owner_fetches_keys_and_latest_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep key discovery and latest-value normalization with other telemetry reads."""
+
+    paths: list[str] = []
+
+    def fake_request(*_args: object, **kwargs: object) -> object:
+        path = str(kwargs["path"])
+        paths.append(path)
+        if path.endswith("/keys/timeseries"):
+            return ["temperature", 7, "humidity"]
+        return {
+            "data_FIRMWARE_VERSION": [{"ts": 1, "value": "1.3.2"}],
+            "missing": [{"ts": 2, "value": None}],
+        }
+
+    monkeypatch.setattr(thingsboard_telemetry_reads, "_session_request", fake_request)
+
+    assert thingsboard_telemetry_reads.fetch_timeseries_keys(
+        object(), device_id="device-1"
+    ) == ["humidity", "temperature"]
+    assert thingsboard_telemetry_reads.fetch_latest_timeseries_values(
+        object(),
+        device_id="device-1",
+        keys=("data_FIRMWARE_VERSION", "missing"),
+    ) == {"data_FIRMWARE_VERSION": "1.3.2"}
+    assert paths == [
+        "/api/plugins/telemetry/DEVICE/device-1/keys/timeseries",
+        "/api/plugins/telemetry/DEVICE/device-1/values/timeseries?"
+        "keys=data_FIRMWARE_VERSION%2Cmissing&useStrictDataTypes=true",
+    ]
+
+
 def test_timeseries_row_reader_rejects_a_non_object_response(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -109,7 +143,9 @@ def test_timeseries_read_owner_exports_only_its_direct_contract() -> None:
     """Prevent replay or domain-specific policy from joining the transport surface."""
 
     assert thingsboard_telemetry_reads.__all__ == [
+        "fetch_latest_timeseries_values",
         "fetch_timeseries",
+        "fetch_timeseries_keys",
         "fetch_timeseries_rows",
         "inclusive_time_ranges",
         "timeseries_path",

@@ -44,7 +44,7 @@ credentials.
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
 - `dashboard/thingsboard/thingsboard_device_queries.py`: authenticated device-info pagination,
-  telemetry-key reads, server-scope attribute reads, and shared session/snapshot ownership
+  identity projection, server-scope attribute reads, and shared session/snapshot ownership
 - `dashboard/thingsboard/thingsboard_device_attribute_records.py`: normalized device and
   caller-selected attribute records consumed by the GIS device-map and sensor-sheet workflows
 - `dashboard/thingsboard/thingsboard_device_block_sync_inventory.py`: sync-specific live device
@@ -309,9 +309,9 @@ credentials.
   JSON REST transport shared by ThingsBoard domain clients
 - `dashboard/thingsboard/thingsboard_entities.py`: strict flat-or-nested entity-ID
   normalization at ThingsBoard domain boundaries
-- `dashboard/thingsboard/thingsboard_telemetry_reads.py`: shared inclusive read windows,
-  device-timeseries query construction, authenticated dispatch, and row normalization used by
-  ATMOS replay/audit and GDD aggregation
+- `dashboard/thingsboard/thingsboard_telemetry_reads.py`: telemetry-key discovery, latest-value
+  reads, shared inclusive windows, device-timeseries query construction, authenticated
+  dispatch, and row normalization used by inventory, GIS, replay/audit, and GDD workflows
 - `dashboard/thingsboard/thingsboard_telemetry_writes.py`: bounded exponential retry transport
   for authenticated replay, correction, and GDD batch writes
 - `dashboard/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus

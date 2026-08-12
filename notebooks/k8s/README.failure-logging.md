@@ -88,8 +88,8 @@ Contains the scripts needed for failure log capture:
 
 A wrapper that can be used as the container entrypoint for restart jobs. It:
 
-1. Resolves the target job/deployment/statefulset through one bounded lookup, or
-   falls back to the current pod when the API is unavailable
+1. Resolves the target job/deployment/statefulset through one bounded lookup, or falls back to
+   the current pod when the API is unavailable
 2. Runs the actual job command, retrying direct kubectl operations with refreshed credentials
 3. Captures kubectl describe/logs output for that target
 4. Uploads the bundle to S3

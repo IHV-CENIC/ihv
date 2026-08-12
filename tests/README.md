@@ -42,7 +42,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_sensor_telemetry_sanitizer.py`                      | sanitizer transform and direct graph-plan owner      |
 | `test_thingsboard_upgrade_backup.py`                      | upgrade-backup policy and remote-helper guards       |
-| `test_thingsboard_telemetry_reads.py`                     | authenticated timeseries read owner contract         |
+| `test_thingsboard_telemetry_reads.py`                     | key, latest-value, and windowed read ownership       |
 | `test_weather_station_chart_specs.py`                     | immutable chart specification and owner boundaries   |
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |
 | `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation      |

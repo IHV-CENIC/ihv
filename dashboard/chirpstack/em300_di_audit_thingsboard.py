@@ -16,9 +16,11 @@ from dashboard.thingsboard.thingsboard_transport import (
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     fetch_device_infos,
-    fetch_timeseries_keys,
 )
-from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
+from dashboard.thingsboard.thingsboard_telemetry_reads import (
+    fetch_timeseries_keys,
+    fetch_timeseries_rows,
+)
 
 
 def _iso_from_ms(value: int) -> str:

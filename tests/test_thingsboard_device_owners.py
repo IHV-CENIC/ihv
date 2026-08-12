@@ -102,10 +102,10 @@ def test_device_owners_expose_narrow_documented_public_surfaces() -> None:
         "device_name",
         "fetch_device_attributes",
         "fetch_device_infos",
-        "fetch_latest_timeseries_values",
-        "fetch_timeseries_keys",
         "load_device_snapshot",
     }
+    for moved_name in ("fetch_latest_timeseries_values", "fetch_timeseries_keys"):
+        assert not hasattr(thingsboard_device_queries, moved_name)
     assert set(thingsboard_device_attribute_records.__all__) == {
         "DeviceAttributeRecord",
         "load_device_attribute_records",
@@ -136,8 +136,6 @@ def test_device_queries_use_the_authenticated_session_transport(
             return {"data": [{"id": {"id": "device-1"}}], "hasNext": True}
         if path == "/api/tenant/deviceInfos?pageSize=25&page=1":
             return {"data": [{"id": {"id": "device-2"}}], "hasNext": False}
-        if path == "/api/plugins/telemetry/DEVICE/device-1/keys/timeseries":
-            return ["temperature", 7, "humidity"]
         if path == (
             "/api/plugins/telemetry/DEVICE/device-1/values/attributes?"
             "keys=device_name,latitude"
@@ -147,14 +145,6 @@ def test_device_queries_use_the_authenticated_session_transport(
                 {"key": "latitude", "value": 38.46},
                 {"key": None, "value": "ignored"},
             ]
-        if path == (
-            "/api/plugins/telemetry/DEVICE/device-1/values/timeseries?"
-            "keys=data_FIRMWARE_VERSION%2Cmissing&useStrictDataTypes=true"
-        ):
-            return {
-                "data_FIRMWARE_VERSION": [{"ts": 1, "value": "1.3.2"}],
-                "missing": [{"ts": 2, "value": None}],
-            }
         raise AssertionError(f"unexpected ThingsBoard path: {path}")
 
     session = ThingsBoardSession(
@@ -174,20 +164,11 @@ def test_device_queries_use_the_authenticated_session_transport(
         {"id": {"id": "device-1"}},
         {"id": {"id": "device-2"}},
     ]
-    assert thingsboard_device_queries.fetch_timeseries_keys(session, device_id="device-1") == [
-        "humidity",
-        "temperature",
-    ]
     assert thingsboard_device_queries.fetch_device_attributes(
         session,
         current_device_id="device-1",
         keys=("device_name", "latitude"),
     ) == {"device_name": "SE01-LS-1", "latitude": 38.46}
-    assert thingsboard_device_queries.fetch_latest_timeseries_values(
-        session,
-        device_id="device-1",
-        keys=("data_FIRMWARE_VERSION", "missing"),
-    ) == {"data_FIRMWARE_VERSION": "1.3.2"}
     assert calls == [
         (
             session,
@@ -206,26 +187,9 @@ def test_device_queries_use_the_authenticated_session_transport(
         (
             session,
             {
-                "path": "/api/plugins/telemetry/DEVICE/device-1/keys/timeseries",
-                "method": "GET",
-            },
-        ),
-        (
-            session,
-            {
                 "path": (
                     "/api/plugins/telemetry/DEVICE/device-1/values/attributes?"
                     "keys=device_name,latitude"
-                ),
-                "method": "GET",
-            },
-        ),
-        (
-            session,
-            {
-                "path": (
-                    "/api/plugins/telemetry/DEVICE/device-1/values/timeseries?"
-                    "keys=data_FIRMWARE_VERSION%2Cmissing&useStrictDataTypes=true"
                 ),
                 "method": "GET",
             },
