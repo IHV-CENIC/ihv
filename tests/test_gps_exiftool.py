@@ -12,7 +12,7 @@ from scripts.ihv_sorter.gps_exiftool_parsing import (
     parse_exiftool_latlon_lines,
     parse_insta360_embedded_gps_text,
 )
-from scripts.ihv_sorter.gps_parsing import is_zero_gps_point
+from scripts.ihv_sorter.gps_coordinates import is_zero_gps_point
 from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS
 
 
@@ -210,7 +210,8 @@ def test_compact_and_expanded_exiftool_parsers_share_zero_coordinate_sentinel() 
     assert compact_points == [(-122.4001, 38.5001)]
     assert expanded_points == [(-122.4001, 38.5001)]
     assert (
-        "from .gps_parsing import coerce_nonzero_gps_point, is_zero_gps_point" in parser_source
+        "from .gps_coordinates import coerce_nonzero_gps_point, is_zero_gps_point"
+        in parser_source
     )
     assert "def _is_zero_zero_point(" not in parser_source
 

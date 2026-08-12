@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .gps_parsing import coerce_nonzero_gps_point, is_zero_gps_point
+from .gps_coordinates import coerce_nonzero_gps_point, is_zero_gps_point
 from .gps_sampling import sample_gps_points
 
 EXIFTOOL_DMS_COORD_RE = re.compile(

@@ -310,6 +310,11 @@
 
 ## Maintenance
 
+- [x] Split GPS coordinate validation from sidecar parsing.
+  - An 81-line coordinate owner and 230-line sidecar-format owner replace the 289-line mixed
+    parser. Sorter, map ingestion, ExifTool, and tests import their direct contract, the
+    retired module is guarded absent, and the full suite passes 1,832 tests with 12 skips.
+
 - [x] Split ThingsBoard device inventory from telemetry reads.
   - The 174-line inventory owner retains device pagination, identity, attributes, and
     snapshots; the 259-line telemetry owner now also holds key discovery and latest-value

@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split repository-wide GPS coordinate validation from CSV, GPX, and SRT sidecar parsing.
+  Sorter discovery, local/S3 localization, ExifTool, and map ingestion now import the direct
+  owner for their contract, the mixed parser module is removed without forwarding exports, and
+  focused coverage guards its absence.
+
 - Split ThingsBoard device inventory reads from telemetry reads. The device-query owner now
   retains only device pagination, identity, server attributes, and authenticated snapshots;
   telemetry-key discovery and latest-value normalization moved to the existing windowed-read

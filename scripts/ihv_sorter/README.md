@@ -271,6 +271,8 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   source filtering/routing/set limits, media grouping, I360 capture grouping/LRV proxy naming,
   direct Mini timestamp and M3M folder set construction, generic set construction, inventory
   snapshots, and inventory report payloads
+- `gps_coordinates.py` and `gps_sidecar_parsing.py` - repository-wide coordinate validation and
+  CSV/GPX/SRT parsing; `gps_sidecar.py` and `gps_localization.py` own local/S3 discovery
 - `gps_exiftool.py`, `gps_exiftool_track_policy.py`, and `gps_exiftool_parsing.py` - bounded
   ExifTool execution, direct command/result/expanded-track policy, and shared GPS text parsing
 - remaining `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - GPS sampling,

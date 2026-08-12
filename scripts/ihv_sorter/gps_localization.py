@@ -13,7 +13,7 @@ from scripts.ihv_sorter.gps_sidecar import (
     extract_sidecar_points,
     parse_folder_sidecar_points,
 )
-from scripts.ihv_sorter.gps_parsing import parse_points_file
+from scripts.ihv_sorter.gps_sidecar_parsing import parse_points_file
 from scripts.ihv_sorter.models import S3Context
 from scripts.ihv_sorter.s3_media_localization import (
     cleanup_local_temp_path as _cleanup_local_temp_path,

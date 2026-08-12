@@ -12,7 +12,7 @@ from map.ingestion.altitude_samples import (
     altitude_reference_for_tag as _altitude_reference_for_tag,
     altitude_sample as _altitude_sample,
 )
-from scripts.ihv_sorter.gps_parsing import (
+from scripts.ihv_sorter.gps_coordinates import (
     coerce_nonzero_gps_point as _coerce_nonzero_gps_point,
 )
 from scripts.ihv_sorter.gps_sampling import sample_gps_points as _sample_gps_points

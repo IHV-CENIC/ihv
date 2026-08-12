@@ -2,10 +2,28 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from pathlib import Path
 
-from scripts.ihv_sorter import gps_localization, gps_sidecar, s3_media_localization
+from scripts.ihv_sorter import (
+    gps_coordinates,
+    gps_localization,
+    gps_sidecar,
+    gps_sidecar_parsing,
+    s3_media_localization,
+)
 from scripts.ihv_sorter.models import S3Context
+
+
+def test_gps_values_and_sidecar_formats_have_direct_owners() -> None:
+    """Keep coordinate policy separate from format parsing without a forwarding module."""
+    assert gps_coordinates.coerce_gps_point("-122.4", "38.5") == (-122.4, 38.5)
+    assert gps_coordinates.coerce_gps_point("-181", "38.5") is None
+    assert gps_coordinates.coerce_nonzero_gps_point("0", "0") is None
+    assert gps_sidecar_parsing.parse_csv_points_text(
+        "time,latitude,longitude\n0,38.5,-122.4\n"
+    ) == [(-122.4, 38.5)]
+    assert find_spec("scripts.ihv_sorter.gps_parsing") is None
 
 
 def test_extract_sidecar_points_parses_srt_sidecar(tmp_path: Path) -> None:

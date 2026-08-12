@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
-from scripts.ihv_sorter.gps_parsing import parse_points_file
+from scripts.ihv_sorter.gps_sidecar_parsing import parse_points_file
 
 SIDECAR_RANKING_KEYWORDS = ("geo", "gps", "flight", "track")
 SIDECAR_POINT_EXTS = (".csv", ".gpx", ".srt")

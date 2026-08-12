@@ -18,8 +18,8 @@ from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.unsorted_intake_sidecar_altitude import (
     parse_sidecar_altitude_samples_text,
 )
-from scripts.ihv_sorter.gps_parsing import (
-    coerce_gps_point,
+from scripts.ihv_sorter.gps_coordinates import coerce_gps_point
+from scripts.ihv_sorter.gps_sidecar_parsing import (
     parse_csv_points_text,
     parse_gpx_points_text,
     parse_labeled_or_pair_points,
