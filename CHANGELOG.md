@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Centralize the exact Dagster runtime stack in `requirements-dagster.txt`: Dagster and
+  dagster-webserver 1.13.17 plus the dagster-k8s and dagster-postgres 0.29.17 libraries. The
+  local definitions environment and next image build now consume that one owner, and the image
+  verifies its installed dependency graph instead of repeating the former 1.8/0.24 pins.
+
 - Split sequential production report-stage execution from pure typed result shaping. The
   standalone workflow and Dagster stage-eight asset now consume their direct owners, and the
   mixed pipeline-results module is removed without compatibility exports.

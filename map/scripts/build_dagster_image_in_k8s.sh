@@ -11,8 +11,8 @@ set -euo pipefail
 # What this script builds:
 #   - Image: ${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}
 #   - Dockerfile: map/k8s/Dockerfile.dagster
-#   - Context contents: the Dockerfile plus every checked-in Python package and immutable
-#     fixture consumed by the Dagster webserver, daemon, and launched run pods
+#   - Context contents: the Dockerfile, canonical Dagster requirements, every checked-in
+#     Python package, and immutable fixture consumed by the webserver, daemon, and run pods
 #   - Runtime payload: OS/package dependencies, map ingestion, shared helpers, sorter/GIS
 #     packages, and fixtures in one immutable image
 #
@@ -97,6 +97,7 @@ root="$(cd "${here}/../.." && pwd)"
 : "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.dagster"
+dagster_requirements_path="${root}/requirements-dagster.txt"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 manifest_rendering_sh="${root}/splat/scripts/manifest_rendering.sh"
 image_build_common_sh="${root}/scripts/k8s_image_build_common.sh"
@@ -118,6 +119,10 @@ source "${image_build_common_sh}"
 k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
+[[ -f "${dagster_requirements_path}" ]] || {
+    echo "Missing Dagster requirements: ${dagster_requirements_path}" >&2
+    exit 2
+}
 [[ -f "${template_path}" ]] || { echo "Missing job template: ${template_path}" >&2; exit 2; }
 [[ -f "${root}/splat/scripts/upload_buildctx_from_archive.sh" ]] || {
     echo "Missing upload helper: ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
@@ -149,6 +154,7 @@ mkdir -p \
     "${tmpdir}/context/mcp/src" \
     "${tmpdir}/context/scripts"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.dagster"
+cp "${dagster_requirements_path}" "${tmpdir}/context/requirements-dagster.txt"
 cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
 cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
 cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"

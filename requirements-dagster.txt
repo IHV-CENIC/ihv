@@ -1,3 +1,5 @@
-# Keep local Dagster definitions on the Kubernetes executor used by the deployed runtime.
-dagster>=1.8.0
-dagster-k8s>=0.24.0
+# Canonical Dagster dependency contract for local definitions and runtime image builds.
+dagster==1.13.17
+dagster-k8s==0.29.17
+dagster-postgres==0.29.17
+dagster-webserver==1.13.17

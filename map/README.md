@@ -1515,6 +1515,12 @@ silently send raw Python mappings to Postgres. Product Python and fixtures must 
 with ConfigMaps: the webserver, daemon, and Kubernetes-launched run pods all execute the exact
 source in one image digest.
 
+`../requirements-dagster.txt` is the single exact-version owner for Dagster, dagster-k8s,
+dagster-postgres, and dagster-webserver in both the dedicated local environment and runtime
+image. The build script copies it into the minimal context; the Dockerfile installs it, runs
+`pip check`, and smoke-imports all four packages. Updating this contract affects only a future
+image build and rollout; it does not mutate the currently deployed immutable digest.
+
 The build script performs these steps:
 
 1. Creates `map-dagster-context.tgz` with the Dockerfile and all required runtime packages and

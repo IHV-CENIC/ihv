@@ -32,27 +32,35 @@ RUN curl --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 -fsSL 
     && rm -rf /tmp/Image-ExifTool /tmp/Image-ExifTool.tar.gz \
     && test "$(exiftool -ver)" = "${EXIFTOOL_VERSION}"
 
+COPY requirements-dagster.txt /tmp/requirements-dagster.txt
+
 RUN python -m venv "${VIRTUAL_ENV}" \
     && "${VIRTUAL_ENV}/bin/pip" install --disable-pip-version-check --no-cache-dir \
+      --requirement /tmp/requirements-dagster.txt \
       "awscli>=1.32.0,<2" \
       "boto3>=1.34.0" \
-      "dagster==1.8.13" \
-      "dagster-k8s==0.24.13" \
-      "dagster-postgres==0.24.13" \
-      "dagster-webserver==1.8.13" \
       "psycopg2-binary>=2.9.9,<3" \
       "rasterio==1.4.3"
 
-RUN exiftool -ver >/dev/null \
+RUN "${VIRTUAL_ENV}/bin/pip" check \
+    && exiftool -ver >/dev/null \
     && ffmpeg -version >/dev/null \
     && ffprobe -version >/dev/null \
     && gdalinfo --version >/dev/null \
     && ps -o pid= -p 1 >/dev/null \
     && python - <<'PY'
 import boto3
+import dagster
+import dagster_k8s
+import dagster_postgres
+import dagster_webserver
 import rasterio
 
 print(boto3.__version__)
+print(dagster.__version__)
+print(dagster_k8s.__version__)
+print(dagster_postgres.__version__)
+print(dagster_webserver.__version__)
 print(rasterio.__version__)
 PY
 

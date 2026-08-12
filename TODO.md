@@ -338,12 +338,14 @@
     passes 39 focused tests; the isolated main environment retains ChirpStack's Protobuf 7
     runtime, and `make all` passes 1,839 tests with 12 skipped.
 
-- [ ] Align local and deployed Dagster dependency contracts.
-  - Dedicated local requirements install a compatible Dagster/dagster-k8s pair without the
-    ChirpStack Protobuf runtime, but allow current releases while the deployed image pins
-    Dagster 1.8.13 and dagster-k8s 0.24.13. A local install resolved Dagster 1.13.17 with
-    dagster-k8s 0.29.17. Choose one supported version policy, align both dependency surfaces,
-    and retain warning-strict definitions coverage.
+- [x] Align local and deployed Dagster dependency contracts.
+  - Canonical requirements now pin Dagster and dagster-webserver 1.13.17 plus dagster-k8s and
+    dagster-postgres 0.29.17. The local definitions environment and image build consume that
+    one file; the Dockerfile no longer repeats its former 1.8/0.24 pins and verifies the
+    installed graph and direct imports. A fresh environment passed `pip check` and direct
+    warning-strict imports; 8 main-environment contract tests and all 79 dedicated Dagster
+    tests pass with warnings fatal. `make all` passes with 1839 tests and 12 expected skips.
+    The live image digest remains unchanged until an operator-controlled build and rollout.
 
 - [x] Split I360 metadata attachment contracts, encoding, and validation.
   - The 100-line contract, 89-line encoder, and 123-line decoder owners replace the 274-line

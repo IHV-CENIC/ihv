@@ -125,7 +125,9 @@ dependencies, vendored SDKs, reference material, generated output, and runtime d
 Dagster and dagster-k8s use the dedicated nested environment because their Protobuf constraint
 is incompatible with the ChirpStack API generated-code runtime required by the general
 environment. Use `./.venv/dagster-k8s/bin/python -m pytest` for Dagster-focused execution; the
-normal suite keeps Dagster optional.
+normal suite keeps Dagster optional. `requirements-dagster.txt` pins the same four direct
+Dagster packages used by the runtime image build, so rerun its install command after that file
+changes.
 
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
 out of normal validation unless you opt into them explicitly. Ruff and Prettier also exclude

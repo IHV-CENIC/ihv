@@ -7,13 +7,36 @@ from pathlib import Path
 import yaml
 
 
-def test_local_dagster_dependencies_include_kubernetes_executor() -> None:
-    """Local definitions must not fall back to multiprocess for Kubernetes run config."""
+def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> None:
+    """Local definitions and the runtime image must resolve the same Dagster stack."""
 
-    requirements = Path("requirements-dagster.txt").read_text(encoding="utf-8").splitlines()
+    requirements = [
+        line
+        for line in Path("requirements-dagster.txt").read_text(encoding="utf-8").splitlines()
+        if line and not line.startswith("#")
+    ]
+    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    build_script = Path("map/scripts/build_dagster_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
 
-    assert "dagster>=1.8.0" in requirements
-    assert "dagster-k8s>=0.24.0" in requirements
+    assert requirements == [
+        "dagster==1.13.17",
+        "dagster-k8s==0.29.17",
+        "dagster-postgres==0.29.17",
+        "dagster-webserver==1.13.17",
+    ]
+    assert "COPY requirements-dagster.txt /tmp/requirements-dagster.txt" in dockerfile
+    assert "--requirement /tmp/requirements-dagster.txt" in dockerfile
+    assert '"${VIRTUAL_ENV}/bin/pip" check' in dockerfile
+    for module_name in ("dagster", "dagster_k8s", "dagster_postgres", "dagster_webserver"):
+        assert f"import {module_name}" in dockerfile
+    for requirement in requirements:
+        assert f'"{requirement}"' not in dockerfile
+    assert (
+        'cp "${dagster_requirements_path}" '
+        '"${tmpdir}/context/requirements-dagster.txt"' in build_script
+    )
 
 
 def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> None:
