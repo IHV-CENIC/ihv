@@ -2,99 +2,31 @@
 
 Local command construction, Rasterio inspection, and output decoding are owned by
 ``map.ingestion.extractor_execution``; per-report aggregation belongs to
-``map.ingestion.extractor_output_summary``. This module decides whether a mounted path or a
+``map.ingestion.extractor_output_summary``; immutable recording options belong to
+``map.ingestion.extractor_recording_config``. This module decides whether a mounted path or a
 temporary S3 download can be used, then attaches the resulting records to report file payloads.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass
 from pathlib import Path
 import tempfile
 from typing import Any, Iterator
 
 from map.ingestion.extractor_execution import extractor_outputs_for_path
-from map.ingestion.extractor_execution_contracts import (
-    ExtractorRunner,
-    RasterioReader,
+from map.ingestion.extractor_recording_config import (
+    ExtractorOutputConfig as _ExtractorOutputConfig,
 )
 from map.ingestion.extractor_s3_materialization import download_s3_object
-
-
-S3ObjectMaterializer = Callable[[str, str, Path, str | None], None]
-
-
-@dataclass(frozen=True)
-class ExtractorOutputConfig:
-    """Options that determine whether and where extractor records can be attached."""
-
-    enabled: bool = False
-    local_root: Path | None = None
-    max_output_bytes: int = 64_000
-    runner: ExtractorRunner | None = None
-    rasterio_reader: RasterioReader | None = None
-    s3_temp_root: Path | None = None
-    max_input_bytes: int = 0
-    endpoint_url: str | None = None
-    s3_materializer: S3ObjectMaterializer | None = None
-
-    def local_path_for_key(self, key: str) -> Path | None:
-        """Return the mounted local path for an S3 key when a bucket root is configured."""
-
-        if self.local_root is None:
-            return None
-        return self.local_root / key.strip("/")
-
-
-def build_extractor_output_config(
-    *,
-    enabled: bool,
-    local_root: str | Path | None,
-    max_output_bytes: int = 64_000,
-    runner: ExtractorRunner | None = None,
-    rasterio_reader: RasterioReader | None = None,
-    s3_temp_root: str | Path | None = None,
-    max_input_bytes: int = 0,
-    endpoint_url: str | None = None,
-    s3_materializer: S3ObjectMaterializer | None = None,
-) -> ExtractorOutputConfig:
-    """Build extractor recording config from intake or sorted-report option fields.
-
-    Args:
-        enabled: Whether report generation should invoke planned extractors.
-        local_root: Mounted S3 bucket root, when available.
-        max_output_bytes: Per-stream output limit for local command records.
-        runner: Optional external-command test double.
-        rasterio_reader: Optional Rasterio metadata-reader test double.
-        s3_temp_root: Temporary root for opt-in S3 input materialization.
-        max_input_bytes: Maximum object size allowed before S3 download.
-        endpoint_url: Optional S3 endpoint used for temporary downloads.
-        s3_materializer: Optional S3-download test double.
-
-    Returns:
-        Normalized immutable extractor recording settings.
-    """
-
-    return ExtractorOutputConfig(
-        enabled=enabled,
-        local_root=Path(local_root) if local_root else None,
-        max_output_bytes=max_output_bytes,
-        runner=runner,
-        rasterio_reader=rasterio_reader,
-        s3_temp_root=Path(s3_temp_root) if s3_temp_root else None,
-        max_input_bytes=max_input_bytes,
-        endpoint_url=endpoint_url,
-        s3_materializer=s3_materializer,
-    )
 
 
 def extractor_outputs_for_key(
     key: str,
     requirements: Sequence[Mapping[str, Any]],
-    config: ExtractorOutputConfig | None,
+    config: _ExtractorOutputConfig | None,
     *,
     bucket: str | None = None,
     size: int | None = None,
@@ -144,7 +76,7 @@ def attach_extractor_outputs(
     bucket: str,
     files: list[dict[str, Any]],
     *,
-    config: ExtractorOutputConfig,
+    config: _ExtractorOutputConfig,
     workers: int,
 ) -> None:
     """Attach bounded parallel extractor results to eligible file records.
@@ -184,7 +116,7 @@ def attach_extractor_outputs(
 def _materialized_s3_path(
     bucket: str,
     key: str,
-    config: ExtractorOutputConfig,
+    config: _ExtractorOutputConfig,
 ) -> Iterator[Path]:
     """Yield one downloaded object and remove its temporary directory afterwards."""
 
@@ -221,9 +153,6 @@ def _materialization_outputs(
 
 
 __all__ = [
-    "ExtractorOutputConfig",
-    "S3ObjectMaterializer",
     "attach_extractor_outputs",
-    "build_extractor_output_config",
     "extractor_outputs_for_key",
 ]

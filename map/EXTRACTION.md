@@ -60,6 +60,8 @@ external-tool execution over every object.
   - `gdalinfo` for raster spatial metadata.
   - `rasterio` for Python-side raster inspection.
   - `sidecar_parser` for GPS-bearing text sidecars.
+- `map.ingestion.extractor_recording_config` owns immutable recording options, S3 materializer
+  typing, and normalized config construction without importing materialization effects.
 - `map.ingestion.extractor_recording` owns optional mounted/S3-temporary input selection and
   concurrent attachment of extractor records to report files.
 - `map.ingestion.extractor_execution_contracts` owns injectable runner, Rasterio-reader, and
@@ -263,6 +265,7 @@ external-tool execution over every object.
 - [map/ingestion/unsorted_intake_set_record_files.py](ingestion/unsorted_intake_set_record_files.py)
 - [map/ingestion/unsorted_intake_set_record_analysis.py](ingestion/unsorted_intake_set_record_analysis.py)
 - [map/ingestion/extractor_requirements.py](ingestion/extractor_requirements.py)
+- [map/ingestion/extractor_recording_config.py](ingestion/extractor_recording_config.py)
 - [map/ingestion/extractor_recording.py](ingestion/extractor_recording.py)
 - [map/ingestion/extractor_execution_contracts.py](ingestion/extractor_execution_contracts.py)
 - [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)

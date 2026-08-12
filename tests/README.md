@@ -85,7 +85,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search         |
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options             |
 | `test_map_ingestion_embedded_gps_exiftool.py`             | ExifTool CSV GPS and altitude parsing                |
-| `test_map_ingestion_extractor_outputs.py`                 | extractor contracts, execution, and summary owners   |
+| `test_map_ingestion_extractor_outputs.py`                 | extractor config, execution, and summary owners      |
 | `test_map_ingestion_s3_media_objects.py`                  | generic S3 object and lister contracts               |
 | `test_map_ingestion_s3_paths.py`                          | map S3 classification and URI construction           |
 | `test_map_ingestion_live_catalog_store.py`                | live query/write owners and PostGIS/pgSTAC contracts |

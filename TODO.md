@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split extractor recording configuration from effectful attachment.
+  - Four external production consumers now import the 101-line config owner directly; the
+    former 228-line mixed module is a 158-line materialization/attachment owner with moved
+    names absent. Focused coverage passes 56 tests with 6 skipped, and `make all` passes 1,837
+    tests with 12 skipped.
+
 - [x] Split extractor output aggregation from runtime execution.
   - Three production report consumers now import the 43-line summary owner directly; the former
     233-line runtime module is 200 lines with the moved helper absent. Focused coverage passes

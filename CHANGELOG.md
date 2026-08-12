@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split immutable extractor recording options, S3 materializer typing, and config construction
+  from temporary-download and threaded attachment effects. Configuration consumers now import
+  the lightweight owner directly without compatibility exports from the runtime module.
+
 - Split pure extractor status/tool aggregation from local command and Rasterio execution. Three
   report consumers now import the lightweight summary owner directly, and the runtime owner no
   longer exposes the moved aggregation helper.

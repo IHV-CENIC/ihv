@@ -17,7 +17,7 @@ from map.ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader as _EmbeddedGpsLoader,
 )
-from map.ingestion.extractor_recording import (
+from map.ingestion.extractor_recording_config import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
 )
 from map.ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader

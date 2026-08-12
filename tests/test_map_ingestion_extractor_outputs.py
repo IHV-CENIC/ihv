@@ -11,13 +11,17 @@ from map.ingestion import (
     extractor_execution,
     extractor_execution_contracts,
     extractor_output_summary as extractor_output_summary_owner,
+    extractor_recording,
+    extractor_recording_config,
 )
 from map.ingestion.extractor_output_summary import extractor_output_summary
 from map.ingestion.extractor_recording import (
-    ExtractorOutputConfig,
     attach_extractor_outputs,
-    build_extractor_output_config,
     extractor_outputs_for_key,
+)
+from map.ingestion.extractor_recording_config import (
+    ExtractorOutputConfig,
+    build_extractor_output_config,
 )
 from map.ingestion.extractor_requirements import (
     extraction_requirements,
@@ -30,7 +34,6 @@ def test_extractor_recording_and_execution_have_direct_owners() -> None:
     """Keep contracts, S3 recording, and local extractor execution directly owned."""
 
     root = Path(__file__).resolve().parents[1]
-    recording = (root / "map/ingestion/extractor_recording.py").read_text(encoding="utf-8")
 
     moved_names = {"ExtractorExecutionConfig", "ExtractorRunner", "RasterioReader"}
     assert set(extractor_execution_contracts.__all__) == moved_names
@@ -45,8 +48,19 @@ def test_extractor_recording_and_execution_have_direct_owners() -> None:
         assert name not in extractor_output_summary_owner.__dict__
     for name in ("Any", "Callable", "Mapping", "Path", "Protocol", "Sequence", "subprocess"):
         assert name not in extractor_execution_contracts.__dict__
-    assert "extractor_outputs_for_key" in recording
-    assert "attach_extractor_outputs" in recording
+    recording_config_names = {
+        "ExtractorOutputConfig",
+        "S3ObjectMaterializer",
+        "build_extractor_output_config",
+    }
+    assert set(extractor_recording_config.__all__) == recording_config_names
+    assert recording_config_names.isdisjoint(extractor_recording.__dict__)
+    assert set(extractor_recording.__all__) == {
+        "attach_extractor_outputs",
+        "extractor_outputs_for_key",
+    }
+    for name in ("Callable", "Path", "dataclass"):
+        assert name not in extractor_recording_config.__dict__
     assert not (root / "map/ingestion/extractor_outputs.py").exists()
 
 

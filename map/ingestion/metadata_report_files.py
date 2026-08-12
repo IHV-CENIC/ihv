@@ -7,8 +7,10 @@ from pathlib import Path as _Path
 from typing import Any as _Any
 
 from map.ingestion.extractor_recording import (
-    ExtractorOutputConfig as _ExtractorOutputConfig,
     extractor_outputs_for_key as _extractor_outputs_for_key,
+)
+from map.ingestion.extractor_recording_config import (
+    ExtractorOutputConfig as _ExtractorOutputConfig,
 )
 from map.ingestion.filename_metadata import (
     parse_filename_metadata as _parse_filename_metadata,

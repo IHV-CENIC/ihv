@@ -14,7 +14,7 @@ from map.ingestion.extractor_execution_contracts import (
     ExtractorRunner,
     RasterioReader,
 )
-from map.ingestion.extractor_recording import (
+from map.ingestion.extractor_recording_config import (
     build_extractor_output_config,
 )
 from map.ingestion.metadata_file_contracts import SidecarLoader
