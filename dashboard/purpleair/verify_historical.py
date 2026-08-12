@@ -29,7 +29,7 @@ from dashboard.purpleair.historical_source import load_history_cache
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
-from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 
 
 def _record_index(records: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:

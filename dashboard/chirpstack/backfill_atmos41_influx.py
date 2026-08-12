@@ -36,7 +36,7 @@ from dashboard.influxdb import atmos41_payload_plan as plan
 from dashboard.influxdb.write_transport import post_line_protocol
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
-from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import write_json
 
 

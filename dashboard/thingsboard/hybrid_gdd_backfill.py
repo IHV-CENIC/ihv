@@ -2,7 +2,7 @@
 
 This module owns vineyard-local day boundaries, finite temperature adaptation, source
 selection, and derived GDD records. Authenticated timeseries query construction and dispatch
-remain in :mod:`dashboard.thingsboard.thingsboard_telemetry_reads`.
+remain in :mod:`dashboard.thingsboard.thingsboard_telemetry_window_reads`.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_DAILY_GDD_KEY as _KSTS_DAILY_GDD_KEY,
 )
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_telemetry_reads import (
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
     fetch_timeseries as _fetch_timeseries,
 )
 

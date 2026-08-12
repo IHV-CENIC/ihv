@@ -16,7 +16,7 @@ from dashboard.purpleair.atmos41_comparison import (
 from dashboard.purpleair.dashboard_provisioning import ATMOS41_DEVICE_ID
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
-from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries
 from scripts.json_helpers import write_json
 
 

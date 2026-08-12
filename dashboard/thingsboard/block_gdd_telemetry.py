@@ -27,7 +27,7 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     DAILY_TIMESTAMP_MINUTE,
 )
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
-from dashboard.thingsboard.thingsboard_telemetry_reads import (
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
     fetch_timeseries,
     fetch_timeseries_rows,
 )

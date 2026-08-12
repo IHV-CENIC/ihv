@@ -2,8 +2,8 @@
 
 This module owns device-info pagination, attribute endpoint reads, identity projection, and the
 authenticated device snapshot shared by higher-level GIS and inventory projections. Telemetry
-reads belong to ``thingsboard_telemetry_reads``; this owner does not normalize attributes or
-assemble command-specific reports.
+snapshot reads belong to ``thingsboard_telemetry_snapshot_reads``; this owner does not
+normalize attributes or assemble command-specific reports.
 """
 
 from __future__ import annotations

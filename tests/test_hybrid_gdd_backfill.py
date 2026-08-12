@@ -28,7 +28,7 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
-from dashboard.thingsboard.thingsboard_telemetry_reads import timeseries_path
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import timeseries_path
 
 
 def test_local_day_bounds_and_query_follow_daylight_saving_time() -> None:

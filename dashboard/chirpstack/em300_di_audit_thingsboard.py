@@ -17,10 +17,8 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     fetch_device_infos,
 )
-from dashboard.thingsboard.thingsboard_telemetry_reads import (
-    fetch_timeseries_keys,
-    fetch_timeseries_rows,
-)
+from dashboard.thingsboard.thingsboard_telemetry_snapshot_reads import fetch_timeseries_keys
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 
 
 def _iso_from_ms(value: int) -> str:

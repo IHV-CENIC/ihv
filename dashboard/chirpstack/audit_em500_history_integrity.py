@@ -16,7 +16,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_name,
     load_device_snapshot,
 )
-from dashboard.thingsboard.thingsboard_telemetry_reads import (
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
     fetch_timeseries_rows,
     inclusive_time_ranges,
 )

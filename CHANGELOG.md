@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split ThingsBoard telemetry snapshots from bounded historical reads. Inventory and GIS
+  consumers now use the direct key/latest-value owner, while replay, audit, PurpleAir, and GDD
+  consumers use the direct window-planning and row-normalization owner; the mixed reader is
+  removed without compatibility exports.
+
 - Moved capture-source normalization and dataset review-reason policy out of the dataset schema
   contract. Path classifiers and catalog writers now import direct owners, while the contract
   module exposes only allowed values, its typed record, and validation.

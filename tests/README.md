@@ -42,7 +42,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_sensor_telemetry_sanitizer.py`                      | sanitizer transform and direct graph-plan owner      |
 | `test_thingsboard_upgrade_backup.py`                      | upgrade-backup policy and remote-helper guards       |
-| `test_thingsboard_telemetry_reads.py`                     | key, latest-value, and windowed read ownership       |
+| `test_thingsboard_telemetry_reads.py`                     | direct snapshot and windowed read ownership          |
 | `test_weather_station_chart_specs.py`                     | immutable chart specification and owner boundaries   |
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |
 | `test_hybrid_gdd_backfill.py`                             | local-day GDD policy and direct read delegation      |
@@ -256,12 +256,13 @@ Device-block sync regressions exercise target selection and typed update plannin
 from ordered authenticated mutation. Boundary coverage keeps HTTP transport and the retired
 command-level write helpers out of the CLI composition root.
 
-ATMOS replay and hybrid-GDD regressions exercise the authenticated timeseries read owner
+ATMOS replay and hybrid-GDD regressions exercise the authenticated historical-window owner
 directly. Boundary checks keep chunk planning, query construction, and row normalization out of
 the replay and GDD domain modules while preserving their checkpoint and source-selection
-contracts. Temperature-correction regressions exercise pure snapshot planning and authenticated
-write execution independently, and source-absence coverage prevents the retired mixed owner
-from returning.
+contracts. Inventory and GIS regressions exercise the separate key/latest-value snapshot owner.
+Temperature-correction regressions exercise pure snapshot planning and authenticated write
+execution independently, and source-absence coverage prevents retired mixed owners from
+returning.
 
 Kubernetes resource-ratio regressions import manifest discovery and policy from their direct
 owner. They also keep the package command limited to argument/output composition and require

@@ -18,7 +18,7 @@ from dashboard.thingsboard import apogee_uv_records
 from dashboard.thingsboard import apogee_uv_replay_sources
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
-from dashboard.thingsboard.thingsboard_telemetry_reads import inclusive_time_ranges
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import inclusive_time_ranges
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 
 

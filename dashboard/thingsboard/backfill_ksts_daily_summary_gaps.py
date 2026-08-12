@@ -25,7 +25,7 @@ from dashboard.thingsboard import thingsboard_reference_device as _reference_dev
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
-from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import write_json
 
 

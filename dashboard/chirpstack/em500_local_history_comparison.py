@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import json
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 
 
 MEASUREMENT_KEYS = (

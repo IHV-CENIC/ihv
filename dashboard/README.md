@@ -311,9 +311,11 @@ credentials.
   JSON REST transport shared by ThingsBoard domain clients
 - `dashboard/thingsboard/thingsboard_entities.py`: strict flat-or-nested entity-ID
   normalization at ThingsBoard domain boundaries
-- `dashboard/thingsboard/thingsboard_telemetry_reads.py`: telemetry-key discovery, latest-value
-  reads, shared inclusive windows, device-timeseries query construction, authenticated
-  dispatch, and row normalization used by inventory, GIS, replay/audit, and GDD workflows
+- `dashboard/thingsboard/thingsboard_telemetry_snapshot_reads.py`: telemetry-key discovery and
+  latest-value normalization used by inventory, GIS, and audit workflows
+- `dashboard/thingsboard/thingsboard_telemetry_window_reads.py`: shared inclusive windows,
+  device-timeseries query construction, authenticated dispatch, and row normalization used by
+  replay, audit, PurpleAir, and GDD workflows
 - `dashboard/thingsboard/thingsboard_telemetry_writes.py`: bounded exponential retry transport
   for authenticated replay, correction, and GDD batch writes
 - `dashboard/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
@@ -1364,7 +1366,7 @@ been retired. Their durable result remains in
 the deployed `atmos41_telemetry_normalizer.js` rule-chain transform. Shared authenticated
 timeseries reads, timestamped-record partitioning, and retrying writes remain available to
 current GDD, Apogee, and Milesight workflows through
-`dashboard/thingsboard/thingsboard_telemetry_reads.py`,
+`dashboard/thingsboard/thingsboard_telemetry_window_reads.py`,
 `dashboard/thingsboard/thingsboard_telemetry_batches.py`, and
 `dashboard/thingsboard/thingsboard_telemetry_writes.py`.
 

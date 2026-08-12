@@ -1,11 +1,16 @@
-"""Regression coverage for authenticated ThingsBoard timeseries read ownership."""
+"""Regression coverage for direct ThingsBoard snapshot and window read owners."""
 
 from __future__ import annotations
 
+from importlib.util import find_spec
+
 import pytest
 
-from dashboard.thingsboard import thingsboard_telemetry_reads
-from dashboard.thingsboard.thingsboard_telemetry_reads import (
+from dashboard.thingsboard import (
+    thingsboard_telemetry_snapshot_reads,
+    thingsboard_telemetry_window_reads,
+)
+from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
     inclusive_time_ranges,
     timeseries_path,
 )
@@ -67,9 +72,9 @@ def test_timeseries_read_owner_normalizes_rows(
             "temperature": "not-a-row-list",
         }
 
-    monkeypatch.setattr(thingsboard_telemetry_reads, "_session_request", fake_request)
+    monkeypatch.setattr(thingsboard_telemetry_window_reads, "_session_request", fake_request)
 
-    rows = thingsboard_telemetry_reads.fetch_timeseries_rows(
+    rows = thingsboard_telemetry_window_reads.fetch_timeseries_rows(
         object(),
         device_id="device-1",
         keys=("raw", "temperature"),
@@ -100,12 +105,12 @@ def test_timeseries_read_owner_fetches_keys_and_latest_values(
             "missing": [{"ts": 2, "value": None}],
         }
 
-    monkeypatch.setattr(thingsboard_telemetry_reads, "_session_request", fake_request)
+    monkeypatch.setattr(thingsboard_telemetry_snapshot_reads, "_session_request", fake_request)
 
-    assert thingsboard_telemetry_reads.fetch_timeseries_keys(
+    assert thingsboard_telemetry_snapshot_reads.fetch_timeseries_keys(
         object(), device_id="device-1"
     ) == ["humidity", "temperature"]
-    assert thingsboard_telemetry_reads.fetch_latest_timeseries_values(
+    assert thingsboard_telemetry_snapshot_reads.fetch_latest_timeseries_values(
         object(),
         device_id="device-1",
         keys=("data_FIRMWARE_VERSION", "missing"),
@@ -123,13 +128,13 @@ def test_timeseries_row_reader_rejects_a_non_object_response(
     """Fail explicitly when a row-oriented workflow receives no response object."""
 
     monkeypatch.setattr(
-        thingsboard_telemetry_reads,
+        thingsboard_telemetry_window_reads,
         "_session_request",
         lambda *_args, **_kwargs: None,
     )
 
     with pytest.raises(ValueError, match="timeseries response is not an object"):
-        thingsboard_telemetry_reads.fetch_timeseries_rows(
+        thingsboard_telemetry_window_reads.fetch_timeseries_rows(
             object(),
             device_id="device-1",
             keys=("raw",),
@@ -139,14 +144,19 @@ def test_timeseries_row_reader_rejects_a_non_object_response(
         )
 
 
-def test_timeseries_read_owner_exports_only_its_direct_contract() -> None:
-    """Prevent replay or domain-specific policy from joining the transport surface."""
+def test_timeseries_read_owners_export_only_their_direct_contracts() -> None:
+    """Keep snapshot and window contracts separate and the retired mixed owner absent."""
 
-    assert thingsboard_telemetry_reads.__all__ == [
+    assert thingsboard_telemetry_snapshot_reads.__all__ == [
         "fetch_latest_timeseries_values",
-        "fetch_timeseries",
         "fetch_timeseries_keys",
+    ]
+    assert thingsboard_telemetry_window_reads.__all__ == [
+        "fetch_timeseries",
         "fetch_timeseries_rows",
         "inclusive_time_ranges",
         "timeseries_path",
     ]
+    assert not hasattr(thingsboard_telemetry_snapshot_reads, "fetch_timeseries_rows")
+    assert not hasattr(thingsboard_telemetry_window_reads, "fetch_timeseries_keys")
+    assert find_spec("dashboard.thingsboard.thingsboard_telemetry_reads") is None

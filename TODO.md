@@ -310,6 +310,11 @@
 
 ## Maintenance
 
+- [x] Split telemetry snapshot reads from historical windows.
+  - Seventeen production consumers now use the 94-line snapshot or 181-line historical-window
+    owner directly; the 259-line mixed reader is removed without compatibility exports. Focused
+    coverage passes 128 tests, and `make all` passes 1,833 tests with 12 skipped.
+
 - [x] Split source normalization and review policy from dataset validation.
   - Six production consumers now use the 35-line source and 32-line review owners directly; the
     dataset contract is reduced from 225 to 173 lines and exposes only schema constants, its
