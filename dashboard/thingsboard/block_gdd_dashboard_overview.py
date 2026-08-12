@@ -25,7 +25,7 @@ from dashboard.thingsboard.gdd_dashboard_widgets import (
 from dashboard.thingsboard.gdd_dashboard_widgets import (
     WEATHER_STATION_DEVICE_ID as _WEATHER_STATION_DEVICE_ID,
 )
-from dashboard.thingsboard.hybrid_gdd_backfill import (
+from dashboard.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY as _CUMULATIVE_GDD_KEY,
 )
 from dashboard.thingsboard.ksts_archive_normalization import (

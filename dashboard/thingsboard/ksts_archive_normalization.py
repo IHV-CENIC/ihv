@@ -14,6 +14,9 @@ from dashboard.thingsboard.ksts_archive_observations import (
     KstsDailyObservation as _KstsDailyObservation,
     parse_ksts_daily_observations as _parse_ksts_daily_observations,
 )
+from dashboard.thingsboard.gdd_daily_contract import (
+    BASE_TEMPERATURE_C as _BASE_TEMPERATURE_C,
+)
 
 
 TIMEZONE = "America/Los_Angeles"
@@ -25,7 +28,6 @@ DAILY_PRECIPITATION_KEY = "dailyPrecipitation"
 PRECIPITATION_TRACE_KEY = "dailyPrecipitationTrace"
 KSTS_DAILY_GDD_KEY = "dailyGddBase50F"
 KSTS_CUMULATIVE_GDD_KEY = "cumulativeGddBase50F"
-BASE_TEMPERATURE_C = 10.0
 
 
 def _daily_timestamp(date_text: str) -> int:
@@ -94,7 +96,7 @@ def _telemetry_values(
     values: dict[str, float | bool] = {}
     if observation.temperature_c is not None:
         values[AIR_TEMPERATURE_KEY] = round(observation.temperature_c, 4)
-        daily_gdd = max(0.0, observation.temperature_c - BASE_TEMPERATURE_C) * 1.8
+        daily_gdd = max(0.0, observation.temperature_c - _BASE_TEMPERATURE_C) * 1.8
         cumulative_gdd += daily_gdd
         values[KSTS_DAILY_GDD_KEY] = round(daily_gdd, 5)
         values[KSTS_CUMULATIVE_GDD_KEY] = round(cumulative_gdd, 5)

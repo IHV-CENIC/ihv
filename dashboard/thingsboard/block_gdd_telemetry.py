@@ -15,7 +15,7 @@ from dashboard.thingsboard.block_gdd_sources import (
     BlockGddSources,
     TemperatureDevice,
 )
-from dashboard.thingsboard.hybrid_gdd_backfill import (
+from dashboard.thingsboard.gdd_daily_contract import (
     AIR_TEMPERATURE_KEY,
     KSTS_DEVICE_ID,
     TIMEZONE,

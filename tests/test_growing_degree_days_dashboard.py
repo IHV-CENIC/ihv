@@ -30,7 +30,7 @@ from dashboard.thingsboard.gdd_dashboard_widgets import (
 from dashboard.thingsboard.growing_degree_days_dashboard_generation import (
     build_growing_degree_days_dashboard,
 )
-from dashboard.thingsboard.hybrid_gdd_backfill import (
+from dashboard.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
 )

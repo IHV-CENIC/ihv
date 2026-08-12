@@ -19,7 +19,7 @@ from dashboard.thingsboard.gdd_multi_year_widget import (
     dashboard_widget as multi_year_dashboard_widget,
 )
 from dashboard.thingsboard.gdd_year_selector_widget import dashboard_widget
-from dashboard.thingsboard.hybrid_gdd_backfill import (
+from dashboard.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
 )

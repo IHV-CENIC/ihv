@@ -138,8 +138,12 @@ credentials.
   download, inclusive year-range orchestration, and normalized coverage reporting
 - `dashboard/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
   archive backfill command and durable report owner
-- `dashboard/thingsboard/hybrid_gdd_backfill.py`: vineyard-local day boundaries, finite
-  aggregate adaptation, source selection, and corrected ATMOS/KSTS GDD record policy
+- `dashboard/thingsboard/gdd_daily_contract.py`: canonical ATMOS/KSTS device IDs,
+  vineyard-local day boundaries, base-temperature policy, and stable derived-record timestamps
+- `dashboard/thingsboard/hybrid_gdd_records.py`: pure source selection, cumulative GDD policy,
+  output telemetry keys, and corrected ATMOS/KSTS record serialization
+- `dashboard/thingsboard/hybrid_gdd_backfill.py`: finite ThingsBoard aggregate adaptation and
+  daily ATMOS/KSTS source collection
 - `dashboard/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
   command for the ATMOS and KSTS devices
 - `dashboard/thingsboard/ksts_daily_summary_gaps.py` and `backfill_ksts_daily_summary_gaps.py`:

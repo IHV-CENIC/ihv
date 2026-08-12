@@ -11,12 +11,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from dashboard.thingsboard.block_gdd import CorrectedGddPoint, CorrectedGddSeries
-from dashboard.thingsboard.hybrid_gdd_backfill import (
+from dashboard.thingsboard.gdd_daily_contract import telemetry_timestamp
+from dashboard.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
     MEAN_TEMPERATURE_KEY,
     TEMPERATURE_SOURCE_KEY,
-    telemetry_timestamp,
 )
 
 

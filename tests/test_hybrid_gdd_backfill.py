@@ -7,28 +7,68 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+import dashboard.thingsboard.gdd_daily_contract as gdd_daily_contract
 import dashboard.thingsboard.hybrid_gdd_backfill as hybrid_gdd_backfill
-from dashboard.thingsboard.hybrid_gdd_backfill import (
+import dashboard.thingsboard.hybrid_gdd_records as hybrid_gdd_records
+from dashboard.thingsboard.gdd_daily_contract import (
     AIR_TEMPERATURE_KEY,
     ATMOS41_DEVICE_ID,
+    KSTS_DEVICE_ID,
+    local_day_bounds,
+)
+from dashboard.thingsboard.hybrid_gdd_backfill import (
+    collect_hybrid_temperatures,
+    parse_daily_average,
+)
+from dashboard.thingsboard.hybrid_gdd_records import (
     ATMOS_SOURCE,
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
-    KSTS_DEVICE_ID,
     KSTS_SOURCE,
     MEAN_TEMPERATURE_KEY,
     TEMPERATURE_SOURCE_KEY,
     build_hybrid_records,
     build_ksts_gdd_records,
-    collect_hybrid_temperatures,
-    local_day_bounds,
-    parse_daily_average,
 )
 from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import timeseries_path
+
+
+def test_gdd_policy_records_and_reads_expose_direct_owner_surfaces() -> None:
+    """Keep inert policy and pure serialization outside the ThingsBoard read owner."""
+
+    assert gdd_daily_contract.__all__ == [
+        "AIR_TEMPERATURE_KEY",
+        "ATMOS41_DEVICE_ID",
+        "BASE_TEMPERATURE_C",
+        "KSTS_DEVICE_ID",
+        "TIMEZONE",
+        "iter_dates",
+        "local_day_bounds",
+        "telemetry_timestamp",
+    ]
+    assert hybrid_gdd_records.__all__ == [
+        "ATMOS_SOURCE",
+        "CUMULATIVE_GDD_KEY",
+        "DAILY_GDD_KEY",
+        "KSTS_SOURCE",
+        "MEAN_TEMPERATURE_KEY",
+        "TEMPERATURE_SOURCE_KEY",
+        "build_hybrid_records",
+        "build_ksts_gdd_records",
+    ]
+    assert hybrid_gdd_backfill.__all__ == [
+        "collect_hybrid_temperatures",
+        "fetch_daily_average",
+        "parse_daily_average",
+    ]
+    moved_names = set(gdd_daily_contract.__all__) | set(hybrid_gdd_records.__all__)
+    assert moved_names.isdisjoint(vars(hybrid_gdd_backfill))
+    assert "_fetch_timeseries" not in vars(gdd_daily_contract)
+    assert "_fetch_timeseries" not in vars(hybrid_gdd_records)
 
 
 def test_local_day_bounds_and_query_follow_daylight_saving_time() -> None:

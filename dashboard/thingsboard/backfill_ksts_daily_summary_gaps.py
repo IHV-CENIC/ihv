@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from dashboard.thingsboard.block_gdd_telemetry import ksts_daily_means_from_rows
-from dashboard.thingsboard.hybrid_gdd_backfill import (
+from dashboard.thingsboard.gdd_daily_contract import (
     AIR_TEMPERATURE_KEY,
     KSTS_DEVICE_ID,
     TIMEZONE,

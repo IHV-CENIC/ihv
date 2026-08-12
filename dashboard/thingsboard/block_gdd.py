@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from dashboard.thingsboard.hybrid_gdd_backfill import BASE_TEMPERATURE_C
+from dashboard.thingsboard.gdd_daily_contract import BASE_TEMPERATURE_C
 
 
 KSTS_SOURCE = "KSTS"

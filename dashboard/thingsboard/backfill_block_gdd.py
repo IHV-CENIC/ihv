@@ -25,7 +25,7 @@ from dashboard.thingsboard.block_gdd_telemetry import (
     collect_daily_means,
     verify_plan_readback,
 )
-from dashboard.thingsboard.hybrid_gdd_backfill import TIMEZONE, iter_dates
+from dashboard.thingsboard.gdd_daily_contract import TIMEZONE, iter_dates
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries,

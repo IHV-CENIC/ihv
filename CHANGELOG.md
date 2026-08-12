@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split shared daily GDD device/calendar policy and pure ATMOS/KSTS record serialization from
+  ThingsBoard aggregate reads. Ten production consumers now import only their direct owner, the
+  effectful backfill module no longer exposes moved policy/builders, and the base-temperature
+  threshold has one canonical definition.
+
 - Centralize the exact Dagster runtime stack in `requirements-dagster.txt`: Dagster and
   dagster-webserver 1.13.17 plus the dagster-k8s and dagster-postgres 0.29.17 libraries. The
   local definitions environment and next image build now consume that one owner, and the image

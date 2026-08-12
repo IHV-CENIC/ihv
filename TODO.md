@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split GDD daily contracts and pure record building from ThingsBoard reads.
+  - The 82-line calendar/device contract and 125-line pure record builder split from the former
+    283-line mixed module, which is now a 126-line ThingsBoard read owner. Ten production
+    consumers import their direct owner, moved names are absent from the effectful module, and
+    the duplicated base-temperature threshold now has one definition. Focused warnings-fatal
+    coverage passes 46 tests, and `make all` passes 1,840 tests with 12 skipped.
+
 - [x] Split production stage execution from Dagster result shaping.
   - The 94-line effectful standalone workflow and 173-line pure typed result owner replace the
     244-line mixed module. Production output and stage-eight asset consumers now import their
