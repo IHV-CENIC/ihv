@@ -275,8 +275,11 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   CSV/GPX/SRT parsing; `gps_sidecar.py` and `gps_localization.py` own local/S3 discovery
 - `gps_exiftool.py`, `gps_exiftool_track_policy.py`, and `gps_exiftool_parsing.py` - bounded
   ExifTool execution, direct command/result/expanded-track policy, and shared GPS text parsing
-- remaining `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - GPS sampling,
-  geometry, sidecar handling, and block assignment
+- `block_polygon_lookup.py` and `block_hit_summaries.py` - direct polygon containment/bounds
+  and block-hit counting/ranking/report contracts; `kml_distance.py` owns nearest-block
+  geometry
+- remaining `gps_*` and `kmz_source.py` - GPS sampling, sidecar handling, block assignment, and
+  KMZ source discovery
 - `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping, metadata
   resolution, and final date-provenance records
 - `set_report_*.py` and `set_reuse*.py` modules - set-level report records and unchanged-set

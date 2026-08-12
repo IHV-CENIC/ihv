@@ -14,7 +14,10 @@ from map.ingestion.value_helpers import (
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
 )
-from scripts.ihv_sorter.kml_blocks import ordered_block_count_payload, ranked_block_counts
+from scripts.ihv_sorter.block_hit_summaries import (
+    ordered_block_count_payload,
+    ranked_block_counts,
+)
 
 DOMINANT_FIELD_BLOCK_RATIO = 0.75
 DOMINANT_ROUTE_BOUNDARY_RATIO = 0.75

@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 import scripts.ihv_sorter.set_report_nearest as _set_report_nearest
-from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.block_hit_summaries import UNKNOWN_BLOCK
 from scripts.ihv_sorter.models import FileAssignment, MediaSet
 from scripts.ihv_sorter.set_report_ranges import compress_value_ranges
 

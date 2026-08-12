@@ -14,7 +14,7 @@ from map.ingestion.spatial_assignment_contract import (
 )
 from map.ingestion.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_RATIO
 from map.ingestion.spatial_route_boundaries import is_route_boundary
-from scripts.ihv_sorter.kml_blocks import ordered_block_count_payload
+from scripts.ihv_sorter.block_hit_summaries import ordered_block_count_payload
 
 
 def build_review_assignment(

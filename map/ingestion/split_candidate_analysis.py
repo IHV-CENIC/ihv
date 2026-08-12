@@ -11,7 +11,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from scripts.ihv_sorter.kml_blocks import build_block_bounds, blocks_for_point
+from scripts.ihv_sorter.block_polygon_lookup import build_block_bounds, blocks_for_point
 
 from map.ingestion.spatial_best_fit import preferred_point_boundary
 from map.ingestion.spatial_kml import BlockPolygons

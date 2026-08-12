@@ -11,12 +11,12 @@ from collections import Counter
 from pathlib import Path
 
 from scripts.ihv_sorter.media_analysis import analyze_localized_media_file
-from scripts.ihv_sorter.kml_blocks import (
+from scripts.ihv_sorter.block_hit_summaries import (
     UNKNOWN_BLOCK,
-    blocks_for_point,
     count_point_block_hits,
     ranked_block_counts,
 )
+from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point
 from scripts.ihv_sorter.kml_distance import (
     nearest_block_across_points,
     nearest_block_for_point,

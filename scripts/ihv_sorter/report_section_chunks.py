@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from scripts.ihv_sorter.field_extraction import as_dict, int_field, text_field
-from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.block_hit_summaries import UNKNOWN_BLOCK
 
 
 def format_report_range_line(

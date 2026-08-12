@@ -14,7 +14,7 @@ from map.ingestion.spatial_assignment import (
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import parse_kml_polygons
-from scripts.ihv_sorter.kml_blocks import blocks_for_point
+from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point
 
 
 def test_spatial_assignment_exposes_only_assignment_apis() -> None:

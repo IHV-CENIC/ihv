@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from scripts.ihv_sorter.field_extraction import as_dict, text_field
-from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.block_hit_summaries import UNKNOWN_BLOCK
 
 
 def build_gps_seam_report_line(set_record: dict[str, Any]) -> str | None:

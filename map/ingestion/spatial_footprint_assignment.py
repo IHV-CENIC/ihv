@@ -16,7 +16,7 @@ from map.ingestion.spatial_assignment_payload import (
 )
 from map.ingestion.spatial_boundary_fit import boundary_fit_best_match
 from map.ingestion.spatial_route_boundaries import is_route_boundary
-from scripts.ihv_sorter.kml_blocks import ranked_block_counts
+from scripts.ihv_sorter.block_hit_summaries import ranked_block_counts
 
 
 def build_footprint_assignment(

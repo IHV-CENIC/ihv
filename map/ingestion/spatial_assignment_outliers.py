@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from scripts.ihv_sorter.kml_blocks import ordered_block_count_payload
+from scripts.ihv_sorter.block_hit_summaries import ordered_block_count_payload
 
 TAKEOFF_LANDING_OUTLIER_BLOCKS = frozenset({"H2", "H4", "I"})
 TAKEOFF_LANDING_OUTLIER_RATIO = 0.01

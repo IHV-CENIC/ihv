@@ -12,7 +12,7 @@ from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_text
 from map.ingestion.live_catalog import LiveCatalogStore
 from map.ingestion.postgis_reference import block_polygons_from_rows
-from scripts.ihv_sorter.kml_blocks import build_block_bounds
+from scripts.ihv_sorter.block_polygon_lookup import build_block_bounds
 
 BlockPolygons = dict[str, list[list[tuple[float, float]]]]
 BlockBounds = dict[str, list[tuple[float, float, float, float]]]

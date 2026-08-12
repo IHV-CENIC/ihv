@@ -310,6 +310,11 @@
 
 ## Maintenance
 
+- [x] Split block polygon lookup from hit summaries.
+  - Twenty-two production consumers now use the 61-line polygon and 129-line hit-summary owners
+    directly; the 202-line mixed KML block module is removed without compatibility exports.
+    Focused coverage passes 131 tests, and `make all` passes 1,833 tests with 12 skipped.
+
 - [x] Split strict ThingsBoard template traversal from chart selection.
   - Six generated-dashboard consumers now use the 196-line `thingsboard_template_payloads`
     owner directly; the former mixed module is reduced from 269 to 87 lines and exposes only

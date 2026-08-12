@@ -1,14 +1,4 @@
-"""KML block polygon loading and spatial lookup helpers.
-
-This module handles named-block lookup concerns for the sorter's block system:
-
-- Mapping GPS points to named block polygons.
-
-KML/KMZ polygon loading is shared with map ingestion through
-``map.ingestion.spatial_kml.parse_kml_polygons``. Distance and nearest-block review helpers
-live in ``scripts.ihv_sorter.kml_distance``. Generic polygon containment and bounds are owned
-by ``GIS.kmz.kml_polygon_geometry``.
-"""
+"""Summarize and rank named-block hits for sorter and ingestion reports."""
 
 from __future__ import annotations
 
@@ -16,14 +6,14 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
-from GIS.kmz.kml_polygon_geometry import point_in_polygon, polygon_bounds
+from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point as _blocks_for_point
 
 UNKNOWN_BLOCK = "UNKNOWN"
 
 
 @dataclass
 class PointBlockHits:
-    """Block-hit counts derived from evaluating GPS points against KML polygons.
+    """Block-hit counts derived from evaluating GPS points against polygons.
 
     Attributes:
         block_counts: Per-block hit counts. Overlapping polygons can increment
@@ -38,73 +28,13 @@ class PointBlockHits:
     unmatched_point_count: int
 
 
-def build_block_bounds(
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-) -> dict[str, list[tuple[float, float, float, float]]]:
-    """Pre-compute bounds for each polygon in each block.
-
-    Args:
-        block_polygons: Block polygons keyed by block name.
-
-    Returns:
-        Bounds for each polygon grouped by block name.
-    """
-    return {
-        block_id: [polygon_bounds(polygon) for polygon in polygons]
-        for block_id, polygons in block_polygons.items()
-    }
-
-
-def blocks_for_point(
-    lon: float,
-    lat: float,
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
-) -> list[str]:
-    """Return every block that contains a point.
-
-    Args:
-        lon: Point longitude.
-        lat: Point latitude.
-        block_polygons: Block polygons keyed by block name.
-        block_bounds: Optional pre-computed polygon bounds.
-
-    Returns:
-        Block names that contain the point in deterministic label order.
-    """
-    hits: list[str] = []
-    for block_id, polygons in block_polygons.items():
-        bounds_list = block_bounds.get(block_id, []) if block_bounds is not None else []
-        for index, polygon in enumerate(polygons):
-            if block_bounds is not None and index < len(bounds_list):
-                min_lon, max_lon, min_lat, max_lat = bounds_list[index]
-                if lon < min_lon or lon > max_lon or lat < min_lat or lat > max_lat:
-                    continue
-            if point_in_polygon(lon, lat, polygon):
-                hits.append(block_id)
-                break
-    return ordered_block_hits(hits)
-
-
-def ordered_block_hits(blocks: Sequence[str]) -> list[str]:
-    """Return per-point block hits in deterministic display order.
-
-    Args:
-        blocks: Block labels matched by one GPS point.
-
-    Returns:
-        Block labels sorted alphabetically.
-    """
-    return sorted(blocks)
-
-
 def count_point_block_hits(
     points: Sequence[tuple[float, float]],
     block_polygons: dict[str, list[list[tuple[float, float]]]],
     block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
     *,
     unmatched_label: str | None = UNKNOWN_BLOCK,
-    block_lookup: Callable[..., list[str]] = blocks_for_point,
+    block_lookup: Callable[..., list[str]] = _blocks_for_point,
 ) -> PointBlockHits:
     """Count block polygon hits for an ordered collection of GPS points.
 
@@ -127,7 +57,7 @@ def count_point_block_hits(
     point_blocks: list[str] = []
     unmatched_point_count = 0
     for lon, lat in points:
-        hits = ordered_block_hits(
+        hits = sorted(
             block_lookup(
                 lon,
                 lat,
@@ -193,10 +123,7 @@ def ordered_block_count_payload(block_counts: Mapping[str, int]) -> dict[str, in
 __all__ = [
     "PointBlockHits",
     "UNKNOWN_BLOCK",
-    "blocks_for_point",
-    "build_block_bounds",
     "count_point_block_hits",
     "ordered_block_count_payload",
-    "ordered_block_hits",
     "ranked_block_counts",
 ]

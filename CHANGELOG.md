@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Replaced the high-fan-out mixed sorter KML block module with direct polygon-lookup and
+  block-hit-summary owners. Sorter, GIS, and map-ingestion consumers now import only their
+  required geometry or reporting contract, and the obsolete mixed module is absent.
+
 - Split strict ThingsBoard template traversal from composite chart-template selection.
   Generated dashboard consumers now import required widget, layout, datasource, and data-key
   readers from the direct payload owner, while the template selector exposes only its

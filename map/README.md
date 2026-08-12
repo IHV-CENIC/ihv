@@ -534,8 +534,10 @@ Current limitations:
   block polygons for single-block assignments. Those samples also derive GeoJSON
   `capture_path`, `footprint`, and `spatial_record_candidates` payloads; the live catalog
   writer stores dataset capture paths and footprints in dedicated PostGIS tables when those
-  fields are present. `spatial_footprint_geometry.py` owns segmented convex-footprint
-  construction, `spatial_boundary_geometry.py` owns polygon coverage and field adjacency, and
+  fields are present. `scripts.ihv_sorter.block_polygon_lookup` owns named-polygon bounds and
+  point lookup, while `block_hit_summaries` owns shared hit counting, ranking, and report
+  ordering. `spatial_footprint_geometry.py` owns segmented convex-footprint construction,
+  `spatial_boundary_geometry.py` owns polygon coverage and field adjacency, and
   `spatial_boundary_fit.py` composes the stable fit report. `map.ingestion.spatial_assignment`
   delegates drone containment policy to `spatial_footprint_assignment.py`, ordinary and
   single-block point voting to `spatial_point_assignment.py`, immutable report contracts and

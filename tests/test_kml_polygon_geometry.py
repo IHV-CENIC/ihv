@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 import xml.etree.ElementTree as ET
 
 from GIS.kmz import kml_polygon_geometry, polygon_interior_search
@@ -18,7 +19,8 @@ from GIS.kmz.polygon_interior_search import (
     point_to_polygon_signed_distance,
     polylabel_point,
 )
-from scripts.ihv_sorter.kml_blocks import blocks_for_point
+from scripts.ihv_sorter import block_hit_summaries, block_polygon_lookup
+from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point
 from tests.kmz_test_support import REPO_ROOT
 
 SQUARE = [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0)]
@@ -75,9 +77,9 @@ def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
     geometry_source = (REPO_ROOT / "GIS" / "kmz" / "kml_polygon_geometry.py").read_text(
         encoding="utf-8"
     )
-    sorter_source = (REPO_ROOT / "scripts" / "ihv_sorter" / "kml_blocks.py").read_text(
-        encoding="utf-8"
-    )
+    lookup_source = (
+        REPO_ROOT / "scripts" / "ihv_sorter" / "block_polygon_lookup.py"
+    ).read_text(encoding="utf-8")
     label_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_geometry.py").read_text(
         encoding="utf-8"
     )
@@ -92,10 +94,23 @@ def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
     )
 
     assert "from GIS.kmz.kml_polygon_geometry import point_in_polygon, polygon_bounds" in (
-        sorter_source
+        lookup_source
     )
-    assert "def point_in_polygon" not in sorter_source
-    assert "def polygon_bounds" not in sorter_source
+    assert "def point_in_polygon" not in lookup_source
+    assert "def polygon_bounds" not in lookup_source
+    assert block_polygon_lookup.__all__ == ["blocks_for_point", "build_block_bounds"]
+    assert block_hit_summaries.__all__ == [
+        "PointBlockHits",
+        "UNKNOWN_BLOCK",
+        "count_point_block_hits",
+        "ordered_block_count_payload",
+        "ranked_block_counts",
+    ]
+    for name in block_hit_summaries.__all__:
+        assert name not in block_polygon_lookup.__dict__
+    for name in block_polygon_lookup.__all__:
+        assert name not in block_hit_summaries.__dict__
+    assert find_spec("scripts.ihv_sorter.kml_blocks") is None
     assert "polylabel_point" not in kml_polygon_geometry.__dict__
     assert "nearest_inside_to_target" not in kml_polygon_geometry.__dict__
     assert "point_to_polygon_signed_distance" not in kml_polygon_geometry.__dict__

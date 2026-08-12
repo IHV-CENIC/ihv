@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import scripts.ihv_sorter.set_report_seam_analysis as _set_report_seam_analysis
-from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.block_hit_summaries import UNKNOWN_BLOCK
 from scripts.ihv_sorter.models import FileAssignment
 from scripts.ihv_sorter.set_report_ranges import compress_value_ranges
 

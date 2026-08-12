@@ -17,7 +17,7 @@ from .gps_assignment_projection import (
     expand_sampled_assignments,
     load_folder_sidecar_points,
 )
-from .kml_blocks import UNKNOWN_BLOCK
+from .block_hit_summaries import UNKNOWN_BLOCK
 from .gps_sampling import evenly_spaced_indices
 from .models import FileAssignment, MediaSet, S3Context
 

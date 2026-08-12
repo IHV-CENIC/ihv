@@ -5,7 +5,7 @@ from __future__ import annotations
 from GIS.scripts.coordinate_parsing import parse_canonical_lon_lat_pairs
 from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
 from GIS.scripts.text_normalization import normalize_text
-from scripts.ihv_sorter.kml_blocks import (
+from scripts.ihv_sorter.block_polygon_lookup import (
     blocks_for_point,
 )
 from scripts.ihv_sorter.kml_distance import nearest_block_across_points

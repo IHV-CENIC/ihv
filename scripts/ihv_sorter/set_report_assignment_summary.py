@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.block_hit_summaries import UNKNOWN_BLOCK
 from scripts.ihv_sorter.models import FileAssignment
 
 

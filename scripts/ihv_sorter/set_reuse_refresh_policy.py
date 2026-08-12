@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.ihv_sorter.gps_sidecar import SIDECAR_POINT_EXTS
-from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.block_hit_summaries import UNKNOWN_BLOCK
 from scripts.ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 

@@ -1,0 +1,61 @@
+"""Map GPS points to named block polygons.
+
+KML/KMZ polygon loading is shared with map ingestion through
+``map.ingestion.spatial_kml.parse_kml_polygons``. Generic polygon containment
+and bounds are owned by ``GIS.kmz.kml_polygon_geometry``.
+"""
+
+from __future__ import annotations
+
+from GIS.kmz.kml_polygon_geometry import point_in_polygon, polygon_bounds
+
+
+def build_block_bounds(
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+) -> dict[str, list[tuple[float, float, float, float]]]:
+    """Pre-compute bounds for each polygon in each block.
+
+    Args:
+        block_polygons: Block polygons keyed by block name.
+
+    Returns:
+        Bounds for each polygon grouped by block name.
+    """
+    return {
+        block_id: [polygon_bounds(polygon) for polygon in polygons]
+        for block_id, polygons in block_polygons.items()
+    }
+
+
+def blocks_for_point(
+    lon: float,
+    lat: float,
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
+) -> list[str]:
+    """Return every block that contains a point.
+
+    Args:
+        lon: Point longitude.
+        lat: Point latitude.
+        block_polygons: Block polygons keyed by block name.
+        block_bounds: Optional pre-computed polygon bounds.
+
+    Returns:
+        Block names that contain the point in deterministic label order.
+    """
+    hits: list[str] = []
+    for block_id, polygons in block_polygons.items():
+        bounds_list = block_bounds.get(block_id, []) if block_bounds is not None else []
+        for index, polygon in enumerate(polygons):
+            if block_bounds is not None and index < len(bounds_list):
+                min_lon, max_lon, min_lat, max_lat = bounds_list[index]
+                if lon < min_lon or lon > max_lon or lat < min_lat or lat > max_lat:
+                    continue
+            if point_in_polygon(lon, lat, polygon):
+                hits.append(block_id)
+                break
+    return sorted(hits)
+
+
+__all__ = ["blocks_for_point", "build_block_bounds"]
