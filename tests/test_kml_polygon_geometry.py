@@ -5,7 +5,12 @@ from __future__ import annotations
 from importlib.util import find_spec
 import xml.etree.ElementTree as ET
 
-from GIS.kmz import kml_polygon_geometry, polygon_interior_search
+from GIS.kmz import (
+    kml_polygon_geometry,
+    kml_tree_mutations,
+    kml_tree_queries,
+    polygon_interior_search,
+)
 from GIS.kmz.kml_polygon_geometry import (
     coordinate_rings_from_element,
     point_in_polygon,
@@ -86,7 +91,7 @@ def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
     placement_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_placement.py").read_text(
         encoding="utf-8"
     )
-    tree_source = (REPO_ROOT / "GIS" / "kmz" / "kml_tree_helpers.py").read_text(
+    tree_source = (REPO_ROOT / "GIS" / "kmz" / "kml_tree_queries.py").read_text(
         encoding="utf-8"
     )
     map_loader_source = (REPO_ROOT / "map" / "ingestion" / "spatial_kml.py").read_text(
@@ -137,3 +142,44 @@ def test_sorter_and_label_modules_do_not_reintroduce_polygon_facades() -> None:
         map_loader_source
     )
     assert "def _polygons_from_element" not in map_loader_source
+
+
+def test_kml_tree_queries_and_mutations_have_disjoint_public_surfaces() -> None:
+    """Keep read-only traversal separate from in-place tree mutation."""
+
+    assert set(kml_tree_queries.__all__) == {
+        "CONTAINER_TAGS",
+        "KML",
+        "KML_NS",
+        "KML_NS_URI",
+        "child_text",
+        "document_or_folder_container",
+        "find_kml_child_by_name",
+        "has_kml_child",
+        "has_kml_descendant",
+        "has_multi_geometry",
+        "has_point_geometry",
+        "has_polygon_geometry",
+        "iter_kml_children",
+        "iter_kml_descendants",
+        "iter_placemarks",
+        "placemark_style_id",
+        "placemark_style_url",
+        "referenced_archive_paths",
+        "require_document",
+        "style_url_id",
+        "visible_name",
+    }
+    assert set(kml_tree_mutations.__all__) == {
+        "ensure_kml_child",
+        "remove_kml_children_by_name",
+        "remove_kml_descendants_by_name",
+        "set_child_text",
+        "set_placemark_name",
+        "set_placemark_style_id",
+    }
+    for name in kml_tree_queries.__all__:
+        assert name not in kml_tree_mutations.__dict__
+    for name in kml_tree_mutations.__all__:
+        assert name not in kml_tree_queries.__dict__
+    assert find_spec("GIS.kmz.kml_tree_helpers") is None

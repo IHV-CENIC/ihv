@@ -1,6 +1,6 @@
 """KML rendering helpers for vineyard block-label placemarks.
 
-The shared KML namespace is owned by :mod:`GIS.kmz.kml_tree_helpers`.
+The shared KML namespace is owned by :mod:`GIS.kmz.kml_tree_queries`.
 """
 
 from __future__ import annotations
@@ -8,11 +8,11 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 
 from GIS.kmz.kmz_label_styles import LabelEntry, LineLabelEntry, style_for_entry
-from GIS.kmz.kml_tree_helpers import (
-    KML as _KML,
+from GIS.kmz.kml_tree_mutations import (
     remove_kml_descendants_by_name,
     set_child_text,
 )
+from GIS.kmz.kml_tree_queries import KML as _KML
 
 LABEL_FOLDER_NAME = "Block Labels"
 

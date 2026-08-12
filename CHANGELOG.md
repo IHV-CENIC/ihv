@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split generic KML ElementTree queries from in-place mutations. Twelve GIS and field-capture
+  consumers now import their direct traversal or mutation owner, and the mixed tree helper is
+  removed without compatibility exports.
+
 - Split generated ThingsBoard datasource/data-key payload construction from deterministic
   widget shell, layout, and ID construction. Fourteen dashboard consumers now import their
   direct owner, and the high-fan-out aggregate helper is removed without compatibility exports.

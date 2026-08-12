@@ -8,7 +8,7 @@ from pathlib import Path
 from GIS.kmz.add_block_labels_to_kmz import DEFAULT_INPUT, update_kmz
 from GIS.kmz.kmz_label_placement import extract_manual_point_overrides
 from GIS.kmz.kmz_label_styles import LABEL_STYLE_ID
-from GIS.kmz.kml_tree_helpers import (
+from GIS.kmz.kml_tree_queries import (
     child_text,
     find_kml_child_by_name,
     iter_kml_children,

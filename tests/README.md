@@ -17,7 +17,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_compare_sensor_locations.py`                        | direct sensor-location comparison and CLI boundary   |
 | `test_enrich_sensor_sheet.py`                             | typed sensor-sheet source and row enrichment policy  |
 | `test_enrich_sensor_sheet_postgis.py`                     | canonical PostGIS sensor and block reference loading |
-| `test_kml_polygon_geometry.py`                            | polygon/summary owners, interior search, and labels  |
+| `test_kml_polygon_geometry.py`                            | polygon, tree-query/mutation, and label owners       |
 | `test_map_ingestion_gis_reference_geometry.py`            | direct GIS reference geometry conversion owner       |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries     |
 | `test_dashboard_probe_influxdb.py`                        | InfluxDB dashboard probe helper coverage             |

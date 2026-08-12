@@ -10,7 +10,11 @@ from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name
 from GIS.scripts.text_normalization import normalize_text
 
 from GIS.kmz.kml_text_helpers import clean_kml_text, is_photo_description
-from GIS.kmz.kml_tree_helpers import (
+from GIS.kmz.kml_tree_mutations import (
+    set_child_text,
+    set_placemark_name,
+)
+from GIS.kmz.kml_tree_queries import (
     child_text,
     has_multi_geometry,
     has_point_geometry,
@@ -18,8 +22,6 @@ from GIS.kmz.kml_tree_helpers import (
     iter_kml_descendants,
     iter_placemarks,
     placemark_style_url,
-    set_child_text,
-    set_placemark_name,
     visible_name,
 )
 from GIS.kmz.kmz_sensor_description import description_fields, render_description

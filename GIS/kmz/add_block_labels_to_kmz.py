@@ -23,7 +23,7 @@ from GIS.kmz.kmz_label_rendering import (
     remove_existing_label_folder,
 )
 from GIS.kmz.kmz_label_styles import ensure_label_style
-from GIS.kmz.kml_tree_helpers import document_or_folder_container
+from GIS.kmz.kml_tree_queries import document_or_folder_container
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = GIS_ROOT.parent

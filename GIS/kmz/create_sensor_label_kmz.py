@@ -22,12 +22,11 @@ from GIS.kmz.kml_style_helpers import (
     set_label_style_scale,
     unique_style_id,
 )
-from GIS.kmz.kml_tree_helpers import (
+from GIS.kmz.kml_tree_mutations import set_placemark_name, set_placemark_style_id
+from GIS.kmz.kml_tree_queries import (
     KML,
     iter_placemarks,
     placemark_style_id,
-    set_placemark_name,
-    set_placemark_style_id,
     visible_name,
 )
 from GIS.scripts.se0x_names import normalize_kmz_name, se0x_sensor_number

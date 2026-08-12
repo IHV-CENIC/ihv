@@ -10,7 +10,7 @@ from GIS.kmz.kml_polygon_geometry import (
     polygon_outer_rings,
     polygon_signed_area,
 )
-from GIS.kmz.kml_tree_helpers import (
+from GIS.kmz.kml_tree_queries import (
     KML,
     child_text,
     iter_kml_children,

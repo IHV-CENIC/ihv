@@ -19,15 +19,17 @@ from GIS.kmz.kml_style_helpers import (
     find_style_selector,
     sanitize_identifier,
 )
-from GIS.kmz.kml_tree_helpers import (
-    KML,
+from GIS.kmz.kml_tree_mutations import (
     ensure_kml_child,
+    remove_kml_children_by_name,
+    set_child_text,
+)
+from GIS.kmz.kml_tree_queries import (
+    KML,
     find_kml_child_by_name,
     iter_kml_children,
     iter_kml_descendants,
     require_document,
-    remove_kml_children_by_name,
-    set_child_text,
     style_url_id,
     visible_name,
 )

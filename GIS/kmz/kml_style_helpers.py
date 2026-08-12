@@ -7,16 +7,15 @@ import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator, MutableMapping
 from copy import deepcopy
 
-from GIS.kmz.kml_tree_helpers import (
+from GIS.kmz.kml_tree_mutations import ensure_kml_child, set_child_text
+from GIS.kmz.kml_tree_queries import (
     CONTAINER_TAGS,
     KML,
     child_text,
-    ensure_kml_child,
     iter_kml_children,
     iter_kml_descendants,
     iter_placemarks,
     placemark_style_id,
-    set_child_text,
     style_url_id,
 )
 from GIS.scripts.text_normalization import normalize_text

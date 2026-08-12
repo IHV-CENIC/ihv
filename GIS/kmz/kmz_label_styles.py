@@ -6,11 +6,10 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from GIS.kmz.kml_tree_helpers import (
+from GIS.kmz.kml_tree_mutations import ensure_kml_child, set_child_text
+from GIS.kmz.kml_tree_queries import (
     KML,
-    ensure_kml_child,
     iter_kml_children,
-    set_child_text,
 )
 
 GX_NS_URI = "http://www.google.com/kml/ext/2.2"

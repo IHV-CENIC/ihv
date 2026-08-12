@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Sequence
 
-from GIS.kmz.kml_tree_helpers import KML, KML_NS_URI
+from GIS.kmz.kml_tree_queries import KML, KML_NS_URI
 from GIS.scripts.ugcs_route_boundaries import (
     UgcsBoundaryPolygon,
     UgcsRouteBoundaries,

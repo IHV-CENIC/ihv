@@ -23,6 +23,8 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "COPY scripts/ihv_sorter/ /work/repo/scripts/ihv_sorter/" in dockerfile
     assert "COPY mcp/src/ihv/ /work/repo/ihv/" in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
+    assert "test -f /work/repo/GIS/kmz/kml_tree_queries.py" in dockerfile
+    assert "test -f /work/repo/GIS/kmz/kml_tree_mutations.py" in dockerfile
     assert (
         "COPY map/__init__.py map/environment.py map/postgres_json.py /work/repo/map/"
         in dockerfile

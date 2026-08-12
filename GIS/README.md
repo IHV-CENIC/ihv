@@ -59,6 +59,11 @@ polylabel search, and sampled target clamping. `GIS.kmz.kmz_label_geometry` reta
 label-anchor and guide-line math, while `GIS.kmz.kmz_label_placement` resolves each placemark's
 point, stacked, or rotated-line representation before rendering.
 
+Generic ElementTree operations also have direct owners: `GIS.kmz.kml_tree_queries` exposes KML
+namespaces, normalized names, structural traversal, geometry-presence checks, style references,
+and archive references without mutation; `GIS.kmz.kml_tree_mutations` owns child creation, text
+updates, placemark name/style changes, and named-child removal.
+
 Group direct photo placemarks into per-block `<block> Photos` folders with
 `python3 -m GIS.kmz.organize_ihv_kmz_photos 'GIS/IHV-2026-06-24.kmz'`. The helper moves photo
 placemarks that still sit directly under each block `Document` into a dedicated photo folder so

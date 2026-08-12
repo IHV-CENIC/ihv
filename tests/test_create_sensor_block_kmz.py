@@ -9,7 +9,7 @@ from GIS.kmz.create_sensor_block_kmz import (
     DEFAULT_OUTPUT,
     update_kmz,
 )
-from GIS.kmz.kml_tree_helpers import (
+from GIS.kmz.kml_tree_queries import (
     KML_NS,
     iter_kml_descendants,
     iter_placemarks,

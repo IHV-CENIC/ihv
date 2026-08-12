@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import xml.etree.ElementTree as ET
 
-from GIS.kmz.kml_tree_helpers import child_text, iter_kml_descendants
+from GIS.kmz.kml_tree_queries import child_text, iter_kml_descendants
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
 
 

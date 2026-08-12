@@ -114,7 +114,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "def normalize_text(value):\n    return str(value or '')\n",
         encoding="utf-8",
     )
-    (temp_repo / "GIS" / "kmz" / "kml_tree_helpers.py").write_text(
+    (temp_repo / "GIS" / "kmz" / "kml_tree_queries.py").write_text(
         "def coordinate_rings_from_element(*args, **kwargs):\n    return []\n",
         encoding="utf-8",
     )

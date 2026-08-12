@@ -16,7 +16,7 @@ from GIS.kmz.kmz_placemark_normalization import (
 )
 from GIS.kmz.kmz_sensor_description import load_sensor_rows, resolve_block_field
 from GIS.kmz.kml_text_helpers import extract_description_euid
-from GIS.kmz.kml_tree_helpers import (
+from GIS.kmz.kml_tree_queries import (
     child_text,
     find_kml_child_by_name,
     iter_kml_descendants,

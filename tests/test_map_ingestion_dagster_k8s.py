@@ -271,6 +271,8 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     assert "map-dagster-ingestion-code" not in manifest
     assert "COPY map/ingestion/ /workspace/map/ingestion/" in dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
+    assert "test -f /workspace/GIS/kmz/kml_tree_queries.py" in dockerfile
+    assert "test -f /workspace/GIS/kmz/kml_tree_mutations.py" in dockerfile
     assert 'cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"' in build_script
     assert 'cp "${root}/map/postgres_json.py"' in build_script
     assert "map-dagster-odm-contract-hotfix" not in manifest

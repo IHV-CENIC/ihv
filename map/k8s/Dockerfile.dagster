@@ -74,5 +74,6 @@ RUN test -f /workspace/map/ingestion/dagster_defs.py \
     && test -f /workspace/map/environment.py \
     && test -f /workspace/ihv/subprocess_helpers.py \
     && test -f /workspace/scripts/ihv_sorter/scan_discovery_policy.py \
-    && test -f /workspace/GIS/kmz/kml_tree_helpers.py \
+    && test -f /workspace/GIS/kmz/kml_tree_queries.py \
+    && test -f /workspace/GIS/kmz/kml_tree_mutations.py \
     && test -f /workspace/map/fixtures/datasets/i360_h4_20260107.json
