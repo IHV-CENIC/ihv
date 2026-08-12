@@ -2,6 +2,12 @@
 
 ## 2026-08-11
 
+- Consolidated six authenticated InfluxDB line-write request implementations behind one direct
+  transport owner. ChirpStack token probes, ATMOS/fleet/Dragino recovery, primary-replica
+  replay, and PurpleAir collection now share authorization, content type, POST construction,
+  and rejected response capture while retaining their existing endpoints, precision, batching,
+  caller-specific status interpretation, and reports without compatibility exports.
+
 - Split the mixed Dragino numeric rebuild command into read-only artifact materialization and
   destructive Influx mutation owners, reducing the public CLI from 558 to 103 lines. Typed
   settings now make each mode's service and artifact contract explicit; apply/replay retain

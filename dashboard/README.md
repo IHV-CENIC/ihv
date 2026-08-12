@@ -403,7 +403,10 @@ consumers before treating ingestion as recovered:
    credential and the ChirpStack write token are independent configuration surfaces. Use the
    guarded `dashboard.chirpstack.sync_influxdb_integration_token` package command with the
    dedicated `CHIRPSTACK_INFLUXDB_TOKEN` environment variable; it validates an empty-body write
-   against the exact endpoint before changing any application.
+   against the exact endpoint before changing any application. Dashboard collectors and
+   recovery commands share `dashboard.influxdb.write_transport` for the authenticated
+   line-write HTTP shape; endpoint precision, batching, admission, and reporting remain with
+   the calling workflow.
 3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
    `/health` response proves service availability, not authenticated ingestion.
 

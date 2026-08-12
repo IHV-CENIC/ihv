@@ -23,7 +23,6 @@ import sys
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 import grpc
 
@@ -32,6 +31,7 @@ from dashboard.chirpstack.sync_influxdb_integration_token import (
     InfluxIntegrationSynchronizer,
 )
 from dashboard.influxdb.line_protocol import escape_measurement, render_tags
+from dashboard.influxdb.write_transport import post_line_protocol
 from dashboard.thingsboard.thingsboard_api import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
 from dashboard.thingsboard.thingsboard_telemetry_reads import fetch_timeseries_rows
@@ -205,17 +205,13 @@ def _write_batches(integration: Any, lines: Sequence[str], batch_lines: int) -> 
     statuses: list[int] = []
     for offset in range(0, len(lines), batch_lines):
         body = ("\n".join(lines[offset : offset + batch_lines]) + "\n").encode("utf-8")
-        request = Request(
+        response = post_line_protocol(
             endpoint,
-            data=body,
-            headers={
-                "Authorization": f"Token {integration.token}",
-                "Content-Type": "text/plain; charset=utf-8",
-            },
-            method="POST",
+            token=integration.token,
+            payload=body,
+            timeout=30,
         )
-        with urlopen(request, timeout=30) as response:
-            statuses.append(response.status)
+        statuses.append(response.status)
         if statuses[-1] != 204:
             raise ValueError(f"InfluxDB backfill returned HTTP {statuses[-1]}")
     return statuses

@@ -310,6 +310,10 @@
 
 ## Maintenance
 
+- [x] Consolidate authenticated Influx line writes behind one transport owner.
+  - Six consumers now share request construction and rejected response capture while retaining
+    caller-owned batching, endpoint precision, status policy, and recovery reports.
+
 - [x] Split Dragino numeric artifact materialization from destructive Influx mutation.
   - Replaced the 558-line mixed command with a 103-line public CLI, a 415-line read-only
     materialization owner, and a 253-line hash-guarded delete/write/replay owner.

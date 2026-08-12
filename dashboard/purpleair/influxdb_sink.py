@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import math
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+
+from dashboard.influxdb.write_transport import InfluxWriteResponse, post_line_protocol
 
 
 MEASUREMENT_NAME = "purpleair"
 DEVICE_NAME = "PurpleAir-IHV"
 USER_AGENT = "IHV PurpleAir telemetry collector"
 
-LinePoster = Callable[[str, bytes, dict[str, str]], None]
+
+class LinePoster(Protocol):
+    """Describe the direct Influx line-write transport dependency."""
+
+    def __call__(
+        self,
+        endpoint: str,
+        *,
+        token: str,
+        payload: bytes,
+        timeout: int,
+        user_agent: str | None = None,
+    ) -> InfluxWriteResponse:
+        """Post one prepared line-protocol payload."""
 
 
 def _escape_identifier(value: str) -> str:
@@ -75,14 +88,6 @@ def line_protocol(record: dict[str, Any]) -> str:
     return f"{MEASUREMENT_NAME},{tags} {rendered_fields} {timestamp}"
 
 
-def _post_lines(url: str, payload: bytes, headers: dict[str, str]) -> None:
-    """POST one line-protocol payload to InfluxDB."""
-
-    request = Request(url, data=payload, headers=headers, method="POST")
-    with urlopen(request, timeout=30) as response:
-        response.read()
-
-
 def write_telemetry(
     *,
     influxdb_url: str,
@@ -90,7 +95,7 @@ def write_telemetry(
     bucket: str,
     token: str,
     records: list[dict[str, Any]],
-    post: LinePoster = _post_lines,
+    post: LinePoster = post_line_protocol,
 ) -> int:
     """Write timestamped records through a bucket-scoped InfluxDB API token."""
 
@@ -107,15 +112,16 @@ def write_telemetry(
     query = urlencode({"org": org, "bucket": bucket, "precision": "ms"})
     endpoint = f"{influxdb_url.rstrip('/')}/api/v2/write?{query}"
     payload = ("\n".join(line_protocol(record) for record in records) + "\n").encode()
-    post(
+    response = post(
         endpoint,
-        payload,
-        {
-            "Authorization": f"Token {token}",
-            "Content-Type": "text/plain; charset=utf-8",
-            "User-Agent": USER_AGENT,
-        },
+        token=token,
+        payload=payload,
+        timeout=30,
+        user_agent=USER_AGENT,
     )
+    if response.status >= 400:
+        message = response.body.decode(errors="replace")[:500]
+        raise ValueError(f"PurpleAir InfluxDB write returned {response.status}: {message}")
     return len(records)
 
 

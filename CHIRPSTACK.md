@@ -604,6 +604,10 @@ not add an undocumented SE0X history protocol.
 - `dashboard/influxdb/line_protocol.py` owns measurement/tag escaping and ordered tag rendering
   shared by the ATMOS gap backfill, fleet backfill, Dragino numeric rebuild, and
   primary-replica replay commands.
+- `dashboard/influxdb/write_transport.py` owns authenticated line-write request construction
+  and rejected response-body capture for ChirpStack token probes, ATMOS/fleet/Dragino recovery,
+  primary-replica replay, and PurpleAir collection. Each caller retains its exact endpoint,
+  precision, batching, accepted-status policy, and report schema.
 - `dashboard/influxdb/fleet_backfill_planning.py` owns typed ThingsBoard packet projection,
   frame-counter timestamp correlation, missing-point planning, and canonical payload line
   rendering without live service dependencies.

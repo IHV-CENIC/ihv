@@ -7,7 +7,6 @@ from collections.abc import Mapping, Sequence
 import csv
 import io
 import json
-from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -16,6 +15,7 @@ from dashboard.influxdb.fleet_backfill_planning import (
     flux_timestamp,
     line_protocol,
 )
+from dashboard.influxdb.write_transport import post_line_protocol
 
 
 DEFAULT_BUCKET = "ihv"
@@ -192,22 +192,6 @@ def write_points(
     endpoint = f"{base_url.rstrip('/')}/api/v2/write?{query}"
     statuses: list[int] = []
 
-    def post(body: bytes) -> tuple[int, bytes]:
-        request = Request(
-            endpoint,
-            data=body,
-            headers={
-                "Authorization": f"Token {token}",
-                "Content-Type": "text/plain; charset=utf-8",
-            },
-            method="POST",
-        )
-        try:
-            with urlopen(request, timeout=60) as response:
-                return response.status, response.read()
-        except HTTPError as error:
-            return error.code, error.read()
-
     day_ns = 24 * 60 * 60 * 1_000_000_000
     groups: dict[tuple[str, int], list[PlannedPoint]] = defaultdict(list)
     for point in points:
@@ -222,11 +206,16 @@ def write_points(
                 )
                 + "\n"
             ).encode("utf-8")
-            status, response_body = post(body)
-            statuses.append(status)
-            if status != 204:
-                message = response_body.decode("utf-8", errors="replace")[:500]
-                raise ValueError(f"InfluxDB write returned HTTP {status}: {message}")
+            response = post_line_protocol(
+                endpoint,
+                token=token,
+                payload=body,
+                timeout=60,
+            )
+            statuses.append(response.status)
+            if response.status != 204:
+                message = response.body.decode("utf-8", errors="replace")[:500]
+                raise ValueError(f"InfluxDB write returned HTTP {response.status}: {message}")
     return statuses
 
 

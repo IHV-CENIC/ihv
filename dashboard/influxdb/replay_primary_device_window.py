@@ -21,6 +21,7 @@ from urllib.request import Request, urlopen
 
 from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
+from dashboard.influxdb.write_transport import post_line_protocol
 from scripts.json_helpers import write_json
 
 
@@ -133,22 +134,16 @@ def _rows(
 
 def _write(base_url: str, token: str, org: str, bucket: str, lines: list[str]) -> int:
     query = urlencode({"org": org, "bucket": bucket, "precision": "ns"})
-    request = Request(
+    response = post_line_protocol(
         f"{base_url.rstrip('/')}/api/v2/write?{query}",
-        data=("\n".join(lines) + "\n").encode(),
-        headers={
-            "Authorization": f"Token {token}",
-            "Content-Type": "text/plain; charset=utf-8",
-        },
-        method="POST",
+        token=token,
+        payload=("\n".join(lines) + "\n").encode(),
+        timeout=120,
     )
-    try:
-        with urlopen(request, timeout=120) as response:
-            response.read()
-            return response.status
-    except HTTPError as error:
-        message = error.read().decode(errors="replace")[:500]
-        raise ValueError(f"Influx replay write returned {error.code}: {message}") from error
+    if response.status != 204:
+        message = response.body.decode(errors="replace")[:500]
+        raise ValueError(f"Influx replay write returned {response.status}: {message}")
+    return response.status
 
 
 def _parse_time(value: str) -> datetime:

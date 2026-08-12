@@ -9,14 +9,14 @@ import os
 from pathlib import Path
 import sys
 from typing import Any
-from urllib.error import HTTPError, URLError
+from urllib.error import URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 import grpc
 from chirpstack_api.api import application_pb2, application_pb2_grpc
 
 from dashboard.chirpstack.client import ChirpStackSettings, load_settings
+from dashboard.influxdb.write_transport import post_line_protocol
 
 
 def _required_token(name: str, environ: dict[str, str] | None = None) -> str:
@@ -45,20 +45,14 @@ def probe_v2_token(
             "precision": "ns",
         }
     )
-    request = Request(
-        f"{integration.endpoint.rstrip('/')}?{query}",
-        data=b"",
-        headers={
-            "Authorization": f"Token {token}",
-            "Content-Type": "text/plain; charset=utf-8",
-        },
-        method="POST",
-    )
     try:
-        with urlopen(request, timeout=20) as response:
-            return response.status
-    except HTTPError as error:
-        return error.code
+        response = post_line_protocol(
+            f"{integration.endpoint.rstrip('/')}?{query}",
+            token=token,
+            payload=b"",
+            timeout=20,
+        )
+        return response.status
     except URLError:
         return 0
 

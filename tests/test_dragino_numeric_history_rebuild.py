@@ -15,6 +15,7 @@ from dashboard.influxdb.dragino_numeric_mutation import (
     replay_numeric_history,
 )
 from dashboard.influxdb.fleet_backfill_planning import ChirpStackTarget, SourceValue
+from dashboard.influxdb.write_transport import InfluxWriteResponse
 
 
 TARGET = ChirpStackTarget("soil-app", "SE01-LS-1", "a840410000000001")
@@ -97,15 +98,27 @@ def test_apply_deletes_both_replicas_before_writing_verified_artifact(
         requests.append((base_url, path))
         return 204, b""
 
+    def write(
+        endpoint: str,
+        *,
+        token: str,
+        payload: bytes,
+        timeout: int,
+    ) -> InfluxWriteResponse:
+        del token, payload, timeout
+        requests.append((endpoint, "line-write"))
+        return InfluxWriteResponse(204, b"")
+
     monkeypatch.setattr(dragino_numeric_mutation, "_post", post)
+    monkeypatch.setattr(dragino_numeric_mutation, "post_line_protocol", write)
 
     result = apply_numeric_history(settings, "secret")
 
     assert requests[0][0] == settings.influx_url
     assert requests[1][0] == settings.standby_url
     assert all("/api/v2/delete?" in path for _, path in requests[:2])
-    assert requests[2][0] == settings.influx_url
-    assert "/api/v2/write?" in requests[2][1]
+    assert requests[2][0].startswith(f"{settings.influx_url}/api/v2/write?")
+    assert requests[2][1] == "line-write"
     assert result["apply"] is True
     assert result["written_line_count"] == 1
     assert result["delete_statuses"] == {"soil": {"primary": 204, "standby": 204}}
@@ -122,6 +135,11 @@ def test_artifact_hash_mismatch_prevents_any_mutation(
     monkeypatch.setattr(
         dragino_numeric_mutation,
         "_post",
+        lambda *_args, **_kwargs: pytest.fail("mutation must remain unreachable"),
+    )
+    monkeypatch.setattr(
+        dragino_numeric_mutation,
+        "post_line_protocol",
         lambda *_args, **_kwargs: pytest.fail("mutation must remain unreachable"),
     )
 

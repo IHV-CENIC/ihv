@@ -7,6 +7,7 @@ import json
 
 import pytest
 
+from dashboard.influxdb.write_transport import InfluxWriteResponse
 from dashboard.purpleair import (
     api_telemetry,
     influxdb_sink,
@@ -172,8 +173,19 @@ def test_influx_line_protocol_uses_stable_measurement_tags_and_fields() -> None:
 def test_influx_sink_uses_bucket_scoped_v2_write_contract() -> None:
     """Send line protocol with millisecond precision and token auth."""
 
-    calls: list[tuple[str, bytes, dict[str, str]]] = []
+    calls: list[tuple[str, str, bytes, int, str | None]] = []
     record = telemetry.telemetry_record(_payload())
+
+    def post(
+        endpoint: str,
+        *,
+        token: str,
+        payload: bytes,
+        timeout: int,
+        user_agent: str | None = None,
+    ) -> InfluxWriteResponse:
+        calls.append((endpoint, token, payload, timeout, user_agent))
+        return InfluxWriteResponse(204, b"")
 
     written = influxdb_sink.write_telemetry(
         influxdb_url="https://influx.example.test/",
@@ -181,7 +193,7 @@ def test_influx_sink_uses_bucket_scoped_v2_write_contract() -> None:
         bucket="ihv",
         token="secret-token",
         records=[record],
-        post=lambda url, body, headers: calls.append((url, body, headers)),
+        post=post,
     )
 
     assert written == 1
@@ -189,8 +201,9 @@ def test_influx_sink_uses_bucket_scoped_v2_write_contract() -> None:
     assert calls[0][0] == (
         "https://influx.example.test/api/v2/write?org=IHV+org&bucket=ihv&precision=ms"
     )
-    assert calls[0][1].startswith(b"purpleair,")
-    assert calls[0][2]["Authorization"] == "Token secret-token"
+    assert calls[0][1] == "secret-token"
+    assert calls[0][2].startswith(b"purpleair,")
+    assert calls[0][3:] == (30, influxdb_sink.USER_AGENT)
 
 
 def test_sync_attempts_both_sinks_and_reports_a_partial_failure(monkeypatch) -> None:
