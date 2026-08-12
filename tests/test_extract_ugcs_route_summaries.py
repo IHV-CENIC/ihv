@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 
+from GIS.scripts import ugcs_route_summary_rows, ugcs_route_summary_segments
 from GIS.scripts.extract_ugcs_route_summaries import export_route_summaries
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
 from GIS.scripts.ugcs_route_sources import SourcePayload
@@ -87,6 +88,44 @@ def _source() -> SourcePayload:
             },
         },
     )
+
+
+def test_route_segment_summary_has_one_direct_owner() -> None:
+    """Keep segment interpretation outside mission and vehicle CSV row assembly."""
+
+    segments = _source().payload["mission"]["routes"][0]["segments"]
+    summary = ugcs_route_summary_segments.summarize_route_segments(
+        segments,
+        coordinate_unit="auto",
+    )
+
+    assert ugcs_route_summary_segments.__all__ == [
+        "RouteSegmentSummary",
+        "summarize_route_segments",
+    ]
+    assert ugcs_route_summary_rows.__all__ == ["route_summary_rows"]
+    assert {
+        "_actions",
+        "_action_type_counts",
+        "_altitude_types",
+        "_pattern_parameters",
+        "_pattern_type_counts",
+        "_segment_actions",
+        "_segment_parameter_values",
+        "_segment_type_counts",
+        "_waypoints",
+    }.isdisjoint(vars(ugcs_route_summary_rows))
+    assert summary.segment_count == 2
+    assert summary.waypoint_count == 1
+    assert summary.polygon_count == 1
+    assert summary.pattern_type_counts == {"Photogrammetry": 1}
+    assert summary.action_type_counts == {
+        "CameraTrigger": 1,
+        "CameraSeriesByDistance": 1,
+    }
+    assert summary.cameras == ("DJI Mavic 3 (Multispectral)",)
+    assert len(summary.waypoints) == 1
+    assert len(summary.segment_actions) == 2
 
 
 def test_route_summary_rows_capture_route_parameters_and_kml_link() -> None:

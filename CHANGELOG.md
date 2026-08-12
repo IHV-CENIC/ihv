@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split UgCS route-segment interpretation from CSV row assembly. A typed direct owner now
+  normalizes waypoint, polygon, pattern, altitude, camera, and action payloads, while the row
+  module retains mission, route, and vehicle field selection plus stable cell rendering.
+
 - Split PurpleAir historical request planning and private cache lifecycle from throttled API
   download. Command, replay, and verification consumers now import their direct owners, and the
   effectful source module no longer exposes moved policy or filesystem operations.

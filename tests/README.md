@@ -58,7 +58,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_device_owners.py`                       | direct query, attribute, and inventory owners        |
 | `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers           |
 | `test_extract_ugcs_route_sources.py`                      | UgCS output paths, arguments, and source loading     |
-| `test_extract_ugcs_route_summaries.py`                    | UgCS route-summary CSV export helpers                |
+| `test_extract_ugcs_route_summaries.py`                    | direct segment owner and CSV export flow             |
 | `test_indexing_progress.py`                               | incremental indexer state and result helpers         |
 | `test_indexing_runtime.py`                                | shared indexer context and loop requests             |
 | `test_indexer_entrypoint_helpers.py`                      | typed artifact indexer request boundaries            |

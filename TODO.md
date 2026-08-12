@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split UgCS route segment interpretation from CSV row assembly.
+  - The former 315-line mixed module is now a 189-line CSV row owner plus a 170-line typed
+    segment owner. Mission, route, and vehicle field selection stays separate from waypoint,
+    polygon, action, camera, altitude, and pattern interpretation; moved helpers are absent
+    from the row module. Focused warnings-fatal coverage passes 6 tests, and `make all` passes
+    1,843 tests with 12 skipped.
+
 - [x] Split PurpleAir history planning and cache ownership from API download.
   - The 153-line immutable request-plan and 99-line private-cache owners split from the former
     258-line mixed module, which is now a 133-line validated download owner. Three production
