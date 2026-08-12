@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split dataset lifecycle/search CLI adapters from report-driven catalog ingestion,
+  registration, and publication. Parser and dispatcher composition now consume both direct
+  registry owners, and the mixed catalog command module is removed without compatibility
+  exports.
+
 - Split full sorted metadata reporting from per-set discovery/cache/fan-out/merge and shared
   object-to-envelope assembly. Serial, parallel, and selected-set consumers now import their
   direct owners without compatibility exports from the full-report module.

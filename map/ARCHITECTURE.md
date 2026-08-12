@@ -603,16 +603,18 @@ compatibility surfaces.
 
 The map-ingestion CLI keeps process composition separate from command-family details.
 `cli_parser.py` preserves the stable global flags and command order while composing parser
-builders from the direct catalog, reference, sorted-media, unsorted-intake, intake-workflow,
-and derivative command owners. The reference owner keeps live-only boundary, sensor, and
-complete GIS archive loaders separate from dataset catalog operations;
+builders from the direct dataset, catalog-report, reference, sorted-media, unsorted-intake,
+intake-workflow, and derivative command owners. `cli_dataset_commands.py` owns dataset
+lifecycle and catalog search, while `cli_catalog_report_commands.py` owns sorted ingestion plus
+report-driven registration and publication. The reference owner keeps live-only boundary,
+sensor, and complete GIS archive loaders separate from dataset catalog operations;
 `cli_sorted_media_commands.py` owns S3 scan and metadata-report acquisition;
 `cli_unsorted_intake_commands.py` owns unsorted report acquisition; and
-`cli_intake_workflow_commands.py` owns transformations of prepared intake reports. All six
+`cli_intake_workflow_commands.py` owns transformations of prepared intake reports. All seven
 owners provide thin request adapters consumed by `cli_commands.py` in its established early,
 live-source, catalog, and post-catalog phases. `cli_output.py` owns the shared full-payload
-versus summary-only JSON result policy. The retired mixed `cli_intake_commands.py` and
-`cli_report_commands.py` modules are not compatibility surfaces.
+versus summary-only JSON result policy. The retired mixed `cli_catalog_commands.py`,
+`cli_intake_commands.py`, and `cli_report_commands.py` modules are not compatibility surfaces.
 
 `kubernetes_job_support.py` owns shared Job manifests, rclone envelopes, and stage labels.
 `direct_odm_batch_job_support.py` owns the direct-ODM namespace, scratch-PVC contract, and

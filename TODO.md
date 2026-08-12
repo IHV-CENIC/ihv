@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split dataset lifecycle CLI commands from report catalog workflows.
+  - Two production composition roots now consume the 142-line dataset or 125-line report
+    catalog owner directly; the former 244-line mixed module is absent, and CLI ownership tests
+    have a focused 134-line owner. Focused coverage passes 40 tests, and `make all` passes
+    1,837 tests with 12 skipped.
+
 - [x] Split full sorted metadata reports from fan-out and object assembly.
   - Two full-report and two fan-out production consumers now import the 82-line full or
     155-line fan-out owner directly; both reuse the 97-line object-to-envelope builder, and the

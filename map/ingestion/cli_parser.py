@@ -5,7 +5,8 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable, Mapping
 
-import map.ingestion.cli_catalog_commands as _catalog_commands
+import map.ingestion.cli_catalog_report_commands as _catalog_report_commands
+import map.ingestion.cli_dataset_commands as _dataset_commands
 import map.ingestion.cli_derivative_commands as _derivative_commands
 import map.ingestion.cli_intake_workflow_commands as _intake_workflow_commands
 import map.ingestion.cli_reference_commands as _reference_commands
@@ -62,7 +63,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
     builders = _collect_command_parsers(
-        _catalog_commands.COMMAND_PARSERS,
+        _dataset_commands.COMMAND_PARSERS,
+        _catalog_report_commands.COMMAND_PARSERS,
         _sorted_media_commands.COMMAND_PARSERS,
         _unsorted_intake_commands.COMMAND_PARSERS,
         _intake_workflow_commands.COMMAND_PARSERS,

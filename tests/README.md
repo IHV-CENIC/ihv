@@ -80,10 +80,11 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership              |
 | `test_map_frontend_interactions.py`                       | app-state, storage, and catalog owner boundaries     |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
-| `test_map_ingestion_catalog_boundaries.py`                | catalog and direct CLI registry owner boundaries     |
+| `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries       |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search         |
 | `test_map_ingestion_catalog_cli.py`                       | catalog commands and live-loader options             |
+| `test_map_ingestion_cli_owners.py`                        | parser, dispatcher, and direct registry ownership    |
 | `test_map_ingestion_embedded_gps_exiftool.py`             | ExifTool CSV GPS and altitude parsing                |
 | `test_map_ingestion_extractor_outputs.py`                 | extractor object, attachment, and summary owners     |
 | `test_map_ingestion_s3_media_objects.py`                  | generic S3 object and lister contracts               |

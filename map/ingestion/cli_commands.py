@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, TypeVar
 
 import map.ingestion.catalog_backends as _catalog_backends
-import map.ingestion.cli_catalog_commands as _catalog_commands
+import map.ingestion.cli_catalog_report_commands as _catalog_report_commands
+import map.ingestion.cli_dataset_commands as _dataset_commands
 import map.ingestion.cli_derivative_commands as _derivative_commands
 import map.ingestion.cli_intake_workflow_commands as _intake_workflow_commands
 import map.ingestion.cli_reference_commands as _reference_commands
@@ -21,6 +22,7 @@ import map.ingestion.cli_unsorted_intake_commands as _unsorted_intake_commands
 
 _CommandHandler = Callable[[argparse.Namespace], dict[str, Any]]
 _CatalogCommandHandler = Callable[[argparse.Namespace, Any], dict[str, Any]]
+_Handler = TypeVar("_Handler", bound=Callable[..., dict[str, Any]])
 
 
 def run_command(args: argparse.Namespace) -> dict[str, Any]:
@@ -59,8 +61,8 @@ def run_command(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _merge_command_handlers(
-    *groups: Mapping[str, _CommandHandler],
-) -> dict[str, _CommandHandler]:
+    *groups: Mapping[str, _Handler],
+) -> dict[str, _Handler]:
     """Merge same-phase command registries without accepting duplicate owners.
 
     Args:
@@ -73,7 +75,7 @@ def _merge_command_handlers(
         RuntimeError: If two owners register the same command in this phase.
     """
 
-    handlers: dict[str, _CommandHandler] = {}
+    handlers: dict[str, _Handler] = {}
     for group in groups:
         duplicate_commands = handlers.keys() & group.keys()
         if duplicate_commands:
@@ -85,7 +87,10 @@ def _merge_command_handlers(
 
 _EARLY_COMMANDS = dict(_derivative_commands.EARLY_COMMANDS)
 _LIVE_SOURCE_COMMANDS = dict(_reference_commands.LIVE_SOURCE_COMMANDS)
-_CATALOG_COMMANDS: dict[str, _CatalogCommandHandler] = dict(_catalog_commands.CATALOG_COMMANDS)
+_CATALOG_COMMANDS: dict[str, _CatalogCommandHandler] = _merge_command_handlers(
+    _dataset_commands.CATALOG_COMMANDS,
+    _catalog_report_commands.CATALOG_COMMANDS,
+)
 _POST_CATALOG_COMMANDS = _merge_command_handlers(
     _sorted_media_commands.POST_CATALOG_COMMANDS,
     _unsorted_intake_commands.POST_CATALOG_COMMANDS,
