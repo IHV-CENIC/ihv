@@ -379,8 +379,9 @@ The behavior in this document is distributed across these focused owners:
 - `extractor_output_summary.py` — pure per-report status and tool aggregation.
 - `extractor_recording_config.py` — immutable recording options, materializer typing, and
   config construction without temporary-download effects.
-- `extractor_recording.py` — mounted or temporary-S3 input selection and threaded output
-  attachment.
+- `extractor_object_recording.py` — mounted or temporary-S3 input selection and normalized
+  per-object outcomes.
+- `extractor_recording.py` — threaded output attachment to report file collections.
 - `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
   current unsorted intake set builder before path-specific validation.
 - `dagster_production_assets.py` — ordered production stages.

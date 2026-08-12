@@ -62,8 +62,10 @@ external-tool execution over every object.
   - `sidecar_parser` for GPS-bearing text sidecars.
 - `map.ingestion.extractor_recording_config` owns immutable recording options, S3 materializer
   typing, and normalized config construction without importing materialization effects.
-- `map.ingestion.extractor_recording` owns optional mounted/S3-temporary input selection and
-  concurrent attachment of extractor records to report files.
+- `map.ingestion.extractor_object_recording` owns mounted/S3-temporary input selection and
+  normalized per-object outcomes.
+- `map.ingestion.extractor_recording` owns concurrent attachment of extractor records to report
+  file collections.
 - `map.ingestion.extractor_execution_contracts` owns injectable runner, Rasterio-reader, and
   execution-config typing without importing command or output-normalization policy.
 - `map.ingestion.extractor_execution` owns supported local commands, bounded stdout/stderr or
@@ -266,6 +268,7 @@ external-tool execution over every object.
 - [map/ingestion/unsorted_intake_set_record_analysis.py](ingestion/unsorted_intake_set_record_analysis.py)
 - [map/ingestion/extractor_requirements.py](ingestion/extractor_requirements.py)
 - [map/ingestion/extractor_recording_config.py](ingestion/extractor_recording_config.py)
+- [map/ingestion/extractor_object_recording.py](ingestion/extractor_object_recording.py)
 - [map/ingestion/extractor_recording.py](ingestion/extractor_recording.py)
 - [map/ingestion/extractor_execution_contracts.py](ingestion/extractor_execution_contracts.py)
 - [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)

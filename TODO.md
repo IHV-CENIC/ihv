@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split per-object extractor recording from threaded attachment.
+  - One sorted production consumer now imports the 111-line object owner directly; the former
+    158-line mixed module is a 65-line threaded attachment owner with the moved helper absent.
+    Focused coverage passes 56 tests with 6 skipped, and `make all` passes 1,837 tests with 12
+    skipped.
+
 - [x] Split extractor recording configuration from effectful attachment.
   - Four external production consumers now import the 101-line config owner directly; the
     former 228-line mixed module is a 158-line materialization/attachment owner with moved

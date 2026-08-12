@@ -1,75 +1,25 @@
-"""Locate extractor inputs and attach bounded execution records to report files.
+"""Attach bounded metadata-extractor records to report file collections.
 
 Local command construction, Rasterio inspection, and output decoding are owned by
 ``map.ingestion.extractor_execution``; per-report aggregation belongs to
 ``map.ingestion.extractor_output_summary``; immutable recording options belong to
-``map.ingestion.extractor_recording_config``. This module decides whether a mounted path or a
-temporary S3 download can be used, then attaches the resulting records to report file payloads.
+``map.ingestion.extractor_recording_config``; per-object mounted or temporary-S3 input
+selection belongs to ``map.ingestion.extractor_object_recording``. This module owns threaded
+attachment of the resulting records to report file payloads.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
-from pathlib import Path
-import tempfile
-from typing import Any, Iterator
+from typing import Any
 
-from map.ingestion.extractor_execution import extractor_outputs_for_path
+from map.ingestion.extractor_object_recording import (
+    extractor_outputs_for_key as _extractor_outputs_for_key,
+)
 from map.ingestion.extractor_recording_config import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
 )
-from map.ingestion.extractor_s3_materialization import download_s3_object
-
-
-def extractor_outputs_for_key(
-    key: str,
-    requirements: Sequence[Mapping[str, Any]],
-    config: _ExtractorOutputConfig | None,
-    *,
-    bucket: str | None = None,
-    size: int | None = None,
-) -> list[dict[str, Any]]:
-    """Return extractor output records for one object key when recording is enabled.
-
-    Mounted paths are preferred. Without a mount, an explicitly configured temporary S3 root
-    can materialize a bounded object, while unsupported or unavailable inputs become normalized
-    skipped or failed records instead of aborting report construction.
-
-    Args:
-        key: Object key under the configured bucket.
-        requirements: Planned extractor requirements for the object.
-        config: Optional extractor recording settings.
-        bucket: S3 bucket required for temporary materialization.
-        size: Object size used to enforce the materialization input limit.
-
-    Returns:
-        Normalized output records, or an empty list when recording is disabled.
-    """
-
-    if config is None or not config.enabled:
-        return []
-    local_path = config.local_path_for_key(key)
-    if local_path is not None:
-        return extractor_outputs_for_path(requirements, local_path, config)
-    if config.s3_temp_root is None:
-        return extractor_outputs_for_path(requirements, None, config)
-    if not bucket:
-        return _materialization_outputs(requirements, "S3 bucket is not configured", "skipped")
-    if config.max_input_bytes > 0 and (size or 0) > config.max_input_bytes:
-        reason = f"object exceeds max_extractor_input_bytes={config.max_input_bytes}"
-        return _materialization_outputs(requirements, reason, "skipped")
-    try:
-        with _materialized_s3_path(bucket, key, config) as temporary_path:
-            outputs = extractor_outputs_for_path(requirements, temporary_path, config)
-    except OSError as exc:
-        return _materialization_outputs(
-            requirements,
-            f"S3 materialization failed: {exc}",
-            "failed",
-        )
-    return [{**output, "input_source": "s3_temporary_download"} for output in outputs]
 
 
 def attach_extractor_outputs(
@@ -97,7 +47,7 @@ def attach_extractor_outputs(
 
     def extract(item: Mapping[str, Any]) -> list[dict[str, Any]]:
         size = item.get("size")
-        return extractor_outputs_for_key(
+        return _extractor_outputs_for_key(
             str(item["key"]),
             item.get("extraction_requirements") or [],
             config,
@@ -112,47 +62,4 @@ def attach_extractor_outputs(
             item["extractor_outputs"] = outputs
 
 
-@contextmanager
-def _materialized_s3_path(
-    bucket: str,
-    key: str,
-    config: _ExtractorOutputConfig,
-) -> Iterator[Path]:
-    """Yield one downloaded object and remove its temporary directory afterwards."""
-
-    assert config.s3_temp_root is not None
-    config.s3_temp_root.mkdir(parents=True, exist_ok=True)
-    suffix = Path(key).suffix or ".media"
-    with tempfile.TemporaryDirectory(
-        prefix="map-extractor-",
-        dir=config.s3_temp_root,
-    ) as temp_dir:
-        local_path = Path(temp_dir) / f"input{suffix}"
-        materializer = config.s3_materializer or download_s3_object
-        materializer(bucket, key, local_path, config.endpoint_url)
-        yield local_path
-
-
-def _materialization_outputs(
-    requirements: Sequence[Mapping[str, Any]],
-    reason: str,
-    status: str,
-) -> list[dict[str, Any]]:
-    """Return one normalized materialization outcome per executable requirement."""
-
-    return [
-        {
-            "tool": str(requirement.get("tool") or "unknown"),
-            "package": str(requirement.get("package") or ""),
-            "status": status,
-            "reason": reason,
-        }
-        for requirement in requirements
-        if str(requirement.get("tool") or "") != "sidecar_parser"
-    ]
-
-
-__all__ = [
-    "attach_extractor_outputs",
-    "extractor_outputs_for_key",
-]
+__all__ = ["attach_extractor_outputs"]

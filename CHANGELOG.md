@@ -2,6 +2,10 @@
 
 ## 2026-08-12
 
+- Split per-object mounted/S3-temporary extractor recording from threaded mutation of report
+  file collections. Sorted file records now import the object owner directly, while unsorted
+  set assembly retains the collection attachment owner without compatibility exports.
+
 - Split immutable extractor recording options, S3 materializer typing, and config construction
   from temporary-download and threaded attachment effects. Configuration consumers now import
   the lightweight owner directly without compatibility exports from the runtime module.

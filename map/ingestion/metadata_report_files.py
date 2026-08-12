@@ -6,7 +6,7 @@ from collections.abc import Mapping as _Mapping, Sequence as _Sequence
 from pathlib import Path as _Path
 from typing import Any as _Any
 
-from map.ingestion.extractor_recording import (
+from map.ingestion.extractor_object_recording import (
     extractor_outputs_for_key as _extractor_outputs_for_key,
 )
 from map.ingestion.extractor_recording_config import (

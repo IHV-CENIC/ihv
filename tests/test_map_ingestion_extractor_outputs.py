@@ -10,15 +10,14 @@ from typing import Any
 from map.ingestion import (
     extractor_execution,
     extractor_execution_contracts,
+    extractor_object_recording,
     extractor_output_summary as extractor_output_summary_owner,
     extractor_recording,
     extractor_recording_config,
 )
 from map.ingestion.extractor_output_summary import extractor_output_summary
-from map.ingestion.extractor_recording import (
-    attach_extractor_outputs,
-    extractor_outputs_for_key,
-)
+from map.ingestion.extractor_object_recording import extractor_outputs_for_key
+from map.ingestion.extractor_recording import attach_extractor_outputs
 from map.ingestion.extractor_recording_config import (
     ExtractorOutputConfig,
     build_extractor_output_config,
@@ -55,10 +54,12 @@ def test_extractor_recording_and_execution_have_direct_owners() -> None:
     }
     assert set(extractor_recording_config.__all__) == recording_config_names
     assert recording_config_names.isdisjoint(extractor_recording.__dict__)
-    assert set(extractor_recording.__all__) == {
-        "attach_extractor_outputs",
-        "extractor_outputs_for_key",
-    }
+    assert extractor_object_recording.__all__ == ["extractor_outputs_for_key"]
+    assert "extractor_outputs_for_key" not in extractor_recording.__dict__
+    assert extractor_recording.__all__ == ["attach_extractor_outputs"]
+    assert "attach_extractor_outputs" not in extractor_object_recording.__dict__
+    for name in ("Any", "Iterator", "Mapping", "Path", "Sequence", "tempfile"):
+        assert name not in extractor_object_recording.__dict__
     for name in ("Callable", "Path", "dataclass"):
         assert name not in extractor_recording_config.__dict__
     assert not (root / "map/ingestion/extractor_outputs.py").exists()
