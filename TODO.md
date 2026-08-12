@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split sorted and unsorted Dagster media defaults into direct owners.
+  - Seven production consumers now import the 78-line shared environment, 137-line
+    sorted-media, or 88-line unsorted-intake owner directly; the former 264-line mixed
+    aggregate and its unsorted-named shared limit are absent. Focused coverage passes 11
+    dependency-free tests and 35 Dagster-enabled tests, and `make all` passes 1,839 tests with
+    12 skipped.
+
 - [x] Split Dagster asset-job construction from schedule policy.
   - The 160-line job and 114-line schedule owners replace the 285-line mixed module, while
     definitions compose both owners directly and keep the total assembly surface at 380 lines.

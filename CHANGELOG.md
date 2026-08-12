@@ -2,6 +2,11 @@
 
 ## 2026-08-12
 
+- Split shared Dagster media environment policy from direct sorted-media and unsorted-intake
+  defaults. Seven production consumers now import only their workflow owner, and the mixed
+  defaults aggregate plus its misleading unsorted-only shared limit name are removed without
+  compatibility exports.
+
 - Split Dagster asset-job construction from report/direct-ODM schedule policy. The optional
   definitions root now composes both direct owners with the watcher sensor, and the mixed job
   aggregate is removed without compatibility exports. Dedicated local requirements now install

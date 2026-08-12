@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dagster import Bool as _Bool, Int as _Int, String as _String  # type: ignore[import-not-found]
 
-from map.ingestion.dagster_media_defaults import (
+from map.ingestion.dagster_sorted_media_defaults import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
 )

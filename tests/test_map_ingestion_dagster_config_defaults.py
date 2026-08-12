@@ -10,13 +10,15 @@ import pytest
 from map.ingestion import (
     dagster_artifact_config,
     dagster_direct_odm_batch_run_config,
-    dagster_media_defaults,
+    dagster_media_environment,
     dagster_operational_config,
     dagster_review_actions,
     dagster_run_config,
     dagster_run_config_helpers,
+    dagster_sorted_media_defaults,
     dagster_sorted_extractor_run_config,
     dagster_sorted_odm_run_config,
+    dagster_unsorted_media_defaults,
 )
 from map.ingestion.dagster_artifact_config import (
     DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
@@ -37,12 +39,23 @@ def test_dagster_run_config_regressions_remain_split_by_direct_owner() -> None:
         Path("tests/test_map_ingestion_dagster_step_run_config.py"),
         Path("tests/test_map_ingestion_dagster_job_run_config.py"),
     )
+    direct_default_owners = (
+        Path("map/ingestion/dagster_media_environment.py"),
+        Path("map/ingestion/dagster_sorted_media_defaults.py"),
+        Path("map/ingestion/dagster_unsorted_media_defaults.py"),
+    )
 
     assert not Path("tests/test_map_ingestion_dagster_run_config.py").exists()
+    assert not Path("map/ingestion/dagster_media_defaults.py").exists()
     assert all(module.exists() for module in focused_modules)
     assert all(
         len(module.read_text(encoding="utf-8").splitlines()) < 500
         for module in focused_modules
+    )
+    assert all(owner.exists() for owner in direct_default_owners)
+    assert all(
+        len(owner.read_text(encoding="utf-8").splitlines()) < 200
+        for owner in direct_default_owners
     )
 
 
@@ -54,15 +67,19 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
             "DEFAULT_DAGSTER_S3_ARTIFACT_ROOT",
             "dagster_artifact_root_default",
         },
-        dagster_media_defaults: {
+        dagster_media_environment: {
             "DEFAULT_CLUSTER_BOUNDARY_SOURCE",
-            "DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES",
-            "DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES",
+            "DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES",
+            "embedded_gps_defaults",
+        },
+        dagster_sorted_media_defaults: {
             "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
             "SORTED_MEDIA_REGISTRATION_DEFAULTS",
-            "UNSORTED_MEDIA_INTAKE_DEFAULTS",
             "sorted_media_metadata_defaults",
             "sorted_media_registration_defaults",
+        },
+        dagster_unsorted_media_defaults: {
+            "UNSORTED_MEDIA_INTAKE_DEFAULTS",
             "unsorted_media_intake_defaults",
         },
         dagster_operational_config: {
@@ -93,10 +110,10 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
         "Any",
         "Mapping",
         "DEFAULT_CLUSTER_BOUNDARY_SOURCE",
+        "DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES",
         "DEFAULT_SORTED_MEDIA_URI",
         "DEFAULT_SORTED_PREFIX",
         "DEFAULT_UNSORTED_MEDIA_URI",
-        "DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES",
         "MAP_CLUSTER_SMOKE_DEFAULTS",
         "MAP_VALIDATION_REPORTS_DEFAULTS",
         "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
@@ -105,6 +122,7 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
         "UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS",
         "bool_env",
         "dagster_artifact_root_default",
+        "embedded_gps_defaults",
         "int_env",
         "local_sorted_registration_config",
         "ops_run_config",
@@ -116,6 +134,7 @@ def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
         assert set(module.__all__) == exports
         assert not (private_names - exports).intersection(module.__dict__)
     assert find_spec("map.ingestion.dagster_config") is None
+    assert find_spec("map.ingestion.dagster_media_defaults") is None
 
 
 def test_dagster_defaults_put_intermediate_artifacts_on_s3() -> None:
@@ -157,13 +176,17 @@ def test_sorted_metadata_defaults_exclude_generated_derivative_subtrees(
 
     monkeypatch.delenv("MAP_SORTED_MEDIA_INCLUDE_DERIVATIVE_OUTPUTS", raising=False)
     assert (
-        dagster_media_defaults.sorted_media_metadata_defaults()["exclude_derivative_outputs"]
+        dagster_sorted_media_defaults.sorted_media_metadata_defaults()[
+            "exclude_derivative_outputs"
+        ]
         is True
     )
 
     monkeypatch.setenv("MAP_SORTED_MEDIA_INCLUDE_DERIVATIVE_OUTPUTS", "true")
     assert (
-        dagster_media_defaults.sorted_media_metadata_defaults()["exclude_derivative_outputs"]
+        dagster_sorted_media_defaults.sorted_media_metadata_defaults()[
+            "exclude_derivative_outputs"
+        ]
         is False
     )
 
@@ -183,10 +206,10 @@ def test_dagster_boundary_source_overrides_are_scope_specific(
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("MAP_BLOCK_KML_DIR", "/tmp/legacy-boundaries.kmz")
 
-    assert dagster_media_defaults.unsorted_media_intake_defaults()["block_kml_dir"] == (
-        "/var/lib/map-ingestion/gis/IHV-current.kmz"
-    )
-    assert dagster_media_defaults.sorted_media_metadata_defaults()["block_kml_dir"] == (
+    assert dagster_unsorted_media_defaults.unsorted_media_intake_defaults()[
+        "block_kml_dir"
+    ] == ("/var/lib/map-ingestion/gis/IHV-current.kmz")
+    assert dagster_sorted_media_defaults.sorted_media_metadata_defaults()["block_kml_dir"] == (
         "/var/lib/map-ingestion/gis/IHV-current.kmz"
     )
     assert (
@@ -211,11 +234,11 @@ def test_dagster_boundary_source_overrides_are_scope_specific(
         monkeypatch.setenv(name, source)
 
     assert (
-        dagster_media_defaults.unsorted_media_intake_defaults()["block_kml_dir"]
+        dagster_unsorted_media_defaults.unsorted_media_intake_defaults()["block_kml_dir"]
         == (expected_sources["MAP_UNSORTED_BLOCK_KML_DIR"])
     )
     assert (
-        dagster_media_defaults.sorted_media_metadata_defaults()["block_kml_dir"]
+        dagster_sorted_media_defaults.sorted_media_metadata_defaults()["block_kml_dir"]
         == (expected_sources["MAP_SORTED_MEDIA_BLOCK_KML_DIR"])
     )
     assert (
@@ -260,11 +283,13 @@ def test_dagster_artifact_and_report_overrides_are_scope_specific(
 
     assert dagster_artifact_config.dagster_artifact_root_default() == artifact_root
     assert (
-        dagster_media_defaults.unsorted_media_intake_defaults()["embedded_gps_cache_root"]
+        dagster_unsorted_media_defaults.unsorted_media_intake_defaults()[
+            "embedded_gps_cache_root"
+        ]
         == "s3://canonical/unsorted-cache"
     )
     assert (
-        dagster_media_defaults.sorted_media_metadata_defaults()["final_report_root"]
+        dagster_sorted_media_defaults.sorted_media_metadata_defaults()["final_report_root"]
         == "s3://canonical/sorted-reports"
     )
     assert (
@@ -274,9 +299,11 @@ def test_dagster_artifact_and_report_overrides_are_scope_specific(
 
     owners = (
         dagster_artifact_config,
-        dagster_media_defaults,
+        dagster_media_environment,
         dagster_operational_config,
         dagster_review_actions,
+        dagster_sorted_media_defaults,
+        dagster_unsorted_media_defaults,
     )
     owner_source = "\n".join(
         Path(module.__file__).read_text(encoding="utf-8") for module in owners

@@ -6,10 +6,14 @@ import os as _os
 from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
-from map.ingestion.dagster_media_defaults import (
+from map.ingestion.dagster_media_environment import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
-    DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES as _DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
+    DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES as _DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES,
+)
+from map.ingestion.dagster_sorted_media_defaults import (
     SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
+)
+from map.ingestion.dagster_unsorted_media_defaults import (
     UNSORTED_MEDIA_INTAKE_DEFAULTS as _UNSORTED_MEDIA_INTAKE_DEFAULTS,
 )
 from map.environment import int_env as _int_env
@@ -77,7 +81,7 @@ def review_unsorted_intake_config(
         "max_sets": max_sets,
         "max_sidecar_bytes": _int_env(
             "MAP_VALIDATION_UNSORTED_MAX_SIDECAR_BYTES",
-            _DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
+            _DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES,
         ),
         "parse_sidecar_content": True,
         "block_kml_dir": _os.environ.get(

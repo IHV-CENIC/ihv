@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any as _Any
 
-from map.ingestion.dagster_media_defaults import (
+from map.ingestion.dagster_sorted_media_defaults import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
 )
 from map.ingestion.dagster_operational_config import (

@@ -23,7 +23,7 @@ from dagster import (  # type: ignore[import-not-found]
 from map.ingestion.dagster_asset_payloads import (
     sorted_metadata_options as _sorted_metadata_options,
 )
-from map.ingestion.dagster_media_defaults import (
+from map.ingestion.dagster_sorted_media_defaults import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_METADATA_DEFAULTS,
 )
 from map.ingestion.dagster_operator_schemas import (

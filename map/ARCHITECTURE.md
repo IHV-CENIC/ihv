@@ -137,6 +137,13 @@ inventory assets share `dagster_media_report_previews.py`; sorted catalog regist
 materialization. The retired mixed `dagster_previews.py` module and its incidental byte-count
 and source-URI exports are not compatibility surfaces.
 
+Dagster media configuration follows direct workflow ownership too.
+`dagster_media_environment.py` translates the embedded-GPS fields and constants genuinely
+shared across media workflows, while `dagster_sorted_media_defaults.py` and
+`dagster_unsorted_media_defaults.py` own their independent source, report, catalog, and
+extractor settings. The retired mixed `dagster_media_defaults.py` module and its former
+unsorted-named shared limit are not compatibility surfaces.
+
 Dagster execution definitions use the same direct composition boundary. `dagster_asset_jobs.py`
 constructs the ten explicit named asset jobs in stable display order, while
 `dagster_schedules.py` owns the two nightly report schedules plus approval and active-run

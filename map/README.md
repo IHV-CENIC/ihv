@@ -585,11 +585,14 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
   `gis.map_catalog_audit`.
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
 - Optional Dagster assets, jobs, and schedules in `map.ingestion.dagster_defs`, with
-  intermediate S3-root policy in `map.ingestion.dagster_artifact_config`, zero-config sorted
-  and unsorted media defaults in `map.ingestion.dagster_media_defaults`,
-  validation/review/smoke defaults in `map.ingestion.dagster_operational_config`, job launch
-  config in `map.ingestion.dagster_run_config`, and materialization preview renderers in
-  `map.ingestion.dagster_previews`.
+  intermediate S3-root policy in `map.ingestion.dagster_artifact_config`, shared embedded-GPS
+  environment policy in `map.ingestion.dagster_media_environment`, direct sorted-media and
+  unsorted-intake defaults in `map.ingestion.dagster_sorted_media_defaults` and
+  `map.ingestion.dagster_unsorted_media_defaults`, validation/review/smoke defaults in
+  `map.ingestion.dagster_operational_config`, job launch config in
+  `map.ingestion.dagster_run_config`, and direct materialization preview renderers in
+  `map.ingestion.dagster_media_report_previews`, `map.ingestion.dagster_registration_preview`,
+  and `map.ingestion.dagster_validation_preview`.
 - Fixture datasets in [fixtures/datasets/](fixtures/datasets/) for tests and local smoke runs.
 
 The map ingestion workflow owns the raw-upload intake and sorted registration as separate

@@ -13,7 +13,7 @@ from dagster import MetadataValue, Output, asset  # type: ignore[import-not-foun
 from map.ingestion.dagster_asset_payloads import (
     sorted_metadata_report_output as _sorted_metadata_report_output,
 )
-from map.ingestion.dagster_media_defaults import (
+from map.ingestion.dagster_sorted_media_defaults import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
 )

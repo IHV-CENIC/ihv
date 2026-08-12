@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from map.ingestion.dagster_media_defaults import SORTED_MEDIA_REGISTRATION_DEFAULTS
 from map.ingestion.dagster_run_config import (
     map_cluster_smoke_run_config,
     map_validation_reports_run_config,
+)
+from map.ingestion.dagster_sorted_media_defaults import (
+    SORTED_MEDIA_REGISTRATION_DEFAULTS,
 )
 from tests.map_ingestion_dagster_test_support import (
     dagster_op_config,
