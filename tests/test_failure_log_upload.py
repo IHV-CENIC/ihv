@@ -1,21 +1,25 @@
-"""Focused tests for the failure-log S3 upload settings helper."""
+"""Focused tests for direct failure-log S3 settings and transport owners."""
 
 from __future__ import annotations
 
-import importlib
-from types import ModuleType
+from pathlib import Path
+
+from scripts import failure_log_upload
+from scripts import failure_log_upload_settings
 
 
-def load_failure_log_upload() -> ModuleType:
-    """Load the failure-log upload helper from its canonical package identity."""
+def test_failure_log_upload_owners_expose_only_their_direct_contracts() -> None:
+    """Keep configuration names off transport and transport names off settings."""
 
-    return importlib.import_module("scripts.failure_log_upload")
+    assert not hasattr(failure_log_upload, "DEFAULT_ENDPOINT")
+    assert not hasattr(failure_log_upload, "FailureLogUploadSettings")
+    assert not hasattr(failure_log_upload, "slugify_path_component")
+    assert not hasattr(failure_log_upload_settings, "S3Uploader")
 
 
 def test_upload_settings_read_environment_and_build_slugged_prefix(monkeypatch) -> None:
     """Read S3 settings once and build the canonical failure-log object prefix."""
 
-    upload = load_failure_log_upload()
     monkeypatch.setenv("LOG_S3_BUCKET", "demo-bucket")
     monkeypatch.setenv("LOG_S3_PREFIX", "/demo-logs/")
     monkeypatch.setenv("LOG_S3_ENDPOINT_URL", "https://log-s3.example.test")
@@ -24,7 +28,7 @@ def test_upload_settings_read_environment_and_build_slugged_prefix(monkeypatch) 
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "demo-secret")
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-west-2")
 
-    settings = upload.FailureLogUploadSettings.from_environment()
+    settings = failure_log_upload_settings.FailureLogUploadSettings.from_environment()
 
     assert settings.bucket == "demo-bucket"
     assert settings.prefix == "/demo-logs/"
@@ -39,22 +43,20 @@ def test_upload_settings_read_environment_and_build_slugged_prefix(monkeypatch) 
 def test_upload_settings_ignore_generic_s3_endpoint(monkeypatch) -> None:
     """Use the failure-log default when its dedicated endpoint is absent."""
 
-    upload = load_failure_log_upload()
     monkeypatch.delenv("LOG_S3_ENDPOINT_URL", raising=False)
     monkeypatch.setenv("S3_ENDPOINT_URL", "https://generic-s3.example.test")
 
-    settings = upload.FailureLogUploadSettings.from_environment()
+    settings = failure_log_upload_settings.FailureLogUploadSettings.from_environment()
 
-    assert settings.endpoint_url == upload.DEFAULT_ENDPOINT
+    assert settings.endpoint_url == failure_log_upload_settings.DEFAULT_ENDPOINT
 
 
 def test_upload_settings_require_credentials(monkeypatch) -> None:
     """Raise the existing clear error when S3 credentials are missing."""
 
-    upload = load_failure_log_upload()
     monkeypatch.delenv("AWS_ACCESS_KEY_ID", raising=False)
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "demo-secret")
-    settings = upload.FailureLogUploadSettings.from_environment()
+    settings = failure_log_upload_settings.FailureLogUploadSettings.from_environment()
 
     try:
         settings.require_credentials()
@@ -62,3 +64,35 @@ def test_upload_settings_require_credentials(monkeypatch) -> None:
         assert str(exc) == "Missing AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY for S3 upload"
     else:
         raise AssertionError("missing access key should fail before upload")
+
+
+def test_persistence_coordinator_builds_sigv4_transport_from_settings() -> None:
+    """Keep settings-to-transport composition in the persistence coordinator."""
+
+    transport_source = Path("scripts/failure_log_upload.py").read_text(encoding="utf-8")
+    persistence_source = Path("scripts/persist_k8s_failure_logs.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "from scripts.failure_log_upload_settings import" not in transport_source
+    assert "S3Uploader(" in persistence_source
+    assert "endpoint_url=upload_settings.endpoint_url" in persistence_source
+
+
+def test_python_failure_log_consumers_import_direct_owners() -> None:
+    """Prevent the removed mixed upload surface from returning through forwarding imports."""
+
+    capture_source = Path("scripts/k8s_failure_capture.py").read_text(encoding="utf-8")
+    persistence_source = Path("scripts/persist_k8s_failure_logs.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "from scripts.failure_log_upload_settings import slugify_path_component" in (
+        capture_source
+    )
+    assert "from scripts.failure_log_upload import S3Uploader" in persistence_source
+    assert "from scripts.failure_log_upload_settings import FailureLogUploadSettings" in (
+        persistence_source
+    )
+    assert ".uploader()" not in persistence_source
+    assert ".from_settings(" not in persistence_source

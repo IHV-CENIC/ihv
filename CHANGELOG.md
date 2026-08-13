@@ -2,6 +2,10 @@
 
 ## 2026-08-13
 
+- Split Python-native failure-log environment, credential, and canonical object-prefix policy
+  from direct path-style SigV4 upload transport. Capture and persistence consumers plus the
+  generated Kubernetes ConfigMap now import both direct owners without compatibility exports.
+
 - Split fleet-wide ThingsBoard-to-Influx execution from its package command. One typed owner
   now composes live source reads, timestamp-safe planning, optional writes, exact post-write
   identity verification, and the credential-free report; the command retains no moved live

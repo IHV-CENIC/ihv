@@ -25,7 +25,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     ).read_text(encoding="utf-8")
     package_imports = {
         "failure_log_python_commands.py": "DEFAULT_HELPER_MODULE =",
-        "k8s_failure_capture.py": "from scripts.failure_log_upload import",
+        "k8s_failure_capture.py": "from scripts.failure_log_upload_settings import",
         "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
         "k8s_failure_alert_smtp.py": "class SmtpSettings:",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
@@ -37,6 +37,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         assert expected_import in source
     assert "  __init__.py: |" in configmap_manifest
     assert "  failure_log_python_commands.py: |" in configmap_manifest
+    assert "  failure_log_upload_settings.py: |" in configmap_manifest
     assert "  k8s_failure_alert_smtp.py: |" in configmap_manifest
     assert "scripts.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest

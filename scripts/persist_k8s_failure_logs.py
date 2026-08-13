@@ -14,7 +14,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from scripts.failure_log_upload import FailureLogUploadSettings
+from scripts.failure_log_upload import S3Uploader
+from scripts.failure_log_upload_settings import FailureLogUploadSettings
 from scripts.k8s_failure_capture import (
     KubernetesClient,
     capture_controller_bundle,
@@ -113,7 +114,13 @@ def main() -> int:
         )
 
     upload_settings.require_credentials()
-    uploader = upload_settings.uploader()
+    uploader = S3Uploader(
+        endpoint_url=upload_settings.endpoint_url,
+        bucket=upload_settings.bucket,
+        access_key_id=upload_settings.access_key_id,
+        secret_access_key=upload_settings.secret_access_key,
+        region=upload_settings.region,
+    )
     object_prefix = upload_settings.object_prefix(
         args.resource_type,
         args.namespace,

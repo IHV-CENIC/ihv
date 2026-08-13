@@ -66,8 +66,9 @@ Contains the scripts needed for failure log capture:
   credentials
 - `failure_log_aws_upload.sh` - AWS CLI uploader for one captured bundle
 - `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
-- `scripts.failure_log_upload` - Python-native S3 settings, object-prefix, and SigV4 upload
-  helper
+- `scripts.failure_log_upload_settings` - Python-native S3 environment, credential, and
+  canonical object-prefix policy
+- `scripts.failure_log_upload` - Python-native direct path-style SigV4 upload transport
 - `scripts.k8s_failure_capture` - Python-native Kubernetes API capture helper
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python
   jobs

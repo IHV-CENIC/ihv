@@ -25,6 +25,7 @@ RUNTIME_MANIFESTS = (
 FAILURE_LOG_OWNERS = (
     "scripts/check_failure_logs_s3.sh",
     "scripts/failure_log_upload.py",
+    "scripts/failure_log_upload_settings.py",
     "scripts/persist_k8s_failure_logs.sh",
     "scripts/run_with_rclone_failure_logging.sh",
 )

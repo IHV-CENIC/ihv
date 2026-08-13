@@ -1,4 +1,9 @@
-"""Kubernetes API capture helpers for failure-log bundles."""
+"""Capture Kubernetes API resources and container logs into failure-log bundles.
+
+The Python-native persistence command supplies a bundle directory and target identity. This
+module owns in-cluster authentication, read-only API requests, stable artifact names, and
+resource-specific capture; upload policy remains outside this owner.
+"""
 
 from __future__ import annotations
 
@@ -12,18 +17,35 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from scripts.failure_log_upload import slugify_path_component
+from scripts.failure_log_upload_settings import slugify_path_component
 
 
 def write_json(path: Path, payload: Any) -> None:
-    """Write a JSON bundle artifact with stable formatting."""
+    """Write a JSON bundle artifact with stable formatting.
+
+    Args:
+        path: Destination artifact path whose parent directories may not exist.
+        payload: JSON-serializable resource or list response.
+
+    Raises:
+        OSError: If the destination cannot be created or written.
+        TypeError: If the payload is not JSON serializable.
+    """
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def write_text(path: Path, content: str) -> None:
-    """Write a text bundle artifact as UTF-8."""
+    """Write a text bundle artifact as UTF-8.
+
+    Args:
+        path: Destination artifact path whose parent directories may not exist.
+        content: Text to persist without normalization.
+
+    Raises:
+        OSError: If the destination cannot be created or written.
+    """
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
@@ -31,7 +53,13 @@ def write_text(path: Path, content: str) -> None:
 
 @dataclass(frozen=True)
 class KubernetesClient:
-    """Minimal Kubernetes API client bound to an in-cluster service account."""
+    """Perform read-only Kubernetes API requests with an in-cluster service account.
+
+    Attributes:
+        base_url: Kubernetes API origin including its HTTPS port.
+        token: Bearer token read from the projected service-account mount.
+        context: TLS context anchored to the projected cluster CA.
+    """
 
     base_url: str
     token: str
@@ -39,7 +67,14 @@ class KubernetesClient:
 
     @classmethod
     def from_environment(cls) -> "KubernetesClient":
-        """Build a client from the current pod's service-account mount."""
+        """Build a client from the current pod's service-account mount.
+
+        Returns:
+            Client configured for the discovered Kubernetes service endpoint.
+
+        Raises:
+            OSError: If the projected token or CA file cannot be read.
+        """
 
         token = (
             Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
@@ -61,7 +96,22 @@ class KubernetesClient:
         response_json: bool = True,
         accept_header: str | None = None,
     ) -> Any:
-        """Perform one authenticated GET request against the Kubernetes API."""
+        """Perform one authenticated GET request against the Kubernetes API.
+
+        Args:
+            path: Absolute Kubernetes API path beginning with ``/``.
+            query: Optional query parameters encoded onto the request URL.
+            response_json: Whether to decode the response as JSON instead of text.
+            accept_header: Optional explicit ``Accept`` value. JSON is requested by default.
+
+        Returns:
+            Decoded JSON data when ``response_json`` is true, otherwise decoded response text.
+
+        Raises:
+            RuntimeError: If the Kubernetes API returns an HTTP error.
+            urllib.error.URLError: If the Kubernetes API cannot be reached.
+            json.JSONDecodeError: If a requested JSON response is malformed.
+        """
 
         query_string = ""
         if query:
@@ -88,14 +138,28 @@ class KubernetesClient:
 
 
 def selector_from_match_labels(payload: dict[str, Any]) -> str:
-    """Build a Kubernetes label selector from a workload ``matchLabels`` block."""
+    """Build a Kubernetes label selector from a workload ``matchLabels`` block.
+
+    Args:
+        payload: Deployment or StatefulSet API response.
+
+    Returns:
+        Comma-separated equality selector, or an empty string when labels are absent.
+    """
 
     labels = payload.get("spec", {}).get("selector", {}).get("matchLabels", {})
     return ",".join(f"{key}={value}" for key, value in labels.items())
 
 
 def pod_names_from_list(payload: dict[str, Any]) -> list[str]:
-    """Return named pods from a Kubernetes list response in API order."""
+    """Return named pods from a Kubernetes list response in API order.
+
+    Args:
+        payload: Kubernetes PodList-shaped response.
+
+    Returns:
+        Non-empty pod names in their response order.
+    """
 
     return [
         item.get("metadata", {}).get("name", "")
@@ -111,7 +175,18 @@ def capture_pod_logs(
     pod_payload: dict[str, Any],
     tail_lines: int,
 ) -> None:
-    """Capture pod JSON plus current and previous logs for each container."""
+    """Capture pod JSON plus current and previous logs for each container.
+
+    Log-request HTTP errors become artifact text so one missing previous log does not abort the
+    remaining bundle. Filesystem and non-HTTP transport errors still propagate.
+
+    Args:
+        client: Authenticated read-only Kubernetes API client.
+        bundle_dir: Local directory receiving JSON and log artifacts.
+        namespace: Namespace containing the pod.
+        pod_payload: Full Pod API response.
+        tail_lines: Maximum current or previous log lines requested per container.
+    """
 
     pod_name = pod_payload.get("metadata", {}).get("name", "unknown-pod")
     write_json(bundle_dir / f"{slugify_path_component(pod_name)}-pod.json", pod_payload)
@@ -147,7 +222,15 @@ def capture_job_bundle(
     resource_name: str,
     tail_lines: int,
 ) -> None:
-    """Capture Job JSON, the matching pod list, and logs for every Job pod."""
+    """Capture Job JSON, the matching pod list, and logs for every Job pod.
+
+    Args:
+        client: Authenticated read-only Kubernetes API client.
+        bundle_dir: Local directory receiving JSON and log artifacts.
+        namespace: Namespace containing the Job.
+        resource_name: Job name used for the API read and ``job-name`` selector.
+        tail_lines: Maximum current or previous log lines requested per container.
+    """
 
     job_payload = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{resource_name}")
     write_json(bundle_dir / "job.json", job_payload)
@@ -168,7 +251,15 @@ def capture_pod_bundle(
     resource_name: str,
     tail_lines: int,
 ) -> None:
-    """Capture API JSON and current/previous container logs for one pod."""
+    """Capture API JSON and current/previous container logs for one pod.
+
+    Args:
+        client: Authenticated read-only Kubernetes API client.
+        bundle_dir: Local directory receiving JSON and log artifacts.
+        namespace: Namespace containing the pod.
+        resource_name: Pod name to capture.
+        tail_lines: Maximum current or previous log lines requested per container.
+    """
 
     pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{resource_name}")
     capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
@@ -184,7 +275,21 @@ def capture_controller_bundle(
     related_output: str,
     tail_lines: int,
 ) -> None:
-    """Capture a Deployment or StatefulSet bundle with matching pods and dependents."""
+    """Capture a Deployment or StatefulSet bundle with matching pods and dependents.
+
+    When the controller has no ``matchLabels`` selector, only its primary JSON artifact is
+    written because related resources cannot be selected safely.
+
+    Args:
+        client: Authenticated read-only Kubernetes API client.
+        bundle_dir: Local directory receiving JSON and log artifacts.
+        namespace: Namespace containing the controller.
+        resource_type: Singular ``deployment`` or ``statefulset`` API resource name.
+        resource_name: Controller name to capture.
+        related_path: Plural dependent-resource path, such as ``replicasets``.
+        related_output: Bundle filename for the dependent-resource list.
+        tail_lines: Maximum current or previous log lines requested per container.
+    """
 
     payload = client.request(
         f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}"

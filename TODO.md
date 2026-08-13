@@ -310,6 +310,14 @@
 
 ## Maintenance
 
+- [x] Split failure-log upload settings from SigV4 transport.
+  - Environment parsing, credential validation, and canonical object-prefix construction now
+    belong to a 115-line dependency-light settings owner. The 142-line transport owner contains
+    only direct path-style SigV4 upload behavior; the persistence coordinator composes both
+    direct contracts, and the generated ConfigMap stages both modules without compatibility
+    exports. Focused warnings-fatal coverage passes 30 tests, and `make all` passes 1,884 tests
+    with 12 skipped.
+
 - [x] Split fleet Influx backfill execution from its package command.
   - The former 273-line command is now a 109-line CLI/persistence adapter plus a 441-line typed
     live-workflow owner. Connection lifecycle, source iteration, full-history admission,
