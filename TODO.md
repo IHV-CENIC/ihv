@@ -310,6 +310,14 @@
 
 ## Maintenance
 
+- [x] Split chunk source identity from record assembly and retire the mixed utility owner.
+  - The former 258-line mixed module is replaced by a 155-line source owner and a 113-line
+    canonical record owner. Five production consumers import only the identity, display,
+    preparation, or construction primitives they use; the aggregate and four unconsumed public
+    exports are absent. Exact paper, code, image, and video record projections are covered.
+    Focused warnings-fatal coverage passes 21 tests, and `make all` passes 1,850 tests with 12
+    skipped.
+
 - [x] Split shared Qdrant payload serialization from modality-specific factories.
   - The former 251-line mixed owner is now an 88-line base serializer plus a 233-line direct
     modality-factory owner. JSONL generation depends only on dataclass/mapping normalization;

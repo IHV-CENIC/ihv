@@ -2,6 +2,10 @@
 
 ## 2026-08-13
 
+- Split MCP chunk source identity and preparation from canonical record construction. Five
+  production consumers now import direct owners, the mixed utility module is removed, and four
+  unused public ID/normalization helpers are retired without compatibility exports.
+
 - Split shared Qdrant chunk serialization from modality-specific payload factories. JSONL point
   generation now depends only on the base serializer, while paper, code, image, and video
   indexers import their direct hierarchy and retrieval-metadata owner without compatibility
