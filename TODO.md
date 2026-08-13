@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split sorted split-media assignment from route-safety plan assembly.
+  - The former 306-line mixed module is now a 217-line route-safety plan owner plus a 197-line
+    typed assignment owner. File inventory, capture-point grouping, sidecar pairing, and
+    assignment gaps are separate from route/combination gates, status priority, and lineage
+    output; moved helpers are absent from the plan module. Focused warnings-fatal coverage
+    passes 62 tests, and `make all` passes 1,844 tests with 12 skipped.
+
 - [x] Split UgCS route segment interpretation from CSV row assembly.
   - The former 315-line mixed module is now a 189-line CSV row owner plus a 170-line typed
     segment owner. Mission, route, and vehicle field selection stays separate from waypoint,

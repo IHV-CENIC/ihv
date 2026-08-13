@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-08-13
+
+- Split sorted split-media assignment from route-safety plan assembly. A typed direct owner now
+  inventories media and sidecars, groups capture points, and resolves section evidence, while
+  the plan owner retains route and combination gates, status priority, lineage markers, and
+  stable review payloads.
+
 ## 2026-08-12
 
 - Split UgCS route-segment interpretation from CSV row assembly. A typed direct owner now

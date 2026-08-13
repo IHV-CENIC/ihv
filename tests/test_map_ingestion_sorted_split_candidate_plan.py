@@ -2,7 +2,89 @@
 
 from __future__ import annotations
 
+from map.ingestion import sorted_split_candidate_plan, sorted_split_media_assignment
 from map.ingestion.sorted_split_candidate_plan import build_split_candidate_plan
+from map.ingestion.sorted_split_media_assignment import (
+    SplitMediaAssignment,
+    assign_split_media,
+)
+
+
+def test_split_media_assignment_is_the_direct_assignment_owner() -> None:
+    """Keep file inventory, grouping, and section resolution out of plan assembly."""
+
+    media_a = "H4/flight/DJI_20260325150238_0001_D.JPG"
+    media_b = "H5/flight/DJI_20260325150239_0002_D.JPG"
+    unassigned = "H5/flight/DJI_20260325150240_0003_D.JPG"
+    sidecar = "flight/DJI_001.MRK"
+    files = [
+        {
+            "key": f"IHV/SORTED/BLOCKS/{media_a}",
+            "relative_path": media_a,
+            "role": "media",
+            "filename_metadata": {
+                "date_token": "20260325",
+                "time_token": "150238",
+                "point_index": 1,
+            },
+        },
+        {
+            "key": f"IHV/SORTED/BLOCKS/{media_b}",
+            "relative_path": media_b,
+            "role": "media",
+            "filename_metadata": {
+                "date_token": "20260325",
+                "time_token": "150239",
+                "point_index": 2,
+            },
+        },
+        {
+            "relative_path": unassigned,
+            "role": "media",
+            "filename_metadata": {
+                "date_token": "20260325",
+                "time_token": "150240",
+                "point_index": 3,
+            },
+        },
+        {
+            "relative_path": sidecar,
+            "role": "sidecar",
+            "paired_media_keys": [f"IHV/SORTED/BLOCKS/{media_b}"],
+        },
+    ]
+
+    assignment = assign_split_media(
+        ["H4", "H5", "H6"],
+        [
+            {"block_id": "H4", "start_index": 0, "end_index": 0},
+            {"block_id": "H5", "relative_paths": [sidecar]},
+        ],
+        files,
+    )
+
+    assert assignment == SplitMediaAssignment(
+        media_paths=(media_a, media_b, unassigned),
+        sidecar_paths=(sidecar,),
+        assigned_by_block={"H4": (media_a,), "H5": (media_b,), "H6": ()},
+        unassigned_media_paths=(unassigned,),
+        ambiguous_media_paths=(),
+        empty_blocks=("H6",),
+    )
+    assert sorted_split_media_assignment.__all__ == [
+        "SplitMediaAssignment",
+        "assign_split_media",
+    ]
+    assert sorted_split_candidate_plan.__all__ == ["build_split_candidate_plan"]
+    assert sorted_split_candidate_plan._assign_split_media is assign_split_media
+    for moved_name in (
+        "_files_by_relative_path",
+        "_media_paths_for_section_indexes",
+        "_ordered_media_groups",
+        "_paths_for_role",
+        "_section_media_paths",
+    ):
+        assert moved_name not in sorted_split_candidate_plan.__dict__
 
 
 def test_build_split_candidate_plan_assigns_media_and_duplicates_sidecars() -> None:

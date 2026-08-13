@@ -105,6 +105,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_split_candidate_analysis.py`          | split point matching and policy owner boundary       |
 | `test_map_ingestion_split_candidate_policy.py`            | split threshold and context filtering policy         |
 | `test_map_ingestion_split_candidates.py`                  | report-level split candidate payload behavior        |
+| `test_map_ingestion_sorted_split_candidate_plan.py`       | direct media assignment and route-safety plans       |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows         |
 | `test_map_ingestion_sorted_odm_pipeline.py`               | direct ODM plan and verified registration boundary   |
 | `test_map_ingestion_sorted_metadata_report.py`            | full, fan-out, and report-builder owner boundaries   |

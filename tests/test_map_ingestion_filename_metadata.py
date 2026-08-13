@@ -7,6 +7,7 @@ from map.ingestion import (
     metadata_report_files,
     review_table_base_rows,
     sorted_split_candidate_plan,
+    sorted_split_media_assignment,
     split_candidate_evidence,
     unsorted_intake_metadata,
     unsorted_intake_paths,
@@ -92,7 +93,7 @@ def test_filename_metadata_consumers_use_only_the_direct_owner() -> None:
     assert review_table_base_rows._filename_metadata_timestamp is filename_metadata_timestamp
     assert split_candidate_evidence._filename_file_order_key is file_order_key
     assert split_candidate_evidence._filename_metadata_timestamp is filename_metadata_timestamp
-    assert sorted_split_candidate_plan._filename_file_order_key is file_order_key
+    assert sorted_split_media_assignment._filename_file_order_key is file_order_key
 
     assert "filename_metadata" not in metadata_report_files.__dict__
     assert "date_from_filename_metadata" not in unsorted_intake_metadata.__dict__
@@ -100,3 +101,5 @@ def test_filename_metadata_consumers_use_only_the_direct_owner() -> None:
     assert "_file_order_key" not in split_candidate_evidence.__dict__
     assert "_filename_timestamp" not in split_candidate_evidence.__dict__
     assert "_file_order_key" not in sorted_split_candidate_plan.__dict__
+    assert "_filename_file_order_key" not in sorted_split_candidate_plan.__dict__
+    assert "_file_order_key" not in sorted_split_media_assignment.__dict__

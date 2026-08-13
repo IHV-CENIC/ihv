@@ -102,8 +102,11 @@ external-tool execution over every object.
   `map.ingestion.spatial_record_candidates` separately projects that evidence into local
   dataset-facing records.
 - `map.ingestion.split_candidates` derives ordered route sections and independently checks each
-  section footprint. `map.ingestion.sorted_split_candidate_plan` refuses unresolved or shared
-  media, duplicates complete sidecars, and emits plaintext split-lineage marker plans.
+  section footprint. `map.ingestion.sorted_split_media_assignment` inventories media and
+  sidecars, groups capture points, resolves direct and paired section evidence, and reports
+  unassigned, ambiguous, or empty destinations. `map.ingestion.sorted_split_candidate_plan`
+  applies route and combination safety gates, duplicates complete sidecars, and emits plaintext
+  split-lineage marker plans.
 - `map.ingestion.spatial_classifier` can re-run block and route assignment against an existing
   unsorted intake report when `capture_geometry` already exists.
 - `map.ingestion.asset_organizer` rewrites ready sorting candidates from an intake report into

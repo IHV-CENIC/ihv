@@ -12,6 +12,7 @@ from map.ingestion import (
     sorted_metadata_report_merge,
     sorted_metadata_report_payload,
     sorted_split_candidate_plan,
+    sorted_split_media_assignment,
     spatial_best_fit,
     split_candidate_policy,
     split_candidate_sections,
@@ -117,6 +118,7 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
     for owner in (
         sorted_metadata_report_merge,
         sorted_split_candidate_plan,
+        sorted_split_media_assignment,
     ):
         assert owner._mapping is mapping_or_empty
         assert owner._text is report_text
@@ -124,7 +126,8 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
     assert (
         "merge_sorted_metadata_report_payloads" not in sorted_metadata_report_payload.__dict__
     )
-    assert sorted_split_candidate_plan._positive_int is nonnegative_int_or_none
+    assert sorted_split_media_assignment._positive_int is nonnegative_int_or_none
+    assert "_positive_int" not in sorted_split_candidate_plan.__dict__
     assert sorted_media_tag_mismatch_values._positive_int is nonnegative_int_or_none
     assert sorted_media_tag_mismatch_values._text_value is report_text
     assert sorted_media_tag_mismatch_rows._mapping_value is mapping_or_empty
