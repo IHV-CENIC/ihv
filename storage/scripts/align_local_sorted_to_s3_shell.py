@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Sequence, TextIO
 
-from .align_local_sorted_to_s3_planning import MovePlan
+from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
 
 
 FOLDER_STRUCTURE_CAPTURE_COMMAND = "find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g'"
@@ -68,7 +68,7 @@ echo "no conflicts logged"
 """
 
 
-def write_shell_script(path: Path, plans: Sequence[MovePlan]) -> None:
+def write_shell_script(path: Path, plans: Sequence[_MovePlan]) -> None:
     """Write a dry-run-by-default shell script for planned local moves.
 
     Args:

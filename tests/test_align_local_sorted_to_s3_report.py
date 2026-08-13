@@ -2,21 +2,80 @@
 
 from __future__ import annotations
 
+import csv
 import json
 from pathlib import Path
 
 import pytest
 
+from storage.scripts import align_local_sorted_to_s3_report as report_owner
+from storage.scripts.align_local_sorted_to_s3_contracts import MovePlan
 from storage.scripts.align_local_sorted_to_s3_report import (
     PrefixMove,
+    action_counts,
     load_prefix_moves_from_report,
     prefix_move_from_report_sync,
+    write_plan_csv,
 )
 
 
 REPORT_PARSER = (
     Path(__file__).parents[1] / "storage/scripts/align_local_sorted_to_s3_report.py"
 )
+
+
+def test_report_owner_exposes_prefix_input_and_plan_output_operations() -> None:
+    """The report owner publishes its complete direct input and audit-output surface."""
+
+    assert report_owner.__all__ == [
+        "PrefixMove",
+        "action_counts",
+        "load_prefix_moves_from_report",
+        "prefix_move_from_report_sync",
+        "s3_uri_to_relative_prefix",
+        "write_plan_csv",
+    ]
+    assert "MovePlan" not in report_owner.__dict__
+
+
+def test_plan_csv_and_action_counts_preserve_audit_contract(tmp_path: Path) -> None:
+    """Moved audit helpers retain stable counts, columns, and empty-value rendering."""
+
+    plans = [
+        MovePlan("move", Path("old.jpg"), Path("new.jpg"), "matched", "new.jpg"),
+        MovePlan("unmatched", Path("other.jpg"), None, "no unique S3 target"),
+        MovePlan("move", Path("third.jpg"), Path("final.jpg"), "matched", "final.jpg"),
+    ]
+    output = tmp_path / "reports" / "plan.csv"
+
+    write_plan_csv(output, plans)
+
+    assert action_counts(plans) == {"move": 2, "unmatched": 1}
+    with output.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert rows == [
+        {
+            "action": "move",
+            "source": "old.jpg",
+            "destination": "new.jpg",
+            "reason": "matched",
+            "s3_relative_path": "new.jpg",
+        },
+        {
+            "action": "unmatched",
+            "source": "other.jpg",
+            "destination": "",
+            "reason": "no unique S3 target",
+            "s3_relative_path": "",
+        },
+        {
+            "action": "move",
+            "source": "third.jpg",
+            "destination": "final.jpg",
+            "reason": "matched",
+            "s3_relative_path": "final.jpg",
+        },
+    ]
 
 
 def test_prefix_move_from_report_sync_filters_non_moves() -> None:

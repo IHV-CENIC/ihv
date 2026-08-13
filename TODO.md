@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split sorted-alignment plan contracts and reporting from local target planning.
+  - The former 256-line mixed planner is now a 178-line target planner plus a 30-line immutable
+    move contract. Prefix-report input and CSV/count audit output share the 178-line report
+    owner, while filesystem identity moved to execution. Six production modules import their
+    direct owner, and the planner exposes no moved compatibility names. Focused warnings-fatal
+    coverage passes 38 tests, and `make all` passes 1,855 tests with 12 skipped.
+
 - [x] Split chunk source identity from record assembly and retire the mixed utility owner.
   - The former 258-line mixed module is replaced by a 155-line source owner and a 113-line
     canonical record owner. Five production consumers import only the identity, display,

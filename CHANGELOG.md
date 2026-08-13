@@ -2,6 +2,10 @@
 
 ## 2026-08-13
 
+- Split the shared sorted-alignment move contract and audit reporting from local target
+  planning. CLI, pre-upload, execution, and shell consumers now import their direct owners; the
+  planner exposes only its two plan builders without compatibility exports.
+
 - Split MCP chunk source identity and preparation from canonical record construction. Five
   production consumers now import direct owners, the mixed utility module is removed, and four
   unused public ID/normalization helpers are retired without compatibility exports.

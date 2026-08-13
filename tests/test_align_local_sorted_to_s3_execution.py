@@ -4,8 +4,35 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from storage.scripts.align_local_sorted_to_s3_execution import apply_plans, prune_empty_dirs
-from storage.scripts.align_local_sorted_to_s3_planning import MovePlan
+from storage.scripts import align_local_sorted_to_s3_execution as execution
+from storage.scripts.align_local_sorted_to_s3_contracts import MovePlan
+from storage.scripts.align_local_sorted_to_s3_execution import (
+    apply_plans,
+    prune_empty_dirs,
+    same_existing_file,
+)
+
+
+def test_execution_owns_local_filesystem_identity() -> None:
+    """Filesystem identity belongs to execution without re-exporting the plan contract."""
+
+    assert execution.__all__ == [
+        "apply_plans",
+        "move_file",
+        "prune_empty_dirs",
+        "same_existing_file",
+    ]
+    assert "MovePlan" not in execution.__dict__
+
+
+def test_same_existing_file_requires_two_existing_aliases(tmp_path: Path) -> None:
+    """Identity checks fail closed for missing paths and accept the same existing file."""
+
+    path = tmp_path / "image.jpg"
+    path.write_bytes(b"image")
+
+    assert same_existing_file(path, path)
+    assert not same_existing_file(path, tmp_path / "missing.jpg")
 
 
 def test_apply_plans_removes_duplicates_when_enabled(tmp_path: Path) -> None:

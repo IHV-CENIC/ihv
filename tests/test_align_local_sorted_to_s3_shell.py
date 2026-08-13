@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from storage.scripts.align_local_sorted_to_s3_planning import MovePlan
+from storage.scripts.align_local_sorted_to_s3_contracts import MovePlan
 from storage.scripts.align_local_sorted_to_s3_shell import write_shell_script
 
 

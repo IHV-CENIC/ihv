@@ -5,11 +5,31 @@ from __future__ import annotations
 from pathlib import Path
 
 from align_local_sorted_to_s3_test_support import object_entry
+from storage.scripts import align_local_sorted_to_s3_contracts as contracts
+from storage.scripts import align_local_sorted_to_s3_planning as planning
+from storage.scripts.align_local_sorted_to_s3_contracts import MovePlan
 from storage.scripts.align_local_sorted_to_s3_planning import (
     plan_local_alignment,
     plan_prefix_alignment,
 )
 from storage.scripts.align_local_sorted_to_s3_report import PrefixMove
+
+
+def test_plan_contract_and_planning_surfaces_have_direct_owners() -> None:
+    """The planner must not retain moved contracts, reports, or public helper aliases."""
+
+    assert contracts.__all__ == ["MovePlan"]
+    assert planning.__all__ == ["plan_local_alignment", "plan_prefix_alignment"]
+    assert MovePlan.__module__ == contracts.__name__
+    for moved_name in (
+        "MovePlan",
+        "PrefixMove",
+        "action_counts",
+        "same_existing_file",
+        "target_path_plan",
+        "write_plan_csv",
+    ):
+        assert moved_name not in planning.__dict__
 
 
 def test_case_normalized_exact_match_moves_to_canonical_path(tmp_path: Path) -> None:

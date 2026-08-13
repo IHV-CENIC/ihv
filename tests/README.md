@@ -124,6 +124,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_upload_watcher.py`                              | watcher settings, shared text, state, and scaling    |
 | `test_mcp_server.py`                                      | FastMCP v2 tool-registry contract                    |
 | `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary          |
+| `test_align_local_sorted_to_s3_planning.py`               | plan contract and target-planning ownership          |
+| `test_align_local_sorted_to_s3_report.py`                 | prefix input and plan-audit output ownership         |
+| `test_align_local_sorted_to_s3_execution.py`              | local plan execution and file-identity ownership     |
+| `test_align_local_sorted_to_s3_shell.py`                  | standalone alignment-script rendering                |
 | `test_preupload_reconcile_reports.py`                     | pre-upload report retrieval and public owners        |
 | `test_preupload_reconcile_unsorted.py`                    | processed-unsorted typed planning and execution      |
 | `test_preupload_reconcile_sorted.py`                      | sorted-prefix local reconciliation                   |

@@ -319,6 +319,11 @@ copy the complete `storage/` and `scripts/` package hierarchies without flatteni
 run `PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`. Direct
 execution or copying of loose sibling Python files is not a supported runtime.
 
+The alignment package keeps its immutable `MovePlan` in the contracts module. Planning owns
+only S3/local target selection, the report module owns correction-report input plus CSV/count
+audit output, execution owns local filesystem identity and mutation, and the shell module owns
+standalone script rendering. The CLI and pre-upload reconciler compose those direct owners.
+
 ### Manual S3 → CephFS trigger
 
 ```bash

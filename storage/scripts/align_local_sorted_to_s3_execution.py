@@ -6,10 +6,10 @@ from pathlib import Path
 import shutil
 from typing import Sequence
 
-from .align_local_sorted_to_s3_planning import MovePlan, same_existing_file
+from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
 
 
-def apply_plans(plans: Sequence[MovePlan], *, remove_duplicates: bool) -> None:
+def apply_plans(plans: Sequence[_MovePlan], *, remove_duplicates: bool) -> None:
     """Apply move plans to the local filesystem.
 
     Args:
@@ -47,6 +47,23 @@ def move_file(source: Path, destination: Path) -> None:
     shutil.move(str(source), str(destination))
 
 
+def same_existing_file(left: Path, right: Path) -> bool:
+    """Return whether two paths refer to the same existing filesystem entry.
+
+    Args:
+        left: First path to compare.
+        right: Second path to compare.
+
+    Returns:
+        ``True`` when both paths exist and resolve to the same file; otherwise ``False``.
+    """
+
+    try:
+        return left.exists() and right.exists() and left.samefile(right)
+    except OSError:
+        return False
+
+
 def prune_empty_dirs(root: Path) -> None:
     """Remove empty directories below a local root.
 
@@ -65,4 +82,5 @@ __all__ = [
     "apply_plans",
     "move_file",
     "prune_empty_dirs",
+    "same_existing_file",
 ]

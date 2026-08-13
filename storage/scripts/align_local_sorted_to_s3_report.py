@@ -1,10 +1,14 @@
-"""Load sorted-mismatch report prefix moves for local alignment planning."""
+"""Load sorted-prefix corrections and write local alignment audit reports."""
 
 from __future__ import annotations
 
+import csv
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 import json
 from pathlib import Path
+
+from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
 
 
 @dataclass(frozen=True)
@@ -121,9 +125,54 @@ def s3_uri_to_relative_prefix(uri: str, *, bucket: str, root_prefix: str) -> str
     return key[len(root_prefix) :].strip("/")
 
 
+def write_plan_csv(path: Path, plans: Sequence[_MovePlan]) -> None:
+    """Write alignment plans to a CSV audit file.
+
+    Args:
+        path: Destination CSV path.
+        plans: Alignment plans to serialize.
+    """
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["action", "source", "destination", "reason", "s3_relative_path"],
+        )
+        writer.writeheader()
+        for plan in plans:
+            writer.writerow(
+                {
+                    "action": plan.action,
+                    "source": str(plan.source),
+                    "destination": str(plan.destination or ""),
+                    "reason": plan.reason,
+                    "s3_relative_path": plan.s3_relative_path or "",
+                }
+            )
+
+
+def action_counts(plans: Iterable[_MovePlan]) -> dict[str, int]:
+    """Count planned actions by action name.
+
+    Args:
+        plans: Alignment plans to summarize.
+
+    Returns:
+        Counts keyed by each plan's action name in first-seen order.
+    """
+
+    counts: dict[str, int] = {}
+    for plan in plans:
+        counts[plan.action] = counts.get(plan.action, 0) + 1
+    return counts
+
+
 __all__ = [
     "PrefixMove",
+    "action_counts",
     "load_prefix_moves_from_report",
     "prefix_move_from_report_sync",
     "s3_uri_to_relative_prefix",
+    "write_plan_csv",
 ]

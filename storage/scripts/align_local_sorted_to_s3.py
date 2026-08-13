@@ -25,12 +25,14 @@ from .align_local_sorted_to_s3_inventory import (
     resolve_sorted_root,
 )
 from .align_local_sorted_to_s3_planning import (
-    action_counts,
     plan_local_alignment,
     plan_prefix_alignment,
+)
+from .align_local_sorted_to_s3_report import (
+    action_counts,
+    load_prefix_moves_from_report,
     write_plan_csv,
 )
-from .align_local_sorted_to_s3_report import load_prefix_moves_from_report
 from .align_local_sorted_to_s3_shell import write_shell_script
 from scripts.s3_uri import parse_s3_uri
 
