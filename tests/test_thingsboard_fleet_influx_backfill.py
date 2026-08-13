@@ -1,10 +1,15 @@
 """Test fleet-wide ThingsBoard-to-Influx missing-data planning."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from dashboard.influxdb import fleet_backfill_planning
+from dashboard.influxdb import fleet_backfill_execution, fleet_backfill_planning
+from dashboard.influxdb.fleet_backfill_execution import (
+    FleetBackfillSettings,
+    execute_fleet_backfill,
+)
 from dashboard.influxdb.fleet_backfill_packets import (
     ChirpStackTarget,
     SourcePacket,
@@ -12,6 +17,7 @@ from dashboard.influxdb.fleet_backfill_packets import (
     build_packets,
 )
 from dashboard.influxdb.fleet_backfill_planning import (
+    PlannedPoint,
     plan_missing_points,
 )
 from dashboard.influxdb.fleet_backfill_serialization import line_protocol
@@ -22,7 +28,15 @@ TARGET = ChirpStackTarget("soil-app", "soil-1", "a840410000000001")
 
 
 def _packet(timestamp_ms: int, frame_counter: int) -> SourcePacket:
-    """Build a representative typed source packet."""
+    """Build a representative typed source packet.
+
+    Args:
+        timestamp_ms: Retained ThingsBoard packet timestamp in Unix milliseconds.
+        frame_counter: LoRaWAN frame counter used for Influx correlation.
+
+    Returns:
+        Typed packet containing representative numeric and integer payload fields.
+    """
 
     return SourcePacket(
         target=TARGET,
@@ -168,12 +182,158 @@ def test_canonical_numeric_field_rejects_thingsboard_string_storage() -> None:
         line_protocol(planned[0])
 
 
+def test_fleet_execution_owns_live_planning_write_and_verification(
+    monkeypatch: Any,
+) -> None:
+    """Run the typed effectful owner without routing live policy back through the command."""
+
+    class _Connection:
+        """Record whether the execution owner closes its ThingsBoard connection."""
+
+        closed = False
+
+        def close(self) -> None:
+            """Mark the stub connection closed."""
+
+            self.closed = True
+
+    connection = _Connection()
+    second = ChirpStackTarget("soil-app", "EM300-DI", "a840410000000002")
+    targets = [TARGET, second]
+    read_windows: list[tuple[str, int]] = []
+    point = PlannedPoint(
+        target=TARGET,
+        timestamp_ns=1_786_000_000_020_000_000,
+        f_port="2",
+        source_key="data_temperature",
+        source_value=SourceValue(21.5, "float"),
+        whole_packet_missing=True,
+    )
+
+    monkeypatch.setattr(
+        fleet_backfill_execution.psycopg2, "connect", lambda **kwargs: connection
+    )
+    monkeypatch.setattr(fleet_backfill_execution, "load_settings", lambda path: object())
+    monkeypatch.setattr(
+        fleet_backfill_execution,
+        "discover_chirpstack_targets",
+        lambda settings: targets,
+    )
+    monkeypatch.setattr(
+        fleet_backfill_execution, "read_thingsboard_devices", lambda current: []
+    )
+    monkeypatch.setattr(
+        fleet_backfill_execution,
+        "match_sources",
+        lambda current_targets, devices: ({TARGET: "tb-1", second: "tb-2"}, []),
+    )
+    monkeypatch.setattr(fleet_backfill_execution, "telemetry_key_ids", lambda current: [1, 2])
+    monkeypatch.setattr(fleet_backfill_execution, "frame_times", lambda *args, **kwargs: {})
+    monkeypatch.setattr(
+        fleet_backfill_execution,
+        "payload_presence",
+        lambda *args, **kwargs: {(TARGET.device_name, point.measurement, point.timestamp_ns)},
+    )
+
+    def read_rows(
+        current: object,
+        *,
+        device_id: str,
+        key_ids: list[int],
+        start_ms: int,
+        end_ms: int,
+    ) -> list[tuple[str, int, object, object, object, object]]:
+        """Record each matched source window and return no retained rows."""
+
+        assert current is connection
+        assert key_ids == [1, 2]
+        assert end_ms > start_ms
+        read_windows.append((device_id, start_ms))
+        return []
+
+    monkeypatch.setattr(fleet_backfill_execution, "read_telemetry_rows", read_rows)
+    monkeypatch.setattr(
+        fleet_backfill_execution,
+        "build_packets",
+        lambda target, rows: ([target], {"source_packets": 1}),
+    )
+    monkeypatch.setattr(
+        fleet_backfill_execution,
+        "plan_missing_points",
+        lambda packets, **kwargs: (
+            [point] if packets == [TARGET] else [],
+            {"planned_points": 1 if packets == [TARGET] else 0},
+        ),
+    )
+    monkeypatch.setattr(
+        fleet_backfill_execution,
+        "write_points",
+        lambda *args, **kwargs: [204],
+    )
+
+    report = execute_fleet_backfill(
+        FleetBackfillSettings(
+            chirpstack_env=Path(".env"),
+            influx_url="http://influx",
+            org="org",
+            bucket="bucket",
+            tb_host="thingsboard",
+            tb_port=5432,
+            tb_db="thingsboard",
+            tb_user="postgres",
+            start="2026-07-31T16:08:00Z",
+            end="2026-08-01T00:00:00Z",
+            batch_lines=2_500,
+            apply=True,
+            replay_existing=False,
+        ),
+        "influx-token",
+        "thingsboard-password",
+    )
+
+    assert connection.closed is True
+    assert [item[0] for item in read_windows] == ["tb-1", "tb-2"]
+    assert read_windows[0][1] > 0
+    assert read_windows[1] == ("tb-2", 0)
+    assert report["planned_point_count"] == 1
+    assert report["written_point_count"] == 1
+    assert report["write_http_statuses"] == [204]
+    assert report["post_write_remaining_point_count"] == 0
+    assert report["token_in_report"] is False
+
+
+def test_fleet_execution_rejects_unapplied_replay_before_live_reads() -> None:
+    """Replay admission should fail before opening either live data source."""
+
+    settings = FleetBackfillSettings(
+        chirpstack_env=Path(".env"),
+        influx_url="http://influx",
+        org="org",
+        bucket="bucket",
+        tb_host="thingsboard",
+        tb_port=5432,
+        tb_db="thingsboard",
+        tb_user="postgres",
+        start="2026-07-31T16:08:00Z",
+        end="2026-08-01T00:00:00Z",
+        batch_lines=2_500,
+        apply=False,
+        replay_existing=True,
+    )
+
+    with pytest.raises(ValueError, match="--replay-existing requires --apply"):
+        execute_fleet_backfill(settings, "token", "password")
+
+
 def test_cli_and_rebuild_consume_direct_owners() -> None:
     """Keep commands thin and packet/planning/serialization owners direct."""
 
     repository = Path(__file__).resolve().parents[1]
     command_source = (
         repository / "dashboard/influxdb/backfill_thingsboard_fleet.py"
+    ).read_text(encoding="utf-8")
+    execution_source = (
+        repository / "dashboard/influxdb/fleet_backfill_execution.py"
     ).read_text(encoding="utf-8")
     rebuild_source = (
         repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py"
@@ -191,15 +351,27 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def build_packets(" not in command_source
     assert "def match_sources(" not in command_source
     assert "def frame_times(" not in command_source
+    assert "psycopg2" not in command_source
+    assert "plan_missing_points" not in command_source
+    assert "payload_presence" not in command_source
+    assert "write_points" not in command_source
+    assert "def execute_fleet_backfill(" not in command_source
+    assert "execute_fleet_backfill as _execute_fleet_backfill" in command_source
+    assert "def execute_fleet_backfill(" in execution_source
     assert "backfill_thingsboard_fleet" not in rebuild_source
     assert "fleet._" not in rebuild_source
     assert "def build_packets(" not in planning_source
     assert "def line_protocol(" not in planning_source
     assert "line_protocol" not in packets_source
-    assert "fleet_backfill_packets import build_packets" in command_source
+    assert "fleet_backfill_packets import" not in command_source
+    assert "fleet_backfill_packets import" in execution_source
     assert "fleet_backfill_serialization import line_protocol" in influx_source
     assert not hasattr(fleet_backfill_planning, "ChirpStackTarget")
     assert not hasattr(fleet_backfill_planning, "SourcePacket")
     assert not hasattr(fleet_backfill_planning, "SourceValue")
     assert not hasattr(fleet_backfill_planning, "build_packets")
     assert not hasattr(fleet_backfill_planning, "line_protocol")
+    assert fleet_backfill_execution.__all__ == [
+        "FleetBackfillSettings",
+        "execute_fleet_backfill",
+    ]

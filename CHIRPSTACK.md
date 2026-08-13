@@ -620,9 +620,12 @@ not add an undocumented SE0X history protocol.
 - `dashboard/influxdb/fleet_backfill_sources.py` owns ChirpStack target discovery, ThingsBoard
   identity matching, telemetry-key selection, and bounded typed source reads.
 - `dashboard/influxdb/fleet_backfill_influx.py` owns canonical frame/payload presence queries,
-  counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults;
-  `backfill_thingsboard_fleet.py` retains only CLI, connection, iteration, verification, and
-  report composition.
+  counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults.
+- `dashboard/influxdb/fleet_backfill_execution.py` owns the typed live-workflow settings,
+  ThingsBoard connection lifecycle, target/source orchestration, full-history exception,
+  planning, optional writes, exact identity verification, and credential-free report assembly;
+  `backfill_thingsboard_fleet.py` retains only CLI defaults and arguments, environment
+  credentials, report persistence, and diagnostics.
 - `dashboard/influxdb/dragino_numeric_planning.py` owns the numeric field contract,
   frame-correlated timestamp admission, and typed packet-line planning without live service
   dependencies; `dragino_numeric_sources.py` owns numeric key lookup and merged server-side

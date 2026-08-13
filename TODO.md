@@ -310,6 +310,14 @@
 
 ## Maintenance
 
+- [x] Split fleet Influx backfill execution from its package command.
+  - The former 273-line command is now a 109-line CLI/persistence adapter plus a 441-line typed
+    live-workflow owner. Connection lifecycle, source iteration, full-history admission,
+    timestamp-safe planning, writes, exact identity verification, and report assembly are
+    direct execution responsibilities; no moved dependencies are forwarded by the command.
+    Focused warnings-fatal coverage passes 20 tests, and `make all` passes 1,881 tests with 12
+    skipped.
+
 - [x] Consolidate cross-set relation findings under the sorted findings owner.
   - Combination and mixed split review findings now share the existing path, classification,
     split, and spatial findings owner. The spatial relation module now contains only fully

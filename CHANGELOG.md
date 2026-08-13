@@ -2,6 +2,11 @@
 
 ## 2026-08-13
 
+- Split fleet-wide ThingsBoard-to-Influx execution from its package command. One typed owner
+  now composes live source reads, timestamp-safe planning, optional writes, exact post-write
+  identity verification, and the credential-free report; the command retains no moved live
+  dependencies or compatibility exports.
+
 - Consolidated sorted cross-set review findings with the existing path, classification, split,
   and spatial findings owner. Spatial relation discovery now owns annotations only, and the
   merge pipeline imports the direct findings owner without retaining the former public surface.
