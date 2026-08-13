@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timezone
-import json
+from types import MappingProxyType
 from typing import Any
 from urllib.parse import quote, urlencode
-from urllib.request import Request, urlopen
 
+from dashboard.environmental_source_http import get_json as _http_get_json
 from dashboard.thingsboard.weather_gov_observation_pages import (
     decode_observation_page as _decode_observation_page,
 )
@@ -21,32 +21,16 @@ from dashboard.thingsboard.weather_gov_observation_pages import (
 
 WEATHER_GOV_BASE_URL = "https://api.weather.gov"
 WEATHER_GOV_USER_AGENT = "IHV vineyard weather comparison (https://ihv.ucdavis.edu)"
+_WEATHER_GOV_REQUEST_HEADERS = MappingProxyType(
+    {
+        "Accept": "application/geo+json, application/json",
+        "User-Agent": WEATHER_GOV_USER_AGENT,
+    }
+)
+_WEATHER_GOV_TIMEOUT_SECONDS = 30
 MAX_PAGE_COUNT = 100
 
-JsonFetcher = Callable[[str], object]
-
-
-def get_json(url: str) -> object:
-    """Fetch one Weather.gov JSON document with the project user agent.
-
-    Args:
-        url: Absolute Weather.gov endpoint URL.
-
-    Returns:
-        Decoded JSON value, or ``None`` for an empty response body.
-    """
-
-    request = Request(
-        url,
-        headers={
-            "Accept": "application/geo+json, application/json",
-            "User-Agent": WEATHER_GOV_USER_AGENT,
-        },
-        method="GET",
-    )
-    with urlopen(request, timeout=30) as response:
-        body = response.read().decode("utf-8")
-    return json.loads(body) if body else None
+_JsonFetcher = Callable[[str], object]
 
 
 def format_utc_timestamp(value: datetime) -> str:
@@ -99,7 +83,7 @@ def fetch_station_observations(
     *,
     start: datetime,
     end: datetime,
-    fetch_json: JsonFetcher = get_json,
+    fetch_json: _JsonFetcher | None = None,
     max_pages: int = MAX_PAGE_COUNT,
 ) -> list[dict[str, Any]]:
     """Fetch and deduplicate paginated recent observations for one station.
@@ -108,7 +92,7 @@ def fetch_station_observations(
         station_id: Weather.gov station identifier.
         start: Inclusive timezone-aware observation-window start.
         end: Inclusive timezone-aware observation-window end.
-        fetch_json: Injectable JSON GET function.
+        fetch_json: Optional JSON reader used instead of production HTTP transport.
         max_pages: Positive pagination safety bound.
 
     Returns:
@@ -127,7 +111,17 @@ def fetch_station_observations(
         if url in seen_urls:
             raise ValueError("Weather.gov observation pagination repeated a URL")
         seen_urls.add(url)
-        page = _decode_observation_page(fetch_json(url))
+        payload = (
+            fetch_json(url)
+            if fetch_json is not None
+            else _http_get_json(
+                url,
+                headers=_WEATHER_GOV_REQUEST_HEADERS,
+                timeout_seconds=_WEATHER_GOV_TIMEOUT_SECONDS,
+                allow_empty=True,
+            )
+        )
+        page = _decode_observation_page(payload)
         for properties in page.observations:
             observations_by_timestamp[properties["timestamp"]] = properties
         url = page.next_url
@@ -139,12 +133,10 @@ def fetch_station_observations(
 
 
 __all__ = [
-    "JsonFetcher",
     "MAX_PAGE_COUNT",
     "WEATHER_GOV_BASE_URL",
     "WEATHER_GOV_USER_AGENT",
     "fetch_station_observations",
     "format_utc_timestamp",
-    "get_json",
     "station_observations_url",
 ]

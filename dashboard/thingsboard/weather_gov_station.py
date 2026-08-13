@@ -7,13 +7,15 @@ Weather.gov HTTP client and observation pagination remain in
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 import math
 
+from dashboard.environmental_source_http import get_json as _http_get_json
 from dashboard.thingsboard.weather_gov_observations import (
-    JsonFetcher as _JsonFetcher,
     WEATHER_GOV_BASE_URL as _WEATHER_GOV_BASE_URL,
-    get_json as _get_json,
+    _WEATHER_GOV_REQUEST_HEADERS,
+    _WEATHER_GOV_TIMEOUT_SECONDS,
 )
 
 
@@ -21,6 +23,8 @@ VINEYARD_LATITUDE = 38.455323544
 VINEYARD_LONGITUDE = -122.899242712
 REFERENCE_STATION_ID = "KSTS"
 REFERENCE_STATION_NAME = "Santa Rosa, Santa Rosa Sonoma County Airport"
+
+_JsonFetcher = Callable[[str], object]
 
 
 @dataclass(frozen=True)
@@ -133,14 +137,14 @@ def resolve_nearest_station(
     *,
     latitude: float = VINEYARD_LATITUDE,
     longitude: float = VINEYARD_LONGITUDE,
-    fetch_json: _JsonFetcher = _get_json,
+    fetch_json: _JsonFetcher | None = None,
 ) -> WeatherStation:
     """Resolve and independently distance-rank Weather.gov stations for a point.
 
     Args:
         latitude: Comparison-point latitude.
         longitude: Comparison-point longitude.
-        fetch_json: Injectable JSON GET function used by tests and the live source client.
+        fetch_json: Optional JSON reader used instead of production HTTP transport.
 
     Returns:
         Nearest usable station in the collection returned for the requested point.
@@ -150,7 +154,16 @@ def resolve_nearest_station(
     """
 
     point_url = f"{_WEATHER_GOV_BASE_URL}/points/{latitude:.4f},{longitude:.4f}"
-    point_payload = fetch_json(point_url)
+    point_payload = (
+        fetch_json(point_url)
+        if fetch_json is not None
+        else _http_get_json(
+            point_url,
+            headers=_WEATHER_GOV_REQUEST_HEADERS,
+            timeout_seconds=_WEATHER_GOV_TIMEOUT_SECONDS,
+            allow_empty=True,
+        )
+    )
     if not isinstance(point_payload, dict):
         raise ValueError("Weather.gov point lookup did not return an object")
     properties = point_payload.get("properties")
@@ -159,7 +172,16 @@ def resolve_nearest_station(
     station_collection_url = properties.get("observationStations")
     if not isinstance(station_collection_url, str) or not station_collection_url:
         raise ValueError("Weather.gov point lookup has no observation-station URL")
-    collection = fetch_json(station_collection_url)
+    collection = (
+        fetch_json(station_collection_url)
+        if fetch_json is not None
+        else _http_get_json(
+            station_collection_url,
+            headers=_WEATHER_GOV_REQUEST_HEADERS,
+            timeout_seconds=_WEATHER_GOV_TIMEOUT_SECONDS,
+            allow_empty=True,
+        )
+    )
     if not isinstance(collection, dict):
         raise ValueError("Weather.gov station lookup did not return an object")
     stations = [

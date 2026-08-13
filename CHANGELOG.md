@@ -2,6 +2,11 @@
 
 ## 2026-08-13
 
+- Consolidated duplicated PurpleAir, Weather.gov, and NOAA/KSTS HTTP GET and response-decoding
+  mechanics under one environmental-source transport owner. Domain modules retain exact source
+  policy and no longer expose mixed transport APIs; both mounted collector ConfigMaps stage the
+  shared owner, and PurpleAir now stages its complete transitive runtime source set.
+
 - Split Python-native failure-log environment, credential, and canonical object-prefix policy
   from direct path-style SigV4 upload transport. Capture and persistence consumers plus the
   generated Kubernetes ConfigMap now import both direct owners without compatibility exports.

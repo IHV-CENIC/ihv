@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timezone
-import json
 from typing import Any
-from urllib.request import Request, urlopen
+
+from dashboard.environmental_source_http import get_json as _http_get_json
 
 
 DEFAULT_SENSOR_URL = "http://192.168.1.32/json"
@@ -43,40 +43,30 @@ API_FIELDS = (
     "pm10.0_atm_b",
 )
 
-JsonFetcher = Callable[[str], object]
-ApiJsonFetcher = Callable[[str, str], object]
+_JsonFetcher = Callable[[str], object]
+_ApiJsonFetcher = Callable[[str, str], object]
 
 
-def get_json(url: str) -> object:
-    """Return one decoded local PurpleAir JSON response."""
+def _api_request_headers(api_key: str) -> dict[str, str]:
+    """Build the authenticated PurpleAir API request headers.
 
-    request = Request(
-        url,
-        headers={"Accept": "application/json", "User-Agent": USER_AGENT},
-        method="GET",
-    )
-    with urlopen(request, timeout=DEFAULT_TIMEOUT_SECONDS) as response:
-        body = response.read().decode("utf-8")
-    return json.loads(body)
+    Args:
+        api_key: PurpleAir read key.
 
+    Returns:
+        JSON acceptance, collector identity, and API-key headers.
 
-def get_api_json(url: str, api_key: str) -> object:
-    """Return one decoded PurpleAir API response using the caller's read key."""
+    Raises:
+        ValueError: If ``api_key`` is empty.
+    """
 
     if not api_key:
         raise ValueError("PURPLEAIR_API_KEY is required")
-    request = Request(
-        url,
-        headers={
-            "Accept": "application/json",
-            "User-Agent": USER_AGENT,
-            "X-API-Key": api_key,
-        },
-        method="GET",
-    )
-    with urlopen(request, timeout=30) as response:
-        body = response.read().decode("utf-8")
-    return json.loads(body)
+    return {
+        "Accept": "application/json",
+        "User-Agent": USER_AGENT,
+        "X-API-Key": api_key,
+    }
 
 
 def parse_sensor_timestamp(value: object) -> datetime:
@@ -85,6 +75,15 @@ def parse_sensor_timestamp(value: object) -> datetime:
     PurpleAir documents ``DateTime`` as ISO-8601 UTC. Deployed firmware has also emitted the
     same timestamp with slash-separated dates and a lowercase ``z``, so both representations
     are accepted without inventing a collection time.
+
+    Args:
+        value: Candidate PurpleAir ``DateTime`` value.
+
+    Returns:
+        Parsed timestamp normalized to UTC.
+
+    Raises:
+        ValueError: If the value is empty, malformed, or timezone-naive.
     """
 
     if not isinstance(value, str) or not value.strip():
@@ -101,11 +100,31 @@ def parse_sensor_timestamp(value: object) -> datetime:
 def fetch_local_sample(
     url: str = DEFAULT_SENSOR_URL,
     *,
-    fetch_json: JsonFetcher = get_json,
+    fetch_json: _JsonFetcher | None = None,
 ) -> dict[str, Any]:
-    """Fetch one object-shaped sample with a usable sensor ID and source timestamp."""
+    """Fetch one object-shaped sample with a usable sensor ID and source timestamp.
 
-    payload = fetch_json(url)
+    Args:
+        url: PurpleAir device-local JSON endpoint.
+        fetch_json: Optional JSON reader used instead of the production HTTP transport.
+
+    Returns:
+        Validated local PurpleAir payload.
+
+    Raises:
+        ValueError: If identity, timestamp, or response shape is invalid.
+        OSError: If the source request cannot be completed.
+    """
+
+    payload = (
+        fetch_json(url)
+        if fetch_json is not None
+        else _http_get_json(
+            url,
+            headers={"Accept": "application/json", "User-Agent": USER_AGENT},
+            timeout_seconds=DEFAULT_TIMEOUT_SECONDS,
+        )
+    )
     if not isinstance(payload, dict):
         raise ValueError("PurpleAir local JSON response is not an object")
     sensor_id = payload.get("SensorId")
@@ -116,7 +135,14 @@ def fetch_local_sample(
 
 
 def api_sensor_url(sensor_index: int = DEFAULT_SENSOR_INDEX) -> str:
-    """Build the bounded real-time API URL for the canonical live field set."""
+    """Build the bounded real-time API URL for the canonical live field set.
+
+    Args:
+        sensor_index: PurpleAir sensor index to include in the endpoint path.
+
+    Returns:
+        Real-time sensor URL requesting the canonical field set.
+    """
 
     fields = ",".join(API_FIELDS)
     return f"{PURPLEAIR_API_URL}/sensors/{sensor_index}?fields={fields}"
@@ -126,11 +152,34 @@ def fetch_api_sample(
     api_key: str,
     *,
     sensor_index: int = DEFAULT_SENSOR_INDEX,
-    fetch_json: ApiJsonFetcher = get_api_json,
+    fetch_json: _ApiJsonFetcher | None = None,
 ) -> dict[str, Any]:
-    """Fetch and validate the exact indexed PurpleAir API sensor record."""
+    """Fetch and validate the exact indexed PurpleAir API sensor record.
 
-    payload = fetch_json(api_sensor_url(sensor_index), api_key)
+    Args:
+        api_key: PurpleAir read key.
+        sensor_index: Expected PurpleAir sensor index.
+        fetch_json: Optional authenticated JSON reader used instead of production transport.
+
+    Returns:
+        Validated PurpleAir sensor object.
+
+    Raises:
+        ValueError: If credentials, response shape, identity, or source time is invalid.
+        OSError: If the source request cannot be completed.
+    """
+
+    headers = _api_request_headers(api_key)
+    url = api_sensor_url(sensor_index)
+    payload = (
+        fetch_json(url, api_key)
+        if fetch_json is not None
+        else _http_get_json(
+            url,
+            headers=headers,
+            timeout_seconds=30,
+        )
+    )
     if not isinstance(payload, dict):
         raise ValueError("PurpleAir API response is not an object")
     sensor = payload.get("sensor")
@@ -149,14 +198,10 @@ __all__ = [
     "DEFAULT_SENSOR_INDEX",
     "DEFAULT_TIMEOUT_SECONDS",
     "API_FIELDS",
-    "ApiJsonFetcher",
-    "JsonFetcher",
     "PURPLEAIR_API_URL",
     "USER_AGENT",
     "api_sensor_url",
     "fetch_api_sample",
     "fetch_local_sample",
-    "get_api_json",
-    "get_json",
     "parse_sensor_timestamp",
 ]

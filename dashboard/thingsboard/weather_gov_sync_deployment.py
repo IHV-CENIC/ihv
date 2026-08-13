@@ -17,6 +17,7 @@ from dashboard import kubectl_transport
 NAMESPACE = "ihv-cenic"
 CONFIG_MAP_NAME = "ihv-weather-gov-observation-sync"
 SECRET_NAME = "ihv-weather-gov-reference"
+ENVIRONMENTAL_SOURCE_HTTP_PATH = Path(__file__).parents[1] / "environmental_source_http.py"
 SYNC_SCRIPT_PATH = Path(__file__).with_name("weather_gov_observation_sync.py")
 OBSERVATION_SOURCE_PATH = Path(__file__).with_name("weather_gov_observations.py")
 OBSERVATION_PAGE_SOURCE_PATH = Path(__file__).with_name("weather_gov_observation_pages.py")
@@ -49,6 +50,7 @@ def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:
             "create",
             "configmap",
             CONFIG_MAP_NAME,
+            (f"--from-file=environmental_source_http.py={ENVIRONMENTAL_SOURCE_HTTP_PATH}"),
             f"--from-file=weather_gov_observation_sync.py={SYNC_SCRIPT_PATH}",
             f"--from-file=weather_gov_observations.py={OBSERVATION_SOURCE_PATH}",
             f"--from-file=weather_gov_observation_pages.py={OBSERVATION_PAGE_SOURCE_PATH}",
@@ -100,6 +102,7 @@ __all__ = [
     "CONFIG_MAP_NAME",
     "CRONJOB_MANIFEST_PATH",
     "DEVICE_TELEMETRY_SOURCE_PATH",
+    "ENVIRONMENTAL_SOURCE_HTTP_PATH",
     "NAMESPACE",
     "OBSERVATION_PAGE_SOURCE_PATH",
     "OBSERVATION_SOURCE_PATH",

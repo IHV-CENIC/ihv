@@ -65,14 +65,20 @@ spec:
               configMap:
                 name: ihv-purpleair-sync
                 items:
+                  - key: environmental_source_http.py
+                    path: dashboard/environmental_source_http.py
                   - key: purpleair_init.py
                     path: dashboard/purpleair/__init__.py
                   - key: source.py
                     path: dashboard/purpleair/source.py
-                  - key: telemetry.py
-                    path: dashboard/purpleair/telemetry.py
+                  - key: api_telemetry.py
+                    path: dashboard/purpleair/api_telemetry.py
+                  - key: telemetry_values.py
+                    path: dashboard/purpleair/telemetry_values.py
                   - key: influxdb_sink.py
                     path: dashboard/purpleair/influxdb_sink.py
+                  - key: influxdb_write_transport.py
+                    path: dashboard/influxdb/write_transport.py
                   - key: sync.py
                     path: dashboard/purpleair/sync.py
                   - key: thingsboard_device_telemetry.py

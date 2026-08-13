@@ -12,9 +12,29 @@ from dashboard.thingsboard.ksts_daily_summary_gaps import (
     KSTS_STATION_ID,
     SOURCE_KEY,
     daily_summary_url,
+    fetch_daily_summaries,
     missing_summary_records,
     normalize_daily_summaries,
 )
+
+
+def test_daily_summary_fetch_uses_the_injected_source_reader() -> None:
+    """Keep normalization directly testable without replacing shared transport internals."""
+
+    calls: list[str] = []
+    summaries = fetch_daily_summaries(
+        date(2026, 7, 20),
+        date(2026, 7, 20),
+        fetch_json=lambda url: (
+            calls.append(url)
+            or [{"STATION": KSTS_STATION_ID, "DATE": "2026-07-20", "TAVG": "19.2"}]
+        ),
+    )
+
+    assert calls == [daily_summary_url(date(2026, 7, 20), date(2026, 7, 20))]
+    assert [(summary.day, summary.mean_temperature_c) for summary in summaries] == [
+        (date(2026, 7, 20), 19.2)
+    ]
 
 
 def test_daily_summary_url_requests_metric_ksts_temperature_fields() -> None:

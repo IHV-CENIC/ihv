@@ -74,6 +74,8 @@ spec:
               configMap:
                 name: ihv-weather-gov-observation-sync
                 items:
+                  - key: environmental_source_http.py
+                    path: dashboard/environmental_source_http.py
                   - key: weather_gov_observation_sync.py
                     path: dashboard/thingsboard/weather_gov_observation_sync.py
                   - key: weather_gov_observations.py

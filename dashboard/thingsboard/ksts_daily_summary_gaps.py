@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import json
+from collections.abc import Callable
 import math
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
+from dashboard.environmental_source_http import get_json as _http_get_json
 from dashboard.thingsboard.ksts_archive_normalization import (
     AIR_TEMPERATURE_KEY,
     DAILY_TIMESTAMP_HOUR,
@@ -24,10 +24,18 @@ KSTS_STATION_ID = "USW00023213"
 SOURCE_KEY = "kstsTemperatureSource"
 NCEI_USER_AGENT = "IHV vineyard weather archive (https://ihv.ucdavis.edu)"
 
+_JsonFetcher = Callable[[str], object]
+
 
 @dataclass(frozen=True)
 class KstsDailySummary:
-    """One official daily temperature and its explicit derivation source."""
+    """One official daily temperature and its explicit derivation source.
+
+    Attributes:
+        day: Calendar day represented by the source summary.
+        mean_temperature_c: Daily mean air temperature in degrees Celsius.
+        source: Human-readable NCEI field or derivation used for the value.
+    """
 
     day: date
     mean_temperature_c: float
@@ -35,7 +43,15 @@ class KstsDailySummary:
 
 
 def daily_summary_url(start_date: date, end_date: date) -> str:
-    """Build the official metric NCEI Daily Summaries request URL."""
+    """Build the official metric NCEI Daily Summaries request URL.
+
+    Args:
+        start_date: First inclusive daily-summary date.
+        end_date: Last inclusive daily-summary date.
+
+    Returns:
+        NCEI URL bounded to KSTS and the supported temperature fields.
+    """
 
     query = urlencode(
         {
@@ -53,7 +69,14 @@ def daily_summary_url(start_date: date, end_date: date) -> str:
 
 
 def _finite_temperature(raw_value: object) -> float | None:
-    """Parse one physically bounded Celsius temperature."""
+    """Parse one physically bounded Celsius temperature.
+
+    Args:
+        raw_value: Candidate numeric source value.
+
+    Returns:
+        Finite Celsius value from -80 through 60, or ``None`` when unusable.
+    """
 
     if isinstance(raw_value, bool):
         return None
@@ -65,7 +88,17 @@ def _finite_temperature(raw_value: object) -> float | None:
 
 
 def normalize_daily_summaries(payload: object) -> tuple[KstsDailySummary, ...]:
-    """Prefer TAVG and otherwise use the equal mean of daily TMIN/TMAX."""
+    """Prefer TAVG and otherwise use the equal mean of daily TMIN/TMAX.
+
+    Args:
+        payload: Decoded NCEI Daily Summaries response.
+
+    Returns:
+        Unique usable KSTS summaries in ascending date order.
+
+    Raises:
+        ValueError: If the response is not a list or repeats a usable KSTS date.
+    """
 
     if not isinstance(payload, list):
         raise ValueError("NCEI Daily Summaries response is not a list")
@@ -99,18 +132,49 @@ def normalize_daily_summaries(payload: object) -> tuple[KstsDailySummary, ...]:
     return tuple(summaries[day] for day in sorted(summaries))
 
 
-def fetch_daily_summaries(start_date: date, end_date: date) -> tuple[KstsDailySummary, ...]:
-    """Download and normalize an inclusive official KSTS daily range."""
+def fetch_daily_summaries(
+    start_date: date,
+    end_date: date,
+    *,
+    fetch_json: _JsonFetcher | None = None,
+) -> tuple[KstsDailySummary, ...]:
+    """Download and normalize an inclusive official KSTS daily range.
+
+    Args:
+        start_date: First daily-summary date to request.
+        end_date: Last daily-summary date to request.
+        fetch_json: Optional JSON reader used instead of production HTTP transport.
+
+    Returns:
+        Validated KSTS summaries ordered by date.
+
+    Raises:
+        ValueError: If the source response is not a valid summary list.
+        OSError: If the source request cannot be completed.
+    """
 
     url = daily_summary_url(start_date, end_date)
-    request = Request(url, headers={"User-Agent": NCEI_USER_AGENT})
-    with urlopen(request, timeout=60) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    payload = (
+        fetch_json(url)
+        if fetch_json is not None
+        else _http_get_json(
+            url,
+            headers={"User-Agent": NCEI_USER_AGENT},
+            timeout_seconds=60,
+        )
+    )
     return normalize_daily_summaries(payload)
 
 
 def summary_timestamp(day: date) -> int:
-    """Use the same local 12:01 timestamp as the canonical KSTS archive."""
+    """Use the same local 12:01 timestamp as the canonical KSTS archive.
+
+    Args:
+        day: KSTS calendar day to position on the telemetry timeline.
+
+    Returns:
+        Canonical epoch-millisecond timestamp in the archive timezone.
+    """
 
     timestamp = datetime(
         day.year,
@@ -128,7 +192,15 @@ def missing_summary_records(
     *,
     known_dates: set[date],
 ) -> list[dict[str, Any]]:
-    """Build telemetry only for dates absent from the live KSTS reference device."""
+    """Build telemetry only for dates absent from the live KSTS reference device.
+
+    Args:
+        summaries: Official summaries considered for gap insertion.
+        known_dates: Dates already present on the reference device.
+
+    Returns:
+        Timestamped telemetry records for missing dates in summary order.
+    """
 
     return [
         {

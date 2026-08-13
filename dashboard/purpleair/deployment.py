@@ -14,6 +14,8 @@ NAMESPACE = "ihv-cenic"
 CONFIG_MAP_NAME = "ihv-purpleair-sync"
 SECRET_NAME = "ihv-purpleair-sync"
 PACKAGE_DIR = Path(__file__).parent
+ENVIRONMENTAL_SOURCE_HTTP_PATH = PACKAGE_DIR.parent / "environmental_source_http.py"
+INFLUXDB_DIR = PACKAGE_DIR.parent / "influxdb"
 THINGSBOARD_DIR = PACKAGE_DIR.parent / "thingsboard"
 CRONJOB_MANIFEST_PATH = PACKAGE_DIR / "k8s" / "purpleair-sync.yaml"
 REQUIRED_ENVIRONMENT = {
@@ -28,10 +30,13 @@ REQUIRED_ENVIRONMENT = {
 }
 
 CONFIG_MAP_FILES = {
+    "environmental_source_http.py": ENVIRONMENTAL_SOURCE_HTTP_PATH,
     "purpleair_init.py": PACKAGE_DIR / "__init__.py",
     "source.py": PACKAGE_DIR / "source.py",
-    "telemetry.py": PACKAGE_DIR / "telemetry.py",
+    "api_telemetry.py": PACKAGE_DIR / "api_telemetry.py",
+    "telemetry_values.py": PACKAGE_DIR / "telemetry_values.py",
     "influxdb_sink.py": PACKAGE_DIR / "influxdb_sink.py",
+    "influxdb_write_transport.py": INFLUXDB_DIR / "write_transport.py",
     "sync.py": PACKAGE_DIR / "sync.py",
     "thingsboard_device_telemetry.py": (THINGSBOARD_DIR / "thingsboard_device_telemetry.py"),
     "thingsboard_telemetry_batches.py": (THINGSBOARD_DIR / "thingsboard_telemetry_batches.py"),
@@ -39,7 +44,17 @@ CONFIG_MAP_FILES = {
 
 
 def _environment_names(path: Path) -> set[str]:
-    """Validate a private collector environment and return its assignment names."""
+    """Validate a private collector environment and return its assignment names.
+
+    Args:
+        path: Private dotenv file staged as the collector Secret.
+
+    Returns:
+        Assignment names present in the file.
+
+    Raises:
+        ValueError: If the file is absent, over-permissive, or missing a required assignment.
+    """
 
     if not path.is_file():
         raise ValueError(f"PurpleAir environment file does not exist: {path}")
@@ -57,7 +72,15 @@ def _environment_names(path: Path) -> set[str]:
 
 
 def deploy(env_file: Path) -> None:
-    """Apply the exact source ConfigMap, runtime Secret, and CronJob."""
+    """Apply the exact source ConfigMap, runtime Secret, and CronJob.
+
+    Args:
+        env_file: Mode-protected dotenv file used to render the Kubernetes Secret.
+
+    Raises:
+        ValueError: If ``env_file`` fails the collector environment contract.
+        subprocess.CalledProcessError: If any kubectl operation fails.
+    """
 
     _environment_names(env_file)
     config_map_args = [
@@ -93,7 +116,15 @@ def deploy(env_file: Path) -> None:
 
 
 def main() -> int:
-    """Preview or apply the PurpleAir collector deployment."""
+    """Preview or apply the PurpleAir collector deployment.
+
+    Returns:
+        Process exit status; zero after a successful preview or deployment.
+
+    Raises:
+        ValueError: If an applied environment file fails validation.
+        subprocess.CalledProcessError: If an applied kubectl operation fails.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", type=Path, default=Path("tmp/purpleair.env"))

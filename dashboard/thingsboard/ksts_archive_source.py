@@ -11,8 +11,8 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
-from urllib.request import Request, urlopen
 
+from dashboard.environmental_source_http import get_text as _http_get_text
 from dashboard.thingsboard import ksts_archive_normalization as _normalization
 
 
@@ -70,39 +70,38 @@ def archive_source(year: int) -> tuple[str, str]:
     )
 
 
-def _fetch_text(url: str) -> str:
-    """Download and decode one NOAA archive file.
-
-    Args:
-        url: Canonical NOAA CSV URL.
-
-    Returns:
-        UTF-8 text with an optional byte-order mark removed.
-    """
-
-    request = Request(url, headers={"User-Agent": NOAA_USER_AGENT})
-    with urlopen(request, timeout=60) as response:
-        return response.read().decode("utf-8-sig")
-
-
 def fetch_archive_year(
     year: int,
     *,
-    fetch: _TextFetcher = _fetch_text,
+    fetch: _TextFetcher | None = None,
 ) -> ArchiveYear:
     """Download and normalize one KSTS Local Climatological Data year.
 
     Args:
         year: Calendar year to retrieve.
-        fetch: Injectable text downloader used by tests and alternate transports.
+        fetch: Optional text reader used instead of production HTTP transport.
 
     Returns:
         Source metadata and chronological normalized records for the year.
+
+    Raises:
+        ValueError: If the source CSV violates the KSTS normalization contract.
+        OSError: If the source request cannot be completed.
     """
 
     source_version, source_url = archive_source(year)
+    source_text = (
+        fetch(source_url)
+        if fetch is not None
+        else _http_get_text(
+            source_url,
+            headers={"User-Agent": NOAA_USER_AGENT},
+            timeout_seconds=60,
+            encoding="utf-8-sig",
+        )
+    )
     records, uv_available = _normalization.normalize_archive_csv(
-        fetch(source_url),
+        source_text,
         year=year,
         source_version=source_version,
     )
@@ -119,20 +118,21 @@ def fetch_archive_range(
     start_year: int,
     end_year: int,
     *,
-    fetch: _TextFetcher = _fetch_text,
+    fetch: _TextFetcher | None = None,
 ) -> list[ArchiveYear]:
     """Download an inclusive sequence of KSTS archive years.
 
     Args:
         start_year: First calendar year to retrieve.
         end_year: Last calendar year to retrieve.
-        fetch: Injectable text downloader shared across the range.
+        fetch: Optional text reader shared across the range instead of production transport.
 
     Returns:
         Normalized archive years in ascending order.
 
     Raises:
         ValueError: If ``start_year`` is after ``end_year``.
+        OSError: If a source request cannot be completed.
     """
 
     if start_year > end_year:

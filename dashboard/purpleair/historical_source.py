@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
+from dashboard.environmental_source_http import get_json as _http_get_json
 from dashboard.purpleair.historical_cache import (
     CACHE_SCHEMA_VERSION as _CACHE_SCHEMA_VERSION,
 )
@@ -15,7 +16,7 @@ from dashboard.purpleair.historical_request_plan import (
     HistoryWindow as _HistoryWindow,
     history_url as _history_url,
 )
-from dashboard.purpleair.source import get_api_json as _get_api_json
+from dashboard.purpleair.source import _api_request_headers
 
 
 API_REQUEST_INTERVAL_SECONDS = 1.1
@@ -82,7 +83,7 @@ def download_history(
     api_key: str,
     sensor_index: int,
     windows: list[_HistoryWindow],
-    fetch_json: _HistoryFetcher = _get_api_json,
+    fetch_json: _HistoryFetcher | None = None,
     sleep: _Sleeper = time.sleep,
 ) -> dict[str, Any]:
     """Download each planned request once while enforcing inter-request spacing.
@@ -91,7 +92,7 @@ def download_history(
         api_key: PurpleAir API key used for every request.
         sensor_index: Non-negative PurpleAir sensor index embedded in each request.
         windows: Ordered non-overlapping request plan.
-        fetch_json: Injectable authenticated JSON reader.
+        fetch_json: Optional authenticated JSON reader used instead of production transport.
         sleep: Injectable delay used between API calls.
 
     Returns:
@@ -106,12 +107,22 @@ def download_history(
         raise ValueError("PURPLEAIR_API_KEY is required")
     if not windows:
         raise ValueError("PurpleAir history plan has no request windows")
+    headers = _api_request_headers(api_key)
     requests: list[dict[str, Any]] = []
     seen_timestamps: set[int] = set()
     for index, window in enumerate(windows):
         if index:
             sleep(API_REQUEST_INTERVAL_SECONDS)
-        payload = fetch_json(_history_url(sensor_index, window), api_key)
+        url = _history_url(sensor_index, window)
+        payload = (
+            fetch_json(url, api_key)
+            if fetch_json is not None
+            else _http_get_json(
+                url,
+                headers=headers,
+                timeout_seconds=30,
+            )
+        )
         rows = _history_rows(payload, window)
         for row in rows:
             timestamp = row["time_stamp"]

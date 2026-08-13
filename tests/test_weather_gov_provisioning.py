@@ -56,6 +56,10 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
     assert volume["configMap"]["name"] == "ihv-weather-gov-observation-sync"
     assert volume["configMap"]["items"] == [
         {
+            "key": "environmental_source_http.py",
+            "path": "dashboard/environmental_source_http.py",
+        },
+        {
             "key": "weather_gov_observation_sync.py",
             "path": "dashboard/thingsboard/weather_gov_observation_sync.py",
         },
@@ -109,6 +113,10 @@ def test_deployment_stages_every_collector_owner(
 
     config_args = calls[0][0]
     assert (
+        "--from-file=environmental_source_http.py="
+        f"{sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH}"
+    ) in config_args
+    assert (
         f"--from-file=weather_gov_observation_sync.py={sync_deployment.SYNC_SCRIPT_PATH}"
         in config_args
     )
@@ -148,6 +156,10 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
 
     package_dir = tmp_path / "dashboard" / "thingsboard"
     package_dir.mkdir(parents=True)
+    shutil.copy(
+        sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH,
+        package_dir.parent / sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH.name,
+    )
     for source in (
         sync_deployment.SYNC_SCRIPT_PATH,
         sync_deployment.OBSERVATION_SOURCE_PATH,

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 
 import yaml
 
@@ -34,6 +38,11 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
     assert container["envFrom"] == [{"secretRef": {"name": deployment.SECRET_NAME}}]
     assert container["securityContext"]["readOnlyRootFilesystem"] is True
     assert pod["securityContext"]["runAsNonRoot"] is True
+    items = pod["volumes"][0]["configMap"]["items"]
+    assert {
+        "key": "environmental_source_http.py",
+        "path": "dashboard/environmental_source_http.py",
+    } in items
 
 
 def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
@@ -63,6 +72,10 @@ def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
 
     assert len(calls) == 5
     assert calls[0][0][2:5] == ["create", "configmap", deployment.CONFIG_MAP_NAME]
+    assert (
+        f"--from-file=environmental_source_http.py={deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH}"
+        in calls[0][0]
+    )
     assert calls[1] == (["apply", "-f", "-"], "kind: ConfigMap\n")
     assert f"--from-env-file={env_file}" in calls[2][0]
     assert calls[3] == (["apply", "-f", "-"], "kind: Secret\n")
@@ -70,3 +83,36 @@ def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
         ["apply", "-f", str(deployment.CRONJOB_MANIFEST_PATH)],
         None,
     )
+
+
+def test_staged_sources_import_as_a_namespace_package(tmp_path: Path) -> None:
+    """Prove every ConfigMap source supports the deployed module command.
+
+    Args:
+        tmp_path: Isolated filesystem root used to reconstruct the ConfigMap layout.
+    """
+
+    for key, source in deployment.CONFIG_MAP_FILES.items():
+        relative_path = next(
+            item["path"]
+            for item in yaml.safe_load(deployment.CRONJOB_MANIFEST_PATH.read_text())["spec"][
+                "jobTemplate"
+            ]["spec"]["template"]["spec"]["volumes"][0]["configMap"]["items"]
+            if item["key"] == key
+        )
+        target = tmp_path / relative_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(source, target)
+    environment = dict(os.environ)
+    environment.pop("PYTHONPATH", None)
+
+    result = subprocess.run(
+        [sys.executable, "-m", "dashboard.purpleair.sync", "--help"],
+        cwd=tmp_path,
+        env=environment,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    assert "--dry-run" in result.stdout

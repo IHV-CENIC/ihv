@@ -129,6 +129,9 @@ credentials.
   fully restores it, and rehearses the target database migration against only an isolated clone
 - `dashboard/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
   production cutover sequence, and database-aware rollback runbook
+- `dashboard/environmental_source_http.py`: shared GET execution plus JSON/text response
+  decoding for PurpleAir, Weather.gov, and NOAA sources; endpoint, header, timeout, credential,
+  empty-body, and response-shape policy remain with each source owner
 - `dashboard/thingsboard/ksts_archive_observations.py`: pure NOAA KSTS CSV parsing, unit
   conversion, daily-summary selection, equal-weighted hourly fallback, and typed precipitation
   trace recovery
@@ -153,8 +156,8 @@ credentials.
   vineyard-distance ranking, and nearest-station owner
 - `dashboard/thingsboard/weather_gov_observation_pages.py`: Weather.gov observation feature,
   timestamp, and next-page adaptation with explicit response-shape validation
-- `dashboard/thingsboard/weather_gov_observations.py`: the direct Weather.gov HTTP,
-  observation-window, bounded pagination, and timestamp-deduplication owner
+- `dashboard/thingsboard/weather_gov_observations.py`: Weather.gov request policy,
+  observation-window, bounded pagination, and timestamp-deduplication ownership
 - `dashboard/thingsboard/weather_gov_telemetry.py`: the finite temperature/humidity bounds and
   ThingsBoard telemetry-record adaptation owner
 - `dashboard/thingsboard/thingsboard_telemetry_batches.py`: pure positive-size validation and
@@ -1216,9 +1219,10 @@ importer does not create a UV telemetry key. For a missing NOAA daily temperatur
 importer uses the equal-weighted mean of that day's available hourly observations rather than
 fabricating a value.
 
-Internally, `ksts_archive_source.py` owns only the NOAA generation/URL boundary, download,
-multi-year orchestration, and coverage report. `ksts_archive_observations.py` converts decoded
-CSV rows into typed daily observations, and `ksts_archive_normalization.py` serializes those
+Internally, `ksts_archive_source.py` owns only the NOAA generation/URL boundary, source request
+policy, multi-year orchestration, and coverage report. `environmental_source_http.py` performs
+the shared GET and UTF-8-SIG decode. `ksts_archive_observations.py` converts decoded CSV rows
+into typed daily observations, and `ksts_archive_normalization.py` serializes those
 observations with telemetry keys, local timestamps, and cumulative GDD. The historical backfill
 command consumes the source owner, while hybrid GDD imports its KSTS telemetry keys from the
 normalization owner; neither module forwards the observation API, and the retired aggregate
@@ -1307,14 +1311,16 @@ range. The dedicated collector therefore re-fetches the last eight days hourly a
 timestamped batches through the reference device's scoped HTTP token. Its verification Job
 archived 2,166 observations with valid Celsius temperature and relative humidity. The hourly
 IHV archive preserves that rolling window forward. `weather_gov_observation_pages` owns
-response-shape and pagination-link adaptation, while `weather_gov_observations` owns public
-source reads, the bounded page loop, and timestamp deduplication. `weather_gov_telemetry` owns
-finite measurement normalization, and `thingsboard_telemetry_batches` owns positive-size
-validation and order-preserving request partitioning. `thingsboard_device_telemetry` owns
-device-scoped HTTP writes and is also consumed directly by the historical archive backfill.
-Station discovery and vineyard-distance ranking remain in `weather_gov_station`. The collector
-CLI retains only time-window selection and report composition. Its ConfigMap stages every
-direct Python owner used by the mounted namespace package.
+response-shape and pagination-link adaptation, while `weather_gov_observations` owns source
+request policy, the bounded page loop, and timestamp deduplication. Shared GET/JSON mechanics
+live in `environmental_source_http`, without a compatibility export from the source owner.
+`weather_gov_telemetry` owns finite measurement normalization, and
+`thingsboard_telemetry_batches` owns positive-size validation and order-preserving request
+partitioning. `thingsboard_device_telemetry` owns device-scoped HTTP writes and is also
+consumed directly by the historical archive backfill. Station discovery and vineyard-distance
+ranking remain in `weather_gov_station`. The collector CLI retains only time-window selection
+and report composition. Its ConfigMap stages every direct Python owner used by the mounted
+namespace package, including the shared source transport.
 
 Provision or refresh the device-scoped collector with:
 

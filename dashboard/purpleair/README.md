@@ -79,8 +79,12 @@ and
 `telemetry.py` directly owns local `/json` normalization, while `api_telemetry.py` directly
 owns the real-time and historical API record formats. Both depend on `telemetry_values.py` only
 for finite, non-boolean numeric filtering; neither telemetry owner forwards the other's APIs.
-The API contract stores the documented A and B laser-counter channels separately so channel
-drift can be detected instead of being hidden by a precomputed average. The primary groups are:
+`source.py` retains PurpleAir endpoint, credential, header, timeout, and response-validation
+policy, while `dashboard/environmental_source_http.py` owns the shared GET/JSON mechanics used
+by live and historical reads. The deployed ConfigMap stages every transitive source, telemetry,
+Influx write, and ThingsBoard write owner used by the namespace-package command. The API
+contract stores the documented A and B laser-counter channels separately so channel drift can
+be detected instead of being hidden by a precomputed average. The primary groups are:
 
 - `pm1_0*`, `pm2_5*`, and `pm10_0*` mass concentrations for CF=1 and atmospheric estimates;
 - six particle-count thresholds for each channel;

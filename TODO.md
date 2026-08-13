@@ -310,6 +310,14 @@
 
 ## Maintenance
 
+- [x] Consolidate environmental-source HTTP GET transport.
+  - PurpleAir, Weather.gov, and two NOAA KSTS source paths now share a 106-line direct GET and
+    JSON/text decoding owner while retaining their exact headers, timeouts, credentials,
+    empty-body, and response-shape policy. Mixed PurpleAir and Weather.gov transport exports
+    are absent. Both mounted collector ConfigMaps stage the shared owner, and PurpleAir now
+    stages every transitive runtime source. Focused warnings-fatal coverage passes 58 tests,
+    and `make all` passes 1,890 tests with 12 skipped.
+
 - [x] Split failure-log upload settings from SigV4 transport.
   - Environment parsing, credential validation, and canonical object-prefix construction now
     belong to a 115-line dependency-light settings owner. The 142-line transport owner contains
