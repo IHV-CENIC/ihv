@@ -1,23 +1,31 @@
-"""Group loose single-block source media by source, capture day, and block."""
+"""Project single-block source groups into unsorted and sorted report records.
+
+Shared eligibility, identity, lineage, and assignment policy lives in
+:mod:`map.ingestion.single_block_source_grouping_policy`.
+"""
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
-import re
 from typing import Any
 
-from map.ingestion.spatial_assignment_contract import (
-    BlockAssignment as _BlockAssignment,
-    block_assignment_payload as _block_assignment_payload,
+from map.ingestion.single_block_source_grouping_policy import (
+    build_sorted_single_block_source_group as _build_sorted_group_identity,
+    build_unsorted_single_block_source_group as _build_unsorted_group_identity,
+    merge_single_block_assignments as _merge_assignments,
+    single_block_group_key as _single_block_group_key,
 )
 from map.ingestion.spatial_capture_geometry import (
     build_capture_geometry,
     points_from_capture_geometry,
 )
-from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.unsorted_intake_extracted_metadata import build_extracted_metadata
-from map.ingestion.unsorted_intake_paths import set_id_for_path, sorting_destination_prefix
+from map.ingestion.unsorted_intake_paths import (
+    sorting_destination_prefix,
+)
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
 
 def group_single_block_source_sets(
@@ -52,17 +60,105 @@ def group_single_block_source_sets(
     )
 
 
+def group_sorted_single_block_source_sets(
+    set_records: Sequence[Mapping[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, tuple[str, dict[str, Any]]]]:
+    """Merge ready sorted rows into one normalized source/day/block record.
+
+    Args:
+        set_records: Sorted validation records in report traversal order.
+
+    Returns:
+        Grouped validation records plus original-to-grouped parent-path replacements.
+    """
+
+    records = [deepcopy(dict(item)) for item in set_records]
+    groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+    passthrough: list[dict[str, Any]] = []
+    for record in records:
+        key = _sorted_group_key(record)
+        if key is None:
+            passthrough.append(record)
+        else:
+            groups.setdefault(key, []).append(record)
+    grouped_paths: dict[str, tuple[str, dict[str, Any]]] = {}
+    grouped: list[dict[str, Any]] = []
+    for key, members in sorted(groups.items()):
+        if len(members) == 1:
+            grouped.append(members[0])
+            continue
+        merged = _merge_sorted_group(
+            members,
+            source=key[0],
+            capture_date=key[1],
+            block_id=key[2],
+        )
+        path_metadata = dict(merged["path_metadata"])
+        for member in members:
+            grouped_paths[str(member.get("relative_set_path") or "")] = (
+                str(merged["relative_set_path"]),
+                path_metadata,
+            )
+        grouped.append(merged)
+    return (
+        sorted(
+            [*passthrough, *grouped],
+            key=lambda item: str(item.get("relative_set_path") or ""),
+        ),
+        grouped_paths,
+    )
+
+
+def replace_grouped_file_parents(
+    files: Sequence[Mapping[str, Any]],
+    grouped_paths: Mapping[str, tuple[str, Mapping[str, Any]]],
+) -> list[dict[str, Any]]:
+    """Point files at the normalized daily set that owns their validation.
+
+    Args:
+        files: Sorted file records whose parent paths may reference original sets.
+        grouped_paths: Original parent paths mapped to grouped paths and path metadata.
+
+    Returns:
+        File-record copies with grouped parents where a replacement exists.
+    """
+
+    replaced: list[dict[str, Any]] = []
+    for file_record in files:
+        record = dict(file_record)
+        grouped = grouped_paths.get(str(record.get("relative_parent") or ""))
+        if grouped:
+            record["relative_parent"] = grouped[0]
+            record["path_metadata"] = dict(grouped[1])
+        replaced.append(record)
+    return replaced
+
+
 def _group_key(record: Mapping[str, Any]) -> tuple[str, str, str] | None:
+    """Return the canonical group key for one ready unsorted record."""
+
     extracted = _mapping(record.get("extracted_metadata"))
     candidate = _mapping(record.get("sorting_candidate"))
-    source = str(extracted.get("source") or candidate.get("source") or "").lower()
-    capture_date = str(extracted.get("capture_date") or candidate.get("capture_date") or "")
-    block_id = str(candidate.get("block_id") or "")
-    if source not in SINGLE_BLOCK_SOURCE_TOKENS or not capture_date or not block_id:
-        return None
-    if str(candidate.get("status") or "") != "ready":
-        return None
-    return (source, capture_date, block_id)
+    return _single_block_group_key(
+        source=extracted.get("source") or candidate.get("source"),
+        capture_date=extracted.get("capture_date") or candidate.get("capture_date"),
+        block_id=candidate.get("block_id"),
+        status=candidate.get("status"),
+    )
+
+
+def _sorted_group_key(record: Mapping[str, Any]) -> tuple[str, str, str] | None:
+    """Return the canonical group key for one ready sorted validation record."""
+
+    path = _mapping(record.get("path_metadata"))
+    spatial = _mapping(_mapping(record.get("extracted_metadata")).get("spatial_assignment"))
+    return _single_block_group_key(
+        source=path.get("source"),
+        capture_date=path.get("capture_date"),
+        block_id=path.get("block_id"),
+        status=record.get("status"),
+        assigned_block_id=spatial.get("block_id"),
+    )
 
 
 def _merge_group(
@@ -72,11 +168,16 @@ def _merge_group(
     capture_date: str,
     block_id: str,
 ) -> dict[str, Any]:
+    """Merge compatible unsorted records into one report and action identity."""
+
     members = sorted(records, key=lambda item: str(item.get("relative_set_path") or ""))
     first = members[0]
-    set_name = f"{source}-{capture_date}-{_slug(block_id)}"
-    relative_set_path = f"{_source_root(first, source)}/{capture_date}/{_slug(block_id)}"
-    set_id = set_id_for_path(source, capture_date, set_name, relative_set_path)
+    group = _build_unsorted_group_identity(
+        source=source,
+        capture_date=capture_date,
+        block_id=block_id,
+        source_root=_source_root(first, source),
+    )
     files = sorted(
         (
             deepcopy(dict(file_record))
@@ -93,26 +194,16 @@ def _merge_group(
         files,
         capture={"capture_date": capture_date, "source": "source_day_block_group"},
         source=source,
-        set_name=set_name,
+        set_name=group.set_name,
         spatial_assignment=spatial_assignment,
         split_candidate=None,
         capture_geometry=capture_geometry,
-        set_id=set_id,
+        set_id=group.group_id,
     )
-    group_payload = {
-        "action": "group_source_media_by_day_and_block",
-        "group_id": set_id,
-        "group_kind": "single_block_source_day",
-        "grouped_for": "sorting_reports_moves_and_actions",
-        "source": source,
-        "block_id": block_id,
-        "capture_date": capture_date,
-        "relative_set_path": relative_set_path,
-        "member_set_ids": [str(item.get("set_id") or "") for item in members],
-        "member_relative_set_paths": [
-            str(item.get("relative_set_path") or "") for item in members
-        ],
-    }
+    group_payload = group.lineage_payload(
+        [str(item.get("relative_set_path") or "") for item in members],
+        member_set_ids=[str(item.get("set_id") or "") for item in members],
+    )
     extracted["source_day_block_group"] = group_payload
     if source == "i360":
         extracted["i360_action_group"] = group_payload
@@ -124,7 +215,7 @@ def _merge_group(
         block_id=block_id,
         capture_date=capture_date,
         source=source,
-        set_name=set_name,
+        set_name=group.set_name,
     )
     bucket = str(first.get("bucket") or "")
     candidate.update(
@@ -135,15 +226,15 @@ def _merge_group(
             "block_id": block_id,
             "capture_date": capture_date,
             "source": source,
-            "set_name": set_name,
+            "set_name": group.set_name,
             "reasons": [],
         }
     )
     return {
         **deepcopy(dict(first)),
-        "set_id": set_id,
-        "set_prefix": _group_set_prefix(first, relative_set_path),
-        "relative_set_path": relative_set_path,
+        "set_id": group.group_id,
+        "set_prefix": _group_set_prefix(first, group.relative_set_path),
+        "relative_set_path": group.relative_set_path,
         "object_count": len(files),
         "total_size": sum(int(item.get("size") or 0) for item in files),
         "latest_modified": max(
@@ -159,12 +250,77 @@ def _merge_group(
     }
 
 
+def _merge_sorted_group(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    source: str,
+    capture_date: str,
+    block_id: str,
+) -> dict[str, Any]:
+    """Merge compatible sorted records into one validation and action identity."""
+
+    members = sorted(records, key=lambda item: str(item.get("relative_set_path") or ""))
+    first = deepcopy(dict(members[0]))
+    group = _build_sorted_group_identity(
+        source=source,
+        capture_date=capture_date,
+        block_id=block_id,
+    )
+    path_metadata = dict(_mapping(first.get("path_metadata")))
+    path_metadata.update(
+        {
+            "block_id": block_id,
+            "capture_date": capture_date,
+            "source": source,
+            "set_name": group.set_name,
+            "review_notes": [],
+        }
+    )
+    extracted = dict(_mapping(first.get("extracted_metadata")))
+    group_payload = group.lineage_payload(
+        [str(member.get("relative_set_path") or "") for member in members]
+    )
+    extracted["source_day_block_group"] = group_payload
+    if source == "i360":
+        extracted["i360_action_group"] = group_payload
+    extracted["spatial_assignment"] = _merge_assignments(
+        _member_assignments(members),
+        block_id=block_id,
+    )
+    first.update(
+        {
+            "relative_set_path": group.relative_set_path,
+            "set_prefix": _sorted_group_set_prefix(
+                str(first.get("set_prefix") or ""),
+                group.relative_set_path,
+            ),
+            "status": "ready",
+            "file_count": sum(int(item.get("file_count") or 0) for item in members),
+            "total_size": sum(int(item.get("total_size") or 0) for item in members),
+            "by_role": dict(
+                sorted(
+                    sum(
+                        (Counter(_mapping(item.get("by_role"))) for item in members),
+                        Counter(),
+                    ).items()
+                )
+            ),
+            "path_metadata": path_metadata,
+            "extracted_metadata": extracted,
+            "findings": [],
+        }
+    )
+    return first
+
+
 def _merged_classification(
     records: Sequence[Mapping[str, Any]],
     files: Sequence[Mapping[str, Any]],
     *,
     source: str,
 ) -> dict[str, Any]:
+    """Merge member media kinds, confidence, and classification reasons."""
+
     classifications = [_mapping(item.get("classification")) for item in records]
     kinds = {str(item.get("media_kind") or "") for item in files}
     if source == "i360":
@@ -201,45 +357,32 @@ def _merged_spatial_assignment(
     *,
     block_id: str,
 ) -> dict[str, object]:
-    assignments = [
-        _mapping(_mapping(item.get("extracted_metadata")).get("spatial_assignment"))
-        for item in records
-    ]
-    point_count = sum(int(item.get("point_count") or 0) for item in assignments)
-    unmatched = sum(int(item.get("unmatched_point_count") or 0) for item in assignments)
-    confidence = (
-        "high"
-        if all(item.get("assignment_confidence") == "high" for item in assignments)
-        else "medium"
-    )
-    assignment = _BlockAssignment(
-        block_id=block_id,
-        route_boundary_id=None,
-        suggested_block_id=block_id,
-        assignment_confidence=confidence,
-        assignment_method="single_block_source_day_group",
-        point_count=point_count,
-        block_counts={
-            block_id: sum(
-                int(_mapping(item.get("block_counts")).get(block_id) or 0)
-                for item in assignments
-            )
-        },
-        route_boundary_counts={},
-        unmatched_point_count=unmatched,
-        reasons=(),
-    )
-    return _block_assignment_payload(assignment) | {
-        "member_assignment_count": len(assignments),
+    """Merge member assignment evidence and retain its method inventory."""
+
+    assignments = _member_assignments(records)
+    return _merge_assignments(assignments, block_id=block_id) | {
         "member_assignment_methods": sorted(
             {str(item.get("assignment_method") or "") for item in assignments}
         ),
     }
 
 
+def _member_assignments(
+    records: Sequence[Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    """Return normalized spatial-assignment payloads for grouped members."""
+
+    return [
+        _mapping(_mapping(item.get("extracted_metadata")).get("spatial_assignment"))
+        for item in records
+    ]
+
+
 def _merged_capture_geometry(
     records: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any] | None:
+    """Combine member capture points into one grouped path and footprint."""
+
     points = [
         point
         for item in records
@@ -254,6 +397,8 @@ def _merged_capture_geometry(
 
 
 def _sorted_root(destination_prefix: str) -> str:
+    """Recover the canonical sorted BLOCKS root from a candidate destination."""
+
     normalized = destination_prefix.strip("/")
     marker = "/BLOCKS/"
     if marker in normalized:
@@ -263,11 +408,15 @@ def _sorted_root(destination_prefix: str) -> str:
 
 
 def _source_root(record: Mapping[str, Any], source: str) -> str:
+    """Return the unsorted source container retained in a grouped relative path."""
+
     relative_path = str(record.get("relative_set_path") or "").strip("/")
     return relative_path.split("/", 1)[0] if relative_path else source
 
 
 def _group_set_prefix(record: Mapping[str, Any], relative_set_path: str) -> str:
+    """Replace the original relative path while retaining its source prefix."""
+
     prefix = str(record.get("set_prefix") or "").strip("/")
     original = str(record.get("relative_set_path") or "").strip("/")
     root = (
@@ -276,12 +425,17 @@ def _group_set_prefix(record: Mapping[str, Any], relative_set_path: str) -> str:
     return "/".join(part for part in (root, relative_set_path) if part)
 
 
-def _slug(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "unknown"
+def _sorted_group_set_prefix(set_prefix: str, relative_set_path: str) -> str:
+    """Replace the canonical BLOCKS-relative portion of a sorted set prefix."""
+
+    marker = "/BLOCKS/"
+    if marker in set_prefix:
+        return set_prefix.split(marker, 1)[0] + marker + relative_set_path
+    return relative_set_path
 
 
-def _mapping(value: Any) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
-__all__ = ["group_single_block_source_sets"]
+__all__ = [
+    "group_single_block_source_sets",
+    "group_sorted_single_block_source_sets",
+    "replace_grouped_file_parents",
+]

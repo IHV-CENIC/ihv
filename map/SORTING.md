@@ -393,8 +393,9 @@ The behavior in this document is distributed across these focused owners:
 - `unsorted_intake.py` — S3 discovery, set assembly, per-set caching, and report merging.
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
-- `single_block_source_grouping.py` — unsorted ready-media grouping into one source/day/block
-  action identity for I360, iPhone, phone, and glasses.
+- `single_block_source_grouping_policy.py` and `single_block_source_grouping.py` — canonical
+  readiness, identity, lineage, and assignment policy plus unsorted/sorted source/day/block
+  record projection for I360, iPhone, phone, and glasses.
 - `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
 - `unsorted_embedded_gps_records.py` — eligible unsorted file selection plus extracted,
@@ -407,8 +408,6 @@ The behavior in this document is distributed across these focused owners:
   GET cleanup, PUT serialization, and direct-S3 error translation.
 - `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for
   sorted reports.
-- `sorted_single_block_source_grouping.py` — sorted source/day/block validation grouping and
-  file-parent rewrites for single-block sources.
 - `metadata_set_validation.py` and `metadata_set_validation_findings.py` — sorted-set grouping
   and classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_boundary_labels.py` — field-block, route-boundary, and Big-route label

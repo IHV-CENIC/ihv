@@ -2,6 +2,11 @@
 
 ## 2026-08-13
 
+- Consolidated duplicate sorted and unsorted single-block source grouping. One typed policy
+  owner now defines readiness and block agreement, stable identities and lineage, and merged
+  spatial evidence; one record owner applies it to both report/path projections, and the
+  redundant sorted module is removed without a forwarding surface.
+
 - Split the live PostGIS catalog's 24 ordered DDL statements from cursor execution. An
   immutable plan now owns object, migration, and index ordering, while initialization retains
   only transaction-bound execution without forwarding plan exports.

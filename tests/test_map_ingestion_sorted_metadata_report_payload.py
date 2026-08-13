@@ -188,12 +188,13 @@ def test_merge_sorted_media_metadata_reports_groups_daily_i360_sets() -> None:
     merge_source = Path("map/ingestion/sorted_metadata_report_merge.py").read_text(
         encoding="utf-8"
     )
-    grouping_source = Path("map/ingestion/sorted_single_block_source_grouping.py").read_text(
+    grouping_source = Path("map/ingestion/single_block_source_grouping.py").read_text(
         encoding="utf-8"
     )
     assert "def _group_adjacent_i360_validation_sets" not in merge_source
     assert "_group_sorted_single_block_source_sets" in merge_source
     assert "def group_sorted_single_block_source_sets" in grouping_source
+    assert "sorted_single_block_source_grouping" not in merge_source
 
 
 def test_merge_sorted_media_metadata_reports_suppresses_split_for_sibling_sets() -> None:

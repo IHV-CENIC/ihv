@@ -93,13 +93,14 @@ def test_spatial_assignment_contract_owns_serialization_without_legacy_exports()
     assert payload["boundary_fit"] == {"coverage": 0.75}
     assert payload["reasons"] == ["operator review required"]
 
-    for consumer_path in (
-        "map/ingestion/single_block_source_grouping.py",
-        "map/ingestion/sorted_single_block_source_grouping.py",
-    ):
-        source = Path(consumer_path).read_text(encoding="utf-8")
-        assert "spatial_assignment_payload import BlockAssignment" not in source
-        assert "spatial_assignment_contract import" in source
+    source = Path("map/ingestion/single_block_source_grouping.py").read_text(encoding="utf-8")
+    policy_source = Path("map/ingestion/single_block_source_grouping_policy.py").read_text(
+        encoding="utf-8"
+    )
+    assert "spatial_assignment_payload import BlockAssignment" not in source + policy_source
+    assert "spatial_assignment_contract import" in policy_source
+    assert "spatial_assignment_contract import" not in source
+    assert not Path("map/ingestion/sorted_single_block_source_grouping.py").exists()
 
 
 M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(

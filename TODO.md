@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Consolidate sorted and unsorted single-block source grouping policy.
+  - The duplicated 287-line unsorted and 203-line sorted owners are now a 252-line immutable
+    policy owner plus a 441-line record projector. Shared eligibility, stable identity,
+    lineage, and assignment merging have one definition; both report paths import the direct
+    owner, and the former sorted module is absent. Focused warnings-fatal coverage passes 54
+    tests, and `make all` passes 1,876 tests with 12 skipped.
+
 - [x] Split live catalog DDL planning from schema execution.
   - The former 260-line side-effect module is now a 25-line cursor executor plus a cohesive
     265-line immutable plan owner. All 15 object/migration and nine index statements retain

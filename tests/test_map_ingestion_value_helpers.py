@@ -5,7 +5,7 @@ from __future__ import annotations
 from map.ingestion import (
     filename_metadata,
     review_table_split_rows,
-    sorted_single_block_source_grouping,
+    single_block_source_grouping,
     sorted_media_tag_mismatch_rows,
     sorted_media_tag_mismatch_values,
     sorted_media_tag_mismatches,
@@ -122,7 +122,7 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
     ):
         assert owner._mapping is mapping_or_empty
         assert owner._text is report_text
-    assert sorted_single_block_source_grouping._mapping is mapping_or_empty
+    assert single_block_source_grouping._mapping is mapping_or_empty
     assert (
         "merge_sorted_metadata_report_payloads" not in sorted_metadata_report_payload.__dict__
     )

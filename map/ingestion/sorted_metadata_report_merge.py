@@ -17,7 +17,7 @@ from map.ingestion.sorted_metadata_report_payload import metadata_report_payload
 from map.ingestion.sorted_set_duplicate_lineage import (
     annotate_sorted_set_duplicates as _annotate_sorted_set_duplicates,
 )
-from map.ingestion.sorted_single_block_source_grouping import (
+from map.ingestion.single_block_source_grouping import (
     group_sorted_single_block_source_sets as _group_sorted_single_block_source_sets,
     replace_grouped_file_parents as _replace_grouped_file_parents,
 )
