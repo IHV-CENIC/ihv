@@ -74,7 +74,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_retrieval_search.py`                                | cached search orchestration and parent-aware fetch   |
 | `test_retrieval_support.py`                               | retrieval payload and candidate helpers              |
 | `test_video_transcription.py`                             | video audio and transcript helper contracts          |
-| `test_image_extract.py`                                   | optional image backend and OCR fallback contract     |
+| `test_image_metadata.py`                                  | direct Pillow and image-source metadata owner        |
+| `test_image_text.py`                                      | optional OCR/caption and combined record owner       |
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment        |
 | `test_map_frontend_field_capture.py`                      | workspace, lifecycle-hook, and auth bounds           |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |

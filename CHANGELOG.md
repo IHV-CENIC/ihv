@@ -2,6 +2,10 @@
 
 ## 2026-08-13
 
+- Split Pillow-backed image metadata from optional Tesseract/BLIP text extraction. Image and
+  video indexers now import the direct text owner, while the mixed extractor, standalone
+  backend APIs, and unconsumed base64 encoder are removed without compatibility exports.
+
 - Split immutable emoji scan policy, filesystem discovery, and text matching from terminal
   argument and result rendering. The package command now consumes one typed request/result
   owner and exposes no compatibility exports for moved scan helpers.
