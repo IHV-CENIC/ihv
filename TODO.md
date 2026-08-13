@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Consolidate cross-set relation findings under the sorted findings owner.
+  - Combination and mixed split review findings now share the existing path, classification,
+    split, and spatial findings owner. The spatial relation module now contains only fully
+    documented annotation policy and exposes no finding compatibility surface. Focused
+    warnings-fatal coverage passes 19 tests, and `make all` passes 1,879 tests with 12 skipped.
+
 - [x] Consolidate sorted and unsorted single-block source grouping policy.
   - The duplicated 287-line unsorted and 203-line sorted owners are now a 252-line immutable
     policy owner plus a 441-line record projector. Shared eligibility, stable identity,

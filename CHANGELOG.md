@@ -2,6 +2,10 @@
 
 ## 2026-08-13
 
+- Consolidated sorted cross-set review findings with the existing path, classification, split,
+  and spatial findings owner. Spatial relation discovery now owns annotations only, and the
+  merge pipeline imports the direct findings owner without retaining the former public surface.
+
 - Consolidated duplicate sorted and unsorted single-block source grouping. One typed policy
   owner now defines readiness and block agreement, stable identities and lineage, and merged
   spatial evidence; one record owner applies it to both report/path projections, and the

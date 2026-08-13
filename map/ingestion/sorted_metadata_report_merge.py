@@ -10,6 +10,9 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from map.ingestion.metadata_set_validation_findings import (
+    build_sorted_relation_findings as _build_sorted_relation_findings,
+)
 from map.ingestion.sorted_combination_lineage import (
     annotate_sorted_combination_lineage as _annotate_sorted_combination_lineage,
 )
@@ -23,7 +26,6 @@ from map.ingestion.single_block_source_grouping import (
 )
 from map.ingestion.spatial_set_relations import (
     annotate_spatial_set_relations as _annotate_spatial_set_relations,
-    relation_findings as _relation_findings,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import (
@@ -110,7 +112,9 @@ def _with_relation_findings(
             (str(finding.get("category") or ""), str(finding.get("message") or ""))
             for finding in findings
         }
-        for finding in _relation_findings(record):
+        for finding in _build_sorted_relation_findings(
+            _mapping(record.get("extracted_metadata"))
+        ):
             identity = (finding["category"], finding["message"])
             if identity not in existing:
                 findings.append(finding)

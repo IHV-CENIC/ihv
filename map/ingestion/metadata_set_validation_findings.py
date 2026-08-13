@@ -1,13 +1,19 @@
 """Build policy-driven review findings for sorted-media validation sets.
 
-This module compares sorted paths with classifier, split-candidate, and spatial evidence. Set
-grouping and report-summary assembly stay in :mod:`map.ingestion.metadata_set_validation`.
+This module compares sorted paths with classifier, split-candidate, spatial, and cross-set
+relation evidence. Set grouping and report-summary assembly stay in
+:mod:`map.ingestion.metadata_set_validation`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass as _dataclass
 from typing import Any as _Any, Mapping as _Mapping, Sequence as _Sequence
+
+from map.ingestion.sorted_combination_lineage import (
+    TRACKED_COMBINATION as _TRACKED_COMBINATION,
+    combination_tracking_classification as _combination_tracking_classification,
+)
 
 
 @_dataclass(frozen=True)
@@ -80,10 +86,69 @@ def build_sorted_set_findings(
     return findings
 
 
+def build_sorted_relation_findings(
+    extracted_metadata: _Mapping[str, _Any],
+) -> list[dict[str, str]]:
+    """Return review findings implied by cross-set relation annotations.
+
+    Args:
+        extracted_metadata: Spatially and lineage-annotated evidence for one sorted set.
+
+    Returns:
+        Pending combination and mixed combination/split findings in policy order.
+    """
+
+    findings: list[dict[str, str]] = []
+    combinations = extracted_metadata.get("combination_candidates")
+    pending_combinations = [
+        item
+        for item in combinations or []
+        if isinstance(item, _Mapping)
+        and _combination_tracking_classification(item) != _TRACKED_COMBINATION
+    ]
+    if pending_combinations:
+        blocks = sorted(
+            {
+                str(item.get("block_id") or "")
+                for item in pending_combinations
+                if str(item.get("block_id") or "")
+            }
+        )
+        findings.append(
+            {
+                "category": "combination_candidate",
+                "priority": "medium",
+                "message": (
+                    "time-adjacent set footprints jointly cover block(s): " + ", ".join(blocks)
+                ),
+            }
+        )
+    mixed = extracted_metadata.get("mixed_combination_split_candidates")
+    if isinstance(mixed, list) and mixed:
+        findings.append(
+            {
+                "category": "split_candidate",
+                "priority": "medium",
+                "message": (
+                    "set contributes to a time-adjacent combination while also covering "
+                    "another block"
+                ),
+            }
+        )
+    return findings
+
+
 def _classification_discrepancy_findings(
     context: SortedSetFindingContext,
 ) -> list[dict[str, _Any]]:
-    """Return findings when metadata-derived classification disagrees with the set label."""
+    """Return findings when metadata-derived classification disagrees with the set label.
+
+    Args:
+        context: Sorted path, classifier, and extracted classification evidence.
+
+    Returns:
+        One high-priority discrepancy finding, or an empty list when classifications agree.
+    """
 
     metadata_classification = context.extracted_metadata.get("classification")
     if not isinstance(metadata_classification, _Mapping):
@@ -112,7 +177,15 @@ def _spatial_discrepancy_findings(
     path_metadata: _Mapping[str, _Any],
     extracted_metadata: _Mapping[str, _Any],
 ) -> list[dict[str, _Any]]:
-    """Return findings when GPS block assignment disagrees with the sorted path."""
+    """Return findings when GPS block assignment disagrees with the sorted path.
+
+    Args:
+        path_metadata: Parsed sorted-path metadata containing its field block.
+        extracted_metadata: Extracted spatial assignment and confidence evidence.
+
+    Returns:
+        One high- or medium-priority spatial finding, or an empty list when blocks agree.
+    """
 
     path_block = _normalized_block_id(path_metadata.get("block_id"))
     if path_block is None:
@@ -151,7 +224,14 @@ def _spatial_discrepancy_findings(
 def _split_candidate_findings(
     extracted_metadata: _Mapping[str, _Any],
 ) -> list[dict[str, _Any]]:
-    """Return findings when ordered GPS evidence looks like splitable block sections."""
+    """Return findings when ordered GPS evidence looks like splitable block sections.
+
+    Args:
+        extracted_metadata: Extracted evidence containing an optional split candidate.
+
+    Returns:
+        One medium-priority split finding, or an empty list for inactive evidence.
+    """
 
     split_candidate = extracted_metadata.get("split_candidate")
     if not isinstance(split_candidate, _Mapping) or not split_candidate.get("candidate"):
@@ -173,10 +253,21 @@ def _split_candidate_findings(
 
 
 def _normalized_block_id(value: _Any) -> str | None:
-    """Return non-empty block IDs as normalized text."""
+    """Return non-empty block IDs as normalized text.
+
+    Args:
+        value: Candidate block identifier.
+
+    Returns:
+        Stripped identifier text, or ``None`` when blank.
+    """
 
     text = str(value or "").strip()
     return text or None
 
 
-__all__ = ["SortedSetFindingContext", "build_sorted_set_findings"]
+__all__ = [
+    "SortedSetFindingContext",
+    "build_sorted_relation_findings",
+    "build_sorted_set_findings",
+]

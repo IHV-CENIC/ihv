@@ -285,6 +285,11 @@ def test_merge_sorted_media_metadata_reports_accepts_reciprocal_combo_markers() 
             "present_marker_count": 2,
             "missing_markers": [],
         }
+    merge_source = Path("map/ingestion/sorted_metadata_report_merge.py").read_text(
+        encoding="utf-8"
+    )
+    assert "from map.ingestion.metadata_set_validation_findings import" in merge_source
+    assert "relation_findings as _relation_findings" not in merge_source
 
 
 def test_sorted_metadata_report_payload_merge_sorts_and_summarizes_partials() -> None:

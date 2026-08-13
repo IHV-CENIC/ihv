@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
+from map.ingestion import spatial_set_relations
 from map.ingestion.spatial_set_relations import annotate_spatial_set_relations
+
+
+def test_spatial_set_relations_only_exports_annotation_policy() -> None:
+    """Keep sorted review finding construction out of spatial discovery."""
+
+    assert spatial_set_relations.__all__ == ["annotate_spatial_set_relations"]
+    assert not hasattr(spatial_set_relations, "relation_findings")
 
 
 def test_adjacent_partial_sets_can_be_combination_and_split_candidates() -> None:

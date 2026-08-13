@@ -9,10 +9,6 @@ from typing import Any
 
 from map.ingestion.filename_metadata import filename_metadata_timestamp
 from map.ingestion.set_lineage import combination_lineage_markers
-from map.ingestion.sorted_combination_lineage import (
-    TRACKED_COMBINATION,
-    combination_tracking_classification,
-)
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 
 _PATH_TIMESTAMP_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})")
@@ -23,10 +19,15 @@ def annotate_spatial_set_relations(
 ) -> list[dict[str, Any]]:
     """Add combination and composable split evidence to report set records.
 
-    Only immediate time neighbors from the same source and capture day are
-    compared.  Covered boundary-sample indexes originate in the per-set
-    containment analysis, so their union can prove that two partial footprints
-    jointly cover a complete field boundary.
+    Only immediate time neighbors from the same source and capture day are compared. Covered
+    boundary-sample indexes originate in the per-set containment analysis, so their union can
+    prove that two partial footprints jointly cover a complete field boundary.
+
+    Args:
+        sets: Sorted-set records containing capture and spatial-boundary evidence.
+
+    Returns:
+        Deep-copied records with cross-set candidates attached in relative-path order.
     """
 
     records = [deepcopy(dict(item)) for item in sets]
@@ -43,51 +44,14 @@ def annotate_spatial_set_relations(
     return sorted(records, key=lambda item: str(item.get("relative_set_path") or ""))
 
 
-def relation_findings(record: Mapping[str, Any]) -> list[dict[str, str]]:
-    """Return sorted-report findings implied by spatial relation annotations."""
-
-    extracted = _mapping(record.get("extracted_metadata"))
-    findings: list[dict[str, str]] = []
-    combinations = extracted.get("combination_candidates")
-    pending_combinations = [
-        item
-        for item in combinations or []
-        if isinstance(item, Mapping)
-        and combination_tracking_classification(item) != TRACKED_COMBINATION
-    ]
-    if pending_combinations:
-        blocks = sorted(
-            {
-                str(item.get("block_id") or "")
-                for item in pending_combinations
-                if isinstance(item, Mapping) and str(item.get("block_id") or "")
-            }
-        )
-        findings.append(
-            {
-                "category": "combination_candidate",
-                "priority": "medium",
-                "message": (
-                    "time-adjacent set footprints jointly cover block(s): " + ", ".join(blocks)
-                ),
-            }
-        )
-    mixed = extracted.get("mixed_combination_split_candidates")
-    if isinstance(mixed, list) and mixed:
-        findings.append(
-            {
-                "category": "split_candidate",
-                "priority": "medium",
-                "message": (
-                    "set contributes to a time-adjacent combination while also covering "
-                    "another block"
-                ),
-            }
-        )
-    return findings
-
-
 def _annotate_pair(first: dict[str, Any], second: dict[str, Any]) -> None:
+    """Attach shared combination evidence when adjacent sets complete one field boundary.
+
+    Args:
+        first: Earlier mutable set record in capture order.
+        second: Later mutable set record in capture order.
+    """
+
     first_matches = _boundary_matches(first)
     second_matches = _boundary_matches(second)
     for block_id in sorted(set(first_matches).intersection(second_matches)):
@@ -132,6 +96,13 @@ def _annotate_pair(first: dict[str, Any], second: dict[str, Any]) -> None:
 
 
 def _annotate_mixed_outcome(record: dict[str, Any], *, combination_block: str) -> None:
+    """Attach split evidence when a combination member also covers other field blocks.
+
+    Args:
+        record: Mutable set record receiving relation evidence.
+        combination_block: Field block completed with the adjacent set.
+    """
+
     contained_blocks = set(_contained_field_blocks(record))
     extracted = dict(_mapping(record.get("extracted_metadata")))
     existing_split = _mapping(extracted.get("split_candidate"))
@@ -183,6 +154,14 @@ def _annotate_mixed_outcome(record: dict[str, Any], *, combination_block: str) -
 
 
 def _append_candidate(record: dict[str, Any], key: str, candidate: Mapping[str, Any]) -> None:
+    """Append one unique relation candidate to a record's extracted metadata.
+
+    Args:
+        record: Mutable set record receiving the candidate.
+        key: Extracted-metadata collection that owns the candidate.
+        candidate: Combination or mixed split candidate to copy into the collection.
+    """
+
     extracted = dict(_mapping(record.get("extracted_metadata")))
     candidates = [dict(item) for item in extracted.get(key) or [] if isinstance(item, Mapping)]
     identity = (
@@ -203,6 +182,15 @@ def _append_candidate(record: dict[str, Any], key: str, candidate: Mapping[str, 
 
 
 def _boundary_matches(record: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+    """Index one set's nonblank spatial-boundary matches by block ID.
+
+    Args:
+        record: Set record containing optional spatial assignment evidence.
+
+    Returns:
+        Boundary-match mappings keyed by their normalized string block ID.
+    """
+
     spatial = _mapping(_mapping(record.get("extracted_metadata")).get("spatial_assignment"))
     fit = _mapping(spatial.get("boundary_fit"))
     return {
@@ -213,6 +201,15 @@ def _boundary_matches(record: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]
 
 
 def _contained_field_blocks(record: Mapping[str, Any]) -> list[str]:
+    """Return field-block IDs fully contained by one set's capture footprint.
+
+    Args:
+        record: Set record containing optional spatial assignment evidence.
+
+    Returns:
+        Contained block IDs in the stored evidence order.
+    """
+
     spatial = _mapping(_mapping(record.get("extracted_metadata")).get("spatial_assignment"))
     fit = _mapping(spatial.get("boundary_fit"))
     return [str(value) for value in fit.get("contained_field_blocks") or []]
@@ -222,6 +219,16 @@ def _contribution(
     record: Mapping[str, Any],
     boundary_match: Mapping[str, Any],
 ) -> dict[str, Any]:
+    """Project one set's contribution to a combined field-boundary match.
+
+    Args:
+        record: Set record contributing partial coverage.
+        boundary_match: Spatial boundary evidence for the shared field block.
+
+    Returns:
+        Stable set identity, path, coverage, and covered-sample count.
+    """
+
     return {
         "set_id": _set_identity(record),
         "relative_set_path": str(record.get("relative_set_path") or ""),
@@ -231,10 +238,28 @@ def _contribution(
 
 
 def _covered_indexes(match: Mapping[str, Any]) -> set[int]:
+    """Return the integer boundary-sample indexes covered by one match.
+
+    Args:
+        match: Spatial boundary match containing serialized sample indexes.
+
+    Returns:
+        Unique covered sample indexes.
+    """
+
     return {int(value) for value in match.get("covered_sample_indexes") or []}
 
 
 def _source_and_date(record: Mapping[str, Any]) -> tuple[str, str]:
+    """Resolve one set's normalized source and capture date across report projections.
+
+    Args:
+        record: Set record containing extracted, path, or sorting-candidate metadata.
+
+    Returns:
+        Lowercase source and capture-date text, with blanks for missing values.
+    """
+
     extracted = _mapping(record.get("extracted_metadata"))
     path = _mapping(record.get("path_metadata"))
     candidate = _mapping(record.get("sorting_candidate"))
@@ -251,6 +276,16 @@ def _source_and_date(record: Mapping[str, Any]) -> tuple[str, str]:
 
 
 def _capture_order_key(record: Mapping[str, Any]) -> tuple[str, str]:
+    """Return the earliest available capture identity used to order adjacent sets.
+
+    Args:
+        record: Set record containing file timestamps, a timestamped path, or modification
+            time.
+
+    Returns:
+        Capture timestamp and relative path for deterministic ordering.
+    """
+
     timestamps = sorted(
         timestamp
         for item in record.get("files") or []
@@ -273,11 +308,29 @@ def _capture_order_key(record: Mapping[str, Any]) -> tuple[str, str]:
 
 
 def _set_identity(record: Mapping[str, Any]) -> str:
+    """Return the stable set ID, falling back to its relative path.
+
+    Args:
+        record: Set record containing an optional stable identifier.
+
+    Returns:
+        Set identity text or an empty string when neither field is available.
+    """
+
     return str(record.get("set_id") or record.get("relative_set_path") or "")
 
 
 def _mapping(value: Any) -> Mapping[str, Any]:
+    """Return a mapping value or an immutable empty mapping view.
+
+    Args:
+        value: Candidate mapping value.
+
+    Returns:
+        The supplied mapping or an empty mapping for other value types.
+    """
+
     return value if isinstance(value, Mapping) else {}
 
 
-__all__ = ["annotate_spatial_set_relations", "relation_findings"]
+__all__ = ["annotate_spatial_set_relations"]

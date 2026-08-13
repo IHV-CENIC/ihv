@@ -1452,6 +1452,9 @@ entrypoint, `map.ingestion.sorted_metadata_report_fanout` owns per-set discovery
 routing, construction, and merging, and `map.ingestion.sorted_metadata_report_builder` owns
 shared object-to-envelope assembly. `map.ingestion.metadata_report_options` owns the immutable
 sorted-report configuration shared by the CLI, Dagster, inventory, and record assembly.
+`map.ingestion.metadata_set_validation_findings` owns all sorted-set review finding
+construction, including cross-set combination and mixed split evidence;
+`map.ingestion.spatial_set_relations` only discovers and annotates those relationships.
 `map.ingestion.unsorted_intake_options` owns the corresponding unsorted source and extraction
 contract without importing S3 orchestration. `map.ingestion.sorted_metadata_report_assembly`
 adapts sorted-report options to the maintained unsorted-intake assembly and preserves
