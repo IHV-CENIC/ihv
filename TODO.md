@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split shared Qdrant payload serialization from modality-specific factories.
+  - The former 251-line mixed owner is now an 88-line base serializer plus a 233-line direct
+    modality-factory owner. JSONL generation depends only on dataclass/mapping normalization;
+    four indexers import paper hierarchy, code symbol, image, or video policy directly, and the
+    base owner exposes no compatibility exports. Focused warnings-fatal coverage passes 20
+    tests, and `make all` passes 1,846 tests with 12 skipped.
+
 - [x] Split sorted split-media assignment from route-safety plan assembly.
   - The former 306-line mixed module is now a 217-line route-safety plan owner plus a 197-line
     typed assignment owner. File inventory, capture-point grouping, sidecar pairing, and

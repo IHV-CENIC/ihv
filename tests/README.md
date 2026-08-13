@@ -67,6 +67,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_code_extraction.py`                                 | direct metadata and Python symbol owners             |
 | `test_video_indexer.py`                                   | video request and direct extraction handoff          |
 | `test_chunk_windowing.py`                                 | token estimates and overlapping chunk windows        |
+| `test_qdrant_payloads.py`                                 | base serialization and modality factory ownership    |
 | `test_retrieval_ranking.py`                               | retrieval score fusion and reranking                 |
 | `test_retrieval_search.py`                                | direct hybrid search and parent-aware fetch owners   |
 | `test_retrieval_support.py`                               | retrieval payload and candidate helpers              |

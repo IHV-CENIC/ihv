@@ -7,7 +7,7 @@ from pathlib import Path
 from ihv import indexing_results, indexing_upsert, video_indexer
 from ihv.chunk_models import ChunkRecord, VideoTextSegment
 from ihv.indexer_entrypoint_helpers import IndexerRunSettings
-from ihv.qdrant_payloads import VideoPayloadFactoryRequest
+from ihv.qdrant_payload_factories import VideoPayloadFactoryRequest
 
 
 def test_index_videos_uses_direct_video_extract_helpers(

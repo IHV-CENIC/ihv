@@ -2,6 +2,11 @@
 
 ## 2026-08-13
 
+- Split shared Qdrant chunk serialization from modality-specific payload factories. JSONL point
+  generation now depends only on the base serializer, while paper, code, image, and video
+  indexers import their direct hierarchy and retrieval-metadata owner without compatibility
+  exports.
+
 - Split sorted split-media assignment from route-safety plan assembly. A typed direct owner now
   inventories media and sidecars, groups capture points, and resolves section evidence, while
   the plan owner retains route and combination gates, status priority, lineage markers, and

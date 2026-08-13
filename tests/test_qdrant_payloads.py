@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ihv import qdrant_payloads
+from ihv import qdrant_payload_factories, qdrant_payloads
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,19 @@ class FakePayloadChunk:
     doc_id: str
     source_path: str
     text: str
+    page_start: int = 1
+    page_end: int = 1
+
+
+@dataclass(frozen=True)
+class FakeCodePayloadChunk:
+    """Minimal code chunk carrying the symbol title parsed by its factory."""
+
+    chunk_id: str
+    doc_id: str
+    source_path: str
+    text: str
+    title: str
     page_start: int = 1
     page_end: int = 1
 
@@ -86,15 +99,15 @@ def test_paper_payload_factory_request_builds_parent_and_child_payloads() -> Non
         text="child text",
     )
 
-    parent_payload = qdrant_payloads.build_paper_payload_factory(
-        qdrant_payloads.PaperPayloadFactoryRequest(
+    parent_payload = qdrant_payload_factories.build_paper_payload_factory(
+        qdrant_payload_factories.PaperPayloadFactoryRequest(
             level="parent",
             target_tokens=900,
             parent_target_tokens=1800,
         )
     )
-    child_payload = qdrant_payloads.build_paper_payload_factory(
-        qdrant_payloads.PaperPayloadFactoryRequest(
+    child_payload = qdrant_payload_factories.build_paper_payload_factory(
+        qdrant_payload_factories.PaperPayloadFactoryRequest(
             level="child",
             target_tokens=900,
             parent_target_tokens=1800,
@@ -137,8 +150,8 @@ def test_image_payload_factory_request_builds_image_payload() -> None:
         text="ocr text",
     )
 
-    payload = qdrant_payloads.build_image_payload_factory(
-        qdrant_payloads.ImagePayloadFactoryRequest(
+    payload = qdrant_payload_factories.build_image_payload_factory(
+        qdrant_payload_factories.ImagePayloadFactoryRequest(
             image_url="images/demo.jpg",
             width=640,
             height=480,
@@ -161,6 +174,35 @@ def test_image_payload_factory_request_builds_image_payload() -> None:
     }
 
 
+def test_code_payload_factory_builds_symbol_metadata() -> None:
+    """Build code payloads with the split module and symbol identity."""
+
+    chunk = FakeCodePayloadChunk(
+        chunk_id="code-1",
+        doc_id="doc-1",
+        source_path="mcp/src/ihv/example.py",
+        text="def run(): ...",
+        title="ihv.example.run",
+    )
+
+    payload = qdrant_payload_factories.build_code_payload_factory()(chunk)
+
+    assert payload == {
+        "doc_id": "doc-1",
+        "source_path": "mcp/src/ihv/example.py",
+        "text": "def run(): ...",
+        "page_start": 1,
+        "page_end": 1,
+        "title": "ihv.example.run",
+        "doc_type": "code",
+        "path": "mcp/src/ihv/example.py",
+        "module": "ihv.example",
+        "symbol_name": "run",
+        "line_start": 1,
+        "line_end": 1,
+    }
+
+
 def test_video_payload_factory_request_builds_video_payload() -> None:
     """Build video payloads from one typed factory request object."""
     chunk = FakePayloadChunk(
@@ -170,8 +212,8 @@ def test_video_payload_factory_request_builds_video_payload() -> None:
         text="transcript text",
     )
 
-    payload = qdrant_payloads.build_video_payload_factory(
-        qdrant_payloads.VideoPayloadFactoryRequest(video_url="videos/clip.mp4")
+    payload = qdrant_payload_factories.build_video_payload_factory(
+        qdrant_payload_factories.VideoPayloadFactoryRequest(video_url="videos/clip.mp4")
     )(chunk)
 
     assert payload == {
@@ -184,3 +226,22 @@ def test_video_payload_factory_request_builds_video_payload() -> None:
         "path": "videos/clip.mp4",
         "video_url": "videos/clip.mp4",
     }
+
+
+def test_qdrant_payload_owners_have_direct_surfaces() -> None:
+    """Keep shared serialization separate from modality factory policy."""
+
+    assert qdrant_payloads.__all__ == ["ChunkPayloadRequest", "build_chunk_payload"]
+    assert qdrant_payload_factories.__all__ == [
+        "ImagePayloadFactoryRequest",
+        "PaperPayloadFactoryRequest",
+        "VideoPayloadFactoryRequest",
+        "build_code_payload_factory",
+        "build_image_payload_factory",
+        "build_paper_payload_factory",
+        "build_video_payload_factory",
+    ]
+    for moved_name in qdrant_payload_factories.__all__:
+        assert moved_name not in qdrant_payloads.__dict__
+    assert "ChunkPayloadRequest" not in qdrant_payload_factories.__dict__
+    assert "build_chunk_payload" not in qdrant_payload_factories.__dict__
