@@ -2,6 +2,10 @@
 
 ## 2026-08-13
 
+- Split dense Qdrant and keyword BM25 candidate collection from cached hybrid-search
+  orchestration. Search now owns only BM25 cache lifecycle, score fusion, deduplication,
+  reranking, and result formatting, without compatibility exports for the moved collectors.
+
 - Split the shared sorted-alignment move contract and audit reporting from local target
   planning. CLI, pre-upload, execution, and shell consumers now import their direct owners; the
   planner exposes only its two plan builders without compatibility exports.

@@ -241,9 +241,12 @@ def test_fetch_failure_returns_none() -> None:
 
 
 def test_server_composes_direct_search_and_fetch_owners_without_facade() -> None:
-    """Keep the retired aggregate runtime from returning between the direct owners."""
+    """Keep retired aggregation and moved candidate collection out of search orchestration."""
     runtime_path = REPO_ROOT / "mcp/src/ihv/retrieval_runtime.py"
     server_source = (REPO_ROOT / "mcp/src/ihv/mcp_server.py").read_text(encoding="utf-8")
+    candidate_source = (REPO_ROOT / "mcp/src/ihv/retrieval_candidates.py").read_text(
+        encoding="utf-8"
+    )
     search_source = (REPO_ROOT / "mcp/src/ihv/retrieval_search.py").read_text(encoding="utf-8")
     fetch_source = (REPO_ROOT / "mcp/src/ihv/retrieval_fetch.py").read_text(encoding="utf-8")
 
@@ -251,5 +254,10 @@ def test_server_composes_direct_search_and_fetch_owners_without_facade() -> None
     assert "from ihv.retrieval_search import HybridSearch" in server_source
     assert "from ihv.retrieval_fetch import fetch_retrieval_result" in server_source
     assert "HybridSearch(" in server_source
+    assert "def query_dense_candidates(" in candidate_source
+    assert "def merge_keyword_candidates(" in candidate_source
+    assert "def query_dense_candidates(" not in search_source
+    assert "def merge_keyword_candidates(" not in search_source
+    assert "class DenseSearchResult" not in search_source
     assert "def fetch_retrieval_result(" not in search_source
     assert "def fetch_retrieval_result(" in fetch_source

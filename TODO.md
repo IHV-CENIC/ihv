@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split retrieval candidate collection from cached hybrid-search orchestration.
+  - The former 275-line mixed search module is now a 143-line cache/pipeline orchestrator plus
+    a 151-line direct candidate owner. Dense embedding/query/filter operations and keyword
+    merging are separate from BM25 cache lifecycle, fusion, deduplication, reranking, and
+    result formatting; moved names are absent from the orchestrator. Focused warnings-fatal
+    coverage passes 21 tests, and `make all` passes 1,860 tests with 12 skipped.
+
 - [x] Split sorted-alignment plan contracts and reporting from local target planning.
   - The former 256-line mixed planner is now a 178-line target planner plus a 30-line immutable
     move contract. Prefix-report input and CSV/count audit output share the 178-line report

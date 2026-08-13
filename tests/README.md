@@ -69,8 +69,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_chunk_owners.py`                                    | source identity and record-construction ownership    |
 | `test_chunk_windowing.py`                                 | token estimates and overlapping chunk windows        |
 | `test_qdrant_payloads.py`                                 | base serialization and modality factory ownership    |
+| `test_retrieval_candidates.py`                            | dense and keyword candidate collection ownership     |
 | `test_retrieval_ranking.py`                               | retrieval score fusion and reranking                 |
-| `test_retrieval_search.py`                                | direct hybrid search and parent-aware fetch owners   |
+| `test_retrieval_search.py`                                | cached search orchestration and parent-aware fetch   |
 | `test_retrieval_support.py`                               | retrieval payload and candidate helpers              |
 | `test_video_transcription.py`                             | video audio and transcript helper contracts          |
 | `test_image_extract.py`                                   | optional image backend and OCR fallback contract     |
