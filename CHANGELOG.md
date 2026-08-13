@@ -2,6 +2,10 @@
 
 ## 2026-08-13
 
+- Split the live PostGIS catalog's 24 ordered DDL statements from cursor execution. An
+  immutable plan now owns object, migration, and index ordering, while initialization retains
+  only transaction-bound execution without forwarding plan exports.
+
 - Split Pillow-backed image metadata from optional Tesseract/BLIP text extraction. Image and
   video indexers now import the direct text owner, while the mixed extractor, standalone
   backend APIs, and unconsumed base64 encoder are removed without compatibility exports.

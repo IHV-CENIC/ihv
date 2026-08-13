@@ -310,6 +310,12 @@
 
 ## Maintenance
 
+- [x] Split live catalog DDL planning from schema execution.
+  - The former 260-line side-effect module is now a 25-line cursor executor plus a cohesive
+    265-line immutable plan owner. All 15 object/migration and nine index statements retain
+    byte-for-byte order parity; the executor exposes no plan compatibility names. Focused
+    warnings-fatal coverage passes 19 tests, and `make all` passes 1,872 tests with 12 skipped.
+
 - [x] Split image metadata from optional text extraction and retire unused image encoding.
   - The former 260-line mixed extractor is replaced by an 87-line Pillow/metadata owner and a
     158-line optional OCR/caption owner. Image and video indexers import the text owner

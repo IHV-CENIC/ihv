@@ -98,6 +98,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_extractor_outputs.py`                 | extractor object, attachment, and summary owners     |
 | `test_map_ingestion_s3_media_objects.py`                  | generic S3 object and lister contracts               |
 | `test_map_ingestion_s3_paths.py`                          | map S3 classification and URI construction           |
+| `test_map_ingestion_live_catalog_schema.py`               | immutable DDL plan and cursor execution ownership    |
 | `test_map_ingestion_live_catalog_store.py`                | live query/write owners and PostGIS/pgSTAC contracts |
 | `test_map_ingestion_live_catalog_sources.py`              | live boundary and sensor source-record adapters      |
 | `test_map_ingestion_stac_dataset_metadata.py`             | base/enrichment metadata ownership and job grouping  |
