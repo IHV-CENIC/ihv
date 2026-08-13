@@ -11,6 +11,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from scripts import k8s_failure_alert_smtp
+from scripts import k8s_failure_alert_state
 from scripts import send_k8s_failure_alert
 
 
@@ -29,6 +30,9 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
         "k8s_failure_alert_smtp.py": "class SmtpSettings:",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
+        "k8s_failure_alert_state_kubernetes.py": (
+            "from scripts.k8s_failure_alert_state import empty_state"
+        ),
     }
 
     assert find_spec("send_k8s_failure_alert") is None
@@ -39,6 +43,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "  failure_log_python_commands.py: |" in configmap_manifest
     assert "  failure_log_upload_settings.py: |" in configmap_manifest
     assert "  k8s_failure_alert_smtp.py: |" in configmap_manifest
+    assert "  k8s_failure_alert_state_kubernetes.py: |" in configmap_manifest
     assert "scripts.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest
@@ -148,6 +153,90 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
 
     assert send_k8s_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 2
+
+
+def test_alert_helper_persists_transitions_through_kubernetes_annotation(
+    monkeypatch,
+    capsys,
+) -> None:
+    """Deduplicate separate helper invocations through one stable Kubernetes owner."""
+
+    class FakeStore:
+        """Retain the state written by independently loaded helper invocations."""
+
+        def __init__(self) -> None:
+            """Initialize the fake store with an empty versioned document."""
+
+            self.state = k8s_failure_alert_state.empty_state()
+
+        def load(self) -> dict[str, object]:
+            """Return the latest stored document."""
+
+            return json.loads(json.dumps(self.state))
+
+        def write(self, state: dict[str, object]) -> None:
+            """Retain the updated document for the next invocation."""
+
+            self.state = json.loads(json.dumps(state))
+
+    store = FakeStore()
+    store_requests: list[dict[str, str]] = []
+    sent_messages: list[EmailMessage] = []
+    _set_required_smtp_env(monkeypatch)
+    monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "kubernetes-annotation")
+
+    def from_environment(**identity: str) -> FakeStore:
+        """Record the stable workload identity and return the shared fake store."""
+
+        store_requests.append(identity)
+        return store
+
+    monkeypatch.setattr(
+        send_k8s_failure_alert.KubernetesAnnotationStateStore,
+        "from_environment",
+        staticmethod(from_environment),
+    )
+    monkeypatch.setattr(
+        k8s_failure_alert_smtp,
+        "send_message",
+        lambda message, _: sent_messages.append(message),
+    )
+    failure_argv = [
+        "cronjob",
+        "map-dagster-run-pod-health",
+        "ihv-cenic",
+        "--reason",
+        "one run pod is unschedulable",
+        "--exit-code",
+        "1",
+    ]
+    ok_argv = [
+        "cronjob",
+        "map-dagster-run-pod-health",
+        "ihv-cenic",
+        "--status",
+        "ok",
+    ]
+
+    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert len(sent_messages) == 1
+    assert "already failing" in capsys.readouterr().err
+
+    assert send_k8s_failure_alert.main(ok_argv) == 0
+    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert len(sent_messages) == 2
+    assert (
+        store_requests
+        == [
+            {
+                "namespace": "ihv-cenic",
+                "resource_type": "cronjob",
+                "resource_name": "map-dagster-run-pod-health",
+            }
+        ]
+        * 4
+    )
 
 
 def test_alert_helper_sends_recovery_when_enabled(

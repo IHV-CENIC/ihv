@@ -50,8 +50,12 @@ RBAC and the Python/rclone validation Jobs now live at
 SMTP alerts are transition-based. The wrappers report both failing and successful child
 commands to `scripts.send_k8s_failure_alert`; the helper sends a failure email only when the
 stored workload state moves from OK/unknown to failing. Repeated failing runs update the state
-file but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
-recovery email on failing-to-OK transitions.
+backend but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
+recovery email on failing-to-OK transitions. The default `file` backend needs a persistent
+writable mount for cross-pod dedupe. Python-wrapped CronJobs may instead select
+`kubernetes-annotation`, pass a stable CronJob through `ALERT_RESOURCE_*`, and grant that pod
+`get`/`patch` access to the named CronJob while leaving `RESOURCE_*` tied to diagnostic
+capture.
 
 ## Components
 
@@ -73,6 +77,7 @@ Contains the scripts needed for failure log capture:
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python
   jobs
 - `scripts.k8s_failure_alert_state` - JSON state persistence for workload alert transitions
+- `scripts.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation state backend
 - `scripts.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by wrapper
   entrypoints
 - `job_failure_logging_common.sh` - Shared target-resolution functions, a single bounded and
@@ -216,12 +221,16 @@ In your job's error handler:
 | `PERSIST_FAILURE_LOGS`               | `1`                                     | Set to `0` to disable failure log capture       |
 | `SEND_FAILURE_ALERTS`                | `1`                                     | Set to `0` to disable SMTP alerts               |
 | `SEND_RECOVERY_ALERTS`               | `0`                                     | Set to `1` to send failing-to-OK mail           |
+| `FAILURE_ALERT_STATE_BACKEND`        | `file`                                  | `file` or `kubernetes-annotation`               |
 | `FAILURE_ALERT_STATE_FILE`           | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe                |
 | `LOG_S3_BUCKET`                      | `ihv-cenic`                             | S3 bucket for log storage                       |
 | `LOG_S3_PREFIX`                      | `_logs`                                 | Prefix path within the bucket                   |
 | `LOG_S3_ENDPOINT_URL`                | `https://s3-west.nrp-nautilus.io`       | Failure-log endpoint; map Secret key explicitly |
 | `RESOURCE_TYPE`                      | `job` or `pod`                          | Target resource type override                   |
 | `RESOURCE_NAME`                      | (derived from the pod when possible)    | Target resource name override                   |
+| `ALERT_RESOURCE_TYPE`                | `RESOURCE_TYPE`                         | Python-wrapper stable alert resource type       |
+| `ALERT_RESOURCE_NAME`                | `RESOURCE_NAME`                         | Python-wrapper stable alert resource name       |
+| `ALERT_RESOURCE_NAMESPACE`           | capture namespace                       | Python-wrapper alert namespace                  |
 | `POD_NAME`                           | (from `metadata.name`)                  | Lets the wrapper resolve the current Job        |
 | `POD_NAMESPACE`                      | (from `metadata.namespace`)             | Namespace override for the capture target       |
 | `FAILURE_LOG_TARGET_REQUEST_TIMEOUT` | `5s`                                    | Single pod-owner lookup timeout                 |
@@ -268,9 +277,12 @@ The bash and rclone wrapper entrypoints invoke the alert helper with `python3` o
 one is available in the container image. Images without a Python runtime still upload failure
 bundles and log that SMTP alerting was skipped.
 
-For CronJob-to-CronJob dedupe, set `FAILURE_ALERT_STATE_FILE` to a persistent writable mount
-shared by that workload family. The default `/tmp` state file only dedupes repeated helper
-calls inside one pod lifetime.
+For file-backed CronJob-to-CronJob dedupe, set `FAILURE_ALERT_STATE_FILE` to a persistent
+writable mount shared by that workload family. The default `/tmp` state file only dedupes
+repeated helper calls inside one pod lifetime. For a Python-wrapped CronJob that should not
+depend on a PVC, set `FAILURE_ALERT_STATE_BACKEND=kubernetes-annotation`, set
+`ALERT_RESOURCE_TYPE=cronjob` plus the stable name, and grant resource-named `get`/`patch` RBAC
+for that CronJob.
 
 All wrapper families use the same object-prefix shape:
 `<prefix>/<resource-type>/<namespace>/<resource-name>/<timestamp>`. The shared shell helper and

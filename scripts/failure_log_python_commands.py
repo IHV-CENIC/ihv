@@ -90,6 +90,24 @@ class FailureLogTarget:
         )
 
 
+def _alert_target(capture_target: FailureLogTarget) -> FailureLogTarget:
+    """Resolve an optional stable alert identity separately from capture ownership.
+
+    Args:
+        capture_target: Concrete Kubernetes resource used for diagnostic capture.
+
+    Returns:
+        Stable alert target when ``ALERT_RESOURCE_*`` overrides are present, otherwise the
+        concrete capture target.
+    """
+
+    return FailureLogTarget(
+        resource_type=os.environ.get("ALERT_RESOURCE_TYPE") or capture_target.resource_type,
+        resource_name=os.environ.get("ALERT_RESOURCE_NAME") or capture_target.resource_name,
+        namespace=os.environ.get("ALERT_RESOURCE_NAMESPACE") or capture_target.namespace,
+    )
+
+
 def persist_failure_logs(
     bundle_dir: Path,
     exit_code: int,
@@ -132,12 +150,14 @@ def record_alert_status(
     Args:
         bundle_dir: Temporary bundle directory containing ``stderr.log``.
         exit_code: Child command exit status. Zero records an OK transition.
-        target: Resolved Kubernetes resource whose status changed.
+        target: Concrete Kubernetes capture target; optional ``ALERT_RESOURCE_*`` values
+            replace only the identity passed to the alert helper.
     """
 
     if os.environ.get("SEND_FAILURE_ALERTS", "1") == "0":
         return
 
+    target = _alert_target(target)
     arguments = [
         DEFAULT_ALERT_MODULE,
         target.resource_type,

@@ -1611,7 +1611,14 @@ concrete kubelet cause instead of generic `Pending`. It exits nonzero through th
 failure-logging wrapper, which persists S3 diagnostics and sends the optional SMTP alert from
 `jhub-hub-restart-email`. Its pod-failure policy ignores exit `255` and Kubernetes
 `DisruptionTarget` failures so isolated node or container-runtime loss gets a replacement pod,
-while a real checker exit still fails once without duplicate alerts. The probe excludes
+while a real checker exit remains visible to the CronJob controller. Diagnostic capture keeps
+the concrete checker pod identity, but SMTP transition state uses the stable
+`cronjob/map-dagster-run-pod-health` identity and persists on that CronJob's
+`ihv-cenic.org/failure-alert-state` annotation. The narrowly bound
+`map-dagster-health-alert-state` Role permits only the `map-dagster` service account to get and
+patch that one CronJob. Consequently, continuing failures still produce a failed checker Job
+and fresh S3 diagnostics every ten minutes without resending the same failure email; a later
+successful check records the return to OK so a new incident can alert. The probe excludes
 terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained Dagster
 history does not turn the health check into a large completed-pod scan.
 `check_dagster_run_pods.sh` owns service-account kubeconfig, bounded `kubectl` retries, and

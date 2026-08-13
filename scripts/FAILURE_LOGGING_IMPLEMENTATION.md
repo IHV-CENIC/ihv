@@ -12,8 +12,11 @@ diagnostics.
 The SMTP helper now stores per-workload alert state and sends failure email only on an
 OK/unknown-to-failing transition. Wrapper success paths also call the helper so state can move
 back to OK; set `SEND_RECOVERY_ALERTS=1` when a workload should send a recovery email on that
-failing-to-OK transition. Cross-run dedupe requires `FAILURE_ALERT_STATE_FILE` to point at a
-persistent writable mount; the default `/tmp/ihv-k8s-failure-alert-state.json` is pod-local.
+failing-to-OK transition. The default `file` backend requires `FAILURE_ALERT_STATE_FILE` to
+point at a persistent writable mount for cross-run dedupe; its default `/tmp` path is
+pod-local. Python-wrapped CronJobs can instead select the `kubernetes-annotation` backend and
+give alerts a stable `ALERT_RESOURCE_*` identity while retaining the concrete `RESOURCE_*`
+target for diagnostic capture.
 
 ## Components Created
 
@@ -70,6 +73,7 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 - `scripts.k8s_failure_capture` - Python-native Kubernetes API capture helper
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 upload coordinator
 - `scripts.k8s_failure_alert_state` - JSON state persistence and workload transition identity
+- `scripts.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation state backend
 - `scripts.k8s_failure_alert_smtp` - SMTP configuration, security, authentication, and delivery
 - `scripts.send_k8s_failure_alert` - Transition policy and message composition for wrapped
   failures
@@ -137,12 +141,16 @@ Each failure bundle includes:
 | `PERSIST_FAILURE_LOGS`               | `1`                                     | Set to `0` to disable             |
 | `SEND_FAILURE_ALERTS`                | `1`                                     | Set to `0` to disable SMTP alerts |
 | `SEND_RECOVERY_ALERTS`               | `0`                                     | Set to `1` for recovery mail      |
+| `FAILURE_ALERT_STATE_BACKEND`        | `file`                                  | `file` or `kubernetes-annotation` |
 | `FAILURE_ALERT_STATE_FILE`           | `/tmp/ihv-k8s-failure-alert-state.json` | JSON alert-dedupe state file      |
 | `LOG_S3_BUCKET`                      | `ihv-cenic`                             | S3 bucket                         |
 | `LOG_S3_PREFIX`                      | `_logs`                                 | S3 prefix                         |
 | `LOG_S3_ENDPOINT_URL`                | `https://s3-west.nrp-nautilus.io`       | Map from the S3 Secret key        |
 | `RESOURCE_TYPE`                      | `job`/`pod`                             | Target resource type              |
 | `RESOURCE_NAME`                      | (derived from pod)                      | Target resource name              |
+| `ALERT_RESOURCE_TYPE`                | `RESOURCE_TYPE`                         | Python-wrapper alert identity     |
+| `ALERT_RESOURCE_NAME`                | `RESOURCE_NAME`                         | Stable Python-wrapper alert name  |
+| `ALERT_RESOURCE_NAMESPACE`           | capture namespace                       | Alert identity namespace          |
 | `FAILURE_LOG_TARGET_REQUEST_TIMEOUT` | `5s`                                    | Pod-owner lookup timeout          |
 | `KUBECTL_RETRY_ATTEMPTS`             | `6`                                     | Direct kubectl attempt limit      |
 | `KUBECTL_RETRY_DELAY_SECONDS`        | `10`                                    | Seconds between kubectl attempts  |

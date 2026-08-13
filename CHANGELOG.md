@@ -2,6 +2,13 @@
 
 ## 2026-08-13
 
+- Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
+  selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
+  replacement run completed on an eligible node and the follow-up health check found no
+  launcher issues. Dagster run-pod health alerts now keep pod-specific S3 diagnostics while
+  using a stable CronJob identity and narrowly authorized Kubernetes annotation state, so one
+  continuing failure does not generate mail from every ten-minute checker pod.
+
 - Consolidated duplicated PurpleAir, Weather.gov, and NOAA/KSTS HTTP GET and response-decoding
   mechanics under one environmental-source transport owner. Domain modules retain exact source
   policy and no longer expose mixed transport APIs; both mounted collector ConfigMaps stage the

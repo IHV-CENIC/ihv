@@ -1,0 +1,171 @@
+"""Tests for Kubernetes annotation-backed failure-alert transition state."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import ssl
+from typing import Any
+
+import pytest
+
+from scripts import k8s_failure_alert_state_kubernetes as kubernetes_state
+
+
+class _Response:
+    """Provide the context-manager response interface used by ``urlopen``."""
+
+    def __init__(self, payload: dict[str, Any]) -> None:
+        """Encode one response payload for a fake API request."""
+
+        self._body = json.dumps(payload).encode("utf-8")
+
+    def __enter__(self) -> "_Response":
+        """Return this response when entering the request context."""
+
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        """Leave the fake request context without suppressing errors."""
+
+    def read(self) -> bytes:
+        """Return the encoded Kubernetes response body."""
+
+        return self._body
+
+
+def test_kubernetes_annotation_store_reads_and_patches_state(monkeypatch) -> None:
+    """Use authenticated GET and merge PATCH requests for one named CronJob."""
+
+    state = {
+        "version": 1,
+        "resources": {
+            "stable": {
+                "status": "failing",
+            }
+        },
+    }
+    responses = [
+        {
+            "metadata": {
+                "annotations": {
+                    kubernetes_state.ANNOTATION_KEY: json.dumps(state),
+                }
+            }
+        },
+        {},
+    ]
+    requests: list[object] = []
+
+    def fake_urlopen(request, *, context, timeout):
+        """Capture one API request and return the next fake response."""
+
+        assert context is tls_context
+        assert timeout == 20
+        requests.append(request)
+        return _Response(responses.pop(0))
+
+    tls_context = ssl.create_default_context()
+    monkeypatch.setattr(kubernetes_state.urllib.request, "urlopen", fake_urlopen)
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        base_url="https://10.0.0.1:443",
+        token="projected-token",
+        context=tls_context,
+        namespace="ihv-cenic",
+        resource_name="map-dagster-run-pod-health",
+    )
+
+    assert store.load() == state
+    store.write(state)
+
+    get_request, patch_request = requests
+    expected_url = (
+        "https://10.0.0.1:443/apis/batch/v1/namespaces/ihv-cenic/cronjobs/"
+        "map-dagster-run-pod-health"
+    )
+    assert get_request.full_url == expected_url
+    assert get_request.method == "GET"
+    assert get_request.get_header("Authorization") == "Bearer projected-token"
+    assert patch_request.full_url == expected_url
+    assert patch_request.method == "PATCH"
+    assert patch_request.get_header("Content-type") == "application/merge-patch+json"
+    patch = json.loads(patch_request.data)
+    assert (
+        json.loads(patch["metadata"]["annotations"][kubernetes_state.ANNOTATION_KEY]) == state
+    )
+
+
+def test_kubernetes_annotation_store_resets_malformed_state(monkeypatch, capsys) -> None:
+    """Reset an invalid annotation without losing the opportunity to alert."""
+
+    tls_context = ssl.create_default_context()
+    store = kubernetes_state.KubernetesAnnotationStateStore(
+        base_url="https://10.0.0.1:443",
+        token="projected-token",
+        context=tls_context,
+        namespace="ihv-cenic",
+        resource_name="map-dagster-run-pod-health",
+    )
+    monkeypatch.setattr(
+        kubernetes_state.KubernetesAnnotationStateStore,
+        "_request",
+        lambda *_args, **_kwargs: {
+            "metadata": {"annotations": {kubernetes_state.ANNOTATION_KEY: "not-json"}}
+        },
+    )
+
+    assert store.load() == {"version": 1, "resources": {}}
+    assert "invalid JSON" in capsys.readouterr().err
+
+
+def test_kubernetes_annotation_store_builds_from_projected_identity(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Resolve the API endpoint, token, and cluster CA from the pod environment."""
+
+    service_account_dir = tmp_path / "service-account"
+    service_account_dir.mkdir()
+    (service_account_dir / "token").write_text(" projected-token\n", encoding="utf-8")
+    (service_account_dir / "ca.crt").write_text("fake-ca", encoding="utf-8")
+    tls_context = ssl.create_default_context()
+    requested_ca_files: list[str] = []
+
+    def fake_create_default_context(*, cafile: str):
+        """Record the projected CA path and return a reusable test context."""
+
+        requested_ca_files.append(cafile)
+        return tls_context
+
+    monkeypatch.setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
+    monkeypatch.setenv("KUBERNETES_SERVICE_PORT_HTTPS", "6443")
+    monkeypatch.setenv("KUBERNETES_SERVICEACCOUNT_DIR", str(service_account_dir))
+    monkeypatch.setattr(
+        kubernetes_state.ssl,
+        "create_default_context",
+        fake_create_default_context,
+    )
+
+    store = kubernetes_state.KubernetesAnnotationStateStore.from_environment(
+        namespace="ihv-cenic",
+        resource_type="cronjob",
+        resource_name="map-dagster-run-pod-health",
+    )
+
+    assert store.base_url == "https://10.0.0.1:6443"
+    assert store.token == "projected-token"
+    assert store.context is tls_context
+    assert requested_ca_files == [str(service_account_dir / "ca.crt")]
+
+
+def test_kubernetes_annotation_store_rejects_non_cronjob_identity(monkeypatch) -> None:
+    """Limit shared API state to the stable resource type implemented by the backend."""
+
+    monkeypatch.setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
+
+    with pytest.raises(ValueError, match="only a stable cronjob"):
+        kubernetes_state.KubernetesAnnotationStateStore.from_environment(
+            namespace="ihv-cenic",
+            resource_type="pod",
+            resource_name="ephemeral-pod",
+        )

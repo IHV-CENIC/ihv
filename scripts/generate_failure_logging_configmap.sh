@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Generate and apply the k8s-failure-logging-scripts ConfigMap.
-#
-# This script reads the failure logging helper scripts from the scripts/ directory
-# and creates a ConfigMap manifest that can be applied to the Kubernetes cluster.
-#
-# Usage:
-#   scripts/generate_failure_logging_configmap.sh [--apply] [--namespace <ns>]
-#
-# Options:
-#   --apply      Apply the ConfigMap to the cluster after generating it
-#   --namespace  Target namespace (default: ihv-cenic)
+# Purpose: Generate the k8s-failure-logging-scripts ConfigMap from repository helpers.
+# Usage: scripts/generate_failure_logging_configmap.sh [--apply] [--namespace <ns>]
+# Options: --apply deploys the result; --namespace selects the namespace (default ihv-cenic).
+# Environment: No environment variables are required.
+# Inputs: Failure-logging helpers under scripts/.
+# Outputs: notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml.
+# Side effects: Rewrites the generated manifest and optionally applies it with kubectl.
+# Exit status: 0 on success, 1 for missing inputs, and 2 for invalid options.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${HERE}/.." && pwd)"
@@ -52,6 +49,7 @@ scripts=(
     "${REPO_ROOT}/scripts/k8s_failure_capture.py"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.py"
     "${REPO_ROOT}/scripts/k8s_failure_alert_state.py"
+    "${REPO_ROOT}/scripts/k8s_failure_alert_state_kubernetes.py"
     "${REPO_ROOT}/scripts/k8s_failure_alert_smtp.py"
     "${REPO_ROOT}/scripts/send_k8s_failure_alert.py"
     "${REPO_ROOT}/scripts/job_failure_logging_common.sh"

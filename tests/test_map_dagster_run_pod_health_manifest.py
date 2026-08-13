@@ -98,9 +98,42 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     )
     assert env["MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS"]["value"] == "300"
     assert env["RESOURCE_TYPE"]["value"] == "pod"
+    assert env["RESOURCE_NAME"]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.name"
+    assert env["ALERT_RESOURCE_TYPE"]["value"] == "cronjob"
+    assert env["ALERT_RESOURCE_NAME"]["value"] == "map-dagster-run-pod-health"
+    assert env["FAILURE_ALERT_STATE_BACKEND"]["value"] == "kubernetes-annotation"
     assert volume_names["failure-logging-scripts"]["configMap"]["name"] == (
         "k8s-failure-logging-scripts"
     )
     assert volume_names["health-scripts"]["configMap"]["name"] == (
         "map-dagster-health-scripts"
     )
+
+    alert_state_role = next(
+        item
+        for item in documents
+        if item.get("kind") == "Role"
+        and item["metadata"]["name"] == "map-dagster-health-alert-state"
+    )
+    cronjob_rule = next(
+        rule for rule in alert_state_role["rules"] if rule["resources"] == ["cronjobs"]
+    )
+    assert cronjob_rule == {
+        "apiGroups": ["batch"],
+        "resources": ["cronjobs"],
+        "resourceNames": ["map-dagster-run-pod-health"],
+        "verbs": ["get", "patch"],
+    }
+    alert_state_binding = next(
+        item
+        for item in documents
+        if item.get("kind") == "RoleBinding"
+        and item["metadata"]["name"] == "map-dagster-health-alert-state"
+    )
+    assert alert_state_binding["subjects"] == [
+        {
+            "kind": "ServiceAccount",
+            "name": "map-dagster",
+            "namespace": "ihv-cenic",
+        }
+    ]

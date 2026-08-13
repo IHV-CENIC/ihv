@@ -203,8 +203,10 @@ elsewhere in the repo do not run during normal validation.
 | `test_run_with_python_failure_logging.py`                 | Python wrapper failure bundle and alerts             |
 | `test_run_with_rclone_failure_logging.py`                 | rclone wrapper failure bundle and alerts             |
 | `test_wrap_k8s_job_with_logging.py`                       | wrapper fallback, temp cleanup, bundle, and alerts   |
+| `test_map_dagster_run_pod_health_manifest.py`             | Dagster health schedule, alert identity, and RBAC    |
 | `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest             |
 | `test_send_k8s_failure_alert.py`                          | failure-alert transition and message policy          |
+| `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract          |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner         |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary   |
 | `test_emoji_scan.py`                                      | emoji scan policy and filesystem matching owner      |

@@ -99,6 +99,45 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
     assert recorded["kwargs"] == {"check": False, "env": expected_environment}
 
 
+def test_python_wrapper_separates_alert_identity_from_capture_target(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Use a stable alert owner without changing the concrete diagnostic target."""
+
+    calls: list[list[str]] = []
+
+    def fake_run(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        """Record package invocations without starting helper subprocesses."""
+
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(failure_commands.subprocess, "run", fake_run)
+    monkeypatch.setenv("ALERT_RESOURCE_TYPE", "cronjob")
+    monkeypatch.setenv("ALERT_RESOURCE_NAME", "map-dagster-run-pod-health")
+    monkeypatch.setenv("ALERT_RESOURCE_NAMESPACE", "ihv-cenic")
+    capture_target = failure_commands.FailureLogTarget(
+        "pod",
+        "map-dagster-run-pod-health-12345-abcd",
+        "ihv-cenic",
+    )
+
+    failure_commands.persist_failure_logs(tmp_path, 1, capture_target)
+    failure_commands.record_alert_status(tmp_path, 1, capture_target)
+
+    assert calls[0][3:6] == [
+        "pod",
+        "map-dagster-run-pod-health-12345-abcd",
+        "ihv-cenic",
+    ]
+    assert calls[1][3:6] == [
+        "cronjob",
+        "map-dagster-run-pod-health",
+        "ihv-cenic",
+    ]
+
+
 def test_python_wrapper_main_preserves_a_failed_child_status(monkeypatch) -> None:
     """Keep the child status while forwarding its resolved target to both helpers."""
 

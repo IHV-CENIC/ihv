@@ -906,6 +906,24 @@ data:
             )
 
 
+    def _alert_target(capture_target: FailureLogTarget) -> FailureLogTarget:
+        """Resolve an optional stable alert identity separately from capture ownership.
+
+        Args:
+            capture_target: Concrete Kubernetes resource used for diagnostic capture.
+
+        Returns:
+            Stable alert target when ``ALERT_RESOURCE_*`` overrides are present, otherwise the
+            concrete capture target.
+        """
+
+        return FailureLogTarget(
+            resource_type=os.environ.get("ALERT_RESOURCE_TYPE") or capture_target.resource_type,
+            resource_name=os.environ.get("ALERT_RESOURCE_NAME") or capture_target.resource_name,
+            namespace=os.environ.get("ALERT_RESOURCE_NAMESPACE") or capture_target.namespace,
+        )
+
+
     def persist_failure_logs(
         bundle_dir: Path,
         exit_code: int,
@@ -948,12 +966,14 @@ data:
         Args:
             bundle_dir: Temporary bundle directory containing ``stderr.log``.
             exit_code: Child command exit status. Zero records an OK transition.
-            target: Resolved Kubernetes resource whose status changed.
+            target: Concrete Kubernetes capture target; optional ``ALERT_RESOURCE_*`` values
+                replace only the identity passed to the alert helper.
         """
 
         if os.environ.get("SEND_FAILURE_ALERTS", "1") == "0":
             return
 
+        target = _alert_target(target)
         arguments = [
             DEFAULT_ALERT_MODULE,
             target.resource_type,
@@ -1598,6 +1618,215 @@ data:
         "write_state",
     ]
 
+  k8s_failure_alert_state_kubernetes.py: |
+    """Persist failure-alert transition state on one Kubernetes workload annotation.
+
+    CronJob pods are ephemeral, so their local files cannot deduplicate alerts across
+    scheduled invocations. This module provides an opt-in state backend that stores the
+    existing versioned alert-state document on a stable CronJob without introducing a
+    PVC dependency into the health monitor.
+    """
+
+    from __future__ import annotations
+
+    from dataclasses import dataclass
+    import json
+    import os
+    from pathlib import Path
+    import ssl
+    import sys
+    from typing import Any
+    import urllib.error
+    import urllib.request
+
+    from scripts.k8s_failure_alert_state import empty_state
+
+
+    ANNOTATION_KEY = "ihv-cenic.org/failure-alert-state"
+    KUBERNETES_ANNOTATION_BACKEND = "kubernetes-annotation"
+    SERVICE_ACCOUNT_DIRECTORY = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+
+
+    @dataclass(frozen=True)
+    class KubernetesAnnotationStateStore:
+        """Read and write one CronJob's failure-alert state annotation.
+
+        Attributes:
+            base_url: Kubernetes API server origin.
+            token: Projected service-account bearer token.
+            context: TLS context that trusts the cluster certificate authority.
+            namespace: Namespace containing the state-owning CronJob.
+            resource_name: Stable CronJob name.
+        """
+
+        base_url: str
+        token: str
+        context: ssl.SSLContext
+        namespace: str
+        resource_name: str
+
+        @classmethod
+        def from_environment(
+            cls,
+            *,
+            namespace: str,
+            resource_type: str,
+            resource_name: str,
+        ) -> "KubernetesAnnotationStateStore":
+            """Build a store from the projected in-cluster service-account identity.
+
+            Args:
+                namespace: Namespace containing the state-owning resource.
+                resource_type: Stable alert resource type; only ``cronjob`` is accepted.
+                resource_name: CronJob whose annotation owns transition state.
+
+            Returns:
+                Configured annotation store.
+
+            Raises:
+                ValueError: If the resource type is unsupported or cluster identity is absent.
+                OSError: If the projected token or CA certificate cannot be read.
+            """
+
+            if resource_type != "cronjob":
+                raise ValueError("Kubernetes alert state supports only a stable cronjob resource")
+            if not namespace or not resource_name:
+                raise ValueError("Kubernetes alert state requires a namespace and cronjob name")
+            host = os.environ.get("KUBERNETES_SERVICE_HOST", "").strip()
+            port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443").strip()
+            if not host:
+                raise ValueError("KUBERNETES_SERVICE_HOST is required for Kubernetes alert state")
+            service_account_dir = Path(
+                os.environ.get("KUBERNETES_SERVICEACCOUNT_DIR", SERVICE_ACCOUNT_DIRECTORY)
+            )
+            token = (service_account_dir / "token").read_text(encoding="utf-8").strip()
+            if not token:
+                raise ValueError("Projected Kubernetes service-account token is empty")
+            context = ssl.create_default_context(cafile=str(service_account_dir / "ca.crt"))
+            return cls(
+                base_url=f"https://{host}:{port}",
+                token=token,
+                context=context,
+                namespace=namespace,
+                resource_name=resource_name,
+            )
+
+        @property
+        def resource_path(self) -> str:
+            """Return the namespaced CronJob API path used for state operations.
+
+            Returns:
+                Absolute Kubernetes batch-v1 CronJob path.
+            """
+
+            return f"/apis/batch/v1/namespaces/{self.namespace}/cronjobs/{self.resource_name}"
+
+        def _request(
+            self,
+            method: str,
+            *,
+            payload: dict[str, Any] | None = None,
+        ) -> dict[str, Any]:
+            """Perform one authenticated Kubernetes JSON request.
+
+            Args:
+                method: HTTP method, either ``GET`` or ``PATCH``.
+                payload: Optional merge-patch document.
+
+            Returns:
+                Decoded response object.
+
+            Raises:
+                RuntimeError: If Kubernetes rejects the request.
+                urllib.error.URLError: If the API server cannot be reached.
+                json.JSONDecodeError: If the response body is malformed.
+            """
+
+            body = None if payload is None else json.dumps(payload).encode("utf-8")
+            headers = {
+                "Accept": "application/json",
+                "Authorization": f"Bearer {self.token}",
+            }
+            if payload is not None:
+                headers["Content-Type"] = "application/merge-patch+json"
+            request = urllib.request.Request(
+                f"{self.base_url}{self.resource_path}",
+                data=body,
+                headers=headers,
+                method=method,
+            )
+            try:
+                with urllib.request.urlopen(
+                    request,
+                    context=self.context,
+                    timeout=20,
+                ) as response:
+                    response_body = response.read()
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")
+                raise RuntimeError(
+                    f"Kubernetes alert-state {method} failed with HTTP {exc.code}: {detail}"
+                ) from exc
+            return json.loads(response_body.decode("utf-8")) if response_body else {}
+
+        def load(self) -> dict[str, Any]:
+            """Load versioned transition state from the CronJob annotation.
+
+            Returns:
+                Existing alert state, or an empty state when the annotation is absent or malformed.
+            """
+
+            payload = self._request("GET")
+            annotations = payload.get("metadata", {}).get("annotations", {})
+            raw_state = annotations.get(ANNOTATION_KEY, "")
+            if not raw_state:
+                return empty_state()
+            try:
+                state = json.loads(raw_state)
+            except json.JSONDecodeError as exc:
+                print(
+                    f"WARNING: Kubernetes alert state annotation was invalid JSON: {exc}",
+                    file=sys.stderr,
+                )
+                return empty_state()
+            if not isinstance(state, dict) or not isinstance(state.get("resources"), dict):
+                print(
+                    "WARNING: Kubernetes alert state annotation was malformed; resetting",
+                    file=sys.stderr,
+                )
+                return empty_state()
+            state.setdefault("version", 1)
+            return state
+
+        def write(self, state: dict[str, Any]) -> None:
+            """Persist versioned transition state as a compact CronJob annotation.
+
+            Args:
+                state: Complete failure-alert state document.
+            """
+
+            self._request(
+                "PATCH",
+                payload={
+                    "metadata": {
+                        "annotations": {
+                            ANNOTATION_KEY: json.dumps(
+                                state,
+                                separators=(",", ":"),
+                                sort_keys=True,
+                            )
+                        }
+                    }
+                },
+            )
+
+
+    __all__ = [
+        "ANNOTATION_KEY",
+        "KUBERNETES_ANNOTATION_BACKEND",
+        "KubernetesAnnotationStateStore",
+    ]
+
   k8s_failure_alert_smtp.py: |
     """Load SMTP delivery settings and send Kubernetes failure-alert messages."""
 
@@ -1761,10 +1990,11 @@ data:
 
     import argparse
     from datetime import datetime, timezone
-    import os
-    import sys
     from email.message import EmailMessage
+    import os
     from pathlib import Path
+    import sys
+    from typing import Any
 
     from scripts import k8s_failure_alert_smtp as _smtp
     from scripts.k8s_failure_alert_state import (
@@ -1776,6 +2006,10 @@ data:
         resource_label,
         state_file_path,
         write_state,
+    )
+    from scripts.k8s_failure_alert_state_kubernetes import (
+        KUBERNETES_ANNOTATION_BACKEND,
+        KubernetesAnnotationStateStore,
     )
 
 
@@ -1889,6 +2123,54 @@ data:
         return ""
 
 
+    def _load_transition_state(
+        args: argparse.Namespace,
+    ) -> tuple[dict[str, Any], Path | KubernetesAnnotationStateStore]:
+        """Load transition state from the configured persistence backend.
+
+        Args:
+            args: Parsed stable workload identity and optional state-file override.
+
+        Returns:
+            Mutable state and the direct owner that must persist it.
+
+        Raises:
+            ValueError: If the configured Kubernetes backend lacks valid workload identity.
+            OSError: If projected Kubernetes credentials cannot be read.
+            RuntimeError: If Kubernetes rejects the state read.
+        """
+
+        backend = os.environ.get("FAILURE_ALERT_STATE_BACKEND", "file").strip()
+        if backend == KUBERNETES_ANNOTATION_BACKEND:
+            store = KubernetesAnnotationStateStore.from_environment(
+                namespace=args.namespace,
+                resource_type=args.resource_type,
+                resource_name=args.resource_name,
+            )
+            return store.load(), store
+        if backend not in {"", "file"}:
+            raise ValueError(f"Unsupported FAILURE_ALERT_STATE_BACKEND: {backend}")
+        path = state_file_path(args.state_file)
+        return load_state(path), path
+
+
+    def _write_transition_state(
+        owner: Path | KubernetesAnnotationStateStore,
+        state: dict[str, Any],
+    ) -> None:
+        """Persist transition state through its selected direct owner.
+
+        Args:
+            owner: Local path or Kubernetes annotation store selected during loading.
+            state: Updated alert state document.
+        """
+
+        if isinstance(owner, Path):
+            write_state(owner, state)
+        else:
+            owner.write(state)
+
+
     def _build_message(
         args: argparse.Namespace,
         notification_kind: str,
@@ -1948,8 +2230,7 @@ data:
         """
 
         args = _parse_args(argv)
-        state_path = state_file_path(args.state_file)
-        state = load_state(state_path)
+        state, state_owner = _load_transition_state(args)
         previous = previous_status(
             state,
             namespace=args.namespace,
@@ -2003,7 +2284,7 @@ data:
             exit_code=args.exit_code,
             reason=_reason_text(args),
         )
-        write_state(state_path, state)
+        _write_transition_state(state_owner, state)
         return 0
 
 

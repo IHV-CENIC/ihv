@@ -310,6 +310,18 @@
 
 ## Maintenance
 
+- [x] Make Dagster run-pod alerts transition-aware across CronJob invocations.
+  - The health probe correctly failed for a live five-hour Pending run, but every ten-minute
+    checker pod used its own name and pod-local state, so the same incident generated repeated
+    mail. Alerting now uses a stable CronJob identity and Kubernetes annotation state while the
+    concrete checker pod remains the diagnostic-capture target; resource-named RBAC limits the
+    new write permission to that one CronJob and service account.
+  - Live recovery removed the obsolete Fullerton node pin, completed Dagster run
+    `893aa147-5457-4250-b25a-5e08f0ed0c2c`, and left both Dagster Deployments Ready. Two
+    separately created health Jobs then found zero issues and retained one `status_since` while
+    advancing `last_seen_at` in the CronJob annotation, proving cross-pod state reuse.
+  - Validation: 17 focused warning-fatal tests plus `make all` (`1896 passed, 12 skipped`).
+
 - [x] Consolidate environmental-source HTTP GET transport.
   - PurpleAir, Weather.gov, and two NOAA KSTS source paths now share a 106-line direct GET and
     JSON/text decoding owner while retaining their exact headers, timeouts, credentials,
