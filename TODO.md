@@ -310,6 +310,13 @@
 
 ## Maintenance
 
+- [x] Split emoji scan policy and filesystem matching from the developer CLI.
+  - The former 305-line mixed command is now a 107-line package-command adapter plus a
+    226-line direct scan owner. One immutable request/result contract carries extension,
+    directory, ignore, match, and warning data; the reusable scanner performs no terminal I/O,
+    and the CLI exposes no moved compatibility names. Focused warnings-fatal coverage passes
+    seven tests, and `make all` passes 1,864 tests with 12 skipped.
+
 - [x] Split retrieval candidate collection from cached hybrid-search orchestration.
   - The former 275-line mixed search module is now a 143-line cache/pipeline orchestrator plus
     a 151-line direct candidate owner. Dense embedding/query/filter operations and keyword

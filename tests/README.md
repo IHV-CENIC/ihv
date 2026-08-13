@@ -203,6 +203,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_send_k8s_failure_alert.py`                          | failure-alert transition and message policy          |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner         |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary   |
+| `test_emoji_scan.py`                                      | emoji scan policy and filesystem matching owner      |
+| `test_check_emojis.py`                                    | emoji package-command reporting boundary             |
 | `test_subprocess_helpers.py`                              | shared subprocess helper behavior                    |
 
 `conftest.py` adds `mcp/src` and the repo root to `sys.path` so repository tests can import

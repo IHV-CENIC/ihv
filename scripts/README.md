@@ -67,11 +67,13 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 
 Developer-only diagnostics live under `scripts/dev/`.
 
-Use `python3 scripts/dev/check_emojis.py` to scan repo-owned text files for stray emoji
-characters. The helper ignores `CHANGELOG.md` by default so the historical entry documenting
-removed emoji characters does not produce a false positive, and it accepts repeatable
-`--ignore-path` globs for narrower sweeps. It exits non-zero when matches are found and prints
-root-relative `path:line` locations for each match.
+Use `python3 -m scripts.dev.check_emojis` to scan repo-owned text files for stray emoji
+characters. `scripts.dev.emoji_scan` owns the immutable scan request/result contract,
+filesystem discovery, ignore policy, and text matching; the package command only parses flags
+and renders terminal output. The scan ignores `CHANGELOG.md` by default so the historical entry
+documenting removed emoji characters does not produce a false positive, and it accepts
+repeatable `--ignore-path` globs for narrower sweeps. It exits non-zero when matches are found
+and prints root-relative `path:line` locations for each match.
 
 Use
 `PYTHONPATH=mcp/src python3 -m scripts.dev.audit_cluster --namespace ihv-cenic --threshold-days 3`

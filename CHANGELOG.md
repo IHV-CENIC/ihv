@@ -2,6 +2,10 @@
 
 ## 2026-08-13
 
+- Split immutable emoji scan policy, filesystem discovery, and text matching from terminal
+  argument and result rendering. The package command now consumes one typed request/result
+  owner and exposes no compatibility exports for moved scan helpers.
+
 - Split dense Qdrant and keyword BM25 candidate collection from cached hybrid-search
   orchestration. Search now owns only BM25 cache lifecycle, score fusion, deduplication,
   reranking, and result formatting, without compatibility exports for the moved collectors.
