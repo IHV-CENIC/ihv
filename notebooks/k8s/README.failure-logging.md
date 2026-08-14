@@ -78,8 +78,10 @@ Contains the scripts needed for failure log capture:
   jobs
 - `scripts.k8s_failure_alert_state` - JSON state persistence for workload alert transitions
 - `scripts.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation state backend
+- `scripts.k8s_failure_alert_notification` - Transition selection and SMTP message composition
+- `scripts.k8s_failure_alert_smtp` - SMTP configuration, security, authentication, and delivery
 - `scripts.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by wrapper
-  entrypoints
+  entrypoints and coordinator for the direct state, notification, and transport owners
 - `job_failure_logging_common.sh` - Shared target-resolution functions, a single bounded and
   fail-soft pod-owner lookup, and the colocated Bash persistence entrypoint
 - `run_kubectl_with_retry.sh` - Bounded direct-kubectl retries with a fresh projected token on

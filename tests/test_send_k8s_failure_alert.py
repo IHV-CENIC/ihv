@@ -10,6 +10,7 @@ from email.message import EmailMessage
 from importlib.util import find_spec
 from pathlib import Path
 
+from scripts import k8s_failure_alert_notification
 from scripts import k8s_failure_alert_smtp
 from scripts import k8s_failure_alert_state
 from scripts import send_k8s_failure_alert
@@ -28,6 +29,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         "failure_log_python_commands.py": "DEFAULT_HELPER_MODULE =",
         "k8s_failure_capture.py": "from scripts.failure_log_upload_settings import",
         "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
+        "k8s_failure_alert_notification.py": "class AlertMessageContext:",
         "k8s_failure_alert_smtp.py": "class SmtpSettings:",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
         "k8s_failure_alert_state_kubernetes.py": (
@@ -42,12 +44,47 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "  __init__.py: |" in configmap_manifest
     assert "  failure_log_python_commands.py: |" in configmap_manifest
     assert "  failure_log_upload_settings.py: |" in configmap_manifest
+    assert "  k8s_failure_alert_notification.py: |" in configmap_manifest
     assert "  k8s_failure_alert_smtp.py: |" in configmap_manifest
     assert "  k8s_failure_alert_state_kubernetes.py: |" in configmap_manifest
     assert "scripts.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest
     assert "from failure_log_upload import" not in configmap_manifest
+
+
+def test_notification_policy_is_direct_without_command_exports() -> None:
+    """Keep transition selection and message composition out of CLI orchestration."""
+
+    assert k8s_failure_alert_notification.__all__ == [
+        "AlertMessageContext",
+        "build_message",
+        "select_notification_kind",
+        "status_reason",
+    ]
+    for name in k8s_failure_alert_notification.__all__:
+        assert name not in send_k8s_failure_alert.__dict__
+    command_source = Path(send_k8s_failure_alert.__file__).read_text(encoding="utf-8")
+    notification_source = Path(k8s_failure_alert_notification.__file__).read_text(
+        encoding="utf-8"
+    )
+    assert "k8s_failure_alert_notification import (" in command_source
+    assert "build_message as _build_message" in command_source
+    assert "def _build_message(" not in command_source
+    assert "EmailMessage" not in command_source
+    for cli_dependency in ("argparse", "os.environ", "print("):
+        assert cli_dependency not in notification_source
+
+
+def test_notification_kind_is_selected_from_explicit_transition_policy() -> None:
+    """Select failure and optional recovery mail without reading process state."""
+
+    select = k8s_failure_alert_notification.select_notification_kind
+
+    assert select("failing", "", send_recovery_alerts=False) == "failure"
+    assert select("failing", "failing", send_recovery_alerts=True) is None
+    assert select("ok", "failing", send_recovery_alerts=False) is None
+    assert select("ok", "failing", send_recovery_alerts=True) == "recovery"
 
 
 def _set_required_smtp_env(monkeypatch) -> None:

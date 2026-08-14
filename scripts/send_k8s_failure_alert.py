@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
-"""Send SMTP alerts for wrapped Kubernetes job failures.
+"""Orchestrate transition-based SMTP alerts for wrapped Kubernetes job failures.
 
 The failure-logging wrappers call this helper after a child command exits nonzero. SMTP
 configuration comes from environment variables, usually populated by the
 ``jhub-hub-restart-email`` Secret. Missing alert configuration is treated as a skip so jobs
-without the Secret keep their original failure behavior.
+without the Secret keep their original failure behavior. Notification selection and message
+composition belong to :mod:`scripts.k8s_failure_alert_notification`.
 """
 
 from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
-from email.message import EmailMessage
 import os
 from pathlib import Path
 import sys
 from typing import Any
 
 from scripts import k8s_failure_alert_smtp as _smtp
+from scripts.k8s_failure_alert_notification import (
+    AlertMessageContext as _AlertMessageContext,
+    build_message as _build_message,
+    select_notification_kind as _select_notification_kind,
+    status_reason as _status_reason,
+)
 from scripts.k8s_failure_alert_state import (
     STATUS_FAILING,
     STATUS_OK,
@@ -60,27 +66,6 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _details_text(path_value: str) -> str:
-    """Return a short details block from an optional captured stderr file.
-
-    Args:
-        path_value: Optional captured-stderr path.
-
-    Returns:
-        Tail-bounded details or an explanation that no usable file exists.
-    """
-
-    if not path_value:
-        return "No captured stderr details were provided."
-    path = Path(path_value)
-    if not path.exists():
-        return f"Details file was not found: {path}"
-    content = path.read_text(encoding="utf-8", errors="replace").strip()
-    if not content:
-        return f"Details file was empty: {path}"
-    return content[-4000:]
-
-
 def _env_flag(name: str, *, default: bool) -> bool:
     """Return a boolean environment flag with common false spellings.
 
@@ -98,21 +83,6 @@ def _env_flag(name: str, *, default: bool) -> bool:
     return value.strip().lower() not in {"", "0", "false", "no", "off"}
 
 
-def _reason_text(args: argparse.Namespace) -> str:
-    """Return a status-appropriate reason string.
-
-    Args:
-        args: Parsed status and caller-supplied reason.
-
-    Returns:
-        Failure reason or the canonical default recovery reason.
-    """
-
-    if args.status == STATUS_OK and args.reason == "wrapped command failed":
-        return "wrapped command succeeded"
-    return args.reason
-
-
 def _observed_at() -> str:
     """Return the alert observation time in a date-bearing UTC format.
 
@@ -124,24 +94,6 @@ def _observed_at() -> str:
     if override:
         return override
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
-def _notification_kind(args: argparse.Namespace, previous_status: str) -> str:
-    """Return the notification kind required for this status transition.
-
-    Args:
-        args: Parsed current workload status.
-        previous_status: Last persisted workload status.
-
-    Returns:
-        ``failure``, ``recovery``, or an empty string when delivery is suppressed.
-    """
-
-    if args.status == STATUS_FAILING:
-        return "" if previous_status == STATUS_FAILING else "failure"
-    if previous_status == STATUS_FAILING and _env_flag("SEND_RECOVERY_ALERTS", default=False):
-        return "recovery"
-    return ""
 
 
 def _load_transition_state(
@@ -192,54 +144,6 @@ def _write_transition_state(
         owner.write(state)
 
 
-def _build_message(
-    args: argparse.Namespace,
-    notification_kind: str,
-    smtp_settings: _smtp.SmtpSettings,
-) -> EmailMessage:
-    """Build the SMTP message for one status transition.
-
-    Args:
-        args: Parsed workload status and failure details.
-        notification_kind: Either ``failure`` or ``recovery``.
-        smtp_settings: Validated sender and recipient envelope settings.
-
-    Returns:
-        Complete alert message ready for SMTP delivery.
-    """
-
-    prefix = os.environ.get("ALERT_EMAIL_SUBJECT_PREFIX", f"[{args.namespace}]")
-    label = resource_label(args.namespace, args.resource_type, args.resource_name)
-    exit_code = f" exit {args.exit_code}" if args.exit_code else ""
-    if notification_kind == "recovery":
-        subject = f"{prefix} {label} recovered"
-        details = "The wrapped command completed successfully."
-    else:
-        subject = f"{prefix} {label} failed{exit_code}"
-        details = _details_text(args.details_file)
-    message = EmailMessage()
-    message["Subject"] = subject
-    message["From"] = smtp_settings.from_address
-    message["To"] = smtp_settings.to_address
-    message.set_content(
-        "\n".join(
-            [
-                f"Namespace: {args.namespace}",
-                f"Target: {label}",
-                f"Status: {args.status}",
-                f"Observed at: {_observed_at()}",
-                f"Exit code: {args.exit_code or 'unknown'}",
-                f"Pod: {os.environ.get('POD_NAME', 'unknown')}",
-                "",
-                _reason_text(args),
-                "",
-                details,
-            ]
-        )
-    )
-    return message
-
-
 def main(argv: list[str] | None = None) -> int:
     """Send transition-based alerts when SMTP configuration is available.
 
@@ -258,7 +162,12 @@ def main(argv: list[str] | None = None) -> int:
         resource_type=args.resource_type,
         resource_name=args.resource_name,
     )
-    notification_kind = _notification_kind(args, previous)
+    reason = _status_reason(args.status, args.reason)
+    notification_kind = _select_notification_kind(
+        args.status,
+        previous,
+        send_recovery_alerts=_env_flag("SEND_RECOVERY_ALERTS", default=False),
+    )
 
     if notification_kind:
         missing = _smtp.missing_required_environment()
@@ -270,7 +179,25 @@ def main(argv: list[str] | None = None) -> int:
         else:
             smtp_settings = _smtp.SmtpSettings.from_env()
             _smtp.send_message(
-                _build_message(args, notification_kind, smtp_settings),
+                _build_message(
+                    _AlertMessageContext(
+                        namespace=args.namespace,
+                        resource_type=args.resource_type,
+                        resource_name=args.resource_name,
+                        status=args.status,
+                        reason=reason,
+                        exit_code=args.exit_code,
+                        details_file=args.details_file,
+                        observed_at=_observed_at(),
+                        pod_name=os.environ.get("POD_NAME", "unknown"),
+                        subject_prefix=os.environ.get(
+                            "ALERT_EMAIL_SUBJECT_PREFIX",
+                            f"[{args.namespace}]",
+                        ),
+                    ),
+                    notification_kind,
+                    smtp_settings,
+                ),
                 smtp_settings,
             )
             if notification_kind == "recovery":
@@ -303,7 +230,7 @@ def main(argv: list[str] | None = None) -> int:
         resource_name=args.resource_name,
         status=args.status,
         exit_code=args.exit_code,
-        reason=_reason_text(args),
+        reason=reason,
     )
     _write_transition_state(state_owner, state)
     return 0

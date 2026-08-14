@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split Kubernetes failure-alert notification policy from CLI orchestration.
+  - The former 313-line mixed command is now a 239-line CLI/state/delivery coordinator plus a
+    163-line direct notification owner. Transition selection and message construction consume
+    explicit values without process-environment or CLI dependencies, and the command retains no
+    compatibility exports. Focused warnings-fatal coverage passes 21 tests; Ruff and Python
+    compilation pass; and `make all` passes 1,908 tests with 12 skipped.
+
 - [x] Split PurpleAir live sink provisioning from the CLI.
   - The former 244-line mixed live/CLI owner is now an 86-line dry-run-first command plus a
     175-line authenticated sink runtime. The command consumes the direct provisioning contract

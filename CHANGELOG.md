@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split Kubernetes failure-alert transition selection, reason policy, captured-stderr
+  rendering, and email composition from CLI/state/delivery orchestration. The command consumes
+  the direct notification owner through private imports without compatibility exports.
+
 - Split authenticated PurpleAir ThingsBoard and InfluxDB sink provisioning, exact bucket
   resolution, and runtime-environment handoff from the dry-run-first command. The command
   consumes the direct runtime through a private import without compatibility exports.

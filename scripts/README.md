@@ -25,9 +25,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.
-- `scripts.k8s_failure_alert_state`, `scripts.k8s_failure_alert_smtp`, and
-  `scripts.send_k8s_failure_alert`: persist transition-aware workload state, validate and run
-  SMTP delivery, and compose optional wrapper alerts through separate direct owners.
+- `scripts.k8s_failure_alert_state`, `scripts.k8s_failure_alert_notification`,
+  `scripts.k8s_failure_alert_smtp`, and `scripts.send_k8s_failure_alert`: persist
+  transition-aware workload state, select and compose notifications, validate and run SMTP
+  delivery, and orchestrate optional wrapper alerts through separate direct owners.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.
