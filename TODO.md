@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Move review-action S3 client configuration coverage to the transport suite.
+  - Keep timeout, retry, pool, path-style, and invalid-environment fallback assertions with the
+    direct configuration/transport owners; leave copy, marker, delete, and rollback behavior in
+    the execution suite.
+  - Progress: the execution suite is reduced from 442 to 397 lines while the direct transport
+    suite grows from 111 to 157 lines. Focused warnings-fatal coverage passes all 13 cases;
+    Ruff and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split Weather.gov deployment tests from provisioning coverage.
   - Move CronJob manifest, ConfigMap staging, and staged namespace-import contracts to a direct
     sync-deployment suite; retain the package CLI, reference profile, historical backfill, and

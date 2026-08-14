@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Moved review-action S3 timeout, retry, pool, path-style, and invalid-environment fallback
+  coverage from copy/delete execution to the direct configuration and transport test owner.
+
 - Split Weather.gov CronJob manifest, ConfigMap staging, and namespace importability tests from
   reference-device provisioning, historical backfill, and composition-boundary coverage.
 
