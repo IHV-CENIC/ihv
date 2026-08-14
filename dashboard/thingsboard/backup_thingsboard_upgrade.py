@@ -2,125 +2,26 @@
 """Execute the guarded ThingsBoard pre-upgrade backup and clone drill.
 
 Pure request validation and live-resource selection belong to
-:mod:`dashboard.thingsboard.thingsboard_upgrade_backup_policy`; this command owns kubectl,
-remote-helper, output, and CLI orchestration.
+:mod:`dashboard.thingsboard.thingsboard_upgrade_backup_policy`; Kubernetes and remote-helper
+transport belong to :mod:`dashboard.thingsboard.thingsboard_upgrade_backup_kubernetes`. This
+command owns backup sequencing, output, and CLI orchestration.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Sequence
 
 from dashboard.thingsboard import thingsboard_upgrade_backup_policy as _backup_policy
+from dashboard.thingsboard import thingsboard_upgrade_backup_kubernetes as _kubernetes
 
 _HELPER_DIR = Path(__file__).resolve().parent
 _BACKUP_HELPER = _HELPER_DIR / "thingsboard_upgrade_backup_remote.sh"
 _DRILL_HELPER = _HELPER_DIR / "thingsboard_upgrade_drill_remote.sh"
-
-
-def _run(
-    args: Sequence[str],
-    *,
-    input_bytes: bytes | None = None,
-) -> bytes:
-    """Run one checked subprocess and return its standard output.
-
-    Args:
-        args: Exact executable and arguments to run without a shell.
-        input_bytes: Optional bytes streamed to the subprocess standard input.
-
-    Returns:
-        Captured standard-output bytes.
-
-    Raises:
-        OSError: If the executable cannot be launched.
-        RuntimeError: If the command exits unsuccessfully.
-    """
-
-    completed = subprocess.run(
-        list(args),
-        input=input_bytes,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        check=False,
-    )
-    if completed.returncode:
-        stderr = completed.stderr.decode("utf-8", errors="replace").strip()
-        raise RuntimeError(f"Command failed ({completed.returncode}): {stderr}")
-    return completed.stdout
-
-
-def _kubectl_json(namespace: str, *args: str) -> dict[str, Any]:
-    """Run a namespace-scoped kubectl query and decode an object response.
-
-    Args:
-        namespace: Kubernetes namespace passed to kubectl.
-        *args: Resource query arguments inserted before ``-o json``.
-
-    Returns:
-        Decoded object-shaped Kubernetes response.
-
-    Raises:
-        json.JSONDecodeError: If kubectl emits invalid JSON.
-        ValueError: If the decoded response is not an object.
-        OSError: If kubectl cannot be launched.
-        RuntimeError: If kubectl exits unsuccessfully.
-    """
-
-    payload = _run(("kubectl", "-n", namespace, *args, "-o", "json"))
-    value = json.loads(payload)
-    if not isinstance(value, dict):
-        raise ValueError("kubectl did not return an object-shaped JSON response")
-    return value
-
-
-def _exec_script(
-    request: _backup_policy.UpgradeBackupRequest,
-    pod_name: str,
-    helper: Path,
-    *remote_args: str,
-) -> str:
-    """Stream one checked-in helper into the selected manager container.
-
-    Args:
-        request: Validated namespace and manager-container settings.
-        pod_name: Ready live Pod selected by the direct policy owner.
-        helper: Checked-in shell helper to stream through kubectl exec.
-        *remote_args: Arguments presented to the helper after ``sh -s --``.
-
-    Returns:
-        Decoded remote-helper standard output.
-
-    Raises:
-        OSError: If the helper cannot be read or kubectl cannot be launched.
-        RuntimeError: If kubectl or the remote helper exits unsuccessfully.
-    """
-
-    script = helper.read_bytes()
-    output = _run(
-        (
-            "kubectl",
-            "-n",
-            request.namespace,
-            "exec",
-            "-i",
-            pod_name,
-            "-c",
-            request.manager_container,
-            "--",
-            "sh",
-            "-s",
-            "--",
-            *remote_args,
-        ),
-        input_bytes=script,
-    )
-    return output.decode("utf-8", errors="replace")
 
 
 def _create_upgrade_backup(
@@ -142,13 +43,13 @@ def _create_upgrade_backup(
     """
 
     request = _backup_policy.validate_upgrade_backup_request(request)
-    deployment = _kubectl_json(
+    deployment = _kubernetes.kubectl_json(
         request.namespace,
         "get",
         f"deployment/{request.deployment}",
     )
     selector = f"app={request.deployment}"
-    pods = _kubectl_json(request.namespace, "get", "pods", "-l", selector)
+    pods = _kubernetes.kubectl_json(request.namespace, "get", "pods", "-l", selector)
     pod_name = _backup_policy.select_ready_upgrade_pod(pods)
     if request.existing_backup:
         backup_dir = request.existing_backup
@@ -156,50 +57,30 @@ def _create_upgrade_backup(
     else:
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         backup_dir = f"{request.backup_root}/{stamp}"
-        summary = _exec_script(request, pod_name, _BACKUP_HELPER, backup_dir)
+        summary = _kubernetes.run_remote_helper(request, pod_name, _BACKUP_HELPER, backup_dir)
 
         resources = _backup_policy.upgrade_backup_snapshot_resources(deployment)
-        kubernetes_yaml = _run(
-            (
-                "kubectl",
-                "-n",
-                request.namespace,
-                "get",
-                *resources,
-                "-o",
-                "yaml",
-            )
+        _kubernetes.snapshot_kubernetes_resources(
+            request,
+            pod_name,
+            resources,
+            backup_dir,
         )
-        _run(
-            (
-                "kubectl",
-                "-n",
-                request.namespace,
-                "exec",
-                "-i",
-                pod_name,
-                "-c",
-                request.manager_container,
-                "--",
-                "sh",
-                "-c",
-                'umask 077; cat > "$1/kubernetes.yaml"',
-                "--",
-                backup_dir,
-            ),
-            input_bytes=kubernetes_yaml,
+        _kubernetes.run_remote_helper(
+            request, pod_name, _BACKUP_HELPER, "--finalize", backup_dir
         )
-        _exec_script(request, pod_name, _BACKUP_HELPER, "--finalize", backup_dir)
 
     if request.upgrade_drill:
-        summary += _exec_script(
+        summary += _kubernetes.run_remote_helper(
             request,
             pod_name,
             _DRILL_HELPER,
             backup_dir,
             request.target_version,
         )
-        _exec_script(request, pod_name, _BACKUP_HELPER, "--finalize", backup_dir)
+        _kubernetes.run_remote_helper(
+            request, pod_name, _BACKUP_HELPER, "--finalize", backup_dir
+        )
 
     return backup_dir, summary
 

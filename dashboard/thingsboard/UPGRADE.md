@@ -45,8 +45,10 @@ The command validates parsed operator settings through the direct
 paths to the backup PVC, requires pinned numeric target releases, permits existing-bundle reuse
 only for a clone drill below the configured root, selects exactly one fully ready Pod from the
 read-only Pod response, and derives the reconstruction-resource snapshot from the Deployment.
-The command module owns kubectl and remote-script execution and does not re-export those policy
-APIs.
+The direct `thingsboard_upgrade_backup_kubernetes.py` owner executes checked namespace-scoped
+kubectl reads, streams the checked-in helpers into the selected manager container, and writes
+the reconstruction snapshot with a private umask. The command retains only backup sequencing,
+arguments, diagnostics, and output; it does not re-export policy or transport APIs.
 
 The command keeps production online while it:
 

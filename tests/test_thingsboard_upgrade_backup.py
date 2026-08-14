@@ -8,6 +8,9 @@ from pathlib import Path
 import pytest
 
 from dashboard.thingsboard import backup_thingsboard_upgrade as backup_command
+from dashboard.thingsboard import (
+    thingsboard_upgrade_backup_kubernetes as backup_kubernetes,
+)
 from dashboard.thingsboard import thingsboard_upgrade_backup_policy as backup_policy
 from dashboard.thingsboard.thingsboard_upgrade_backup_policy import (
     UpgradeBackupRequest,
@@ -112,8 +115,8 @@ def test_existing_backup_requires_a_drill_below_the_configured_root() -> None:
     assert validated.existing_backup == existing_backup.rstrip("/")
 
 
-def test_backup_policy_is_not_forwarded_by_the_command_module() -> None:
-    """Keep request and live-selection policy exclusively on its direct owner."""
+def test_policy_and_kubernetes_transport_are_direct_owners() -> None:
+    """Keep policy and live transport exclusively on their direct owners."""
 
     assert set(backup_policy.__all__) == {
         "DEFAULT_BACKUP_ROOT",
@@ -126,15 +129,165 @@ def test_backup_policy_is_not_forwarded_by_the_command_module() -> None:
         "upgrade_backup_snapshot_resources",
         "validate_upgrade_backup_request",
     }
+    assert backup_kubernetes.__all__ == [
+        "kubectl_json",
+        "run_remote_helper",
+        "snapshot_kubernetes_resources",
+    ]
     for moved_name in (
         "UpgradeBackupRequest",
         "create_upgrade_backup",
+        "kubectl_json",
+        "run_remote_helper",
         "select_ready_pod",
+        "snapshot_kubernetes_resources",
         "snapshot_resource_names",
         "validate_backup_root",
         "validate_target_version",
     ):
         assert moved_name not in backup_command.__dict__
+
+    repository = Path(__file__).resolve().parents[1]
+    command_source = (
+        repository / "dashboard/thingsboard/backup_thingsboard_upgrade.py"
+    ).read_text(encoding="utf-8")
+    transport_source = (
+        repository / "dashboard/thingsboard/thingsboard_upgrade_backup_kubernetes.py"
+    ).read_text(encoding="utf-8")
+    assert "thingsboard_upgrade_backup_kubernetes as _kubernetes" in command_source
+    assert "subprocess" not in command_source
+    assert "def _run_checked(" not in command_source
+    assert "def kubectl_json(" not in command_source
+    assert "def run_remote_helper(" not in command_source
+    assert "def snapshot_kubernetes_resources(" not in command_source
+    assert "import subprocess" in transport_source
+    assert "argparse" not in transport_source
+    assert "datetime" not in transport_source
+    assert "print(" not in transport_source
+
+
+def test_kubectl_json_owns_scoped_object_decoding(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep namespace flags, output mode, and object-shape checks in the transport."""
+
+    calls: list[tuple[tuple[str, ...], bytes | None]] = []
+
+    def fake_run_checked(args: tuple[str, ...], *, input_bytes: bytes | None = None) -> bytes:
+        calls.append((args, input_bytes))
+        return b'{"items": []}'
+
+    monkeypatch.setattr(backup_kubernetes, "_run_checked", fake_run_checked)
+
+    assert backup_kubernetes.kubectl_json("vineyard", "get", "pods") == {"items": []}
+    assert calls == [(("kubectl", "-n", "vineyard", "get", "pods", "-o", "json"), None)]
+
+    monkeypatch.setattr(backup_kubernetes, "_run_checked", lambda _args: b"[]")
+    with pytest.raises(ValueError, match="object-shaped"):
+        backup_kubernetes.kubectl_json("vineyard", "get", "pods")
+
+
+def test_remote_helper_streams_exact_script_to_selected_manager(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Preserve the checked stdin and argument boundary of remote helper execution."""
+
+    helper = tmp_path / "helper.sh"
+    helper.write_bytes(b"set -eu\nprintf 'verified\\n'\n")
+    request = UpgradeBackupRequest(namespace="vineyard", manager_container="manager")
+    calls: list[tuple[tuple[str, ...], bytes | None]] = []
+
+    def fake_run_checked(args: tuple[str, ...], *, input_bytes: bytes | None = None) -> bytes:
+        calls.append((args, input_bytes))
+        return b"verified\n"
+
+    monkeypatch.setattr(backup_kubernetes, "_run_checked", fake_run_checked)
+
+    assert (
+        backup_kubernetes.run_remote_helper(
+            request,
+            "thingsboard-0",
+            helper,
+            "--finalize",
+            "/backup/bundle",
+        )
+        == "verified\n"
+    )
+    assert calls == [
+        (
+            (
+                "kubectl",
+                "-n",
+                "vineyard",
+                "exec",
+                "-i",
+                "thingsboard-0",
+                "-c",
+                "manager",
+                "--",
+                "sh",
+                "-s",
+                "--",
+                "--finalize",
+                "/backup/bundle",
+            ),
+            helper.read_bytes(),
+        )
+    ]
+
+
+def test_resource_snapshot_pipes_yaml_to_private_remote_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Preserve reconstruction capture and the remote mode-077 write contract."""
+
+    request = UpgradeBackupRequest(namespace="vineyard", manager_container="manager")
+    calls: list[tuple[tuple[str, ...], bytes | None]] = []
+
+    def fake_run_checked(args: tuple[str, ...], *, input_bytes: bytes | None = None) -> bytes:
+        calls.append((args, input_bytes))
+        return b"kind: List\n" if len(calls) == 1 else b""
+
+    monkeypatch.setattr(backup_kubernetes, "_run_checked", fake_run_checked)
+
+    backup_kubernetes.snapshot_kubernetes_resources(
+        request,
+        "thingsboard-0",
+        ("deployment/thingsboard", "pvc/thingsboard-data"),
+        "/backup/bundle",
+    )
+
+    assert calls[0] == (
+        (
+            "kubectl",
+            "-n",
+            "vineyard",
+            "get",
+            "deployment/thingsboard",
+            "pvc/thingsboard-data",
+            "-o",
+            "yaml",
+        ),
+        None,
+    )
+    assert calls[1][0] == (
+        "kubectl",
+        "-n",
+        "vineyard",
+        "exec",
+        "-i",
+        "thingsboard-0",
+        "-c",
+        "manager",
+        "--",
+        "sh",
+        "-c",
+        'umask 077; cat > "$1/kubernetes.yaml"',
+        "--",
+        "/backup/bundle",
+    )
+    assert calls[1][1] == b"kind: List\n"
 
 
 def test_remote_helpers_never_stop_or_replace_the_live_compose_service() -> None:

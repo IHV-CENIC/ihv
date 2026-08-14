@@ -320,6 +320,12 @@
 
 ## Maintenance
 
+- [x] Split ThingsBoard upgrade-backup Kubernetes transport from CLI orchestration.
+  - The former 274-line mixed command is now a 157-line orchestration/CLI owner plus a 155-line
+    checked Kubernetes transport owner. Policy, transport, and command APIs remain direct with
+    no compatibility exports. Focused warnings-fatal coverage passes 16 tests; Ruff and Python
+    compilation pass; and `make all` passes 1,903 tests with 12 skipped.
+
 - [x] Make Dagster run-pod alerts transition-aware across CronJob invocations.
   - The health probe correctly failed for a live five-hour Pending run, but every ten-minute
     checker pod used its own name and pod-local state, so the same incident generated repeated

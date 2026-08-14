@@ -2,6 +2,11 @@
 
 ## 2026-08-14
 
+- Split checked namespace-scoped kubectl calls, streamed remote helpers, and private
+  reconstruction-resource snapshot writes from the ThingsBoard upgrade-backup command. The
+  command now owns only guarded backup sequencing, arguments, diagnostics, and output without
+  policy or transport compatibility exports.
+
 - Split fleet-backfill settings and execution-window admission plus credential-free report
   assembly from the live ThingsBoard-to-Influx executor. The command and executor consume the
   direct contract and reporting owners without compatibility exports.
