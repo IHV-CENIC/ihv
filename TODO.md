@@ -687,3 +687,10 @@
     source inventory and playback view model also moved from the 180-line record renderer to a
     16-line inert owner. Focused warnings-fatal coverage passes 16 tests; frontend typecheck and
     production build both pass; and `make all` passes 1,899 tests with 12 skipped.
+
+- [x] Split private Scout record lifecycle from owner-panel presentation.
+  - The former 230-line mixed owner panel is now a 112-line presentation component plus a
+    156-line direct lifecycle hook. Authenticated listing, current-user filter enforcement,
+    cancellation, selection, route/playback requests, and owner-authorized visibility mutation
+    are absent from the panel. Focused warnings-fatal coverage passes 17 tests; frontend
+    typecheck and production build both pass; and `make all` passes 1,900 tests with 12 skipped.

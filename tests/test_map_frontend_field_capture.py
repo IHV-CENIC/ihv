@@ -29,6 +29,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     scout_controls = (ROOT / "map/frontend/src/components/ScoutModeControls.tsx").read_text()
     scout_mode = (ROOT / "map/frontend/src/hooks/useScoutMode.ts").read_text()
     scout_records = (ROOT / "map/frontend/src/components/ScoutRecordsPanel.tsx").read_text()
+    scout_records_hook = (
+        ROOT / "map/frontend/src/hooks/useScoutPrivateRecords.ts"
+    ).read_text()
     scout_route = (ROOT / "map/frontend/src/components/ScoutRouteContext.tsx").read_text()
     auth_client = (ROOT / "map/frontend/src/authClient.ts").read_text()
     catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
@@ -84,9 +87,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "media-src 'self' blob: https:" in (ROOT / "map/frontend/index.html").read_text()
     assert "ScoutRecordsPanel" in workspace
     assert "currentUserId={session.user.id}" in workspace
-    assert "listScoutRecords" in scout_records
-    assert "scoutMediaDownload" in scout_records
-    assert "scoutRouteContext" in scout_records
+    assert "listScoutRecords" in scout_records_hook
+    assert "scoutMediaDownload" in scout_records_hook
+    assert "scoutRouteContext" in scout_records_hook
     assert "Your records" in scout_records
     assert "ScoutRouteContext" in scout_route
     assert "Editable transcript" in submission
@@ -214,3 +217,27 @@ def test_public_scout_controls_delegate_request_and_map_lifecycle() -> None:
     assert "type ScoutPlayback" not in shared_browser
     assert "export function scoutRecordSources" in presentation
     assert "export type ScoutPlayback" in presentation
+
+
+def test_private_scout_panel_delegates_owner_lifecycle() -> None:
+    """Keep authenticated Scout effects out of the owner-panel presentation."""
+    source_root = ROOT / "map/frontend/src"
+    panel = (source_root / "components/ScoutRecordsPanel.tsx").read_text()
+    private_records_hook = (source_root / "hooks/useScoutPrivateRecords.ts").read_text()
+
+    assert 'from "../hooks/useScoutPrivateRecords"' in panel
+    assert "useScoutPrivateRecords(currentUserId)" in panel
+    for lifecycle_owner in (
+        "useState",
+        "useEffect",
+        "listScoutRecords",
+        "scoutMediaDownload",
+        "scoutRouteContext",
+        "updateScoutRecordVisibility",
+    ):
+        assert lifecycle_owner not in panel
+        assert lifecycle_owner in private_records_hook
+    assert "userId: currentUserId" in private_records_hook
+    assert "setFilters((current) => ({ ...current, userId: currentUserId }))" in (
+        private_records_hook
+    )

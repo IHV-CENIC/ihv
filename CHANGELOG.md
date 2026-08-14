@@ -21,6 +21,10 @@
   Shared source inventory and playback view-model policy also moved out of the record-rendering
   component into an inert presentation owner.
 
+- Split authenticated Scout filtering, current-user enforcement, selection, route/playback
+  loading, and owner-authorized visibility mutation from the private record panel into a direct
+  hook. The panel now owns only owner controls and record-detail presentation.
+
 - Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
   selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
   replacement run completed on an eligible node and the follow-up health check found no
