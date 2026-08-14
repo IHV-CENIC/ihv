@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split PurpleAir live sink provisioning from the CLI.
+  - The former 244-line mixed live/CLI owner is now an 86-line dry-run-first command plus a
+    175-line authenticated sink runtime. The command consumes the direct provisioning contract
+    through a private import without compatibility exports. Focused warnings-fatal coverage
+    passes 10 tests; Ruff and Python compilation pass; and `make all` passes 1,906 tests with 12
+    skipped.
+
 - [x] Consolidate PurpleAir private environment-file ownership.
   - Literal dotenv parsing and newline-safe mode-0600 writes now share the 82-line environment
     owner. The 244-line live sink/CLI owner consumes the writer through a private alias without

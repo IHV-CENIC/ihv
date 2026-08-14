@@ -191,8 +191,10 @@ credentials.
   generation/provisioning, proximal ATMOS 41 environmental comparison, and deployment commands
 - `dashboard/purpleair/environment.py`: literal dotenv and Kubernetes env-file parsing plus
   newline-safe private mode-0600 runtime-environment persistence
-- `dashboard/purpleair/provision.py`: live ThingsBoard/InfluxDB sink provisioning, runtime
-  value composition, credential-free reporting, and dry-run-first CLI orchestration
+- `dashboard/purpleair/provisioning_runtime.py`: authenticated ThingsBoard/InfluxDB sink
+  lifecycle, exact bucket resolution, runtime-environment handoff, and credential-free reports
+- `dashboard/purpleair/provision.py`: dry-run-first defaults, arguments, credential admission,
+  applied output, and process exit
 - `dashboard/thingsboard/purpleair.json`: the live-exported public PurpleAir dashboard with
   seven charts for particulate A/B channels and raw, estimated, and ATMOS-referenced
   environmental readings

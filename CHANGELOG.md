@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split authenticated PurpleAir ThingsBoard and InfluxDB sink provisioning, exact bucket
+  resolution, and runtime-environment handoff from the dry-run-first command. The command
+  consumes the direct runtime through a private import without compatibility exports.
+
 - Consolidated literal PurpleAir dotenv reads and newline-safe private mode-0600 runtime-file
   writes under the existing environment owner. Live sink provisioning consumes that direct
   contract without retaining a persistence export.

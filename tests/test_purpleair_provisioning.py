@@ -14,6 +14,7 @@ from dashboard.purpleair import (
     environment,
     influxdb_authorization,
     provision,
+    provisioning_runtime,
     thingsboard_device,
 )
 
@@ -138,16 +139,42 @@ def test_environment_io_is_direct_without_provisioning_exports() -> None:
     ]
     assert not hasattr(provision, "_write_private_environment")
     assert not hasattr(provision, "write_private_environment_file")
-    provision_source = Path(provision.__file__).read_text(encoding="utf-8")
+    command_source = Path(provision.__file__).read_text(encoding="utf-8")
+    runtime_source = Path(provisioning_runtime.__file__).read_text(encoding="utf-8")
     environment_source = Path(environment.__file__).read_text(encoding="utf-8")
-    assert "environment import (" in provision_source
+    assert "write_private_environment_file" not in command_source
+    assert "environment import (" in runtime_source
     assert (
-        "write_private_environment_file as _write_private_environment_file" in provision_source
+        "write_private_environment_file as _write_private_environment_file" in runtime_source
     )
-    assert "_write_private_environment_file(" in provision_source
-    assert "def write_private_environment_file(" not in provision_source
+    assert "_write_private_environment_file(" in runtime_source
+    assert "def write_private_environment_file(" not in runtime_source
     assert "load_authenticated_session" not in environment_source
     assert "ensure_bucket_write_token" not in environment_source
+
+
+def test_provisioning_runtime_is_direct_without_cli_exports() -> None:
+    """Keep authenticated sink lifecycle out of the dry-run-first command."""
+
+    assert provisioning_runtime.__all__ == [
+        "provision_purpleair_sinks",
+        "resolve_bucket_id",
+    ]
+    assert not hasattr(provision, "provision_purpleair_sinks")
+    assert not hasattr(provision, "resolve_bucket_id")
+    command_source = Path(provision.__file__).read_text(encoding="utf-8")
+    runtime_source = Path(provisioning_runtime.__file__).read_text(encoding="utf-8")
+    assert "provision_purpleair_sinks as _provision_purpleair_sinks" in command_source
+    assert "def provision_purpleair_sinks(" not in command_source
+    assert "def resolve_bucket_id(" not in command_source
+    for live_dependency in (
+        "api_get_json",
+        "ensure_bucket_write_token",
+        "load_authenticated_session",
+    ):
+        assert live_dependency not in command_source
+    for cli_dependency in ("argparse", "os.environ", "print("):
+        assert cli_dependency not in runtime_source
 
 
 def test_bucket_id_resolves_exact_live_bucket(monkeypatch) -> None:
@@ -155,7 +182,7 @@ def test_bucket_id_resolves_exact_live_bucket(monkeypatch) -> None:
 
     calls: list[str] = []
     monkeypatch.setattr(
-        provision,
+        provisioning_runtime,
         "api_get_json",
         lambda _context, path: (
             calls.append(path) or {"buckets": [{"name": "ihv", "id": "bucket-1"}]}
@@ -163,7 +190,9 @@ def test_bucket_id_resolves_exact_live_bucket(monkeypatch) -> None:
     )
 
     assert (
-        provision._bucket_id(_influx_context(), org_id="org-1", bucket_name="ihv")
+        provisioning_runtime.resolve_bucket_id(
+            _influx_context(), org_id="org-1", bucket_name="ihv"
+        )
         == "bucket-1"
     )
     assert calls == ["/api/v2/buckets?orgID=org-1&name=ihv"]
@@ -214,7 +243,7 @@ def test_thingsboard_device_profile_and_consumers_are_source_specific() -> None:
         "dashboard/purpleair/compare_atmos41.py",
         "dashboard/purpleair/dashboard_provisioning.py",
         "dashboard/purpleair/historical_live_tail.py",
-        "dashboard/purpleair/provision.py",
+        "dashboard/purpleair/provisioning_runtime.py",
         "dashboard/purpleair/verify_historical.py",
     ):
         source = Path(consumer_path).read_text(encoding="utf-8")
@@ -225,7 +254,7 @@ def test_provision_dry_run_does_not_load_credentials(monkeypatch, capsys) -> Non
     """Keep the default command side-effect free and credential independent."""
 
     monkeypatch.setattr(
-        provision,
+        provisioning_runtime,
         "load_authenticated_session",
         lambda *_: pytest.fail("dry-run must not load ThingsBoard credentials"),
     )
