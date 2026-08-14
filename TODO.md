@@ -320,6 +320,15 @@
 
 ## Maintenance
 
+- [x] Split persisted EM500 reconciliation proofs from live audit tests.
+  - Move checked-in status, history-integrity, RF, DR2-extension, fleet-boundary, and
+    local-history artifact assertions to a credential-free proof suite; retain executable probe
+    and audit contracts in the live owner.
+  - Progress: the former 684-line mixed suite is now a 526-line executable-contract owner plus
+    a 138-line persisted-proof owner with one artifact loader. Focused warnings-fatal coverage
+    passes all 20 tests; Ruff and formatting pass; and `make all` passes 1,934 tests with 12
+    skipped.
+
 - [x] Split spatial owner and KML coverage from assignment behavior.
   - Move direct API/contract boundary regressions and KML/KMZ loader coverage to focused test
     owners; retain point-to-block decision policy in the spatial-assignment suite.

@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split credential-free EM500 status, history, RF, extension, and fleet artifact assertions
+  from executable probe and audit contracts into a direct reconciliation-proof suite.
+
 - Split direct spatial-assignment API/record-owner boundaries and KML/KMZ loading from the
   broad point-to-block behavior suite into focused test owners.
 
