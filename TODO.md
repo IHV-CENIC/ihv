@@ -701,3 +701,10 @@
     feature-ID collection are absent from the storage transport. Focused warnings-fatal
     coverage passes 16 tests; frontend typecheck and production build both pass; and `make all`
     passes 1,900 tests with 12 skipped.
+
+- [x] Split Scout MediaRecorder lifecycle from GPS track ownership.
+  - The former 228-line mixed hook is now a 123-line GPS track owner plus a 137-line direct
+    media-recording hook. Browser media acquisition, recorder cleanup, capture-event creation,
+    and signed upload are absent from the GPS owner. Focused warnings-fatal coverage passes 17
+    tests; frontend typecheck and production build both pass; and `make all` passes 1,900 tests
+    with 12 skipped.

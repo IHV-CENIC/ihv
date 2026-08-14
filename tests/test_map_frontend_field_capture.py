@@ -28,6 +28,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     capture_api = (ROOT / "map/frontend/src/fieldCaptureCaptureApi.ts").read_text()
     scout_controls = (ROOT / "map/frontend/src/components/ScoutModeControls.tsx").read_text()
     scout_mode = (ROOT / "map/frontend/src/hooks/useScoutMode.ts").read_text()
+    scout_media_recording = (
+        ROOT / "map/frontend/src/hooks/useScoutMediaRecording.ts"
+    ).read_text()
     scout_records = (ROOT / "map/frontend/src/components/ScoutRecordsPanel.tsx").read_text()
     scout_records_hook = (
         ROOT / "map/frontend/src/hooks/useScoutPrivateRecords.ts"
@@ -77,10 +80,18 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "navigator.geolocation.watchPosition" in scout_mode
     assert "TRACK_POINT_INTERVAL_MS = 5_000" in scout_mode
     assert "appendTrackPoint" in scout_mode
-    assert "navigator.mediaDevices.getUserMedia" in scout_mode
-    assert "new MediaRecorder" in scout_mode
-    assert "uploadCaptureMedia" in scout_mode
-    assert 'source: "scout-mode"' in scout_mode
+    assert "useScoutMediaRecording" in scout_mode
+    assert "navigator.mediaDevices.getUserMedia" in scout_media_recording
+    assert "new MediaRecorder" in scout_media_recording
+    assert "uploadCaptureMedia" in scout_media_recording
+    assert 'source: "scout-mode"' in scout_media_recording
+    for media_owner in (
+        "navigator.mediaDevices",
+        "MediaRecorder",
+        "createCaptureEvent",
+        "uploadCaptureMedia",
+    ):
+        assert media_owner not in scout_mode
     assert "Start scout mode" in scout_controls
     assert "Record audio" in scout_controls
     assert "Record video" in scout_controls

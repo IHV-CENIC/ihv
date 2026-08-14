@@ -129,14 +129,15 @@ uses current browser GPS when available, retains manual coordinate entry as a fa
 provides a draggable GPS picker with only block and sensor reference layers (no catalog
 imagery). It shows each file's secure-upload or processing-queue state.
 
-After a field session starts, Scout mode is opt-in: it records high-accuracy browser GPS points
-to that private session no more than once every five seconds and updates the note form to the
-latest tracked point. Its audio and video controls first create a geolocated
-`scout_observation` on the same session, then capture a browser `MediaRecorder` stream.
-Stopping the recorder sends the completed blob through the normal server-owned signed upload
-flow, so audio/video continue to the durable worker and Canary STT queue without exposing a new
-media endpoint or recording outside an owned session. Stop Scout mode before signing out so any
-in-flight recording can finish its secure upload.
+After a field session starts, Scout mode is opt-in. `hooks/useScoutMode.ts` records
+high-accuracy browser GPS points to that private session no more than once every five seconds
+and updates the note form to the latest tracked point. `hooks/useScoutMediaRecording.ts`
+separately owns the audio/video `MediaRecorder` lifecycle: it first creates a geolocated
+`scout_observation` on the same session, then captures the stream. Stopping the recorder sends
+the completed blob through the normal server-owned signed upload flow, so audio/video continue
+to the durable worker and Canary STT queue without exposing a new media endpoint or recording
+outside an owned session. Stop Scout mode before signing out so any in-flight recording can
+finish its secure upload.
 
 The owner workspace keeps the Scout records panel scoped to the signed-in account, filtered by
 date, source, event type, and severity. A selected record shows its note and finished
@@ -311,22 +312,25 @@ compatibility surface. `hooks/useMapCatalogData.ts` owns only the cancellable Re
 state around the two catalog owners and is composed by the direct application-state hook.
 `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style, and
 `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
-`components/ScoutRecordBrowser.tsx` owns filter fields, record summaries, and attachment
-playback shared by the authenticated and public Scout browsers; `scoutRecordPresentation.ts`
-owns their source inventory and playback view model. `ScoutRecordsPanel.tsx` owns owner-only
-controls and record-detail presentation, while `hooks/useScoutPrivateRecords.ts` owns
-authenticated filtering, cancellable loading, selection, playback and route requests, and
-visibility mutations. `ScoutPublicMapControls.tsx` owns only public controls and record-detail
-presentation, while `hooks/useScoutPublicRecords.ts` owns credential-free loading, filtering,
-selection freshness, route and playback requests, and composition of
-`hooks/useScoutPublicMapLayer.ts` for the public MapLibre projection. Browser API contracts
-live in `fieldCaptureContracts.ts`; authenticated and credential-free JSON mechanics live in
-`fieldCaptureTransport.ts`; session, event, track, and signed-upload mutations live in
-`fieldCaptureCaptureApi.ts`; and private/public Scout listing, visibility, playback, and route
-requests live in `fieldCaptureScoutApi.ts`. Consumers import their direct owner, and the former
-mixed `fieldCaptureApi.ts` aggregate is absent. `mapPublicSources.ts` owns only same-origin
-endpoint paths; `mapDatasetMetadata.ts` turns STAC metadata into eligible raster assets,
-dataset groups, capture dates, stable labels, and rendering capabilities.
+`hooks/useScoutMode.ts` owns continuous GPS capture and track-point persistence, while
+`hooks/useScoutMediaRecording.ts` owns browser media acquisition, recorder cleanup,
+capture-event creation, and signed upload. The stable Scout-mode hook composes that direct
+media owner. `components/ScoutRecordBrowser.tsx` owns filter fields, record summaries, and
+attachment playback shared by the authenticated and public Scout browsers;
+`scoutRecordPresentation.ts` owns their source inventory and playback view model.
+`ScoutRecordsPanel.tsx` owns owner-only controls and record-detail presentation, while
+`hooks/useScoutPrivateRecords.ts` owns authenticated filtering, cancellable loading, selection,
+playback and route requests, and visibility mutations. `ScoutPublicMapControls.tsx` owns only
+public controls and record-detail presentation, while `hooks/useScoutPublicRecords.ts` owns
+credential-free loading, filtering, selection freshness, route and playback requests, and
+composition of `hooks/useScoutPublicMapLayer.ts` for the public MapLibre projection. Browser
+API contracts live in `fieldCaptureContracts.ts`; authenticated and credential-free JSON
+mechanics live in `fieldCaptureTransport.ts`; session, event, track, and signed-upload
+mutations live in `fieldCaptureCaptureApi.ts`; and private/public Scout listing, visibility,
+playback, and route requests live in `fieldCaptureScoutApi.ts`. Consumers import their direct
+owner, and the former mixed `fieldCaptureApi.ts` aggregate is absent. `mapPublicSources.ts`
+owns only same-origin endpoint paths; `mapDatasetMetadata.ts` turns STAC metadata into eligible
+raster assets, dataset groups, capture dates, stable labels, and rendering capabilities.
 `mapRasterRendering.ts` separately owns user-facing render labels and guidance, persisted
 render-mode validation, TiTiler expressions, and vegetation-scale policy. `mapFeatureState.ts`
 owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while

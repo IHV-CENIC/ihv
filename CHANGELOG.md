@@ -29,6 +29,10 @@
   storage transport. The storage module now exposes only load/persist operations and is the
   sole owner of browser storage access.
 
+- Split Scout audio/video MediaRecorder acquisition, lifecycle cleanup, capture-event creation,
+  and signed upload from GPS tracking. The stable Scout-mode hook now owns only track capture
+  and composes the direct media-recording hook.
+
 - Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
   selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
   replacement run completed on an eligible node and the follow-up health check found no
