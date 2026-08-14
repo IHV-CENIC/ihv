@@ -1507,7 +1507,9 @@ and aggregate file/set summary. Relative-parent normalization used by sorted rep
 inventories, scanners, and unsorted capture grouping comes directly from
 `map.ingestion.path_helpers`. Focused tests mirror that boundary: fanout discovery, per-set
 assembly, wrapper deduplication, and daily i360 grouping stay separate from direct
-reconciliation and final payload-summary coverage.
+reconciliation and final payload-summary coverage. Fixture-free owner tests separately guard
+the report module surfaces and configured S3 text transport; builder integration tests retain
+report assembly, extraction, CLI output, and preview behavior.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page

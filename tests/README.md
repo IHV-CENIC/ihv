@@ -132,7 +132,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_split_candidate_plan.py`       | direct media assignment and route-safety plans       |
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows         |
 | `test_map_ingestion_sorted_odm_pipeline.py`               | direct ODM plan and verified registration boundary   |
-| `test_map_ingestion_sorted_metadata_report.py`            | full, fan-out, and report-builder owner boundaries   |
+| `test_map_ingestion_sorted_metadata_report.py`            | report assembly, extraction, CLI, and preview flows  |
+| `test_map_ingestion_sorted_metadata_report_owners.py`     | direct report owners and S3 text transport           |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership    |
 | `test_map_ingestion_sorted_scan.py`                       | scan contracts, S3 execution, and path parsing       |
 | `test_map_ingestion_sorted_mismatch_corrections.py`       | mismatch owner, S3 preflight, execution safety       |

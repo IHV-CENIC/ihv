@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split sorted-metadata report module surfaces and the standalone S3 text transport contract
+  from report assembly, extraction, CLI output, and preview integration tests.
+
 - Split fixture-free live-catalog aggregate, dataset, and pgSTAC surface contracts from schema,
   audited SQL, persistence, read, and geometry-parameter integration tests.
 

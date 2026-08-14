@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split sorted-metadata report owner contracts from builder integration tests.
+  - Move module-surface boundaries and the standalone S3 text transport contract to a focused
+    owner suite; retain report assembly, extraction, CLI output, and preview behavior together.
+  - Progress: the former 447-line mixed suite is now a 329-line builder/integration suite plus
+    a 124-line direct owner/transport suite. Focused warnings-fatal coverage passes all 10
+    cases; Ruff and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split live-catalog owner surfaces from SQL store integration tests.
   - Move aggregate, dataset query/write, and pgSTAC public-surface contracts to a fixture-free
     owner suite; retain schema creation, audited SQL, persistence, reads, and geometry
