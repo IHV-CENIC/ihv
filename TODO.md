@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split grouped dashboard helper contracts from generator integration tests.
+  - Move direct layout-source/order/placement, template-payload, and soil widget-group helper
+    contracts to a focused suite; retain full metric grouping and template-layout generation in
+    the combined dashboard integration suite.
+  - Progress: the former 494-line mixed suite is now a 336-line generator integration suite
+    plus a 164-line direct helper suite. Focused warnings-fatal coverage passes all 4 cases;
+    Ruff and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split sorted-set finding policy from report integration tests.
   - Move direct validation/finding owner boundaries plus cross-set combination and mixed-split
     policy to a focused suite; retain S3 listing, extraction, report assembly, and mismatch

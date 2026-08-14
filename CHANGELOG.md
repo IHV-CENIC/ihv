@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split grouped ThingsBoard layout, template-payload, and soil widget helper contracts from the
+  full metric grouping and template-layout dashboard generator integration test.
+
 - Split direct sorted-set validation/finding boundaries and cross-set relation policy from S3
   listing, extraction, report assembly, and mismatch artifact integration tests.
 

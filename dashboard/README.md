@@ -592,8 +592,9 @@ The metric generator keeps reusable-layout responsibilities separate:
 dimensions; `thingsboard_grouped_layout_order.py` derives render order;
 `thingsboard_grouped_layout_exact.py` preserves matching source positions; and
 `thingsboard_grouped_layout_defaults.py` assigns the remaining groups to reused or synthetic
-grid columns. The generator imports each owner directly, and this separation does not change
-the generated dashboard layout contract.
+grid columns. The generator imports each owner directly; focused helper tests cover those
+surfaces, shared template payload extraction, and soil widget grouping separately from the full
+metric-dashboard generation contract.
 
 Those dashboards are now live in the current ThingsBoard tenant as:
 
