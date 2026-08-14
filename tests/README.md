@@ -116,7 +116,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_i360_metadata_attachment.py`          | I360 attachment owners, integrity, and round trips   |
 | `test_map_ingestion_i360_stitch_jobs.py`                  | I360 staged Job and processor-script contracts       |
 | `test_map_ingestion_direct_odm_batch_jobs.py`             | direct Kubernetes owners and ODM stage manifests     |
-| `test_map_ingestion_fullres_cog_jobs.py`                  | COG conversion and publication Job contracts         |
+| `test_map_ingestion_fullres_cog_jobs.py`                  | COG Job contracts and shared S3 URI adaptation       |
 | `test_map_i360_media_sdk_image_build.py`                  | I360 SDK image and direct dependency packaging       |
 | `test_map_ingestion_extractor_outputs.py`                 | extractor object, attachment, and summary owners     |
 | `test_map_ingestion_s3_media_objects.py`                  | generic S3 object and lister contracts               |

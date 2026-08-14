@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Reused canonical S3 parsing when full-resolution COG Jobs translate map source and
+  destination URIs to rclone paths. The renderer retains its fixed `ihv-cenic` bucket policy
+  without locally splitting S3 locations.
+
 - Reused canonical S3 scheme, bucket, and key parsing in sorted-alignment report validation and
   pre-upload rclone report translation. Each storage adapter retains its own root and transport
   policy without locally splitting S3 URIs.

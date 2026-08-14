@@ -23,6 +23,7 @@ from map.ingestion.kubernetes_job_manifest import (
     volume_mounts,
 )
 from map.ingestion.kubernetes_rclone_container import build_rclone_container
+from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 FULLRES_COG_JOB_NAMESPACE = "ihv-cenic"
 FULLRES_COG_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.5.6"
@@ -173,9 +174,13 @@ def _rclone_uri(uri: str) -> str:
         ValueError: If the URI is outside the canonical ``ihv-cenic`` bucket.
     """
 
-    if not uri.startswith("s3://ihv-cenic/"):
+    try:
+        bucket, key = _parse_s3_uri(uri)
+    except ValueError as exc:
+        raise ValueError(f"expected ihv-cenic S3 URI, got {uri}") from exc
+    if bucket != "ihv-cenic":
         raise ValueError(f"expected ihv-cenic S3 URI, got {uri}")
-    return "s3:ihv-cenic/" + uri.removeprefix("s3://ihv-cenic/")
+    return f"s3:{bucket}/{key}"
 
 
 __all__ = [

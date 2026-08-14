@@ -75,6 +75,25 @@ def test_fullres_cog_job_rejects_noncanonical_s3_locations() -> None:
         )
 
 
+def test_fullres_cog_job_reuses_canonical_s3_normalization() -> None:
+    """Normalize scheme and key separators before rendering rclone commands."""
+
+    product = _product()
+    product["odm_orthophoto_uri"] = "S3://ihv-cenic//IHV/SORTED/source.tif"
+
+    cog = build_fullres_cog_job(
+        _entry(),
+        product,
+        batch_id="normalized-location",
+    )
+
+    download = cog["spec"]["template"]["spec"]["initContainers"][0]
+    assert "'s3:ihv-cenic/IHV/SORTED/source.tif'" in download["args"][0]
+    source = Path(fullres_cog_jobs.__file__).read_text(encoding="utf-8")
+    assert 'removeprefix("s3://ihv-cenic/")' not in source
+    assert "_parse_s3_uri" in source
+
+
 def test_fullres_cog_rendering_stays_on_its_direct_owner() -> None:
     """Keep COG rendering out of direct-ODM workspace Jobs and facade exports."""
 

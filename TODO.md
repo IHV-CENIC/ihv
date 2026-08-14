@@ -90,6 +90,8 @@
 
 ## Maintenance
 
+- [x] Reuse canonical S3 parsing in full-resolution COG job rendering.
+
 - [x] Reuse canonical S3 parsing in storage report and rclone adapters.
 
 - [x] Route remaining operational S3 URI construction through the shared owner.
