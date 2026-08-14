@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split Weather.gov deployment tests from provisioning coverage.
+  - Move CronJob manifest, ConfigMap staging, and staged namespace-import contracts to a direct
+    sync-deployment suite; retain the package CLI, reference profile, historical backfill, and
+    owner-boundary coverage in the provisioning suite.
+  - Progress: the former 401-line mixed suite is now a 224-line provisioning owner plus a
+    179-line direct sync-deployment suite. Focused warnings-fatal coverage passes all 7 cases;
+    Ruff and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split Milesight DR2 pilot tests from feature reliability coverage.
   - Move cloned-profile planning, guarded apply/rollback, reporting boundaries, and ADR-plugin
     execution to a direct pilot suite; retain feature payload and correlated rollout behavior

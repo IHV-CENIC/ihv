@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split Weather.gov CronJob manifest, ConfigMap staging, and namespace importability tests from
+  reference-device provisioning, historical backfill, and composition-boundary coverage.
+
 - Split Milesight DR2 profile cloning, reconciliation, rollback, reporting-boundary, and ADR
   plugin tests from feature-payload and confirmed-rollout reliability coverage.
 

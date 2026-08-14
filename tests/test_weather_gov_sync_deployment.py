@@ -1,0 +1,179 @@
+"""Regression coverage for the Weather.gov collector deployment owner."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+import yaml
+
+from dashboard import kubectl_transport
+from dashboard.thingsboard import weather_gov_sync_deployment as sync_deployment
+
+
+def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> None:
+    """Keep the deployed collector bounded, non-root, and package-complete."""
+    manifest_path = Path("dashboard/thingsboard/k8s/weather-gov-observation-sync.yaml")
+    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
+
+    assert manifest["kind"] == "CronJob"
+    assert manifest["metadata"]["name"] == "ihv-weather-gov-observation-sync"
+    assert manifest["spec"]["schedule"] == "15 * * * *"
+    assert manifest["spec"]["concurrencyPolicy"] == "Forbid"
+    pod_spec = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    assert pod_spec["securityContext"]["runAsNonRoot"] is True
+    container = pod_spec["containers"][0]
+    assert container["image"] == "python:3.12.13-alpine3.22"
+    assert container["workingDir"] == "/app"
+    assert container["command"] == [
+        "python",
+        "-m",
+        "dashboard.thingsboard.weather_gov_observation_sync",
+    ]
+    assert container["args"] == ["--station", "KSTS", "--lookback-days", "8"]
+    assert container["securityContext"]["readOnlyRootFilesystem"] is True
+    token_env = next(
+        item for item in container["env"] if item["name"] == "THINGSBOARD_DEVICE_TOKEN"
+    )
+    assert token_env["valueFrom"]["secretKeyRef"] == {
+        "name": "ihv-weather-gov-reference",
+        "key": "thingsboard-device-token",
+    }
+    volume = pod_spec["volumes"][0]
+    assert volume["configMap"]["name"] == "ihv-weather-gov-observation-sync"
+    assert volume["configMap"]["items"] == [
+        {
+            "key": "environmental_source_http.py",
+            "path": "dashboard/environmental_source_http.py",
+        },
+        {
+            "key": "weather_gov_observation_sync.py",
+            "path": "dashboard/thingsboard/weather_gov_observation_sync.py",
+        },
+        {
+            "key": "weather_gov_observations.py",
+            "path": "dashboard/thingsboard/weather_gov_observations.py",
+        },
+        {
+            "key": "weather_gov_observation_pages.py",
+            "path": "dashboard/thingsboard/weather_gov_observation_pages.py",
+        },
+        {
+            "key": "weather_gov_station.py",
+            "path": "dashboard/thingsboard/weather_gov_station.py",
+        },
+        {
+            "key": "weather_gov_telemetry.py",
+            "path": "dashboard/thingsboard/weather_gov_telemetry.py",
+        },
+        {
+            "key": "thingsboard_telemetry_batches.py",
+            "path": "dashboard/thingsboard/thingsboard_telemetry_batches.py",
+        },
+        {
+            "key": "thingsboard_device_telemetry.py",
+            "path": "dashboard/thingsboard/thingsboard_device_telemetry.py",
+        },
+    ]
+
+
+def test_deployment_stages_every_collector_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Build the source ConfigMap through the direct Kubernetes owner."""
+    calls: list[tuple[list[str], str | None]] = []
+    applied: list[str] = []
+
+    def fake_run(args: list[str], *, input_text: str | None = None) -> str:
+        calls.append((args, input_text))
+        if "configmap" in args:
+            return "configmap-manifest"
+        if "secret" in args:
+            return "secret-manifest"
+        return ""
+
+    monkeypatch.setattr(kubectl_transport, "run", fake_run)
+    monkeypatch.setattr(kubectl_transport, "apply_rendered_manifest", applied.append)
+
+    sync_deployment.deploy_sync(token="device-token", namespace="test-namespace")
+
+    config_args = calls[0][0]
+    assert (
+        "--from-file=environmental_source_http.py="
+        f"{sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH}"
+    ) in config_args
+    assert (
+        f"--from-file=weather_gov_observation_sync.py={sync_deployment.SYNC_SCRIPT_PATH}"
+        in config_args
+    )
+    assert (
+        f"--from-file=weather_gov_observations.py={sync_deployment.OBSERVATION_SOURCE_PATH}"
+        in config_args
+    )
+    assert (
+        "--from-file=weather_gov_observation_pages.py="
+        f"{sync_deployment.OBSERVATION_PAGE_SOURCE_PATH}"
+    ) in config_args
+    assert (
+        f"--from-file=weather_gov_station.py={sync_deployment.STATION_SOURCE_PATH}"
+        in config_args
+    )
+    assert (
+        f"--from-file=weather_gov_telemetry.py={sync_deployment.TELEMETRY_ADAPTER_SOURCE_PATH}"
+    ) in config_args
+    assert (
+        "--from-file=thingsboard_telemetry_batches.py="
+        f"{sync_deployment.TELEMETRY_BATCH_SOURCE_PATH}"
+    ) in config_args
+    assert (
+        "--from-file=thingsboard_device_telemetry.py="
+        f"{sync_deployment.DEVICE_TELEMETRY_SOURCE_PATH}"
+    ) in config_args
+    assert applied == ["configmap-manifest", "secret-manifest"]
+    assert calls[-1][0] == [
+        "apply",
+        "-f",
+        str(sync_deployment.CRONJOB_MANIFEST_PATH),
+    ]
+
+
+def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) -> None:
+    """Prove the ConfigMap file layout supports the manifest's module command."""
+    package_dir = tmp_path / "dashboard" / "thingsboard"
+    package_dir.mkdir(parents=True)
+    shutil.copy(
+        sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH,
+        package_dir.parent / sync_deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH.name,
+    )
+    for source in (
+        sync_deployment.SYNC_SCRIPT_PATH,
+        sync_deployment.OBSERVATION_SOURCE_PATH,
+        sync_deployment.OBSERVATION_PAGE_SOURCE_PATH,
+        sync_deployment.STATION_SOURCE_PATH,
+        sync_deployment.TELEMETRY_ADAPTER_SOURCE_PATH,
+        sync_deployment.TELEMETRY_BATCH_SOURCE_PATH,
+        sync_deployment.DEVICE_TELEMETRY_SOURCE_PATH,
+    ):
+        shutil.copy(source, package_dir / source.name)
+    environment = dict(os.environ)
+    environment.pop("PYTHONPATH", None)
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "dashboard.thingsboard.weather_gov_observation_sync",
+            "--help",
+        ],
+        cwd=tmp_path,
+        env=environment,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    assert "--lookback-days" in result.stdout
