@@ -7,6 +7,7 @@ from map.ingestion import (
     review_table_split_rows,
     single_block_source_grouping,
     single_block_source_grouping_policy,
+    sorting_candidates,
     sorted_media_tag_mismatch_rows,
     sorted_media_tag_mismatch_values,
     sorted_media_tag_mismatches,
@@ -144,12 +145,15 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
 
 
 def test_spatial_owners_use_direct_mapping_normalization() -> None:
-    """Spatial report owners should reuse the canonical malformed-mapping guard."""
+    """Report and spatial owners should reuse the canonical malformed-mapping guard."""
 
     for owner in (
+        review_table_split_rows,
         single_block_source_grouping_policy,
+        sorting_candidates,
         spatial_set_relations,
         split_candidate_routes,
         split_candidates,
     ):
         assert owner._mapping is mapping_or_empty
+    assert "_shared_context" not in review_table_split_rows.__dict__

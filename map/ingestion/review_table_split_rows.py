@@ -13,7 +13,10 @@ from map.ingestion.spatial_boundary_labels import (
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.review_table_split_cells import split_section_cells as _split_section_cells
-from map.ingestion.value_helpers import positive_int_or_zero as _positive_int
+from map.ingestion.value_helpers import (
+    mapping_or_empty as _mapping,
+    positive_int_or_zero as _positive_int,
+)
 
 
 def split_review_rows(
@@ -61,7 +64,7 @@ def split_review_rows(
     route_boundary_blocks = compact_json_cell(
         split_candidate.get("route_boundary_block_counts") or {}
     )
-    shared_context = _shared_context(split_candidate)
+    shared_context = _mapping(split_candidate.get("shared_context"))
     for index, section in enumerate(sections, start=1):
         block_id = str(section.get("block_id") or "")
         row = dict(base_row)
@@ -138,20 +141,6 @@ def _single_block_source_row(base_row: Mapping[str, Any]) -> bool:
     """Return whether this source is restricted to one block per output set."""
 
     return str(base_row.get("source") or "").strip().lower() in SINGLE_BLOCK_SOURCE_TOKENS
-
-
-def _shared_context(split_candidate: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Return the shared split context mapping when present.
-
-    Args:
-        split_candidate: Split-candidate metadata payload.
-
-    Returns:
-        The ``shared_context`` mapping, or an empty mapping for absent or malformed payloads.
-    """
-
-    shared_context = split_candidate.get("shared_context")
-    return shared_context if isinstance(shared_context, Mapping) else {}
 
 
 def _append_category(existing: str, category: str) -> str:

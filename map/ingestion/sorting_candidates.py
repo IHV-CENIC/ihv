@@ -11,6 +11,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
+
 SORTING_CANDIDATE_NOT_READY_REASON = "sorting_candidate_not_ready"
 SORTING_CANDIDATE_REVIEW_FIELDS = (
     "status",
@@ -32,8 +34,7 @@ def sorting_candidate(item: Mapping[str, Any]) -> dict[str, Any]:
         A shallow ``dict`` copy when the payload is mapping-like; otherwise an empty dict.
     """
 
-    value = item.get("sorting_candidate")
-    return dict(value) if isinstance(value, Mapping) else {}
+    return dict(_mapping(item.get("sorting_candidate")))
 
 
 def mutable_sorting_candidate(item: dict[str, Any]) -> dict[str, Any]:
@@ -50,7 +51,7 @@ def mutable_sorting_candidate(item: dict[str, Any]) -> dict[str, Any]:
     value = item.get("sorting_candidate")
     if isinstance(value, dict):
         return value
-    candidate = dict(value) if isinstance(value, Mapping) else {}
+    candidate = dict(_mapping(value))
     item["sorting_candidate"] = candidate
     return candidate
 

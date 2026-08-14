@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Routed sorting-candidate copies and split-review shared-context reads through the canonical
+  map-ingestion mapping normalizer, removing the last report-local shape guard in that seam.
+
 - Consolidated malformed-mapping normalization across split-candidate, spatial-relation, and
   single-block grouping policy owners on `value_helpers.mapping_or_empty`, removing four
   redundant private implementations.
