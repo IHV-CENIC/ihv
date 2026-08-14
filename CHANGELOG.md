@@ -121,8 +121,8 @@
   forwarding compatibility exports.
 
 - Split environment-backed embedding runtime configuration from FastEmbed execution and cache
-  recovery. Indexers and the MCP server import the direct config owner, while the adapter exposes
-  only model creation and one-shot embedding.
+  recovery. Indexers and the MCP server import the direct config owner, while the adapter
+  exposes only model creation and one-shot embedding.
 
 - Moved generic score normalization from BM25 into the direct retrieval-ranking owner. BM25 now
   exposes only its document and index contracts, with tokenization private and no forwarding
@@ -135,8 +135,8 @@
   The stable CLI composes both direct owners without forwarding their APIs.
 
 - Split Qdrant client and collection transport from embedded chunk batching and upsert state.
-  Runtime, server, JSONL upload, and indexer callers consume their direct owners, and the former
-  mixed helper module is retired without forwarding exports.
+  Runtime, server, JSONL upload, and indexer callers consume their direct owners, and the
+  former mixed helper module is retired without forwarding exports.
 
 - Split sensor-sheet inventory overlays, missing-device row synthesis, and ordered merge
   orchestration from EUI/name/hint/family identity selection. The enrichment command consumes
@@ -166,9 +166,9 @@
   Kubernetes workload traversal. Capture and persistence callers consume the direct artifact
   owner without compatibility exports, and the generated ConfigMap stages it explicitly.
 
-- Split in-cluster authentication and read-only Kubernetes API transport from Python failure-log
-  bundle capture. Capture and persistence callers consume the direct client without retaining a
-  transport export on the artifact owner.
+- Split in-cluster authentication and read-only Kubernetes API transport from Python
+  failure-log bundle capture. Capture and persistence callers consume the direct client without
+  retaining a transport export on the artifact owner.
 
 - Split Kubernetes failure-alert local-versus-annotation state selection and persistence
   dispatch from CLI orchestration. The command supplies explicit environment and workload
@@ -200,6 +200,11 @@
   direct contract and reporting owners without compatibility exports.
 
 ## 2026-08-13
+
+- Classified EM300-DI as a legacy device outside the IHV project scope, closed its remaining
+  recovery and source-reconciliation tasks without further network mutation, and documented
+  that its existing evidence and tooling remain only until a future device, integration, and
+  inventory retirement.
 
 - Audited every `ihv-cenic` Deployment image and ConfigMap reference, rebuilt each repo-owned
   runtime as an immutable registry digest, and refreshed the map, Dagster, MCP, and CVAT

@@ -29,11 +29,12 @@ details.
 
 ## Live Fleet
 
-The tenant contained 27 registered devices on 2026-08-03. Twenty-five were actively uplinking,
-`EM300-DI` was silent, and the prototype seismic sensor had never joined. EM300-DI resumed
-decoded ThingsBoard delivery on 2026-08-09 after a frame-counter reset, but the ThingsBoard
-device retains a different ChirpStack application from the one in the Iron Horse tenant. Treat
-the device as active through an alternate source until that routing split is reconciled.
+The tenant contained 27 registered devices on 2026-08-03, including the legacy `EM300-DI`,
+which is not part of the IHV project and will be removed in a future retirement. Of the 26
+project-scope registrations, 25 were actively uplinking and the prototype seismic sensor had
+never joined. EM300-DI later resumed decoded ThingsBoard delivery through an alternate
+ChirpStack application, but no further routing reconciliation is planned for this out-of-scope
+device.
 
 | Application or family          | Devices | Current state                                                            | Stored-history recovery                                                                                                                                  |
 | ------------------------------ | ------: | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,7 +44,7 @@ the device as active through an alternate source until that routing split is rec
 | Dragino SE01-LS                |       4 | Active; all report 1.3.2                                                 | All four have synchronized datalog and `PNACKMD=1` enabled and behaviorally verified; the current codec still does not preserve replay timestamps        |
 | Dragino SE0X-LS                |       4 | Active; all report 1.0.0                                                 | No datalog or history-query contract is documented for the deployed family                                                                               |
 | SenseCAP S2103                 |       2 | Active                                                                   | Storage cannot be claimed: the guide's offline `0x7f` examples are S2107-specific, while S210X downlinks document only interval changes and reboot       |
-| Milesight EM300-DI             |       1 | Active in ThingsBoard through an alternate ChirpStack application        | Frame counter reset and ten-minute delivery resumed; reconcile the source before claiming canonical ChirpStack or InfluxDB recovery                      |
+| Milesight EM300-DI             |       1 | Legacy, outside project scope; scheduled for future removal              | Historical audit evidence is retained; no further source reconciliation or recovery work is planned                                                      |
 | RAK WisBlock seismic prototype |       1 | Never seen                                                               | No source telemetry exists to recover                                                                                                                    |
 
 The sixth SDI-12 device is the Apogee UV profile. Its status response confirmed firmware 1.3.2,
@@ -79,31 +80,19 @@ decoded pressure 224 at `2026-08-09T20:27:28.398482054Z`; ThingsBoard and Influx
 same frame and value within 87 ms. The credential-free evidence and explicit no-backfill
 decision are in `dashboard/chirpstack/reconciliation/em500-pp-runtime-audit.json`.
 
-## EM300-DI Recovery
+## Legacy EM300-DI
 
-Run the read-only, credential-redacted audit with:
+`EM300-DI` is a legacy device outside the IHV project scope and will be removed in a future
+retirement. Do not schedule further recovery, profile synchronization, or source-routing work
+for it. Its existing audit tooling and credential-redacted evidence remain available only to
+explain the historical state until the device and its integration and inventory entries are
+removed.
 
-```bash
-PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.audit_em300_di
-```
-
-The current result is retained in `dashboard/chirpstack/reconciliation/em300-di-audit.json`.
-The configured server contract is ready: the device is enabled, its US915 LoRaWAN 1.0.3 profile
-supports OTAA, its keys exist, its ThingsBoard token is unique across all 27 devices, its queue
-is empty, and its application has the expected InfluxDB, MQTT, and ThingsBoard integrations.
-Its repaired InfluxDB token accepts the guarded empty write with HTTP 204.
-
-The Iron Horse profile is synchronized with Milesight's official decoder pinned at commit
-`e79c9d8b25ec66b6aad34c9240cfaa2ccd1353e3`. Its documented telemetry/history sample, the
-deployed water/pulse conversion payload, and reboot/status fields all pass exact decode tests.
-The profile's declared uplink interval now matches the observed 600-second cadence instead of
-the stale 3,600-second value. Run the guarded readback with:
-
-```bash
-PYTHONPATH=. .venv/bin/python -m dashboard.chirpstack.sync_em300_di_profile
-```
-
-The live apply and rollback state are retained in
+The retained result is in `dashboard/chirpstack/reconciliation/em300-di-audit.json`. The
+configured server contract was healthy when audited: the device was enabled, its US915 LoRaWAN
+1.0.3 profile supported OTAA, its keys existed, its ThingsBoard token was unique across all 27
+registered devices, its queue was empty, and its application had the expected InfluxDB, MQTT,
+and ThingsBoard integrations. The historical profile apply and rollback state are in
 `dashboard/chirpstack/reconciliation/em300-di-profile-rollout.json` and
 `dashboard/chirpstack/reconciliation/em300-di-profile-before.json`.
 
@@ -115,30 +104,13 @@ Horse tenant is `384349c9-7ae9-4520-90d6-8332c7fe0dd9` and remains last seen on
 `2025-12-20T00:44:32.020145Z`. The Iron Horse application therefore receives no active traffic,
 so its corrected decoder and healthy InfluxDB integration cannot establish live EM300 delivery.
 
-EM300-DI is fixed as LoRaWAN Class A, so it can receive a network downlink only after it sends
-an uplink and opens its receive windows. Do not queue a reboot command on a silent node, and do
-not factory-reset it. At the device, quick-press the internal button to check whether the LED
-lights; if it is off, hold for more than three seconds to power on. Read the device with
-Milesight ToolBox over NFC, verify OTAA, JoinEUI `24E124C0002A0001`, the deployed US915
-channels, and the ten-minute reporting interval. Enable Rejoin Mode, Data Storage, and Data
-Retransmission, write and reread the settings, then power-cycle without factory reset. If it
-remains silent, inspect its siting and obstacles and replace the ER18505 battery. The official
-[EM300-DI guide](https://resource.milesight.com/milesight/iot/document/em300-di-user-guide-en.pdf)
-documents the Class A, NFC, power-button, storage, retransmission, and rejoin contracts.
-
-Physical recovery no longer needs to be repeated while the ten-minute ThingsBoard cadence
-continues. Network recovery is complete only after the node joins the canonical Iron Horse
-application and the stray source is removed or disabled. Prove one frame for DevEUI
-`24e124136f206762` with a matching application ID, counter, timestamp, raw payload, and decoded
-values in ChirpStack, ThingsBoard, and InfluxDB; keep the queue empty. Authenticated
-global-admin readback proves that this server has only the Iron Horse tenant, global search
-resolves the DevEUI only to the canonical application, and direct lookup of legacy application
-`2f81b6fd-c77d-433b-b33f-27abbd28effc` returns `Object does not exist`. The canonical device is
-therefore not unassigned, and the live route originates from a second ChirpStack server. See
-`dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`. The remaining
-action requires the second ChirpStack/gateway-management endpoint so its route can be disabled,
-or physical NFC access to write the Iron Horse OTAA settings and force a join after that route
-is disabled.
+Authenticated global-admin readback proved that the configured server had only the Iron Horse
+tenant, resolved the DevEUI only to the canonical application, and returned
+`Object does not exist` for legacy application `2f81b6fd-c77d-433b-b33f-27abbd28effc`. The live
+route therefore originated from a second ChirpStack server. That unresolved split is accepted
+because the device is outside project scope; future work is removal, not reconciliation. The
+evidence is retained in
+`dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`.
 
 ## Apogee SU-221 UV-A
 

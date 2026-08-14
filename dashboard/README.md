@@ -261,10 +261,11 @@ credentials.
   ChirpStack/ThingsBoard correlation and the separate InfluxDB token probe for the SU-221
 - `dashboard/chirpstack/reconciliation/em300-di-profile-rollout.json` and
   `em300-di-profile-before.json`: pinned Milesight decoder, 600-second interval, exact sample
-  and live readback evidence, plus the pre-apply rollback profile for the isolated EM300-DI
+  and live readback evidence, plus the pre-apply rollback profile for the legacy EM300-DI
 - `dashboard/chirpstack/reconciliation/em300-di-source-admin-verification.json`: authenticated
   tenant/application lookup proving the canonical device is assigned to Iron Horse and the live
-  legacy application is absent from the current server
+  alternate application is absent from the current server; this is retained historical evidence
+  for an out-of-project device scheduled for future removal
 - `dashboard/chirpstack/milesight_profile_contracts.py`: typed device/profile identity,
   validator, and guarded-manager contracts shared by isolated Milesight commands
 - `dashboard/chirpstack/milesight_profile_client.py`: direct ChirpStack profile discovery,
@@ -814,11 +815,12 @@ had been causing false failed Jobs. A post-repair run passed all eight primary, 
 replication, snapshot, and ingest checks; both read-proxy replicas were also ready with zero
 restarts after replacing the pod OOM-killed during the bulk reconciliation.
 
-The fleet-wide 2026-08-04 correlation found all 25 then-active LoRaWAN devices current in both
-ChirpStack and ThingsBoard, with corresponding latest timestamps under one second apart. The
-seismic device has never joined. EM300-DI's 2026-08-09 refresh found a frame-counter reset and
-decoded ThingsBoard uplinks through `2026-08-09T17:14:51.873Z` at the expected ten-minute
-cadence, so physical recovery is no longer pending. The ThingsBoard device retains application
+The fleet-wide 2026-08-04 correlation found all 25 then-active project LoRaWAN devices current
+in both ChirpStack and ThingsBoard, with corresponding latest timestamps under one second
+apart. The seismic device has never joined. EM300-DI is a legacy device outside the IHV project
+scope and will be removed in a future retirement. Its 2026-08-09 refresh found a frame-counter
+reset and decoded ThingsBoard uplinks through `2026-08-09T17:14:51.873Z` at the expected
+ten-minute cadence. The ThingsBoard device retains application
 `2f81b6fd-c77d-433b-b33f-27abbd28effc`, while the configured tenant exposes EM300-DI under
 `384349c9-7ae9-4520-90d6-8332c7fe0dd9` and remains last seen in 2025. The audit therefore
 reports `alternate-chirpstack-source-requires-reconciliation` rather than clearing delivery.
@@ -826,11 +828,11 @@ Its configured profile, OTAA keys, unique ThingsBoard token, empty queue, all th
 integrations, and HTTP-204 Influx token probe remain healthy but are bypassed by active
 traffic. The isolated Iron Horse profile now uses Milesight's pinned current decoder, passes
 documented telemetry/history plus deployed conversion and reboot/status payload tests, and
-declares the observed 600-second interval instead of 3,600 seconds. Run
-`dashboard.chirpstack.sync_em300_di_profile` for a guarded readback and
-`dashboard.chirpstack.audit_em300_di` to refresh the credential-redacted delivery evidence. The
-live audits are retained in `dashboard/chirpstack/reconciliation/sensor-delivery-audit.json`
-and `dashboard/chirpstack/reconciliation/em300-di-audit.json`.
+declares the observed 600-second interval instead of 3,600 seconds. The existing synchronizer,
+audit, and credential-redacted reports are retained as historical evidence until retirement; do
+not schedule further profile or delivery work for this device. The reports are retained in
+`dashboard/chirpstack/reconciliation/sensor-delivery-audit.json` and
+`dashboard/chirpstack/reconciliation/em300-di-audit.json`.
 
 Authenticated global-admin readback found one ChirpStack tenant, resolved the canonical DevEUI
 only to Iron Horse, and returned `Object does not exist` for the live ThingsBoard application
@@ -854,10 +856,9 @@ before its first packet on 2026-05-28.
 The repaired integration has fresh exact-value/frame-counter correlations for EM500-CO2 unit 6,
 ATMOS 41, and Apogee UV in `dashboard/chirpstack/reconciliation/influxdb-live-recovery.json`.
 EM300-DI has the same verified non-secret integration contract, but active uplinks bypass that
-configured application. Locate the second server exposing application
-`2f81b6fd-c77d-433b-b33f-27abbd28effc`, move the node into Iron Horse application
-`384349c9-7ae9-4520-90d6-8332c7fe0dd9`, disable the stray route, and require one raw-payload
-and decoded-value match across ChirpStack/ThingsBoard/InfluxDB before closing the task.
+configured application. The route split is accepted for this out-of-project legacy device;
+future work is removal of the device and its remaining integration and inventory entries, not
+reconciliation with the Iron Horse application.
 
 The earlier authorized least-privilege token-creation attempt failed safely: the operator
 session can resolve the `ihv` bucket and list the authorization surface, but creation returns
@@ -926,8 +927,8 @@ The last redacted live inventory reports are stored at
 The human-readable variable inventory checked into this repo is `dashboard/influxdb/VARIABLES`,
 refreshed by `dashboard/influxdb/influxdb_variables.py`. That package command composes
 `influxdb_variable_inventory` for live measurement/tag collection and
-`influxdb_variable_markdown` for report rendering without forwarding either API.
-Likewise, `dashboard/influxdb/influxdb_inventory.py` composes `influxdb_bucket_inventory` for live
+`influxdb_variable_markdown` for report rendering without forwarding either API. Likewise,
+`dashboard/influxdb/influxdb_inventory.py` composes `influxdb_bucket_inventory` for live
 bucket, measurement, and field collection with `influxdb_inventory_summary` for console output.
 
 ### ChirpStack Outage Recovery
