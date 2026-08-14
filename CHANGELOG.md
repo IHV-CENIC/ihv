@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split direct sorted-report reconciliation and final payload-summary coverage from fanout set
+  discovery, per-set assembly, wrapper deduplication, and daily i360 grouping tests.
+
 - Split grouped ThingsBoard layout, template-payload, and soil widget helper contracts from the
   full metric grouping and template-layout dashboard generator integration test.
 

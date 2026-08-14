@@ -1503,7 +1503,9 @@ duplicate-lineage reconciliation pipeline. It passes final records to
 `map.ingestion.sorted_metadata_report_payload`, which owns only the versioned source envelope
 and aggregate file/set summary. Relative-parent normalization used by sorted report files,
 inventories, scanners, and unsorted capture grouping comes directly from
-`map.ingestion.path_helpers`.
+`map.ingestion.path_helpers`. Focused tests mirror that boundary: fanout discovery, per-set
+assembly, wrapper deduplication, and daily i360 grouping stay separate from direct
+reconciliation and final payload-summary coverage.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page

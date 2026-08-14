@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split sorted-report reconciliation from fanout tests.
+  - Move direct sibling-split suppression, reciprocal lineage acceptance, payload ordering, and
+    aggregate summary coverage to a focused merger suite; retain set discovery, per-set build,
+    wrapper deduplication, and daily i360 grouping in the fanout suite.
+  - Progress: the former 493-line mixed suite is now a 244-line fanout/wrapper suite plus a
+    257-line direct merger suite. Focused warnings-fatal coverage passes all 8 cases; Ruff and
+    formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split grouped dashboard helper contracts from generator integration tests.
   - Move direct layout-source/order/placement, template-payload, and soil widget-group helper
     contracts to a focused suite; retain full metric grouping and template-layout generation in
