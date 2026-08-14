@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split Qdrant client and collection transport from embedded chunk batching and upsert state.
+  Runtime, server, JSONL upload, and indexer callers consume their direct owners, and the former
+  mixed helper module is retired without forwarding exports.
+
 - Split sensor-sheet inventory overlays, missing-device row synthesis, and ordered merge
   orchestration from EUI/name/hint/family identity selection. The enrichment command consumes
   the direct row owner without forwarding its APIs through the matcher.

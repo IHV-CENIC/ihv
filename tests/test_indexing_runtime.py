@@ -5,7 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from ihv import indexing_results, indexing_runtime, indexing_upsert, qdrant_helpers
+from ihv import (
+    indexing_results,
+    indexing_runtime,
+    indexing_upsert,
+    qdrant_embedded_upsert,
+)
 
 
 def test_indexing_run_request_drives_context_and_loop(
@@ -114,7 +119,7 @@ def test_processed_chunk_upsert_request_builds_result_and_upserts(
         client=object(),
     )
     chunk = SimpleNamespace(doc_id="doc-1", text="index me")
-    upsert_state = qdrant_helpers.QdrantUpsertState()
+    upsert_state = qdrant_embedded_upsert.QdrantUpsertState()
     calls: dict[str, object] = {}
 
     def build_payload(payload_chunk) -> dict[str, object]:
@@ -122,7 +127,7 @@ def test_processed_chunk_upsert_request_builds_result_and_upserts(
         return {"doc_id": payload_chunk.doc_id}
 
     def upsert_embedded_chunks(
-        request: qdrant_helpers.QdrantEmbeddedUpsertRequest,
+        request: qdrant_embedded_upsert.QdrantEmbeddedUpsertRequest,
     ):
         calls["upsert"] = {
             "client": request.client,
@@ -135,13 +140,13 @@ def test_processed_chunk_upsert_request_builds_result_and_upserts(
             "state": request.state,
             "payload": request.build_payload(chunk),
         }
-        return qdrant_helpers.QdrantUpsertState(
+        return qdrant_embedded_upsert.QdrantUpsertState(
             collection_ready=True,
             vector_size=2,
         )
 
     monkeypatch.setattr(
-        qdrant_helpers,
+        qdrant_embedded_upsert,
         "upsert_embedded_chunks",
         upsert_embedded_chunks,
     )
@@ -163,7 +168,7 @@ def test_processed_chunk_upsert_request_builds_result_and_upserts(
         chunks=1,
         extra_fields={"phase": "test"},
     )
-    assert next_state == qdrant_helpers.QdrantUpsertState(
+    assert next_state == qdrant_embedded_upsert.QdrantUpsertState(
         collection_ready=True,
         vector_size=2,
     )

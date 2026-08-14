@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split Qdrant transport from embedded upsert orchestration.
+  - The former 213-line mixed helper is retired in favor of a 117-line client/collection
+    transport owner and a 119-line embedded-batch state/upsert owner. Runtime, server, JSONL
+    upload, and indexer callers import their direct contract without forwarding exports.
+    Focused warnings-fatal coverage passes 28 tests; Ruff and Python compilation pass; and
+    `make all` passes 1,922 tests with 12 skipped.
+
 - [x] Split sensor inventory row merging from identity matching policy.
   - The former 240-line mixed module is now a 168-line EUI/name/hint/family matcher plus a
     104-line row overlay, missing-device synthesis, and ordered merge owner. The enrichment

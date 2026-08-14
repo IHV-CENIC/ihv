@@ -1,10 +1,15 @@
-"""Regression tests for shared Qdrant client/upsert request objects."""
+"""Regression tests for direct Qdrant transport and embedded-upsert owners."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
-from ihv import qdrant_helpers
+from ihv import qdrant_embedded_upsert, qdrant_transport
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+MCP_PACKAGE = REPO_ROOT / "mcp" / "src" / "ihv"
 
 
 class FakeVector:
@@ -49,7 +54,7 @@ class FakeClient:
 def test_qdrant_embedded_upsert_request_batches_and_deletes_doc_points(
     monkeypatch,
 ) -> None:
-    """Embed and upsert chunk batches from one typed Qdrant request object."""
+    """Embed and upsert chunk batches through the direct transport owner."""
     client = FakeClient()
     embedder = FakeEmbedder()
     chunks = [
@@ -64,11 +69,11 @@ def test_qdrant_embedded_upsert_request_batches_and_deletes_doc_points(
     def delete_doc_points(client_arg, *, collection: str, doc_id: str) -> None:
         calls["delete"] = (client_arg, collection, doc_id)
 
-    monkeypatch.setattr(qdrant_helpers, "ensure_collection", ensure_collection)
-    monkeypatch.setattr(qdrant_helpers, "delete_doc_points", delete_doc_points)
+    monkeypatch.setattr(qdrant_transport, "ensure_collection", ensure_collection)
+    monkeypatch.setattr(qdrant_transport, "delete_doc_points", delete_doc_points)
 
-    state = qdrant_helpers.upsert_embedded_chunks(
-        qdrant_helpers.QdrantEmbeddedUpsertRequest(
+    state = qdrant_embedded_upsert.upsert_embedded_chunks(
+        qdrant_embedded_upsert.QdrantEmbeddedUpsertRequest(
             client=client,
             collection="docs",
             chunks=chunks,
@@ -79,7 +84,7 @@ def test_qdrant_embedded_upsert_request_batches_and_deletes_doc_points(
         )
     )
 
-    assert state == qdrant_helpers.QdrantUpsertState(
+    assert state == qdrant_embedded_upsert.QdrantUpsertState(
         collection_ready=True,
         vector_size=2,
     )
@@ -91,3 +96,31 @@ def test_qdrant_embedded_upsert_request_batches_and_deletes_doc_points(
     points = client.upserts[0]["points"]
     assert [point.id for point in points] == ["chunk-1", "chunk-2"]
     assert [point.payload for point in points] == [{"text": "alpha"}, {"text": "beta"}]
+
+
+def test_qdrant_owners_are_direct_without_mixed_helper_forwarding() -> None:
+    """Keep transport and embedded-upsert APIs on their direct module surfaces."""
+    embedded_source = Path(qdrant_embedded_upsert.__file__).read_text(encoding="utf-8")
+    runtime_source = (MCP_PACKAGE / "indexing_runtime.py").read_text(encoding="utf-8")
+    upsert_source = (MCP_PACKAGE / "indexing_upsert.py").read_text(encoding="utf-8")
+    server_source = (MCP_PACKAGE / "mcp_server.py").read_text(encoding="utf-8")
+    point_source = (MCP_PACKAGE / "upsert_points.py").read_text(encoding="utf-8")
+
+    assert qdrant_transport.__all__ == [
+        "build_qdrant_client",
+        "delete_doc_points",
+        "ensure_collection",
+        "recreate_collection_if_requested",
+    ]
+    assert qdrant_embedded_upsert.__all__ == [
+        "QdrantEmbeddedUpsertRequest",
+        "QdrantUpsertState",
+        "upsert_embedded_chunks",
+    ]
+    assert not (MCP_PACKAGE / "qdrant_helpers.py").exists()
+    assert "_transport_owner.ensure_collection" in embedded_source
+    assert "_transport_owner.delete_doc_points" in embedded_source
+    assert "from ihv import qdrant_transport" in runtime_source
+    assert "from ihv import qdrant_embedded_upsert" in upsert_source
+    assert "from ihv.qdrant_transport import build_qdrant_client" in server_source
+    assert "from ihv.qdrant_transport import build_qdrant_client" in point_source
