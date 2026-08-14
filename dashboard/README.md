@@ -918,7 +918,9 @@ now maps all 25 telemetry identities to coordinate-bearing sensor references. EU
 The last redacted live inventory reports are stored at
 `dashboard/influxdb/influxdb_inventory.json` and `dashboard/influxdb/influxdb_variables.json`.
 The human-readable variable inventory checked into this repo is `dashboard/influxdb/VARIABLES`,
-refreshed by `dashboard/influxdb/influxdb_variables.py`.
+refreshed by `dashboard/influxdb/influxdb_variables.py`. That package command composes
+`influxdb_variable_inventory` for live measurement/tag collection and
+`influxdb_variable_markdown` for report rendering without forwarding either API.
 
 ### ChirpStack Outage Recovery
 

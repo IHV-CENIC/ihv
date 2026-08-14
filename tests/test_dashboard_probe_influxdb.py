@@ -9,6 +9,8 @@ import pytest
 from dashboard.influxdb import (
     influxdb_common,
     influxdb_inventory,
+    influxdb_variable_inventory,
+    influxdb_variable_markdown,
     influxdb_variables,
 )
 from scripts import config_loading
@@ -141,7 +143,7 @@ def test_influxdb_measurement_helpers_share_one_contract(
     monkeypatch.setattr(influxdb_common, "api_flux_query", fake_api_flux_query)
     context = request_context()
     assert not hasattr(influxdb_inventory, "measurement_names")
-    assert not hasattr(influxdb_variables, "measurements")
+    assert not hasattr(influxdb_variable_inventory, "measurement_names")
 
     inventory_measurements = influxdb_common.measurement_names(
         context,
@@ -212,26 +214,28 @@ def test_variable_probe_reuses_one_loaded_request_context(
     context = request_context()
     calls: list[object] = []
 
-    monkeypatch.setattr(influxdb_variables, "load_request_context", lambda _: context)
+    monkeypatch.setattr(influxdb_variable_inventory, "load_request_context", lambda _: context)
     monkeypatch.setattr(
-        influxdb_variables,
+        influxdb_variable_inventory,
         "_measurement_names",
         lambda received_context, *, bucket_name, range_start: (
             calls.append((received_context, bucket_name, range_start)) or ["device_uplink"]
         ),
     )
     monkeypatch.setattr(
-        influxdb_variables,
+        influxdb_variable_inventory,
         "measurement_tag_keys",
         lambda **kwargs: calls.append(kwargs) or ["device_name"],
     )
     monkeypatch.setattr(
-        influxdb_variables,
+        influxdb_variable_inventory,
         "measurement_tag_values",
         lambda **kwargs: calls.append(kwargs) or ["sensor-1"],
     )
 
-    inventory = influxdb_variables.collect_inventory(Path("influx.yaml"), "ihv", "-30d")
+    inventory = influxdb_variable_inventory.collect_inventory(
+        Path("influx.yaml"), "ihv", "-30d"
+    )
 
     assert inventory["base_url"] == context.base_url
     assert inventory["auth_mode"] == "token"
@@ -245,8 +249,8 @@ def test_variable_probe_reuses_one_loaded_request_context(
 
 def test_render_influxdb_variables_markdown_handles_empty_values_and_system_tags() -> None:
     """Render tag inventories cleanly and keep system-tag filtering behavior explicit."""
-    assert influxdb_variables.is_system_tag("_measurement") is True
-    assert influxdb_variables.is_system_tag("device_name") is False
+    assert influxdb_variable_inventory.is_system_tag("_measurement") is True
+    assert influxdb_variable_inventory.is_system_tag("device_name") is False
 
     inventory = {
         "base_url": "https://influx.example.invalid",
@@ -271,11 +275,33 @@ def test_render_influxdb_variables_markdown_handles_empty_values_and_system_tags
         ],
     }
 
-    rendered = influxdb_variables.render_variables_markdown(inventory)
+    rendered = influxdb_variable_markdown.render_variables_markdown(inventory)
 
     assert "# InfluxDB Variables" in rendered
     assert "- `device_name` (1 measurements): `sensor-1`, `sensor-2`" in rendered
     assert "- `empty_tag`: No values returned" in rendered
+
+
+def test_influxdb_variable_owners_are_direct_without_command_forwarding() -> None:
+    """Keep collection and Markdown APIs off the stable package command surface."""
+    command_source = Path(influxdb_variables.__file__).read_text(encoding="utf-8")
+
+    assert influxdb_variable_inventory.__all__ == [
+        "collect_inventory",
+        "is_system_tag",
+        "measurement_tag_keys",
+        "measurement_tag_values",
+    ]
+    assert influxdb_variable_markdown.__all__ == ["render_variables_markdown"]
+    assert influxdb_variables.__all__ == ["main"]
+    assert not set(influxdb_variable_inventory.__all__).intersection(
+        influxdb_variables.__dict__
+    )
+    assert not set(influxdb_variable_markdown.__all__).intersection(
+        influxdb_variables.__dict__
+    )
+    assert "collect_inventory as _collect_inventory" in command_source
+    assert "render_variables_markdown as _render_variables_markdown" in command_source
 
 
 def test_print_influxdb_summary_lists_bucket_measurements_and_fields(capsys) -> None:

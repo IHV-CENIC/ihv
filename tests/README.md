@@ -22,7 +22,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_gis_reference_feature_records.py`     | KML query and feature-record projection owners       |
 | `test_map_ingestion_gis_reference_geometry.py`            | direct GIS reference geometry conversion owner       |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries     |
-| `test_dashboard_probe_influxdb.py`                        | InfluxDB dashboard probe helper coverage             |
+| `test_dashboard_probe_influxdb.py`                        | direct InfluxDB inventory and report owners          |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard auth, transport, and entity owners       |
 | `test_dashboard_kubectl_transport.py`                     | shared dashboard kubectl subprocess boundary         |

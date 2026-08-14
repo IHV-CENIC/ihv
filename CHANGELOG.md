@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split live InfluxDB variable/tag collection and Markdown rendering from the package command.
+  The stable CLI composes both direct owners without forwarding their APIs.
+
 - Split Qdrant client and collection transport from embedded chunk batching and upsert state.
   Runtime, server, JSONL upload, and indexer callers consume their direct owners, and the former
   mixed helper module is retired without forwarding exports.

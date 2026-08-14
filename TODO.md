@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split InfluxDB variable collection from Markdown and CLI effects.
+  - The former 225-line mixed probe is now a 54-line package command, a 153-line live
+    measurement/tag inventory owner, and a 55-line Markdown owner. The command imports both
+    contracts privately without forwarding their APIs. Focused warnings-fatal coverage passes
+    10 tests; Ruff and Python compilation pass; and `make all` passes 1,923 tests with 12
+    skipped.
+
 - [x] Split Qdrant transport from embedded upsert orchestration.
   - The former 213-line mixed helper is retired in favor of a 117-line client/collection
     transport owner and a 119-line embedded-batch state/upsert owner. Runtime, server, JSONL
