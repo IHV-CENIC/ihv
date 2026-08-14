@@ -1047,8 +1047,9 @@ The live Thingsboard dashboard definitions currently expose:
 The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, refreshed by
 `dashboard/thingsboard/thingsboard_variables.py`. Per-dashboard redaction belongs to
 `thingsboard_variable_summary.py`; the command passes those summaries to
-`thingsboard_variable_inventory.py` for fleet-wide alias and canonical data-key aggregation.
-Neither direct owner is re-exported through the other.
+`thingsboard_variable_inventory.py` for fleet-wide alias and canonical data-key aggregation,
+then passes the collected payload to `thingsboard_variable_markdown.py` for review output.
+These direct owners are covered separately from authenticated client and transport behavior.
 
 ### Root Rule-Chain Health
 

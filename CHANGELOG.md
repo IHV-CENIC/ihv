@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split redacted ThingsBoard dashboard summaries and Markdown rendering from authenticated
+  client, REST transport, pagination, entity normalization, and inventory collection tests.
+
 - Split compact/expanded ExifTool GPS text parsing, zero-coordinate rejection, and bounded
   downsampling from command, subprocess, LRV, timeout, and network-path runtime coverage.
 

@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split ThingsBoard inventory reporting from client tests.
+  - Move redacted dashboard summary and Markdown rendering regressions to a focused reporting
+    suite; retain auth, session transport, dashboard pagination, entity normalization, and
+    inventory collection in the client-owner suite.
+  - Progress: the former 501-line mixed suite is now a 401-line client-owner suite plus a
+    108-line reporting suite. Focused warnings-fatal coverage passes all 10 cases; Ruff and
+    formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split ExifTool GPS parsing from runtime tests.
   - Move compact/expanded text parsing, zero-coordinate rejection, and bounded downsampling to
     a focused parser suite; retain command policy, LRV selection, subprocess, timeout, and
