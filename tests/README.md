@@ -71,6 +71,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |
 | `test_sync_thingsboard_device_blocks.py`                  | block inventory, plan, preview, and execution owners |
 | `test_thingsboard_device_owners.py`                       | direct query, attribute, and inventory owners        |
+| `test_thingsboard_fleet_influx_backfill.py`               | live execution, replay admission, owner boundaries   |
+| `test_thingsboard_fleet_influx_planning.py`               | packet, source, time, point, and line policy         |
 | `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers           |
 | `test_extract_ugcs_route_sources.py`                      | UgCS output paths, arguments, and source loading     |
 | `test_extract_ugcs_route_summaries.py`                    | direct segment owner and CSV export flow             |

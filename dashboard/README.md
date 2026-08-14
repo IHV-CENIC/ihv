@@ -797,7 +797,8 @@ and missing-point selection in `fleet_backfill_planning.py`, matched ThingsBoard
 `fleet_backfill_serialization.py`. Primitive Influx transport stays in
 `fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` owns fleet-window reads
 and exact post-write identity comparison; `fleet_backfill_execution.py` retains ThingsBoard
-orchestration and guarded writes.
+orchestration and guarded writes. Focused tests keep pure packet, source, time, point, and line
+policy separate from effectful execution, replay admission, and direct-owner source guards.
 
 The Dragino rebuild command keeps read-only and destructive responsibilities separate.
 `dragino_numeric_planning.py` owns numeric schema and timestamp policy,

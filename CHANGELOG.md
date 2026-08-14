@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split pure ThingsBoard-to-Influx fleet packet, source, time, point, and line policy tests
+  from effectful execution, replay admission, and direct-owner source-boundary coverage.
+
 - Split Field Capture photo-job completion, S3 key signing, and upload-parent authorization
   from Scout browsing, visibility, route, playback, and source-boundary workflow tests.
 

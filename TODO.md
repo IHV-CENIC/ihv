@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split fleet backfill planning tests from live execution and owner boundaries.
+  - Move typed packet projection, source matching, time correlation, missing-point policy, and
+    line protocol to a pure planning suite; retain effectful orchestration, replay admission,
+    and direct-owner source guards together.
+  - Progress: the former 440-line mixed suite is now a 278-line execution/owner-boundary suite
+    plus a 171-line pure planning suite. Focused warnings-fatal coverage passes all 11 cases;
+    Ruff and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split Field Capture upload/queue tests from Scout browsing and playback workflows.
   - Move photo-job completion, server-owned S3 key signing, and upload-parent authorization to
     a focused media-pipeline suite; retain Scout records, visibility, routes, playback, and
