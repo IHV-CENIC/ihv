@@ -47,7 +47,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_station_chart_specs.py`                     | immutable chart specification and owner boundaries   |
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |
 | `test_hybrid_gdd_backfill.py`                             | direct GDD policy, record, and read owner boundaries |
-| `test_gdd_multi_year_widget.py`                           | direct GDD template, controller, and widget owners   |
+| `test_gdd_multi_year_widget.py`                           | direct GDD series, template, controller, widget      |
 | `test_growing_degree_days_dashboard.py`                   | direct GDD widget, layout, and artifact parity       |
 | `test_block_gdd.py`                                       | block GDD math, plan, reporting, and materialization |
 | `test_block_gdd_dashboard.py`                             | direct block GDD overview/detail and artifact parity |

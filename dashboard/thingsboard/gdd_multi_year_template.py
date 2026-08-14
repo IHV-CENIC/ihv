@@ -1,7 +1,8 @@
 """Own the presentation templates for the multi-year GDD comparison.
 
 The HTML establishes accessible status, chart, and legend surfaces while the CSS defines the
-self-contained ThingsBoard presentation. JavaScript normalization and SVG rendering remain in
+self-contained ThingsBoard presentation. JavaScript normalization belongs to
+:mod:`dashboard.thingsboard.gdd_multi_year_series`, while SVG rendering remains in
 :mod:`dashboard.thingsboard.gdd_multi_year_controller`.
 """
 

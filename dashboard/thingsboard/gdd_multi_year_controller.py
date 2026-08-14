@@ -1,12 +1,17 @@
 """Own the JavaScript SVG lifecycle for the multi-year GDD comparison.
 
-The dependency-free controller normalizes annual telemetry onto a shared month/day axis,
-renders accessible SVG series and legend controls, and owns visibility and focus interactions.
-HTML and CSS presentation assets remain in
+The controller renders normalized annual series, accessible legend controls, and visibility
+and focus interactions. Pure telemetry normalization belongs to
+:mod:`dashboard.thingsboard.gdd_multi_year_series`; HTML and CSS presentation remain in
 :mod:`dashboard.thingsboard.gdd_multi_year_template`.
 """
 
-CONTROLLER_SCRIPT = """self.typeParameters = function() {
+from dashboard.thingsboard.gdd_multi_year_series import SERIES_SCRIPT as _SERIES_SCRIPT
+
+
+CONTROLLER_SCRIPT = (
+    _SERIES_SCRIPT
+    + """self.typeParameters = function() {
   return {
     maxDatasources: 2,
     maxDataKeys: 1,
@@ -74,34 +79,11 @@ self.bindSeriesInteractions = function() {
 };
 
 self.renderComparison = function() {
-  var settings = self.ctx.settings || {};
-  var startYear = Number(settings.startYear || 2020);
-  var endYear = Number(settings.endYear || 2026);
-  var atmosYears = Array.isArray(settings.atmosYears) ? settings.atmosYears : [];
-  var colors = settings.yearColors || {};
-  var formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Los_Angeles",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric"
-  });
-  var anchorStart = Date.UTC(2024, 0, 1);
-  var dayMs = 86400000;
-
-  function localParts(timestamp) {
-    var parts = formatter.formatToParts(new Date(Number(timestamp)));
-    var result = {};
-    parts.forEach(function(part) {
-      if (part.type === "year" || part.type === "month" || part.type === "day") {
-        result[part.type] = Number(part.value);
-      }
-    });
-    return result;
-  }
-
-  function seasonDay(month, day) {
-    return Math.round((Date.UTC(2024, month - 1, day) - anchorStart) / dayMs);
-  }
+  var comparison = self.buildComparisonSeries(
+    self.ctx.data || [],
+    self.ctx.settings || {}
+  );
+  var series = comparison.series;
 
   function escapeHtml(value) {
     return String(value)
@@ -110,48 +92,6 @@ self.renderComparison = function() {
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
-
-  var grouped = {};
-  (self.ctx.data || []).forEach(function(entry) {
-    var label = String(entry.dataKey && entry.dataKey.label || "").toLowerCase();
-    var source = label.indexOf("atmos") >= 0 ? "ATMOS" : "KSTS";
-    (entry.data || []).forEach(function(point) {
-      var parts = localParts(point[0]);
-      var value = Number(point[1]);
-      if (
-        !isFinite(value) ||
-        parts.year < startYear ||
-        parts.year > endYear ||
-        parts.month < 1 ||
-        parts.month > 9 ||
-        (source === "ATMOS" && atmosYears.indexOf(parts.year) < 0)
-      ) {
-        return;
-      }
-      var key = String(parts.year) + "-" + source;
-      if (!grouped[key]) {
-        grouped[key] = {
-          key: key,
-          year: parts.year,
-          source: source,
-          color: colors[String(parts.year)] || "#607d8b",
-          points: []
-        };
-      }
-      grouped[key].points.push([seasonDay(parts.month, parts.day), value]);
-    });
-  });
-
-  var series = Object.keys(grouped).map(function(key) {
-    grouped[key].points.sort(function(left, right) {
-      return left[0] - right[0];
-    });
-    return grouped[key];
-  }).filter(function(item) {
-    return item.points.length > 0;
-  }).sort(function(left, right) {
-    return left.year - right.year || (left.source === "KSTS" ? -1 : 1);
-  });
 
   if (!series.length) {
     self.statusElement.textContent = "No annual GDD data is available.";
@@ -169,7 +109,7 @@ self.renderComparison = function() {
   var bottom = 42;
   var plotWidth = width - left - right;
   var plotHeight = height - top - bottom;
-  var maxDay = seasonDay(9, 30);
+  var maxDay = comparison.maxDay;
   var maximum = 0;
   series.forEach(function(item) {
     item.points.forEach(function(point) {
@@ -195,16 +135,9 @@ self.renderComparison = function() {
     svg.push('<line x1="' + left + '" y1="' + tickY + '" x2="' +
       (width - right) + '" y2="' + tickY + '"></line>');
   }
-  var monthTicks = [
-    [1, 1, "Jan"],
-    [3, 1, "Mar"],
-    [5, 1, "May"],
-    [7, 1, "Jul"],
-    [9, 1, "Sep"],
-    [9, 30, "Sep 30"]
-  ];
+  var monthTicks = comparison.monthTicks;
   monthTicks.forEach(function(item) {
-    var tickX = x(seasonDay(item[0], item[1]));
+    var tickX = x(item[0]);
     svg.push('<line x1="' + tickX + '" y1="' + top + '" x2="' + tickX +
       '" y2="' + (height - bottom) + '"></line>');
   });
@@ -219,9 +152,9 @@ self.renderComparison = function() {
   }
   monthTicks.forEach(function(item, index) {
     var anchor = index === monthTicks.length - 1 ? "end" : "middle";
-    svg.push('<text x="' + x(seasonDay(item[0], item[1])) + '" y="' +
+    svg.push('<text x="' + x(item[0]) + '" y="' +
       (height - 14) + '" text-anchor="' + anchor + '">' +
-      escapeHtml(item[2]) + "</text>");
+      escapeHtml(item[1]) + "</text>");
   });
   svg.push('<text x="15" y="' + (top + plotHeight / 2) +
     '" text-anchor="middle" transform="rotate(-90 15 ' +
@@ -286,6 +219,7 @@ self.onDestroy = function() {
   self.legendElement = null;
   self.statusElement = null;
 };"""
+)
 
 
 __all__ = ["CONTROLLER_SCRIPT"]

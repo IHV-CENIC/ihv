@@ -9,9 +9,11 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import dashboard.thingsboard.gdd_multi_year_controller as controller_owner
+import dashboard.thingsboard.gdd_multi_year_series as series_owner
 import dashboard.thingsboard.gdd_multi_year_template as template_owner
 import dashboard.thingsboard.gdd_multi_year_widget as widget_owner
 from dashboard.thingsboard.gdd_multi_year_controller import CONTROLLER_SCRIPT
+from dashboard.thingsboard.gdd_multi_year_series import SERIES_SCRIPT
 from dashboard.thingsboard.gdd_multi_year_template import (
     TEMPLATE_CSS,
     TEMPLATE_HTML,
@@ -63,20 +65,96 @@ def test_widget_type_and_dashboard_instance_use_a_fixed_timeseries_subscription(
 
 
 def test_widget_owner_consumes_direct_assets_without_reexporting_them() -> None:
-    """Keep presentation and controller content behind their direct owners."""
+    """Keep normalization, presentation, and controller content on direct owners."""
 
     source = Path(widget_owner.__file__).read_text(encoding="utf-8")
+    controller_source = Path(controller_owner.__file__).read_text(encoding="utf-8")
+    series_source = Path(series_owner.__file__).read_text(encoding="utf-8")
     retired_renderer = Path(widget_owner.__file__).with_name("gdd_multi_year_renderer.py")
 
     assert "gdd_multi_year_controller import" in source
     assert "gdd_multi_year_template import" in source
+    assert "gdd_multi_year_series import" in controller_source
     assert "gdd_multi_year_renderer" not in source
     assert "self.renderComparison" not in source
     assert controller_owner.__all__ == ["CONTROLLER_SCRIPT"]
+    assert series_owner.__all__ == ["SERIES_SCRIPT"]
     assert template_owner.__all__ == ["TEMPLATE_CSS", "TEMPLATE_HTML"]
-    for asset_name in [*controller_owner.__all__, *template_owner.__all__]:
+    for asset_name in [
+        *controller_owner.__all__,
+        *series_owner.__all__,
+        *template_owner.__all__,
+    ]:
         assert asset_name not in widget_owner.__dict__
+    assert "Intl.DateTimeFormat" not in controller_source
+    assert "Intl.DateTimeFormat" in series_source
+    assert "SERIES_SCRIPT as _SERIES_SCRIPT" in controller_source
+    assert "SERIES_SCRIPT" not in controller_owner.__dict__
     assert not retired_renderer.exists()
+
+
+def test_series_owner_normalizes_vineyard_dates_and_filters_source_years() -> None:
+    """Project supported KSTS and ATMOS points onto one stable month/day axis."""
+
+    runner = r"""
+const script = process.argv[1];
+const self = {};
+new Function("self", script)(self);
+function point(iso, value) { return [Date.parse(iso), value]; }
+const normalized = self.buildComparisonSeries(
+  [
+    {
+      dataKey: {label: "KSTS cumulative GDD"},
+      data: [
+        point("2020-09-30T19:00:00Z", 3000),
+        point("2020-01-01T20:00:00Z", 0),
+        point("2026-10-01T19:00:00Z", 4000),
+        point("2026-07-19T19:00:00Z", "invalid")
+      ]
+    },
+    {
+      dataKey: {label: "Corrected ATMOS cumulative GDD"},
+      data: [
+        point("2025-07-28T19:00:00Z", 1700),
+        point("2026-07-28T19:00:00Z", 1639)
+      ]
+    }
+  ],
+  {
+    startYear: 2020,
+    endYear: 2026,
+    atmosYears: [2026],
+    yearColors: {"2020": "#111111", "2026": "#666666"}
+  }
+);
+console.log(JSON.stringify(normalized));
+"""
+    result = subprocess.run(
+        ["node", "--input-type=commonjs", "--eval", runner, SERIES_SCRIPT],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    payload = json.loads(result.stdout)
+
+    assert payload["maxDay"] == 273
+    assert payload["monthTicks"] == [
+        [0, "Jan"],
+        [60, "Mar"],
+        [121, "May"],
+        [182, "Jul"],
+        [244, "Sep"],
+        [273, "Sep 30"],
+    ]
+    assert [item["key"] for item in payload["series"]] == ["2020-KSTS", "2026-ATMOS"]
+    assert payload["series"][0] == {
+        "key": "2020-KSTS",
+        "year": 2020,
+        "source": "KSTS",
+        "color": "#111111",
+        "points": [[0, 0], [273, 3000]],
+    }
+    assert payload["series"][1]["points"] == [[209, 1639]]
 
 
 def test_controller_overlays_each_ksts_year_and_only_available_atmos_years() -> None:

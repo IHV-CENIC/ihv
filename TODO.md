@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split multi-year GDD series normalization from SVG lifecycle.
+  - The former 291-line mixed controller is now a 225-line DOM/SVG lifecycle owner plus a
+    97-line DOM-free normalization asset with explicit data and settings inputs. The controller
+    privately composes the series owner without forwarding it to the widget. Focused
+    warnings-fatal coverage passes 26 tests; Ruff and Python compilation pass; and `make all`
+    passes 1,912 tests with 12 skipped.
+
 - [x] Split failure-log pod artifact persistence from workload capture.
   - The former 234-line mixed workload/artifact owner is now a 155-line traversal owner plus a
     96-line stable JSON/text and per-Pod log materialization owner. Capture and persistence

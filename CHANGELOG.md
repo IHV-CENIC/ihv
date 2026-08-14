@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split vineyard-local timestamp projection, source/year admission, month/day-axis ticks, and
+  stable annual GDD series ordering from the JavaScript SVG lifecycle. The controller privately
+  composes the direct normalization asset without re-exporting it to the widget owner.
+
 - Split stable JSON/text bundle writes and per-Pod current/previous log materialization from
   Kubernetes workload traversal. Capture and persistence callers consume the direct artifact
   owner without compatibility exports, and the generated ConfigMap stages it explicitly.
