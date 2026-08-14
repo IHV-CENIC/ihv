@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split InfluxDB bucket collection from summary and CLI effects.
+  - The former 189-line mixed probe is now a 46-line package command, a 137-line live
+    bucket/measurement/field inventory owner, and a 30-line console-summary owner. The command
+    imports both contracts privately without forwarding their APIs. Focused warnings-fatal
+    coverage passes 11 tests; Ruff and Python compilation pass; and `make all` passes 1,924
+    tests with 12 skipped.
+
 - [x] Split InfluxDB variable collection from Markdown and CLI effects.
   - The former 225-line mixed probe is now a 54-line package command, a 153-line live
     measurement/tag inventory owner, and a 55-line Markdown owner. The command imports both

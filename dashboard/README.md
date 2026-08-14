@@ -921,6 +921,8 @@ The human-readable variable inventory checked into this repo is `dashboard/influ
 refreshed by `dashboard/influxdb/influxdb_variables.py`. That package command composes
 `influxdb_variable_inventory` for live measurement/tag collection and
 `influxdb_variable_markdown` for report rendering without forwarding either API.
+Likewise, `dashboard/influxdb/influxdb_inventory.py` composes `influxdb_bucket_inventory` for live
+bucket, measurement, and field collection with `influxdb_inventory_summary` for console output.
 
 ### ChirpStack Outage Recovery
 

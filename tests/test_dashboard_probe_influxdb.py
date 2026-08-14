@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 
 from dashboard.influxdb import (
+    influxdb_bucket_inventory,
     influxdb_common,
     influxdb_inventory,
+    influxdb_inventory_summary,
     influxdb_variable_inventory,
     influxdb_variable_markdown,
     influxdb_variables,
@@ -107,7 +109,7 @@ def test_request_context_centralizes_basic_session_bootstrap(
 
 
 def test_influxdb_flux_query_helpers_share_org_validation() -> None:
-    """Keep both probe coordinators off the shared transport's public facade surface."""
+    """Keep direct probe owners off the shared transport's public facade surface."""
     context = influxdb_common.InfluxRequestContext(
         base_url="https://influx.example.invalid",
         config={"auth": {}},
@@ -116,9 +118,9 @@ def test_influxdb_flux_query_helpers_share_org_validation() -> None:
         ssl_context=None,
     )
 
-    assert not hasattr(influxdb_inventory, "api_flux_query")
+    assert not hasattr(influxdb_bucket_inventory, "api_flux_query")
     assert not hasattr(influxdb_variables, "api_flux_query")
-    assert not hasattr(influxdb_inventory, "api_get_json")
+    assert not hasattr(influxdb_bucket_inventory, "api_get_json")
     with pytest.raises(ValueError, match="InfluxDB config requires org_id or org"):
         influxdb_common.api_flux_query(
             context,
@@ -142,7 +144,7 @@ def test_influxdb_measurement_helpers_share_one_contract(
 
     monkeypatch.setattr(influxdb_common, "api_flux_query", fake_api_flux_query)
     context = request_context()
-    assert not hasattr(influxdb_inventory, "measurement_names")
+    assert not hasattr(influxdb_bucket_inventory, "measurement_names")
     assert not hasattr(influxdb_variable_inventory, "measurement_names")
 
     inventory_measurements = influxdb_common.measurement_names(
@@ -166,16 +168,16 @@ def test_influxdb_measurement_helpers_share_one_contract(
     )
 
 
-def test_inventory_probes_reuse_one_loaded_request_context(
+def test_bucket_inventory_reuses_one_loaded_request_context(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Pass the canonical context through bucket, measurement, and field discovery."""
     context = request_context()
     calls: list[object] = []
 
-    monkeypatch.setattr(influxdb_inventory, "load_request_context", lambda _: context)
+    monkeypatch.setattr(influxdb_bucket_inventory, "load_request_context", lambda _: context)
     monkeypatch.setattr(
-        influxdb_inventory,
+        influxdb_bucket_inventory,
         "_api_get_json",
         lambda received_context, path: (
             calls.append((received_context, path))
@@ -183,19 +185,19 @@ def test_inventory_probes_reuse_one_loaded_request_context(
         ),
     )
     monkeypatch.setattr(
-        influxdb_inventory,
+        influxdb_bucket_inventory,
         "_measurement_names",
         lambda received_context, *, bucket_name, range_start: (
             calls.append((received_context, bucket_name, range_start)) or ["device_uplink"]
         ),
     )
     monkeypatch.setattr(
-        influxdb_inventory,
+        influxdb_bucket_inventory,
         "field_names",
         lambda **kwargs: calls.append(kwargs) or ["rssi"],
     )
 
-    inventory = influxdb_inventory.collect_inventory(Path("influx.yaml"), "-30d")
+    inventory = influxdb_bucket_inventory.collect_inventory(Path("influx.yaml"), "-30d")
 
     assert inventory["base_url"] == context.base_url
     assert inventory["auth_mode"] == "token"
@@ -323,7 +325,7 @@ def test_print_influxdb_summary_lists_bucket_measurements_and_fields(capsys) -> 
         ],
     }
 
-    influxdb_inventory.print_summary(inventory)
+    influxdb_inventory_summary.print_summary(inventory)
     captured = capsys.readouterr()
 
     assert "InfluxDB base URL: https://influx.example.invalid" in captured.out
@@ -332,3 +334,22 @@ def test_print_influxdb_summary_lists_bucket_measurements_and_fields(capsys) -> 
     assert "Retention seconds: 3600" in captured.out
     assert "Measurement: device_uplink" in captured.out
     assert "Fields: rssi, snr" in captured.out
+
+
+def test_influxdb_bucket_owners_are_direct_without_command_forwarding() -> None:
+    """Keep collection and summary APIs off the stable package command surface."""
+    command_source = Path(influxdb_inventory.__file__).read_text(encoding="utf-8")
+
+    assert influxdb_bucket_inventory.__all__ == [
+        "collect_inventory",
+        "field_names",
+        "summarize_bucket",
+    ]
+    assert influxdb_inventory_summary.__all__ == ["print_summary"]
+    assert influxdb_inventory.__all__ == ["main"]
+    assert not set(influxdb_bucket_inventory.__all__).intersection(influxdb_inventory.__dict__)
+    assert not set(influxdb_inventory_summary.__all__).intersection(
+        influxdb_inventory.__dict__
+    )
+    assert "collect_inventory as _collect_inventory" in command_source
+    assert "print_summary as _print_summary" in command_source

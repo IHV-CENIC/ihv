@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split live InfluxDB bucket/measurement collection and console summary rendering from the
+  package command. The stable CLI composes both direct owners without forwarding their APIs.
+
 - Split live InfluxDB variable/tag collection and Markdown rendering from the package command.
   The stable CLI composes both direct owners without forwarding their APIs.
 
