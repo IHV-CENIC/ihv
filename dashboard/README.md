@@ -190,6 +190,12 @@ credentials.
   A/B-preserving telemetry contract, least-privilege ThingsBoard and InfluxDB provisioning,
   dual-sink replay verification, typed chart specifications, public-dashboard
   generation/provisioning, proximal ATMOS 41 environmental comparison, and deployment commands
+- `dashboard/purpleair/atmos41_comparison_series.py`: finite ThingsBoard row decoding,
+  PurpleAir environmental corrections, and ATMOS temperature unit conversion
+- `dashboard/purpleair/atmos41_comparison_metrics.py`: exact timestamp alignment, local-hour
+  selection, error/correlation summaries, and hourly bias
+- `dashboard/purpleair/atmos41_comparison.py`: durable source/window/correction/siting report
+  composition over the direct series and metrics owners
 - `dashboard/purpleair/environment.py`: literal dotenv and Kubernetes env-file parsing plus
   newline-safe private mode-0600 runtime-environment persistence
 - `dashboard/purpleair/provisioning_runtime.py`: authenticated ThingsBoard/InfluxDB sink

@@ -9,10 +9,8 @@ from pathlib import Path
 import time
 
 from dashboard.purpleair import thingsboard_device as _device_profile
-from dashboard.purpleair.atmos41_comparison import (
-    build_comparison_report,
-    timeseries_values,
-)
+from dashboard.purpleair.atmos41_comparison import build_comparison_report
+from dashboard.purpleair.atmos41_comparison_series import timeseries_values
 from dashboard.purpleair.dashboard_provisioning import ATMOS41_DEVICE_ID
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session

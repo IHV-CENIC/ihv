@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split ThingsBoard comparison-row decoding, PurpleAir/ATMOS transforms, exact alignment,
+  error/correlation metrics, and local-hour bias from the durable siting report. The command
+  and report consume the direct owners without forwarding series or metrics APIs.
+
 - Split fleet-wide ThingsBoard alias and canonical data-key aggregation from per-dashboard
   redaction. The inventory command consumes both direct owners without forwarding aggregate
   APIs through the dashboard summary module.

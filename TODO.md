@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split PurpleAir comparison series and metrics from report composition.
+  - The former 268-line mixed owner is now a 139-line durable report composer, a 106-line exact
+    alignment/statistics owner, and a 74-line series decoding/transform owner. The report and
+    command import their direct contracts without forwarding exports. Focused warnings-fatal
+    coverage passes 38 tests; Ruff and Python compilation pass; and `make all` passes 1,918
+    tests with 12 skipped.
+
 - [x] Split ThingsBoard global variable aggregation from per-dashboard summaries.
   - The one-dashboard redaction owner is now 197 lines, while a 57-line direct inventory owner
     aggregates stable fleet aliases and canonical data-key buckets. The command imports both

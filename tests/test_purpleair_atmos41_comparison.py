@@ -3,17 +3,28 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from dashboard.purpleair.atmos41_comparison import (
-    build_comparison_report,
+from dashboard.purpleair import (
+    atmos41_comparison,
+    atmos41_comparison_metrics,
+    atmos41_comparison_series,
+)
+from dashboard.purpleair.atmos41_comparison import build_comparison_report
+from dashboard.purpleair.atmos41_comparison_metrics import metric_summary
+from dashboard.purpleair.atmos41_comparison_series import (
     estimated_humidity,
     estimated_temperature,
-    metric_summary,
     timeseries_values,
 )
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+COMPARISON_MODULE = REPO_ROOT / "dashboard" / "purpleair" / "atmos41_comparison.py"
+COMPARISON_COMMAND = REPO_ROOT / "dashboard" / "purpleair" / "compare_atmos41.py"
 
 
 def _timestamp(hour: int, minute: int = 0) -> int:
@@ -104,3 +115,37 @@ def test_report_distinguishes_fixed_offset_from_late_afternoon_heating() -> None
     assert report["temperatureF"]["estimatedOvernightVsAtmos41"]["meanBias"] == pytest.approx(
         6.0
     )
+
+
+def test_comparison_owners_are_direct_without_report_forwarding() -> None:
+    """Keep row decoding and statistical APIs off the durable report surface."""
+    report_source = COMPARISON_MODULE.read_text(encoding="utf-8")
+    command_source = COMPARISON_COMMAND.read_text(encoding="utf-8")
+
+    assert atmos41_comparison.__all__ == [
+        "HUMIDITY_RECONCILIATION_MAE_POINTS",
+        "SOLAR_SITING_DIURNAL_DELTA_F",
+        "TEMPERATURE_RECONCILIATION_MAE_F",
+        "build_comparison_report",
+    ]
+    assert atmos41_comparison_metrics.__all__ == [
+        "LOCAL_TIMEZONE",
+        "hourly_bias",
+        "metric_summary",
+        "select_local_hours",
+    ]
+    assert atmos41_comparison_series.__all__ == [
+        "HUMIDITY_CORRECTION_POINTS",
+        "TEMPERATURE_CORRECTION_F",
+        "celsius_to_fahrenheit",
+        "estimated_humidity",
+        "estimated_temperature",
+        "timeseries_values",
+    ]
+    moved_names = set(atmos41_comparison_metrics.__all__) | set(
+        atmos41_comparison_series.__all__
+    )
+    assert not moved_names.intersection(atmos41_comparison.__dict__)
+    assert "_metric_owner.metric_summary" in report_source
+    assert "_series_owner.estimated_temperature" in report_source
+    assert "atmos41_comparison_series import timeseries_values" in command_source

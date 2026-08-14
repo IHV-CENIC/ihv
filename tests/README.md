@@ -36,7 +36,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment        |
 | `test_purpleair_backfill.py`                              | history plan, cache, source, and replay owners       |
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |
-| `test_purpleair_atmos41_comparison.py`                    | aligned correction, bias, and siting assessment      |
+| `test_purpleair_atmos41_comparison.py`                    | direct series, metrics, and siting-report owners     |
 | `test_thingsboard_reference_device.py`                    | shared reference-device lifecycle behavior           |
 | `test_thingsboard_device_telemetry.py`                    | device-token telemetry transport contract            |
 | `test_thingsboard_telemetry_batches.py`                   | shared batching and authenticated write transport    |

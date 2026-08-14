@@ -56,6 +56,13 @@ seven days of 30-minute ThingsBoard averages:
 ./.venv/bin/python -m dashboard.purpleair.compare_atmos41
 ```
 
+`atmos41_comparison_series.py` directly owns ThingsBoard row decoding, PurpleAir corrections,
+and ATMOS unit conversion. `atmos41_comparison_metrics.py` directly owns exact timestamp
+alignment, local-hour selection, error statistics, correlation, and hourly bias. The
+`atmos41_comparison.py` report owner privately composes those contracts with the durable
+window, source, correction, and siting assessment schema; the command imports series decoding
+directly without report-module forwarding exports.
+
 The 2026-08-03 report contains 336 exactly aligned samples. The simple temperature correction
 reduced mean absolute error against ATMOS 41 from 15.052°F to 7.052°F, while preserving a
 strong 0.9645 correlation. It did not remove the site-dependent pattern: corrected PurpleAir
