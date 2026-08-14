@@ -7,23 +7,16 @@ collection. Pilot-specific boundaries and report conclusions belong to their aud
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime
 from statistics import median
 from typing import Any
 
+from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 
 
 MINIMUM_EVALUATION_HOURS = 24
 RF_KEYS = ("f_cnt", "dr", "rssi", "snr")
-
-
-def _iso_from_ms(value: int) -> str:
-    """Return one millisecond Unix timestamp in UTC ISO-8601 form."""
-
-    return (
-        datetime.fromtimestamp(value / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
-    )
 
 
 def _numeric_values(rows: list[dict[str, Any]], *, integer: bool) -> list[float | int]:
@@ -64,8 +57,8 @@ def analyze_frame_counters(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if delta > 1:
             gaps.append(
                 {
-                    "after": _iso_from_ms(int(previous_row["ts"])),
-                    "before": _iso_from_ms(int(current_row["ts"])),
+                    "after": format_utc_timestamp_ms(int(previous_row["ts"])),
+                    "before": format_utc_timestamp_ms(int(current_row["ts"])),
                     "previous_f_cnt": int(previous),
                     "current_f_cnt": int(current),
                     "missing_uplinks": delta - 1,
@@ -78,8 +71,8 @@ def analyze_frame_counters(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "counter_span_uplinks": counter_span,
         "missing_uplinks": missing,
         "loss_rate": missing / counter_span if counter_span else None,
-        "first_at": _iso_from_ms(int(ordered[0]["ts"])) if ordered else None,
-        "last_at": _iso_from_ms(int(ordered[-1]["ts"])) if ordered else None,
+        "first_at": format_utc_timestamp_ms(int(ordered[0]["ts"])) if ordered else None,
+        "last_at": format_utc_timestamp_ms(int(ordered[-1]["ts"])) if ordered else None,
         "first_f_cnt": int(counters[0]) if counters else None,
         "last_f_cnt": int(counters[-1]) if counters else None,
         "gaps": gaps,

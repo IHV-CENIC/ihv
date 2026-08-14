@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
+from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
@@ -33,16 +34,6 @@ MEASUREMENT_KEYS = (
 SETTING_KEYS = ("data_history_enable", "data_retransmit_enable")
 MAX_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 QUERY_LIMIT = 10_000
-
-
-def _iso_from_ms(value: int | None) -> str | None:
-    """Return one millisecond timestamp in UTC ISO-8601 form."""
-
-    if value is None:
-        return None
-    return (
-        datetime.fromtimestamp(value / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
-    )
 
 
 def _fetch_complete_history(
@@ -93,8 +84,8 @@ def analyze_measurement_history(
         "complete_observation_timestamps": len(intersection),
         "missing_values_by_key": missing_by_key,
         "duplicate_timestamps_by_key": duplicate_by_key,
-        "first_observation_at": _iso_from_ms(min(union) if union else None),
-        "last_observation_at": _iso_from_ms(max(union) if union else None),
+        "first_observation_at": format_utc_timestamp_ms(min(union) if union else None),
+        "last_observation_at": format_utc_timestamp_ms(max(union) if union else None),
         "all_retained_observations_complete": (
             union == intersection and all(value == 0 for value in duplicate_by_key.values())
         ),
@@ -137,7 +128,7 @@ def audit_history(
             {
                 "name": target.name,
                 "dev_eui": target.dev_eui,
-                "thingsboard_created_at": _iso_from_ms(created_time),
+                "thingsboard_created_at": format_utc_timestamp_ms(created_time),
                 **analyze_measurement_history(history),
                 "latest_setting_echoes": {
                     key: values[-1] if values else None for key, values in settings.items()

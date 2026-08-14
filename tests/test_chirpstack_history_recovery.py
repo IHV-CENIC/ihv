@@ -11,6 +11,7 @@ from dashboard.chirpstack.history_recovery import (
     MilesightFamily,
     decode_milesight_history,
     dragino_time_range_query,
+    format_utc_timestamp_ms,
     milesight_time_point_query,
     milesight_time_range_query,
     missing_thingsboard_records,
@@ -52,6 +53,13 @@ def test_query_planning_rejects_ambiguous_or_invalid_timestamps() -> None:
         milesight_time_range_query(2, 1)
     with pytest.raises(ValueError, match="32-bit"):
         milesight_time_point_query(0x1_0000_0000)
+
+
+def test_report_timestamp_formatting_preserves_millisecond_evidence() -> None:
+    """Render report instants once without shifting or truncating their Unix value."""
+
+    assert format_utc_timestamp_ms(1_785_955_355_200) == "2026-08-05T18:42:35.200000Z"
+    assert format_utc_timestamp_ms(None) is None
 
 
 def test_decodes_em500_co2_history_at_embedded_timestamp() -> None:

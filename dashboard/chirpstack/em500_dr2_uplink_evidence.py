@@ -14,6 +14,7 @@ from typing import Any
 import grpc
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
+from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
 from dashboard.chirpstack.milesight_reliability_policy import MilesightTarget
 
 
@@ -35,14 +36,6 @@ def parse_timestamp(value: str) -> datetime:
     """
 
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-
-
-def _iso_from_ms(value: int) -> str:
-    """Return one millisecond Unix timestamp in UTC ISO-8601 form."""
-
-    return (
-        datetime.fromtimestamp(value / 1_000, timezone.utc).isoformat().replace("+00:00", "Z")
-    )
 
 
 def latest_uplink_after(
@@ -172,7 +165,7 @@ def correlate_uplink(
         <= MAX_THINGSBOARD_LAG_MS,
     }
     confirmed = all(checks.values())
-    thingsboard_time = _iso_from_ms(timestamp_ms) if timestamp_ms >= 0 else None
+    thingsboard_time = format_utc_timestamp_ms(timestamp_ms) if timestamp_ms >= 0 else None
     return {
         "device": {"name": target.name, "dev_eui": target.dev_eui},
         "confirmed": confirmed,
@@ -196,7 +189,9 @@ def correlate_uplink(
         "evaluation_window": {
             "start": thingsboard_time,
             "evaluate_after": (
-                _iso_from_ms(timestamp_ms + int(timedelta(hours=24).total_seconds() * 1_000))
+                format_utc_timestamp_ms(
+                    timestamp_ms + int(timedelta(hours=24).total_seconds() * 1_000)
+                )
                 if timestamp_ms >= 0
                 else None
             ),

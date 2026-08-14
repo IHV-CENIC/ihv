@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Consolidated EM500 Unix-millisecond report formatting in the pure history-recovery contract;
+  retained-history, DR2 correlation, and RF-window owners now reuse one UTC serializer.
+
 - Routed sorting-candidate copies and split-review shared-context reads through the canonical
   map-ingestion mapping normalizer, removing the last report-local shape guard in that seam.
 

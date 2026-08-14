@@ -1084,3 +1084,5 @@
 - [x] Consolidate map-ingestion mapping normalization on the shared value helper.
 
 - [x] Consolidate remaining map-ingestion mapping guards on shared normalization.
+
+- [x] Consolidate EM500 report timestamp serialization in the history contract.

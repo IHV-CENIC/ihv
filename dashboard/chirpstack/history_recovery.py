@@ -50,6 +50,23 @@ def parse_utc_timestamp(value: str) -> int:
     return int(parsed.astimezone(timezone.utc).timestamp())
 
 
+def format_utc_timestamp_ms(value: int | None) -> str | None:
+    """Render Unix milliseconds in the UTC report timestamp format.
+
+    Args:
+        value: Unix timestamp in milliseconds, or ``None`` for absent evidence.
+
+    Returns:
+        ISO-8601 UTC text with a ``Z`` suffix, or ``None`` when no timestamp was supplied.
+    """
+
+    if value is None:
+        return None
+    return (
+        datetime.fromtimestamp(value / 1000, timezone.utc).isoformat().replace("+00:00", "Z")
+    )
+
+
 def milesight_time_point_query(timestamp: int) -> DownlinkQuery:
     """Build the Milesight ``fd6b`` historical time-point query for FPort 85."""
 
@@ -174,6 +191,7 @@ __all__ = [
     "MilesightFamily",
     "decode_milesight_history",
     "dragino_time_range_query",
+    "format_utc_timestamp_ms",
     "milesight_time_point_query",
     "milesight_time_range_query",
     "missing_thingsboard_records",
