@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split credential-free block/source inventory, native-versus-KSTS coverage, corrected-series
+  summaries, and the initial report envelope from the block-GDD live materialization command.
+  The command now consumes the direct reporting owner without compatibility exports.
+
 - Split checked namespace-scoped kubectl calls, streamed remote helpers, and private
   reconstruction-resource snapshot writes from the ThingsBoard upgrade-backup command. The
   command now owns only guarded backup sequencing, arguments, diagnostics, and output without

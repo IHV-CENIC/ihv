@@ -7,6 +7,8 @@ from pathlib import Path
 
 import dashboard.thingsboard.block_gdd_materialization as materialization_owner
 import dashboard.thingsboard.block_gdd_plan as plan_owner
+import dashboard.thingsboard.block_gdd_reporting as reporting_owner
+from dashboard.thingsboard import backfill_block_gdd as backfill_command
 from dashboard.thingsboard.block_gdd import (
     CO2_KSTS_OFFSET_C,
     SOIL_KSTS_OFFSET_C,
@@ -23,6 +25,10 @@ from dashboard.thingsboard.block_gdd_materialization import (
     SOIL_TEMPERATURE_SOURCE_KEY,
 )
 from dashboard.thingsboard.block_gdd_plan import build_block_gdd_plan
+from dashboard.thingsboard.block_gdd_reporting import (
+    build_block_gdd_report,
+    build_co2_coverage_report,
+)
 from dashboard.thingsboard.block_gdd_sources import (
     BlockGddSources,
     TemperatureDevice,
@@ -32,7 +38,6 @@ from dashboard.thingsboard.block_gdd_telemetry import (
     daily_means_from_rows,
     ksts_daily_means_from_rows,
 )
-from dashboard.thingsboard.backfill_block_gdd import build_co2_coverage_report
 from dashboard.thingsboard.gdd_daily_contract import TIMEZONE
 from dashboard.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY,
@@ -43,6 +48,8 @@ from scripts.json_helpers import load_json_object
 
 BLOCK_GDD_CORE = Path("dashboard/thingsboard/block_gdd.py")
 BLOCK_GDD_PLAN = Path("dashboard/thingsboard/block_gdd_plan.py")
+BLOCK_GDD_REPORTING = Path("dashboard/thingsboard/block_gdd_reporting.py")
+BLOCK_GDD_COMMAND = Path("dashboard/thingsboard/backfill_block_gdd.py")
 
 
 def test_corrected_series_core_excludes_materialization_ownership() -> None:
@@ -65,6 +72,30 @@ def test_materialization_owner_is_direct_without_plan_reexports() -> None:
     assert "_materialization.BlockGddMaterializer" in source
     assert "class BlockGddPlan" not in source
     assert "BLOCK_CUMULATIVE_GDD_KEY =" not in source
+
+
+def test_reporting_owner_is_direct_and_credential_free() -> None:
+    """Keep stable evidence construction out of live command orchestration."""
+
+    reporting_source = BLOCK_GDD_REPORTING.read_text(encoding="utf-8")
+    command_source = BLOCK_GDD_COMMAND.read_text(encoding="utf-8")
+
+    assert reporting_owner.__all__ == [
+        "build_block_gdd_report",
+        "build_co2_coverage_report",
+    ]
+    assert "block_gdd_reporting import build_block_gdd_report" in command_source
+    assert "def build_block_gdd_report(" not in command_source
+    assert "def build_co2_coverage_report(" not in command_source
+    assert "def _series_report(" not in command_source
+    assert not hasattr(backfill_command, "build_co2_coverage_report")
+    for live_dependency in (
+        "argparse",
+        "load_authenticated_session",
+        "write_batch_with_retries",
+        "write_json",
+    ):
+        assert live_dependency not in reporting_source
 
 
 def test_tracked_inventory_resolves_exact_block_temperature_sources() -> None:
@@ -242,6 +273,33 @@ def test_block_plan_writes_corrected_slope_block_and_four_probe_soil_fields() ->
     assert soil_latest[SOIL_MEAN_TEMPERATURE_KEY] == 15.25
     assert soil_latest[SOIL_CUMULATIVE_GDD_KEY] == 14.85
     assert soil_latest[SOIL_TEMPERATURE_SOURCE_KEY] == "SE0X+KSTS-corrected(+4C)"
+
+    report = build_block_gdd_report(
+        sources,
+        daily_means,
+        {days[0]: 30.0, days[1]: 15.0},
+        plan,
+        start_date=days[0],
+        end_date=days[-1],
+        apply=False,
+    )
+    assert report["daysConsidered"] == 2
+    assert report["blocks"] == [
+        {
+            "block": "P",
+            "upslopeDevice": "up",
+            "upslopeDeviceId": "up-id",
+            "downslopeDevice": "down",
+            "downslopeDeviceId": "down-id",
+            "upslopeSoilDevice": "SE01-up",
+            "upslopeSoilDeviceId": "up-soil-id",
+            "downslopeSoilDevice": "SE0X-down",
+            "downslopeSoilDeviceId": "down-soil-id",
+        }
+    ]
+    assert report["series"]["P:block-air"]["records"] == 2
+    assert report["writtenRecords"] == 0
+    assert report["complete"] is False
 
 
 def test_daily_aggregation_uses_local_dates_and_prefers_ksts_archive_summary() -> None:

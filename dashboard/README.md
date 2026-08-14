@@ -80,8 +80,10 @@ credentials.
   contract, and deterministic per-device timestamp merging and ordering
 - `dashboard/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
   averages plus derived-field readback verification
-- `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first block GDD materialization and
-  durable source, correction-date, soil-bias, write, and readback report command
+- `dashboard/thingsboard/block_gdd_reporting.py`: credential-free block/source inventory,
+  native-versus-KSTS coverage, corrected-series summaries, and initial report envelope
+- `dashboard/thingsboard/backfill_block_gdd.py`: dry-run-first live collection, optional block
+  GDD materialization, exact readback verification, report persistence, and CLI orchestration
 - `dashboard/thingsboard/block_gdd_dashboard_overview.py`: stable air/soil overview IDs,
   per-block datasource binding, and corrected ATMOS/KSTS reference-line policy
 - `dashboard/thingsboard/block_gdd_dashboard_detail.py`: stable per-block IDs and five-line

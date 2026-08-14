@@ -320,6 +320,12 @@
 
 ## Maintenance
 
+- [x] Split block-GDD reporting from live materialization.
+  - The former 267-line mixed command is now a 166-line live collection/write/verification
+    owner plus a 164-line credential-free reporting owner. The command imports the direct
+    report contract without compatibility exports. Focused warnings-fatal coverage passes 10
+    tests; Ruff and Python compilation pass; and `make all` passes 1,904 tests with 12 skipped.
+
 - [x] Split ThingsBoard upgrade-backup Kubernetes transport from CLI orchestration.
   - The former 274-line mixed command is now a 157-line orchestration/CLI owner plus a 155-line
     checked Kubernetes transport owner. Policy, transport, and command APIs remain direct with

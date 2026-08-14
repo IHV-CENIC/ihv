@@ -1,26 +1,21 @@
-"""Materialize corrected block, slope-air, and quad-soil GDD telemetry."""
+"""Materialize corrected block, slope-air, and quad-soil GDD telemetry.
+
+Credential-free evidence construction belongs to
+:mod:`dashboard.thingsboard.block_gdd_reporting`; this command owns live collection, optional
+writes, exact readback verification, report persistence, and CLI orchestration.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
-from collections import Counter
-from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from dashboard.thingsboard.block_gdd import (
-    CO2_KSTS_OFFSET_C,
-    CorrectedGddSeries,
-    KSTS_CO2_CORRECTED_SOURCE,
-    SOIL_KSTS_OFFSET_C,
-)
 from dashboard.thingsboard.block_gdd_plan import build_block_gdd_plan
-from dashboard.thingsboard.block_gdd_sources import (
-    BlockGddSources,
-    resolve_block_gdd_sources,
-)
+from dashboard.thingsboard.block_gdd_reporting import build_block_gdd_report
+from dashboard.thingsboard.block_gdd_sources import resolve_block_gdd_sources
 from dashboard.thingsboard.block_gdd_telemetry import (
     collect_daily_means,
     verify_plan_readback,
@@ -53,78 +48,11 @@ def _default_end_date() -> date:
     return datetime.now(TIMEZONE).date() - timedelta(days=1)
 
 
-def _series_report(series: CorrectedGddSeries) -> dict[str, Any]:
-    """Convert one corrected series into durable summary evidence."""
-
-    points = series.points
-    sources = Counter(point.source for point in points)
-    return {
-        "records": len(points),
-        "sourceCounts": dict(sorted(sources.items())),
-        "correctedDates": list(series.corrected_dates),
-        "unresolvedDates": list(series.unresolved_dates),
-        "latestCumulativeGdd": points[-1].cumulative_gdd_f if points else None,
-    }
-
-
 def _persist_report(path: Path | None, report: dict[str, Any]) -> None:
     """Write an optional report after each meaningful execution stage."""
 
     if path is not None:
         write_json(path, report, create_parents=True)
-
-
-def build_co2_coverage_report(
-    sources: Sequence[BlockGddSources],
-    daily_means: Mapping[str, Mapping[str, Mapping[date, float]]],
-    *,
-    start_date: date,
-    end_date: date,
-) -> list[dict[str, Any]]:
-    """Describe each CO2 sensor's native start and KSTS-baseline interval explicitly."""
-
-    report_days = tuple(iter_dates(start_date, end_date))
-    coverage: list[dict[str, Any]] = []
-    for block in sources:
-        for slope, device in (
-            ("upslope", block.upslope),
-            ("downslope", block.downslope),
-        ):
-            native_dates = set(daily_means.get(device.device_id, {}).get(device.keys[0], {}))
-            native_start = min(native_dates) if native_dates else None
-            native_end = max(native_dates) if native_dates else None
-            baseline_dates = tuple(
-                day for day in report_days if native_start is None or day < native_start
-            )
-            post_start_gap_dates = tuple(
-                day
-                for day in report_days
-                if native_start is not None and day >= native_start and day not in native_dates
-            )
-            coverage.append(
-                {
-                    "block": block.block,
-                    "slope": slope,
-                    "device": device.device_name,
-                    "deviceId": device.device_id,
-                    "nativeDataStartDate": (
-                        native_start.isoformat() if native_start else None
-                    ),
-                    "nativeDataEndDate": native_end.isoformat() if native_end else None,
-                    "nativeDays": len(native_dates),
-                    "preStartBaselineStartDate": (
-                        baseline_dates[0].isoformat() if baseline_dates else None
-                    ),
-                    "preStartBaselineEndDate": (
-                        baseline_dates[-1].isoformat() if baseline_dates else None
-                    ),
-                    "preStartBaselineDays": len(baseline_dates),
-                    "postStartGapFallbackDays": len(post_start_gap_dates),
-                    "fallbackSource": KSTS_CO2_CORRECTED_SOURCE,
-                    "fallbackOffsetC": CO2_KSTS_OFFSET_C,
-                }
-            )
-    return coverage
 
 
 def main() -> int:
@@ -164,44 +92,15 @@ def main() -> int:
         daily_means=daily_means,
         ksts_temperatures=ksts_temperatures,
     )
-    report_days = (args.end_date - start_date).days + 1
-    report: dict[str, Any] = {
-        "startDate": start_date.isoformat(),
-        "endDate": args.end_date.isoformat(),
-        "daysConsidered": report_days,
-        "baseTemperatureC": 10.0,
-        "co2KstsOffsetC": CO2_KSTS_OFFSET_C,
-        "soilKstsOffsetC": SOIL_KSTS_OFFSET_C,
-        "blocks": [
-            {
-                "block": block.block,
-                "upslopeDevice": block.upslope.device_name,
-                "upslopeDeviceId": block.upslope.device_id,
-                "downslopeDevice": block.downslope.device_name,
-                "downslopeDeviceId": block.downslope.device_id,
-                "upslopeSoilDevice": block.upslope_soil.device_name,
-                "upslopeSoilDeviceId": block.upslope_soil.device_id,
-                "downslopeSoilDevice": block.downslope_soil.device_name,
-                "downslopeSoilDeviceId": block.downslope_soil.device_id,
-            }
-            for block in sources
-        ],
-        "kstsDays": len(ksts_temperatures),
-        "co2SourceCoverage": build_co2_coverage_report(
-            sources,
-            daily_means,
-            start_date=start_date,
-            end_date=args.end_date,
-        ),
-        "series": {
-            name: _series_report(series) for name, series in sorted(plan.series.items())
-        },
-        "apply": args.apply,
-        "writtenDevices": 0,
-        "writtenRecords": 0,
-        "readbackMismatches": None,
-        "complete": False,
-    }
+    report = build_block_gdd_report(
+        sources,
+        daily_means,
+        ksts_temperatures,
+        plan,
+        start_date=start_date,
+        end_date=args.end_date,
+        apply=args.apply,
+    )
     _persist_report(args.report, report)
 
     unresolved = {
