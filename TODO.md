@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split Milesight reliability coverage from history recovery tests.
+  - Move DR2 pilot, ADR plugin, and feature-apply regressions to their direct test owner; share
+    only the event-stream fakes still consumed by both modules.
+  - The former 1,096-line mixed test is now a 664-line history owner, a 415-line reliability
+    owner, and 26 lines of shared event fakes. Focused warnings-fatal coverage passes all 32
+    tests; Ruff and formatting pass; and `make all` passes 1,931 tests with 12 skipped.
+
 - [x] Split MCP retrieval contracts from the aggregate support module.
   - Move payload normalization, candidate construction, BM25 conversion, and path filtering to
     their direct owners; remove the aggregate module without forwarding compatibility exports.

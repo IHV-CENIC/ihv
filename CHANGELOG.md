@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split Milesight DR2 pilot, ADR plugin, and feature-rollout regressions from the broad
+  ChirpStack history-recovery test module. Both direct test owners share only the event-stream
+  fakes they consume.
+
 - Retired the aggregate MCP retrieval support module. Payload normalization, candidate records,
   BM25 payload conversion, and path-prefix policy now live with their direct owners, without
   forwarding compatibility exports.
