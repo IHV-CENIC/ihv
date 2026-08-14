@@ -13,7 +13,7 @@ import re
 from typing import Any, Mapping
 
 import map.ingestion.dagster_artifact_io as _artifact_io
-from map.ingestion.s3_paths import is_s3_uri as _is_s3_uri
+from scripts.s3_uri import is_s3_uri as _is_s3_uri
 
 
 def positive_int_or_none(value: Any) -> int | None:

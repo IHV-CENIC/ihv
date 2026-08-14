@@ -23,7 +23,6 @@ from map.ingestion.report_sets import (
     report_set_name as _report_set_name,
     report_source_bucket as _report_source_bucket,
 )
-from map.ingestion.s3_paths import s3_uri as _s3_uri
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON as _SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate as _ready_sorting_candidate,
@@ -31,6 +30,7 @@ from map.ingestion.sorting_candidates import (
 )
 from map.ingestion.summary_helpers import sorted_string_counts as _sorted_string_counts
 from map.ingestion.value_helpers import stripped_text as _stripped_text
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def organize_unsorted_report_assets(

@@ -1,10 +1,40 @@
-"""Parse canonical S3 URIs for project operational modules.
+"""Classify, construct, and parse canonical S3 URIs for operational modules.
 
-The helpers here own only scheme, bucket, and prefix normalization. Each caller
-retains its own endpoint, listing-delimiter, and object-operation policy.
+The helpers here own only URI classification, construction, and bucket/prefix
+normalization. Each caller retains its own endpoint, listing-delimiter, and
+object-operation policy.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
+
+
+def is_s3_uri(uri: str | Path | None) -> bool:
+    """Return whether a location uses the canonical S3 URI scheme.
+
+    Args:
+        uri: Optional local path or URI to classify.
+
+    Returns:
+        ``True`` when ``uri`` starts with the case-sensitive ``s3://`` scheme.
+    """
+
+    return str(uri or "").startswith("s3://")
+
+
+def s3_uri(bucket: str, key: str) -> str:
+    """Return an S3 URI for a bucket/key pair, or the key without a bucket.
+
+    Args:
+        bucket: Source or destination S3 bucket name.
+        key: Object key or prefix to record.
+
+    Returns:
+        ``s3://<bucket>/<key>`` when ``bucket`` is present, otherwise ``key``.
+    """
+
+    return f"s3://{bucket}/{key}" if bucket else key
 
 
 def parse_s3_uri(
@@ -42,4 +72,4 @@ def parse_s3_uri(
     return bucket, normalized_prefix
 
 
-__all__ = ["parse_s3_uri"]
+__all__ = ["is_s3_uri", "parse_s3_uri", "s3_uri"]

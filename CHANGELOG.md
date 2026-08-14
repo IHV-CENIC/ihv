@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Consolidated S3 URI classification, construction, and parsing under the shared operational
+  owner. Map artifact, report, derivative, storage-location, and review-action consumers now
+  import that contract directly, and the map-local helper module is retired.
+
 - Consolidated EM500 Unix-millisecond report formatting in the pure history-recovery contract;
   retained-history, DR2 correlation, and RF-window owners now reuse one UTC serializer.
 

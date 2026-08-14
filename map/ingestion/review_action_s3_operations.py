@@ -16,6 +16,7 @@ from map.ingestion.review_action_s3_destinations import (
     existing_destination_copy_state,
 )
 from scripts.s3_object_metadata import normalize_s3_etag
+from scripts.s3_uri import parse_s3_uri
 
 
 def execute_copy_operation(
@@ -193,7 +194,10 @@ def execute_rollback_operation(
 
     from botocore.exceptions import ClientError
 
-    bucket = _bucket_from_s3_uri(str(operation.get("destination_uri") or ""))
+    try:
+        bucket, _destination_prefix = parse_s3_uri(str(operation.get("destination_uri") or ""))
+    except ValueError:
+        bucket = ""
     source_key = str(operation.get("source_key") or "")
     destination_key = str(operation.get("destination_key") or "")
     expected_etag = normalize_s3_etag(operation.get("source_etag"))
@@ -217,14 +221,6 @@ def execute_rollback_operation(
             f"destination object check failed for {destination_key}: {exc}"
         ) from exc
     client.delete_object(Bucket=bucket, Key=destination_key)
-
-
-def _bucket_from_s3_uri(uri: str) -> str:
-    """Return the bucket component of an S3 URI, or an empty string for invalid values."""
-
-    if not uri.startswith("s3://"):
-        return ""
-    return uri.removeprefix("s3://").split("/", 1)[0]
 
 
 __all__ = [

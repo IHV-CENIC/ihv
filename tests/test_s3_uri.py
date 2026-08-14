@@ -6,10 +6,36 @@ from pathlib import Path
 
 import pytest
 
-from scripts.s3_uri import parse_s3_uri
+from scripts.s3_uri import is_s3_uri, parse_s3_uri, s3_uri
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize(
+    ("uri", "expected"),
+    (
+        ("s3://ihv-cenic/report.json", True),
+        ("S3://ihv-cenic/report.json", False),
+        (None, False),
+    ),
+)
+def test_is_s3_uri_preserves_transport_classification(
+    uri: str | None,
+    expected: bool,
+) -> None:
+    """Operational transports share the case-sensitive S3 scheme contract."""
+
+    assert is_s3_uri(uri) is expected
+
+
+def test_s3_uri_constructs_bucket_key_locations() -> None:
+    """The shared owner constructs report URIs without inventing a missing bucket."""
+
+    assert s3_uri("ihv-cenic", "IHV_UPLOAD/example.json") == (
+        "s3://ihv-cenic/IHV_UPLOAD/example.json"
+    )
+    assert s3_uri("", "IHV_UPLOAD/example.json") == "IHV_UPLOAD/example.json"
 
 
 def test_parse_s3_uri_normalizes_common_operational_inputs() -> None:
@@ -37,10 +63,15 @@ def test_operational_modules_do_not_restore_local_s3_uri_parsers() -> None:
     """Keep the direct parser owner from regressing into per-subsystem facades."""
 
     for relative_path in (
-        "map/ingestion/s3_paths.py",
         "scripts/ihv_sorter/runtime_s3.py",
         "GIS/scripts/ugcs_route_sources.py",
         "storage/scripts/align_local_sorted_to_s3_inventory.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "def parse_s3_uri" not in source
+
+    assert not (REPO_ROOT / "map/ingestion/s3_paths.py").exists()
+    review_operations = (REPO_ROOT / "map/ingestion/review_action_s3_operations.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def _bucket_from_s3_uri" not in review_operations

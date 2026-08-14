@@ -13,8 +13,8 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote as _url_quote
 
-from map.ingestion.s3_paths import s3_uri
 from map.ingestion.value_helpers import stripped_text
+from scripts.s3_uri import s3_uri
 
 COG_MEDIA_TYPE = "image/tiff; application=geotiff; profile=cloud-optimized"
 PUBLIC_S3_BASE_URL = "https://s3-west.nrp-nautilus.io"

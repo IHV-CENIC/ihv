@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import map.ingestion.dagster_artifact_s3 as _artifact_s3
-from map.ingestion.s3_paths import is_s3_uri as _is_s3_uri
 from scripts.json_helpers import write_json
+from scripts.s3_uri import is_s3_uri as _is_s3_uri
 
 ArtifactLocation = str | Path
 

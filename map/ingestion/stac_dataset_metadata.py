@@ -11,13 +11,13 @@ from map.ingestion.report_sets import (
     report_set_id,
     report_set_name,
 )
-from map.ingestion.s3_paths import s3_uri
 from map.ingestion.stac_dataset_enrichment import build_dataset_metadata_enrichment
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate,
 )
 from map.ingestion.value_helpers import stripped_text
+from scripts.s3_uri import s3_uri
 
 DATASET_ID_RE = re.compile(r"[^a-z0-9]+")
 

@@ -15,7 +15,6 @@ from map.ingestion.derived_product_links import vegetation_index_product_links
 from map.ingestion.derivative_products import DerivativeSource, build_derivative_jobs
 from map.ingestion.report_sets import report_set_id, report_source_bucket
 from map.ingestion.report_update_helpers import updated_report_payload
-from map.ingestion.s3_paths import s3_uri
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     is_ready_sorting_candidate,
@@ -23,6 +22,7 @@ from map.ingestion.sorting_candidates import (
 )
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import stripped_text
+from scripts.s3_uri import s3_uri
 
 
 def plan_derivatives_for_report(report: Mapping[str, Any]) -> dict[str, Any]:

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from map.ingestion.prefixes import append_prefix_tail
-from map.ingestion.s3_paths import s3_uri
+from scripts.s3_uri import s3_uri
 
 
 @dataclass(frozen=True)

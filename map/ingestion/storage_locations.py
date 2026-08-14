@@ -19,7 +19,6 @@ from map.ingestion.report_sets import (
     report_source_bucket,
     skipped_report_set,
 )
-from map.ingestion.s3_paths import s3_uri
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     is_ready_sorting_candidate,
@@ -27,6 +26,7 @@ from map.ingestion.sorting_candidates import (
 )
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import stripped_text
+from scripts.s3_uri import s3_uri
 
 
 def locate_report_storage(

@@ -15,8 +15,8 @@ import time
 from typing import Any, Mapping
 
 import scripts.s3_cli as _s3_cli
-from map.ingestion.s3_paths import is_s3_uri as _is_s3_uri
 from scripts.json_helpers import write_json
+from scripts.s3_uri import is_s3_uri as _is_s3_uri
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 

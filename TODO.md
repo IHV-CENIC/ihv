@@ -1081,6 +1081,8 @@
 
 ## Maintenance
 
+- [x] Consolidate generic S3 URI classification and construction under the shared parser owner.
+
 - [x] Consolidate map-ingestion mapping normalization on the shared value helper.
 
 - [x] Consolidate remaining map-ingestion mapping guards on shared normalization.
