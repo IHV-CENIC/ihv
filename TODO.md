@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split sorted-mismatch planning from execution-safety tests.
+  - Move destination, split-candidate, and lineage-marker plan behavior to a focused test
+    owner; retain direct module boundaries, S3 preflight/transport, verification, and deletion
+    ordering in the correction-execution suite.
+  - Progress: the former 668-line mixed suite is now a 389-line owner/execution-safety suite
+    plus a 294-line planning suite. Focused warnings-fatal coverage passes all 12 cases; Ruff
+    and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split persisted EM500 reconciliation proofs from live audit tests.
   - Move checked-in status, history-integrity, RF, DR2-extension, fleet-boundary, and
     local-history artifact assertions to a credential-free proof suite; retain executable probe

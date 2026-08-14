@@ -130,7 +130,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_metadata_report.py`            | full, fan-out, and report-builder owner boundaries   |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership    |
 | `test_map_ingestion_sorted_scan.py`                       | scan contracts, S3 execution, and path parsing       |
-| `test_map_ingestion_sorted_mismatch_corrections.py`       | mismatch S3 preflight/execution safety boundaries    |
+| `test_map_ingestion_sorted_mismatch_corrections.py`       | mismatch owner, S3 preflight, execution safety       |
+| `test_map_ingestion_sorted_mismatch_planning.py`          | destination, split, and lineage-marker planning      |
 | `test_map_ingestion_sorting_approval.py`                  | approval planning, workflow, and operation owners    |
 | `test_map_ingestion_unsorted_intake.py`                   | direct options, orchestration, and CLI boundaries    |
 | `test_map_ingestion_unsorted_intake_cache.py`             | optional local and S3 per-set report caching         |

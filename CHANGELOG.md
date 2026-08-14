@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split sorted-mismatch destination, split-candidate, and lineage-marker planning from direct
+  module boundaries and S3 preflight, transport, verification, and deletion-order coverage.
+
 - Split credential-free EM500 status, history, RF, extension, and fleet artifact assertions
   from executable probe and audit contracts into a direct reconciliation-proof suite.
 
