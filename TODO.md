@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split fleet source planning from backfill execution.
+  - Move matched ThingsBoard row reads, packet construction, missing-point selection, and
+    per-device planning reports to a direct source-planning owner.
+  - Progress: the former 210-line execution module is now a 136-line orchestration owner plus
+    an 84-line source planner. ThingsBoard row reads and packet/point/report composition are
+    absent from execution. Focused warnings-fatal coverage passes all 11 tests; Ruff and
+    formatting pass; and `make all` passes 1,933 tests with 12 skipped.
+
 - [x] Split fleet Influx reconciliation from backfill execution.
   - Move full-history frame/payload reads and exact post-write identity comparison to a direct
     reconciliation owner; retain ThingsBoard orchestration and guarded writes in execution.

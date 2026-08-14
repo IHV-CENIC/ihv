@@ -791,7 +791,8 @@ pending bytes on the direct standby URL and the temporary normalization proxy is
 `dashboard/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json`, and
 `dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`. Fleet recovery keeps
 typed source-packet projection in `fleet_backfill_packets.py`, safe frame-counter correlation
-and missing-point selection in `fleet_backfill_planning.py`, and canonical Influx rendering in
+and missing-point selection in `fleet_backfill_planning.py`, matched ThingsBoard composition in
+`fleet_backfill_source_planning.py`, and canonical Influx rendering in
 `fleet_backfill_serialization.py`. Primitive Influx transport stays in
 `fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` owns fleet-window reads
 and exact post-write identity comparison; `fleet_backfill_execution.py` retains ThingsBoard

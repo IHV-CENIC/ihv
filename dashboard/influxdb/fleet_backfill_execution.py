@@ -1,34 +1,26 @@
 """Execute and verify the live ThingsBoard-to-Influx fleet backfill.
 
 The package command owns arguments, credential lookup, report persistence, and diagnostics.
-This module owns only the effectful fleet workflow: source discovery, bounded live reads,
-timestamp-safe point planning, optional writes, and identity verification.
+This module owns only the effectful fleet orchestration: source discovery, database lifetime,
+optional writes, and identity verification.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 import psycopg2
 
 from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb import fleet_backfill_reconciliation as _fleet_reconciliation
+from dashboard.influxdb import fleet_backfill_source_planning as _source_planning
 from dashboard.influxdb.fleet_backfill_contracts import validated_backfill_window
 from dashboard.influxdb.fleet_backfill_influx import write_points
-from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget, build_packets
-from dashboard.influxdb.fleet_backfill_planning import (
-    PlannedPoint,
-    flux_timestamp,
-    plan_missing_points,
-)
-from dashboard.influxdb.fleet_backfill_reporting import (
-    build_fleet_backfill_report,
-    measurement_counts,
-)
+from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
+from dashboard.influxdb.fleet_backfill_reporting import build_fleet_backfill_report
 from dashboard.influxdb.fleet_backfill_sources import (
     discover_chirpstack_targets,
     match_sources,
-    read_telemetry_rows,
     read_thingsboard_devices,
     telemetry_key_ids,
 )
@@ -87,7 +79,7 @@ def execute_fleet_backfill(
             start_ms=start_ms,
             end_ms=end_ms,
         )
-        points, device_reports = _plan_source_points(
+        points, device_reports = _source_planning.plan_source_points(
             connection,
             targets=targets,
             source_matches=source_matches,
@@ -139,72 +131,6 @@ def execute_fleet_backfill(
         remaining_after_write=remaining_after_write,
         full_history_devices=_fleet_reconciliation.FULL_HISTORY_DEVICES,
     )
-
-
-def _plan_source_points(
-    connection: Any,
-    *,
-    targets: Sequence[ChirpStackTarget],
-    source_matches: Mapping[ChirpStackTarget, str],
-    telemetry_keys: Sequence[int],
-    start_ms: int,
-    end_ms: int,
-    frames: Mapping[tuple[str, int], Sequence[int]],
-    presence: set[tuple[str, str, int]],
-) -> tuple[list[PlannedPoint], list[dict[str, Any]]]:
-    """Plan missing points and per-device source reports for matched sources.
-
-    Args:
-        connection: Open ThingsBoard PostgreSQL connection.
-        targets: Complete discovered ChirpStack fleet in stable order.
-        source_matches: Canonical target-to-ThingsBoard entity matches.
-        telemetry_keys: ThingsBoard payload and correlation key IDs.
-        start_ms: Inclusive ordinary fleet lower bound.
-        end_ms: Inclusive upper bound.
-        frames: Canonical Influx frame timestamps.
-        presence: Existing payload identities, or an empty set for explicit replay.
-
-    Returns:
-        Planned points and same-order per-device planning reports.
-    """
-
-    all_points: list[PlannedPoint] = []
-    device_reports: list[dict[str, Any]] = []
-    for target in targets:
-        device_id = source_matches.get(target)
-        if device_id is None:
-            continue
-        source_start = (
-            0 if target.device_name in _fleet_reconciliation.FULL_HISTORY_DEVICES else start_ms
-        )
-        packets, source_stats = build_packets(
-            target,
-            read_telemetry_rows(
-                connection,
-                device_id=device_id,
-                key_ids=telemetry_keys,
-                start_ms=source_start,
-                end_ms=end_ms,
-            ),
-        )
-        points, plan_stats = plan_missing_points(
-            packets,
-            frame_times=frames,
-            payload_presence=presence,
-        )
-        all_points.extend(points)
-        device_reports.append(
-            {
-                "application_name": target.application_name,
-                "device_name": target.device_name,
-                "dev_eui": target.dev_eui,
-                "source_start": flux_timestamp(source_start),
-                "planned_measurements": measurement_counts(points),
-                **source_stats,
-                **plan_stats,
-            }
-        )
-    return all_points, device_reports
 
 
 __all__ = ["execute_fleet_backfill"]

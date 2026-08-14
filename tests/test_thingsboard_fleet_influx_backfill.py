@@ -11,6 +11,7 @@ from dashboard.influxdb import (
     fleet_backfill_planning,
     fleet_backfill_reconciliation,
     fleet_backfill_reporting,
+    fleet_backfill_source_planning,
 )
 from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
 from dashboard.influxdb.fleet_backfill_execution import execute_fleet_backfill
@@ -259,14 +260,14 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
         read_windows.append((device_id, start_ms))
         return []
 
-    monkeypatch.setattr(fleet_backfill_execution, "read_telemetry_rows", read_rows)
+    monkeypatch.setattr(fleet_backfill_source_planning, "read_telemetry_rows", read_rows)
     monkeypatch.setattr(
-        fleet_backfill_execution,
+        fleet_backfill_source_planning,
         "build_packets",
         lambda target, rows: ([target], {"source_packets": 1}),
     )
     monkeypatch.setattr(
-        fleet_backfill_execution,
+        fleet_backfill_source_planning,
         "plan_missing_points",
         lambda packets, **kwargs: (
             [point] if packets == [TARGET] else [],
@@ -352,6 +353,9 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     reconciliation_source = (
         repository / "dashboard/influxdb/fleet_backfill_reconciliation.py"
     ).read_text(encoding="utf-8")
+    source_planning_source = (
+        repository / "dashboard/influxdb/fleet_backfill_source_planning.py"
+    ).read_text(encoding="utf-8")
     rebuild_source = (
         repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py"
     ).read_text(encoding="utf-8")
@@ -379,6 +383,8 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def validated_backfill_window(" in contracts_source
     assert "def execute_fleet_backfill(" in execution_source
     assert "validated_backfill_window(settings)" in execution_source
+    assert "def plan_source_points(" not in execution_source
+    assert "def plan_source_points(" in source_planning_source
     assert "def read_fleet_frame_times(" not in execution_source
     assert "def read_fleet_payload_presence(" not in execution_source
     assert "def missing_planned_points(" not in execution_source
@@ -392,7 +398,12 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def _validated_window(" not in execution_source
     assert "def _backfill_report(" not in execution_source
     assert "def _measurement_counts(" not in execution_source
-    for pure_owner in (contracts_source, reconciliation_source, reporting_source):
+    for pure_owner in (
+        contracts_source,
+        reconciliation_source,
+        reporting_source,
+        source_planning_source,
+    ):
         assert "psycopg2" not in pure_owner
         assert "load_settings" not in pure_owner
         assert "write_points" not in pure_owner
@@ -402,7 +413,8 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def line_protocol(" not in planning_source
     assert "line_protocol" not in packets_source
     assert "fleet_backfill_packets import" not in command_source
-    assert "fleet_backfill_packets import" in execution_source
+    assert "fleet_backfill_packets import" not in execution_source
+    assert "fleet_backfill_packets import" in source_planning_source
     assert "fleet_backfill_serialization import line_protocol" in influx_source
     assert not hasattr(fleet_backfill_planning, "ChirpStackTarget")
     assert not hasattr(fleet_backfill_planning, "SourcePacket")
@@ -421,6 +433,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
         "read_fleet_frame_times",
         "read_fleet_payload_presence",
     ]
+    assert fleet_backfill_source_planning.__all__ == ["plan_source_points"]
     assert fleet_backfill_reporting.__all__ == [
         "build_fleet_backfill_report",
         "measurement_counts",

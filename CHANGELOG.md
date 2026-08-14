@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split matched ThingsBoard row reads, packet construction, missing-point selection, and
+  per-device planning reports from fleet backfill execution. The workflow consumes the direct
+  source-planning owner without forwarding its APIs.
+
 - Split fleet-window Influx frame/payload reads and exact post-write identity comparison from
   ThingsBoard-to-Influx backfill execution. The effectful workflow consumes the direct
   reconciliation owner without forwarding its APIs.
