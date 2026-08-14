@@ -16,11 +16,11 @@ from pathlib import Path
 
 from scripts.failure_log_upload import S3Uploader
 from scripts.failure_log_upload_settings import FailureLogUploadSettings
+from scripts.k8s_failure_bundle_artifacts import write_text as _write_text
 from scripts.k8s_failure_capture import (
     capture_controller_bundle,
     capture_job_bundle,
     capture_pod_bundle,
-    write_text,
 )
 from scripts.k8s_failure_capture_client import KubernetesClient
 
@@ -69,7 +69,7 @@ def main() -> int:
     )
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     upload_settings = FailureLogUploadSettings.from_environment()
-    write_text(
+    _write_text(
         bundle_dir / "metadata.env",
         "\n".join(
             [

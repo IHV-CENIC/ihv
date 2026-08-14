@@ -194,7 +194,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_scene_gpu_preflight.py`                             | preflight manifest/execution owners and valid YAML   |
 | `test_k8s_image_build_common.py`                          | image context, manifest, and sequencing owners       |
 | `test_yolo_cvat_seed_task_client.py`                      | direct CVAT seed lookup and submission owner         |
-| `test_failure_log_upload.py`                              | direct failure-log S3 and Kubernetes transports      |
+| `test_failure_log_upload.py`                              | direct failure-log S3, API, and artifact owners      |
 | `test_job_failure_logging_common.py`                      | bounded target lookup and shared shell helpers       |
 | `test_check_job_failure_logging.py`                       | S3 failure bundles from job inspection               |
 | `test_gitlab_registry_diagnose.py`                        | direct challenge, API v4, and CLI owner boundaries   |
@@ -394,7 +394,10 @@ behavior.
 
 The Python-native failure-log path keeps environment, credential, and object-prefix policy in
 `failure_log_upload_settings.py`; `failure_log_upload.py` owns only direct path-style SigV4
-transport. Ownership regressions prevent either module from forwarding the other's contract.
+transport. `k8s_failure_capture_client.py` owns read-only API transport,
+`k8s_failure_bundle_artifacts.py` owns stable local serialization and per-Pod logs, and
+`k8s_failure_capture.py` owns workload traversal. Ownership regressions prevent these modules
+from forwarding one another's contracts.
 
 The macOS installer keeps its command-line coordination in `install.sh`, while direct support
 and summary owners retain launchd/filesystem effects and mode-specific operator guidance.

@@ -1094,13 +1094,12 @@ data:
 
     __all__ = ["KubernetesClient"]
 
-  k8s_failure_capture.py: |
-    """Capture Kubernetes API resources and container logs into failure-log bundles.
+  k8s_failure_bundle_artifacts.py: |
+    """Materialize local artifacts for Python-native Kubernetes failure-log bundles.
 
-    The Python-native persistence command supplies a bundle directory and target identity. This
-    module owns stable artifact names and resource-specific capture; upload policy remains outside
-    this owner. In-cluster authentication and read-only API transport belong to
-    :mod:`scripts.k8s_failure_capture_client`.
+    Workload traversal supplies an authenticated read-only client and Pod payloads. This module
+    owns stable JSON and text serialization plus current and previous container-log artifacts for
+    one Pod; workload selection and S3 upload policy remain outside this owner.
     """
 
     from __future__ import annotations
@@ -1144,37 +1143,6 @@ data:
         path.write_text(content, encoding="utf-8")
 
 
-    def selector_from_match_labels(payload: dict[str, Any]) -> str:
-        """Build a Kubernetes label selector from a workload ``matchLabels`` block.
-
-        Args:
-            payload: Deployment or StatefulSet API response.
-
-        Returns:
-            Comma-separated equality selector, or an empty string when labels are absent.
-        """
-
-        labels = payload.get("spec", {}).get("selector", {}).get("matchLabels", {})
-        return ",".join(f"{key}={value}" for key, value in labels.items())
-
-
-    def pod_names_from_list(payload: dict[str, Any]) -> list[str]:
-        """Return named pods from a Kubernetes list response in API order.
-
-        Args:
-            payload: Kubernetes PodList-shaped response.
-
-        Returns:
-            Non-empty pod names in their response order.
-        """
-
-        return [
-            item.get("metadata", {}).get("name", "")
-            for item in payload.get("items", [])
-            if item.get("metadata", {}).get("name")
-        ]
-
-
     def capture_pod_logs(
         client: _KubernetesClient,
         bundle_dir: Path,
@@ -1182,7 +1150,7 @@ data:
         pod_payload: dict[str, Any],
         tail_lines: int,
     ) -> None:
-        """Capture pod JSON plus current and previous logs for each container.
+        """Materialize Pod JSON plus current and previous logs for each container.
 
         Log-request HTTP errors become artifact text so one missing previous log does not abort the
         remaining bundle. Filesystem and non-HTTP transport errors still propagate.
@@ -1190,7 +1158,7 @@ data:
         Args:
             client: Authenticated read-only Kubernetes API client.
             bundle_dir: Local directory receiving JSON and log artifacts.
-            namespace: Namespace containing the pod.
+            namespace: Namespace containing the Pod.
             pod_payload: Full Pod API response.
             tail_lines: Maximum current or previous log lines requested per container.
         """
@@ -1222,6 +1190,60 @@ data:
                 write_text(bundle_dir / f"{base_name}-{suffix}.txt", content)
 
 
+    __all__ = ["capture_pod_logs", "write_json", "write_text"]
+
+  k8s_failure_capture.py: |
+    """Traverse Kubernetes workloads for Python-native failure-log bundles.
+
+    The Python-native persistence command supplies a bundle directory and target identity. This
+    module owns resource-specific traversal. In-cluster API transport belongs to
+    :mod:`scripts.k8s_failure_capture_client`, while stable local artifacts and per-Pod log
+    materialization belong to :mod:`scripts.k8s_failure_bundle_artifacts`.
+    """
+
+    from __future__ import annotations
+
+    from pathlib import Path
+    from typing import Any
+
+    from scripts.k8s_failure_bundle_artifacts import (
+        capture_pod_logs as _capture_pod_logs,
+    )
+    from scripts.k8s_failure_bundle_artifacts import write_json as _write_json
+    from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
+
+
+    def selector_from_match_labels(payload: dict[str, Any]) -> str:
+        """Build a Kubernetes label selector from a workload ``matchLabels`` block.
+
+        Args:
+            payload: Deployment or StatefulSet API response.
+
+        Returns:
+            Comma-separated equality selector, or an empty string when labels are absent.
+        """
+
+        labels = payload.get("spec", {}).get("selector", {}).get("matchLabels", {})
+        return ",".join(f"{key}={value}" for key, value in labels.items())
+
+
+    def pod_names_from_list(payload: dict[str, Any]) -> list[str]:
+        """Return named pods from a Kubernetes list response in API order.
+
+        Args:
+            payload: Kubernetes PodList-shaped response.
+
+        Returns:
+            Non-empty pod names in their response order.
+        """
+
+        return [
+            item.get("metadata", {}).get("name", "")
+            for item in payload.get("items", [])
+            if item.get("metadata", {}).get("name")
+        ]
+
+
     def capture_job_bundle(
         client: _KubernetesClient,
         bundle_dir: Path,
@@ -1240,15 +1262,15 @@ data:
         """
 
         job_payload = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{resource_name}")
-        write_json(bundle_dir / "job.json", job_payload)
+        _write_json(bundle_dir / "job.json", job_payload)
         pods_payload = client.request(
             f"/api/v1/namespaces/{namespace}/pods",
             query={"labelSelector": f"job-name={resource_name}"},
         )
-        write_json(bundle_dir / "pods.json", pods_payload)
+        _write_json(bundle_dir / "pods.json", pods_payload)
         for pod_name in pod_names_from_list(pods_payload):
             pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{pod_name}")
-            capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
+            _capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
 
 
     def capture_pod_bundle(
@@ -1269,7 +1291,7 @@ data:
         """
 
         pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{resource_name}")
-        capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
+        _capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
 
 
     def capture_controller_bundle(
@@ -1301,33 +1323,30 @@ data:
         payload = client.request(
             f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}"
         )
-        write_json(bundle_dir / f"{resource_type}.json", payload)
+        _write_json(bundle_dir / f"{resource_type}.json", payload)
         selector = selector_from_match_labels(payload)
         if selector:
             related_payload = client.request(
                 f"/apis/apps/v1/namespaces/{namespace}/{related_path}",
                 query={"labelSelector": selector},
             )
-            write_json(bundle_dir / related_output, related_payload)
+            _write_json(bundle_dir / related_output, related_payload)
             pods_payload = client.request(
                 f"/api/v1/namespaces/{namespace}/pods",
                 query={"labelSelector": selector},
             )
-            write_json(bundle_dir / "pods.json", pods_payload)
+            _write_json(bundle_dir / "pods.json", pods_payload)
             for pod_name in pod_names_from_list(pods_payload):
                 pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{pod_name}")
-                capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
+                _capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
 
 
     __all__ = [
         "capture_controller_bundle",
         "capture_job_bundle",
         "capture_pod_bundle",
-        "capture_pod_logs",
         "pod_names_from_list",
         "selector_from_match_labels",
-        "write_json",
-        "write_text",
     ]
 
   persist_k8s_failure_logs.py: |
@@ -1349,11 +1368,11 @@ data:
 
     from scripts.failure_log_upload import S3Uploader
     from scripts.failure_log_upload_settings import FailureLogUploadSettings
+    from scripts.k8s_failure_bundle_artifacts import write_text as _write_text
     from scripts.k8s_failure_capture import (
         capture_controller_bundle,
         capture_job_bundle,
         capture_pod_bundle,
-        write_text,
     )
     from scripts.k8s_failure_capture_client import KubernetesClient
 
@@ -1402,7 +1421,7 @@ data:
         )
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         upload_settings = FailureLogUploadSettings.from_environment()
-        write_text(
+        _write_text(
             bundle_dir / "metadata.env",
             "\n".join(
                 [

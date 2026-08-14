@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split failure-log pod artifact persistence from workload capture.
+  - The former 234-line mixed workload/artifact owner is now a 155-line traversal owner plus a
+    96-line stable JSON/text and per-Pod log materialization owner. Capture and persistence
+    callers consume the direct artifact contract without compatibility exports, and the
+    generated ConfigMap stages the new module explicitly. Focused warnings-fatal coverage
+    passes 31 tests; Ruff, Python compilation, and shell syntax pass; and `make all` passes
+    1,911 tests with 12 skipped.
+
 - [x] Split Kubernetes API transport from Python failure-log capture.
   - The former 325-line mixed capture owner is now a 234-line bundle-artifact owner plus a
     102-line read-only Kubernetes client. Capture and persistence callers import the client

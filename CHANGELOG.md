@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split stable JSON/text bundle writes and per-Pod current/previous log materialization from
+  Kubernetes workload traversal. Capture and persistence callers consume the direct artifact
+  owner without compatibility exports, and the generated ConfigMap stages it explicitly.
+
 - Split in-cluster authentication and read-only Kubernetes API transport from Python failure-log
   bundle capture. Capture and persistence callers consume the direct client without retaining a
   transport export on the artifact owner.

@@ -1,4 +1,4 @@
-"""Focused tests for direct failure-log S3 settings and transport owners."""
+"""Focused tests for direct failure-log upload, API, and artifact owners."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from pathlib import Path
 
 from scripts import failure_log_upload
 from scripts import failure_log_upload_settings
+from scripts import k8s_failure_bundle_artifacts
 from scripts import k8s_failure_capture
 from scripts import k8s_failure_capture_client
 
@@ -84,22 +85,37 @@ def test_persistence_coordinator_builds_sigv4_transport_from_settings() -> None:
 def test_python_failure_log_consumers_import_direct_owners() -> None:
     """Prevent the removed mixed upload surface from returning through forwarding imports."""
 
+    artifact_source = Path("scripts/k8s_failure_bundle_artifacts.py").read_text(
+        encoding="utf-8"
+    )
     capture_source = Path("scripts/k8s_failure_capture.py").read_text(encoding="utf-8")
     client_source = Path("scripts/k8s_failure_capture_client.py").read_text(encoding="utf-8")
     persistence_source = Path("scripts/persist_k8s_failure_logs.py").read_text(
         encoding="utf-8"
     )
 
+    assert k8s_failure_bundle_artifacts.__all__ == [
+        "capture_pod_logs",
+        "write_json",
+        "write_text",
+    ]
     assert k8s_failure_capture_client.__all__ == ["KubernetesClient"]
-    assert not hasattr(k8s_failure_capture, "KubernetesClient")
+    for moved_name in ("KubernetesClient", "capture_pod_logs", "write_json", "write_text"):
+        assert not hasattr(k8s_failure_capture, moved_name)
     assert "from scripts.failure_log_upload_settings import slugify_path_component" in (
-        capture_source
+        artifact_source
     )
+    assert "capture_pod_logs as _capture_pod_logs" in capture_source
+    assert "write_json as _write_json" in capture_source
+    assert "def capture_pod_logs(" not in capture_source
+    assert "def write_json(" not in capture_source
+    assert "def write_text(" not in capture_source
     assert "KubernetesClient as _KubernetesClient" in capture_source
+    assert "write_text as _write_text" in persistence_source
     assert "from scripts.k8s_failure_capture_client import KubernetesClient" in (
         persistence_source
     )
-    assert "urllib.request" not in capture_source + persistence_source
+    assert "urllib.request" not in artifact_source + capture_source + persistence_source
     assert "urllib.request" in client_source
     assert "from scripts.failure_log_upload import S3Uploader" in persistence_source
     assert "from scripts.failure_log_upload_settings import FailureLogUploadSettings" in (
@@ -107,3 +123,52 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
     )
     assert ".uploader()" not in persistence_source
     assert ".from_settings(" not in persistence_source
+
+
+def test_bundle_artifact_owner_writes_stable_json_and_text(tmp_path) -> None:
+    """Persist stable local formats without making workload capture own filesystem writes."""
+
+    json_path = tmp_path / "nested" / "pod.json"
+    text_path = tmp_path / "nested" / "pod.log"
+
+    k8s_failure_bundle_artifacts.write_json(json_path, {"z": 1, "a": [2]})
+    k8s_failure_bundle_artifacts.write_text(text_path, "raw log")
+
+    assert json_path.read_text(encoding="utf-8") == '{\n  "a": [\n    2\n  ],\n  "z": 1\n}\n'
+    assert text_path.read_text(encoding="utf-8") == "raw log"
+
+
+def test_bundle_artifact_owner_materializes_current_and_failed_previous_logs(tmp_path) -> None:
+    """Keep one missing previous log as an artifact without aborting Pod materialization."""
+
+    class RecordingClient:
+        """Record log requests while simulating an unavailable previous container log."""
+
+        def request(self, path, *, query, response_json, accept_header):
+            """Return current logs and reject previous-log requests."""
+
+            assert path == "/api/v1/namespaces/demo/pods/pod/name/log"
+            assert response_json is False
+            assert accept_header == "*/*"
+            if query.get("previous") == "true":
+                raise RuntimeError("previous log unavailable")
+            return "current log\n"
+
+    k8s_failure_bundle_artifacts.capture_pod_logs(
+        RecordingClient(),
+        tmp_path,
+        "demo",
+        {
+            "metadata": {"name": "pod/name"},
+            "spec": {"containers": [{"name": "main/container"}]},
+        },
+        25,
+    )
+
+    assert (tmp_path / "pod-name-pod.json").is_file()
+    assert (tmp_path / "pod-name-main-container-logs.txt").read_text(encoding="utf-8") == (
+        "current log\n"
+    )
+    assert (tmp_path / "pod-name-main-container-previous-logs.txt").read_text(
+        encoding="utf-8"
+    ) == "ERROR: previous log unavailable\n"
