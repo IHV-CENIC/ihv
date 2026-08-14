@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split namespace-independent KML document queries and feature/container/resource projection
+  from retained-payload parsing. The KMZ archive and parser consume the direct owners without
+  forwarding path, query, or feature APIs through the parser surface.
+
 - Split vineyard-local timestamp projection, source/year admission, month/day-axis ticks, and
   stable annual GDD series ordering from the JavaScript SVG lifecycle. The controller privately
   composes the direct normalization asset without re-exporting it to the widget owner.

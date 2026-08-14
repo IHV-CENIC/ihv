@@ -165,10 +165,12 @@ placemarks. Use `python -m map.ingestion.cli --store-kind live migrate-gis-refer
 repeat or verify the historical migration; downstream workflows read PostGIS.
 
 `map.ingestion.gis_reference_archive` owns KMZ integrity, entry manifests, original binary
-payloads, and embedded-resource retention. Its `map.ingestion.gis_reference_kml` companion owns
-KML hierarchy, feature geometry, extended data, style/schema serialization, and resource
-reference normalization. The archive command composes those direct owners without exposing KML
-parsing through the ZIP boundary.
+payloads, and embedded-resource retention. `gis_reference_kml` parses retained payloads and
+composes their summary, `gis_reference_kml_queries` owns namespace-independent document and
+definition queries, and `gis_reference_feature_records` owns hierarchy, Placemark metadata,
+embedded references, and archive resource-path normalization. `gis_reference_geometry` remains
+the direct recursive geometry owner. The archive command consumes those contracts without
+exposing XML parsing through the ZIP boundary.
 
 ### field_capture/
 

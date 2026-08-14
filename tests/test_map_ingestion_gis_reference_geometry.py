@@ -90,11 +90,9 @@ def test_geometry_owner_is_direct_without_kml_reexports() -> None:
     ]
     assert gis_reference_kml.__all__ == [
         "GisReferenceKml",
-        "normalize_kmz_resource_path",
         "parse_gis_reference_kml",
     ]
     assert all(name not in vars(gis_reference_kml) for name in gis_reference_geometry.__all__)
-    assert "_geometry_owner.parse_kml_geometry" in source
-    assert "_geometry_owner.count_geometry_coordinates" in source
+    assert "_feature_owner.feature_records" in source
     assert "def _coordinates(" not in source
     assert "def _multi_geometry(" not in source

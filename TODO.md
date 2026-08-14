@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split GIS KML element queries and feature records from payload parsing.
+  - The former 302-line mixed parser is now a 77-line payload/summary owner, a 71-line
+    namespace-independent query owner, and a 153-line feature/container/resource projection
+    owner. The archive imports resource-path normalization directly and the parser privately
+    composes query and feature APIs without forwarding exports. Focused warnings-fatal coverage
+    passes 12 tests; Ruff and Python compilation pass; and `make all` passes 1,915 tests with
+    12 skipped.
+
 - [x] Split multi-year GDD series normalization from SVG lifecycle.
   - The former 291-line mixed controller is now a 225-line DOM/SVG lifecycle owner plus a
     97-line DOM-free normalization asset with explicit data and settings inputs. The controller

@@ -101,6 +101,7 @@ def test_archive_owner_delegates_all_xml_normalization() -> None:
     source = ARCHIVE_MODULE.read_text(encoding="utf-8")
 
     assert "parse_gis_reference_kml" in source
+    assert "gis_reference_feature_records import normalize_kmz_resource_path" in source
     assert "import xml.etree.ElementTree" not in source
     assert "ET." not in source
     assert "def _feature_records" not in source

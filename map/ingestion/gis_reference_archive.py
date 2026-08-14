@@ -1,8 +1,8 @@
 """Retain KMZ integrity and embedded resources for a durable GIS snapshot.
 
-The original archive and KML payloads provide byte-for-byte recovery. The direct
-:mod:`map.ingestion.gis_reference_kml` owner converts the KML into queryable feature and
-metadata projections without coupling XML normalization to ZIP storage.
+The original archive and KML payloads provide byte-for-byte recovery. Direct KML parsing and
+feature-record owners provide queryable projections without coupling XML normalization to ZIP
+storage.
 """
 
 from __future__ import annotations
@@ -14,10 +14,8 @@ from pathlib import Path
 from typing import Any
 import zipfile
 
-from map.ingestion.gis_reference_kml import (
-    normalize_kmz_resource_path,
-    parse_gis_reference_kml,
-)
+from map.ingestion.gis_reference_feature_records import normalize_kmz_resource_path
+from map.ingestion.gis_reference_kml import parse_gis_reference_kml
 
 
 DEFAULT_GIS_REFERENCE_SOURCE = Path("GIS/IHV-2026-06-24.kmz")
