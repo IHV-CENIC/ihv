@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split Milesight DR2 profile cloning, reconciliation, rollback, reporting-boundary, and ADR
+  plugin tests from feature-payload and confirmed-rollout reliability coverage.
+
 - Split direct sorter report surface, waypoint, position, assignment-summary, warning, and
   nearest-block helper tests from composed set-report record behavior.
 

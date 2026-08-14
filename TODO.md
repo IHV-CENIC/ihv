@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split Milesight DR2 pilot tests from feature reliability coverage.
+  - Move cloned-profile planning, guarded apply/rollback, reporting boundaries, and ADR-plugin
+    execution to a direct pilot suite; retain feature payload and correlated rollout behavior
+    in the reliability suite.
+  - Progress: the former 426-line mixed suite is now a 121-line feature reliability suite plus
+    a 313-line direct DR2 pilot suite. Focused warnings-fatal coverage passes all 12 cases;
+    Ruff and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split sorter report helper tests from composed set-record behavior.
   - Move direct surface, waypoint, position, assignment-summary, warning, and nearest-block
     contracts to a focused helper suite; retain composed set-report payload behavior together.

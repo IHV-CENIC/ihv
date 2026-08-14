@@ -35,7 +35,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing          |
 | `test_chirpstack_history_recovery.py`                     | history query, decode, and replay safety contracts   |
 | `test_chirpstack_influx_token_sync.py`                    | Influx integration token mutation and rollback       |
-| `test_chirpstack_milesight_reliability.py`                | DR2 pilot and feature rollout safety contracts       |
+| `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts      |
+| `test_chirpstack_milesight_reliability.py`                | feature payload and confirmed rollout contracts      |
 | `test_chirpstack_reconciliation_proofs.py`                | persisted ChirpStack reconciliation artifacts        |
 | `test_em500_co2_live_audit.py`                            | executable EM500 probe and audit contracts           |
 | `test_em500_co2_reconciliation_proofs.py`                 | persisted EM500 and fleet reconciliation artifacts   |
