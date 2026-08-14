@@ -184,6 +184,50 @@ def test_aws_cli_base_accepts_explicit_executable_and_profile() -> None:
     ]
 
 
+def test_list_s3_objects_forwards_consumer_global_options(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Preserve operation-specific timeout policy without duplicating pagination."""
+
+    commands: list[list[str]] = []
+
+    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
+        commands.append(command)
+        return {"Contents": [], "IsTruncated": False}
+
+    monkeypatch.setattr(s3_cli, "aws_cli_json", fake_aws_cli_json)
+
+    assert (
+        list_s3_objects(
+            "ihv-cenic",
+            "IHV/SORTED/BLOCKS/",
+            executable="/opt/ihv/bin/aws",
+            global_options=(
+                "--cli-connect-timeout",
+                "60",
+                "--cli-read-timeout",
+                "300",
+            ),
+        )
+        == []
+    )
+    assert commands == [
+        [
+            "/opt/ihv/bin/aws",
+            "--cli-connect-timeout",
+            "60",
+            "--cli-read-timeout",
+            "300",
+            "s3api",
+            "list-objects-v2",
+            "--bucket",
+            "ihv-cenic",
+            "--prefix",
+            "IHV/SORTED/BLOCKS/",
+        ]
+    ]
+
+
 def test_list_s3_objects_uses_path_aws_without_an_explicit_override(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

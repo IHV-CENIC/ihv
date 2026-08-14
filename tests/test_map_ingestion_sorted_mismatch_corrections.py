@@ -332,36 +332,40 @@ def test_sorted_mismatch_execution_verifies_before_deleting_sources(
     assert report["deletions"] == [{"action": "delete_source_objects", "count": 1}]
 
 
-def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
+def test_sorted_mismatch_s3_helpers_parse_root_and_share_listing(
     monkeypatch: Any,
 ) -> None:
-    """S3 helper ownership should preserve root parsing and paginated listing."""
+    """S3 helper ownership should preserve root parsing and listing runtime policy."""
 
     root = s3_transport.parse_s3_root("s3://ihv-cenic/IHV/SORTED/BLOCKS/")
     runtime = s3_transport.SortedMismatchRuntime(
         aws="aws",
         endpoint_url="https://s3-west.nrp-nautilus.io",
     )
-    calls: list[tuple[str, ...]] = []
+    captured: dict[str, object] = {}
 
-    def fake_run_aws_json(
-        seen_runtime: s3_transport.SortedMismatchRuntime,
-        *args: str,
-    ) -> dict[str, object]:
-        assert seen_runtime == runtime
-        calls.append(args)
-        if "--continuation-token" in args:
-            return {
-                "Contents": [{"Key": f"{root.prefix}/H5/file-b.JPG", "Size": 20}],
-                "IsTruncated": False,
-            }
-        return {
-            "Contents": [{"Key": f"{root.prefix}/H5/file-a.JPG", "Size": 10}],
-            "IsTruncated": True,
-            "NextContinuationToken": "token-2",
-        }
+    def fake_list_s3_objects(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+        **kwargs: object,
+    ) -> list[dict[str, object]]:
+        captured.update(
+            bucket=bucket,
+            prefix=prefix,
+            endpoint_url=endpoint_url,
+            **kwargs,
+        )
+        return [
+            {"Key": f"{root.prefix}/H5/file-a.JPG", "Size": 10},
+            {"Key": f"{root.prefix}/H5/file-b.JPG", "Size": 20},
+        ]
 
-    monkeypatch.setattr(s3_transport, "run_aws_json", fake_run_aws_json)
+    monkeypatch.setattr(
+        s3_transport._s3_cli,
+        "list_s3_objects",
+        fake_list_s3_objects,
+    )
 
     objects = s3_transport.list_objects(f"{root.prefix}/H5/", root, runtime)
 
@@ -373,7 +377,21 @@ def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
         f"{root.prefix}/H5/file-a.JPG",
         f"{root.prefix}/H5/file-b.JPG",
     ]
-    assert "--continuation-token" in calls[1]
+    assert captured == {
+        "bucket": "ihv-cenic",
+        "prefix": f"{root.prefix}/H5/",
+        "endpoint_url": "https://s3-west.nrp-nautilus.io",
+        "executable": "aws",
+        "global_options": (
+            "--cli-connect-timeout",
+            "60",
+            "--cli-read-timeout",
+            "300",
+        ),
+    }
+    transport_source = Path(s3_transport.__file__).read_text(encoding="utf-8")
+    assert '"list-objects-v2"' not in transport_source
+    assert "NextContinuationToken" not in transport_source
     assert s3_transport.backup_prefix(root, "", "2026-06-24T12:34:56Z") == (
         "IHV/SORTED/_correction_backups/sorted-media-tag-mismatches-20260624T123456Z"
     )

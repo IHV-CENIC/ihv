@@ -452,10 +452,11 @@ The behavior in this document is distributed across these focused owners:
   routing, and approved combination-marker planning.
 - `sorted_mismatch_s3_transport.py`, `sorted_mismatch_s3_verification.py`,
   `sorted_mismatch_execution_context.py`, `sorted_mismatch_destination_preflight.py`,
-  `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py` — direct AWS
-  process/object transport, destination verification, shared execution context, conflict-backup
+  `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py` — operation-specific AWS
+  object mutation, destination verification, shared execution context, conflict-backup
   preflight, guarded copy/write/delete execution, and report-lifecycle coordination for those
-  plans.
+  plans. Raw listing and pagination come from repository-wide `scripts.s3_cli` with the
+  correction runtime's bounded CLI timeout options.
 - `review_queue.py`, `review_table_base_rows.py`, and `review_table_rows.py` — operator-facing
   review routing, base evidence cells, and duplicate/sort/count row orchestration.
 - `review_table_split_rows.py` — split-row eligibility, identity, and destination decisions.

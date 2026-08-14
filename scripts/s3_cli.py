@@ -96,6 +96,7 @@ def list_s3_objects(
     *,
     executable: str | None = None,
     profile: str | None = None,
+    global_options: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     """List every raw S3 object dictionary under a prefix.
 
@@ -105,6 +106,7 @@ def list_s3_objects(
         endpoint_url: Optional S3-compatible endpoint override.
         executable: Optional explicit AWS CLI path or name.
         profile: Optional AWS CLI profile name.
+        global_options: Additional AWS CLI global options required by the consumer runtime.
 
     Returns:
         Raw object dictionaries from every valid AWS CLI pagination page. Consumer-specific
@@ -118,6 +120,7 @@ def list_s3_objects(
             executable=executable,
             profile=profile,
         )
+        command.extend(global_options)
         command.extend(["s3api", "list-objects-v2", "--bucket", bucket])
         if prefix:
             command.extend(["--prefix", prefix])

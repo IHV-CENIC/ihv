@@ -1081,6 +1081,8 @@
 
 ## Maintenance
 
+- [x] Reuse shared paginated S3 listing in sorted-mismatch transport.
+
 - [x] Consolidate raw S3 listing across GIS, storage alignment, and sorter on shared CLI
       transport.
 

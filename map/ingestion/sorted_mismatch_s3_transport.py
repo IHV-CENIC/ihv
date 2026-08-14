@@ -10,9 +10,17 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
-from scripts.s3_cli import aws_cli_base as _aws_cli_base
 from map.ingestion.sorted_mismatch_contracts import SortedMismatchS3Root
+import scripts.s3_cli as _s3_cli
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
+
+
+_AWS_TIMEOUT_OPTIONS = (
+    "--cli-connect-timeout",
+    "60",
+    "--cli-read-timeout",
+    "300",
+)
 
 
 @dataclass(frozen=True)
@@ -27,7 +35,7 @@ def runtime_from_request(*, endpoint_url: str | None) -> SortedMismatchRuntime:
     """Build runtime settings from the shared AWS CLI and S3 endpoint owners."""
 
     return SortedMismatchRuntime(
-        aws=_aws_cli_base(None)[0],
+        aws=_s3_cli.aws_cli_base(None)[0],
         endpoint_url=endpoint_url or os.environ.get("S3_ENDPOINT_URL") or None,
     )
 
@@ -156,28 +164,18 @@ def list_objects(
     root: SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> list[dict[str, Any]]:
-    """List all S3 objects under one correction prefix."""
+    """List all S3 objects through the shared paginated transport owner."""
 
-    objects: list[dict[str, Any]] = []
-    token: str | None = None
-    while True:
-        args = [
-            "s3api",
-            "list-objects-v2",
-            "--bucket",
+    try:
+        return _s3_cli.list_s3_objects(
             root.bucket,
-            "--prefix",
             prefix,
-        ]
-        if token:
-            args.extend(["--continuation-token", token])
-        payload = run_aws_json(runtime, *args)
-        objects.extend(item for item in payload.get("Contents", []) if isinstance(item, dict))
-        if not payload.get("IsTruncated"):
-            return objects
-        token = payload.get("NextContinuationToken")
-        if not token:
-            return objects
+            runtime.endpoint_url,
+            executable=runtime.aws,
+            global_options=_AWS_TIMEOUT_OPTIONS,
+        )
+    except RuntimeError as exc:
+        raise RuntimeError(f"aws s3api list-objects-v2 failed: {exc}") from exc
 
 
 def head_object(
@@ -217,7 +215,7 @@ def run_aws(
     command = [runtime.aws]
     if runtime.endpoint_url:
         command.extend(["--endpoint-url", runtime.endpoint_url])
-    command.extend(["--cli-connect-timeout", "60", "--cli-read-timeout", "300"])
+    command.extend(_AWS_TIMEOUT_OPTIONS)
     command.extend(args)
     proc = subprocess.run(command, check=False, capture_output=True, text=True)
     if proc.returncode != 0:

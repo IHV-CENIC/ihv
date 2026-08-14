@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Routed sorted-mismatch correction inventories through the shared paginated S3 listing owner.
+  The correction transport retains its bounded AWS CLI timeouts and operation-specific errors
+  while dropping its duplicate continuation-token loop.
+
 - Consolidated paginated raw S3 listing across UgCS source discovery, local sorted-storage
   alignment, and sorter KMZ selection under `scripts.s3_cli`. Explicit executable and profile
   inputs remain supported, and the installed macOS nightly payload carries the shared
