@@ -16,12 +16,11 @@ import type {
   ScoutRecordFilters,
   ScoutTrackPoint,
 } from "../fieldCaptureContracts";
+import { scoutRecordSources, type ScoutPlayback } from "../scoutRecordPresentation";
 import {
   ScoutRecordFilterFields,
   ScoutRecordList,
   ScoutRecordMedia,
-  scoutRecordSources,
-  type ScoutPlayback,
 } from "./ScoutRecordBrowser";
 import { ScoutRouteContext } from "./ScoutRouteContext";
 

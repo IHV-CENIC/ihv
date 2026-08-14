@@ -16,6 +16,11 @@
   request owners. Nine frontend consumers now import their direct owner, and the aggregate is
   removed without a compatibility surface.
 
+- Split public Scout filtering, cancellable requests, selection freshness, route/playback
+  loading, and MapLibre projection composition from the control component into a direct hook.
+  Shared source inventory and playback view-model policy also moved out of the record-rendering
+  component into an inert presentation owner.
+
 - Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
   selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
   replacement run completed on an eligible node and the follow-up health check found no

@@ -5,8 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 import type { ScoutMedia, ScoutRecord, ScoutRecordFilters } from "../fieldCaptureContracts";
-
-export type ScoutPlayback = { media: ScoutMedia; url: string } | null;
+import type { ScoutPlayback } from "../scoutRecordPresentation";
 
 type FilterChange = <Key extends keyof ScoutRecordFilters>(
   key: Key,
@@ -33,17 +32,6 @@ type ScoutRecordMediaProps = {
   playback: ScoutPlayback;
   record: ScoutRecord;
 };
-
-/** Return the sorted, nonempty source names represented by Scout records. */
-export function scoutRecordSources(records: ScoutRecord[]): string[] {
-  return [
-    ...new Set(
-      records
-        .map((record) => record.source)
-        .filter((source): source is string => Boolean(source)),
-    ),
-  ].sort();
-}
 
 /** Render the filter fields shared by private and public Scout record browsers. */
 export function ScoutRecordFilterFields({

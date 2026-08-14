@@ -418,6 +418,7 @@ def test_scout_owner_boundaries_remain_direct_across_backend_and_frontend() -> N
     public_controls = Path(
         "map/frontend/src/components/ScoutPublicMapControls.tsx"
     ).read_text()
+    public_records_hook = Path("map/frontend/src/hooks/useScoutPublicRecords.ts").read_text()
     private_controls = Path("map/frontend/src/components/ScoutRecordsPanel.tsx").read_text()
     shared_browser = Path("map/frontend/src/components/ScoutRecordBrowser.tsx").read_text()
     public_layer = Path("map/frontend/src/hooks/useScoutPublicMapLayer.ts").read_text()
@@ -452,9 +453,12 @@ def test_scout_owner_boundaries_remain_direct_across_backend_and_frontend() -> N
     assert "/v1/media/presign" not in public_media_route_source
     assert "fetch(`/field-capture-api/v1/public${path}`" in frontend_transport
     assert 'credentials: "omit"' in frontend_transport
-    assert "listPublicScoutRecords" in public_controls
-    assert "publicScoutMediaDownload" in public_controls
-    assert "publicScoutRouteContext" in public_controls
+    assert "listPublicScoutRecords" in public_records_hook
+    assert "publicScoutMediaDownload" in public_records_hook
+    assert "publicScoutRouteContext" in public_records_hook
+    assert "listPublicScoutRecords" not in public_controls
+    assert "publicScoutMediaDownload" not in public_controls
+    assert "publicScoutRouteContext" not in public_controls
     assert "ScoutRecordFilterFields" in public_controls
     assert "ScoutRecordFilterFields" in private_controls
     assert 'className="scout-record-filters"' in shared_browser

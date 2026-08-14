@@ -679,3 +679,11 @@
     absent without compatibility exports. Focused warnings-fatal coverage passes 9 tests;
     frontend typecheck and production build both pass; and `make all` passes 1,898 tests with
     12 skipped.
+
+- [x] Split public Scout request and map lifecycle from control presentation.
+  - The former 272-line mixed control is now a 162-line presentation component plus a 149-line
+    direct lifecycle hook. Credential-free filtering, cancellation, selection freshness,
+    route/playback requests, and MapLibre composition are absent from the component; the shared
+    source inventory and playback view model also moved from the 180-line record renderer to a
+    16-line inert owner. Focused warnings-fatal coverage passes 16 tests; frontend typecheck and
+    production build both pass; and `make all` passes 1,899 tests with 12 skipped.

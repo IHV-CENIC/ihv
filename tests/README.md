@@ -78,7 +78,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_image_metadata.py`                                  | direct Pillow and image-source metadata owner        |
 | `test_image_text.py`                                      | optional OCR/caption and combined record owner       |
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment        |
-| `test_map_frontend_field_capture.py`                      | workspace, browser API owner, lifecycle, auth bounds |
+| `test_map_frontend_field_capture.py`                      | workspace, Scout lifecycle, API owner, auth bounds   |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |
 | `test_field_capture_stt_audio.py`                         | direct STT admission and media preparation owner     |
 | `test_field_capture_record_owners.py`                     | direct capture, Scout, and media record owners       |

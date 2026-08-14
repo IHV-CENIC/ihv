@@ -412,9 +412,12 @@ and their status messages. `FieldCaptureSubmissionForm` owns only the correspond
 and status presentation. `FieldCaptureWorkspace` owns the session gate, guarded sign-out,
 capture-session creation, and composition of the authenticated Scout tools. The workspace
 consumes both presentation components directly and refreshes its session only after a
-successful native sign-in. `ScoutRecordBrowser` owns only the source inventory and
-record-filter/list/media presentation shared by the private and public Scout surfaces; each
-surrounding surface retains its distinct request, selection, route, and visibility policy.
+successful native sign-in. `ScoutRecordBrowser` owns only record-filter/list/media presentation
+shared by the private and public Scout surfaces, while `scoutRecordPresentation.ts` owns their
+source inventory and playback view model. `ScoutPublicMapControls` owns public control/detail
+rendering; `useScoutPublicRecords` owns credential-free filtering, cancellable requests,
+selection freshness, route/playback loading, and composition of the direct MapLibre projection
+hook. The private panel retains its distinct owner-only request, route, and visibility policy.
 `fieldCaptureContracts.ts` owns inert browser/wire records, `fieldCaptureTransport.ts` owns
 authenticated and credential-free JSON mechanics, `fieldCaptureCaptureApi.ts` owns capture
 mutations, and `fieldCaptureScoutApi.ts` owns private/public Scout requests. Frontend consumers
@@ -639,8 +642,8 @@ use the report/manifest for a data-processing claim.
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Public map composition and UI state           | `map/frontend/src/MapApp.tsx`, `hooks/useMapAppState.ts`, `uiStateStorage.ts`, `catalog/mapCatalogRecords.ts`                                                                                                                                      | [WEBAPP.md](WEBAPP.md) and current frontend tests.                         |
 | Catalog requests and MapLibre synchronization | `frontend/src/catalog/`, `frontend/src/hooks/`, `mapDatasetMetadata.ts`, `mapRasterRendering.ts`, `mapCatalogRaster.ts`                                                                                                                            | Same-origin source paths and STAC/TiTiler contracts.                       |
-| Shared Scout record presentation              | `ScoutRecordBrowser.tsx`                                                                                                                                                                                                                           | Filter, record-list, and attachment display contracts.                     |
-| Public Scout controls and layer               | `ScoutPublicMapControls.tsx`, `useScoutPublicMapLayer.ts`                                                                                                                                                                                          | Public visibility-gated field-capture API.                                 |
+| Shared Scout record presentation              | `ScoutRecordBrowser.tsx`, `scoutRecordPresentation.ts`                                                                                                                                                                                             | Filter, record-list, and attachment display contracts.                     |
+| Public Scout controls and layer               | `ScoutPublicMapControls.tsx`, `useScoutPublicRecords.ts`, `useScoutPublicMapLayer.ts`                                                                                                                                                              | Public visibility-gated field-capture API.                                 |
 | Private workspace and capture client          | `useFieldCaptureAccount.ts`, `FieldCaptureAccountCard.tsx`, `FieldCaptureWorkspace.tsx`, `ScoutRecordsPanel.tsx`, `fieldCaptureContracts.ts`, `fieldCaptureTransport.ts`, `fieldCaptureCaptureApi.ts`, `fieldCaptureScoutApi.ts`, `field_capture/` | Better Auth JWT and PostGIS/S3 media contract.                             |
 | Ingestion and registration                    | `map/ingestion/`                                                                                                                                                                                                                                   | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions. |
 | Kubernetes stack                              | `map/k8s/`                                                                                                                                                                                                                                         | Secrets, ServiceAccounts, immutable image policy, and namespace resources. |

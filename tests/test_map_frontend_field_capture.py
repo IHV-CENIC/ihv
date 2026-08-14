@@ -187,3 +187,30 @@ def test_field_capture_frontend_uses_direct_api_owners() -> None:
     assert "`/scout/events" in scout_api
     assert "export type CapturePosition" in contracts
     assert "export type ScoutRecord" in contracts
+
+
+def test_public_scout_controls_delegate_request_and_map_lifecycle() -> None:
+    """Keep public Scout effects out of the control and record presentation components."""
+    source_root = ROOT / "map/frontend/src"
+    controls = (source_root / "components/ScoutPublicMapControls.tsx").read_text()
+    shared_browser = (source_root / "components/ScoutRecordBrowser.tsx").read_text()
+    public_records_hook = (source_root / "hooks/useScoutPublicRecords.ts").read_text()
+    presentation = (source_root / "scoutRecordPresentation.ts").read_text()
+
+    assert 'from "../hooks/useScoutPublicRecords"' in controls
+    assert "useScoutPublicRecords({ mapReady, mapRef, styleRevision })" in controls
+    for lifecycle_owner in (
+        "useState",
+        "useEffect",
+        "selectionVersion",
+        "listPublicScoutRecords",
+        "publicScoutMediaDownload",
+        "publicScoutRouteContext",
+        "useScoutPublicMapLayer",
+    ):
+        assert lifecycle_owner not in controls
+        assert lifecycle_owner in public_records_hook
+    assert "scoutRecordSources" not in shared_browser
+    assert "type ScoutPlayback" not in shared_browser
+    assert "export function scoutRecordSources" in presentation
+    assert "export type ScoutPlayback" in presentation
