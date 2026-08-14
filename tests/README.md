@@ -169,6 +169,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_s3_uri.py`                                          | canonical S3 URI parser and ownership guards         |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries            |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                      |
+| `test_map_ingestion_unsorted_embedded_gps.py`             | extraction coordination and record projection        |
+| `test_map_ingestion_unsorted_embedded_gps_cache.py`       | cache identity and direct S3 transport               |
 | `test_map_ingestion_unsorted_intake_report.py`            | unsorted-intake reports and review routing           |
 | `test_map_ingestion_review_table_boundaries.py`           | review-table row summaries and owner boundaries      |
 | `test_map_ingestion_review_table_rendering.py`            | Markdown and route-boundary summary rendering        |

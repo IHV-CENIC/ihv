@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split unsorted embedded-GPS cache surfaces, direct S3 reads/writes, best-effort failures, and
+  bounded client reuse from extraction coordination and record-projection tests.
+
 - Moved review-action S3 timeout, retry, pool, path-style, and invalid-environment fallback
   coverage from copy/delete execution to the direct configuration and transport test owner.
 

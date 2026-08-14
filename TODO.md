@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split unsorted embedded-GPS cache transport tests from coordinator behavior.
+  - Move cache surfaces, direct S3 read/write, best-effort failures, and bounded client reuse
+    to a direct cache suite; retain local-cache reuse, extraction batching, record projection,
+    size skips, and orchestration boundaries together.
+  - Progress: the former 400-line mixed suite is now a 202-line coordinator/record owner plus a
+    205-line direct cache/S3 suite. Focused warnings-fatal coverage passes all 10 cases; Ruff
+    and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Move review-action S3 client configuration coverage to the transport suite.
   - Keep timeout, retry, pool, path-style, and invalid-environment fallback assertions with the
     direct configuration/transport owners; leave copy, marker, delete, and rollback behavior in
