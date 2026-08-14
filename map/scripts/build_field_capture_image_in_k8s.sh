@@ -29,6 +29,7 @@ root="$(cd "${here}/../.." && pwd)"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 : "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
+: "${SKOPEO_IMAGE_PARALLEL_COPIES:=1}"
 
 # shellcheck disable=SC1091
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
@@ -93,6 +94,7 @@ if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
 else
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
+    cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
     cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
     cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
 fi
@@ -122,6 +124,7 @@ S3_CONTEXT_KEY="${s3_context_key}" \
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
 SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
+SKOPEO_IMAGE_PARALLEL_COPIES="${SKOPEO_IMAGE_PARALLEL_COPIES}" \
 GIT_SSH_ENV_BLOCK="" \
 GIT_SSH_VOLUME_BLOCK="" \
 GIT_SSH_VOLUME_MOUNT_BLOCK="" \

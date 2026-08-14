@@ -23,13 +23,14 @@ The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart o
 `100Gi` RWX on `rook-cephfs-pacific` so the CVAT server and worker pods can share uploaded
 data; the authoritative `ihv-data-cephfs` volume is also mounted read-only at CVAT's
 server-file path. Use paths such as `IHV_UPLOAD/_unsorted/I360/VID_20260717_164253_00_006.insv`
-when creating a task. CVAT treats `.insv` as `video/mp4` through the tracked
-[k8s/cvat-insv-mime.yaml](k8s/cvat-insv-mime.yaml) startup extension; this preserves the
-original dual-fisheye footage without a lossy transcode. The same server-only hook returns
-empty metadata while a large asynchronous video import has not assigned its media type, so task
-pages remain readable instead of returning a CVAT 2.69 `data/meta` error. Postgres, Redis,
-ClickHouse, and Kvrocks use RWO `rook-ceph-block` PVCs. Analytics is disabled, but ClickHouse
-remains enabled because the `2.69.0` OCI chart fails template rendering when
+when creating a task. The checkout-owned
+[cvat_server/sitecustomize.py](cvat_server/sitecustomize.py) hook is baked into the custom
+`cvat-server-ihv` image; it treats `.insv` as `video/mp4` without a runtime source ConfigMap
+and preserves the original dual-fisheye footage without a lossy transcode. The same server hook
+returns empty metadata while a large asynchronous video import has not assigned its media type,
+so task pages remain readable instead of returning a CVAT 2.69 `data/meta` error. Postgres,
+Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-block` PVCs. Analytics is disabled, but
+ClickHouse remains enabled because the `2.69.0` OCI chart fails template rendering when
 `clickhouse.enabled=false`.
 
 For a 3840x3840 I360 video that exceeds CVAT's OpenH264 cached-chunk limit, run
@@ -139,8 +140,9 @@ while the I360 creator owns its explicit cloud-frame plan. None forwards the cli
 
 The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creates the required
 Kubernetes Secrets with generated passwords when they do not already exist, pulls the pinned
-chart into a temporary directory, and patches the chart's `cvat-nginx` sidecar resources there
-so the rendered Deployment satisfies the namespace admission policy.
+chart into a temporary directory, replaces the chart's tag-only backend image join so the
+custom server remains pinned by digest, and patches the `cvat-nginx` sidecar resources there so
+the rendered Deployment satisfies the namespace admission policy.
 
 The backend pods set `SMOKESCREEN_ENABLED=false` so CVAT can reach the trusted in-cluster RGW
 endpoint from `s3-credentials`; with smokescreen enabled, CVAT's S3 status checks route through
@@ -197,10 +199,15 @@ state into those direct registrars without forwarding their APIs. Each model-spe
 continues to own its labels, annotations, handler, backend composition, and environment
 settings.
 
-Build the gateway and detector images before deploying the integration:
+Build the server and all three direct service images before deploying the integration. Use one
+unique tag for the set, then synchronize that tag in `k8s/cvat-values.yaml` and the three
+direct service manifests before running the deployment:
 
 ```bash
-yolo/scripts/build_cvat_yolo26_images.sh
+for component in server sam3 yolo26 gateway; do
+  CVAT_COMPONENT="$component" TAG=yyyymmdd-runtime \
+    bash yolo/scripts/build_cvat_runtime_image_in_k8s.sh
+done
 yolo/scripts/deploy_cvat.sh
 ```
 

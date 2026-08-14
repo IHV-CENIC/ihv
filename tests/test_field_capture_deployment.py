@@ -243,6 +243,20 @@ def test_stack_deployment_runs_live_cilogon_callback_verification() -> None:
     )
 
 
+def test_stack_deployment_updates_scaled_to_zero_field_capture_images() -> None:
+    """The release path must update dormant workers before Dagster scales them."""
+
+    deploy = Path("map/scripts/deploy_map_stack.sh").read_text()
+
+    assert '"${MAP_FIELD_CAPTURE_STT_IMAGE:?' in deploy
+    assert '"${MAP_FIELD_CAPTURE_WORKER_IMAGE:?' in deploy
+    assert "map/k8s/field-capture-stt.yaml" in deploy
+    assert "MAP_FIELD_CAPTURE_STT_IMAGE must be an immutable image digest" in deploy
+    assert "MAP_FIELD_CAPTURE_WORKER_IMAGE must be an immutable image digest" in deploy
+    assert "map-field-capture-stt did not retain requested image digest" in deploy
+    assert "map-field-capture-media-worker did not retain requested image digest" in deploy
+
+
 def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
     """The Dagster daemon starts the worker and GPU endpoint from durable queue state."""
 
@@ -321,6 +335,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert '"boto3>=1.34.0,<2"' in dockerfile
     assert '"requests>=2.32.0,<3"' in dockerfile
     assert '"uvicorn[standard]>=0.30.0,<1"' in dockerfile
+    assert "COPY map/environment.py /workspace/map/environment.py" in dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
     assert 'app.post("/v1/media/presign"' in media_routes
     assert 'app.post("/v1/media/{media_id}/complete"' in media_routes
@@ -330,6 +345,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
     stt_server = Path("map/field_capture/stt_server.py").read_text()
     assert "nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git" in stt_dockerfile
+    assert "COPY map/environment.py /workspace/map/environment.py" in stt_dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in stt_dockerfile
     assert '"/v1/audio/transcriptions"' in stt_server
     assert "response_model=None" in stt_server
@@ -342,7 +358,9 @@ def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
     builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
+    assert 'cp "${root}/map/environment.py"' in builder
     assert 'cp "${root}/map/postgres_json.py"' in builder
+    assert 'SKOPEO_IMAGE_PARALLEL_COPIES="${SKOPEO_IMAGE_PARALLEL_COPIES}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
     renderer = Path("splat/scripts/manifest_rendering.sh").read_text(encoding="utf-8")
 

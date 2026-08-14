@@ -110,8 +110,9 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
         item["name"]: item["value"]
         for item in gateway["spec"]["template"]["spec"]["containers"][0]["env"]
     }
-    build_script = Path("yolo/scripts/build_cvat_yolo26_images.sh").read_text(encoding="utf-8")
-    build_job = Path("yolo/k8s/build-cvat-yolo26-images.job.yaml").read_text(encoding="utf-8")
+    build_script = Path("yolo/scripts/build_cvat_runtime_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
 
     assert env["CVAT_SERVERLESS_UPSTREAMS"].split(",") == [
         "http://cvat-sam3-shim:8070",
@@ -119,32 +120,19 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
         "http://cvat-yolo26-seg-shim:8070",
     ]
     assert env["CVAT_UPSTREAM_TIMEOUT_SECONDS"] == "2"
-    assert "build-cvat-yolo26-images" in build_script
-    assert "cvat_shim_support.py=${YOLO_DIR}/cvat_shim_support.py" in build_script
-    assert "cvat_shim_contracts.py=${YOLO_DIR}/cvat_shim_contracts.py" in build_script
-    assert "cvat_shim_routes.py=${YOLO_DIR}/cvat_shim_routes.py" in build_script
-    assert "cvat_shim_http.py=${YOLO_DIR}/cvat_shim_http.py" in build_script
-    assert (
-        "yolo26_model_artifacts.py=${YOLO_DIR}/yolo26_shim/model_artifacts.py" in build_script
-    )
-    assert "stage-yolo26-base" in build_job
-    assert "cp /source/cvat_shim_support.py /workspace/yolo/cvat_shim_support.py" in build_job
-    assert (
-        "cp /source/cvat_shim_contracts.py /workspace/yolo/cvat_shim_contracts.py" in build_job
-    )
-    assert "cp /source/cvat_shim_routes.py /workspace/yolo/cvat_shim_routes.py" in build_job
-    assert "cp /source/cvat_shim_http.py /workspace/yolo/cvat_shim_http.py" in build_job
-    assert (
-        "cp /source/yolo26_model_artifacts.py "
-        "/workspace/yolo/yolo26_shim/model_artifacts.py" in build_job
-    )
-    assert "blobs/uploads/?mount=${digest}" in build_job
-    assert (
-        "yolo-jupyterhub@sha256:e3ce29fa867049ac635c213e11fa7c9f369fe45585e96132976360169cc43e24"
-        in build_job
-    )
-    assert "cvat-yolo26-shim:20260725-yolo26" in build_job
-    assert "cvat-serverless-gateway:20260725-yolo26" in build_job
+    assert "CVAT_COMPONENT must be server, sam3, yolo26, or gateway" in build_script
+    assert 'image_name="cvat-yolo26-shim"' in build_script
+    assert 'image_name="cvat-serverless-gateway"' in build_script
+    assert 'cp -R "${root}/yolo/yolo26_shim"' in build_script
+    assert 'cp -R "${root}/yolo/serverless_gateway"' in build_script
+    assert 'cp "${root}/yolo/cvat_shim_support.py"' in build_script
+    assert 'cp "${root}/yolo/cvat_shim_contracts.py"' in build_script
+    assert 'cp "${root}/yolo/cvat_shim_routes.py"' in build_script
+    assert 'cp "${root}/yolo/cvat_shim_http.py"' in build_script
+    assert "render_kaniko_job_template" in build_script
+    assert "gitlab_registry_v2_probe" in build_script
+    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}"' in build_script
+    assert 'SKOPEO_IMAGE_PARALLEL_COPIES="${SKOPEO_IMAGE_PARALLEL_COPIES}"' in build_script
 
 
 def test_detector_activation_requires_a_ready_service_and_gateway_discovery() -> None:

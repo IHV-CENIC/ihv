@@ -6,6 +6,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${MAP_FRONTEND_IMAGE:?Set MAP_FRONTEND_IMAGE to the digest emitted by build_frontend_image_in_k8s.sh.}"
 : "${MAP_BETTER_AUTH_IMAGE:?Set MAP_BETTER_AUTH_IMAGE to the auth image digest emitted by build_field_capture_image_in_k8s.sh.}"
 : "${MAP_FIELD_CAPTURE_IMAGE:?Set MAP_FIELD_CAPTURE_IMAGE to the API digest emitted by build_field_capture_image_in_k8s.sh.}"
+: "${MAP_FIELD_CAPTURE_STT_IMAGE:?Set MAP_FIELD_CAPTURE_STT_IMAGE to the STT digest emitted by build_field_capture_image_in_k8s.sh.}"
+: "${MAP_FIELD_CAPTURE_WORKER_IMAGE:?Set MAP_FIELD_CAPTURE_WORKER_IMAGE to the API digest emitted by build_field_capture_image_in_k8s.sh.}"
 
 if [[ ! "${MAP_FRONTEND_IMAGE}" =~ @sha256:[0-9a-f]{64}$ ]]; then
   echo "MAP_FRONTEND_IMAGE must be an immutable image digest, not a tag: ${MAP_FRONTEND_IMAGE}" >&2
@@ -19,17 +21,29 @@ if [[ ! "${MAP_FIELD_CAPTURE_IMAGE}" =~ @sha256:[0-9a-f]{64}$ ]]; then
   echo "MAP_FIELD_CAPTURE_IMAGE must be an immutable image digest, not a tag: ${MAP_FIELD_CAPTURE_IMAGE}" >&2
   exit 2
 fi
+if [[ ! "${MAP_FIELD_CAPTURE_STT_IMAGE}" =~ @sha256:[0-9a-f]{64}$ ]]; then
+  echo "MAP_FIELD_CAPTURE_STT_IMAGE must be an immutable image digest, not a tag: ${MAP_FIELD_CAPTURE_STT_IMAGE}" >&2
+  exit 2
+fi
+if [[ ! "${MAP_FIELD_CAPTURE_WORKER_IMAGE}" =~ @sha256:[0-9a-f]{64}$ ]]; then
+  echo "MAP_FIELD_CAPTURE_WORKER_IMAGE must be an immutable image digest, not a tag: ${MAP_FIELD_CAPTURE_WORKER_IMAGE}" >&2
+  exit 2
+fi
 
 rendered_frontend_manifest="$(mktemp)"
 rendered_auth_manifest="$(mktemp)"
 rendered_field_capture_manifest="$(mktemp)"
-trap 'rm -f "$rendered_frontend_manifest" "$rendered_auth_manifest" "$rendered_field_capture_manifest"' EXIT
+rendered_field_capture_stt_manifest="$(mktemp)"
+trap 'rm -f "$rendered_frontend_manifest" "$rendered_auth_manifest" "$rendered_field_capture_manifest" "$rendered_field_capture_stt_manifest"' EXIT
 sed "s|__MAP_FRONTEND_IMAGE__|${MAP_FRONTEND_IMAGE}|g" \
   "$repo_root/map/k8s/map-frontend.yaml" >"$rendered_frontend_manifest"
 sed "s|__MAP_BETTER_AUTH_IMAGE__|${MAP_BETTER_AUTH_IMAGE}|g" \
   "$repo_root/map/k8s/better-auth.yaml" >"$rendered_auth_manifest"
 sed "s|__MAP_FIELD_CAPTURE_IMAGE__|${MAP_FIELD_CAPTURE_IMAGE}|g" \
   "$repo_root/map/k8s/field-capture.yaml" >"$rendered_field_capture_manifest"
+sed -e "s|__MAP_FIELD_CAPTURE_STT_IMAGE__|${MAP_FIELD_CAPTURE_STT_IMAGE}|g" \
+  -e "s|__MAP_FIELD_CAPTURE_WORKER_IMAGE__|${MAP_FIELD_CAPTURE_WORKER_IMAGE}|g" \
+  "$repo_root/map/k8s/field-capture-stt.yaml" >"$rendered_field_capture_stt_manifest"
 
 if grep -Fq '__MAP_FRONTEND_IMAGE__' "$rendered_frontend_manifest"; then
   echo "Frontend manifest image placeholder was not rendered." >&2
@@ -43,10 +57,15 @@ if grep -Fq '__MAP_FIELD_CAPTURE_IMAGE__' "$rendered_field_capture_manifest"; th
   echo "Field-capture manifest image placeholder was not rendered." >&2
   exit 2
 fi
+if grep -Fq '__MAP_FIELD_CAPTURE_' "$rendered_field_capture_stt_manifest"; then
+  echo "Field-capture STT manifest image placeholders were not rendered." >&2
+  exit 2
+fi
 
 kubectl -n "$namespace" apply -f "$repo_root/map/k8s/titiler.yaml"
 kubectl -n "$namespace" apply -f "$rendered_auth_manifest"
 kubectl -n "$namespace" apply -f "$rendered_field_capture_manifest"
+kubectl -n "$namespace" apply -f "$rendered_field_capture_stt_manifest"
 kubectl -n "$namespace" apply -f "$rendered_frontend_manifest"
 
 kubectl -n "$namespace" rollout status deployment/map-titiler --timeout=180s
@@ -72,6 +91,20 @@ deployed_field_capture_image="$(kubectl -n "$namespace" get deployment/map-field
   -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}')"
 if [[ "$deployed_field_capture_image" != "$MAP_FIELD_CAPTURE_IMAGE" ]]; then
   echo "map-field-capture-api rollout did not retain requested image digest: $deployed_field_capture_image" >&2
+  exit 1
+fi
+
+deployed_stt_image="$(kubectl -n "$namespace" get deployment/map-field-capture-stt \
+  -o jsonpath='{.spec.template.spec.containers[?(@.name=="stt")].image}')"
+if [[ "$deployed_stt_image" != "$MAP_FIELD_CAPTURE_STT_IMAGE" ]]; then
+  echo "map-field-capture-stt did not retain requested image digest: $deployed_stt_image" >&2
+  exit 1
+fi
+
+deployed_worker_image="$(kubectl -n "$namespace" get deployment/map-field-capture-media-worker \
+  -o jsonpath='{.spec.template.spec.containers[?(@.name=="worker")].image}')"
+if [[ "$deployed_worker_image" != "$MAP_FIELD_CAPTURE_WORKER_IMAGE" ]]; then
+  echo "map-field-capture-media-worker did not retain requested image digest: $deployed_worker_image" >&2
   exit 1
 fi
 

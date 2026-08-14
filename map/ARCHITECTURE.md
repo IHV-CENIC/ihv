@@ -474,12 +474,12 @@ manifest is changed.
 The build helpers create minimal contexts, use in-cluster Kaniko to produce an image tarball,
 push through the namespace registry secret with a Skopeo sidecar, and resolve an immutable
 manifest digest. `deploy_map_stack.sh` rejects mutable image tags. Build and deploy the
-frontend, Better Auth, and field-capture API together when their same-origin proxy contract
-changes. After all rollouts retain their requested digests, the deployer asks the live Better
-Auth broker for its CILogon authorization URL and verifies that CILogon accepts the exact
-callback. This upstream check intentionally recognizes CILogon's HTTP-200 invalid-redirect page
-as a deployment failure; the existing JupyterHub callback must remain registered when the map
-callback is added.
+frontend, Better Auth, field-capture API/worker, and STT service together so dormant workers
+already reference current code when Dagster scales them from zero. After all rollouts retain
+their requested digests, the deployer asks the live Better Auth broker for its CILogon
+authorization URL and verifies that CILogon accepts the exact callback. This upstream check
+intentionally recognizes CILogon's HTTP-200 invalid-redirect page as a deployment failure; the
+existing JupyterHub callback must remain registered when the map callback is added.
 
 Use the checked-in helpers rather than a local Docker build or a direct Kaniko registry push:
 
@@ -488,9 +488,13 @@ eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=field-capture-stt bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(TAG=map-frontend bash map/scripts/build_frontend_image_in_k8s.sh)"
 MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" \
   MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
+  MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
+  MAP_FIELD_CAPTURE_WORKER_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
   MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
   bash map/scripts/deploy_map_stack.sh
 ```

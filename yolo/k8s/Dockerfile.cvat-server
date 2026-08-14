@@ -1,0 +1,8 @@
+FROM cvat/server:v2.69.0
+
+ENV PYTHONPATH=/opt/ihv-cvat:/home/django
+
+COPY yolo/cvat_server/sitecustomize.py /opt/ihv-cvat/sitecustomize.py
+
+RUN python -c \
+    'import mimetypes, sitecustomize; assert mimetypes.guess_type("capture.insv")[0] == "video/mp4"'

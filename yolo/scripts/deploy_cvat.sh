@@ -61,7 +61,9 @@ ensure_secret cvat-analytics-secret \
   --from-literal=CLICKHOUSE_PORT=8123
 
 values_args=(-f "${YOLO_DIR}/k8s/cvat-values.yaml")
-helm_args=(upgrade --install "${RELEASE}" "${CHART_WORKDIR}/cvat" --namespace "${NAMESPACE}")
+# The import-worker liveness window is deliberately re-applied after Helm below. Resolve the
+# one field's managed-owner conflict first, then restore the guarded value in this same run.
+helm_args=(upgrade --install "${RELEASE}" "${CHART_WORKDIR}/cvat" --namespace "${NAMESPACE}" --server-side=true --force-conflicts)
 set_args=()
 
 if [[ "${CVAT_ENABLE_NUCLIO}" == "1" ]]; then
@@ -91,9 +93,26 @@ helm pull "${CHART_REF}" \
   --untar \
   --untardir "${CHART_WORKDIR}"
 
-# CVAT recognizes media by extension. The namespace-owned startup extension
-# registers Insta360's MP4 container extension before any backend worker starts.
-kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-insv-mime.yaml"
+# The upstream chart always joins the backend image and tag with a colon. This deployment pins
+# the complete custom backend reference by digest, so remove that join from every backend
+# workload in the temporary chart copy. Keep the exact replacement count as a chart-drift guard.
+python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend" <<'PY'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+old = "{{ .Values.cvat.backend.image }}:{{ .Values.cvat.backend.tag }}"
+new = "{{ .Values.cvat.backend.image }}"
+replacement_count = 0
+for path in root.rglob("*.yml"):
+    text = path.read_text()
+    replacement_count += text.count(old)
+    path.write_text(text.replace(old, new))
+
+if replacement_count != 11:
+    raise SystemExit(f"expected 11 CVAT backend image references, found {replacement_count}")
+PY
+
 if [[ "${CVAT_ENABLE_SERVERLESS_GATEWAY}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-serverless-gateway.yaml"
 fi
@@ -176,5 +195,9 @@ if [[ "${CVAT_ENABLE_YOLO26_SHIMS}" == "1" ]]; then
   kubectl -n "${NAMESPACE}" rollout status deployment/cvat-yolo26-sem-shim --timeout=10m
   kubectl -n "${NAMESPACE}" rollout status deployment/cvat-yolo26-seg-shim --timeout=10m
 fi
+
+# The IHV startup hook is baked into cvat-server-ihv. Remove the retired runtime source only
+# after every backend Deployment has accepted the replacement image.
+kubectl -n "${NAMESPACE}" delete configmap cvat-insv-mime --ignore-not-found
 
 echo "CVAT is deployed at https://cvat-ihv-cenic.nrp-nautilus.io/"

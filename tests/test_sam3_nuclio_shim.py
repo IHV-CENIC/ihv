@@ -73,6 +73,7 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     sam3_app = Path("yolo/sam3_shim/app.py").read_text(encoding="utf-8")
     yolo26_app = Path("yolo/yolo26_shim/app.py").read_text(encoding="utf-8")
     sam3_dockerfile = Path("yolo/k8s/Dockerfile.sam3-shim").read_text(encoding="utf-8")
+    sam3_requirements = Path("yolo/sam3_shim/requirements.txt").read_text(encoding="utf-8")
     yolo26_dockerfile = Path("yolo/k8s/Dockerfile.cvat-yolo26-shim").read_text(
         encoding="utf-8"
     )
@@ -106,3 +107,13 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     assert "COPY yolo/cvat_shim_routes.py /app/yolo/cvat_shim_routes.py" in yolo26_dockerfile
     assert "COPY yolo/cvat_shim_http.py /app/yolo/cvat_shim_http.py" in sam3_dockerfile
     assert "COPY yolo/cvat_shim_http.py /app/yolo/cvat_shim_http.py" in yolo26_dockerfile
+    assert "torch==2.13.0" in sam3_requirements
+    assert "torchvision==0.28.0" in sam3_requirements
+    assert "transformers==5.15.0" in sam3_requirements
+    assert sam3_dockerfile.count("RUN pip install --no-cache-dir --no-deps") == 6
+    assert "nvidia-cublas==13.1.1.3" in sam3_dockerfile
+    assert "nvidia-cudnn-cu13==9.20.0.48" in sam3_dockerfile
+    assert "nvidia-nccl-cu13==2.29.7" in sam3_dockerfile
+    assert "cuda-toolkit==13.0.3.0" in sam3_dockerfile
+    assert "triton==3.7.1" in sam3_dockerfile
+    assert "RUN pip install --no-cache-dir --no-deps torch==2.13.0" in sam3_dockerfile

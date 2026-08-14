@@ -69,6 +69,16 @@
 
 ## Pending Tasks
 
+- [x] audit all namespace deployments' configmaps and fold any code updates into the images;
+      ensure that latest repo code is built/deployed to all deployments; fix any issues that
+      arise from this
+  - [x] Audit every `ihv-cenic` Deployment. Retire the CVAT runtime source ConfigMap; the
+        remaining Deployment ConfigMaps contain only JupyterHub or Dagster configuration.
+  - [x] Rebuild and deploy the repo-owned map, Dagster, MCP, and CVAT workloads by immutable
+        digest, including intentionally scaled-to-zero worker and inference Deployments.
+  - [x] Repair the missing field-capture environment module, CVAT Helm ownership conflict,
+        reproducible SAM3 dependencies, and bounded digest-reusing registry uploads.
+
 - [/] stale EM300-DI - audit this device and see if we can get it to transmit again; fix any
   issues with the thingsboard/influxdb integration if it is transmitting
   - [x] Audit the canonical device, its migrated ChirpStack database record, ThingsBoard

@@ -352,8 +352,12 @@ eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture-auth bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture-api bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture-stt bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
 MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
+  MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
+  MAP_FIELD_CAPTURE_WORKER_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
   MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
   bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz

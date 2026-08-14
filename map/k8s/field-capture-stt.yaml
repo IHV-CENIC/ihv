@@ -3,12 +3,11 @@
 # http://map-field-capture-stt:8080/v1/audio/transcriptions.
 #
 # Build and push map/k8s/Dockerfile.field-capture-stt and map/k8s/Dockerfile.field-capture,
-# resolve both manifest digests, then render:
+# resolve both manifest digests, then pass them to map/scripts/deploy_map_stack.sh as:
 #   MAP_FIELD_CAPTURE_STT_IMAGE='registry.example/ihv-map-field-capture-stt@sha256:...'
 #   MAP_FIELD_CAPTURE_WORKER_IMAGE='registry.example/ihv-map-field-capture@sha256:...'
-#   sed -e "s|__MAP_FIELD_CAPTURE_STT_IMAGE__|$MAP_FIELD_CAPTURE_STT_IMAGE|g" \
-#       -e "s|__MAP_FIELD_CAPTURE_WORKER_IMAGE__|$MAP_FIELD_CAPTURE_WORKER_IMAGE|g" \
-#     map/k8s/field-capture-stt.yaml | kubectl -n ihv-cenic apply -f -
+# The deployer rejects tags, renders both placeholders, applies this manifest, and confirms
+# that the scaled-to-zero Deployments retained those immutable digests.
 #
 # nvidia/canary-qwen-2.5b is public, so HF_TOKEN is optional. If Hugging Face requires an
 # authenticated download, load the existing local .env token into this narrowly scoped Secret:

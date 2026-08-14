@@ -6,19 +6,15 @@
 # Secrets are created by yolo/scripts/deploy_cvat.sh so generated passwords do not
 # live in git.
 
+imagePullSecrets:
+  - name: gitlab-registry-push
+
 cvat:
   backend:
-    annotations:
-      # ConfigMap mounts made through subPath/directories are read only. Keep this
-      # version coupled to cvat-insv-mime.yaml so future hooks are picked up by
-      # any backend pod that is intentionally restarted.
-      ihv-cenic.io/insv-mime-version: "2"
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-server-ihv@sha256:37436eb7e5d3cce0d156246a00d8ab80367676591c39655f134cdca7b7447f64
+    tag: ""
+    imagePullPolicy: IfNotPresent
     additionalEnv:
-      # Python imports sitecustomize from this directory before CVAT imports its
-      # media registry. The extension registers .insv as video/mp4 without
-      # replacing CVAT's upstream media.mimetypes file.
-      - name: PYTHONPATH
-        value: /opt/ihv-cvat:/home/django
       - name: SMOKESCREEN_ENABLED
         value: "false"
       # CVAT talks to an in-namespace gateway that aggregates the direct SAM3
@@ -38,17 +34,11 @@ cvat:
       - name: CVAT_NUCLIO_INVOKE_METHOD
         value: dashboard
     additionalVolumes:
-      - name: cvat-insv-mime
-        configMap:
-          name: cvat-insv-mime
       - name: ihv-data
         persistentVolumeClaim:
           claimName: ihv-data-cephfs
           readOnly: true
     additionalVolumeMounts:
-      - name: cvat-insv-mime
-        mountPath: /opt/ihv-cvat
-        readOnly: true
       # CVAT's server-file browser and import workers both use this path.
       # It exposes the source hierarchy as IHV_UPLOAD/... while ensuring
       # annotation work cannot change the authoritative IHV source data.
@@ -85,10 +75,6 @@ cvat:
         - ReadWriteMany
       size: 100Gi
     server:
-      annotations:
-        # Roll only the API server for the incomplete-video-import metadata
-        # guard. The active import worker must remain uninterrupted.
-        ihv-cenic.io/incomplete-import-metadata-patch-version: "2"
       envs:
         ALLOWED_HOSTS: "*"
       additionalEnv:

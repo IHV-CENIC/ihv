@@ -2,6 +2,15 @@
 
 ## 2026-08-13
 
+- Audited every `ihv-cenic` Deployment image and ConfigMap reference, rebuilt each repo-owned
+  runtime as an immutable registry digest, and refreshed the map, Dagster, MCP, and CVAT
+  workloads. CVAT's `.insv` startup hook now ships in a custom server image instead of a
+  runtime source ConfigMap; field-capture release automation updates its dormant worker/STT
+  images; the image audit also fixed a missing shared environment module, pinned SAM3's direct
+  dependencies, split its CUDA runtime into registry-safe layers, made build archives
+  reproducible across retries, and gave serialized large-image uploads bounded, digest-reusing
+  retries. The audit also refreshed vulnerable frontend/auth lockfile resolutions.
+
 - Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
   selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
   replacement run completed on an eligible node and the follow-up health check found no

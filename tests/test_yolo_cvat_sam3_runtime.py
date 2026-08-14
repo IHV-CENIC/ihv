@@ -29,10 +29,16 @@ def _cvat_values() -> dict[str, Any]:
     return yaml.safe_load(values.read_text())
 
 
-def _insv_mime_config() -> dict[str, Any]:
-    """Load the startup extension that makes I360 MP4 containers task-ready."""
-    manifest = REPO_ROOT / "yolo" / "k8s" / "cvat-insv-mime.yaml"
-    return yaml.safe_load(manifest.read_text())
+def _cvat_sitecustomize() -> str:
+    """Load the image-owned startup extension for I360 MP4 containers."""
+    source = REPO_ROOT / "yolo" / "cvat_server" / "sitecustomize.py"
+    return source.read_text()
+
+
+def _cvat_server_dockerfile() -> str:
+    """Load the custom CVAT server image recipe."""
+    dockerfile = REPO_ROOT / "yolo" / "k8s" / "Dockerfile.cvat-server"
+    return dockerfile.read_text()
 
 
 def _import_worker_liveness_patch() -> dict[str, Any]:
@@ -141,16 +147,13 @@ def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:
     assert 'exec "${SMOKE_POD}"' not in script
 
 
-def test_cvat_registers_insv_as_mp4_and_mounts_ihv_sources_read_only() -> None:
-    """Keep CVAT task creation compatible with original I360 dual-fisheye files."""
-    config = _insv_mime_config()
+def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None:
+    """Keep I360 support in the CVAT image instead of a runtime source ConfigMap."""
     backend = _cvat_values()["cvat"]["backend"]
-    environment = {entry["name"]: entry["value"] for entry in backend["additionalEnv"]}
     volumes = {volume["name"]: volume for volume in backend["additionalVolumes"]}
     mounts = {mount["name"]: mount for mount in backend["additionalVolumeMounts"]}
 
-    assert config["metadata"]["name"] == "cvat-insv-mime"
-    sitecustomize = config["data"]["sitecustomize.py"]
+    sitecustomize = _cvat_sitecustomize()
     assert "import mimetypes" in sitecustomize
     assert "import importlib.abc" in sitecustomize
     assert "from cvat.apps.engine.mime_types import mimetypes" not in sitecustomize
@@ -161,19 +164,22 @@ def test_cvat_registers_insv_as_mp4_and_mounts_ihv_sources_read_only() -> None:
     assert "module.TaskViewSet.metadata" in sitecustomize
     assert "metadata.__dict__.update(original.__dict__)" in sitecustomize
     assert "db_data.frames = []" in sitecustomize
-    assert environment["PYTHONPATH"] == "/opt/ihv-cvat:/home/django"
-    assert volumes["cvat-insv-mime"] == {
-        "name": "cvat-insv-mime",
-        "configMap": {"name": "cvat-insv-mime"},
-    }
+    dockerfile = _cvat_server_dockerfile()
+    assert "FROM cvat/server:v2.69.0" in dockerfile
+    assert (
+        "COPY yolo/cvat_server/sitecustomize.py /opt/ihv-cvat/sitecustomize.py" in dockerfile
+    )
+    assert "ENV PYTHONPATH=/opt/ihv-cvat:/home/django" in dockerfile
+    assert backend["image"].endswith(
+        "/cvat-server-ihv@sha256:37436eb7e5d3cce0d156246a00d8ab80367676591c39655f134cdca7b7447f64"
+    )
+    assert backend["tag"] == ""
+    assert _cvat_values()["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
+    assert "cvat-insv-mime" not in volumes
+    assert "cvat-insv-mime" not in mounts
     assert volumes["ihv-data"] == {
         "name": "ihv-data",
         "persistentVolumeClaim": {"claimName": "ihv-data-cephfs", "readOnly": True},
-    }
-    assert mounts["cvat-insv-mime"] == {
-        "name": "cvat-insv-mime",
-        "mountPath": "/opt/ihv-cvat",
-        "readOnly": True,
     }
     assert mounts["ihv-data"] == {
         "name": "ihv-data",
@@ -185,14 +191,15 @@ def test_cvat_registers_insv_as_mp4_and_mounts_ihv_sources_read_only() -> None:
         "/home/django/keys",
         "/home/django/logs",
     ]
-    assert backend["annotations"]["ihv-cenic.io/insv-mime-version"] == "2"
-    assert backend["server"]["annotations"] == {
-        "ihv-cenic.io/incomplete-import-metadata-patch-version": "2"
-    }
-
     deploy_script = (REPO_ROOT / "yolo" / "scripts" / "deploy_cvat.sh").read_text()
-    expected_apply = 'kubectl -n "${NAMESPACE}" apply -f "${YOLO_DIR}/k8s/cvat-insv-mime.yaml"'
-    assert expected_apply in deploy_script
+    assert 'apply -f "${YOLO_DIR}/k8s/cvat-insv-mime.yaml"' not in deploy_script
+    assert "delete configmap cvat-insv-mime --ignore-not-found" in deploy_script
+    assert "--server-side=true --force-conflicts" in deploy_script
+    assert (
+        'old = "{{ .Values.cvat.backend.image }}:{{ .Values.cvat.backend.tag }}"'
+        in deploy_script
+    )
+    assert "if replacement_count != 11:" in deploy_script
 
 
 def test_cvat_sam3_shim_exposes_both_cephfs_data_sets_read_only() -> None:
