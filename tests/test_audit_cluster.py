@@ -3,9 +3,20 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-from scripts.dev import audit_cluster
+from scripts.dev import audit_cluster, audit_cluster_summary, audit_cluster_time
 from scripts.dev.audit_cluster_summary import AuditRow, render_section, summarize_item
+from scripts.dev.audit_cluster_time import (
+    clamped_age,
+    format_age,
+    format_optional_timestamp,
+    parse_timestamp,
+)
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SUMMARY_MODULE = REPO_ROOT / "scripts" / "dev" / "audit_cluster_summary.py"
 
 
 def test_resource_order_uses_title_registry_order() -> None:
@@ -81,3 +92,37 @@ def test_render_section_includes_old_marker_column() -> None:
     assert "OLD" in rendered
     assert "qdrant-0" in rendered
     assert "yes" in rendered
+
+
+def test_time_owner_normalizes_timestamps_and_clamps_future_ages() -> None:
+    """Keep UTC display and future-clock policy independent from resource projection."""
+    now = datetime(2026, 5, 29, 12, 0, tzinfo=timezone.utc)
+    future = parse_timestamp("2026-05-29T12:05:00Z")
+
+    assert clamped_age(now=now, created_at=future) == timedelta(0)
+    assert format_age(timedelta(days=2, hours=3)) == "2d 3h"
+    assert format_age(timedelta(seconds=-1)) == "0m"
+    assert format_optional_timestamp(None) == "never"
+    assert format_optional_timestamp("2026-05-29T02:00:00-07:00") == "2026-05-29 09:00Z"
+
+
+def test_time_owner_is_direct_without_summary_forwarding() -> None:
+    """Prevent moved time utilities from returning to the resource summary surface."""
+    source = SUMMARY_MODULE.read_text(encoding="utf-8")
+
+    assert audit_cluster_time.__all__ == [
+        "clamped_age",
+        "format_age",
+        "format_optional_timestamp",
+        "format_timestamp",
+        "parse_timestamp",
+    ]
+    assert audit_cluster_summary.__all__ == [
+        "AuditRow",
+        "render_section",
+        "status_details",
+        "summarize_item",
+    ]
+    assert not set(audit_cluster_time.__all__).intersection(audit_cluster_summary.__dict__)
+    assert "_time_owner.clamped_age" in source
+    assert "_time_owner.format_optional_timestamp" in source

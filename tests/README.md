@@ -211,6 +211,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract          |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner         |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary   |
+| `test_audit_cluster.py`                                   | direct audit time and resource summary owners        |
 | `test_emoji_scan.py`                                      | emoji scan policy and filesystem matching owner      |
 | `test_check_emojis.py`                                    | emoji package-command reporting boundary             |
 | `test_subprocess_helpers.py`                              | shared subprocess helper behavior                    |

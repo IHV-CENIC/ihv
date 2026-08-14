@@ -87,7 +87,10 @@ and prints root-relative `path:line` locations for each match.
 Use
 `PYTHONPATH=mcp/src python3 -m scripts.dev.audit_cluster --namespace ihv-cenic --threshold-days 3`
 to list pods, jobs, deployments, cronjobs, and statefulsets with computed UTC age plus an `OLD`
-marker for resources older than the configured threshold.
+marker for resources older than the configured threshold. `scripts.dev.audit_cluster_time`
+directly owns RFC 3339 parsing, future-time clamping, UTC display, and human-readable ages;
+`scripts.dev.audit_cluster_summary` directly owns resource status projection, stale-row
+construction, and table rendering without forwarding the time APIs.
 
 Use `make k8s-resource-ratio-advisory` to report CPU and memory limit/request ratios above the
 cluster policy threshold across maintained deployment manifests. Use `make k8s-resource-ratio`

@@ -320,6 +320,12 @@
 
 ## Maintenance
 
+- [x] Split cluster-audit time policy from resource summary rendering.
+  - The former 244-line mixed summary is now a 180-line resource row/table owner plus a 92-line
+    timestamp normalization, future-time clamping, and age-rendering owner. Time APIs are absent
+    from the summary surface. Focused warnings-fatal coverage passes 6 tests; Ruff and Python
+    compilation pass; and `make all` passes 1,920 tests with 12 skipped.
+
 - [x] Split PurpleAir comparison series and metrics from report composition.
   - The former 268-line mixed owner is now a 139-line durable report composer, a 106-line exact
     alignment/statistics owner, and a 74-line series decoding/transform owner. The report and

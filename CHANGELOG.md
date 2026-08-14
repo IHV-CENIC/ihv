@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split Kubernetes timestamp parsing, future-time clamping, UTC display, and human-readable age
+  policy from cluster-audit resource projection and table rendering. The summary owner consumes
+  the direct time contract without forwarding its APIs.
+
 - Split ThingsBoard comparison-row decoding, PurpleAir/ATMOS transforms, exact alignment,
   error/correlation metrics, and local-hour bias from the durable siting report. The command
   and report consume the direct owners without forwarding series or metrics APIs.

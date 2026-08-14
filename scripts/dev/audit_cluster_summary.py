@@ -1,15 +1,17 @@
 """Pure summary and rendering helpers for the cluster audit CLI.
 
 The command-line wrapper owns kubectl access. This module owns deterministic conversion from
-Kubernetes API payloads into printable rows so age math, resource-specific status text, stale
-thresholds, and table formatting remain easy to test without cluster access.
+Kubernetes API payloads into printable resource rows and tables. The direct time owner provides
+timestamp normalization and age rendering without cluster access.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any, cast
+
+from scripts.dev import audit_cluster_time as _time_owner
 
 
 @dataclass(frozen=True)
@@ -38,68 +40,7 @@ class AuditRow:
             Timestamp formatted as ``YYYY-MM-DD HH:MMZ``.
         """
 
-        return self.created_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%MZ")
-
-
-def parse_timestamp(value: str) -> datetime:
-    """Parse an RFC 3339 Kubernetes timestamp into an aware UTC datetime.
-
-    Args:
-        value: Kubernetes timestamp string, typically ending in ``Z``.
-
-    Returns:
-        Parsed timestamp normalized to UTC.
-
-    Raises:
-        ValueError: If the timestamp cannot be parsed by ``datetime.fromisoformat`` after
-            replacing the trailing ``Z`` marker.
-    """
-
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-
-
-def format_age(age: timedelta) -> str:
-    """Render a resource age using day/hour or hour/minute precision.
-
-    Negative timedeltas are clamped to zero so future-dated resources do not print confusing
-    negative ages.
-
-    Args:
-        age: Resource age relative to the audit time.
-
-    Returns:
-        ``<days>d <hours>h`` when at least one day old, ``<hours>h <minutes>m`` when at least
-        one hour old, otherwise ``<minutes>m``.
-    """
-
-    total_seconds = max(int(age.total_seconds()), 0)
-    days, remainder = divmod(total_seconds, 24 * 3600)
-    hours, remainder = divmod(remainder, 3600)
-    minutes, _ = divmod(remainder, 60)
-    if days:
-        return f"{days}d {hours}h"
-    if hours:
-        return f"{hours}h {minutes}m"
-    return f"{minutes}m"
-
-
-def format_optional_timestamp(value: str | None) -> str:
-    """Normalize an optional Kubernetes timestamp for inline detail rendering.
-
-    Args:
-        value: Optional Kubernetes timestamp.
-
-    Returns:
-        ``never`` when the value is absent, otherwise the UTC timestamp in
-        ``YYYY-MM-DD HH:MMZ`` form.
-
-    Raises:
-        ValueError: If a non-empty timestamp cannot be parsed.
-    """
-
-    if not value:
-        return "never"
-    return parse_timestamp(value).strftime("%Y-%m-%d %H:%MZ")
+        return _time_owner.format_timestamp(self.created_at)
 
 
 def status_details(kind: str, item: dict[str, Any]) -> str:
@@ -144,7 +85,7 @@ def status_details(kind: str, item: dict[str, Any]) -> str:
     if kind == "cronjobs":
         schedule = str(spec.get("schedule") or "<unknown>")
         suspend = "suspended" if spec.get("suspend") else "active"
-        last_schedule = format_optional_timestamp(status.get("lastScheduleTime"))
+        last_schedule = _time_owner.format_optional_timestamp(status.get("lastScheduleTime"))
         return f"{schedule} | {suspend} | last={last_schedule}"
 
     raise ValueError(f"Unsupported resource kind: {kind}")
@@ -180,16 +121,14 @@ def summarize_item(
     if not created_raw:
         raise ValueError(f"Resource {name} is missing metadata.creationTimestamp")
 
-    created_at = parse_timestamp(created_raw)
-    age = now - created_at
-    if age < timedelta(0):
-        age = timedelta(0)
+    created_at = _time_owner.parse_timestamp(created_raw)
+    age = _time_owner.clamped_age(now=now, created_at=created_at)
 
     return AuditRow(
         name=name,
         details=status_details(kind, item),
         created_at=created_at,
-        age_text=format_age(age),
+        age_text=_time_owner.format_age(age),
         is_stale=age >= threshold,
     )
 
@@ -235,9 +174,6 @@ def render_section(title: str, rows: list[AuditRow]) -> str:
 
 __all__ = [
     "AuditRow",
-    "format_age",
-    "format_optional_timestamp",
-    "parse_timestamp",
     "render_section",
     "status_details",
     "summarize_item",
