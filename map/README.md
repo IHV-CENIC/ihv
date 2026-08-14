@@ -182,7 +182,8 @@ methods and record APIs therefore do not return to the aggregate facade. The for
 owners. Focused tests separate photo-job completion, S3 key signing, and upload authorization
 from Scout browsing, visibility, route, playback, and source-boundary workflows.
 `map.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field Capture
-and live-catalog writers.
+and live-catalog writers. `map.s3_client` likewise owns typed botocore configuration and boto3
+client construction; Field Capture retains explicit credential and presigning policy.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
@@ -1468,16 +1469,17 @@ shared embedded-GPS cache owner delegates S3 objects to a direct transport owner
 reusable boto3 client, so a set no longer starts an AWS CLI process for every cache GET and
 PUT. The cache owner retains identity, metadata envelopes, local JSON persistence, and local/S3
 dispatch; the transport owner retains URI validation, streaming reads, writes, client settings,
-and S3 error translation. Requests default to 5-second connect and 30-second read timeouts,
-five adaptive retry attempts, and a 16-connection pool. Override those bounds with
-`MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`, `MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`,
-`MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`, `MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and
-`MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when an alternate S3 endpoint requires different
-settings. Live verification on `Ce/2025-12-15/mini/images` read all 437 cached objects in
-55.714 seconds through one client. Cache-forced Dagster run
-`75eddd13-c3b9-41f6-a167-63687f896c01` then rebuilt that 437-file set in a 65-second extraction
-step and published byte-matching 1,279,083-byte partial and final reports. Sidecar-backed sets
-skip embedded GPS downloads by default; set
+and S3 error translation. It supplies its cache-specific settings to the same `map.s3_client`
+builder used by Field Capture and review actions. Requests default to 5-second connect and
+30-second read timeouts, five adaptive retry attempts, and a 16-connection pool. Override those
+bounds with `MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT`,
+`MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT`, `MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS`,
+`MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS`, and `MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE` when
+an alternate S3 endpoint requires different settings. Live verification on
+`Ce/2025-12-15/mini/images` read all 437 cached objects in 55.714 seconds through one client.
+Cache-forced Dagster run `75eddd13-c3b9-41f6-a167-63687f896c01` then rebuilt that 437-file set
+in a 65-second extraction step and published byte-matching 1,279,083-byte partial and final
+reports. Sidecar-backed sets skip embedded GPS downloads by default; set
 `MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` or pass
 `--extract-embedded-gps-with-sidecars` for an exhaustive embedded pass. M3M multispectral
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a

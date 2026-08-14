@@ -32,6 +32,7 @@ WORKDIR /workspace
 COPY map/__init__.py /workspace/map/__init__.py
 COPY map/environment.py /workspace/map/environment.py
 COPY map/postgres_json.py /workspace/map/postgres_json.py
+COPY map/s3_client.py /workspace/map/s3_client.py
 COPY map/field_capture/ /workspace/map/field_capture/
 
 USER fieldcapture

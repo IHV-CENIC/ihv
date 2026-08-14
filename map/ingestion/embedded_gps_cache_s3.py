@@ -14,6 +14,8 @@ import os
 from typing import Any
 
 from map.environment import positive_int_env as _positive_int_env
+from map.s3_client import S3ClientRuntime as _S3ClientRuntime
+from map.s3_client import build_s3_client as _build_s3_client
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 _S3_CACHE_MISSING_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
@@ -122,68 +124,48 @@ def _s3_cache_client() -> Any:
     """
 
     return _cached_s3_cache_client(
-        os.environ.get("S3_ENDPOINT_URL") or None,
-        os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-        _positive_int_env(
-            "MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT",
-            _DEFAULT_S3_CONNECT_TIMEOUT_SECONDS,
-        ),
-        _positive_int_env(
-            "MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT",
-            _DEFAULT_S3_READ_TIMEOUT_SECONDS,
-        ),
-        _positive_int_env(
-            "MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS",
-            _DEFAULT_S3_MAX_ATTEMPTS,
-        ),
-        _positive_int_env(
-            "MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS",
-            _DEFAULT_S3_POOL_CONNECTIONS,
-        ),
-        os.environ.get("MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE", "adaptive"),
+        _S3ClientRuntime(
+            endpoint_url=os.environ.get("S3_ENDPOINT_URL") or None,
+            region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
+            connect_timeout=_positive_int_env(
+                "MAP_EMBEDDED_GPS_CACHE_S3_CONNECT_TIMEOUT",
+                _DEFAULT_S3_CONNECT_TIMEOUT_SECONDS,
+            ),
+            read_timeout=_positive_int_env(
+                "MAP_EMBEDDED_GPS_CACHE_S3_READ_TIMEOUT",
+                _DEFAULT_S3_READ_TIMEOUT_SECONDS,
+            ),
+            max_attempts=_positive_int_env(
+                "MAP_EMBEDDED_GPS_CACHE_S3_MAX_ATTEMPTS",
+                _DEFAULT_S3_MAX_ATTEMPTS,
+            ),
+            max_pool_connections=_positive_int_env(
+                "MAP_EMBEDDED_GPS_CACHE_S3_POOL_CONNECTIONS",
+                _DEFAULT_S3_POOL_CONNECTIONS,
+            ),
+            retry_mode=os.environ.get(
+                "MAP_EMBEDDED_GPS_CACHE_S3_RETRY_MODE",
+                "adaptive",
+            ),
+            addressing_style="path",
+        )
     )
 
 
 @lru_cache(maxsize=8)
 def _cached_s3_cache_client(
-    endpoint_url: str | None,
-    region_name: str,
-    connect_timeout: int,
-    read_timeout: int,
-    max_attempts: int,
-    max_pool_connections: int,
-    retry_mode: str,
+    runtime: _S3ClientRuntime,
 ) -> Any:
     """Build one direct-S3 client for a resolved cache configuration.
 
     Args:
-        endpoint_url: Optional S3-compatible endpoint URL.
-        region_name: AWS region passed to boto3.
-        connect_timeout: Maximum connection-establishment time in seconds.
-        read_timeout: Maximum response-read time in seconds.
-        max_attempts: Maximum botocore retry attempts.
-        max_pool_connections: Maximum reusable HTTP connections.
-        retry_mode: Botocore retry strategy name.
+        runtime: Fully resolved shared S3 client settings used as the cache identity.
 
     Returns:
         Configured boto3 S3 client.
     """
 
-    import boto3
-    from botocore.config import Config
-
-    return boto3.client(
-        "s3",
-        endpoint_url=endpoint_url,
-        region_name=region_name,
-        config=Config(
-            connect_timeout=connect_timeout,
-            read_timeout=read_timeout,
-            retries={"max_attempts": max_attempts, "mode": retry_mode},
-            max_pool_connections=max_pool_connections,
-            s3={"addressing_style": "path"},
-        ),
-    )
+    return _build_s3_client(runtime)
 
 
 __all__ = ["read_s3_cache_payload", "write_s3_cache_payload"]

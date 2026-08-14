@@ -96,6 +96,7 @@ else
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
     cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
     cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
+    cp "${root}/map/s3_client.py" "${tmpdir}/context/map/s3_client.py"
     cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
 fi
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +

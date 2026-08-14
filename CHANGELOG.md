@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Consolidated Field Capture, embedded-GPS cache, and review-action boto3 construction under a
+  typed map-wide client owner. Each consumer retains its runtime policy, and Field Capture and
+  Dagster image contexts now stage the shared dependency explicitly.
+
 - Consolidated S3 URI classification, construction, and parsing under the shared operational
   owner. Map artifact, report, derivative, storage-location, and review-action consumers now
   import that contract directly, and the map-local helper module is retired.

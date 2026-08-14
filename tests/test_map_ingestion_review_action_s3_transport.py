@@ -23,7 +23,7 @@ def test_review_action_s3_owners_have_direct_surfaces() -> None:
     """Keep configuration, transport, and mutation APIs separate from the removed aggregate."""
 
     assert find_spec("map.ingestion.review_action_python_s3") is None
-    assert set(review_action_s3_config.__all__) == {"python_s3_config"}
+    assert set(review_action_s3_config.__all__) == {"review_action_s3_runtime"}
     assert set(review_action_s3_transport.__all__) == {
         "client_error_code",
         "head_source_or_none",
@@ -37,6 +37,7 @@ def test_review_action_s3_owners_have_direct_surfaces() -> None:
         "execute_source_delete",
     }
     assert "Config" not in review_action_s3_config.__dict__
+    assert "S3ClientRuntime" not in review_action_s3_config.__dict__
     assert "positive_int_env" not in review_action_s3_config.__dict__
     assert "review_action_s3_client" not in review_action_s3_operations.__dict__
 
@@ -79,11 +80,11 @@ def test_review_action_s3_client_uses_bounded_timeout_config(monkeypatch) -> Non
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_READ_TIMEOUT", "not-a-number")
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_MAX_ATTEMPTS", "-1")
     monkeypatch.delenv("MAP_REVIEW_ACTION_S3_RETRY_MODE")
-    fallback_config = review_action_s3_config.python_s3_config()
-    assert fallback_config.connect_timeout == 5
-    assert fallback_config.read_timeout == 300
-    assert fallback_config.retries["max_attempts"] == 5
-    assert fallback_config.retries["mode"] == "adaptive"
+    fallback_runtime = review_action_s3_config.review_action_s3_runtime(None)
+    assert fallback_runtime.connect_timeout == 5
+    assert fallback_runtime.read_timeout == 300
+    assert fallback_runtime.max_attempts == 5
+    assert fallback_runtime.retry_mode == "adaptive"
 
 
 class _HeadObjectClient:

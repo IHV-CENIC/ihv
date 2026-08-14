@@ -167,6 +167,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_s3_cli.py`                            | shared S3 CLI transport and map owner boundaries     |
 | `test_s3_object_metadata.py`                              | shared S3 ETag and placeholder metadata ownership    |
 | `test_s3_uri.py`                                          | canonical S3 URI parser and ownership guards         |
+| `test_s3_client.py`                                       | shared typed boto3 client construction               |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries            |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                      |
 | `test_map_ingestion_unsorted_embedded_gps.py`             | extraction coordination and record projection        |

@@ -132,6 +132,12 @@ while retaining each consumer's public configuration exception. Runtime consumer
 map-wide owner directly; there is no ingestion-specific environment facade, Dagster-specific
 facade, or per-runtime bounded parser copy.
 
+`map.s3_client` is the direct boto3 construction owner shared by Field Capture, embedded-GPS
+cache transport, and review actions. Each consumer retains its own environment, credential,
+timeout, and retry policy, then supplies one immutable resolved runtime to the shared builder.
+Both Field Capture images and the Dagster image stage this map-wide dependency explicitly;
+consumer modules do not construct botocore configuration or boto3 clients themselves.
+
 Dagster materialization previews also follow direct ownership. The sorted and unsorted media
 inventory assets share `dagster_media_report_previews.py`; sorted catalog registration uses
 `dagster_registration_preview.py`; and the consolidated no-write validation asset uses

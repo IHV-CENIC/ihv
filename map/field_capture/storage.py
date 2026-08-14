@@ -7,6 +7,8 @@ from pathlib import Path, PurePath
 from uuid import UUID
 
 from map.field_capture.settings import S3Settings
+from map.s3_client import S3ClientRuntime as _S3ClientRuntime
+from map.s3_client import build_s3_client as _build_s3_client
 
 
 class UploadValidationError(ValueError):
@@ -98,18 +100,16 @@ class S3Presigner:
         self._client.download_file(bucket, object_key, str(destination))
 
     def _new_client(self) -> object:
-        import boto3
-        from botocore.config import Config
+        """Build the service client through the shared map S3 transport owner."""
 
-        return boto3.client(
-            "s3",
-            endpoint_url=self._settings.endpoint_url,
-            region_name=self._settings.region,
-            aws_access_key_id=self._settings.access_key_id,
-            aws_secret_access_key=self._settings.secret_access_key,
-            config=Config(
-                signature_version="s3v4", retries={"max_attempts": 3, "mode": "standard"}
-            ),
+        return _build_s3_client(
+            _S3ClientRuntime(
+                endpoint_url=self._settings.endpoint_url,
+                region_name=self._settings.region,
+                access_key_id=self._settings.access_key_id,
+                secret_access_key=self._settings.secret_access_key,
+                signature_version="s3v4",
+            )
         )
 
 

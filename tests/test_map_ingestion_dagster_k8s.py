@@ -64,6 +64,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "COPY map/ingestion/ /workspace/map/ingestion/",
         "COPY map/environment.py /workspace/map/environment.py",
         "COPY map/postgres_json.py /workspace/map/postgres_json.py",
+        "COPY map/s3_client.py /workspace/map/s3_client.py",
         "COPY mcp/src/ihv/ /workspace/ihv/",
         "COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/",
         "COPY GIS/scripts/ /workspace/GIS/scripts/",
@@ -77,6 +78,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert 'cp "${root}/scripts/s3_uri.py"' in build_script
     assert 'cp "${root}/map/environment.py"' in build_script
     assert 'cp "${root}/map/postgres_json.py"' in build_script
+    assert 'cp "${root}/map/s3_client.py"' in build_script
     assert 'cp -R "${root}/mcp/src/ihv"' in build_script
     assert 'cp -R "${root}/scripts/ihv_sorter"' in build_script
 

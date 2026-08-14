@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 
+import map.field_capture.storage as field_capture_storage
 from field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.contracts import PresignUploadRequest
 from map.field_capture.media_job_projection import MediaProcessingJob
@@ -15,6 +16,34 @@ from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
 from map.field_capture.worker import MediaWorker, MediaWorkerSettings
+from map.s3_client import S3ClientRuntime
+
+
+def test_s3_presigner_builds_shared_client_from_service_settings(monkeypatch) -> None:
+    """Field Capture should translate its explicit credentials into the shared runtime."""
+
+    captured: list[S3ClientRuntime] = []
+    client = object()
+
+    def fake_build_s3_client(runtime: S3ClientRuntime) -> object:
+        """Capture the resolved runtime without constructing boto3 transport."""
+
+        captured.append(runtime)
+        return client
+
+    monkeypatch.setattr(field_capture_storage, "_build_s3_client", fake_build_s3_client)
+    settings = FieldCaptureSettings.from_env(field_capture_settings_values())
+
+    presigner = S3Presigner(settings.s3)
+
+    assert presigner._client is client
+    assert len(captured) == 1
+    runtime = captured[0]
+    assert runtime.endpoint_url == settings.s3.endpoint_url
+    assert runtime.region_name == settings.s3.region
+    assert runtime.access_key_id == settings.s3.access_key_id
+    assert runtime.secret_access_key == settings.s3.secret_access_key
+    assert runtime.signature_version == "s3v4"
 
 
 def test_media_worker_finalizes_photo_without_starting_stt() -> None:

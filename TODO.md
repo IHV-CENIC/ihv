@@ -1081,6 +1081,8 @@
 
 ## Maintenance
 
+- [x] Consolidate map boto3 client construction under a shared runtime owner.
+
 - [x] Consolidate generic S3 URI classification and construction under the shared parser owner.
 
 - [x] Consolidate map-ingestion mapping normalization on the shared value helper.
