@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split direct spatial-assignment API/record-owner boundaries and KML/KMZ loading from the
+  broad point-to-block behavior suite into focused test owners.
+
 - Split the immutable claimed media-job record and database-row conversion from queue
   persistence. The queue repository and worker consume the direct projection owner without
   forwarding its APIs through `media_jobs`.

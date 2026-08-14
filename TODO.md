@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split spatial owner and KML coverage from assignment behavior.
+  - Move direct API/contract boundary regressions and KML/KMZ loader coverage to focused test
+    owners; retain point-to-block decision policy in the spatial-assignment suite.
+  - Progress: the former 697-line mixed suite is now a 525-line assignment-policy suite plus
+    95-line owner-boundary and 87-line KML loader suites. Focused warnings-fatal coverage
+    passes all 23 tests; Ruff and formatting pass; and `make all` passes 1,934 tests with 12
+    skipped.
+
 - [x] Split claimed media-job projection from queue persistence.
   - Move the immutable worker job record and ordered database-row conversion to a direct
     projection owner; keep queue transitions and SQL execution in the repository.
