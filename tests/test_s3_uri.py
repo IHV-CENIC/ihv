@@ -75,3 +75,28 @@ def test_operational_modules_do_not_restore_local_s3_uri_parsers() -> None:
         encoding="utf-8"
     )
     assert "def _bucket_from_s3_uri" not in review_operations
+
+
+def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
+    """Keep URI rendering out of map, GIS, sorter, and storage-operation owners."""
+
+    for relative_path in (
+        "GIS/scripts/ugcs_route_sources.py",
+        "scripts/ihv_sorter/s3_media_localization.py",
+        "map/ingestion/dagster_artifact_s3.py",
+        "map/ingestion/dagster_registration_preview.py",
+        "map/ingestion/embedded_gps_s3.py",
+        "map/ingestion/extractor_s3_materialization.py",
+        "map/ingestion/metadata_report_files.py",
+        "map/ingestion/review_action_candidate_updates.py",
+        "map/ingestion/s3_text_objects.py",
+        "map/ingestion/single_block_source_grouping.py",
+        "map/ingestion/sorted_mismatch_execution.py",
+        "map/ingestion/sorted_paths.py",
+        "map/ingestion/sorting_approval_candidates.py",
+        "map/ingestion/sorting_rollback_operations.py",
+        "map/ingestion/unsorted_sorting_candidate.py",
+    ):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "from scripts.s3_uri import" in source
+        assert 'f"s3://{' not in source

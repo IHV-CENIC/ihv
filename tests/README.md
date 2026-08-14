@@ -167,7 +167,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries      |
 | `test_map_ingestion_s3_cli.py`                            | repository-wide S3 CLI transport owner boundaries    |
 | `test_s3_object_metadata.py`                              | shared S3 ETag and placeholder metadata ownership    |
-| `test_s3_uri.py`                                          | canonical S3 URI parser and ownership guards         |
+| `test_s3_uri.py`                                          | canonical S3 URI handling and ownership guards       |
 | `test_s3_client.py`                                       | shared typed boto3 client construction               |
 | `test_storage_local_files.py`                             | shared storage-local filesystem mechanics            |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries            |

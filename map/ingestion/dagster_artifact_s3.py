@@ -18,6 +18,7 @@ import scripts.s3_cli as _s3_cli
 from scripts.json_helpers import write_json
 from scripts.s3_uri import is_s3_uri as _is_s3_uri
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 AWS_CLI_RETRY_ATTEMPTS = 3
@@ -169,7 +170,7 @@ def _read_json_reports_from_one_parent(
     bucket = next(iter(buckets))
     parent_key = next(iter(parent_keys))
     with tempfile.TemporaryDirectory(prefix="map-dagster-s3-json-") as tmpdir:
-        parent_uri = f"s3://{bucket}/{parent_key}/"
+        parent_uri = _s3_uri(bucket, f"{parent_key}/")
         _run_aws(
             [
                 *_s3_cli.aws_cli_base(_s3_endpoint_url()),

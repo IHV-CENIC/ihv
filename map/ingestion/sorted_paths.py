@@ -8,6 +8,7 @@ from typing import Any
 
 from map.ingestion.source_normalization import normalize_source
 from map.ingestion.sorted_media_scan_contracts import SortedMediaSet
+from scripts.s3_uri import s3_uri as _s3_uri
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 DATASET_ID_RE = re.compile(r"[^a-z0-9]+")
@@ -116,7 +117,7 @@ def dataset_metadata_from_sorted_set(
         "capture_start": capture_start,
         "capture_end": capture_end,
         "bbox": None,
-        "storage_uri": f"s3://{media_set.bucket}/{media_set.set_prefix}/",
+        "storage_uri": _s3_uri(media_set.bucket, f"{media_set.set_prefix}/"),
         "processing_state": processing_state,
         "block_id": parts.block_id,
         "set_name": parts.set_name,

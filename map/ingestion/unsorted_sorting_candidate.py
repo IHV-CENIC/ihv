@@ -13,6 +13,7 @@ from typing import Any
 
 from map.ingestion.spatial_boundary_labels import is_route_boundary as _is_route_boundary
 from map.ingestion.unsorted_intake_paths import sorting_destination_prefix
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def _route_boundary_assignment_id(
@@ -90,7 +91,7 @@ def build_sorting_candidate(
     return {
         "status": status,
         "destination_prefix": destination_prefix,
-        "destination_uri": f"s3://{bucket}/{destination_prefix}",
+        "destination_uri": _s3_uri(bucket, destination_prefix),
         "block_id": block_id,
         "capture_date": capture_date,
         "source": source,

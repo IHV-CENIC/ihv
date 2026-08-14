@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 
 import scripts.s3_cli as _s3_cli
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def load_s3_text_object(
@@ -26,7 +27,7 @@ def load_s3_text_object(
     """
 
     command = _s3_cli.aws_cli_base(endpoint_url)
-    command.extend(["s3", "cp", f"s3://{bucket}/{key}", "-"])
+    command.extend(["s3", "cp", _s3_uri(bucket, key), "-"])
     proc = subprocess.run(command, check=False, capture_output=True)
     if proc.returncode != 0 or len(proc.stdout) > max_bytes:
         return None

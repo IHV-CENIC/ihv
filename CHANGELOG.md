@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Routed the remaining executable S3 URI construction in GIS source loading, sorter media
+  localization, and map ingestion through `scripts.s3_uri`. Callers retain their copy, sync,
+  retry, and report policy without reconstructing bucket/key locations locally.
+
 - Consolidated local file identity, byte comparison, conflict-path allocation, and empty-tree
   pruning under one storage owner shared by sorted alignment and pre-upload reconciliation.
   Workflow modules retain move and audit policy without forwarding the shared helpers, and the

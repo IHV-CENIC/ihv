@@ -26,6 +26,7 @@ from map.ingestion.unsorted_intake_paths import (
     sorting_destination_prefix,
 )
 from map.ingestion.value_helpers import mapping_or_empty as _mapping
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def group_single_block_source_sets(
@@ -222,7 +223,7 @@ def _merge_group(
         {
             "status": "ready",
             "destination_prefix": destination_prefix,
-            "destination_uri": f"s3://{bucket}/{destination_prefix}",
+            "destination_uri": _s3_uri(bucket, destination_prefix),
             "block_id": block_id,
             "capture_date": capture_date,
             "source": source,

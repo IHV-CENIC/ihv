@@ -15,7 +15,7 @@ from typing import Any
 
 from GIS.scripts.text_normalization import normalize_text
 import scripts.s3_cli as _s3_cli
-from scripts.s3_uri import parse_s3_uri
+from scripts.s3_uri import parse_s3_uri, s3_uri as _s3_uri
 
 
 @dataclass(frozen=True)
@@ -85,7 +85,7 @@ def load_s3_sources(
         aws_cli=aws_cli,
     ):
         name = Path(key).name
-        uri = f"s3://{bucket}/{key}"
+        uri = _s3_uri(bucket, key)
         payload = _read_s3_json(uri, endpoint_url=endpoint_url, aws_cli=aws_cli)
         if isinstance(payload, Mapping):
             sources.append(SourcePayload(name=name, uri=uri, payload=payload))

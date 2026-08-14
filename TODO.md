@@ -90,6 +90,8 @@
 
 ## Maintenance
 
+- [x] Route remaining operational S3 URI construction through the shared owner.
+
 - [x] Consolidate reusable local filesystem mechanics across storage workflows.
 
 - [x] Reuse shared paginated S3 listing in sorted-mismatch transport.

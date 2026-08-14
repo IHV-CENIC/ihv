@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
+from scripts.s3_uri import s3_uri as _s3_uri
+
 
 def approved_candidates(approval_plan: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     """Select explicitly approved candidates from an approval manifest.
@@ -97,7 +99,7 @@ def _generated_marker_rollback_operation(
     return {
         "set_id": candidate.get("set_id"),
         "action": "delete_generated_lineage_marker",
-        "destination_uri": f"s3://{bucket}/{destination_key}",
+        "destination_uri": _s3_uri(bucket, destination_key),
         "destination_key": destination_key,
         "source_uri": first_copy.get("source_uri"),
         "source_key": first_copy.get("source_key"),

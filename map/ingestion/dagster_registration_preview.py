@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any as _Any
 
 from map.environment import store_root_default as _store_root_default
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def _source_uri(source: dict[str, _Any]) -> str:
@@ -13,9 +14,9 @@ def _source_uri(source: dict[str, _Any]) -> str:
     bucket = str(source.get("bucket") or "").strip("/")
     prefix = str(source.get("prefix") or "").strip("/")
     if bucket and prefix:
-        return f"s3://{bucket}/{prefix}/"
+        return _s3_uri(bucket, f"{prefix}/")
     if bucket:
-        return f"s3://{bucket}/"
+        return _s3_uri(bucket, "")
     return "unknown"
 
 

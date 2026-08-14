@@ -20,6 +20,7 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate_reasons,
     sorting_candidate_status,
 )
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def build_approval_candidates(
@@ -189,7 +190,7 @@ def _copy_operations(
             "source_uri": str(item.get("uri") or ""),
             "source_key": str(item.get("key") or ""),
             "source_etag": item.get("etag"),
-            "destination_uri": f"s3://{bucket}/{destination_key}",
+            "destination_uri": _s3_uri(bucket, destination_key),
             "destination_key": destination_key,
             "size": item.get("size"),
             "copy_tags": {

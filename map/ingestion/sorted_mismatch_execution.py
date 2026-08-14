@@ -19,6 +19,7 @@ from map.ingestion.sorted_mismatch_contracts import (
 from map.ingestion.sorted_mismatch_execution_context import (
     SortedMismatchExecutionContext as _SortedMismatchExecutionContext,
 )
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def apply_sorted_mismatch_plan(
@@ -85,8 +86,8 @@ def _sync_prefixes(
     for source in plan.source_prefixes:
         if source.get("operation") != "prefix_sync":
             continue
-        source_uri = f"s3://{execution.root.bucket}/{source['source_prefix']}"
-        destination_uri = f"s3://{execution.root.bucket}/{source['destination_prefix']}"
+        source_uri = _s3_uri(execution.root.bucket, source["source_prefix"])
+        destination_uri = _s3_uri(execution.root.bucket, source["destination_prefix"])
         execution.report["syncs"].append(
             {
                 "source_uri": source_uri,

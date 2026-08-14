@@ -21,6 +21,7 @@ from map.ingestion.metadata_file_contracts import (
     SidecarLoader as _SidecarLoader,
 )
 from map.ingestion.path_helpers import relative_parent_path as _relative_parent_path
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def scanned_file_record(
@@ -51,7 +52,7 @@ def scanned_file_record(
     relative_path = str(item.relative_path)
     record = {
         "key": item.key,
-        "uri": f"s3://{bucket}/{item.key}",
+        "uri": _s3_uri(bucket, item.key),
         "relative_path": relative_path,
         "file_name": _Path(relative_path).name,
         "extension": extension,

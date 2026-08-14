@@ -69,11 +69,12 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   workflows. Its atomic object writer uses a unique same-directory temporary file, so
   concurrent direct-ODM lifecycle writes cannot share a replace target.
 - `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
-  command/JSON/paginated raw-listing transport, S3 URI parsing, ETag normalization, and
-  Finder/repository-placeholder filtering shared by map ingestion, GIS, the sorter, and storage
-  reconciliation. Raw listing does not hide placeholders; each workflow applies the shared
-  metadata predicate at its own inventory boundary. Callers with bounded AWS runtime policy can
-  pass global CLI options without restoring local pagination.
+  command/JSON/paginated raw-listing transport, S3 URI classification/construction/parsing,
+  ETag normalization, and Finder/repository-placeholder filtering shared by map ingestion, GIS,
+  the sorter, and storage reconciliation. Raw listing does not hide placeholders; each workflow
+  applies the shared metadata predicate at its own inventory boundary. Callers with bounded AWS
+  runtime policy can pass global CLI options without restoring local pagination or URI
+  rendering.
 
 Developer-only diagnostics live under `scripts/dev/`.
 

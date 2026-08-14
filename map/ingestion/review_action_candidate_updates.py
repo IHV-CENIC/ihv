@@ -10,6 +10,7 @@ import json
 from typing import Any, Mapping
 
 from map.ingestion.review_decisions import review_path_segment
+from scripts.s3_uri import s3_uri as _s3_uri
 
 
 def clone_review_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -48,7 +49,7 @@ def apply_block_override(
     candidate["block_id"] = block_id
     candidate["destination_prefix"] = _destination_prefix_with_block(candidate, block_id)
     bucket = str(item.get("bucket") or (item.get("source") or {}).get("bucket") or "")
-    candidate["destination_uri"] = f"s3://{bucket}/{candidate['destination_prefix']}"
+    candidate["destination_uri"] = _s3_uri(bucket, candidate["destination_prefix"])
     candidate["status"] = "ready"
     candidate["reasons"] = []
     candidate["operator_review"] = {
