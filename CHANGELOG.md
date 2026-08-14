@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split guarded InfluxDB integration-token mutation, rollback, secret admission, and persisted
+  no-mutation proof from the ChirpStack history-recovery tests into a direct test owner.
+
 - Split Milesight DR2 pilot, ADR plugin, and feature-rollout regressions from the broad
   ChirpStack history-recovery test module. Both direct test owners share only the event-stream
   fakes they consume.

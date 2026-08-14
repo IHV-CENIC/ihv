@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split Influx token synchronization coverage from history recovery tests.
+  - Move integration mutation, rollback, secret admission, and persisted no-mutation proof to a
+    direct test owner without retaining shared fixtures in the history module.
+  - The 664-line mixed test is now a 506-line history owner and a 159-line token-sync owner
+    with no shared fixture. Focused warnings-fatal coverage passes all 21 tests; Ruff and
+    formatting pass; and `make all` passes 1,931 tests with 12 skipped.
+
 - [x] Split Milesight reliability coverage from history recovery tests.
   - Move DR2 pilot, ADR plugin, and feature-apply regressions to their direct test owner; share
     only the event-stream fakes still consumed by both modules.
