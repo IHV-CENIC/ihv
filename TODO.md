@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split Kubernetes failure-alert state runtime from CLI orchestration.
+  - The former 239-line mixed command is now a 194-line CLI/delivery coordinator plus a 76-line
+    direct state runtime. File and Kubernetes annotation selection and persistence dispatch
+    take explicit inputs, and the command retains no storage dependencies or compatibility
+    exports. Focused warnings-fatal coverage passes 26 tests; Ruff and Python compilation pass;
+    and `make all` passes 1,909 tests with 12 skipped.
+
 - [x] Split Kubernetes failure-alert notification policy from CLI orchestration.
   - The former 313-line mixed command is now a 239-line CLI/state/delivery coordinator plus a
     163-line direct notification owner. Transition selection and message construction consume

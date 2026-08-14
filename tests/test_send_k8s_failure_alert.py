@@ -13,6 +13,7 @@ from pathlib import Path
 from scripts import k8s_failure_alert_notification
 from scripts import k8s_failure_alert_smtp
 from scripts import k8s_failure_alert_state
+from scripts import k8s_failure_alert_state_runtime
 from scripts import send_k8s_failure_alert
 
 
@@ -31,6 +32,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
         "k8s_failure_alert_notification.py": "class AlertMessageContext:",
         "k8s_failure_alert_smtp.py": "class SmtpSettings:",
+        "k8s_failure_alert_state_runtime.py": "def load_transition_state(",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
         "k8s_failure_alert_state_kubernetes.py": (
             "from scripts.k8s_failure_alert_state import empty_state"
@@ -47,6 +49,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "  k8s_failure_alert_notification.py: |" in configmap_manifest
     assert "  k8s_failure_alert_smtp.py: |" in configmap_manifest
     assert "  k8s_failure_alert_state_kubernetes.py: |" in configmap_manifest
+    assert "  k8s_failure_alert_state_runtime.py: |" in configmap_manifest
     assert "scripts.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest
@@ -85,6 +88,30 @@ def test_notification_kind_is_selected_from_explicit_transition_policy() -> None
     assert select("failing", "failing", send_recovery_alerts=True) is None
     assert select("ok", "failing", send_recovery_alerts=False) is None
     assert select("ok", "failing", send_recovery_alerts=True) == "recovery"
+
+
+def test_state_runtime_is_direct_without_command_exports() -> None:
+    """Keep backend selection and persistence dispatch out of CLI orchestration."""
+
+    assert k8s_failure_alert_state_runtime.__all__ == [
+        "load_transition_state",
+        "persist_transition_state",
+    ]
+    for name in k8s_failure_alert_state_runtime.__all__:
+        assert name not in send_k8s_failure_alert.__dict__
+    command_source = Path(send_k8s_failure_alert.__file__).read_text(encoding="utf-8")
+    runtime_source = Path(k8s_failure_alert_state_runtime.__file__).read_text(encoding="utf-8")
+    assert "load_transition_state as _load_transition_state" in command_source
+    assert "persist_transition_state as _persist_transition_state" in command_source
+    for state_dependency in (
+        "KubernetesAnnotationStateStore",
+        "load_state",
+        "state_file_path",
+        "write_state",
+    ):
+        assert state_dependency not in command_source
+    for cli_dependency in ("argparse", "os.environ", "print("):
+        assert cli_dependency not in runtime_source
 
 
 def _set_required_smtp_env(monkeypatch) -> None:
@@ -229,7 +256,7 @@ def test_alert_helper_persists_transitions_through_kubernetes_annotation(
         return store
 
     monkeypatch.setattr(
-        send_k8s_failure_alert.KubernetesAnnotationStateStore,
+        k8s_failure_alert_state_runtime.KubernetesAnnotationStateStore,
         "from_environment",
         staticmethod(from_environment),
     )

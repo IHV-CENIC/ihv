@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split Kubernetes failure-alert local-versus-annotation state selection and persistence
+  dispatch from CLI orchestration. The command supplies explicit environment and workload
+  values to the direct runtime through private imports without compatibility exports.
+
 - Split Kubernetes failure-alert transition selection, reason policy, captured-stderr
   rendering, and email composition from CLI/state/delivery orchestration. The command consumes
   the direct notification owner through private imports without compatibility exports.

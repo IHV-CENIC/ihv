@@ -74,6 +74,8 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 upload coordinator
 - `scripts.k8s_failure_alert_state` - JSON state persistence and workload transition identity
 - `scripts.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation state backend
+- `scripts.k8s_failure_alert_state_runtime` - Explicit local-versus-Kubernetes backend
+  selection and persistence dispatch
 - `scripts.k8s_failure_alert_notification` - Explicit transition selection, reason policy,
   captured-stderr rendering, and email composition
 - `scripts.k8s_failure_alert_smtp` - SMTP configuration, security, authentication, and delivery

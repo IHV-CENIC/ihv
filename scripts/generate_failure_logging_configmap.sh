@@ -50,6 +50,7 @@ scripts=(
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.py"
     "${REPO_ROOT}/scripts/k8s_failure_alert_state.py"
     "${REPO_ROOT}/scripts/k8s_failure_alert_state_kubernetes.py"
+    "${REPO_ROOT}/scripts/k8s_failure_alert_state_runtime.py"
     "${REPO_ROOT}/scripts/k8s_failure_alert_smtp.py"
     "${REPO_ROOT}/scripts/k8s_failure_alert_notification.py"
     "${REPO_ROOT}/scripts/send_k8s_failure_alert.py"

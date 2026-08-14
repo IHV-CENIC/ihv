@@ -5,7 +5,8 @@ The failure-logging wrappers call this helper after a child command exits nonzer
 configuration comes from environment variables, usually populated by the
 ``jhub-hub-restart-email`` Secret. Missing alert configuration is treated as a skip so jobs
 without the Secret keep their original failure behavior. Notification selection and message
-composition belong to :mod:`scripts.k8s_failure_alert_notification`.
+composition belong to :mod:`scripts.k8s_failure_alert_notification`; persistence-backend
+selection belongs to :mod:`scripts.k8s_failure_alert_state_runtime`.
 """
 
 from __future__ import annotations
@@ -13,9 +14,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import os
-from pathlib import Path
 import sys
-from typing import Any
 
 from scripts import k8s_failure_alert_smtp as _smtp
 from scripts.k8s_failure_alert_notification import (
@@ -27,16 +26,13 @@ from scripts.k8s_failure_alert_notification import (
 from scripts.k8s_failure_alert_state import (
     STATUS_FAILING,
     STATUS_OK,
-    load_state,
     previous_status,
     record_status,
     resource_label,
-    state_file_path,
-    write_state,
 )
-from scripts.k8s_failure_alert_state_kubernetes import (
-    KUBERNETES_ANNOTATION_BACKEND,
-    KubernetesAnnotationStateStore,
+from scripts.k8s_failure_alert_state_runtime import (
+    load_transition_state as _load_transition_state,
+    persist_transition_state as _persist_transition_state,
 )
 
 
@@ -96,54 +92,6 @@ def _observed_at() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def _load_transition_state(
-    args: argparse.Namespace,
-) -> tuple[dict[str, Any], Path | KubernetesAnnotationStateStore]:
-    """Load transition state from the configured persistence backend.
-
-    Args:
-        args: Parsed stable workload identity and optional state-file override.
-
-    Returns:
-        Mutable state and the direct owner that must persist it.
-
-    Raises:
-        ValueError: If the configured Kubernetes backend lacks valid workload identity.
-        OSError: If projected Kubernetes credentials cannot be read.
-        RuntimeError: If Kubernetes rejects the state read.
-    """
-
-    backend = os.environ.get("FAILURE_ALERT_STATE_BACKEND", "file").strip()
-    if backend == KUBERNETES_ANNOTATION_BACKEND:
-        store = KubernetesAnnotationStateStore.from_environment(
-            namespace=args.namespace,
-            resource_type=args.resource_type,
-            resource_name=args.resource_name,
-        )
-        return store.load(), store
-    if backend not in {"", "file"}:
-        raise ValueError(f"Unsupported FAILURE_ALERT_STATE_BACKEND: {backend}")
-    path = state_file_path(args.state_file)
-    return load_state(path), path
-
-
-def _write_transition_state(
-    owner: Path | KubernetesAnnotationStateStore,
-    state: dict[str, Any],
-) -> None:
-    """Persist transition state through its selected direct owner.
-
-    Args:
-        owner: Local path or Kubernetes annotation store selected during loading.
-        state: Updated alert state document.
-    """
-
-    if isinstance(owner, Path):
-        write_state(owner, state)
-    else:
-        owner.write(state)
-
-
 def main(argv: list[str] | None = None) -> int:
     """Send transition-based alerts when SMTP configuration is available.
 
@@ -155,7 +103,13 @@ def main(argv: list[str] | None = None) -> int:
     """
 
     args = _parse_args(argv)
-    state, state_owner = _load_transition_state(args)
+    state, state_owner = _load_transition_state(
+        backend=os.environ.get("FAILURE_ALERT_STATE_BACKEND", "file"),
+        namespace=args.namespace,
+        resource_type=args.resource_type,
+        resource_name=args.resource_name,
+        explicit_file_path=args.state_file,
+    )
     previous = previous_status(
         state,
         namespace=args.namespace,
@@ -232,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         exit_code=args.exit_code,
         reason=reason,
     )
-    _write_transition_state(state_owner, state)
+    _persist_transition_state(state_owner, state)
     return 0
 
 
