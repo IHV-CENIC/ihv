@@ -202,6 +202,12 @@ retain MD5 metadata for future move detection. The raw-tree sync excludes the S3
 skips transient hidden temp files that end in `.~*`, local sync metadata files matching
 `.sync_*.db*`, and macOS AppleDouble sidecars matching `._*`.
 
+Those metadata exclusions do not retroactively delete objects already written through the
+Finder-visible S3 mount. After moving a folder in Finder, an apparently empty legacy prefix may
+therefore remain visible because it contains only `.DS_Store` or `._*` keys. Audit the exact
+prefix through the S3 API before removing it; bucket versioning makes that targeted cleanup
+recoverable. The nightly uploader will not recreate those excluded metadata keys.
+
 The installed nightly LaunchAgent runs `reconcile_backup_before_upload.py` before invoking
 `upload_ihv_data.sh`. That pre-upload step uses rclone's direct `:s3:` backend, not a MacFUSE
 mount, to fetch the latest `sorting-copy-report.json` from the Dagster report prefix. Any local

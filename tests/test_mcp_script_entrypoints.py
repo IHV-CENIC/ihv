@@ -24,7 +24,7 @@ CONTAINER_RUNTIME_SOURCES = (
     "mcp/Dockerfile",
     "mcp/Dockerfile.combined",
     "mcp/Dockerfile.gpu",
-    "mcp/k8s/ingest-gpu-job.yaml",
+    "mcp/k8s/reference-ingest-cronjob.yaml",
     "mcp/k8s/mcp-gpu.yaml",
     "mcp/k8s/mcp.yaml",
 )
@@ -75,9 +75,9 @@ def test_mcp_cli_modules_replace_script_facades() -> None:
         assert 'if __name__ == "__main__":' in source
         assert not (REPO_ROOT / "mcp" / "scripts" / script_name).exists()
 
-    ingestion_manifest = (REPO_ROOT / "mcp" / "k8s" / "ingest-gpu-job.yaml").read_text(
-        encoding="utf-8"
-    )
+    ingestion_manifest = (
+        REPO_ROOT / "mcp" / "k8s" / "reference-ingest-cronjob.yaml"
+    ).read_text(encoding="utf-8")
     assert "python -m ihv.index_papers" in ingestion_manifest
     assert "mcp/scripts/index_papers.py" not in ingestion_manifest
 

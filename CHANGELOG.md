@@ -2,6 +2,22 @@
 
 ## 2026-08-14
 
+- Audited and regenerated all 13 sensor notebooks against live InfluxDB device and measurement
+  contracts. Added a deliberately public bucket-read-only token and query-only proxy route,
+  centralized reusable source/label/ATMOS decoding logic, and verified every notebook
+  top-to-bottom with non-empty live results while both public and direct writes return 403.
+
+- Replaced the obsolete one-shot MCP paper-ingest manifest with a 04:00 Pacific direct-S3
+  CronJob, durable incremental state, ordered file/folder exclusions, and the requested
+  `_reference/research-papers/_datasets` exclusion. The deployed digest raises the shared
+  Qdrant timeout and preserves usable pages when one PDF page has malformed font metadata; live
+  verification skipped all 513 indexed PDFs with zero failures.
+
+- Audited the relocated S3 reference trees, confirmed the old research-paper and
+  sensor-reference prefixes contained only filtered macOS metadata, and removed all 90 legacy
+  keys under bucket versioning. Documented why excluded Finder metadata can leave an
+  empty-looking legacy prefix without being re-uploaded by the nightly backup.
+
 - Reused canonical S3 parsing when full-resolution COG Jobs translate map source and
   destination URIs to rclone paths. The renderer retains its fixed `ihv-cenic` bucket policy
   without locally splitting S3 locations.

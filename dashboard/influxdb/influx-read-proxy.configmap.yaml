@@ -1,0 +1,86 @@
+# Read routing for the public InfluxDB hostname.
+#
+# Existing /api/v2/query traffic prefers the standby and fails over to primary. The explicit
+# /public/api/v2/query path goes to primary because newly created read-only authorizations live
+# in the primary Bolt database and are not replicated to the standby.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: influx-read-proxy
+  namespace: nrp-thingsboard
+data:
+  nginx.conf: |
+    worker_processes auto;
+    error_log /var/log/nginx/error.log info;
+    pid /tmp/nginx.pid;
+
+    events {
+        worker_connections 1024;
+    }
+
+    http {
+        log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+                        '$status $body_bytes_sent "$http_referer" '
+                        '"$http_user_agent" upstream=$upstream_addr';
+        access_log /var/log/nginx/access.log main;
+
+        upstream influx_reads {
+            server influxdb-standby:80;
+            server nrp-thingsboard-influxdb-influxdb2:80 backup;
+        }
+
+        server {
+            listen 80;
+            server_name _;
+
+            location /proxy-health {
+                access_log off;
+                return 200 "ok\n";
+                add_header Content-Type text/plain;
+            }
+
+            location = /api/v2/write {
+                proxy_pass http://nrp-thingsboard-influxdb-influxdb2:80;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_connect_timeout 10s;
+                proxy_read_timeout 300s;
+                proxy_send_timeout 300s;
+            }
+
+            location = /api/v2/query {
+                proxy_pass http://influx_reads;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_connect_timeout 5s;
+                proxy_read_timeout 300s;
+                proxy_send_timeout 300s;
+            }
+
+            location = /public/api/v2/query {
+                proxy_pass http://nrp-thingsboard-influxdb-influxdb2:80/api/v2/query;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_connect_timeout 10s;
+                proxy_read_timeout 300s;
+                proxy_send_timeout 300s;
+            }
+
+            location ^~ /public/ {
+                return 403;
+            }
+
+            location / {
+                proxy_pass http://nrp-thingsboard-influxdb-influxdb2:80;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_connect_timeout 10s;
+                proxy_read_timeout 300s;
+                proxy_send_timeout 300s;
+            }
+        }
+    }

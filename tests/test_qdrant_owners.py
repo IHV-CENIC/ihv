@@ -51,6 +51,30 @@ class FakeClient:
         )
 
 
+def test_qdrant_client_uses_shared_environment_timeout(monkeypatch) -> None:
+    """Apply the explicit runtime timeout to indexer-owned Qdrant clients."""
+
+    calls: list[dict[str, object]] = []
+
+    def build_client(**kwargs):
+        calls.append(kwargs)
+        return object()
+
+    monkeypatch.setenv("QDRANT_API_KEY", "test-key")
+    monkeypatch.setenv("QDRANT_TIMEOUT_SECONDS", "60")
+    monkeypatch.setattr(qdrant_transport, "QdrantClient", build_client)
+
+    qdrant_transport.build_qdrant_client(qdrant_url="http://qdrant:6333")
+
+    assert calls == [
+        {
+            "url": "http://qdrant:6333",
+            "api_key": "test-key",
+            "timeout": 60,
+        }
+    ]
+
+
 def test_qdrant_embedded_upsert_request_batches_and_deletes_doc_points(
     monkeypatch,
 ) -> None:

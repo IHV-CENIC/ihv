@@ -780,6 +780,15 @@ frame has no surviving payload measurement. See
 line-rendering, exclusion, and report contracts; the ChirpStack command owns only live service
 discovery, guarded writes, report persistence, and CLI diagnostics.
 
+The public sensor notebook suite under `dashboard/sensor-notebooks/` uses the explicit
+`/public/api/v2/query` route and a checked-in bucket-read-only authorization. The normal
+`/api/v2/query` route remains standby-first; the public route targets primary because new
+authorization records in the primary Bolt database are not replicated to the standby. All other
+`/public/*` operations are denied with HTTP 403. Exact device and measurement contracts,
+including block-I ATMOS device `SDI-12-LS-US915-3`, are centralized in
+`dashboard.influxdb.sensor_notebook` and the notebooks are generated deterministically by
+`dashboard.influxdb.generate_sensor_notebooks`.
+
 The 2026-08-11 replica repair removed the Dragino float/string split rather than preserving it.
 SE01-LS and SE0X-LS now emit numeric fixed-point sensor values, matching ThingsBoard numeric
 storage and canonical Influx floats. After a verified backup, 14,212,738 affected historical

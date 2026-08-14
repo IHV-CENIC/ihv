@@ -68,15 +68,16 @@
 
 ## Pending Tasks
 
-- [ ] ihv-cenic s3 bucket: i moved '/IHV_UPLOAD/research papers' and '/IHV_UPLOAD/sensor
+- [x] ihv-cenic s3 bucket: i moved '/IHV_UPLOAD/research papers' and '/IHV_UPLOAD/sensor
       reference' to IHV_UPLOAD/\_reference/research-papers and
       /IHV_UPLOAD/\_reference/sensor-reference, but the original folders are still showing; are
       they being reuploaded/synced by something, or did they not get deleted after the move?
       confirm all files are in the new locations in \_reference/ and delete the old folders; if
       something is reuploading them, fix that process to avoid duplicates
 
-- [ ] MCP: refactor to monitor the s3 bucket /IHV_UPLOAD/\_reference folder for new content;
-      create a nightly job to ingest new files into the MCP database
+- [x] MCP: refactor to monitor the s3 bucket /IHV_UPLOAD/\_reference folder for new content;
+      create a nightly job to ingest new files into the MCP database; add capability to exclude
+      specific files/folders; exclude /IHV_UPLOAD/\_reference/research-papers/\_datasets;
 
 - [x] audit all namespace deployments' configmaps and fold any code updates into the images;
       ensure that latest repo code is built/deployed to all deployments; fix any issues that
@@ -87,6 +88,9 @@
         digest, including intentionally scaled-to-zero worker and inference Deployments.
   - [x] Repair the missing field-capture environment module, CVAT Helm ownership conflict,
         reproducible SAM3 dependencies, and bounded digest-reusing registry uploads.
+
+- [x] dashboard/sensor-notebooks: audit these notebooks and ensure they are wired to the
+      correct influxdb data sources
 
 ## Maintenance
 

@@ -1,6 +1,12 @@
 ruff>=0.6.0
 pytest>=9.0.0
 pytest-xdist>=3.8.0
+# Starlette 1.x test clients use the warning-clean successor to httpx.
+httpx2>=2.10.0
+# Exercise the shared map S3 transport and guarded review-action contracts.
+boto3>=1.34.0,<2
+# Cover ThingsBoard recovery and map persistence owners imported by the test suite.
+psycopg2-binary>=2.9.9,<3
 # Exercise the shared CVAT FastAPI route contract from the repository test environment.
 fastapi>=0.115.0,<1
 # Keep the operator CLI compatible with the deployed CVAT 2.69.0 server.

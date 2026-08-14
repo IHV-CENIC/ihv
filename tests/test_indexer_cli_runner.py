@@ -96,3 +96,4 @@ def test_standard_indexers_use_shared_summary_defaults() -> None:
     paper_source = Path("mcp/src/ihv/index_papers.py").read_text(encoding="utf-8")
     assert 'summary_style="single-line"' in paper_source
     assert 'summary_label="Indexed PDFs"' in paper_source
+    assert "include_failed=False" not in paper_source
