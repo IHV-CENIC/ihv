@@ -9,11 +9,13 @@ import {
   scoutMediaDownload,
   scoutRouteContext,
   updateScoutRecordVisibility,
-  type ScoutMedia,
-  type ScoutRecord,
-  type ScoutRecordFilters,
-  type ScoutTrackPoint,
-} from "../fieldCaptureApi";
+} from "../fieldCaptureScoutApi";
+import type {
+  ScoutMedia,
+  ScoutRecord,
+  ScoutRecordFilters,
+  ScoutTrackPoint,
+} from "../fieldCaptureContracts";
 import {
   ScoutRecordFilterFields,
   ScoutRecordList,

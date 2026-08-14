@@ -11,6 +11,11 @@
   reproducible across retries, and gave serialized large-image uploads bounded, digest-reusing
   retries. The audit also refreshed vulnerable frontend/auth lockfile resolutions.
 
+- Split the mixed frontend Field Capture client into inert browser/wire contracts, shared
+  authenticated and credential-free transport, capture mutations, and private/public Scout
+  request owners. Nine frontend consumers now import their direct owner, and the aggregate is
+  removed without a compatibility surface.
+
 - Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
   selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
   replacement run completed on an eligible node and the follow-up health check found no

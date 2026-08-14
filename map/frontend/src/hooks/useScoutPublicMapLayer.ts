@@ -12,7 +12,7 @@ import {
   scoutPublicPointLayer,
   scoutPublicRouteLayer,
 } from "../mapScoutLayers";
-import type { ScoutRecord, ScoutTrackPoint } from "../fieldCaptureApi";
+import type { ScoutRecord, ScoutTrackPoint } from "../fieldCaptureContracts";
 import type { MapFeature } from "../types";
 
 type UseScoutPublicMapLayerOptions = {

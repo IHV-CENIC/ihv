@@ -1,6 +1,6 @@
 /** Draw a compact route-context layer for a selected scout observation. */
 
-import type { ScoutRecord, ScoutTrackPoint } from "../fieldCaptureApi";
+import type { ScoutRecord, ScoutTrackPoint } from "../fieldCaptureContracts";
 
 type ScoutRouteContextProps = { event: ScoutRecord; points: ScoutTrackPoint[] };
 

@@ -26,11 +26,13 @@ import {
   listPublicScoutRecords,
   publicScoutMediaDownload,
   publicScoutRouteContext,
-  type ScoutMedia,
-  type ScoutRecord,
-  type ScoutRecordFilters,
-  type ScoutTrackPoint,
-} from "../fieldCaptureApi";
+} from "../fieldCaptureScoutApi";
+import type {
+  ScoutMedia,
+  ScoutRecord,
+  ScoutRecordFilters,
+  ScoutTrackPoint,
+} from "../fieldCaptureContracts";
 import { useScoutPublicMapLayer } from "../hooks/useScoutPublicMapLayer";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 import {

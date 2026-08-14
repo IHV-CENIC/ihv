@@ -3,12 +3,12 @@
 import { Button } from "@/components/ui/button";
 
 import { GpsCoordinatePicker } from "./GpsCoordinatePicker";
-import {
-  type CapturePosition,
-  type EventType,
-  type ScoutVisibility,
-  type Severity,
-} from "../fieldCaptureApi";
+import type {
+  CapturePosition,
+  EventType,
+  ScoutVisibility,
+  Severity,
+} from "../fieldCaptureContracts";
 import { useFieldCaptureSubmission } from "../hooks/useFieldCaptureSubmission";
 
 type FieldCaptureSubmissionFormProps = {

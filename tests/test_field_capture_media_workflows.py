@@ -414,7 +414,7 @@ def test_scout_owner_boundaries_remain_direct_across_backend_and_frontend() -> N
     ).read_text()
     media_route_source = authenticated_media_route_source + public_media_route_source
     schema_source = Path("map/field_capture/schema.py").read_text()
-    frontend_api = Path("map/frontend/src/fieldCaptureApi.ts").read_text()
+    frontend_transport = Path("map/frontend/src/fieldCaptureTransport.ts").read_text()
     public_controls = Path(
         "map/frontend/src/components/ScoutPublicMapControls.tsx"
     ).read_text()
@@ -450,8 +450,8 @@ def test_scout_owner_boundaries_remain_direct_across_backend_and_frontend() -> N
     assert '@app.get("/v1/media/{media_id}/download")' in authenticated_media_route_source
     assert "/v1/public/scout/media" not in authenticated_media_route_source
     assert "/v1/media/presign" not in public_media_route_source
-    assert "fetch(`/field-capture-api/v1/public${path}`" in frontend_api
-    assert 'credentials: "omit"' in frontend_api
+    assert "fetch(`/field-capture-api/v1/public${path}`" in frontend_transport
+    assert 'credentials: "omit"' in frontend_transport
     assert "listPublicScoutRecords" in public_controls
     assert "publicScoutMediaDownload" in public_controls
     assert "publicScoutRouteContext" in public_controls

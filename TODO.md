@@ -671,3 +671,11 @@
 - [x] Consolidate Influx line-protocol escaping and tag rendering in one direct owner.
   - The ATMOS gap backfill, fleet backfill, Dragino numeric rebuild, and primary-replica replay
     now share one documented measurement/tag renderer without forwarding aliases.
+
+- [x] Split frontend Field Capture API transport, capture mutation, and Scout query ownership.
+  - The former 269-line mixed client is now a 56-line inert contract owner, a 41-line shared
+    transport owner, a 102-line capture mutation owner, and a 94-line private/public Scout
+    request owner. Nine production consumers import those direct owners; the aggregate is
+    absent without compatibility exports. Focused warnings-fatal coverage passes 9 tests;
+    frontend typecheck and production build both pass; and `make all` passes 1,898 tests with
+    12 skipped.

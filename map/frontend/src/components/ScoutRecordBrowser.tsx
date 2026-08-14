@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import type { ScoutMedia, ScoutRecord, ScoutRecordFilters } from "../fieldCaptureApi";
+import type { ScoutMedia, ScoutRecord, ScoutRecordFilters } from "../fieldCaptureContracts";
 
 export type ScoutPlayback = { media: ScoutMedia; url: string } | null;
 

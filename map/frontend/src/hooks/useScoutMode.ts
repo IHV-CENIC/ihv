@@ -5,9 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   appendTrackPoint,
   createCaptureEvent,
-  type CapturePosition,
   uploadCaptureMedia,
-} from "../fieldCaptureApi";
+} from "../fieldCaptureCaptureApi";
+import type { CapturePosition } from "../fieldCaptureContracts";
 
 const TRACK_POINT_INTERVAL_MS = 5_000;
 

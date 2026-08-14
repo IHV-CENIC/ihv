@@ -14,7 +14,7 @@ import { FieldCaptureAccountCard } from "./components/FieldCaptureAccountCard";
 import { FieldCaptureSubmissionForm } from "./components/FieldCaptureSubmissionForm";
 import { ScoutModeControls } from "./components/ScoutModeControls";
 import { ScoutRecordsPanel } from "./components/ScoutRecordsPanel";
-import { createCaptureSession } from "./fieldCaptureApi";
+import { createCaptureSession } from "./fieldCaptureCaptureApi";
 import { useScoutMode } from "./hooks/useScoutMode";
 
 /** Gate the private workspace by session and compose authenticated capture tools. */

@@ -314,31 +314,35 @@ filter fields, record summaries, and attachment playback shared by the authentic
 Scout browsers. `ScoutRecordsPanel.tsx` retains owner-only visibility and route actions, while
 `ScoutPublicMapControls.tsx` retains unauthenticated loading, public selection, and route
 requests; its `hooks/useScoutPublicMapLayer.ts` counterpart mirrors only that public projection
-into MapLibre. `mapPublicSources.ts` owns only same-origin endpoint paths;
-`mapDatasetMetadata.ts` turns STAC metadata into eligible raster assets, dataset groups,
-capture dates, stable labels, and rendering capabilities. `mapRasterRendering.ts` separately
-owns user-facing render labels and guidance, persisted render-mode validation, TiTiler
-expressions, and vegetation-scale policy. `mapFeatureState.ts` owns stable feature IDs, safe
-MapLibre layer IDs, and fit bounds, while `mapSensorPresentation.ts` owns sensor
-display/grouping rules and label-scale visibility. `mapDatasetOrdering.ts` owns the persisted
-Active Layers reorder operation, while `mapDatasetBrowsing.ts` owns the imagery menu's grouping
-and catalog sort rules. This keeps catalog, MapLibre, persistence, sensor, drag-control, and
-imagery-browser consumers from importing mixed utility or dataset-rendering owners.
-`mapBasemap.ts` owns viewport defaults and basemap styles; `mapCatalogRaster.ts` owns
-TiTiler-backed catalog specifications; `mapFeatureSources.ts` owns typed GeoJSON source
-construction; `mapReferenceLayers.ts` owns boundary, sensor, and above-raster draw-order
-specifications; and `mapScoutLayers.ts` owns the deliberately public Scout source and layer
-IDs. The synchronization hooks import these owners directly and decide only when their
-established specifications are created, updated, shown, or reordered.
-`components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog
-browser. `MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own movable map
-overlay. `FeatureSelectionActions.tsx` owns the shared All/None/Invert control chrome while
-`BoundaryControls.tsx` and `SensorControls.tsx` retain their feature-specific state updates.
-`MapOverlayCard.tsx` owns bounded draggable overlay mechanics, `TimelineControl.tsx` owns the
-native date-range input, and `useMapVegetationScaleControl.ts` owns the MapLibre vegetation
-legend/help trigger. This split keeps persisted application state, catalog requests, MapLibre
-lifecycle work, and control markup isolated while preserving the single public map route and
-browser-persistence contract.
+into MapLibre. Browser API contracts live in `fieldCaptureContracts.ts`; authenticated and
+credential-free JSON mechanics live in `fieldCaptureTransport.ts`; session, event, track, and
+signed-upload mutations live in `fieldCaptureCaptureApi.ts`; and private/public Scout listing,
+visibility, playback, and route requests live in `fieldCaptureScoutApi.ts`. Consumers import
+their direct owner, and the former mixed `fieldCaptureApi.ts` aggregate is absent.
+`mapPublicSources.ts` owns only same-origin endpoint paths; `mapDatasetMetadata.ts` turns STAC
+metadata into eligible raster assets, dataset groups, capture dates, stable labels, and
+rendering capabilities. `mapRasterRendering.ts` separately owns user-facing render labels and
+guidance, persisted render-mode validation, TiTiler expressions, and vegetation-scale policy.
+`mapFeatureState.ts` owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while
+`mapSensorPresentation.ts` owns sensor display/grouping rules and label-scale visibility.
+`mapDatasetOrdering.ts` owns the persisted Active Layers reorder operation, while
+`mapDatasetBrowsing.ts` owns the imagery menu's grouping and catalog sort rules. This keeps
+catalog, MapLibre, persistence, sensor, drag-control, and imagery-browser consumers from
+importing mixed utility or dataset-rendering owners. `mapBasemap.ts` owns viewport defaults and
+basemap styles; `mapCatalogRaster.ts` owns TiTiler-backed catalog specifications;
+`mapFeatureSources.ts` owns typed GeoJSON source construction; `mapReferenceLayers.ts` owns
+boundary, sensor, and above-raster draw-order specifications; and `mapScoutLayers.ts` owns the
+deliberately public Scout source and layer IDs. The synchronization hooks import these owners
+directly and decide only when their established specifications are created, updated, shown, or
+reordered. `components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx`
+catalog browser. `MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own
+movable map overlay. `FeatureSelectionActions.tsx` owns the shared All/None/Invert control
+chrome while `BoundaryControls.tsx` and `SensorControls.tsx` retain their feature-specific
+state updates. `MapOverlayCard.tsx` owns bounded draggable overlay mechanics,
+`TimelineControl.tsx` owns the native date-range input, and `useMapVegetationScaleControl.ts`
+owns the MapLibre vegetation legend/help trigger. This split keeps persisted application state,
+catalog requests, MapLibre lifecycle work, and control markup isolated while preserving the
+single public map route and browser-persistence contract.
 
 ### Deploy the serving stack
 

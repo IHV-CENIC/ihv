@@ -2,14 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
-import {
-  createCaptureEvent,
-  type CapturePosition,
-  type EventType,
-  type ScoutVisibility,
-  type Severity,
-  uploadCaptureMedia,
-} from "../fieldCaptureApi";
+import { createCaptureEvent, uploadCaptureMedia } from "../fieldCaptureCaptureApi";
+import type {
+  CapturePosition,
+  EventType,
+  ScoutVisibility,
+  Severity,
+} from "../fieldCaptureContracts";
 
 type RecordScope = "standalone" | "session";
 type UploadStatus = "pending" | "uploading" | "queued" | "failed";

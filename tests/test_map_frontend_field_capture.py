@@ -25,7 +25,7 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     coordinate_picker = (
         ROOT / "map/frontend/src/components/GpsCoordinatePicker.tsx"
     ).read_text()
-    field_capture_api = (ROOT / "map/frontend/src/fieldCaptureApi.ts").read_text()
+    capture_api = (ROOT / "map/frontend/src/fieldCaptureCaptureApi.ts").read_text()
     scout_controls = (ROOT / "map/frontend/src/components/ScoutModeControls.tsx").read_text()
     scout_mode = (ROOT / "map/frontend/src/hooks/useScoutMode.ts").read_text()
     scout_records = (ROOT / "map/frontend/src/components/ScoutRecordsPanel.tsx").read_text()
@@ -68,9 +68,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "captureSessionId?: string | null" in submission
     assert "Standalone field note" in submission
     assert "Save a note and attachments without starting" in submission
-    assert '"/sessions"' in field_capture_api
-    assert '"/events"' in field_capture_api
-    assert '"/media/presign"' in field_capture_api
+    assert '"/sessions"' in capture_api
+    assert '"/events"' in capture_api
+    assert '"/media/presign"' in capture_api
     assert "navigator.geolocation.watchPosition" in scout_mode
     assert "TRACK_POINT_INTERVAL_MS = 5_000" in scout_mode
     assert "appendTrackPoint" in scout_mode
@@ -161,3 +161,29 @@ def test_submission_form_delegates_lifecycle_to_direct_hook_owner() -> None:
         assert lifecycle_owner in submission_hook
     assert submission_hook.count("export ") == 1
     assert "export function useFieldCaptureSubmission" in submission_hook
+
+
+def test_field_capture_frontend_uses_direct_api_owners() -> None:
+    """Keep transport, capture mutations, Scout requests, and inert records separate."""
+    source_root = ROOT / "map/frontend/src"
+    contracts = (source_root / "fieldCaptureContracts.ts").read_text()
+    transport = (source_root / "fieldCaptureTransport.ts").read_text()
+    capture_api = (source_root / "fieldCaptureCaptureApi.ts").read_text()
+    scout_api = (source_root / "fieldCaptureScoutApi.ts").read_text()
+    frontend_source = "\n".join(
+        path.read_text() for path in (*source_root.rglob("*.ts"), *source_root.rglob("*.tsx"))
+    )
+
+    assert not (source_root / "fieldCaptureApi.ts").exists()
+    assert "fieldCaptureApi" not in frontend_source
+    assert 'from "./authClient"' in transport
+    assert 'credentials: "omit"' in transport
+    assert "fieldCaptureToken" not in capture_api
+    assert "fieldCaptureToken" not in scout_api
+    assert 'from "./fieldCaptureTransport"' in capture_api
+    assert 'from "./fieldCaptureTransport"' in scout_api
+    assert '"/sessions"' in capture_api
+    assert '"/media/presign"' in capture_api
+    assert "`/scout/events" in scout_api
+    assert "export type CapturePosition" in contracts
+    assert "export type ScoutRecord" in contracts
