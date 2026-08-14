@@ -99,7 +99,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
         )
     )
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
-    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    catalog_sync = (ROOT / "map/frontend/src/hooks/useMapCatalogLayerSync.ts").read_text()
     entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
     deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
@@ -152,7 +152,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert "<input" not in app
     assert "persistUiState" in app_state
     assert "draggable" in controls
-    assert "map.moveLayer(dataset.layerId, beforeLayerId)" in layer_sync
+    assert "map.moveLayer(dataset.layerId, beforeLayerId)" in catalog_sync
     assert "MAP_FRONTEND_IMAGE" in deploy
     assert "map/k8s/map-frontend.yaml" in deploy
 

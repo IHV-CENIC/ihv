@@ -715,3 +715,9 @@
     per-file signed-upload state are absent from the orchestrator. Focused warnings-fatal
     coverage passes 17 tests; frontend typecheck and production build both pass; and `make all`
     passes 1,900 tests with 12 skipped.
+
+- [x] Split catalog, reference-layer, and initial-camera synchronization ownership.
+  - The retired 190-line aggregate hook is absent. `MapApp` now composes a 72-line catalog
+    raster owner, a 94-line boundary/sensor reference-overlay owner, and a 66-line first-fit
+    camera owner. Focused warnings-fatal coverage passes 16 tests; frontend typecheck and
+    production build both pass; and `make all` passes 1,900 tests with 12 skipped.

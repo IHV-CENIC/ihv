@@ -90,7 +90,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     ).read_text()
     sensor_controls = (ROOT / "map/frontend/src/components/SensorControls.tsx").read_text()
     basemap = (ROOT / "map/frontend/src/mapBasemap.ts").read_text()
-    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    catalog_sync = (ROOT / "map/frontend/src/hooks/useMapCatalogLayerSync.ts").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     state_storage = (ROOT / "map/frontend/src/uiStateStorage.ts").read_text()
     state_schema = (ROOT / "map/frontend/src/uiStateSchema.ts").read_text()
@@ -166,7 +166,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "onNone" in selection_actions
     assert "onInvert" in selection_actions
     assert "draggable" in active_layer_stack
-    assert "map.moveLayer(dataset.layerId, beforeLayerId)" in layer_sync
+    assert "map.moveLayer(dataset.layerId, beforeLayerId)" in catalog_sync
     assert "BASEMAPS" in app
     assert "map.setStyle(basemapStyle(basemap))" in runtime
     assert "setStyleRevision((revision) => revision + 1)" in runtime

@@ -14,8 +14,10 @@ import { ScoutPublicMapControls } from "./components/ScoutPublicMapControls";
 import { SensorControls } from "./components/SensorControls";
 import { TimelineControl } from "./components/TimelineControl";
 import { VegetationIndexHelpDialog } from "./components/VegetationIndexHelpDialog";
+import { useInitialMapFit } from "./hooks/useInitialMapFit";
 import { useMapAppState } from "./hooks/useMapAppState";
-import { useMapLayerSync } from "./hooks/useMapLayerSync";
+import { useMapCatalogLayerSync } from "./hooks/useMapCatalogLayerSync";
+import { useMapReferenceLayerSync } from "./hooks/useMapReferenceLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
 import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleControl";
 import { BASEMAPS } from "./mapBasemap";
@@ -69,18 +71,23 @@ export default function MapApp() {
     onViewportChange: setViewport,
   });
 
-  useMapLayerSync({
-    boundaries,
+  useMapCatalogLayerSync({
     datasets,
-    datasetsLoaded,
     mapReady,
     mapRef,
     selectedDate,
+    styleRevision,
+  });
+  useMapReferenceLayerSync({
+    boundaries,
+    mapReady,
+    mapRef,
     sensors,
     sensorsVisible,
     styleRevision,
     viewport,
   });
+  useInitialMapFit({ boundaries, datasets, datasetsLoaded, mapReady, mapRef });
 
   const openVegetationHelp = useCallback(() => setVegetationHelpOpen(true), []);
   useMapVegetationScaleControl({

@@ -16,7 +16,7 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     """Protect public STAC discovery and TiTiler raster construction."""
     catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
-    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    catalog_sync = (ROOT / "map/frontend/src/hooks/useMapCatalogLayerSync.ts").read_text()
     index = (ROOT / "map/frontend/index.html").read_text()
     public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
     dataset_metadata = (ROOT / "map/frontend/src/mapDatasetMetadata.ts").read_text()
@@ -31,8 +31,8 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert 'ndvi: "(b3-b1)/(b3+b1)"' in raster_rendering
     assert 'params.set("nodata", "0")' in raster_rendering
     assert 'params.set("colormap_name", "rdylgn")' in raster_rendering
-    assert "catalogRasterSource" in layer_sync
-    assert "catalogRasterLayer" in layer_sync
+    assert "catalogRasterSource" in catalog_sync
+    assert "catalogRasterLayer" in catalog_sync
     assert "bounds: dataset.feature.bbox" in catalog_raster
     assert "MAX_CATALOG_RASTER_ZOOM = 24" in catalog_raster
     assert "maxzoom: MAX_CATALOG_RASTER_ZOOM" in catalog_raster
@@ -45,7 +45,9 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert "function catalogRasterSource" in catalog_raster
     assert "function catalogRasterLayer" in catalog_raster
     assert '"raster-opacity": 1' in catalog_raster
-    assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync
+    assert (
+        "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in catalog_sync
+    )
     assert 'credentials: "omit"' in catalog_requests
     assert "Promise.allSettled" in catalog_requests
     assert "buildMapDatasets" in catalog_records
@@ -59,7 +61,7 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     """Keep boundary, sensor, scale, and draggable-overlay ownership intact."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
-    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    reference_sync = (ROOT / "map/frontend/src/hooks/useMapReferenceLayerSync.ts").read_text()
     overlay = (ROOT / "map/frontend/src/components/MapOverlayCard.tsx").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     vegetation_scale = (
@@ -73,18 +75,18 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     reference_layers = (ROOT / "map/frontend/src/mapReferenceLayers.ts").read_text()
 
     assert "displayBoundaryFeatures" in catalog_records
-    assert "ugcsLabelFeatures" in layer_sync
-    assert "getSource(BOUNDARY_SOURCE_ID)" in layer_sync
-    assert "boundaryLayers" in layer_sync
-    assert "sensorLayers" in layer_sync
+    assert "ugcsLabelFeatures" in reference_sync
+    assert "getSource(BOUNDARY_SOURCE_ID)" in reference_sync
+    assert "boundaryLayers" in reference_sync
+    assert "sensorLayers" in reference_sync
     assert 'id: "ihv-boundary-fill"' in reference_layers
     assert 'id: "ihv-boundary-labels"' in reference_layers
     assert 'id: "ihv-sensor-points"' in reference_layers
     assert 'id: "ihv-sensor-labels"' in reference_layers
-    assert "sensorLabelsVisibleAtScale" in layer_sync
+    assert "sensorLabelsVisibleAtScale" in reference_sync
     assert 'from "../mapBoundaryPresentation"' in catalog_records
     assert 'from "../mapBoundaryPresentation"' in controls
-    assert 'from "../mapUgcsLabels"' in layer_sync
+    assert 'from "../mapUgcsLabels"' in reference_sync
     assert "BOUNDARY_DISPLAY_NAMES" in presentation
     assert "geometryContainsPoint" in boundary_geometry
     assert "exteriorBoundaryLabelPoint" in ugcs_labels
@@ -93,7 +95,7 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert '"text-allow-overlap": true' in reference_layers
     assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in reference_layers
     assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in reference_layers
-    assert "as any" not in layer_sync
+    assert "as any" not in reference_sync
     assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in runtime
     assert "useMapVegetationScaleControl" in app
     assert "MapScaleLegend" not in app
@@ -193,7 +195,10 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     index_help = (
         ROOT / "map/frontend/src/components/VegetationIndexHelpDialog.tsx"
     ).read_text()
-    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    catalog_sync = (ROOT / "map/frontend/src/hooks/useMapCatalogLayerSync.ts").read_text()
+    reference_sync = (ROOT / "map/frontend/src/hooks/useMapReferenceLayerSync.ts").read_text()
+    initial_fit = (ROOT / "map/frontend/src/hooks/useInitialMapFit.ts").read_text()
     ui_state_schema = (ROOT / "map/frontend/src/uiStateSchema.ts").read_text()
     ui_state_snapshot = (ROOT / "map/frontend/src/uiStateSnapshot.ts").read_text()
 
@@ -222,12 +227,34 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     assert 'from "../mapRasterRendering"' in index_help
     assert 'from "../mapFeatureState"' in catalog_records
     assert 'from "../mapSensorPresentation"' in catalog_records
-    assert 'from "../mapFeatureState"' in layer_sync
-    assert 'from "../mapSensorPresentation"' in layer_sync
-    assert 'from "../mapCatalogRaster"' in layer_sync
-    assert 'from "../mapFeatureSources"' in layer_sync
-    assert 'from "../mapReferenceLayers"' in layer_sync
-    assert "mapConfig" not in layer_sync
+    assert not (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").exists()
+    assert 'from "./hooks/useMapCatalogLayerSync"' in app
+    assert 'from "./hooks/useMapReferenceLayerSync"' in app
+    assert 'from "./hooks/useInitialMapFit"' in app
+    assert "useMapCatalogLayerSync({" in app
+    assert "useMapReferenceLayerSync({" in app
+    assert "useInitialMapFit({" in app
+    assert 'from "../mapFeatureState"' in initial_fit
+    assert 'from "../mapSensorPresentation"' in reference_sync
+    assert 'from "../mapCatalogRaster"' in catalog_sync
+    assert 'from "../mapFeatureSources"' in reference_sync
+    assert 'from "../mapReferenceLayers"' in catalog_sync
+    assert 'from "../mapReferenceLayers"' in reference_sync
+    assert "map.addLayer(catalogRasterLayer(dataset), beforeLayerId)" in catalog_sync
+    assert "map.fitBounds(" in initial_fit
+    assert "fittedToData" in initial_fit
+    assert "catalogRasterSource" not in reference_sync
+    assert "catalogRasterSource" not in initial_fit
+    assert "BOUNDARY_SOURCE_ID" not in catalog_sync
+    assert "BOUNDARY_SOURCE_ID" not in initial_fit
+    assert "featureBounds" not in catalog_sync
+    assert "featureBounds" not in reference_sync
+    assert all(
+        "mapConfig" not in owner for owner in (catalog_sync, reference_sync, initial_fit)
+    )
+    assert catalog_sync.count("export ") == 1
+    assert reference_sync.count("export ") == 1
+    assert initial_fit.count("export ") == 1
     assert 'from "./mapDatasetMetadata"' in ui_state_schema
     assert 'from "./mapRasterRendering"' in ui_state_schema
     assert 'from "../uiState"' not in catalog_records
@@ -237,7 +264,7 @@ def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
 def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
     """Keep checked-in boundary and sensor assets aligned with their direct owners."""
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
-    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    reference_sync = (ROOT / "map/frontend/src/hooks/useMapReferenceLayerSync.ts").read_text()
     boundary_geometry = (ROOT / "map/frontend/src/mapBoundaryGeometry.ts").read_text()
     presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
     ugcs_labels = (ROOT / "map/frontend/src/mapUgcsLabels.ts").read_text()
@@ -245,13 +272,13 @@ def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
     sensors = json.loads((ROOT / "map/frontend/public/sensors.geojson").read_text())
 
     assert "displayBoundaryFeatures" in catalog_records
-    assert "ugcsLabelFeatures" in layer_sync
+    assert "ugcsLabelFeatures" in reference_sync
     assert "BOUNDARY_DISPLAY_NAMES" in presentation
     assert "geometryContainsPoint" in boundary_geometry
     assert "ugcsLabelFeatures" in ugcs_labels
     assert not (ROOT / "map/frontend/src/mapGeometry.ts").exists()
-    assert "sensorLabelsVisibleAtScale" in layer_sync
-    assert "ihv-sensor-labels" in layer_sync
+    assert "sensorLabelsVisibleAtScale" in reference_sync
+    assert "ihv-sensor-labels" in reference_sync
     assert payload["type"] == "FeatureCollection"
     assert len(payload["features"]) == 44
     assert {feature["properties"]["boundary_name"] for feature in payload["features"]} >= {

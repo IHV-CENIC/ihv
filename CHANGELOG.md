@@ -37,6 +37,10 @@
   submission. The stable submission hook now owns form validation and event creation while
   composing direct location and upload owners.
 
+- Split the public map's aggregate catalog, boundary, sensor, ordering, and initial-camera
+  synchronization hook into direct raster, reference-overlay, and first-fit owners composed by
+  the application shell. The former aggregate hook is absent rather than retained as a facade.
+
 - Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
   selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
   replacement run completed on an eligible node and the follow-up health check found no
