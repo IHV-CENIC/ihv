@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Consolidated malformed-mapping normalization across split-candidate, spatial-relation, and
+  single-block grouping policy owners on `value_helpers.mapping_or_empty`, removing four
+  redundant private implementations.
+
 - Split unsorted embedded-GPS cache surfaces, direct S3 reads/writes, best-effort failures, and
   bounded client reuse from extraction coordination and record-projection tests.
 

@@ -1078,3 +1078,7 @@
     settings/admission owner and a 99-line reporting owner. The command imports each direct
     contract without compatibility exports. Focused warnings-fatal coverage passes 11 tests;
     Ruff and Python compilation pass; and `make all` passes 1,900 tests with 12 skipped.
+
+## Maintenance
+
+- [x] Consolidate map-ingestion mapping normalization on the shared value helper.

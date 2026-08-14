@@ -6,6 +6,7 @@ from map.ingestion import (
     filename_metadata,
     review_table_split_rows,
     single_block_source_grouping,
+    single_block_source_grouping_policy,
     sorted_media_tag_mismatch_rows,
     sorted_media_tag_mismatch_values,
     sorted_media_tag_mismatches,
@@ -14,7 +15,9 @@ from map.ingestion import (
     sorted_split_candidate_plan,
     sorted_split_media_assignment,
     spatial_best_fit,
+    spatial_set_relations,
     split_candidate_policy,
+    split_candidate_routes,
     split_candidate_sections,
     split_candidates,
     value_helpers,
@@ -138,3 +141,15 @@ def test_sorted_report_owners_use_direct_value_normalization() -> None:
     for retired_name in ("mapping_value", "positive_int", "text_value"):
         assert retired_name not in sorted_media_tag_mismatch_values.__dict__
         assert retired_name not in sorted_media_tag_mismatch_values.__all__
+
+
+def test_spatial_owners_use_direct_mapping_normalization() -> None:
+    """Spatial report owners should reuse the canonical malformed-mapping guard."""
+
+    for owner in (
+        single_block_source_grouping_policy,
+        spatial_set_relations,
+        split_candidate_routes,
+        split_candidates,
+    ):
+        assert owner._mapping is mapping_or_empty

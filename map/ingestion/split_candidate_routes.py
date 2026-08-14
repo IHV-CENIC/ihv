@@ -16,6 +16,7 @@ from map.ingestion.spatial_boundary_fit import (
 )
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.split_candidate_evidence import GpsEvidence
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
 
 def attach_route_footprints(
@@ -125,12 +126,6 @@ def nonadjacent_boundary_candidate(
             f"split review required: {', '.join(blocks)}"
         ),
     }
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    """Return mapping values without leaking mutable fallback state."""
-
-    return value if isinstance(value, Mapping) else {}
 
 
 __all__ = ["attach_route_footprints", "nonadjacent_boundary_candidate"]

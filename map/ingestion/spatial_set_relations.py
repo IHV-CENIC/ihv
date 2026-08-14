@@ -10,6 +10,7 @@ from typing import Any
 from map.ingestion.filename_metadata import filename_metadata_timestamp
 from map.ingestion.set_lineage import combination_lineage_markers
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
 _PATH_TIMESTAMP_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})")
 
@@ -318,19 +319,6 @@ def _set_identity(record: Mapping[str, Any]) -> str:
     """
 
     return str(record.get("set_id") or record.get("relative_set_path") or "")
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    """Return a mapping value or an immutable empty mapping view.
-
-    Args:
-        value: Candidate mapping value.
-
-    Returns:
-        The supplied mapping or an empty mapping for other value types.
-    """
-
-    return value if isinstance(value, Mapping) else {}
 
 
 __all__ = ["annotate_spatial_set_relations"]

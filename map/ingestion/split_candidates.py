@@ -24,6 +24,7 @@ from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.spatial_boundary_labels import is_route_boundary
 from map.ingestion.value_helpers import (
+    mapping_or_empty as _mapping,
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
 )
@@ -210,12 +211,6 @@ def _candidate_message(
         f"{len(sections)} distinct block-route sections requiring footprint review: "
         f"{block_text}"
     )
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    """Return mapping values without leaking mutable fallback state."""
-
-    return value if isinstance(value, Mapping) else {}
 
 
 __all__ = ["build_split_candidate"]

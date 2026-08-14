@@ -18,6 +18,7 @@ from map.ingestion.spatial_assignment_contract import (
 )
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.unsorted_intake_paths import set_id_for_path as _set_id_for_path
+from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
 
 @dataclass(frozen=True)
@@ -235,12 +236,6 @@ def _slug(value: str) -> str:
     """Normalize a field-block label for stable set paths and names."""
 
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "unknown"
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    """Return a mapping value or an empty mapping for malformed report input."""
-
-    return value if isinstance(value, Mapping) else {}
 
 
 __all__ = [
