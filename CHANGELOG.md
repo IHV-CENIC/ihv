@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Reused canonical S3 scheme, bucket, and key parsing in sorted-alignment report validation and
+  pre-upload rclone report translation. Each storage adapter retains its own root and transport
+  policy without locally splitting S3 URIs.
+
 - Routed the remaining executable S3 URI construction in GIS source loading, sorter media
   localization, and map ingestion through `scripts.s3_uri`. Callers retain their copy, sync,
   retry, and report policy without reconstructing bucket/key locations locally.

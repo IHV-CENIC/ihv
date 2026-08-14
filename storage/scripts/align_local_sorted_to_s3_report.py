@@ -8,6 +8,8 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
+from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
+
 from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
 
 
@@ -114,10 +116,10 @@ def s3_uri_to_relative_prefix(uri: str, *, bucket: str, root_prefix: str) -> str
             sorted root prefix.
     """
 
-    if not uri.startswith("s3://"):
-        raise ValueError(f"expected s3:// URI in sync report: {uri}")
-    body = uri.removeprefix("s3://")
-    uri_bucket, _, key = body.partition("/")
+    try:
+        uri_bucket, key = _parse_s3_uri(uri, preserve_trailing_slash=True)
+    except ValueError as exc:
+        raise ValueError(f"expected s3:// URI in sync report: {uri}") from exc
     if uri_bucket != bucket:
         raise ValueError(f"sync report bucket {uri_bucket!r} does not match {bucket!r}")
     if not key.startswith(root_prefix):

@@ -109,6 +109,21 @@ def test_fetch_report_returns_local_artifacts_and_optional_absence(tmp_path: Pat
     )
 
 
+def test_rclone_report_uri_normalization_reuses_canonical_s3_parsing() -> None:
+    """S3 reports normalize redundant key separators before rclone translation."""
+
+    assert (
+        reconcile_rclone.normalize_report_uri(
+            " s3://ihv-cenic//IHV_UPLOAD/reports/report.json "
+        )
+        == ":s3:ihv-cenic/IHV_UPLOAD/reports/report.json"
+    )
+    assert reconcile_rclone.normalize_report_uri("local/report.json") == "local/report.json"
+    source = Path(reconcile_rclone.__file__).read_text(encoding="utf-8")
+    assert 'removeprefix("s3://")' not in source
+    assert "_parse_s3_uri" in source
+
+
 def test_fetch_report_copies_remote_artifacts_and_requires_a_result(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

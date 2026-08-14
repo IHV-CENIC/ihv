@@ -15,6 +15,7 @@ from storage.scripts.align_local_sorted_to_s3_report import (
     action_counts,
     load_prefix_moves_from_report,
     prefix_move_from_report_sync,
+    s3_uri_to_relative_prefix,
     write_plan_csv,
 )
 
@@ -123,6 +124,19 @@ def test_prefix_move_from_report_sync_returns_relative_prefixes() -> None:
     assert prefix_move == PrefixMove("H2/old", "H4/new")
 
 
+def test_relative_prefix_uses_canonical_s3_normalization() -> None:
+    """Shared parsing normalizes the scheme and redundant leading key separators."""
+
+    assert (
+        s3_uri_to_relative_prefix(
+            "S3://ihv-cenic//IHV/SORTED/BLOCKS/H4/new/",
+            bucket="ihv-cenic",
+            root_prefix="IHV/SORTED/BLOCKS/",
+        )
+        == "H4/new"
+    )
+
+
 def test_prefix_move_from_report_sync_supports_creek_sibling_root() -> None:
     """A CREEK correction should cross from BLOCKS into its SORTED sibling."""
 
@@ -170,6 +184,8 @@ def test_report_parser_source_has_no_retired_prefix_contract() -> None:
 
     assert "IHV_UPLOAD/_sorted_data" not in source
     assert "RETIRED_SORTED_PREFIX" not in source
+    assert 'removeprefix("s3://")' not in source
+    assert "_parse_s3_uri" in source
 
 
 def test_load_prefix_moves_from_report_deduplicates_synced_prefixes(tmp_path) -> None:

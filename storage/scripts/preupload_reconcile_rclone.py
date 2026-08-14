@@ -6,6 +6,9 @@ from collections.abc import Callable, Mapping, Sequence
 import os
 import subprocess
 
+from scripts.s3_uri import is_s3_uri as _is_s3_uri
+from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
+
 
 CommandRunner = Callable[[Sequence[str]], None]
 
@@ -62,9 +65,9 @@ def normalize_report_uri(uri: str) -> str:
     """
 
     value = uri.strip()
-    if value.startswith("s3://"):
-        bucket_and_key = value.removeprefix("s3://")
-        return f":s3:{bucket_and_key}"
+    if _is_s3_uri(value):
+        bucket, key = _parse_s3_uri(value, preserve_trailing_slash=True)
+        return f":s3:{bucket}/{key}" if key else f":s3:{bucket}"
     return value
 
 

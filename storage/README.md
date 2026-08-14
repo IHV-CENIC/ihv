@@ -241,8 +241,10 @@ Audited local moves and duplicate removals remain in `preupload_reconcile_local.
 rclone environment, URI, S3-prefix, and subprocess policy remain in
 `preupload_reconcile_rclone.py`. All three are installed with the nightly `storage.scripts`
 payload. The workflow-specific modules do not forward the shared filesystem APIs, and the
-retired mixed `preupload_reconcile_unsorted.py` and `preupload_reconcile_runtime.py` modules
-are not compatibility surfaces.
+alignment-report and rclone adapters reuse `scripts.s3_uri` for S3 scheme, bucket, and key
+normalization before applying their own root validation or rclone syntax. The retired mixed
+`preupload_reconcile_unsorted.py` and `preupload_reconcile_runtime.py` modules are not
+compatibility surfaces.
 
 ### Mirror the source volume onto the external backup drive
 
