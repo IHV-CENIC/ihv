@@ -65,6 +65,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_extract_ugcs_route_summaries.py`                    | direct segment owner and CSV export flow             |
 | `test_indexing_progress.py`                               | incremental indexer state and result helpers         |
 | `test_indexing_runtime.py`                                | shared indexer context and loop requests             |
+| `test_embeddings.py`                                      | embedding config, cache, and adapter owners          |
 | `test_indexer_entrypoint_helpers.py`                      | typed artifact indexer request boundaries            |
 | `test_indexer_cli_arguments.py`                           | reusable indexer CLI argument registration           |
 | `test_indexer_cli_parser.py`                              | shared indexer CLI parser specs                      |

@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split environment-backed embedding runtime configuration from FastEmbed execution and cache
+  recovery. Indexers and the MCP server import the direct config owner, while the adapter exposes
+  only model creation and one-shot embedding.
+
 - Moved generic score normalization from BM25 into the direct retrieval-ranking owner. BM25 now
   exposes only its document and index contracts, with tokenization private and no forwarding
   API.

@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split embedding runtime configuration from FastEmbed execution.
+  - The former 159-line mixed module is now a 77-line environment/config owner and a 93-line
+    model-execution/cache-recovery adapter. Indexing and server callers import configuration
+    directly; the adapter has an exact two-name surface and no public cache helper. Focused
+    warnings-fatal coverage passes 18 tests; Ruff and Python compilation pass; and `make all`
+    passes 1,929 tests with 12 skipped.
+
 - [x] Move generic score normalization from BM25 to retrieval ranking.
   - The former 179-line BM25 module is now a 160-line document/index owner with private
     tokenization and an exact two-name surface. Its sole generic normalization caller now lives
