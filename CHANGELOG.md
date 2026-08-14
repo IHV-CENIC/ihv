@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split fixture-free live-catalog aggregate, dataset, and pgSTAC surface contracts from schema,
+  audited SQL, persistence, read, and geometry-parameter integration tests.
+
 - Split direct sorted-report reconciliation and final payload-summary coverage from fanout set
   discovery, per-set assembly, wrapper deduplication, and daily i360 grouping tests.
 

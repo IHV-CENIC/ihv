@@ -22,6 +22,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_kml_polygon_geometry.py`                            | polygon, tree-query/mutation, and label owners       |
 | `test_map_ingestion_gis_reference_feature_records.py`     | KML query and feature-record projection owners       |
 | `test_map_ingestion_gis_reference_geometry.py`            | direct GIS reference geometry conversion owner       |
+| `test_map_ingestion_live_catalog_owners.py`               | aggregate, dataset, and pgSTAC public surfaces       |
+| `test_map_ingestion_live_catalog_store.py`                | live persistence and SQL integration behavior        |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries     |
 | `test_dashboard_probe_influxdb.py`                        | direct InfluxDB inventory and report owners          |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |

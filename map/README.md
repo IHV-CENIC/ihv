@@ -611,7 +611,9 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
   the same six typed components, writes dataset rows into PostGIS, mirrors dataset
   `capture_path` and `footprint` GeoJSON into dedicated spatial tables, upserts STAC
   collections/items through pgSTAC, and writes the same append-only audit payloads into
-  `gis.map_catalog_audit`.
+  `gis.map_catalog_audit`. Fixture-free owner tests guard the aggregate, dataset query/write,
+  and pgSTAC public surfaces; fake-connection integration tests separately cover schema
+  creation, audited SQL, persistence, reads, and geometry parameters.
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
 - Optional Dagster assets, jobs, and schedules in `map.ingestion.dagster_defs`, with
   intermediate S3-root policy in `map.ingestion.dagster_artifact_config`, shared embedded-GPS

@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split live-catalog owner surfaces from SQL store integration tests.
+  - Move aggregate, dataset query/write, and pgSTAC public-surface contracts to a fixture-free
+    owner suite; retain schema creation, audited SQL, persistence, reads, and geometry
+    parameter behavior with the fake connection in the store integration suite.
+  - Progress: the former 482-line mixed suite is now a 412-line fake-connection integration
+    suite plus a 74-line fixture-free owner suite. Focused warnings-fatal coverage passes all
+    15 cases; Ruff and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split sorted-report reconciliation from fanout tests.
   - Move direct sibling-split suppression, reciprocal lineage acceptance, payload ordering, and
     aggregate summary coverage to a focused merger suite; retain set discovery, per-set build,
