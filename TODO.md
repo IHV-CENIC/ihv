@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split Scout event record projection from query ownership.
+  - Move display-safe Scout records and media-value normalization into a direct record owner;
+    keep private/public access predicates and SQL execution in the query repository.
+  - Progress: the former 286-line mixed query owner is now a 204-line access-scoped repository
+    plus a 112-line display projection owner. Query-row UUID conversion and media JSON
+    normalization have no forwarding exports. Focused warnings-fatal coverage passes all 17
+    tests; Ruff and formatting pass; and `make all` passes 1,932 tests with 12 skipped.
+
 - [x] Split persisted ChirpStack proof coverage from recovery tests.
   - Move credential-free history, reliability, fleet-delivery, and upgrade artifact assertions
     to a direct reconciliation-proof test owner.

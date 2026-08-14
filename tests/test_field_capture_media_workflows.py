@@ -14,7 +14,7 @@ from map.field_capture.contracts import PresignUploadRequest
 from map.field_capture.media_jobs import MediaProcessingJob
 from map.field_capture.media_service import FieldCaptureMediaService
 from map.field_capture.persistence import FieldCaptureNotFoundError
-from map.field_capture.scout_event_queries import ScoutEvent
+from map.field_capture.scout_event_projection import ScoutEvent
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
 from map.field_capture.worker import MediaWorker, MediaWorkerSettings

@@ -171,13 +171,14 @@ persistence repository owns only connection recovery and schema composition. API
 connection-bound `capture_records` owner for session, track-point, and event writes,
 `scout_event_queries` for visibility-gated private/public reads, `scout_event_visibility` for
 verified-owner sharing updates, and `scout_routes` for independently authorized route windows.
-The media service and worker use `media_records` for upload identity, parent authorization, and
-private/public playback checks and `media_jobs` for queue transitions, so business persistence
-methods do not return to the aggregate facade. The former mixed `scout_events` and
-`scout_records` modules are retired rather than retained as aliases. `persistence` owns the
-shared not-found and ownership-predicate contracts used by those direct owners.
-`map.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field Capture
-and live-catalog writers.
+`scout_event_projection` supplies the display-safe record and database-value normalization
+consumed by the query owner. The media service and worker use `media_records` for upload
+identity, parent authorization, and private/public playback checks and `media_jobs` for queue
+transitions, so business persistence methods do not return to the aggregate facade. The former
+mixed `scout_events` and `scout_records` modules are retired rather than retained as aliases.
+`persistence` owns the shared not-found and ownership-predicate contracts used by those direct
+owners. `map.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field
+Capture and live-catalog writers.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser

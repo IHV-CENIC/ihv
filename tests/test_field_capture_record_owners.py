@@ -9,10 +9,16 @@ from uuid import uuid4
 
 import pytest
 
+import map.field_capture.scout_event_queries as scout_event_queries_module
 from map.field_capture.capture_records import CaptureRecordRepository
 from map.field_capture.media_records import MediaRecordRepository
 from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.scout_event_projection import (
+    ScoutEvent,
+    media_records_from_database,
+    scout_event_from_database_row,
+)
 from map.field_capture.scout_event_queries import ScoutEventQueryRepository
 from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
 from map.field_capture.scout_routes import ScoutRouteRepository
@@ -114,6 +120,51 @@ def test_repository_binds_direct_record_owners_without_forwarding_methods() -> N
     assert ".media_records.create_pending_media" in media_service_source
     assert ".media_records.media_storage" in media_service_source
     assert ".media_records.public_media_storage" in media_service_source
+
+
+def test_scout_event_projection_owns_display_records_without_query_exports() -> None:
+    """Keep row and JSON projection out of the access-scoped query owner."""
+
+    event_id = uuid4()
+    session_id = uuid4()
+    observed_at = datetime.fromisoformat("2026-08-14T12:00:00+00:00")
+
+    event = scout_event_from_database_row(
+        (
+            event_id,
+            session_id,
+            "owner_123",
+            "scout_observation",
+            "high",
+            "public",
+            observed_at,
+            "Leafroll pressure",
+            -122.4,
+            38.5,
+            "scout-mode",
+            '[{"media_id": "media-1"}]',
+        )
+    )
+
+    assert isinstance(event, ScoutEvent)
+    assert event.to_api_record() == {
+        "event_id": str(event_id),
+        "session_id": str(session_id),
+        "owner_id": "owner_123",
+        "event_type": "scout_observation",
+        "severity": "high",
+        "visibility": "public",
+        "observed_at": "2026-08-14T12:00:00+00:00",
+        "text": "Leafroll pressure",
+        "longitude": -122.4,
+        "latitude": 38.5,
+        "source": "scout-mode",
+        "media": [{"media_id": "media-1"}],
+    }
+    assert media_records_from_database({"media_id": "not-a-list"}) == []
+    assert scout_event_queries_module.__all__ == ["ScoutEventQueryRepository"]
+    assert not hasattr(scout_event_queries_module, "ScoutEvent")
+    assert not hasattr(scout_event_queries_module, "media_records_from_database")
 
 
 def test_scout_event_visibility_owner_requires_the_verified_event_owner() -> None:

@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split display-safe Scout event records, query-row projection, and media JSON normalization
+  from visibility-gated SQL execution. Backend callers consume the direct projection owner,
+  without forwarding record APIs through the query repository.
+
 - Split credential-free history, reliability, fleet-delivery, and upgrade reconciliation
   artifact assertions from executable ChirpStack recovery tests into a direct proof owner.
 
