@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split credential-free history, reliability, fleet-delivery, and upgrade reconciliation
+  artifact assertions from executable ChirpStack recovery tests into a direct proof owner.
+
 - Split confirmed delivery correlation, stale-uplink rejection, bounded range capture, and
   their event-stream clients from history recovery into a direct live-probe test owner.
 

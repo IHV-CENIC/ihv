@@ -31,6 +31,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_history_recovery.py`                     | history query, decode, and replay safety contracts   |
 | `test_chirpstack_influx_token_sync.py`                    | Influx integration token mutation and rollback       |
 | `test_chirpstack_milesight_reliability.py`                | DR2 pilot and feature rollout safety contracts       |
+| `test_chirpstack_reconciliation_proofs.py`                | persisted ChirpStack reconciliation artifacts        |
 | `test_chirpstack_apogee_uv_codec.py`                      | direct UV sources, correlation, retired boundaries   |
 | `test_apogee_uv_backfill.py`                              | direct UV records, sources, and replay runtime       |
 | `test_weather_gov_observation_sync.py`                    | rolling collector composition and owner boundaries   |

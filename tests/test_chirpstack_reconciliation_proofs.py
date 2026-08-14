@@ -1,0 +1,189 @@
+"""Credential-free contract checks for persisted ChirpStack reconciliation proofs."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from dashboard.chirpstack.milesight_dr2_pilot_planning import (
+    PILOT_ADR_ALGORITHM_ID,
+    PILOT_TARGET,
+)
+from dashboard.chirpstack.milesight_reliability_policy import (
+    FEATURE_COMMANDS,
+    FEATURE_RESPONSES,
+)
+from dashboard.chirpstack.history_recovery import (
+    milesight_time_point_query,
+    milesight_time_range_query,
+)
+
+
+def test_live_history_proof_correlates_query_delivery_and_no_data_response() -> None:
+    """Protect the credential-free live proof against contradictory evidence drift."""
+
+    proof = json.loads(
+        Path("dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    original = proof["original_unconfirmed_query"]
+    repeated = proof["repeat_confirmed_query"]
+
+    assert (
+        original["payload"]
+        == milesight_time_point_query(original["query_timestamp"]).payload.hex()
+    )
+    assert original["application_response_observed"] is False
+    assert (
+        repeated["payload"]
+        == milesight_time_point_query(repeated["query_timestamp"]).payload.hex()
+    )
+    assert (
+        repeated["thingsboard_observation"]["timestamp_ms"] // 1000
+        == repeated["query_timestamp"]
+    )
+    assert repeated["device_ack"]["acknowledged"] is True
+    assert repeated["device_ack"]["f_cnt_down"] == repeated["gateway_txack"]["f_cnt_down"]
+    assert repeated["application_response"]["payload"] == "fc6b02"
+
+
+def test_live_fleet_proof_bounds_and_correlates_every_no_data_range() -> None:
+    """Protect all nine point-plus-range results against evidence drift."""
+
+    proof = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/milesight-fleet-history-proof.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    assert len(proof["point_queries"]) == 9
+    assert len(proof["range_queries"]) == 9
+    assert {item["name"] for item in proof["point_queries"]} == {
+        item["name"] for item in proof["range_queries"]
+    }
+    for item in proof["point_queries"]:
+        assert (
+            item["query_payload"]
+            == milesight_time_point_query(item["query_timestamp"]).payload.hex()
+        )
+        assert item["device_ack"]["acknowledged"] is True
+        assert (
+            item["application_response"].get("data")
+            or item["application_response"].get("payload")
+        ) == "fc6b02"
+    for item in proof["range_queries"]:
+        assert item["query_end"] - item["query_start"] == 20 * 60
+        assert item["maximum_possible_records"] == 3
+        assert (
+            item["query_payload"]
+            == milesight_time_range_query(item["query_start"], item["query_end"]).payload.hex()
+        )
+        assert item["device_ack"]["acknowledged"] is True
+        assert item["device_ack"]["queue_item_id"] == item["queue_item_id"]
+        assert item["gateway_txack"]["queue_item_id"] == item["queue_item_id"]
+        assert item["device_ack"]["f_cnt_down"] == item["gateway_txack"]["f_cnt_down"]
+        assert item["application_response"]["data"] == "fc6c02"
+        assert item["queue_items_after_capture"] == 0
+
+
+def test_live_reliability_rollout_proves_every_device_setting_response() -> None:
+    """Protect the nine-device setting and isolated pilot evidence against drift."""
+
+    proof = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/milesight-reliability-rollout.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    assert proof["fleet"] == {"active_milesight_targets": 9}
+    assert set(proof["features"]) == set(FEATURE_COMMANDS)
+    for feature, detail in proof["features"].items():
+        assert detail["command"] == FEATURE_COMMANDS[feature].hex()
+        assert detail["expected_device_response"] == FEATURE_RESPONSES[feature].hex()
+        assert detail["verified_targets"] == 9
+        assert len(detail["results"]) == 9
+        for item in detail["results"]:
+            assert item["verified"] is True
+            assert item["device_ack"]["acknowledged"] is True
+            assert item["device_ack"]["queue_item_id"] == item["queue_item_id"]
+            assert item["gateway_txack"]["queue_item_id"] == item["queue_item_id"]
+            assert item["device_response"]["data"] == detail["expected_device_response"]
+            assert item["queue_items_after_capture"] == 0
+    pilot = proof["unit_5_dr2_pilot"]
+    assert pilot["device"] == {
+        "dev_eui": PILOT_TARGET.dev_eui,
+        "name": PILOT_TARGET.name,
+    }
+    assert pilot["dr_ceiling"] == {"source": "adr_algorithm", "max_dr": 2}
+    assert pilot["inherited_supported_uplink_data_rates"] == []
+    assert all(count == 0 for count in pilot["peer_queues_after"].values())
+
+
+def test_live_sensor_delivery_audit_separates_active_fleet_from_exceptions() -> None:
+    """Keep current sink claims bounded to devices that are actually active."""
+
+    proof = json.loads(
+        Path("dashboard/chirpstack/reconciliation/sensor-delivery-audit.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert {
+        key: proof["fleet"][key]
+        for key in (
+            "configured_devices",
+            "active_devices",
+            "inactive_devices",
+            "active_chirpstack_current",
+            "active_thingsboard_current",
+        )
+    } == {
+        "configured_devices": 27,
+        "active_devices": 25,
+        "inactive_devices": 2,
+        "active_chirpstack_current": 25,
+        "active_thingsboard_current": 25,
+    }
+    assert proof["fleet"]["maximum_chirpstack_to_thingsboard_lag_milliseconds"] <= 1000
+    assert proof["sinks"]["chirpstack"]["receiving_all_active"] is True
+    assert proof["sinks"]["thingsboard"]["receiving_all_active"] is True
+    assert proof["sinks"]["influxdb"] == {
+        "receiving_all_active": False,
+        "verification": "failed",
+        "integration_version": "INFLUXDB_2",
+        "application_count": 11,
+        "distinct_contracts": 1,
+        "integration_token_probe_http_status": 401,
+        "operator_query_error": "HTTP 401",
+        "latest_per_device": "unavailable-because-authorization-failed",
+    }
+    assert {(item["name"], item["reason"]) for item in proof["inactive_exceptions"]} == {
+        ("EM300-DI", "stale-not-current"),
+        ("Seismic Sensor", "never-joined"),
+    }
+
+
+def test_chirpstack_upgrade_proof_has_no_old_account_runtime_dependency() -> None:
+    """Retain version, owner, recovery, and health boundaries without credentials."""
+
+    proof = json.loads(
+        Path("dashboard/chirpstack/reconciliation/chirpstack-upgrade.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert proof["upgrade"]["from_version"] == "4.13.0"
+    assert proof["upgrade"]["to_version"] == "4.19.0"
+    assert proof["runtime_owner"]["user"] == "ihv"
+    assert proof["runtime_owner"]["admin"] is True
+    assert proof["runtime_owner"]["legacy_user_docker_desktop_autostart_disabled"] is True
+    assert "johngraham" not in json.dumps(proof["runtime_owner"])
+    assert proof["backup"]["owner"] == "ihv:staff"
+    assert proof["backup"]["source_copy_byte_verified"] is True
+    assert proof["post_upgrade"]["containers_running"] == 7
+    assert proof["post_upgrade"]["tenant_api"] == "healthy"
+    assert proof["post_upgrade"]["custom_adr_algorithm"]["id"] == (PILOT_ADR_ALGORITHM_ID)
+    assert proof["post_upgrade"]["custom_adr_algorithm"]["registered"] is True
+    assert proof["host"]["automatic_login_user"] == "ihv"
+    assert proof["host"]["automatic_login_reboot_verified"] is False

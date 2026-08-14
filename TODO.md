@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split persisted ChirpStack proof coverage from recovery tests.
+  - Move credential-free history, reliability, fleet-delivery, and upgrade artifact assertions
+    to a direct reconciliation-proof test owner.
+  - Progress: reduced the mixed recovery module from 327 to 148 lines and moved its five
+    credential-free artifact contracts into a 189-line direct owner. Focused warnings-fatal
+    coverage passes all 13 tests; Ruff and formatting pass; and `make all` passes 1,931 tests
+    with 12 skipped.
+
 - [x] Split live history probe coverage from recovery tests.
   - Move confirmed delivery correlation, stale-uplink rejection, and bounded range capture with
     their event-stream client fakes to a direct probe test owner.
