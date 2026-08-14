@@ -1,4 +1,4 @@
-"""Tests for sorted-media metadata validation and mismatch artifacts."""
+"""Sorted-media report validation and mismatch artifact integration tests."""
 
 from __future__ import annotations
 
@@ -6,108 +6,14 @@ import csv
 import json
 from pathlib import Path
 
-from map.ingestion import metadata_set_validation, metadata_set_validation_findings
 from map.ingestion.metadata_report import build_sorted_media_metadata_report
 from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.metadata_set_validation import build_sorted_set_validation
-from map.ingestion.metadata_set_validation_findings import (
-    SortedSetFindingContext,
-    build_sorted_relation_findings,
-    build_sorted_set_findings,
-)
 from map.ingestion.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,
 )
 from tests.map_ingestion_unsorted_report_support import h4_block_polygons
-
-
-def test_sorted_set_validation_assembly_and_finding_owners_are_bounded() -> None:
-    """Set assembly should remain separate from path and evidence review policy."""
-
-    assert metadata_set_validation.__all__ == ["build_sorted_set_validation"]
-    assert metadata_set_validation_findings.__all__ == [
-        "SortedSetFindingContext",
-        "build_sorted_relation_findings",
-        "build_sorted_set_findings",
-    ]
-    for module in (metadata_set_validation, metadata_set_validation_findings):
-        for name in ("classify_sorted_media_set", "is_route_boundary", "SortedMediaSet"):
-            assert name not in module.__dict__
-
-    findings = build_sorted_set_findings(
-        SortedSetFindingContext(
-            path_metadata={"block_id": "H4"},
-            asset_class="drone_rgb_image",
-            modality="image",
-            classification_confidence="high",
-            classification_reasons=(),
-            extracted_metadata={
-                "spatial_assignment": {
-                    "block_id": "H5",
-                    "assignment_confidence": "high",
-                }
-            },
-        )
-    )
-    assert findings == [
-        {
-            "category": "spatial_discrepancy",
-            "priority": "high",
-            "message": "sorted path block H4 does not match GPS-assigned block H5",
-        }
-    ]
-
-
-def test_sorted_relation_findings_own_combination_and_mixed_split_policy() -> None:
-    """The sorted findings owner should render unresolved cross-set evidence."""
-
-    findings = build_sorted_relation_findings(
-        {
-            "combination_candidates": [
-                {
-                    "block_id": "H5",
-                    "lineage_tracking": {
-                        "classification": "tracked_combination_pending_marker"
-                    },
-                }
-            ],
-            "mixed_combination_split_candidates": [{"candidate": True}],
-        }
-    )
-
-    assert findings == [
-        {
-            "category": "combination_candidate",
-            "priority": "medium",
-            "message": "time-adjacent set footprints jointly cover block(s): H5",
-        },
-        {
-            "category": "split_candidate",
-            "priority": "medium",
-            "message": (
-                "set contributes to a time-adjacent combination while also covering "
-                "another block"
-            ),
-        },
-    ]
-
-
-def test_sorted_relation_findings_accept_tracked_combinations() -> None:
-    """Durable reciprocal markers should suppress combination review findings."""
-
-    findings = build_sorted_relation_findings(
-        {
-            "combination_candidates": [
-                {
-                    "block_id": "H5",
-                    "lineage_tracking": {"classification": "tracked_combination"},
-                }
-            ]
-        }
-    )
-
-    assert findings == []
 
 
 def _split_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:

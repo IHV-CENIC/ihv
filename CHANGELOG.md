@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split direct sorted-set validation/finding boundaries and cross-set relation policy from S3
+  listing, extraction, report assembly, and mismatch artifact integration tests.
+
 - Split redacted ThingsBoard dashboard summaries and Markdown rendering from authenticated
   client, REST transport, pagination, entity normalization, and inventory collection tests.
 

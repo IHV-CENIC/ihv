@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split sorted-set finding policy from report integration tests.
+  - Move direct validation/finding owner boundaries plus cross-set combination and mixed-split
+    policy to a focused suite; retain S3 listing, extraction, report assembly, and mismatch
+    artifact behavior in the integration suite.
+  - Progress: the former 523-line mixed suite is now a 429-line report-integration suite plus a
+    99-line finding-policy suite. Focused warnings-fatal coverage passes all 9 cases; Ruff and
+    formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split ThingsBoard inventory reporting from client tests.
   - Move redacted dashboard summary and Markdown rendering regressions to a focused reporting
     suite; retain auth, session transport, dashboard pagination, entity normalization, and
