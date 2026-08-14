@@ -990,58 +990,20 @@ data:
             arguments.extend(["--details-file", str(bundle_dir / "stderr.log")])
         _run_module(arguments)
 
-  k8s_failure_capture.py: |
-    """Capture Kubernetes API resources and container logs into failure-log bundles.
-
-    The Python-native persistence command supplies a bundle directory and target identity. This
-    module owns in-cluster authentication, read-only API requests, stable artifact names, and
-    resource-specific capture; upload policy remains outside this owner.
-    """
+  k8s_failure_capture_client.py: |
+    """Perform read-only Kubernetes API requests for Python failure-log capture."""
 
     from __future__ import annotations
 
+    from dataclasses import dataclass
     import json
     import os
+    from pathlib import Path
     import ssl
+    from typing import Any
     import urllib.error
     import urllib.parse
     import urllib.request
-    from dataclasses import dataclass
-    from pathlib import Path
-    from typing import Any
-
-    from scripts.failure_log_upload_settings import slugify_path_component
-
-
-    def write_json(path: Path, payload: Any) -> None:
-        """Write a JSON bundle artifact with stable formatting.
-
-        Args:
-            path: Destination artifact path whose parent directories may not exist.
-            payload: JSON-serializable resource or list response.
-
-        Raises:
-            OSError: If the destination cannot be created or written.
-            TypeError: If the payload is not JSON serializable.
-        """
-
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-
-
-    def write_text(path: Path, content: str) -> None:
-        """Write a text bundle artifact as UTF-8.
-
-        Args:
-            path: Destination artifact path whose parent directories may not exist.
-            content: Text to persist without normalization.
-
-        Raises:
-            OSError: If the destination cannot be created or written.
-        """
-
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
 
 
     @dataclass(frozen=True)
@@ -1130,6 +1092,58 @@ data:
             return body.decode("utf-8", errors="replace")
 
 
+    __all__ = ["KubernetesClient"]
+
+  k8s_failure_capture.py: |
+    """Capture Kubernetes API resources and container logs into failure-log bundles.
+
+    The Python-native persistence command supplies a bundle directory and target identity. This
+    module owns stable artifact names and resource-specific capture; upload policy remains outside
+    this owner. In-cluster authentication and read-only API transport belong to
+    :mod:`scripts.k8s_failure_capture_client`.
+    """
+
+    from __future__ import annotations
+
+    import json
+    from pathlib import Path
+    from typing import Any
+
+    from scripts.failure_log_upload_settings import slugify_path_component
+    from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
+
+
+    def write_json(path: Path, payload: Any) -> None:
+        """Write a JSON bundle artifact with stable formatting.
+
+        Args:
+            path: Destination artifact path whose parent directories may not exist.
+            payload: JSON-serializable resource or list response.
+
+        Raises:
+            OSError: If the destination cannot be created or written.
+            TypeError: If the payload is not JSON serializable.
+        """
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+    def write_text(path: Path, content: str) -> None:
+        """Write a text bundle artifact as UTF-8.
+
+        Args:
+            path: Destination artifact path whose parent directories may not exist.
+            content: Text to persist without normalization.
+
+        Raises:
+            OSError: If the destination cannot be created or written.
+        """
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+
     def selector_from_match_labels(payload: dict[str, Any]) -> str:
         """Build a Kubernetes label selector from a workload ``matchLabels`` block.
 
@@ -1162,7 +1176,7 @@ data:
 
 
     def capture_pod_logs(
-        client: KubernetesClient,
+        client: _KubernetesClient,
         bundle_dir: Path,
         namespace: str,
         pod_payload: dict[str, Any],
@@ -1209,7 +1223,7 @@ data:
 
 
     def capture_job_bundle(
-        client: KubernetesClient,
+        client: _KubernetesClient,
         bundle_dir: Path,
         namespace: str,
         resource_name: str,
@@ -1238,7 +1252,7 @@ data:
 
 
     def capture_pod_bundle(
-        client: KubernetesClient,
+        client: _KubernetesClient,
         bundle_dir: Path,
         namespace: str,
         resource_name: str,
@@ -1259,7 +1273,7 @@ data:
 
 
     def capture_controller_bundle(
-        client: KubernetesClient,
+        client: _KubernetesClient,
         bundle_dir: Path,
         namespace: str,
         resource_type: str,
@@ -1306,7 +1320,6 @@ data:
 
 
     __all__ = [
-        "KubernetesClient",
         "capture_controller_bundle",
         "capture_job_bundle",
         "capture_pod_bundle",
@@ -1337,12 +1350,12 @@ data:
     from scripts.failure_log_upload import S3Uploader
     from scripts.failure_log_upload_settings import FailureLogUploadSettings
     from scripts.k8s_failure_capture import (
-        KubernetesClient,
         capture_controller_bundle,
         capture_job_bundle,
         capture_pod_bundle,
         write_text,
     )
+    from scripts.k8s_failure_capture_client import KubernetesClient
 
 
     def parse_args() -> argparse.Namespace:

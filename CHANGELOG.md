@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split in-cluster authentication and read-only Kubernetes API transport from Python failure-log
+  bundle capture. Capture and persistence callers consume the direct client without retaining a
+  transport export on the artifact owner.
+
 - Split Kubernetes failure-alert local-versus-annotation state selection and persistence
   dispatch from CLI orchestration. The command supplies explicit environment and workload
   values to the direct runtime through private imports without compatibility exports.

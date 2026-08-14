@@ -25,6 +25,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.
+- `scripts.k8s_failure_capture_client` and `scripts.k8s_failure_capture`: perform authenticated
+  read-only Kubernetes API transport separately from stable bundle artifact capture.
 - `scripts.k8s_failure_alert_state`, `scripts.k8s_failure_alert_state_runtime`,
   `scripts.k8s_failure_alert_notification`, `scripts.k8s_failure_alert_smtp`, and
   `scripts.send_k8s_failure_alert`: persist transition-aware workload state, select its local

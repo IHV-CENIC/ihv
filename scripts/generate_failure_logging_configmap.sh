@@ -46,6 +46,7 @@ scripts=(
     "${REPO_ROOT}/scripts/failure_log_upload_settings.py"
     "${REPO_ROOT}/scripts/failure_log_upload.py"
     "${REPO_ROOT}/scripts/failure_log_python_commands.py"
+    "${REPO_ROOT}/scripts/k8s_failure_capture_client.py"
     "${REPO_ROOT}/scripts/k8s_failure_capture.py"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.py"
     "${REPO_ROOT}/scripts/k8s_failure_alert_state.py"

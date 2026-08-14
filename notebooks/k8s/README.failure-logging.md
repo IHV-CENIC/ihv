@@ -73,7 +73,9 @@ Contains the scripts needed for failure log capture:
 - `scripts.failure_log_upload_settings` - Python-native S3 environment, credential, and
   canonical object-prefix policy
 - `scripts.failure_log_upload` - Python-native direct path-style SigV4 upload transport
-- `scripts.k8s_failure_capture` - Python-native Kubernetes API capture helper
+- `scripts.k8s_failure_capture_client` - In-cluster authentication and read-only Kubernetes API
+  transport
+- `scripts.k8s_failure_capture` - Stable resource and container-log bundle artifact capture
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python
   jobs
 - `scripts.k8s_failure_alert_state` - JSON state persistence for workload alert transitions

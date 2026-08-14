@@ -1,23 +1,19 @@
 """Capture Kubernetes API resources and container logs into failure-log bundles.
 
 The Python-native persistence command supplies a bundle directory and target identity. This
-module owns in-cluster authentication, read-only API requests, stable artifact names, and
-resource-specific capture; upload policy remains outside this owner.
+module owns stable artifact names and resource-specific capture; upload policy remains outside
+this owner. In-cluster authentication and read-only API transport belong to
+:mod:`scripts.k8s_failure_capture_client`.
 """
 
 from __future__ import annotations
 
 import json
-import os
-import ssl
-import urllib.error
-import urllib.parse
-import urllib.request
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from scripts.failure_log_upload_settings import slugify_path_component
+from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
 
 
 def write_json(path: Path, payload: Any) -> None:
@@ -49,92 +45,6 @@ def write_text(path: Path, content: str) -> None:
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-
-
-@dataclass(frozen=True)
-class KubernetesClient:
-    """Perform read-only Kubernetes API requests with an in-cluster service account.
-
-    Attributes:
-        base_url: Kubernetes API origin including its HTTPS port.
-        token: Bearer token read from the projected service-account mount.
-        context: TLS context anchored to the projected cluster CA.
-    """
-
-    base_url: str
-    token: str
-    context: ssl.SSLContext
-
-    @classmethod
-    def from_environment(cls) -> "KubernetesClient":
-        """Build a client from the current pod's service-account mount.
-
-        Returns:
-            Client configured for the discovered Kubernetes service endpoint.
-
-        Raises:
-            OSError: If the projected token or CA file cannot be read.
-        """
-
-        token = (
-            Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
-            .read_text(encoding="utf-8")
-            .strip()
-        )
-        context = ssl.create_default_context(
-            cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
-        )
-        host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
-        port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
-        return cls(base_url=f"https://{host}:{port}", token=token, context=context)
-
-    def request(
-        self,
-        path: str,
-        *,
-        query: dict[str, str] | None = None,
-        response_json: bool = True,
-        accept_header: str | None = None,
-    ) -> Any:
-        """Perform one authenticated GET request against the Kubernetes API.
-
-        Args:
-            path: Absolute Kubernetes API path beginning with ``/``.
-            query: Optional query parameters encoded onto the request URL.
-            response_json: Whether to decode the response as JSON instead of text.
-            accept_header: Optional explicit ``Accept`` value. JSON is requested by default.
-
-        Returns:
-            Decoded JSON data when ``response_json`` is true, otherwise decoded response text.
-
-        Raises:
-            RuntimeError: If the Kubernetes API returns an HTTP error.
-            urllib.error.URLError: If the Kubernetes API cannot be reached.
-            json.JSONDecodeError: If a requested JSON response is malformed.
-        """
-
-        query_string = ""
-        if query:
-            query_string = "?" + urllib.parse.urlencode(query)
-        headers: dict[str, str] = {"Authorization": f"Bearer {self.token}"}
-        if accept_header is not None:
-            headers["Accept"] = accept_header
-        elif response_json:
-            headers["Accept"] = "application/json"
-        request = urllib.request.Request(
-            url=f"{self.base_url}{path}{query_string}",
-            headers=headers,
-            method="GET",
-        )
-        try:
-            with urllib.request.urlopen(request, context=self.context, timeout=20) as response:
-                body = response.read()
-        except urllib.error.HTTPError as exc:
-            message = exc.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"HTTP {exc.code} for {path}: {message}") from exc
-        if response_json:
-            return json.loads(body.decode("utf-8")) if body else {}
-        return body.decode("utf-8", errors="replace")
 
 
 def selector_from_match_labels(payload: dict[str, Any]) -> str:
@@ -169,7 +79,7 @@ def pod_names_from_list(payload: dict[str, Any]) -> list[str]:
 
 
 def capture_pod_logs(
-    client: KubernetesClient,
+    client: _KubernetesClient,
     bundle_dir: Path,
     namespace: str,
     pod_payload: dict[str, Any],
@@ -216,7 +126,7 @@ def capture_pod_logs(
 
 
 def capture_job_bundle(
-    client: KubernetesClient,
+    client: _KubernetesClient,
     bundle_dir: Path,
     namespace: str,
     resource_name: str,
@@ -245,7 +155,7 @@ def capture_job_bundle(
 
 
 def capture_pod_bundle(
-    client: KubernetesClient,
+    client: _KubernetesClient,
     bundle_dir: Path,
     namespace: str,
     resource_name: str,
@@ -266,7 +176,7 @@ def capture_pod_bundle(
 
 
 def capture_controller_bundle(
-    client: KubernetesClient,
+    client: _KubernetesClient,
     bundle_dir: Path,
     namespace: str,
     resource_type: str,
@@ -313,7 +223,6 @@ def capture_controller_bundle(
 
 
 __all__ = [
-    "KubernetesClient",
     "capture_controller_bundle",
     "capture_job_bundle",
     "capture_pod_bundle",

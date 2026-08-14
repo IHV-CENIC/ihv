@@ -6,6 +6,8 @@ from pathlib import Path
 
 from scripts import failure_log_upload
 from scripts import failure_log_upload_settings
+from scripts import k8s_failure_capture
+from scripts import k8s_failure_capture_client
 
 
 def test_failure_log_upload_owners_expose_only_their_direct_contracts() -> None:
@@ -83,13 +85,22 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
     """Prevent the removed mixed upload surface from returning through forwarding imports."""
 
     capture_source = Path("scripts/k8s_failure_capture.py").read_text(encoding="utf-8")
+    client_source = Path("scripts/k8s_failure_capture_client.py").read_text(encoding="utf-8")
     persistence_source = Path("scripts/persist_k8s_failure_logs.py").read_text(
         encoding="utf-8"
     )
 
+    assert k8s_failure_capture_client.__all__ == ["KubernetesClient"]
+    assert not hasattr(k8s_failure_capture, "KubernetesClient")
     assert "from scripts.failure_log_upload_settings import slugify_path_component" in (
         capture_source
     )
+    assert "KubernetesClient as _KubernetesClient" in capture_source
+    assert "from scripts.k8s_failure_capture_client import KubernetesClient" in (
+        persistence_source
+    )
+    assert "urllib.request" not in capture_source + persistence_source
+    assert "urllib.request" in client_source
     assert "from scripts.failure_log_upload import S3Uploader" in persistence_source
     assert "from scripts.failure_log_upload_settings import FailureLogUploadSettings" in (
         persistence_source

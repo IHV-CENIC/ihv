@@ -320,6 +320,12 @@
 
 ## Maintenance
 
+- [x] Split Kubernetes API transport from Python failure-log capture.
+  - The former 325-line mixed capture owner is now a 234-line bundle-artifact owner plus a
+    102-line read-only Kubernetes client. Capture and persistence callers import the client
+    directly without compatibility exports. Focused warnings-fatal coverage passes 29 tests;
+    Ruff and Python compilation pass; and `make all` passes 1,909 tests with 12 skipped.
+
 - [x] Split Kubernetes failure-alert state runtime from CLI orchestration.
   - The former 239-line mixed command is now a 194-line CLI/delivery coordinator plus a 76-line
     direct state runtime. File and Kubernetes annotation selection and persistence dispatch

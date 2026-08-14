@@ -17,12 +17,12 @@ from pathlib import Path
 from scripts.failure_log_upload import S3Uploader
 from scripts.failure_log_upload_settings import FailureLogUploadSettings
 from scripts.k8s_failure_capture import (
-    KubernetesClient,
     capture_controller_bundle,
     capture_job_bundle,
     capture_pod_bundle,
     write_text,
 )
+from scripts.k8s_failure_capture_client import KubernetesClient
 
 
 def parse_args() -> argparse.Namespace:
