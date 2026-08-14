@@ -172,7 +172,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_review_table_rendering.py`            | Markdown and route-boundary summary rendering        |
 | `test_map_ingestion_review_table_split_policy.py`         | split-row expansion and suppression policy           |
 | `test_map_ingestion_review_table_artifacts.py`            | review-table artifact writes and decisions           |
-| `test_map_ingestion_review_actions.py`                    | typed decision parsing and workflow integration      |
+| `test_map_ingestion_review_action_parsing.py`             | direct form and editable-sheet decision policy       |
+| `test_map_ingestion_review_actions.py`                    | candidate mutation, artifacts, and workflow guards   |
 | `test_map_ingestion_review_action_copy_report.py`         | copy payload and request/report owner boundaries     |
 | `test_map_ingestion_review_action_s3_execution.py`        | direct copy/delete and rollback request behavior     |
 | `test_map_ingestion_review_action_s3_transport.py`        | direct review-action S3 owner contracts              |

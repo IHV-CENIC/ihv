@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split review-action form and editable-sheet parsing plus retired-vocabulary rejection from
+  candidate mutation, safe splitting, artifact writing, and workflow-recursion tests.
+
 - Split pure ThingsBoard-to-Influx fleet packet, source, time, point, and line policy tests
   from effectful execution, replay admission, and direct-owner source-boundary coverage.
 

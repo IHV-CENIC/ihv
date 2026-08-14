@@ -304,7 +304,9 @@ per ordered section. Review categories include:
 
 An operator can approve one block, reject a set, set a reviewed block, or choose `split` with a
 comma- or newline-separated list of blocks. The action job then builds an approval manifest and
-rollback manifest. Copy/tagging requires:
+rollback manifest. Focused tests keep form and editable-sheet parsing plus retired-vocabulary
+rejection separate from candidate mutation, safe splitting, artifact writing, and workflow
+recursion guards. Copy/tagging requires:
 
 1. an explicit approved decision;
 2. source keys and ETags that still match the report;

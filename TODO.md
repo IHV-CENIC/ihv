@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split review-action input parsing tests from mutation and workflow coverage.
+  - Move direct form parsing, editable review-sheet decisions, and retired-vocabulary rejection
+    to a focused policy suite; retain candidate mutation, safe splitting, artifact writing, and
+    workflow recursion guards together.
+  - Progress: the former 419-line mixed suite is now a 251-line mutation/workflow suite plus a
+    173-line parsing-policy suite. Focused warnings-fatal coverage passes all 27 cases; Ruff
+    and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split fleet backfill planning tests from live execution and owner boundaries.
   - Move typed packet projection, source matching, time correlation, missing-point policy, and
     line protocol to a pure planning suite; retain effectful orchestration, replay admission,
