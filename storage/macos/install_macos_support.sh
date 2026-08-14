@@ -183,6 +183,7 @@ macos_install_nightly_payload() {
     for package_file in \
         __init__.py \
         scripts/__init__.py \
+        scripts/local_files.py \
         scripts/reconcile_backup_before_upload.py \
         scripts/preupload_reconcile_reports.py \
         scripts/preupload_reconcile_sorted.py \
@@ -202,6 +203,7 @@ macos_install_nightly_payload() {
     done
     if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/reconcile_backup_before_upload.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_files.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py" ]]; then

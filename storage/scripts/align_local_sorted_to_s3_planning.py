@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Sequence
 
 from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
-from .align_local_sorted_to_s3_execution import same_existing_file as _same_existing_file
 from .align_local_sorted_to_s3_inventory import ObjectEntry as _ObjectEntry
 from .align_local_sorted_to_s3_matching import (
     choose_target as _choose_target,
@@ -14,6 +13,7 @@ from .align_local_sorted_to_s3_matching import (
     normalize_path as _normalize_path,
 )
 from .align_local_sorted_to_s3_report import PrefixMove as _PrefixMove
+from .local_files import same_existing_file as _same_existing_file
 
 
 def plan_prefix_alignment(

@@ -158,7 +158,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_align_local_sorted_to_s3_planning.py`               | plan contract and target-planning ownership          |
 | `test_align_local_sorted_to_s3_inventory.py`              | local inventory and shared S3 listing adaptation     |
 | `test_align_local_sorted_to_s3_report.py`                 | prefix input and plan-audit output ownership         |
-| `test_align_local_sorted_to_s3_execution.py`              | local plan execution and file-identity ownership     |
+| `test_align_local_sorted_to_s3_execution.py`              | local plan execution ownership                       |
 | `test_align_local_sorted_to_s3_shell.py`                  | standalone alignment-script rendering                |
 | `test_preupload_reconcile_reports.py`                     | pre-upload report retrieval and public owners        |
 | `test_preupload_reconcile_unsorted.py`                    | processed-unsorted typed planning and execution      |
@@ -169,6 +169,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_s3_object_metadata.py`                              | shared S3 ETag and placeholder metadata ownership    |
 | `test_s3_uri.py`                                          | canonical S3 URI parser and ownership guards         |
 | `test_s3_client.py`                                       | shared typed boto3 client construction               |
+| `test_storage_local_files.py`                             | shared storage-local filesystem mechanics            |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries            |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                      |
 | `test_map_ingestion_unsorted_embedded_gps.py`             | extraction coordination and record projection        |

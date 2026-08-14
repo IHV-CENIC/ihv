@@ -235,11 +235,14 @@ destination paths into typed plans; `preupload_reconcile_unsorted_candidates.py`
 current and historical local copies and removes only byte-identical historical duplicates; and
 `preupload_reconcile_unsorted_execution.py` applies typed plans through move, deduplication,
 quarantine, and empty-directory cleanup policy. The backup coordinator composes those direct
-owners. Shared local move, byte-comparison, duplicate-removal, conflict-path, and pruning
-mechanics live in `preupload_reconcile_local.py`; ephemeral rclone environment, URI, S3-prefix,
-and subprocess policy live in `preupload_reconcile_rclone.py`. Both are installed with the
-nightly `storage.scripts` payload. The retired mixed `preupload_reconcile_unsorted.py` and
-`preupload_reconcile_runtime.py` modules are not compatibility surfaces.
+owners. Generic local entry identity, byte comparison, conflict-path allocation, and empty-tree
+pruning live in `local_files.py` and are shared with the standalone sorted-alignment workflow.
+Audited local moves and duplicate removals remain in `preupload_reconcile_local.py`; ephemeral
+rclone environment, URI, S3-prefix, and subprocess policy remain in
+`preupload_reconcile_rclone.py`. All three are installed with the nightly `storage.scripts`
+payload. The workflow-specific modules do not forward the shared filesystem APIs, and the
+retired mixed `preupload_reconcile_unsorted.py` and `preupload_reconcile_runtime.py` modules
+are not compatibility surfaces.
 
 ### Mirror the source volume onto the external backup drive
 

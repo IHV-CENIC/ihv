@@ -12,12 +12,12 @@ from dataclasses import dataclass as _dataclass
 from pathlib import Path as _Path
 
 from . import preupload_reconcile_unsorted_candidates as _candidates
+from .local_files import prune_empty_directories as _prune_empty_directories
+from .local_files import same_file_contents as _same_file_contents
+from .local_files import unique_path as _unique_path
 from .preupload_reconcile_local import MoveResult as _MoveResult
 from .preupload_reconcile_local import move_local_path as _move_local_path
-from .preupload_reconcile_local import prune_empty_directories as _prune_empty_directories
 from .preupload_reconcile_local import remove_local_duplicate as _remove_local_duplicate
-from .preupload_reconcile_local import same_file_contents as _same_file_contents
-from .preupload_reconcile_local import unique_path as _unique_path
 from .preupload_reconcile_rclone import CommandRunner as _CommandRunner
 from .preupload_reconcile_rclone import run_command as _run_command
 from .preupload_reconcile_unsorted_report import (

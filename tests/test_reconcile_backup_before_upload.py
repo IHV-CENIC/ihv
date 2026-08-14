@@ -62,6 +62,7 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"' in installer
     assert "nightly-upload payload was not installed completely" in installer
     for helper in (
+        "local_files.py",
         "preupload_reconcile_reports.py",
         "preupload_reconcile_unsorted_candidates.py",
         "preupload_reconcile_unsorted_execution.py",

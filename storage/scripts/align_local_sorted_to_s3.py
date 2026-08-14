@@ -16,7 +16,7 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
-from .align_local_sorted_to_s3_execution import apply_plans, prune_empty_dirs
+from .align_local_sorted_to_s3_execution import apply_plans
 from .align_local_sorted_to_s3_folder_structure import list_folder_structure_entries
 from .align_local_sorted_to_s3_inventory import (
     DEFAULT_S3_ROOT,
@@ -34,6 +34,7 @@ from .align_local_sorted_to_s3_report import (
     write_plan_csv,
 )
 from .align_local_sorted_to_s3_shell import write_shell_script
+from .local_files import prune_empty_directories
 from scripts.s3_uri import parse_s3_uri
 
 
@@ -169,7 +170,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         remove_duplicates=args.remove_duplicates,
     )
     if args.prune_empty_dirs:
-        prune_empty_dirs(local_root)
+        prune_empty_directories(local_root)
     print("OK: local sorted tree alignment complete")
     return 0
 

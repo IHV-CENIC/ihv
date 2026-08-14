@@ -1,15 +1,14 @@
 """Execute audited local filesystem changes for pre-upload reconciliation.
 
-This owner moves local sources through the configured rclone runner, removes only
-byte-verified duplicates, allocates conflict-safe quarantine paths, and prunes empty source
-directories. Remote URI and subprocess environment policy belong to
+This owner moves local sources through the configured rclone runner and records audited
+duplicate removals. Generic comparison, conflict-path, and pruning mechanics belong to
+:mod:`storage.scripts.local_files`; remote URI and subprocess policy belong to
 :mod:`storage.scripts.preupload_reconcile_rclone`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-import filecmp
 from pathlib import Path
 
 from .preupload_reconcile_rclone import CommandRunner as _CommandRunner
@@ -108,70 +107,8 @@ def remove_local_duplicate(
     return MoveResult("duplicate_removed", str(source), str(destination), reason)
 
 
-def same_file_contents(left: Path, right: Path) -> bool:
-    """Compare two existing regular files by size and complete contents.
-
-    Args:
-        left: First candidate file.
-        right: Second candidate file.
-
-    Returns:
-        ``True`` only when both paths are regular files with identical bytes.
-    """
-
-    try:
-        if (
-            not left.is_file()
-            or not right.is_file()
-            or left.stat().st_size != right.stat().st_size
-        ):
-            return False
-        return filecmp.cmp(left, right, shallow=False)
-    except OSError:
-        return False
-
-
-def unique_path(path: Path) -> Path:
-    """Choose a non-existing conflict path without overwriting local data.
-
-    Args:
-        path: Preferred destination path.
-
-    Returns:
-        ``path`` when unused, otherwise the first available ``.conflict-NNN`` sibling.
-
-    Raises:
-        RuntimeError: If no conflict suffix is available within the bounded search.
-    """
-
-    if not path.exists():
-        return path
-    for index in range(1, 10_000):
-        candidate = path.with_name(f"{path.name}.conflict-{index:03d}")
-        if not candidate.exists():
-            return candidate
-    raise RuntimeError(f"could not allocate unique quarantine path for {path}")
-
-
-def prune_empty_directories(root: Path) -> None:
-    """Remove empty directories below a local reconcile root.
-
-    Args:
-        root: Directory tree to prune after local moves.
-    """
-
-    for path in sorted((item for item in root.rglob("*") if item.is_dir()), reverse=True):
-        try:
-            path.rmdir()
-        except OSError:
-            pass
-
-
 __all__ = [
     "MoveResult",
     "move_local_path",
-    "prune_empty_directories",
     "remove_local_duplicate",
-    "same_file_contents",
-    "unique_path",
 ]

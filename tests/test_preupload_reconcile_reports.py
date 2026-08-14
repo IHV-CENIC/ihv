@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from storage.scripts import local_files
 from storage.scripts import preupload_reconcile_local as reconcile_local
 from storage.scripts import preupload_reconcile_rclone as reconcile_rclone
 from storage.scripts import preupload_reconcile_reports as reconcile_reports
@@ -21,8 +22,11 @@ def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
     assert set(reconcile_local.__all__) == {
         "MoveResult",
         "move_local_path",
-        "prune_empty_directories",
         "remove_local_duplicate",
+    }
+    assert set(local_files.__all__) == {
+        "prune_empty_directories",
+        "same_existing_file",
         "same_file_contents",
         "unique_path",
     }
@@ -37,6 +41,8 @@ def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
     }
     assert "run_command" not in reconcile_local.__dict__
     assert "move_local_path" not in reconcile_rclone.__dict__
+    for name in local_files.__all__:
+        assert name not in reconcile_local.__dict__
     assert not (
         Path(reconcile_local.__file__).parent / "preupload_reconcile_runtime.py"
     ).exists()

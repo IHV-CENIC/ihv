@@ -2,6 +2,11 @@
 
 ## 2026-08-14
 
+- Consolidated local file identity, byte comparison, conflict-path allocation, and empty-tree
+  pruning under one storage owner shared by sorted alignment and pre-upload reconciliation.
+  Workflow modules retain move and audit policy without forwarding the shared helpers, and the
+  installed macOS nightly payload now carries the direct owner.
+
 - Routed sorted-mismatch correction inventories through the shared paginated S3 listing owner.
   The correction transport retains its bounded AWS CLI timeouts and operation-specific errors
   while dropping its duplicate continuation-token loop.
