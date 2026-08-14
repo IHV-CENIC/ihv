@@ -1,4 +1,4 @@
-"""Load PurpleAir operator environment files without evaluating shell syntax."""
+"""Read and write PurpleAir environment files without evaluation or secret leakage."""
 
 from __future__ import annotations
 
@@ -52,4 +52,31 @@ def load_environment_value(path: Path, name: str) -> str:
     return value
 
 
-__all__ = ["load_environment_file", "load_environment_value"]
+def write_private_environment_file(path: Path, values: dict[str, str]) -> None:
+    """Write a private Kubernetes ``--from-env-file`` input.
+
+    Args:
+        path: Private environment-file destination.
+        values: Literal one-line environment values.
+
+    Raises:
+        OSError: If the file cannot be created, secured, or written.
+        ValueError: If a value contains a line break or NUL byte.
+    """
+
+    unsafe = [key for key, value in values.items() if any(char in value for char in "\r\n\0")]
+    if unsafe:
+        raise ValueError(
+            f"Environment values contain a line break or NUL: {', '.join(unsafe)}"
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = "\n".join(f"{key}={value}" for key, value in values.items()) + "\n"
+    path.write_text(body, encoding="utf-8")
+    path.chmod(0o600)
+
+
+__all__ = [
+    "load_environment_file",
+    "load_environment_value",
+    "write_private_environment_file",
+]

@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Consolidated literal PurpleAir dotenv reads and newline-safe private mode-0600 runtime-file
+  writes under the existing environment owner. Live sink provisioning consumes that direct
+  contract without retaining a persistence export.
+
 - Split credential-free block/source inventory, native-versus-KSTS coverage, corrected-series
   summaries, and the initial report envelope from the block-GDD live materialization command.
   The command now consumes the direct reporting owner without compatibility exports.

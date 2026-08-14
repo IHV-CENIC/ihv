@@ -1,4 +1,9 @@
-"""Provision PurpleAir sink identities and render the private collector environment."""
+"""Provision PurpleAir sink identities and compose the private collector environment.
+
+Literal environment parsing and private file persistence belong to
+:mod:`dashboard.purpleair.environment`; this command owns live ThingsBoard and InfluxDB sink
+provisioning, runtime value composition, reporting, and CLI orchestration.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +17,10 @@ from urllib.parse import urlencode
 
 from dashboard.influxdb.influxdb_common import InfluxRequestContext, api_get_json
 from dashboard.influxdb.influxdb_common import load_request_context
-from dashboard.purpleair.environment import load_environment_value
+from dashboard.purpleair.environment import (
+    load_environment_value,
+    write_private_environment_file as _write_private_environment_file,
+)
 from dashboard.purpleair.influxdb_authorization import ensure_bucket_write_token
 from dashboard.purpleair.source import DEFAULT_SENSOR_URL
 from dashboard.purpleair import thingsboard_device as _device_profile
@@ -90,29 +98,6 @@ def _bucket_id(
     return identifier
 
 
-def _write_private_environment(path: Path, values: dict[str, str]) -> None:
-    """Write a Kubernetes ``--from-env-file`` input without logging secrets.
-
-    Args:
-        path: Private environment-file destination.
-        values: Literal one-line environment values.
-
-    Raises:
-        OSError: If the file cannot be created, secured, or written.
-        ValueError: If a value contains a line break or NUL byte.
-    """
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    unsafe = [key for key, value in values.items() if any(char in value for char in "\r\n\0")]
-    if unsafe:
-        raise ValueError(
-            f"Environment values contain a line break or NUL: {', '.join(unsafe)}"
-        )
-    body = "\n".join(f"{key}={value}" for key, value in values.items()) + "\n"
-    path.write_text(body, encoding="utf-8")
-    path.chmod(0o600)
-
-
 def provision(
     *,
     thingsboard_config: Path,
@@ -179,7 +164,7 @@ def provision(
         org_id=org_id,
         bucket_id=bucket_id,
     )
-    _write_private_environment(
+    _write_private_environment_file(
         env_output,
         {
             "PURPLEAIR_API_KEY": purpleair_api_key,

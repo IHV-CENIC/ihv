@@ -109,7 +109,7 @@ def test_private_environment_is_kubernetes_safe_and_mode_0600(tmp_path: Path) ->
     """Protect sink tokens while preserving Kubernetes env-file values exactly."""
 
     output = tmp_path / "purpleair.env"
-    provision._write_private_environment(
+    environment.write_private_environment_file(
         output,
         {"TOKEN": "contains spaces'$", "PLAIN": "value"},
     )
@@ -122,10 +122,32 @@ def test_private_environment_rejects_multiline_values(tmp_path: Path) -> None:
     """Keep one assignment from injecting additional Secret keys."""
 
     with pytest.raises(ValueError, match="line break or NUL"):
-        provision._write_private_environment(
+        environment.write_private_environment_file(
             tmp_path / "purpleair.env",
             {"TOKEN": "first\nINJECTED=second"},
         )
+
+
+def test_environment_io_is_direct_without_provisioning_exports() -> None:
+    """Keep literal parsing and private persistence on the environment owner."""
+
+    assert environment.__all__ == [
+        "load_environment_file",
+        "load_environment_value",
+        "write_private_environment_file",
+    ]
+    assert not hasattr(provision, "_write_private_environment")
+    assert not hasattr(provision, "write_private_environment_file")
+    provision_source = Path(provision.__file__).read_text(encoding="utf-8")
+    environment_source = Path(environment.__file__).read_text(encoding="utf-8")
+    assert "environment import (" in provision_source
+    assert (
+        "write_private_environment_file as _write_private_environment_file" in provision_source
+    )
+    assert "_write_private_environment_file(" in provision_source
+    assert "def write_private_environment_file(" not in provision_source
+    assert "load_authenticated_session" not in environment_source
+    assert "ensure_bucket_write_token" not in environment_source
 
 
 def test_bucket_id_resolves_exact_live_bucket(monkeypatch) -> None:

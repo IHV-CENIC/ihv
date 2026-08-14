@@ -320,6 +320,12 @@
 
 ## Maintenance
 
+- [x] Consolidate PurpleAir private environment-file ownership.
+  - Literal dotenv parsing and newline-safe mode-0600 writes now share the 82-line environment
+    owner. The 244-line live sink/CLI owner consumes the writer through a private alias without
+    a compatibility export. Focused warnings-fatal coverage passes nine tests; Ruff and Python
+    compilation pass; and `make all` passes 1,905 tests with 12 skipped.
+
 - [x] Split block-GDD reporting from live materialization.
   - The former 267-line mixed command is now a 166-line live collection/write/verification
     owner plus a 164-line credential-free reporting owner. The command imports the direct

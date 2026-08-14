@@ -189,6 +189,10 @@ credentials.
   A/B-preserving telemetry contract, least-privilege ThingsBoard and InfluxDB provisioning,
   dual-sink replay verification, typed chart specifications, public-dashboard
   generation/provisioning, proximal ATMOS 41 environmental comparison, and deployment commands
+- `dashboard/purpleair/environment.py`: literal dotenv and Kubernetes env-file parsing plus
+  newline-safe private mode-0600 runtime-environment persistence
+- `dashboard/purpleair/provision.py`: live ThingsBoard/InfluxDB sink provisioning, runtime
+  value composition, credential-free reporting, and dry-run-first CLI orchestration
 - `dashboard/thingsboard/purpleair.json`: the live-exported public PurpleAir dashboard with
   seven charts for particulate A/B channels and raw, estimated, and ATMOS-referenced
   environmental readings
