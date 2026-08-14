@@ -96,6 +96,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_frontend_deployment.py`                         | frontend build, proxy, and release deployment        |
 | `test_map_frontend_field_capture.py`                      | workspace, Scout lifecycle, API owner, auth bounds   |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |
+| `test_field_capture_media_upload_pipeline.py`             | photo jobs, S3 keys, and upload authorization        |
+| `test_field_capture_media_workflows.py`                   | Scout browsing, visibility, routes, and playback     |
 | `test_field_capture_stt_audio.py`                         | direct STT admission and media preparation owner     |
 | `test_field_capture_record_owners.py`                     | capture, Scout/media-job projection, record owners   |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership              |
@@ -278,7 +280,8 @@ The media-workflow boundary also requires both private and public Scout browsers
 direct shared filter/list/media presentation owner while keeping authenticated and
 unauthenticated request orchestration outside it. Owner-scoped private/public behavior uses
 deterministic module-level repository and presigner doubles, while backend/frontend source
-ownership is asserted in a separate regression.
+ownership is asserted separately from photo-job completion, S3 key signing, and upload-parent
+authorization.
 
 Direct-ODM batch-runner regressions are separated by lifecycle, publication/operator retry, and
 owner-boundary coverage. Their focused `direct_odm_batch_runner_test_support.py` owner provides

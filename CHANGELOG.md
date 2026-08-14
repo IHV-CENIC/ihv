@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split Field Capture photo-job completion, S3 key signing, and upload-parent authorization
+  from Scout browsing, visibility, route, playback, and source-boundary workflow tests.
+
 - Split sorted-metadata report module surfaces and the standalone S3 text transport contract
   from report assembly, extraction, CLI output, and preview integration tests.
 

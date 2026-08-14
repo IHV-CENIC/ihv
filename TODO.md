@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split Field Capture upload/queue tests from Scout browsing and playback workflows.
+  - Move photo-job completion, server-owned S3 key signing, and upload-parent authorization to
+    a focused media-pipeline suite; retain Scout records, visibility, routes, playback, and
+    source boundary coverage together.
+  - Progress: the former 473-line mixed suite is now a 367-line Scout workflow/source-boundary
+    suite plus a 115-line upload/queue pipeline suite. Focused warnings-fatal coverage passes
+    all 5 cases; Ruff and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split sorted-metadata report owner contracts from builder integration tests.
   - Move module-surface boundaries and the standalone S3 text transport contract to a focused
     owner suite; retain report assembly, extraction, CLI output, and preview behavior together.
