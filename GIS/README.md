@@ -152,9 +152,11 @@ has no KMZ read or fallback path.
 Internally, `enrich_sensor_sheet_postgis` owns authenticated PostGIS reference loading and
 lookup construction. `enrich_sensor_sheet_reference` combines the ThingsBoard and PostGIS
 indexes with vineyard geometry and resolves each row to its normalized source evidence.
-`enrich_sensor_sheet_rows` owns CSV headers and projects that evidence into output fields and
-block suggestions. The `enrich_sensor_sheet` package command composes the direct owners and
-writes the maintained CSV.
+`enrich_sensor_sheet_inventory_matching` owns EUI, unique-name, suffix-hint, and placeholder
+family resolution; `enrich_sensor_sheet_inventory_rows` owns matched overlays, missing-device
+row synthesis, and ordered inventory merging. `enrich_sensor_sheet_rows` owns CSV headers and
+projects normalized evidence into output fields and block suggestions. The
+`enrich_sensor_sheet` package command composes the direct owners and writes the maintained CSV.
 
 ### PostGIS GIS reference
 

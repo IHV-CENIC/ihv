@@ -4,15 +4,25 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from GIS.scripts import (
+    enrich_sensor_sheet_inventory_matching,
+    enrich_sensor_sheet_inventory_rows,
+)
 from GIS.scripts.enrich_sensor_sheet_inventory import load_inventory_records
 from GIS.scripts.enrich_sensor_sheet_inventory_matching import (
-    apply_inventory_record,
     inventory_record_by_eui,
     match_inventory_record,
-    merge_rows_with_inventory,
     unique_inventory_name_map,
 )
+from GIS.scripts.enrich_sensor_sheet_inventory_rows import (
+    apply_inventory_record,
+    merge_rows_with_inventory,
+)
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ENRICHMENT_COMMAND = REPO_ROOT / "GIS" / "scripts" / "enrich_sensor_sheet.py"
 
 
 FIELDNAMES = [
@@ -174,4 +184,33 @@ def test_checked_in_inventory_loader_omits_other_location_devices() -> None:
             dev_eui=record["dev_eui"],
         )
         for record in records
+    )
+
+
+def test_inventory_row_owner_is_direct_without_matcher_forwarding() -> None:
+    """Keep row overlay and merge APIs off the identity-matching surface."""
+    command_source = ENRICHMENT_COMMAND.read_text(encoding="utf-8")
+
+    assert enrich_sensor_sheet_inventory_matching.__all__ == [
+        "inventory_name_candidates",
+        "inventory_record_by_eui",
+        "match_inventory_record",
+        "match_inventory_record_by_eui_hint",
+        "match_inventory_record_by_placeholder_family",
+        "unique_inventory_match",
+        "unique_inventory_name_map",
+    ]
+    assert enrich_sensor_sheet_inventory_rows.__all__ == [
+        "apply_inventory_record",
+        "build_missing_inventory_row",
+        "merge_rows_with_inventory",
+    ]
+    assert not set(enrich_sensor_sheet_inventory_rows.__all__).intersection(
+        enrich_sensor_sheet_inventory_matching.__dict__
+    )
+    assert "_matching_owner.match_inventory_record" in Path(
+        enrich_sensor_sheet_inventory_rows.__file__
+    ).read_text(encoding="utf-8")
+    assert (
+        "enrich_sensor_sheet_inventory_rows import merge_rows_with_inventory" in command_source
     )

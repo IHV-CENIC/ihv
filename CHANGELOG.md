@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split sensor-sheet inventory overlays, missing-device row synthesis, and ordered merge
+  orchestration from EUI/name/hint/family identity selection. The enrichment command consumes
+  the direct row owner without forwarding its APIs through the matcher.
+
 - Split Kubernetes timestamp parsing, future-time clamping, UTC display, and human-readable age
   policy from cluster-audit resource projection and table rendering. The summary owner consumes
   the direct time contract without forwarding its APIs.

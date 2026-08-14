@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split sensor inventory row merging from identity matching policy.
+  - The former 240-line mixed module is now a 168-line EUI/name/hint/family matcher plus a
+    104-line row overlay, missing-device synthesis, and ordered merge owner. The enrichment
+    command imports the row owner directly without matcher forwarding exports. Focused
+    warnings-fatal coverage passes 26 tests; Ruff and Python compilation pass; and `make all`
+    passes 1,921 tests with 12 skipped.
+
 - [x] Split cluster-audit time policy from resource summary rendering.
   - The former 244-line mixed summary is now a 180-line resource row/table owner plus a 92-line
     timestamp normalization, future-time clamping, and age-rendering owner. Time APIs are absent

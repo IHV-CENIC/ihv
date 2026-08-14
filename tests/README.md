@@ -16,6 +16,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_analyze_drone_schedule_inputs.py`                   | direct block, cadence, and i360 planning owners      |
 | `test_compare_sensor_locations.py`                        | direct sensor-location comparison and CLI boundary   |
 | `test_enrich_sensor_sheet.py`                             | typed sensor-sheet source and row enrichment policy  |
+| `test_enrich_sensor_sheet_inventory.py`                   | direct inventory matching and row-merge owners       |
 | `test_enrich_sensor_sheet_postgis.py`                     | canonical PostGIS sensor and block reference loading |
 | `test_kml_polygon_geometry.py`                            | polygon, tree-query/mutation, and label owners       |
 | `test_map_ingestion_gis_reference_feature_records.py`     | KML query and feature-record projection owners       |

@@ -157,84 +157,12 @@ def match_inventory_record(
     return None
 
 
-def apply_inventory_record(row: dict[str, str], record: dict[str, str]) -> dict[str, str]:
-    """Overlay inventory evidence without replacing a deployed EUI/name pairing."""
-
-    updated = dict(row)
-    current_eui = normalize_text(updated.get("euid")).lower()
-    current_inventory_name = normalize_text(updated.get("IDB Device Name"))
-    if not (current_eui == record["dev_eui"] and current_inventory_name):
-        updated["IDB Device Name"] = record["inventory_name"]
-    updated["euid"] = record["dev_eui"]
-
-    if "###" in normalize_text(updated.get("Device Name")):
-        updated["Match with EUI"] = record["dev_eui"][-5:]
-
-    description = normalize_text(updated.get("Description"))
-    if (not description or "###" in normalize_text(updated.get("Device Name"))) and record[
-        "description"
-    ]:
-        updated["Description"] = record["description"]
-    return updated
-
-
-def build_missing_inventory_row(
-    *,
-    fieldnames: list[str],
-    record: dict[str, str],
-) -> dict[str, str]:
-    """Build a synthetic row for an inventory device missing from the GIS sheet."""
-
-    row = {field: "" for field in fieldnames}
-    row["Device Name"] = record["inventory_name"]
-    row["Description"] = record["description"]
-    row["IDB Device Name"] = record["inventory_name"]
-    row["euid"] = record["dev_eui"]
-    return row
-
-
-def merge_rows_with_inventory(
-    *,
-    rows: list[dict[str, str]],
-    fieldnames: list[str],
-    inventory_records: list[dict[str, str]],
-) -> list[dict[str, str]]:
-    """Merge live sheet rows with the workbook inventory and append unmatched devices."""
-
-    all_by_eui = inventory_record_by_eui(inventory_records)
-    unique_name_records = unique_inventory_name_map(inventory_records)
-    remaining_by_eui = dict(all_by_eui)
-
-    merged_rows: list[dict[str, str]] = []
-    for row in rows:
-        record = match_inventory_record(
-            row,
-            all_by_eui=all_by_eui,
-            unique_name_records=unique_name_records,
-            remaining_by_eui=remaining_by_eui,
-        )
-        if record is not None:
-            row = apply_inventory_record(row, record)
-            remaining_by_eui.pop(record["dev_eui"], None)
-        merged_rows.append(row)
-
-    for record in inventory_records:
-        if record["dev_eui"] in remaining_by_eui:
-            merged_rows.append(
-                build_missing_inventory_row(fieldnames=fieldnames, record=record)
-            )
-    return merged_rows
-
-
 __all__ = [
-    "apply_inventory_record",
-    "build_missing_inventory_row",
     "inventory_name_candidates",
     "inventory_record_by_eui",
     "match_inventory_record",
     "match_inventory_record_by_eui_hint",
     "match_inventory_record_by_placeholder_family",
-    "merge_rows_with_inventory",
     "unique_inventory_match",
     "unique_inventory_name_map",
 ]
