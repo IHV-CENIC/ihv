@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split the immutable claimed media-job record and database-row conversion from queue
+  persistence. The queue repository and worker consume the direct projection owner without
+  forwarding its APIs through `media_jobs`.
+
 - Split matched ThingsBoard row reads, packet construction, missing-point selection, and
   per-device planning reports from fleet backfill execution. The workflow consumes the direct
   source-planning owner without forwarding its APIs.

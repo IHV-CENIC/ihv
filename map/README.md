@@ -174,8 +174,10 @@ verified-owner sharing updates, and `scout_routes` for independently authorized 
 `scout_event_projection` supplies the display-safe record and database-value normalization
 consumed by the query owner. The media service and worker use `media_records` for upload
 identity, parent authorization, and private/public playback checks and `media_jobs` for queue
-transitions, so business persistence methods do not return to the aggregate facade. The former
-mixed `scout_events` and `scout_records` modules are retired rather than retained as aliases.
+transitions, while `media_job_projection` supplies the immutable claimed-job record and
+database-row conversion directly to the queue repository and worker. Business persistence
+methods and record APIs therefore do not return to the aggregate facade. The former mixed
+`scout_events` and `scout_records` modules are retired rather than retained as aliases.
 `persistence` owns the shared not-found and ownership-predicate contracts used by those direct
 owners. `map.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field
 Capture and live-catalog writers.

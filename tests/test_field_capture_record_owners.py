@@ -9,8 +9,13 @@ from uuid import uuid4
 
 import pytest
 
+import map.field_capture.media_job_projection as media_job_projection_module
 import map.field_capture.scout_event_queries as scout_event_queries_module
 from map.field_capture.capture_records import CaptureRecordRepository
+from map.field_capture.media_job_projection import (
+    MediaProcessingJob,
+    media_processing_job_from_database_row,
+)
 from map.field_capture.media_records import MediaRecordRepository
 from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.repository import FieldCaptureRepository
@@ -165,6 +170,39 @@ def test_scout_event_projection_owns_display_records_without_query_exports() -> 
     assert scout_event_queries_module.__all__ == ["ScoutEventQueryRepository"]
     assert not hasattr(scout_event_queries_module, "ScoutEvent")
     assert not hasattr(scout_event_queries_module, "media_records_from_database")
+
+
+def test_media_job_projection_owns_the_claimed_worker_record() -> None:
+    """Normalize queue rows without coupling the worker record to SQL persistence."""
+
+    job_id = uuid4()
+    media_id = uuid4()
+
+    job = media_processing_job_from_database_row(
+        (
+            str(job_id),
+            str(media_id),
+            "ihv-cenic",
+            "IHV/SCOUT/user/session/media/audio.webm",
+            "audio",
+            "audio/webm",
+            "42",
+        )
+    )
+
+    assert job == MediaProcessingJob(
+        job_id=job_id,
+        media_id=media_id,
+        bucket="ihv-cenic",
+        object_key="IHV/SCOUT/user/session/media/audio.webm",
+        media_kind="audio",
+        content_type="audio/webm",
+        content_length=42,
+    )
+    assert media_job_projection_module.__all__ == [
+        "MediaProcessingJob",
+        "media_processing_job_from_database_row",
+    ]
 
 
 def test_scout_event_visibility_owner_requires_the_verified_event_owner() -> None:

@@ -90,7 +90,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_frontend_field_capture.py`                      | workspace, Scout lifecycle, API owner, auth bounds   |
 | `test_field_capture_configuration.py`                     | direct HTTP owners, auth, and settings boundaries    |
 | `test_field_capture_stt_audio.py`                         | direct STT admission and media preparation owner     |
-| `test_field_capture_record_owners.py`                     | direct capture, Scout projection, and record owners  |
+| `test_field_capture_record_owners.py`                     | capture, Scout/media-job projection, record owners   |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership              |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners   |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |

@@ -9,9 +9,11 @@ from uuid import uuid4
 
 import pytest
 
+import map.field_capture.media_jobs as media_jobs_module
 import map.field_capture.persistence as field_capture_persistence
 from field_capture_settings_test_support import field_capture_settings_values
-from map.field_capture.media_jobs import MediaJobRepository, MediaProcessingJob
+from map.field_capture.media_job_projection import MediaProcessingJob
+from map.field_capture.media_jobs import MediaJobRepository
 from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.scout_event_queries import (
@@ -365,8 +367,11 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> N
         "requeue_stale_media_jobs",
     ):
         assert method_name not in FieldCaptureRepository.__dict__
-    assert "class MediaProcessingJob" in media_job_source
-    assert "from map.field_capture.media_jobs import MediaProcessingJob" in worker_source
+    assert media_jobs_module.__all__ == ["MediaJobRepository"]
+    assert not hasattr(media_jobs_module, "MediaProcessingJob")
+    assert not hasattr(media_jobs_module, "media_processing_job_from_database_row")
+    assert "class MediaProcessingJob" not in media_job_source
+    assert "media_job_projection import MediaProcessingJob" in worker_source
     assert ".media_jobs.claim_next_media_job" in worker_source
     assert ".media_jobs.queue_media_processing" in Path(
         "map/field_capture/media_service.py"

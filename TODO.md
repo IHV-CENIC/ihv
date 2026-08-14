@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split claimed media-job projection from queue persistence.
+  - Move the immutable worker job record and ordered database-row conversion to a direct
+    projection owner; keep queue transitions and SQL execution in the repository.
+  - Progress: the former 244-line mixed queue owner is now a 217-line repository plus a 55-line
+    projection owner. The worker imports the immutable record directly, and the queue module
+    exposes neither projection API. Focused warnings-fatal coverage passes all 18 tests; Ruff
+    and formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split fleet source planning from backfill execution.
   - Move matched ThingsBoard row reads, packet construction, missing-point selection, and
     per-device planning reports to a direct source-planning owner.

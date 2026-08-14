@@ -11,32 +11,13 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
+from map.field_capture.media_job_projection import (
+    MediaProcessingJob as _MediaProcessingJob,
+    media_processing_job_from_database_row as _media_processing_job_from_database_row,
+)
 from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.settings import SttSettings
 from map.postgres_json import json_adapter
-
-
-@dataclass(frozen=True)
-class MediaProcessingJob:
-    """Represent one atomically claimed private media record for the background worker.
-
-    Attributes:
-        job_id: Durable media-job identifier in the Field Capture queue.
-        media_id: Private media record claimed by this job.
-        bucket: S3-compatible bucket holding the uploaded object.
-        object_key: Private storage key read by the worker.
-        media_kind: Declared photo or audio type used to select processing.
-        content_type: Declared upload MIME type.
-        content_length: Declared object size used for worker validation.
-    """
-
-    job_id: UUID
-    media_id: UUID
-    bucket: str
-    object_key: str
-    media_kind: str
-    content_type: str
-    content_length: int
 
 
 @dataclass(frozen=True)
@@ -108,7 +89,7 @@ class MediaJobRepository:
             )
         return job_id
 
-    def claim_next_media_job(self) -> MediaProcessingJob | None:
+    def claim_next_media_job(self) -> _MediaProcessingJob | None:
         """Claim one queued job while safely allowing future worker replicas to contend.
 
         Returns:
@@ -143,15 +124,7 @@ class MediaJobRepository:
             row = cursor.fetchone()
         if row is None:
             return None
-        return MediaProcessingJob(
-            job_id=UUID(str(row[0])),
-            media_id=UUID(str(row[1])),
-            bucket=str(row[2]),
-            object_key=str(row[3]),
-            media_kind=str(row[4]),
-            content_type=str(row[5]),
-            content_length=int(row[6]),
-        )
+        return _media_processing_job_from_database_row(row)
 
     def complete_media_job(self, job_id: UUID, transcript: str | None = None) -> None:
         """Persist a transcript, or finalize non-audio media, for a claimed running job.
@@ -241,4 +214,4 @@ class MediaJobRepository:
             return int(cursor.rowcount)
 
 
-__all__ = ["MediaJobRepository", "MediaProcessingJob"]
+__all__ = ["MediaJobRepository"]
