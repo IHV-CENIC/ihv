@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Move generic score normalization from BM25 to retrieval ranking.
+  - The former 179-line BM25 module is now a 160-line document/index owner with private
+    tokenization and an exact two-name surface. Its sole generic normalization caller now lives
+    privately in the 177-line ranking owner without a forwarding API. Focused warnings-fatal
+    coverage passes 20 tests; Ruff and Python compilation pass; and `make all` passes 1,925
+    tests with 12 skipped.
+
 - [x] Split InfluxDB bucket collection from summary and CLI effects.
   - The former 189-line mixed probe is now a 46-line package command, a 137-line live
     bucket/measurement/field inventory owner, and a 30-line console-summary owner. The command

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from ihv import bm25, retrieval_ranking
 from ihv.retrieval_ranking import (
     RetrievalRerankRequest,
     combine_candidate_scores,
@@ -47,9 +48,26 @@ class FailingEmbedder:
 def test_score_helpers_keep_similarity_and_normalization_stable() -> None:
     """Keep score normalization and cosine similarity behavior stable."""
     assert normalized_score_map(["a", "b"], [2.0, 4.0]) == {"a": 0.0, "b": 1.0}
+    assert normalized_score_map([], []) == {}
+    assert normalized_score_map(["a", "b"], [3.0, 3.0]) == {"a": 0.0, "b": 0.0}
     assert cosine_similarity([1.0, 0.0], [1.0, 0.0]) == pytest.approx(1.0)
     assert cosine_similarity([1.0, 0.0], [0.0, 1.0]) == pytest.approx(0.0)
     assert cosine_similarity([0.0, 0.0], [1.0, 2.0]) == 0.0
+
+
+def test_bm25_and_ranking_owners_expose_exact_direct_contracts() -> None:
+    """Keep generic score policy and private tokenization off the BM25 surface."""
+    assert bm25.__all__ == ["BM25Doc", "BM25Index"]
+    assert not hasattr(bm25, "minmax_normalize")
+    assert not hasattr(bm25, "tokenize")
+    assert retrieval_ranking.__all__ == [
+        "RetrievalRerankRequest",
+        "combine_candidate_scores",
+        "cosine_similarity",
+        "dedupe_ranked_candidates_by_parent",
+        "normalized_score_map",
+        "rerank_candidates",
+    ]
 
 
 def test_candidate_score_fusion_and_parent_dedupe_are_shared() -> None:

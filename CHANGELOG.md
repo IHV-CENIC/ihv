@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Moved generic score normalization from BM25 into the direct retrieval-ranking owner. BM25 now
+  exposes only its document and index contracts, with tokenization private and no forwarding
+  API.
+
 - Split live InfluxDB bucket/measurement collection and console summary rendering from the
   package command. The stable CLI composes both direct owners without forwarding their APIs.
 
