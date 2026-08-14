@@ -708,3 +708,10 @@
     and signed upload are absent from the GPS owner. Focused warnings-fatal coverage passes 17
     tests; frontend typecheck and production build both pass; and `make all` passes 1,900 tests
     with 12 skipped.
+
+- [x] Split Field Capture location and attachment lifecycle from submission orchestration.
+  - The former 192-line mixed hook is now a 122-line record-submission orchestrator plus a
+    56-line coordinate owner and a 63-line attachment-upload owner. Browser geolocation and
+    per-file signed-upload state are absent from the orchestrator. Focused warnings-fatal
+    coverage passes 17 tests; frontend typecheck and production build both pass; and `make all`
+    passes 1,900 tests with 12 skipped.

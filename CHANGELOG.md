@@ -33,6 +33,10 @@
   and signed upload from GPS tracking. The stable Scout-mode hook now owns only track capture
   and composes the direct media-recording hook.
 
+- Split Field Capture coordinate acquisition and per-file attachment upload state from record
+  submission. The stable submission hook now owns form validation and event creation while
+  composing direct location and upload owners.
+
 - Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
   selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
   replacement run completed on an eligible node and the follow-up health check found no

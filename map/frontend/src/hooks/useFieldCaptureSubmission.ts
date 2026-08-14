@@ -1,27 +1,20 @@
-/** Own Field Capture form state, browser geolocation, and record/media mutations. */
+/** Own Field Capture record state and compose location and attachment lifecycles. */
 
 import { useEffect, useState, type FormEvent } from "react";
 
-import { createCaptureEvent, uploadCaptureMedia } from "../fieldCaptureCaptureApi";
+import { createCaptureEvent } from "../fieldCaptureCaptureApi";
 import type {
   CapturePosition,
   EventType,
   ScoutVisibility,
   Severity,
 } from "../fieldCaptureContracts";
+import { useFieldCaptureLocation } from "./useFieldCaptureLocation";
+import { useFieldCaptureUploads } from "./useFieldCaptureUploads";
 
 type RecordScope = "standalone" | "session";
-type UploadStatus = "pending" | "uploading" | "queued" | "failed";
-type UploadItem = { file: File; message: string; status: UploadStatus };
 
-function mediaKind(file: File) {
-  if (file.type.startsWith("image/")) return "photo";
-  if (file.type.startsWith("audio/")) return "audio";
-  if (file.type.startsWith("video/")) return "video";
-  return null;
-}
-
-/** Coordinate standalone/session records, location selection, and attachment uploads. */
+/** Coordinate standalone/session records through direct location and attachment owners. */
 export function useFieldCaptureSubmission(
   captureSessionId: string | null,
   trackedPosition: CapturePosition | null,
@@ -35,86 +28,23 @@ export function useFieldCaptureSubmission(
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [transcript, setTranscript] = useState("");
-  const [latitude, setLatitude] = useState("");
-  const [longitude, setLongitude] = useState("");
-  const [files, setFiles] = useState<UploadItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const sessionId = recordScope === "session" ? captureSessionId : null;
-  const locationLockedToScoutTrack = Boolean(sessionId && trackedPosition);
-
-  useEffect(() => {
-    if (!trackedPosition || !sessionId) return;
-    setLatitude(String(trackedPosition.latitude));
-    setLongitude(String(trackedPosition.longitude));
-  }, [sessionId, trackedPosition]);
+  const {
+    latitude,
+    locationLockedToScoutTrack,
+    longitude,
+    setLatitude,
+    setLongitude,
+    setPickedLocation,
+    useCurrentLocation,
+  } = useFieldCaptureLocation(sessionId, trackedPosition, setMessage);
+  const { files, selectFiles, uploadFiles } = useFieldCaptureUploads(sessionId);
 
   useEffect(() => {
     setRecordScope(captureSessionId ? "session" : "standalone");
   }, [captureSessionId]);
-
-  function updateUpload(file: File, status: UploadStatus, uploadMessage: string) {
-    setFiles((current) =>
-      current.map((item) =>
-        item.file === file ? { ...item, status, message: uploadMessage } : item,
-      ),
-    );
-  }
-
-  function selectFiles(fileList: FileList | null) {
-    setFiles(
-      Array.from(fileList || []).map((file) => ({
-        file,
-        message: "Ready to upload.",
-        status: "pending",
-      })),
-    );
-  }
-
-  function useCurrentLocation() {
-    setMessage(null);
-    if (!navigator.geolocation) {
-      setMessage("This browser cannot provide a GPS location; enter coordinates manually.");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLatitude(String(coords.latitude));
-        setLongitude(String(coords.longitude));
-      },
-      () => setMessage("Location access was unavailable; enter coordinates manually."),
-      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 15_000 },
-    );
-  }
-
-  function setPickedLocation({
-    latitude: nextLatitude,
-    longitude: nextLongitude,
-  }: Pick<CapturePosition, "latitude" | "longitude">) {
-    setLatitude(String(nextLatitude));
-    setLongitude(String(nextLongitude));
-  }
-
-  async function uploadFile(file: File, eventId: string) {
-    const kind = mediaKind(file);
-    if (!kind) {
-      updateUpload(file, "failed", "Only photo, audio, and video files are supported.");
-      return;
-    }
-    try {
-      updateUpload(file, "uploading", "Requesting secure upload…");
-      await uploadCaptureMedia({
-        blob: file,
-        eventId,
-        filename: file.name,
-        mediaKind: kind,
-        sessionId,
-      });
-      updateUpload(file, "queued", "Uploaded and queued for processing.");
-    } catch (error) {
-      updateUpload(file, "failed", error instanceof Error ? error.message : "Upload failed.");
-    }
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -144,7 +74,7 @@ export function useFieldCaptureSubmission(
         text: note.trim() || transcript.trim(),
         visibility,
       });
-      await Promise.all(files.map(({ file }) => uploadFile(file, created.event_id)));
+      await uploadFiles(created.event_id);
       setMessage(
         files.length
           ? "Field record saved; each attachment reports its upload status below."

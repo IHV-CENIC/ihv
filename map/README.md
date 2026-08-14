@@ -312,12 +312,15 @@ compatibility surface. `hooks/useMapCatalogData.ts` owns only the cancellable Re
 state around the two catalog owners and is composed by the direct application-state hook.
 `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style, and
 `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
-`hooks/useScoutMode.ts` owns continuous GPS capture and track-point persistence, while
-`hooks/useScoutMediaRecording.ts` owns browser media acquisition, recorder cleanup,
-capture-event creation, and signed upload. The stable Scout-mode hook composes that direct
-media owner. `components/ScoutRecordBrowser.tsx` owns filter fields, record summaries, and
-attachment playback shared by the authenticated and public Scout browsers;
-`scoutRecordPresentation.ts` owns their source inventory and playback view model.
+`hooks/useFieldCaptureSubmission.ts` owns record scope, form state, validation, and event
+creation; it composes `hooks/useFieldCaptureLocation.ts` for Scout-track, browser, picker, and
+manual coordinates and `hooks/useFieldCaptureUploads.ts` for attachment selection, signed
+upload, and per-file status. `hooks/useScoutMode.ts` owns continuous GPS capture and
+track-point persistence, while `hooks/useScoutMediaRecording.ts` owns browser media
+acquisition, recorder cleanup, capture-event creation, and signed upload. The stable Scout-mode
+hook composes that direct media owner. `components/ScoutRecordBrowser.tsx` owns filter fields,
+record summaries, and attachment playback shared by the authenticated and public Scout
+browsers; `scoutRecordPresentation.ts` owns their source inventory and playback view model.
 `ScoutRecordsPanel.tsx` owns owner-only controls and record-detail presentation, while
 `hooks/useScoutPrivateRecords.ts` owns authenticated filtering, cancellable loading, selection,
 playback and route requests, and visibility mutations. `ScoutPublicMapControls.tsx` owns only

@@ -22,6 +22,12 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     submission_hook = (
         ROOT / "map/frontend/src/hooks/useFieldCaptureSubmission.ts"
     ).read_text()
+    submission_location = (
+        ROOT / "map/frontend/src/hooks/useFieldCaptureLocation.ts"
+    ).read_text()
+    submission_uploads = (
+        ROOT / "map/frontend/src/hooks/useFieldCaptureUploads.ts"
+    ).read_text()
     coordinate_picker = (
         ROOT / "map/frontend/src/components/GpsCoordinatePicker.tsx"
     ).read_text()
@@ -65,12 +71,12 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "Start a Scout session" in workspace
     assert 'document.body.classList.add("field-capture-page")' in workspace
     assert "Sign out" in workspace
-    assert "navigator.geolocation.getCurrentPosition" in submission_hook
+    assert "navigator.geolocation.getCurrentPosition" in submission_location
     assert "GpsCoordinatePicker" in submission
     assert "onPositionChange={setPickedLocation}" in submission
     assert 'accept="image/*,audio/*,video/*"' in submission
     assert "createCaptureEvent" in submission_hook
-    assert "uploadCaptureMedia" in submission_hook
+    assert "uploadCaptureMedia" in submission_uploads
     assert "captureSessionId?: string | null" in submission
     assert "Standalone field note" in submission
     assert "Save a note and attachments without starting" in submission
@@ -147,14 +153,16 @@ def test_account_card_delegates_lifecycle_to_direct_hook_owner() -> None:
     assert "useState<AccountMode" in account_hook
 
 
-def test_submission_form_delegates_lifecycle_to_direct_hook_owner() -> None:
-    """Keep browser and capture mutations out of the submission presentation."""
+def test_submission_form_delegates_lifecycle_to_direct_hook_owners() -> None:
+    """Keep presentation, location, uploads, and record submission independently owned."""
     submission = (
         ROOT / "map/frontend/src/components/FieldCaptureSubmissionForm.tsx"
     ).read_text()
     submission_hook = (
         ROOT / "map/frontend/src/hooks/useFieldCaptureSubmission.ts"
     ).read_text()
+    location_hook = (ROOT / "map/frontend/src/hooks/useFieldCaptureLocation.ts").read_text()
+    uploads_hook = (ROOT / "map/frontend/src/hooks/useFieldCaptureUploads.ts").read_text()
 
     assert 'from "../hooks/useFieldCaptureSubmission"' in submission
     assert "useFieldCaptureSubmission(captureSessionId, trackedPosition)" in submission
@@ -172,8 +180,24 @@ def test_submission_form_delegates_lifecycle_to_direct_hook_owner() -> None:
         "Field record saved.",
     ):
         assert lifecycle_owner not in submission
-        assert lifecycle_owner in submission_hook
+    assert "useFieldCaptureLocation(sessionId, trackedPosition, setMessage)" in submission_hook
+    assert "useFieldCaptureUploads(sessionId)" in submission_hook
+    assert "navigator.geolocation.getCurrentPosition" in location_hook
+    assert "navigator.geolocation" not in submission_hook
+    assert "createCaptureEvent" in submission_hook
+    assert "type RecordScope" in submission_hook
+    assert "Field record saved." in submission_hook
+    assert "uploadCaptureMedia" in uploads_hook
+    assert "type UploadStatus" in uploads_hook
+    assert "function mediaKind" in uploads_hook
+    assert "Promise.all(files.map" in uploads_hook
+    for direct_owner in ("uploadCaptureMedia", "type UploadStatus", "function mediaKind"):
+        assert direct_owner not in submission_hook
+    assert "createCaptureEvent" not in location_hook
+    assert "createCaptureEvent" not in uploads_hook
     assert submission_hook.count("export ") == 1
+    assert location_hook.count("export ") == 1
+    assert uploads_hook.count("export ") == 1
     assert "export function useFieldCaptureSubmission" in submission_hook
 
 
