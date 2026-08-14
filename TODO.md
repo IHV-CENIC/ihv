@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split ExifTool GPS parsing from runtime tests.
+  - Move compact/expanded text parsing, zero-coordinate rejection, and bounded downsampling to
+    a focused parser suite; retain command policy, LRV selection, subprocess, timeout, and
+    network-path behavior in the runtime owner.
+  - Progress: the former 530-line mixed suite is now a 421-line runtime suite plus a 116-line
+    parser suite. Focused warnings-fatal coverage passes all 20 cases; Ruff and formatting
+    pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split sorted-mismatch planning from execution-safety tests.
   - Move destination, split-candidate, and lineage-marker plan behavior to a focused test
     owner; retain direct module boundaries, S3 preflight/transport, verification, and deletion

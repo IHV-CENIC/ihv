@@ -274,7 +274,8 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 - `gps_coordinates.py` and `gps_sidecar_parsing.py` - repository-wide coordinate validation and
   CSV/GPX/SRT parsing; `gps_sidecar.py` and `gps_localization.py` own local/S3 discovery
 - `gps_exiftool.py`, `gps_exiftool_track_policy.py`, and `gps_exiftool_parsing.py` - bounded
-  ExifTool execution, direct command/result/expanded-track policy, and shared GPS text parsing
+  ExifTool execution, direct command/result/expanded-track policy, and direct compact/expanded
+  GPS text parsing with coordinate validation and bounded downsampling
 - `block_polygon_lookup.py` and `block_hit_summaries.py` - direct polygon containment/bounds
   and block-hit counting/ranking/report contracts; `kml_distance.py` owns nearest-block
   geometry
@@ -298,11 +299,13 @@ treating this README as the only reference. The i360 metadata summary composes t
 policy rather than forwarding its inference APIs, keeping classification separate from row
 assembly and source scanning. ExifTool runtime acquisition likewise composes its direct track
 policy without forwarding command or selection APIs, leaving filesystem choice, timeouts, and
-subprocess diagnostics in the runtime owner. The same pass also expands the shared sorter
-dataclass contracts in `models.py`, so record fields are documented where discovery, reporting,
-and runtime layers exchange them. The same set-date slice now documents the `SetDateInfo`
-record in `set_date_resolution.py`, so the final date provenance payload is described at the
-type boundary instead of only where it is assembled.
+subprocess diagnostics in the runtime owner. Compact and expanded text parsing has its own
+focused regression suite, so parser sampling and coordinate rejection do not obscure those
+runtime contracts. The same pass also expands the shared sorter dataclass contracts in
+`models.py`, so record fields are documented where discovery, reporting, and runtime layers
+exchange them. The same set-date slice now documents the `SetDateInfo` record in
+`set_date_resolution.py`, so the final date provenance payload is described at the type
+boundary instead of only where it is assembled.
 
 Keep detailed option semantics in module and function docstrings rather than expanding this
 README into an API reference.
@@ -313,6 +316,7 @@ Focused coverage lives in:
 
 - `tests/test_gps_seam_detection.py`
 - `tests/test_gps_exiftool.py`
+- `tests/test_gps_exiftool_parsing.py`
 - `tests/test_gps_sidecar.py`
 - `tests/test_sorter_reporting_failures.py`
 - `tests/test_sorter_reporting_payload.py`
@@ -326,6 +330,7 @@ Run the focused suite with:
 ```bash
 ./.venv/bin/python -m pytest tests/test_gps_seam_detection.py \
   tests/test_gps_exiftool.py \
+  tests/test_gps_exiftool_parsing.py \
   tests/test_gps_sidecar.py \
   tests/test_sorter_reporting_failures.py \
   tests/test_sorter_reporting_payload.py \

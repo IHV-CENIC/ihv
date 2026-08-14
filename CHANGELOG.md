@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split compact/expanded ExifTool GPS text parsing, zero-coordinate rejection, and bounded
+  downsampling from command, subprocess, LRV, timeout, and network-path runtime coverage.
+
 - Split sorted-mismatch destination, split-candidate, and lineage-marker planning from direct
   module boundaries and S3 preflight, transport, verification, and deletion-order coverage.
 
