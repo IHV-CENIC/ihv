@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split ThingsBoard global variable aggregation from per-dashboard summaries.
+  - The one-dashboard redaction owner is now 197 lines, while a 57-line direct inventory owner
+    aggregates stable fleet aliases and canonical data-key buckets. The command imports both
+    owners directly; moved aggregate names are absent from the summary module. Focused
+    warnings-fatal coverage passes 15 tests; Ruff and Python compilation pass; and `make all`
+    passes 1,917 tests with 12 skipped.
+
 - [x] Split GIS KML element queries and feature records from payload parsing.
   - The former 302-line mixed parser is now a 77-line payload/summary owner, a 71-line
     namespace-independent query owner, and a 153-line feature/container/resource projection

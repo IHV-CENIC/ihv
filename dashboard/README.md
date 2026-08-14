@@ -1031,7 +1031,10 @@ The live Thingsboard dashboard definitions currently expose:
   `SE0X Soil Sensors`, `Weather Station`, `Milesight CO2 Sensors`, and `Soil Sensors`
 
 The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, refreshed by
-`dashboard/thingsboard/thingsboard_variables.py`.
+`dashboard/thingsboard/thingsboard_variables.py`. Per-dashboard redaction belongs to
+`thingsboard_variable_summary.py`; the command passes those summaries to
+`thingsboard_variable_inventory.py` for fleet-wide alias and canonical data-key aggregation.
+Neither direct owner is re-exported through the other.
 
 ### Root Rule-Chain Health
 

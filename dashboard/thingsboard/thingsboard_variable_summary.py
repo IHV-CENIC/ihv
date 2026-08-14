@@ -8,9 +8,6 @@ from dashboard.thingsboard.thingsboard_dashboards import (
     dashboard_id_from_item as _dashboard_id_from_item,
 )
 from dashboard.thingsboard.thingsboard_variable_traversal import (
-    DATA_KEY_SUMMARY_BUCKETS as _DATA_KEY_SUMMARY_BUCKETS,
-)
-from dashboard.thingsboard.thingsboard_variable_traversal import (
     collect_string_field_values as _collect_string_field_values,
 )
 from dashboard.thingsboard.thingsboard_variable_traversal import (
@@ -197,54 +194,4 @@ def summarize_dashboard(definition: dict[str, Any]) -> dict[str, Any]:
         "data_keys": summarize_data_keys(configuration),
         "widget_titles": summarize_widget_titles(configuration),
         "target_dashboard_ids": summarize_target_dashboards(configuration),
-    }
-
-
-def collect_global_alias_names(dashboards: list[dict[str, Any]]) -> list[str]:
-    """Collect sorted unique entity alias names from summarized dashboards.
-
-    Args:
-        dashboards: Dashboard summaries produced by :func:`summarize_dashboard`.
-
-    Returns:
-        Distinct non-empty alias display names used across all dashboards.
-    """
-    alias_names: list[str] = []
-    for dashboard in dashboards:
-        for alias in dashboard.get("aliases") or []:
-            alias_name = alias.get("alias")
-            if isinstance(alias_name, str):
-                alias_names.append(alias_name)
-    return _unique_strings(alias_names)
-
-
-def collect_global_data_keys(dashboards: list[dict[str, Any]]) -> dict[str, list[str]]:
-    """Aggregate data-key summaries from summarized dashboards.
-
-    Args:
-        dashboards: Dashboard summaries produced by :func:`summarize_dashboard`.
-
-    Returns:
-        Sorted unique data-key names grouped by canonical summary bucket.
-    """
-    collected = _empty_data_key_summary()
-    for dashboard in dashboards:
-        data_keys = dashboard.get("data_keys") or {}
-        for bucket in _DATA_KEY_SUMMARY_BUCKETS:
-            collected[bucket].extend(data_keys.get(bucket) or [])
-    return _unique_data_key_summary(collected)
-
-
-def collect_global_values(dashboards: list[dict[str, Any]]) -> dict[str, list[str]]:
-    """Aggregate alias and data-key values across all summarized dashboards.
-
-    Args:
-        dashboards: Dashboard summaries produced by :func:`summarize_dashboard`.
-
-    Returns:
-        Stable global alias and canonical data-key bucket values.
-    """
-    return {
-        "aliases": collect_global_alias_names(dashboards),
-        **collect_global_data_keys(dashboards),
     }

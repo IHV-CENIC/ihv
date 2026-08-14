@@ -23,10 +23,8 @@ from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_all_dashboards as _fetch_all_dashboards,
 )
 from dashboard.thingsboard.thingsboard_variable_markdown import render_markdown
-from dashboard.thingsboard.thingsboard_variable_summary import (
-    collect_global_values,
-    summarize_dashboard,
-)
+from dashboard.thingsboard.thingsboard_variable_inventory import collect_global_values
+from dashboard.thingsboard.thingsboard_variable_summary import summarize_dashboard
 
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:

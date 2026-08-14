@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split fleet-wide ThingsBoard alias and canonical data-key aggregation from per-dashboard
+  redaction. The inventory command consumes both direct owners without forwarding aggregate
+  APIs through the dashboard summary module.
+
 - Split namespace-independent KML document queries and feature/container/resource projection
   from retained-payload parsing. The KMZ archive and parser consume the direct owners without
   forwarding path, query, or feature APIs through the parser surface.
