@@ -303,28 +303,30 @@ loaded-slice persistence, timeline correction, overlay mutations, and derived di
 `catalog/mapCatalogRequests.ts` owns the three independent, cookie-free public-source requests;
 `catalog/mapCatalogRecords.ts` turns their payloads into persisted-selection-aware datasets,
 boundaries, and sensors. It privately owns compatible selection, draw-order, vegetation-index,
-and RGB-rendering restoration for those current records. `uiStateStorage.ts` separately
-validates and serializes the versioned browser snapshot consumed by `useMapAppState.ts`; the
-retired mixed `uiState.ts` module is not a compatibility surface. `hooks/useMapCatalogData.ts`
-owns only the cancellable React lifecycle state around the two catalog owners and is composed
-by the direct application-state hook. `hooks/useMapRuntime.ts` creates the one MapLibre
-instance and replaces its basemap style, and `hooks/useMapLayerSync.ts` mirrors React state
-into map sources and layers. `components/ScoutRecordBrowser.tsx` owns filter fields, record
-summaries, and attachment playback shared by the authenticated and public Scout browsers;
-`scoutRecordPresentation.ts` owns their source inventory and playback view model.
-`ScoutRecordsPanel.tsx` owns owner-only controls and record-detail presentation, while
-`hooks/useScoutPrivateRecords.ts` owns authenticated filtering, cancellable loading, selection,
-playback and route requests, and visibility mutations. `ScoutPublicMapControls.tsx` owns only
-public controls and record-detail presentation, while `hooks/useScoutPublicRecords.ts` owns
-credential-free loading, filtering, selection freshness, route and playback requests, and
-composition of `hooks/useScoutPublicMapLayer.ts` for the public MapLibre projection. Browser
-API contracts live in `fieldCaptureContracts.ts`; authenticated and credential-free JSON
-mechanics live in `fieldCaptureTransport.ts`; session, event, track, and signed-upload
-mutations live in `fieldCaptureCaptureApi.ts`; and private/public Scout listing, visibility,
-playback, and route requests live in `fieldCaptureScoutApi.ts`. Consumers import their direct
-owner, and the former mixed `fieldCaptureApi.ts` aggregate is absent. `mapPublicSources.ts`
-owns only same-origin endpoint paths; `mapDatasetMetadata.ts` turns STAC metadata into eligible
-raster assets, dataset groups, capture dates, stable labels, and rendering capabilities.
+and RGB-rendering restoration for those current records. `uiStateSchema.ts` validates the
+versioned browser contract, `uiStateSnapshot.ts` builds the current snapshot from loaded map
+slices, and `uiStateStorage.ts` alone reads and writes local storage. `useMapAppState.ts`
+consumes only the storage boundary; the retired mixed `uiState.ts` module is not a
+compatibility surface. `hooks/useMapCatalogData.ts` owns only the cancellable React lifecycle
+state around the two catalog owners and is composed by the direct application-state hook.
+`hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style, and
+`hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
+`components/ScoutRecordBrowser.tsx` owns filter fields, record summaries, and attachment
+playback shared by the authenticated and public Scout browsers; `scoutRecordPresentation.ts`
+owns their source inventory and playback view model. `ScoutRecordsPanel.tsx` owns owner-only
+controls and record-detail presentation, while `hooks/useScoutPrivateRecords.ts` owns
+authenticated filtering, cancellable loading, selection, playback and route requests, and
+visibility mutations. `ScoutPublicMapControls.tsx` owns only public controls and record-detail
+presentation, while `hooks/useScoutPublicRecords.ts` owns credential-free loading, filtering,
+selection freshness, route and playback requests, and composition of
+`hooks/useScoutPublicMapLayer.ts` for the public MapLibre projection. Browser API contracts
+live in `fieldCaptureContracts.ts`; authenticated and credential-free JSON mechanics live in
+`fieldCaptureTransport.ts`; session, event, track, and signed-upload mutations live in
+`fieldCaptureCaptureApi.ts`; and private/public Scout listing, visibility, playback, and route
+requests live in `fieldCaptureScoutApi.ts`. Consumers import their direct owner, and the former
+mixed `fieldCaptureApi.ts` aggregate is absent. `mapPublicSources.ts` owns only same-origin
+endpoint paths; `mapDatasetMetadata.ts` turns STAC metadata into eligible raster assets,
+dataset groups, capture dates, stable labels, and rendering capabilities.
 `mapRasterRendering.ts` separately owns user-facing render labels and guidance, persisted
 render-mode validation, TiTiler expressions, and vegetation-scale policy. `mapFeatureState.ts`
 owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while

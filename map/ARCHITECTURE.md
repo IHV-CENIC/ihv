@@ -395,6 +395,12 @@ to Influx device identifiers/tags where available, but it does not make the fron
 Influx client. A future map-facing sensor-query service must keep credentials and query policy
 server-side.
 
+The public frontend restores and persists map preferences through `uiStateStorage.ts`, the sole
+browser local-storage owner. `uiStateSchema.ts` owns current-version validation and safe
+decoding, while `uiStateSnapshot.ts` owns feature-ID collection and snapshot assembly from
+loaded datasets, boundaries, and sensors. `useMapAppState.ts` consumes the storage API without
+depending on either pure policy owner directly.
+
 ## Private Scout and transcription architecture
 
 Better Auth stores a same-origin secure session after native email/password or configured
@@ -642,7 +648,7 @@ use the report/manifest for a data-processing claim.
 
 | Change area                                   | Primary owner                                                                                                                                                                                                                                                                   | Related contracts                                                          |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Public map composition and UI state           | `map/frontend/src/MapApp.tsx`, `hooks/useMapAppState.ts`, `uiStateStorage.ts`, `catalog/mapCatalogRecords.ts`                                                                                                                                                                   | [WEBAPP.md](WEBAPP.md) and current frontend tests.                         |
+| Public map composition and UI state           | `map/frontend/src/MapApp.tsx`, `hooks/useMapAppState.ts`, `uiStateStorage.ts`, `uiStateSchema.ts`, `uiStateSnapshot.ts`, `catalog/mapCatalogRecords.ts`                                                                                                                         | [WEBAPP.md](WEBAPP.md) and current frontend tests.                         |
 | Catalog requests and MapLibre synchronization | `frontend/src/catalog/`, `frontend/src/hooks/`, `mapDatasetMetadata.ts`, `mapRasterRendering.ts`, `mapCatalogRaster.ts`                                                                                                                                                         | Same-origin source paths and STAC/TiTiler contracts.                       |
 | Shared Scout record presentation              | `ScoutRecordBrowser.tsx`, `scoutRecordPresentation.ts`                                                                                                                                                                                                                          | Filter, record-list, and attachment display contracts.                     |
 | Public Scout controls and layer               | `ScoutPublicMapControls.tsx`, `useScoutPublicRecords.ts`, `useScoutPublicMapLayer.ts`                                                                                                                                                                                           | Public visibility-gated field-capture API.                                 |

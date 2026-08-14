@@ -694,3 +694,10 @@
     cancellation, selection, route/playback requests, and owner-authorized visibility mutation
     are absent from the panel. Focused warnings-fatal coverage passes 17 tests; frontend
     typecheck and production build both pass; and `make all` passes 1,900 tests with 12 skipped.
+
+- [x] Split browser UI-state schema and snapshot ownership from storage transport.
+  - The former 245-line mixed module is now a 28-line browser-storage owner, a 145-line
+    current-schema decoder, and a 101-line loaded-slice snapshot builder. Domain validation and
+    feature-ID collection are absent from the storage transport. Focused warnings-fatal
+    coverage passes 16 tests; frontend typecheck and production build both pass; and `make all`
+    passes 1,900 tests with 12 skipped.

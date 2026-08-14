@@ -25,6 +25,10 @@
   loading, and owner-authorized visibility mutation from the private record panel into a direct
   hook. The panel now owns only owner controls and record-detail presentation.
 
+- Split public-map browser-state validation and loaded-slice snapshot assembly from local
+  storage transport. The storage module now exposes only load/persist operations and is the
+  sole owner of browser storage access.
+
 - Recovered a five-hour Pending Dagster direct-ODM run and webserver after an obsolete live
   selector pinned both to unavailable `nautilus-it-cpu17.fullerton.edu`; the successful
   replacement run completed on an eligible node and the follow-up health check found no

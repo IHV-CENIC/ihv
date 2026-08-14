@@ -83,7 +83,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_stt_audio.py`                         | direct STT admission and media preparation owner     |
 | `test_field_capture_record_owners.py`                     | direct capture, Scout, and media record owners       |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership              |
-| `test_map_frontend_interactions.py`                       | app-state, storage, and catalog owner boundaries     |
+| `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners   |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries       |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |
