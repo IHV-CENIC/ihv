@@ -320,6 +320,15 @@
 
 ## Maintenance
 
+- [x] Split MCP retrieval contracts from the aggregate support module.
+  - Move payload normalization, candidate construction, BM25 conversion, and path filtering to
+    their direct owners; remove the aggregate module without forwarding compatibility exports.
+  - The aggregate 183-line module is removed. Payload fields now have a 75-line direct owner;
+    candidate records live with collection, BM25 conversion is private to refresh, and Qdrant
+    plus path-scope policies share the filter owner. Focused warnings-fatal coverage passes 24
+    tests; Ruff, formatting, and Python compilation pass; and `make all` passes 1,931 tests with
+    12 skipped.
+
 - [x] Split embedding runtime configuration from FastEmbed execution.
   - The former 159-line mixed module is now a 77-line environment/config owner and a 93-line
     model-execution/cache-recovery adapter. Indexing and server callers import configuration

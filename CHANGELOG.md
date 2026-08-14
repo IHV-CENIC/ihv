@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Retired the aggregate MCP retrieval support module. Payload normalization, candidate records,
+  BM25 payload conversion, and path-prefix policy now live with their direct owners, without
+  forwarding compatibility exports.
+
 - Split environment-backed embedding runtime configuration from FastEmbed execution and cache
   recovery. Indexers and the MCP server import the direct config owner, while the adapter exposes
   only model creation and one-shot embedding.

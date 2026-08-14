@@ -241,8 +241,9 @@ def test_fetch_failure_returns_none() -> None:
 
 
 def test_server_composes_direct_search_and_fetch_owners_without_facade() -> None:
-    """Keep retired aggregation and moved candidate collection out of search orchestration."""
+    """Keep retired aggregation modules and moved contracts out of orchestration."""
     runtime_path = REPO_ROOT / "mcp/src/ihv/retrieval_runtime.py"
+    support_path = REPO_ROOT / "mcp/src/ihv/retrieval_support.py"
     server_source = (REPO_ROOT / "mcp/src/ihv/mcp_server.py").read_text(encoding="utf-8")
     candidate_source = (REPO_ROOT / "mcp/src/ihv/retrieval_candidates.py").read_text(
         encoding="utf-8"
@@ -251,6 +252,7 @@ def test_server_composes_direct_search_and_fetch_owners_without_facade() -> None
     fetch_source = (REPO_ROOT / "mcp/src/ihv/retrieval_fetch.py").read_text(encoding="utf-8")
 
     assert not runtime_path.exists()
+    assert not support_path.exists()
     assert "from ihv.retrieval_search import HybridSearch" in server_source
     assert "from ihv.retrieval_fetch import fetch_retrieval_result" in server_source
     assert "HybridSearch(" in server_source

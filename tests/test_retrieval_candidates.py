@@ -9,9 +9,12 @@ import pytest
 
 from ihv import retrieval_candidates as candidate_owner
 from ihv.bm25 import BM25Doc, BM25Index
-from ihv.retrieval_candidates import merge_keyword_candidates, query_dense_candidates
+from ihv.retrieval_candidates import (
+    build_search_candidate,
+    merge_keyword_candidates,
+    query_dense_candidates,
+)
 from ihv.retrieval_config import RetrievalConfig
-from ihv.retrieval_support import build_search_candidate
 
 
 class FakeVector(list[float]):
@@ -92,6 +95,8 @@ def test_candidate_owner_exposes_only_collection_contracts() -> None:
 
     assert candidate_owner.__all__ == [
         "DenseSearchResult",
+        "RetrievalSearchCandidate",
+        "build_search_candidate",
         "merge_keyword_candidates",
         "query_dense_candidates",
     ]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from ihv import bm25, retrieval_ranking
+from ihv.retrieval_candidates import build_search_candidate
 from ihv.retrieval_ranking import (
     RetrievalRerankRequest,
     combine_candidate_scores,
@@ -13,7 +14,6 @@ from ihv.retrieval_ranking import (
     normalized_score_map,
     rerank_candidates,
 )
-from ihv.retrieval_support import build_search_candidate
 
 
 class FakeVector(list[float]):

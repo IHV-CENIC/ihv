@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from ihv import retrieval_bm25
 from ihv.bm25 import BM25Doc, BM25Index
 from ihv.retrieval_bm25 import refresh_bm25_index
 
@@ -45,7 +46,8 @@ def test_refresh_bm25_index_builds_from_qdrant_payload_text() -> None:
                             "source_path": "docs/soil.md",
                             "text": "soil moisture notes",
                         },
-                    )
+                    ),
+                    FakePoint(id="missing-text", payload={"title": "Skip me"}),
                 ],
                 None,
             )
@@ -65,6 +67,12 @@ def test_refresh_bm25_index_builds_from_qdrant_payload_text() -> None:
     assert [doc.id for doc, _score in result.index.search("soil")] == ["chunk-1"]
     assert qdrant.scroll_calls[0]["collection_name"] == "chunks"
     assert qdrant.scroll_calls[0]["scroll_filter"] is not None
+
+
+def test_bm25_refresh_owner_exposes_only_refresh_contracts() -> None:
+    """Keep stored-payload conversion private to the BM25 refresh owner."""
+    assert retrieval_bm25.__all__ == ["BM25RefreshResult", "refresh_bm25_index"]
+    assert not hasattr(retrieval_bm25, "build_bm25_doc_from_payload")
 
 
 def test_refresh_bm25_index_reuses_fallback_when_scroll_fails() -> None:
