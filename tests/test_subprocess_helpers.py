@@ -183,38 +183,39 @@ def test_retry_k8s_job_main_accepts_explicit_argv(monkeypatch):
     }
 
 
-def test_kmz_source_uses_shared_runner_and_extracts_placemarks(tmp_path: Path, monkeypatch):
-    """Use the shared runner for KMZ discovery while preserving placemark extraction."""
+def test_kmz_source_uses_shared_listing_and_extracts_placemarks(
+    tmp_path: Path,
+    monkeypatch,
+):
+    """Use shared paginated listing while preserving placemark extraction."""
     kmz_source = importlib.import_module("scripts.ihv_sorter.kmz_source")
+    assert "run_text_command" not in kmz_source.__dict__
     recorded: dict[str, object] = {}
 
-    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+    def fake_list_s3_objects(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, str]]:
         """Return a deterministic S3 listing for the KMZ discovery path."""
-        recorded["args"] = args
-        recorded["kwargs"] = kwargs
-        payload = {
-            "Contents": [
-                {"Key": "exports/older.kmz", "LastModified": "2025-01-01T00:00:00Z"},
-                {"Key": "exports/newer.kmz", "LastModified": "2025-01-02T00:00:00Z"},
-            ]
-        }
-        return subprocess.CompletedProcess(args, 0, stdout=json.dumps(payload), stderr="")
+        recorded.update(
+            bucket=bucket,
+            prefix=prefix,
+            endpoint_url=endpoint_url,
+        )
+        return [
+            {"Key": "exports/older.kmz", "LastModified": "2025-01-01T00:00:00Z"},
+            {"Key": "exports/newer.kmz", "LastModified": "2025-01-02T00:00:00Z"},
+        ]
 
-    monkeypatch.setattr(kmz_source, "run_text_command", fake_run)
+    monkeypatch.setattr(kmz_source, "_list_s3_objects", fake_list_s3_objects)
 
     assert kmz_source.select_latest_kmz_key("bucket", "exports/", None) == "exports/newer.kmz"
-    assert recorded["args"] == [
-        "aws",
-        "s3api",
-        "list-objects-v2",
-        "--bucket",
-        "bucket",
-        "--prefix",
-        "exports/",
-        "--output",
-        "json",
-    ]
-    assert recorded["kwargs"] == {"check": True}
+    assert recorded == {
+        "bucket": "bucket",
+        "prefix": "exports/",
+        "endpoint_url": None,
+    }
 
     kmz_path = tmp_path / "sample.kmz"
     with zipfile.ZipFile(kmz_path, "w") as archive:

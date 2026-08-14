@@ -131,31 +131,45 @@ def test_load_s3_sources_uses_paginated_cli_listing_and_mapping_payloads(
 ) -> None:
     """Read visible JSON objects through the selected endpoint and ignore non-objects."""
 
-    calls: list[list[str]] = []
+    assert "subprocess" not in ugcs_route_sources.__dict__
+    assert "_aws_base_command" not in ugcs_route_sources.__dict__
+    assert "_run_json_command" not in ugcs_route_sources.__dict__
 
-    def fake_run(command: list[str], **_: object) -> SimpleNamespace:
-        calls.append(command)
-        if "list-objects-v2" in command:
-            return SimpleNamespace(
-                returncode=0,
-                stdout=json.dumps(
-                    {
-                        "Contents": [
-                            {"Key": "routes/mission.json"},
-                            {"Key": "routes/.hidden.json"},
-                            {"Key": "routes/readme.txt"},
-                        ]
-                    }
-                ),
-                stderr="",
-            )
+    listing: dict[str, object] = {}
+    read_commands: list[list[str]] = []
+
+    def fake_list_s3_objects(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+        **kwargs: object,
+    ) -> list[dict[str, str]]:
+        listing.update(
+            bucket=bucket,
+            prefix=prefix,
+            endpoint_url=endpoint_url,
+            **kwargs,
+        )
+        return [
+            {"Key": "routes/mission.json"},
+            {"Key": "routes/.hidden.json"},
+            {"Key": "routes/readme.txt"},
+        ]
+
+    def fake_run(command: list[str]) -> SimpleNamespace:
+        read_commands.append(command)
         return SimpleNamespace(
             returncode=0,
             stdout='{"mission": {"routes": []}}',
             stderr="",
         )
 
-    monkeypatch.setattr(ugcs_route_sources.subprocess, "run", fake_run)
+    monkeypatch.setattr(
+        ugcs_route_sources._s3_cli,
+        "list_s3_objects",
+        fake_list_s3_objects,
+    )
+    monkeypatch.setattr(ugcs_route_sources._s3_cli, "run_aws_cli", fake_run)
 
     sources = load_s3_sources(
         "s3://bucket/routes/",
@@ -166,18 +180,13 @@ def test_load_s3_sources_uses_paginated_cli_listing_and_mapping_payloads(
     assert [(source.name, source.uri) for source in sources] == [
         ("mission.json", "s3://bucket/routes/mission.json")
     ]
-    assert calls == [
-        [
-            "/opt/ihv/bin/aws",
-            "--endpoint-url",
-            "https://s3.example.test",
-            "s3api",
-            "list-objects-v2",
-            "--bucket",
-            "bucket",
-            "--prefix",
-            "routes",
-        ],
+    assert listing == {
+        "bucket": "bucket",
+        "prefix": "routes",
+        "endpoint_url": "https://s3.example.test",
+        "executable": "/opt/ihv/bin/aws",
+    }
+    assert read_commands == [
         [
             "/opt/ihv/bin/aws",
             "--endpoint-url",

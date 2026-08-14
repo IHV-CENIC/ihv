@@ -215,8 +215,8 @@ download retries, and temporary staging cleanup. `gps_localization` owns only pe
 folder-sidecar point discovery, so sorter orchestration, inventory, and GPS media analysis
 import S3 staging directly without making GPS parsing a compatibility surface. Repository-wide
 `scripts.s3_cli` owns AWS executable/endpoint selection, checked JSON decoding, and paginated
-raw-object listing; `runtime_s3` filters that inventory and builds only the sorter input
-context.
+raw-object listing. `runtime_s3` filters that inventory and builds only the sorter input
+context, while `kmz_source` reuses the raw listing to select the newest matching export.
 
 ## Report Behavior
 

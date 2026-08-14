@@ -7,14 +7,13 @@ split polygon placemarks into standalone KML files that the block-loading pipeli
 
 from __future__ import annotations
 
-import json
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
-from ihv.subprocess_helpers import run_text_command
+from scripts.s3_cli import list_s3_objects as _list_s3_objects
 
 
 def select_latest_kmz_key(bucket: str, prefix: str, endpoint_url: str | None) -> str:
@@ -31,30 +30,15 @@ def select_latest_kmz_key(bucket: str, prefix: str, endpoint_url: str | None) ->
     Raises:
         SystemExit: If the AWS CLI cannot list objects or no KMZ objects exist.
     """
-    command = ["aws"]
-    if endpoint_url:
-        command.extend(["--endpoint-url", endpoint_url])
-    command.extend(
-        [
-            "s3api",
-            "list-objects-v2",
-            "--bucket",
-            bucket,
-            "--prefix",
-            prefix.lstrip("/"),
-            "--output",
-            "json",
-        ]
-    )
-    result = run_text_command(command, check=True)
-    payload = json.loads(result.stdout)
-    objects = payload.get("Contents") or []
+    normalized_prefix = prefix.lstrip("/")
+    try:
+        objects = _list_s3_objects(bucket, normalized_prefix, endpoint_url)
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from exc
     candidates = []
     for obj in objects:
-        if not isinstance(obj, dict):
-            continue
         key = str(obj.get("Key") or "")
-        if key.startswith(prefix.rstrip("/")) and key.lower().endswith(".kmz"):
+        if key.startswith(normalized_prefix.rstrip("/")) and key.lower().endswith(".kmz"):
             candidates.append(obj)
     if not candidates:
         raise SystemExit(1)

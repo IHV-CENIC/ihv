@@ -1081,6 +1081,9 @@
 
 ## Maintenance
 
+- [x] Consolidate raw S3 listing across GIS, storage alignment, and sorter on shared CLI
+      transport.
+
 - [x] Consolidate map boto3 client construction under a shared runtime owner.
 
 - [x] Consolidate generic S3 URI classification and construction under the shared parser owner.

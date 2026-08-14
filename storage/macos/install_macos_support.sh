@@ -169,13 +169,15 @@ macos_install_nightly_payload() {
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/upload_ihv_data.sh" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
-    # Reconciliation imports the generic parser from the root scripts package while launchd
-    # exposes only this installed payload through PYTHONPATH.
+    # Reconciliation imports shared S3 transport and value owners from the root scripts package
+    # while launchd exposes only this installed payload through PYTHONPATH.
     mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts" "${MACOS_INSTALL_SCRIPTS_DIR}/scripts"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/__init__.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/__init__.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_uri.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_cli.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_object_metadata.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py"
     for package_file in \
@@ -200,6 +202,7 @@ macos_install_nightly_payload() {
     done
     if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/reconcile_backup_before_upload.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py" ]]; then
         echo "ERROR: nightly-upload payload was not installed completely." >&2

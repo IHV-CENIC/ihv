@@ -320,9 +320,12 @@ run `PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3
 execution or copying of loose sibling Python files is not a supported runtime.
 
 The alignment package keeps its immutable `MovePlan` in the contracts module. Planning owns
-only S3/local target selection, the report module owns correction-report input plus CSV/count
-audit output, execution owns local filesystem identity and mutation, and the shell module owns
-standalone script rendering. The CLI and pre-upload reconciler compose those direct owners.
+only S3/local target selection, while repository-wide `scripts.s3_cli` owns AWS command
+construction, checked JSON decoding, and paginated raw-object listing. The inventory module
+adapts those raw objects into sorted-root entries. The report module owns correction-report
+input plus CSV/count audit output, execution owns local filesystem identity and mutation, and
+the shell module owns standalone script rendering. The CLI and pre-upload reconciler compose
+those direct owners.
 
 ### Manual S3 → CephFS trigger
 
@@ -492,8 +495,8 @@ storage/macos/install.sh --only-nightly --install-rclone
 ```
 
 This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, the
-required `storage.scripts` package modules, and the shared `scripts.s3_uri` and
-`scripts.s3_object_metadata` owners. The launcher invokes the package reconcile entrypoint
+required `storage.scripts` package modules, and the shared `scripts.s3_cli`, `scripts.s3_uri`,
+and `scripts.s3_object_metadata` owners. The launcher invokes the package reconcile entrypoint
 directly, so report retrieval, processed-unsorted reconciliation, and sorted-prefix alignment
 keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if missing, but
 does not overwrite an existing env file.

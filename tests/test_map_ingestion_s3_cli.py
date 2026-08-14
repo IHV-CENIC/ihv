@@ -168,6 +168,22 @@ def test_list_s3_objects_uses_configured_aws_cli(
     ]
 
 
+def test_aws_cli_base_accepts_explicit_executable_and_profile() -> None:
+    """Let non-map consumers share transport without map-only environment mutation."""
+
+    assert s3_cli.aws_cli_base(
+        "https://s3.example.test",
+        executable="/opt/ihv/bin/aws",
+        profile="field-backup",
+    ) == [
+        "/opt/ihv/bin/aws",
+        "--profile",
+        "field-backup",
+        "--endpoint-url",
+        "https://s3.example.test",
+    ]
+
+
 def test_list_s3_objects_uses_path_aws_without_an_explicit_override(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

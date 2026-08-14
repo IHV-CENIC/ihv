@@ -1,8 +1,8 @@
 """Build and execute AWS CLI commands for repository S3 workflows.
 
 This module owns executable selection, endpoint arguments, captured text execution, JSON
-response validation, and paginated raw-object listing. Map and sorter consumers retain their
-domain-specific filtering, retry, and object-adaptation policies.
+response validation, and paginated raw-object listing. Consumers retain their domain-specific
+filtering, retry, and object-adaptation policies.
 """
 
 from __future__ import annotations
@@ -20,16 +20,26 @@ AwsCliTextRunner: TypeAlias = Callable[[Sequence[str]], AwsCliTextResult]
 """Callable contract for an AWS CLI command runner used by guarded actions."""
 
 
-def aws_cli_base(endpoint_url: str | None) -> list[str]:
+def aws_cli_base(
+    endpoint_url: str | None,
+    *,
+    executable: str | None = None,
+    profile: str | None = None,
+) -> list[str]:
     """Build the base AWS CLI command for a configured endpoint.
 
     Args:
         endpoint_url: Optional S3-compatible endpoint override.
+        executable: Optional explicit AWS CLI path or name. ``MAP_AWS_CLI`` remains the
+            environment fallback.
+        profile: Optional AWS CLI profile name.
 
     Returns:
         The configured executable followed by any endpoint arguments.
     """
-    command = [os.environ.get("MAP_AWS_CLI") or "aws"]
+    command = [executable or os.environ.get("MAP_AWS_CLI") or "aws"]
+    if profile:
+        command.extend(["--profile", profile])
     if endpoint_url:
         command.extend(["--endpoint-url", endpoint_url])
     return command
@@ -83,6 +93,9 @@ def list_s3_objects(
     bucket: str,
     prefix: str,
     endpoint_url: str | None = None,
+    *,
+    executable: str | None = None,
+    profile: str | None = None,
 ) -> list[dict[str, Any]]:
     """List every raw S3 object dictionary under a prefix.
 
@@ -90,6 +103,8 @@ def list_s3_objects(
         bucket: Bucket to scan.
         prefix: Prefix to pass to ``list-objects-v2``.
         endpoint_url: Optional S3-compatible endpoint override.
+        executable: Optional explicit AWS CLI path or name.
+        profile: Optional AWS CLI profile name.
 
     Returns:
         Raw object dictionaries from every valid AWS CLI pagination page. Consumer-specific
@@ -98,7 +113,11 @@ def list_s3_objects(
     objects: list[dict[str, Any]] = []
     continuation_token: str | None = None
     while True:
-        command = aws_cli_base(endpoint_url)
+        command = aws_cli_base(
+            endpoint_url,
+            executable=executable,
+            profile=profile,
+        )
         command.extend(["s3api", "list-objects-v2", "--bucket", bucket])
         if prefix:
             command.extend(["--prefix", prefix])

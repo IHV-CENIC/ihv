@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import storage.scripts.align_local_sorted_to_s3_inventory as inventory
 from align_local_sorted_to_s3_test_support import ObjectEntry
 from storage.scripts.align_local_sorted_to_s3_inventory import (
     DEFAULT_S3_ROOT,
     list_local_entries,
-    list_s3_objects_command,
-    object_entries_from_s3_page,
+    list_s3_entries,
+    object_entries_from_s3_objects,
     resolve_sorted_root,
 )
 
@@ -50,47 +51,61 @@ def test_local_inventory_includes_block_and_non_block_sorted_folders(tmp_path) -
     ]
 
 
-def test_s3_list_command_includes_optional_runtime_flags() -> None:
-    command = list_s3_objects_command(
+def test_s3_inventory_delegates_listing_with_optional_runtime_flags(monkeypatch) -> None:
+    """Alignment should keep adaptation local while sharing listing and pagination."""
+
+    assert "subprocess" not in inventory.__dict__
+    assert "list_s3_objects_command" not in inventory.__dict__
+    assert "object_entries_from_s3_page" not in inventory.__dict__
+
+    captured: dict[str, object] = {}
+
+    def fake_list_s3_objects(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+        **kwargs: object,
+    ) -> list[dict[str, object]]:
+        """Capture shared-listing inputs and return one sorted object."""
+
+        captured.update(
+            bucket=bucket,
+            prefix=prefix,
+            endpoint_url=endpoint_url,
+            **kwargs,
+        )
+        return [{"Key": f"{prefix}H2/image.jpg", "Size": 12}]
+
+    monkeypatch.setattr(inventory._s3_cli, "list_s3_objects", fake_list_s3_objects)
+
+    entries = list_s3_entries(
         "aws",
         "ihv-cenic",
         "IHV/SORTED/BLOCKS/",
         endpoint_url="https://s3.example.test",
         profile="field-backup",
-        continuation_token="next-page",
     )
 
-    assert command == [
-        "aws",
-        "--profile",
-        "field-backup",
-        "--endpoint-url",
-        "https://s3.example.test",
-        "s3api",
-        "list-objects-v2",
-        "--bucket",
-        "ihv-cenic",
-        "--prefix",
-        "IHV/SORTED/BLOCKS/",
-        "--output",
-        "json",
-        "--continuation-token",
-        "next-page",
-    ]
-
-
-def test_s3_page_parser_filters_non_file_and_hidden_entries() -> None:
-    payload = {
-        "Contents": [
-            {"Key": "IHV/SORTED/BLOCKS/", "Size": 0},
-            {"Key": "IHV/SORTED/BLOCKS/H2/image.jpg", "Size": 12},
-            {"Key": "IHV/SORTED/BLOCKS/H2/.DS_Store", "Size": 1},
-            {"Key": "IHV/SORTED/BLOCKS/H2/._image.jpg", "Size": 1},
-            {"Key": "IHV_UPLOAD/other/H2/image.jpg", "Size": 12},
-            "not-a-dict",
-        ]
+    assert entries == [ObjectEntry("H2/image.jpg", 12)]
+    assert captured == {
+        "bucket": "ihv-cenic",
+        "prefix": "IHV/SORTED/BLOCKS/",
+        "endpoint_url": "https://s3.example.test",
+        "executable": "aws",
+        "profile": "field-backup",
     }
 
-    entries = object_entries_from_s3_page(payload, "IHV/SORTED/BLOCKS/")
+
+def test_s3_object_adapter_filters_non_file_and_hidden_entries() -> None:
+    objects = [
+        {"Key": "IHV/SORTED/BLOCKS/", "Size": 0},
+        {"Key": "IHV/SORTED/BLOCKS/H2/image.jpg", "Size": 12},
+        {"Key": "IHV/SORTED/BLOCKS/H2/.DS_Store", "Size": 1},
+        {"Key": "IHV/SORTED/BLOCKS/H2/._image.jpg", "Size": 1},
+        {"Key": "IHV_UPLOAD/other/H2/image.jpg", "Size": 12},
+        "not-a-dict",
+    ]
+
+    entries = object_entries_from_s3_objects(objects, "IHV/SORTED/BLOCKS/")
 
     assert entries == [ObjectEntry("H2/image.jpg", 12)]

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-import subprocess
 
+import scripts.s3_cli as _s3_cli
 from scripts.s3_object_metadata import (
     is_ignored_s3_object_path as _is_ignored_s3_object_path,
 )
@@ -59,45 +59,32 @@ def list_s3_entries(
 ) -> list[ObjectEntry]:
     """List S3 objects under the sorted root as relative object entries."""
 
-    entries: list[ObjectEntry] = []
-    token: str | None = None
-    while True:
-        command = list_s3_objects_command(
-            aws_bin,
-            bucket,
-            prefix,
-            endpoint_url=endpoint_url,
-            profile=profile,
-            continuation_token=token,
-        )
-        payload = json.loads(subprocess.check_output(command, text=True))
-        entries.extend(object_entries_from_s3_page(payload, prefix))
-        if not payload.get("IsTruncated"):
-            break
-        token = payload.get("NextContinuationToken")
-        if not token:
-            break
-    return entries
+    objects = _s3_cli.list_s3_objects(
+        bucket,
+        prefix,
+        endpoint_url,
+        executable=aws_bin,
+        profile=profile,
+    )
+    return object_entries_from_s3_objects(objects, prefix)
 
 
-def object_entries_from_s3_page(
-    payload: dict[str, object],
+def object_entries_from_s3_objects(
+    objects: Iterable[object],
     prefix: str,
 ) -> list[ObjectEntry]:
-    """Extract sorted-root object entries from one S3 list response.
+    """Extract sorted-root entries from shared raw S3 objects.
 
     Args:
-        payload: Decoded `list-objects-v2` JSON response.
+        objects: Raw object dictionaries from the shared paginated listing owner.
         prefix: S3 root prefix that entries must live under.
+
     Returns:
         Object entries relative to `prefix`, excluding folder markers and out-of-root keys.
     """
 
     entries: list[ObjectEntry] = []
-    contents = payload.get("Contents", [])
-    if not isinstance(contents, list):
-        return entries
-    for item in contents:
+    for item in objects:
         if not isinstance(item, dict):
             continue
         key = str(item.get("Key") or "")
@@ -109,51 +96,6 @@ def object_entries_from_s3_page(
             continue
         entries.append(ObjectEntry(relative, size))
     return entries
-
-
-def list_s3_objects_command(
-    aws_bin: str,
-    bucket: str,
-    prefix: str,
-    *,
-    endpoint_url: str | None,
-    profile: str | None,
-    continuation_token: str | None,
-) -> list[str]:
-    """Build the AWS CLI command used to list one page of sorted S3 objects.
-
-    Args:
-        aws_bin: AWS CLI executable path or name.
-        bucket: S3 bucket to query.
-        prefix: S3 prefix to list.
-        endpoint_url: Optional S3-compatible endpoint override.
-        profile: Optional AWS profile name.
-        continuation_token: Optional pagination token from a prior response.
-
-    Returns:
-        Argument vector suitable for `subprocess.check_output`.
-    """
-
-    command = [aws_bin]
-    if profile:
-        command.extend(["--profile", profile])
-    if endpoint_url:
-        command.extend(["--endpoint-url", endpoint_url])
-    command.extend(
-        [
-            "s3api",
-            "list-objects-v2",
-            "--bucket",
-            bucket,
-            "--prefix",
-            prefix,
-            "--output",
-            "json",
-        ]
-    )
-    if continuation_token:
-        command.extend(["--continuation-token", continuation_token])
-    return command
 
 
 def list_local_entries(root: Path) -> list[ObjectEntry]:

@@ -2,6 +2,11 @@
 
 ## 2026-08-14
 
+- Consolidated paginated raw S3 listing across UgCS source discovery, local sorted-storage
+  alignment, and sorter KMZ selection under `scripts.s3_cli`. Explicit executable and profile
+  inputs remain supported, and the installed macOS nightly payload carries the shared
+  transport.
+
 - Consolidated Field Capture, embedded-GPS cache, and review-action boto3 construction under a
   typed map-wide client owner. Each consumer retains its runtime policy, and Field Capture and
   Dagster image contexts now stage the shared dependency explicitly.

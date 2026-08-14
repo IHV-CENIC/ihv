@@ -8,13 +8,13 @@ shared payload contract. CLI argument policy lives in
 from __future__ import annotations
 
 import json
-import subprocess
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from GIS.scripts.text_normalization import normalize_text
+import scripts.s3_cli as _s3_cli
 from scripts.s3_uri import parse_s3_uri
 
 
@@ -135,29 +135,18 @@ def _list_s3_json_keys(
     aws_cli: str,
 ) -> list[str]:
     """Return non-hidden JSON object keys below an S3 prefix."""
+
     keys: list[str] = []
-    continuation_token: str | None = None
-    while True:
-        command = _aws_base_command(aws_cli, endpoint_url)
-        command.extend(["s3api", "list-objects-v2", "--bucket", bucket])
-        if prefix:
-            command.extend(["--prefix", prefix])
-        if continuation_token:
-            command.extend(["--continuation-token", continuation_token])
-        payload = _run_json_command(command)
-        for item in payload.get("Contents") or []:
-            if not isinstance(item, Mapping):
-                continue
-            key = normalize_text(item.get("Key"))
-            if key.lower().endswith(".json") and not _should_ignore_source_name(
-                Path(key).name
-            ):
-                keys.append(key)
-        if not payload.get("IsTruncated"):
-            break
-        continuation_token = normalize_text(payload.get("NextContinuationToken")) or None
-        if continuation_token is None:
-            break
+    objects = _s3_cli.list_s3_objects(
+        bucket,
+        prefix,
+        endpoint_url,
+        executable=aws_cli,
+    )
+    for item in objects:
+        key = normalize_text(item.get("Key"))
+        if key.lower().endswith(".json") and not _should_ignore_source_name(Path(key).name):
+            keys.append(key)
     return sorted(keys)
 
 
@@ -168,33 +157,14 @@ def _read_s3_json(
     aws_cli: str,
 ) -> Any:
     """Read one JSON object from S3 using the AWS CLI."""
-    command = _aws_base_command(aws_cli, endpoint_url)
+
+    command = _s3_cli.aws_cli_base(endpoint_url, executable=aws_cli)
     command.extend(["s3", "cp", uri, "-"])
-    proc = subprocess.run(command, check=False, capture_output=True, text=True)
+    proc = _s3_cli.run_aws_cli(command)
     if proc.returncode != 0:
         message = proc.stderr.strip() or proc.stdout.strip() or "unknown aws cli failure"
         raise RuntimeError(f"Failed to read {uri}: {message}")
     return json.loads(proc.stdout)
-
-
-def _aws_base_command(aws_cli: str, endpoint_url: str | None) -> list[str]:
-    """Build an AWS CLI command prefix."""
-    command = [aws_cli]
-    if endpoint_url:
-        command.extend(["--endpoint-url", endpoint_url])
-    return command
-
-
-def _run_json_command(command: Sequence[str]) -> dict[str, Any]:
-    """Run a command and decode its JSON object output."""
-    proc = subprocess.run(command, check=False, capture_output=True, text=True)
-    if proc.returncode != 0:
-        message = proc.stderr.strip() or proc.stdout.strip() or "unknown command failure"
-        raise RuntimeError(message)
-    payload = json.loads(proc.stdout or "{}")
-    if not isinstance(payload, dict):
-        raise RuntimeError("Command JSON output was not an object")
-    return payload
 
 
 def _should_ignore_source_name(name: str) -> bool:
