@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-08-14
+
+- Split fleet-backfill settings and execution-window admission plus credential-free report
+  assembly from the live ThingsBoard-to-Influx executor. The command and executor consume the
+  direct contract and reporting owners without compatibility exports.
+
 ## 2026-08-13
 
 - Audited every `ihv-cenic` Deployment image and ConfigMap reference, rebuilt each repo-owned

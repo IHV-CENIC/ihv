@@ -5,11 +5,14 @@ from typing import Any
 
 import pytest
 
-from dashboard.influxdb import fleet_backfill_execution, fleet_backfill_planning
-from dashboard.influxdb.fleet_backfill_execution import (
-    FleetBackfillSettings,
-    execute_fleet_backfill,
+from dashboard.influxdb import (
+    fleet_backfill_contracts,
+    fleet_backfill_execution,
+    fleet_backfill_planning,
+    fleet_backfill_reporting,
 )
+from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
+from dashboard.influxdb.fleet_backfill_execution import execute_fleet_backfill
 from dashboard.influxdb.fleet_backfill_packets import (
     ChirpStackTarget,
     SourcePacket,
@@ -326,7 +329,7 @@ def test_fleet_execution_rejects_unapplied_replay_before_live_reads() -> None:
 
 
 def test_cli_and_rebuild_consume_direct_owners() -> None:
-    """Keep commands thin and packet/planning/serialization owners direct."""
+    """Keep commands thin and fleet contracts, execution, and reporting directly owned."""
 
     repository = Path(__file__).resolve().parents[1]
     command_source = (
@@ -334,6 +337,12 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     ).read_text(encoding="utf-8")
     execution_source = (
         repository / "dashboard/influxdb/fleet_backfill_execution.py"
+    ).read_text(encoding="utf-8")
+    contracts_source = (
+        repository / "dashboard/influxdb/fleet_backfill_contracts.py"
+    ).read_text(encoding="utf-8")
+    reporting_source = (
+        repository / "dashboard/influxdb/fleet_backfill_reporting.py"
     ).read_text(encoding="utf-8")
     rebuild_source = (
         repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py"
@@ -356,8 +365,23 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "payload_presence" not in command_source
     assert "write_points" not in command_source
     assert "def execute_fleet_backfill(" not in command_source
+    assert "fleet_backfill_contracts import" in command_source
     assert "execute_fleet_backfill as _execute_fleet_backfill" in command_source
+    assert "class FleetBackfillSettings" in contracts_source
+    assert "def validated_backfill_window(" in contracts_source
     assert "def execute_fleet_backfill(" in execution_source
+    assert "validated_backfill_window(settings)" in execution_source
+    assert "def build_fleet_backfill_report(" in reporting_source
+    assert "def measurement_counts(" in reporting_source
+    assert "build_fleet_backfill_report(" in execution_source
+    assert "class FleetBackfillSettings" not in execution_source
+    assert "def _validated_window(" not in execution_source
+    assert "def _backfill_report(" not in execution_source
+    assert "def _measurement_counts(" not in execution_source
+    for pure_owner in (contracts_source, reporting_source):
+        assert "psycopg2" not in pure_owner
+        assert "load_settings" not in pure_owner
+        assert "write_points" not in pure_owner
     assert "backfill_thingsboard_fleet" not in rebuild_source
     assert "fleet._" not in rebuild_source
     assert "def build_packets(" not in planning_source
@@ -371,7 +395,13 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert not hasattr(fleet_backfill_planning, "SourceValue")
     assert not hasattr(fleet_backfill_planning, "build_packets")
     assert not hasattr(fleet_backfill_planning, "line_protocol")
-    assert fleet_backfill_execution.__all__ == [
+    assert not hasattr(fleet_backfill_execution, "FleetBackfillSettings")
+    assert fleet_backfill_contracts.__all__ == [
         "FleetBackfillSettings",
-        "execute_fleet_backfill",
+        "validated_backfill_window",
+    ]
+    assert fleet_backfill_execution.__all__ == ["execute_fleet_backfill"]
+    assert fleet_backfill_reporting.__all__ == [
+        "build_fleet_backfill_report",
+        "measurement_counts",
     ]

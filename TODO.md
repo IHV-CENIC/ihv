@@ -721,3 +721,9 @@
     raster owner, a 94-line boundary/sensor reference-overlay owner, and a 66-line first-fit
     camera owner. Focused warnings-fatal coverage passes 16 tests; frontend typecheck and
     production build both pass; and `make all` passes 1,900 tests with 12 skipped.
+
+- [x] Split fleet-backfill contracts and reporting from live execution.
+  - The former 441-line mixed executor is now a 308-line live workflow owner plus a 68-line
+    settings/admission owner and a 99-line reporting owner. The command imports each direct
+    contract without compatibility exports. Focused warnings-fatal coverage passes 11 tests;
+    Ruff and Python compilation pass; and `make all` passes 1,900 tests with 12 skipped.

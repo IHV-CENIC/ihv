@@ -3,7 +3,8 @@
 
 This package command owns arguments, environment credentials, report persistence, and terminal
 diagnostics. Live source discovery, timestamp-safe planning, optional mutation, verification,
-and report assembly belong to :mod:`dashboard.influxdb.fleet_backfill_execution`.
+and report assembly belong to the direct fleet-backfill contract, execution, and reporting
+owners.
 """
 
 from __future__ import annotations
@@ -18,8 +19,10 @@ from urllib.error import HTTPError, URLError
 
 import grpc
 
-from dashboard.influxdb.fleet_backfill_execution import (
+from dashboard.influxdb.fleet_backfill_contracts import (
     FleetBackfillSettings as _FleetBackfillSettings,
+)
+from dashboard.influxdb.fleet_backfill_execution import (
     execute_fleet_backfill as _execute_fleet_backfill,
 )
 from dashboard.influxdb.fleet_backfill_influx import (

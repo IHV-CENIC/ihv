@@ -1,21 +1,18 @@
 """Execute and verify the live ThingsBoard-to-Influx fleet backfill.
 
 The package command owns arguments, credential lookup, report persistence, and diagnostics.
-This module owns the effectful fleet workflow: source discovery, bounded live reads,
-timestamp-safe point planning, optional writes, identity verification, and report assembly.
+This module owns only the effectful fleet workflow: source discovery, bounded live reads,
+timestamp-safe point planning, optional writes, and identity verification.
 """
 
 from __future__ import annotations
 
-from collections import Counter
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import psycopg2
 
 from dashboard.chirpstack.client import load_settings
+from dashboard.influxdb.fleet_backfill_contracts import validated_backfill_window
 from dashboard.influxdb.fleet_backfill_influx import (
     frame_times,
     merge_frame_times,
@@ -26,8 +23,11 @@ from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget, build_pa
 from dashboard.influxdb.fleet_backfill_planning import (
     PlannedPoint,
     flux_timestamp,
-    parse_timestamp,
     plan_missing_points,
+)
+from dashboard.influxdb.fleet_backfill_reporting import (
+    build_fleet_backfill_report,
+    measurement_counts,
 )
 from dashboard.influxdb.fleet_backfill_sources import (
     discover_chirpstack_targets,
@@ -37,43 +37,11 @@ from dashboard.influxdb.fleet_backfill_sources import (
     telemetry_key_ids,
 )
 
+if TYPE_CHECKING:
+    from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
+
 
 _FULL_HISTORY_DEVICES = frozenset({"EM300-DI"})
-
-
-@dataclass(frozen=True)
-class FleetBackfillSettings:
-    """Configure one fleet-wide missing-payload backfill execution.
-
-    Attributes:
-        chirpstack_env: Environment file used for authenticated ChirpStack discovery.
-        influx_url: InfluxDB API base URL.
-        org: InfluxDB organization name.
-        bucket: InfluxDB bucket containing canonical device measurements.
-        tb_host: ThingsBoard PostgreSQL host.
-        tb_port: ThingsBoard PostgreSQL port.
-        tb_db: ThingsBoard PostgreSQL database name.
-        tb_user: ThingsBoard PostgreSQL user.
-        start: Inclusive RFC 3339 lower bound for ordinary fleet sources.
-        end: Inclusive RFC 3339 upper bound for every source.
-        batch_lines: Maximum line-protocol points written per request.
-        apply: Whether planned points may be written.
-        replay_existing: Whether to plan every source point for idempotent replica reseeding.
-    """
-
-    chirpstack_env: Path
-    influx_url: str
-    org: str
-    bucket: str
-    tb_host: str
-    tb_port: int
-    tb_db: str
-    tb_user: str
-    start: str
-    end: str
-    batch_lines: int
-    apply: bool
-    replay_existing: bool
 
 
 def execute_fleet_backfill(
@@ -98,7 +66,7 @@ def execute_fleet_backfill(
         psycopg2.Error: If ThingsBoard connection or source queries fail.
     """
 
-    start_ms, end_ms = _validated_window(settings)
+    start_ms, end_ms = validated_backfill_window(settings)
     connection = psycopg2.connect(
         host=settings.tb_host,
         port=settings.tb_port,
@@ -152,7 +120,7 @@ def execute_fleet_backfill(
                 "post-write Influx identity audit still finds "
                 f"{len(remaining_after_write)} missing payload points"
             )
-    return _backfill_report(
+    return build_fleet_backfill_report(
         settings,
         start_ms=start_ms,
         end_ms=end_ms,
@@ -163,29 +131,8 @@ def execute_fleet_backfill(
         device_reports=device_reports,
         statuses=statuses,
         remaining_after_write=remaining_after_write,
+        full_history_devices=_FULL_HISTORY_DEVICES,
     )
-
-
-def _validated_window(settings: FleetBackfillSettings) -> tuple[int, int]:
-    """Return the validated execution window in Unix milliseconds.
-
-    Args:
-        settings: Backfill settings containing RFC 3339 bounds and mutation mode.
-
-    Returns:
-        Inclusive start and end timestamps in Unix milliseconds.
-
-    Raises:
-        ValueError: If the end does not follow the start or replay mode is not applied.
-    """
-
-    start_ms = parse_timestamp(settings.start)
-    end_ms = parse_timestamp(settings.end)
-    if end_ms <= start_ms:
-        raise ValueError("end must be after start")
-    if settings.replay_existing and not settings.apply:
-        raise ValueError("--replay-existing requires --apply")
-    return start_ms, end_ms
 
 
 def _fleet_frame_times(
@@ -329,7 +276,7 @@ def _plan_source_points(
                 "device_name": target.device_name,
                 "dev_eui": target.dev_eui,
                 "source_start": flux_timestamp(source_start),
-                "planned_measurements": _measurement_counts(points),
+                "planned_measurements": measurement_counts(points),
                 **source_stats,
                 **plan_stats,
             }
@@ -358,84 +305,4 @@ def _missing_planned_points(
     ]
 
 
-def _measurement_counts(points: Sequence[PlannedPoint]) -> dict[str, int]:
-    """Count planned points by canonical Influx measurement.
-
-    Args:
-        points: Planned fleet payload points.
-
-    Returns:
-        Lexically ordered measurement counts.
-    """
-
-    return dict(sorted(Counter(point.measurement for point in points).items()))
-
-
-def _backfill_report(
-    settings: FleetBackfillSettings,
-    *,
-    start_ms: int,
-    end_ms: int,
-    targets: Sequence[ChirpStackTarget],
-    source_matches: Mapping[ChirpStackTarget, str],
-    missing_sources: Sequence[str],
-    points: Sequence[PlannedPoint],
-    device_reports: Sequence[Mapping[str, Any]],
-    statuses: Sequence[int],
-    remaining_after_write: Sequence[PlannedPoint] | None,
-) -> dict[str, Any]:
-    """Build the stable credential-free fleet backfill report.
-
-    Args:
-        settings: Execution settings recorded as non-secret report policy.
-        start_ms: Inclusive ordinary fleet lower bound.
-        end_ms: Inclusive upper bound.
-        targets: Complete discovered ChirpStack fleet.
-        source_matches: Matched target-to-ThingsBoard entity identities.
-        missing_sources: Canonical device names without a ThingsBoard source.
-        points: Planned payload points.
-        device_reports: Per-device source and plan statistics.
-        statuses: Successful InfluxDB write HTTP statuses.
-        remaining_after_write: Missing points after applied verification, or ``None`` for
-            dry-run.
-
-    Returns:
-        Versioned report safe to persist without credential redaction.
-    """
-
-    return {
-        "schema_version": 1,
-        "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "apply": settings.apply,
-        "replay_existing": settings.replay_existing,
-        "bucket": settings.bucket,
-        "window_start": flux_timestamp(start_ms),
-        "window_end": flux_timestamp(end_ms),
-        "timestamp_policy": (
-            "Use exact Influx event timestamp for a matched frame counter; otherwise use "
-            "the retained ThingsBoard timestamp unchanged."
-        ),
-        "target_count": len(targets),
-        "matched_source_count": len(source_matches),
-        "missing_thingsboard_sources": list(missing_sources),
-        "full_history_devices": sorted(_FULL_HISTORY_DEVICES),
-        "planned_point_count": len(points),
-        "planned_measurements": _measurement_counts(points),
-        "written_point_count": len(points) if settings.apply else 0,
-        "write_batch_count": len(statuses),
-        "write_http_statuses": sorted(set(statuses)),
-        "post_write_remaining_point_count": (
-            len(remaining_after_write) if remaining_after_write is not None else None
-        ),
-        "devices": [dict(report) for report in device_reports],
-        "excluded": {
-            "device_uplink": (
-                "ThingsBoard does not retain the canonical per-packet frequency tag."
-            ),
-            "device_status": "Not sensor payload data and does not share frame counters.",
-        },
-        "token_in_report": False,
-    }
-
-
-__all__ = ["FleetBackfillSettings", "execute_fleet_backfill"]
+__all__ = ["execute_fleet_backfill"]
