@@ -27,6 +27,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard auth, transport, and entity owners       |
 | `test_dashboard_kubectl_transport.py`                     | shared dashboard kubectl subprocess boundary         |
 | `test_dashboard_environmental_source_http.py`             | environmental GET and response decoding transport    |
+| `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing          |
 | `test_chirpstack_history_recovery.py`                     | history query, decode, and replay safety contracts   |
 | `test_chirpstack_influx_token_sync.py`                    | Influx integration token mutation and rollback       |
 | `test_chirpstack_milesight_reliability.py`                | DR2 pilot and feature rollout safety contracts       |

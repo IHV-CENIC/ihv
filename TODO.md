@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split live history probe coverage from recovery tests.
+  - Move confirmed delivery correlation, stale-uplink rejection, and bounded range capture with
+    their event-stream client fakes to a direct probe test owner.
+  - The 506-line mixed test is now a 327-line recovery owner and a 179-line probe owner.
+    Focused warnings-fatal coverage passes all 16 tests; Ruff and formatting pass; and
+    `make all` passes 1,931 tests with 12 skipped.
+
 - [x] Split Influx token synchronization coverage from history recovery tests.
   - Move integration mutation, rollback, secret admission, and persisted no-mutation proof to a
     direct test owner without retaining shared fixtures in the history module.
