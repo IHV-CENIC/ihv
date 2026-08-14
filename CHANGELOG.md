@@ -2,6 +2,9 @@
 
 ## 2026-08-14
 
+- Split direct sorter report surface, waypoint, position, assignment-summary, warning, and
+  nearest-block helper tests from composed set-report record behavior.
+
 - Split review-action form and editable-sheet parsing plus retired-vocabulary rejection from
   candidate mutation, safe splitting, artifact writing, and workflow-recursion tests.
 

@@ -193,8 +193,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_dagster_production_pipeline.py`       | production wiring, run-config, and guidance          |
 | `test_map_ingestion_dagster_production_payloads.py`       | effectful production and smoke payload execution     |
 | `test_sorter_reporting_failures.py`                       | sorter failure records and retry continuation        |
+| `test_sorter_reporting_helpers.py`                        | direct report helper ownership and policy            |
 | `test_sorter_reporting_paths.py`                          | report path/date resolution and cache helpers        |
-| `test_sorter_reporting_records.py`                        | sorter waypoint and position record helpers          |
+| `test_sorter_reporting_records.py`                        | composed sorter set-report record behavior           |
 | `test_sorter_reporting_rendering.py`                      | sorter report line rendering helpers                 |
 | `test_sorter_runtime.py`                                  | sorter CLI and S3 runtime integration                |
 | `test_sorter_dji_capture_keys.py`                         | DJI capture-key owner and map boundary               |

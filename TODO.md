@@ -320,6 +320,13 @@
 
 ## Maintenance
 
+- [x] Split sorter report helper tests from composed set-record behavior.
+  - Move direct surface, waypoint, position, assignment-summary, warning, and nearest-block
+    contracts to a focused helper suite; retain composed set-report payload behavior together.
+  - Progress: the former 406-line mixed suite is now a 238-line composed-record suite plus a
+    183-line direct-helper suite. Focused warnings-fatal coverage passes all 22 cases; Ruff and
+    formatting pass; and `make all` passes 1,934 tests with 12 skipped.
+
 - [x] Split review-action input parsing tests from mutation and workflow coverage.
   - Move direct form parsing, editable review-sheet decisions, and retired-vocabulary rejection
     to a focused policy suite; retain candidate mutation, safe splitting, artifact writing, and
