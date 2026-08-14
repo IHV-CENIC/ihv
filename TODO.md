@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split Milesight DR2 pilot reporting from planning.
+  - Move stable preflight evidence construction to a direct reporting owner while retaining
+    fleet discovery, profile policy, and the typed plan in the read-only planner.
+  - Progress: the former 288-line mixed planner is now a 241-line planning owner plus a 68-line
+    evidence owner. Execution consumes `build_pilot_report` directly, and the retired
+    `pilot_report` name is absent. Focused warnings-fatal coverage passes all 37 tests; Ruff
+    and formatting pass; and `make all` passes 1,933 tests with 12 skipped.
+
 - [x] Split Scout event record projection from query ownership.
   - Move display-safe Scout records and media-value normalization into a direct record owner;
     keep private/public access predicates and SQL execution in the query repository.

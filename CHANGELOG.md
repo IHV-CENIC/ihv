@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split Milesight DR2 pilot evidence construction from read-only fleet and profile planning.
+  Guarded execution consumes the direct reporting owner, and the planner no longer forwards the
+  retired report API.
+
 - Split display-safe Scout event records, query-row projection, and media JSON normalization
   from visibility-gated SQL execution. Backend callers consume the direct projection owner,
   without forwarding record APIs through the query repository.

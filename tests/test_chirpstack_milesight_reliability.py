@@ -12,6 +12,8 @@ from chirpstack_api.api import device_pb2, device_profile_pb2
 
 from chirpstack_event_test_support import FakeEvent, FakeEventStream
 from dashboard.chirpstack import milesight_reliability_rollout
+from dashboard.chirpstack import milesight_dr2_pilot_planning
+from dashboard.chirpstack import milesight_dr2_pilot_reporting
 from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.milesight_dr2_pilot_execution import apply_dr2_pilot
 from dashboard.chirpstack.milesight_dr2_pilot_planning import (
@@ -199,6 +201,15 @@ def test_milesight_reliability_has_no_mixed_feature_owner() -> None:
     )
 
     assert not module.exists()
+
+
+def test_dr2_pilot_reporting_is_absent_from_the_planning_surface() -> None:
+    """Keep stable evidence construction at its direct owner without forwarding."""
+
+    assert milesight_dr2_pilot_reporting.__all__ == ["build_pilot_report"]
+    assert "pilot_report" not in milesight_dr2_pilot_planning.__all__
+    assert not hasattr(milesight_dr2_pilot_planning, "pilot_report")
+    assert not hasattr(milesight_dr2_pilot_planning, "build_pilot_report")
 
 
 def test_dr2_pilot_clones_profile_and_changes_only_unit_5() -> None:

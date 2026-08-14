@@ -3,7 +3,8 @@
 This guarded mutation owner creates or transactionally reconciles the isolated profile,
 updates only selected devices, verifies the complete persisted fleet, and rolls back partial
 changes. Read-only fleet discovery and pilot policy belong to
-:mod:`milesight_dr2_pilot_planning`.
+:mod:`milesight_dr2_pilot_planning`, while stable evidence construction belongs to
+:mod:`milesight_dr2_pilot_reporting`.
 """
 
 from __future__ import annotations
@@ -18,10 +19,10 @@ from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     DR2PilotPlan,
     PILOT_TARGET,
-    pilot_report,
     plan_dr2_pilot,
     require_matching_profile,
 )
+from dashboard.chirpstack.milesight_dr2_pilot_reporting import build_pilot_report
 from dashboard.chirpstack.milesight_reliability_policy import MilesightTarget
 
 
@@ -173,7 +174,7 @@ def apply_dr2_pilot(
     """
 
     plan = plan_dr2_pilot(manager, targets=targets)
-    report = pilot_report(plan, apply=apply, recorded_at=_utc_now())
+    report = build_pilot_report(plan, apply=apply, recorded_at=_utc_now())
     if not apply:
         return report
     pilot_profile_id, created_profile_id, original_pilot_profile = _ensure_pilot_profile(
