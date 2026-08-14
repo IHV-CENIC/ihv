@@ -2,6 +2,10 @@
 
 ## 2026-08-14
 
+- Split fleet-window Influx frame/payload reads and exact post-write identity comparison from
+  ThingsBoard-to-Influx backfill execution. The effectful workflow consumes the direct
+  reconciliation owner without forwarding its APIs.
+
 - Split Milesight DR2 pilot evidence construction from read-only fleet and profile planning.
   Guarded execution consumes the direct reporting owner, and the planner no longer forwards the
   retired report API.

@@ -792,7 +792,10 @@ pending bytes on the direct standby URL and the temporary normalization proxy is
 `dashboard/chirpstack/reconciliation/influx-device-replica-replay.json`. Fleet recovery keeps
 typed source-packet projection in `fleet_backfill_packets.py`, safe frame-counter correlation
 and missing-point selection in `fleet_backfill_planning.py`, and canonical Influx rendering in
-`fleet_backfill_serialization.py`; live source and Influx transport remain separate owners.
+`fleet_backfill_serialization.py`. Primitive Influx transport stays in
+`fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` owns fleet-window reads
+and exact post-write identity comparison; `fleet_backfill_execution.py` retains ThingsBoard
+orchestration and guarded writes.
 
 The Dragino rebuild command keeps read-only and destructive responsibilities separate.
 `dragino_numeric_planning.py` owns numeric schema and timestamp policy,

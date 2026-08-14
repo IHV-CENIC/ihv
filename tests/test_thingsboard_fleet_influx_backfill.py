@@ -9,6 +9,7 @@ from dashboard.influxdb import (
     fleet_backfill_contracts,
     fleet_backfill_execution,
     fleet_backfill_planning,
+    fleet_backfill_reconciliation,
     fleet_backfill_reporting,
 )
 from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
@@ -231,9 +232,13 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
         lambda current_targets, devices: ({TARGET: "tb-1", second: "tb-2"}, []),
     )
     monkeypatch.setattr(fleet_backfill_execution, "telemetry_key_ids", lambda current: [1, 2])
-    monkeypatch.setattr(fleet_backfill_execution, "frame_times", lambda *args, **kwargs: {})
     monkeypatch.setattr(
-        fleet_backfill_execution,
+        fleet_backfill_reconciliation,
+        "frame_times",
+        lambda *args, **kwargs: {},
+    )
+    monkeypatch.setattr(
+        fleet_backfill_reconciliation,
         "payload_presence",
         lambda *args, **kwargs: {(TARGET.device_name, point.measurement, point.timestamp_ns)},
     )
@@ -344,6 +349,9 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     reporting_source = (
         repository / "dashboard/influxdb/fleet_backfill_reporting.py"
     ).read_text(encoding="utf-8")
+    reconciliation_source = (
+        repository / "dashboard/influxdb/fleet_backfill_reconciliation.py"
+    ).read_text(encoding="utf-8")
     rebuild_source = (
         repository / "dashboard/influxdb/rebuild_dragino_numeric_history.py"
     ).read_text(encoding="utf-8")
@@ -371,6 +379,12 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def validated_backfill_window(" in contracts_source
     assert "def execute_fleet_backfill(" in execution_source
     assert "validated_backfill_window(settings)" in execution_source
+    assert "def read_fleet_frame_times(" not in execution_source
+    assert "def read_fleet_payload_presence(" not in execution_source
+    assert "def missing_planned_points(" not in execution_source
+    assert "def read_fleet_frame_times(" in reconciliation_source
+    assert "def read_fleet_payload_presence(" in reconciliation_source
+    assert "def missing_planned_points(" in reconciliation_source
     assert "def build_fleet_backfill_report(" in reporting_source
     assert "def measurement_counts(" in reporting_source
     assert "build_fleet_backfill_report(" in execution_source
@@ -378,7 +392,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert "def _validated_window(" not in execution_source
     assert "def _backfill_report(" not in execution_source
     assert "def _measurement_counts(" not in execution_source
-    for pure_owner in (contracts_source, reporting_source):
+    for pure_owner in (contracts_source, reconciliation_source, reporting_source):
         assert "psycopg2" not in pure_owner
         assert "load_settings" not in pure_owner
         assert "write_points" not in pure_owner
@@ -401,6 +415,12 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
         "validated_backfill_window",
     ]
     assert fleet_backfill_execution.__all__ == ["execute_fleet_backfill"]
+    assert fleet_backfill_reconciliation.__all__ == [
+        "FULL_HISTORY_DEVICES",
+        "missing_planned_points",
+        "read_fleet_frame_times",
+        "read_fleet_payload_presence",
+    ]
     assert fleet_backfill_reporting.__all__ == [
         "build_fleet_backfill_report",
         "measurement_counts",

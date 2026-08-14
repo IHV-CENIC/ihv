@@ -12,13 +12,9 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 import psycopg2
 
 from dashboard.chirpstack.client import load_settings
+from dashboard.influxdb import fleet_backfill_reconciliation as _fleet_reconciliation
 from dashboard.influxdb.fleet_backfill_contracts import validated_backfill_window
-from dashboard.influxdb.fleet_backfill_influx import (
-    frame_times,
-    merge_frame_times,
-    payload_presence,
-    write_points,
-)
+from dashboard.influxdb.fleet_backfill_influx import write_points
 from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget, build_packets
 from dashboard.influxdb.fleet_backfill_planning import (
     PlannedPoint,
@@ -39,9 +35,6 @@ from dashboard.influxdb.fleet_backfill_sources import (
 
 if TYPE_CHECKING:
     from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
-
-
-_FULL_HISTORY_DEVICES = frozenset({"EM300-DI"})
 
 
 def execute_fleet_backfill(
@@ -82,8 +75,18 @@ def execute_fleet_backfill(
             read_thingsboard_devices(connection),
         )
         current_telemetry_key_ids = telemetry_key_ids(connection)
-        frames = _fleet_frame_times(settings, token, start_ms=start_ms, end_ms=end_ms)
-        presence = _fleet_payload_presence(settings, token, start_ms=start_ms, end_ms=end_ms)
+        frames = _fleet_reconciliation.read_fleet_frame_times(
+            settings,
+            token,
+            start_ms=start_ms,
+            end_ms=end_ms,
+        )
+        presence = _fleet_reconciliation.read_fleet_payload_presence(
+            settings,
+            token,
+            start_ms=start_ms,
+            end_ms=end_ms,
+        )
         points, device_reports = _plan_source_points(
             connection,
             targets=targets,
@@ -108,13 +111,16 @@ def execute_fleet_backfill(
             points,
             settings.batch_lines,
         )
-        post_write_presence = _fleet_payload_presence(
+        post_write_presence = _fleet_reconciliation.read_fleet_payload_presence(
             settings,
             token,
             start_ms=start_ms,
             end_ms=end_ms,
         )
-        remaining_after_write = _missing_planned_points(points, post_write_presence)
+        remaining_after_write = _fleet_reconciliation.missing_planned_points(
+            points,
+            post_write_presence,
+        )
         if remaining_after_write:
             raise ValueError(
                 "post-write Influx identity audit still finds "
@@ -131,93 +137,8 @@ def execute_fleet_backfill(
         device_reports=device_reports,
         statuses=statuses,
         remaining_after_write=remaining_after_write,
-        full_history_devices=_FULL_HISTORY_DEVICES,
+        full_history_devices=_fleet_reconciliation.FULL_HISTORY_DEVICES,
     )
-
-
-def _fleet_frame_times(
-    settings: FleetBackfillSettings,
-    token: str,
-    *,
-    start_ms: int,
-    end_ms: int,
-) -> dict[tuple[str, int], list[int]]:
-    """Read ordinary-window and required full-history frame timestamps.
-
-    Args:
-        settings: Influx endpoint, organization, and bucket settings.
-        token: InfluxDB query token.
-        start_ms: Inclusive ordinary fleet lower bound.
-        end_ms: Inclusive upper bound.
-
-    Returns:
-        Counter-reset-aware frame timestamps keyed by device and frame counter.
-    """
-
-    frames = frame_times(
-        settings.influx_url,
-        token,
-        settings.org,
-        settings.bucket,
-        start_ms,
-        end_ms,
-    )
-    for device_name in _FULL_HISTORY_DEVICES:
-        merge_frame_times(
-            frames,
-            frame_times(
-                settings.influx_url,
-                token,
-                settings.org,
-                settings.bucket,
-                0,
-                end_ms,
-                device_name=device_name,
-            ),
-        )
-    return frames
-
-
-def _fleet_payload_presence(
-    settings: FleetBackfillSettings,
-    token: str,
-    *,
-    start_ms: int,
-    end_ms: int,
-) -> set[tuple[str, str, int]]:
-    """Read ordinary-window and required full-history payload identities.
-
-    Args:
-        settings: Influx endpoint, organization, and bucket settings.
-        token: InfluxDB query token.
-        start_ms: Inclusive ordinary fleet lower bound.
-        end_ms: Inclusive upper bound.
-
-    Returns:
-        Existing device, measurement, and nanosecond timestamp identities.
-    """
-
-    presence = payload_presence(
-        settings.influx_url,
-        token,
-        settings.org,
-        settings.bucket,
-        start_ms,
-        end_ms,
-    )
-    for device_name in _FULL_HISTORY_DEVICES:
-        presence.update(
-            payload_presence(
-                settings.influx_url,
-                token,
-                settings.org,
-                settings.bucket,
-                0,
-                end_ms,
-                device_name=device_name,
-            )
-        )
-    return presence
 
 
 def _plan_source_points(
@@ -253,7 +174,9 @@ def _plan_source_points(
         device_id = source_matches.get(target)
         if device_id is None:
             continue
-        source_start = 0 if target.device_name in _FULL_HISTORY_DEVICES else start_ms
+        source_start = (
+            0 if target.device_name in _fleet_reconciliation.FULL_HISTORY_DEVICES else start_ms
+        )
         packets, source_stats = build_packets(
             target,
             read_telemetry_rows(
@@ -282,27 +205,6 @@ def _plan_source_points(
             }
         )
     return all_points, device_reports
-
-
-def _missing_planned_points(
-    points: Sequence[PlannedPoint],
-    presence: set[tuple[str, str, int]],
-) -> list[PlannedPoint]:
-    """Return planned points absent from the post-write identity readback.
-
-    Args:
-        points: Points submitted to InfluxDB.
-        presence: Payload identities observed after the write.
-
-    Returns:
-        Submitted points whose exact device, measurement, and timestamp remain absent.
-    """
-
-    return [
-        point
-        for point in points
-        if (point.target.device_name, point.measurement, point.timestamp_ns) not in presence
-    ]
 
 
 __all__ = ["execute_fleet_backfill"]

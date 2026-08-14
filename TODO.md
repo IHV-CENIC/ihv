@@ -320,6 +320,14 @@
 
 ## Maintenance
 
+- [x] Split fleet Influx reconciliation from backfill execution.
+  - Move full-history frame/payload reads and exact post-write identity comparison to a direct
+    reconciliation owner; retain ThingsBoard orchestration and guarded writes in execution.
+  - Progress: the former 308-line effectful owner is now a 210-line execution module plus a
+    130-line reconciliation owner. Fleet-window reads and missing-point comparison are absent
+    from execution. Focused warnings-fatal coverage passes all 11 tests; Ruff and formatting
+    pass; and `make all` passes 1,933 tests with 12 skipped.
+
 - [x] Split Milesight DR2 pilot reporting from planning.
   - Move stable preflight evidence construction to a direct reporting owner while retaining
     fleet discovery, profile policy, and the typed plan in the read-only planner.
