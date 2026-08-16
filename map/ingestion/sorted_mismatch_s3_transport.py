@@ -1,10 +1,9 @@
-"""Run raw AWS CLI transport for sorted-media mismatch corrections."""
+"""Adapt shared AWS CLI transport for sorted-media mismatch corrections."""
 
 from __future__ import annotations
 
 import json
 import os
-import subprocess
 import tempfile
 from dataclasses import dataclass
 from typing import Any
@@ -71,7 +70,7 @@ def sync_prefix(
 ) -> None:
     """Run an AWS CLI prefix sync for a sorted mismatch correction."""
 
-    run_aws(
+    _run_text_operation(
         runtime,
         "s3",
         "sync",
@@ -90,7 +89,7 @@ def copy_object(
 ) -> None:
     """Copy one S3 object inside the sorted-media correction root bucket."""
 
-    run_aws_json(
+    _run_json_operation(
         runtime,
         "s3api",
         "copy-object",
@@ -116,7 +115,7 @@ def put_text_object(
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as handle:
         handle.write(content)
         handle.flush()
-        run_aws_json(
+        _run_json_operation(
             runtime,
             "s3api",
             "put-object",
@@ -143,7 +142,7 @@ def delete_keys(
     for index in range(0, len(keys), 100):
         batch = keys[index : index + 100]
         payload = {"Objects": [{"Key": key} for key in batch], "Quiet": True}
-        result = run_aws_json(
+        result = _run_json_operation(
             runtime,
             "s3api",
             "delete-objects",
@@ -185,7 +184,7 @@ def head_object(
 ) -> dict[str, Any]:
     """Return an AWS CLI head-object payload for one S3 key."""
 
-    return run_aws_json(
+    return _run_json_operation(
         runtime,
         "s3api",
         "head-object",
@@ -196,32 +195,31 @@ def head_object(
     )
 
 
-def run_aws_json(runtime: SortedMismatchRuntime, *args: str) -> dict[str, Any]:
-    """Run AWS CLI and parse an object-valued JSON response."""
+def _command(runtime: SortedMismatchRuntime, *args: str) -> list[str]:
+    """Build one correction command while retaining its bounded timeout policy."""
 
-    proc = run_aws(runtime, *args)
-    payload = json.loads(proc.stdout or "{}")
-    if not isinstance(payload, dict):
-        raise RuntimeError("AWS CLI JSON output was not an object")
-    return payload
-
-
-def run_aws(
-    runtime: SortedMismatchRuntime,
-    *args: str,
-) -> subprocess.CompletedProcess[str]:
-    """Run one AWS CLI command with sorted correction timeout defaults."""
-
-    command = [runtime.aws]
-    if runtime.endpoint_url:
-        command.extend(["--endpoint-url", runtime.endpoint_url])
+    command = _s3_cli.aws_cli_base(runtime.endpoint_url, executable=runtime.aws)
     command.extend(_AWS_TIMEOUT_OPTIONS)
     command.extend(args)
-    proc = subprocess.run(command, check=False, capture_output=True, text=True)
+    return command
+
+
+def _run_text_operation(runtime: SortedMismatchRuntime, *args: str) -> None:
+    """Run one non-JSON correction operation with domain-specific error context."""
+
+    proc = _s3_cli.run_aws_cli(_command(runtime, *args))
     if proc.returncode != 0:
         message = proc.stderr.strip() or proc.stdout.strip() or "unknown aws cli failure"
         raise RuntimeError(f"aws {' '.join(args[:2])} failed: {message}")
-    return proc
+
+
+def _run_json_operation(runtime: SortedMismatchRuntime, *args: str) -> dict[str, Any]:
+    """Decode one object response while retaining correction-specific error context."""
+
+    try:
+        return _s3_cli.aws_cli_json(_command(runtime, *args))
+    except RuntimeError as exc:
+        raise RuntimeError(f"aws {' '.join(args[:2])} failed: {exc}") from exc
 
 
 __all__ = [
@@ -233,8 +231,6 @@ __all__ = [
     "list_objects",
     "parse_s3_root",
     "put_text_object",
-    "run_aws",
-    "run_aws_json",
     "runtime_from_request",
     "sync_prefix",
 ]

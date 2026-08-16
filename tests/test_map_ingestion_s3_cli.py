@@ -50,6 +50,7 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
         dagster_artifact_s3,
         dagster_report_writers,
         runtime_s3,
+        sorted_mismatch_s3_transport,
     ):
         assert "subprocess" not in module.__dict__
 
@@ -327,3 +328,88 @@ def test_sorted_mismatch_runtime_uses_the_shared_aws_cli_owner(
     )
     assert "aws_cli" not in dagster_source
     assert "/opt/map-dagster-venv/bin/aws" not in dagster_source
+
+
+def test_sorted_mismatch_operations_use_shared_execution_and_json_decoding(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep correction timeouts and errors local while sharing the generic CLI mechanics."""
+
+    runtime = sorted_mismatch_s3_transport.SortedMismatchRuntime(
+        aws="/opt/ihv/bin/aws",
+        endpoint_url="https://s3.example.test",
+    )
+    text_commands: list[list[str]] = []
+    json_commands: list[list[str]] = []
+
+    def run_text(command: list[str]) -> subprocess.CompletedProcess[str]:
+        text_commands.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    def run_json(command: list[str]) -> dict[str, object]:
+        json_commands.append(command)
+        return {"ContentLength": 42}
+
+    monkeypatch.setattr(s3_cli, "run_aws_cli", run_text)
+    monkeypatch.setattr(s3_cli, "aws_cli_json", run_json)
+
+    sorted_mismatch_s3_transport.sync_prefix(
+        "s3://ihv-cenic/source/",
+        "s3://ihv-cenic/destination/",
+        runtime,
+    )
+    assert sorted_mismatch_s3_transport.head_object(
+        "IHV/SORTED/BLOCKS/H4/image.jpg",
+        sorted_mismatch_s3_transport.SortedMismatchS3Root(
+            bucket="ihv-cenic",
+            prefix="IHV/SORTED/BLOCKS",
+        ),
+        runtime,
+    ) == {"ContentLength": 42}
+
+    expected_base = [
+        "/opt/ihv/bin/aws",
+        "--endpoint-url",
+        "https://s3.example.test",
+        "--cli-connect-timeout",
+        "60",
+        "--cli-read-timeout",
+        "300",
+    ]
+    assert text_commands == [
+        [
+            *expected_base,
+            "s3",
+            "sync",
+            "s3://ihv-cenic/source/",
+            "s3://ihv-cenic/destination/",
+            "--only-show-errors",
+        ]
+    ]
+    assert json_commands == [
+        [
+            *expected_base,
+            "s3api",
+            "head-object",
+            "--bucket",
+            "ihv-cenic",
+            "--key",
+            "IHV/SORTED/BLOCKS/H4/image.jpg",
+        ]
+    ]
+    assert "run_aws" not in sorted_mismatch_s3_transport.__dict__
+    assert "run_aws_json" not in sorted_mismatch_s3_transport.__dict__
+
+    def reject_json(_command: list[str]) -> dict[str, object]:
+        raise RuntimeError("access denied")
+
+    monkeypatch.setattr(s3_cli, "aws_cli_json", reject_json)
+    with pytest.raises(RuntimeError, match="aws s3api head-object failed: access denied"):
+        sorted_mismatch_s3_transport.head_object(
+            "IHV/SORTED/BLOCKS/H4/image.jpg",
+            sorted_mismatch_s3_transport.SortedMismatchS3Root(
+                bucket="ihv-cenic",
+                prefix="IHV/SORTED/BLOCKS",
+            ),
+            runtime,
+        )

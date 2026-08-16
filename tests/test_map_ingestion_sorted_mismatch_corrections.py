@@ -55,8 +55,6 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
         "list_objects",
         "parse_s3_root",
         "put_text_object",
-        "run_aws",
-        "run_aws_json",
         "runtime_from_request",
         "sync_prefix",
     ]

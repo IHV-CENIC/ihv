@@ -2,6 +2,10 @@
 
 ## 2026-08-16
 
+- Routed sorted-mismatch AWS subprocess execution and object-response decoding through
+  `scripts.s3_cli`. The correction transport retains its bounded timeout and operation-specific
+  error policy without public map-local generic runner wrappers.
+
 - Consolidated object-shaped JSON file loading across dashboard, GIS, sorter, and storage
   workflows under `scripts.json_helpers`. Report and dashboard-source consumers retain their
   schema and recovery policy while sharing one file-decoding and top-level shape boundary.

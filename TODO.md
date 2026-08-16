@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Consolidate sorted-mismatch AWS execution and JSON decoding on the shared S3 CLI owner.
+
 - [x] Consolidate object-shaped JSON file readers across dashboard, storage, GIS, and sorter
       workflows.
 

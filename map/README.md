@@ -1449,9 +1449,10 @@ that are not supposed to remain in the original block folder. The report coordin
 the immutable runtime/report envelope to `sorted_mismatch_execution_context.py`, destination
 inventory and conflict backups to `sorted_mismatch_destination_preflight.py`, and the later
 copy/verify/delete sequence to `sorted_mismatch_execution.py`. Operation-specific object
-mutation belongs to `sorted_mismatch_s3_transport.py`, while common AWS command construction
-and paginated raw listing come from `scripts.s3_cli`; the correction transport passes its
-bounded connect/read timeout options into that shared listing. Destination evidence belongs to
+mutation belongs to `sorted_mismatch_s3_transport.py`, while common AWS command construction,
+captured execution, object-response decoding, and paginated raw listing come from
+`scripts.s3_cli`; the correction transport passes its bounded connect/read timeout options and
+adds operation-specific failure context. Destination evidence belongs to
 `sorted_mismatch_s3_verification.py`. That sequence is one logical move: general-purpose S3 has
 no separate move operation, so both versioned and non-versioned buckets copy and verify before
 deleting the source. Versioning makes that deletion recoverable; it does not change the move
