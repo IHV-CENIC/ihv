@@ -7,7 +7,6 @@ ThingsBoard windows, and concludes the extension audit. CLI dispatch remains sep
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-import json
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +19,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_name,
     load_device_snapshot,
 )
+from scripts.json_helpers import load_json_object
 
 
 EXTENSION_TARGET_NAMES = ("EM500-CO2-915M-6", "EM500-CO2-915M-8")
@@ -39,9 +39,7 @@ def extension_pilot_starts(path: Path) -> dict[str, datetime]:
         ValueError: If the proof is malformed, incomplete, or missing a target.
     """
 
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("DR2 extension runtime proof is not an object")
+    payload = load_json_object(path)
     if payload.get("result") != "both-dr2-uplinks-confirmed":
         raise ValueError("DR2 extension runtime proof is not complete")
     devices = payload.get("devices")

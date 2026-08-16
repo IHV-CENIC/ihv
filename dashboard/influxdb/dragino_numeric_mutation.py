@@ -20,6 +20,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from dashboard.influxdb.write_transport import post_line_protocol
+from scripts.json_helpers import load_json_object
 
 
 @dataclass(frozen=True)
@@ -80,7 +81,7 @@ def _verified_report(
 ) -> dict[str, Any]:
     """Load the expected workflow state and verify its artifact digest."""
 
-    report = json.loads(settings.report.read_text(encoding="utf-8"))
+    report = load_json_object(settings.report)
     if report.get("apply") is not expected_applied:
         state = "applied materialization" if expected_applied else "unapplied materialization"
         raise ValueError(f"rebuild report is not an {state}")

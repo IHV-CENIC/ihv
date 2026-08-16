@@ -334,9 +334,10 @@ The alignment package keeps its immutable `MovePlan` in the contracts module. Pl
 only S3/local target selection, while repository-wide `scripts.s3_cli` owns AWS command
 construction, checked JSON decoding, and paginated raw-object listing. The inventory module
 adapts those raw objects into sorted-root entries. The report module owns correction-report
-input plus CSV/count audit output, execution owns local filesystem identity and mutation, and
-the shell module owns standalone script rendering. The CLI and pre-upload reconciler compose
-those direct owners.
+policy plus CSV/count audit output while repository-wide `scripts.json_helpers` owns its
+object-shaped file boundary. Execution owns local filesystem identity and mutation, and the
+shell module owns standalone script rendering. The CLI and pre-upload reconciler compose those
+direct owners.
 
 ### Manual S3 → CephFS trigger
 

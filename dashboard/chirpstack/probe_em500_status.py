@@ -23,7 +23,7 @@ from dashboard.chirpstack import em500_status_stream as status_stream
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from dashboard.chirpstack.history_recovery import DownlinkQuery
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS, MilesightTarget
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 
 
 STATUS_QUERY = DownlinkQuery(
@@ -190,9 +190,7 @@ def main() -> int:
     try:
         settings = load_settings(args.env_file)
         if args.resume is not None:
-            payload = json.loads(args.resume.read_text(encoding="utf-8"))
-            if not isinstance(payload, dict):
-                raise ValueError("Status report is not an object")
+            payload = load_json_object(args.resume)
             report = status_resume.resume_fleet_status(
                 settings=settings,
                 report=payload,

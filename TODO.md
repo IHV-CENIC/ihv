@@ -94,6 +94,9 @@
 
 ## Maintenance
 
+- [x] Consolidate object-shaped JSON file readers across dashboard, storage, GIS, and sorter
+      workflows.
+
 - [x] Consolidate Influx CSV query transport across recovery workflows.
 
 - [x] Consolidate map ingestion object-report loading on the shared JSON owner.

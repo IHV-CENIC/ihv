@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.ihv_sorter.scan_inventory import normalize_inventory_entry
+from scripts.json_helpers import load_json_object
 
 
 def inventory_counts(inventory: dict[str, dict[str, Any]]) -> dict[str, int]:
@@ -128,11 +129,12 @@ def load_json_report(report_path: Path | None) -> dict[str, Any] | None:
 
     if report_path is None or not report_path.exists():
         return None
-    with report_path.open("r", encoding="utf-8") as handle:
-        payload = json.load(handle)
-    if not isinstance(payload, dict):
-        raise RuntimeError(f"JSON report must be an object: {report_path}")
-    return payload
+    try:
+        return load_json_object(report_path)
+    except json.JSONDecodeError:
+        raise
+    except ValueError as error:
+        raise RuntimeError(f"JSON report must be an object: {report_path}") from error
 
 
 def diff_inventory(

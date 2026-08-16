@@ -10,10 +10,10 @@ coordinate mismatches.
 from __future__ import annotations
 
 import csv
-import json
 from pathlib import Path
 
 import dashboard.sensor_location_comparison as _sensor_location_comparison
+from scripts.json_helpers import load_json_object
 
 
 def main() -> int:
@@ -27,8 +27,7 @@ def main() -> int:
     block_map_path = repo / "dashboard" / "device_block_map.json"
     csv_path = repo / "GIS" / "IHV Sensors.csv"
 
-    with open(block_map_path, "r", encoding="utf-8") as f:
-        block_map = json.load(f)
+    block_map = load_json_object(block_map_path)
     by_device = block_map["by_device_name"]
 
     with open(csv_path, newline="", encoding="utf-8") as f:

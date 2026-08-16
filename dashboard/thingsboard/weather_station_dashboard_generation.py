@@ -24,6 +24,7 @@ from dashboard.thingsboard.weather_station_dashboard_widgets import (
     WIND_WIDGET_ID as _WIND_WIDGET_ID,
     build_weather_station_widgets as _build_weather_station_widgets,
 )
+from scripts.json_helpers import load_json_object
 
 
 _DEFAULT_PLACEMENTS = {
@@ -207,9 +208,7 @@ def main() -> None:
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    source = json.loads(args.source.read_text(encoding="utf-8"))
-    if not isinstance(source, dict):
-        raise ValueError("Dashboard source JSON must be an object")
+    source = load_json_object(args.source)
     args.output.write_text(
         json.dumps(build_weather_station_dashboard(source), indent=2) + "\n",
         encoding="utf-8",

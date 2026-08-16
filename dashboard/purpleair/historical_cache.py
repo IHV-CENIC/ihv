@@ -9,6 +9,7 @@ from typing import Any
 from dashboard.purpleair.historical_request_plan import (
     HISTORICAL_FIELDS as _HISTORICAL_FIELDS,
 )
+from scripts.json_helpers import load_json_object
 
 
 CACHE_SCHEMA_VERSION = 1
@@ -49,9 +50,7 @@ def load_history_cache(path: Path, *, sensor_index: int) -> dict[str, Any]:
 
     if not path.is_file():
         raise ValueError(f"PurpleAir history cache does not exist: {path}")
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("PurpleAir history cache is not an object")
+    payload = load_json_object(path)
     if payload.get("schemaVersion") != CACHE_SCHEMA_VERSION:
         raise ValueError("PurpleAir history cache schema is unsupported")
     if payload.get("sensorIndex") != sensor_index:

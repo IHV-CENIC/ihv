@@ -2,6 +2,10 @@
 
 ## 2026-08-16
 
+- Consolidated object-shaped JSON file loading across dashboard, GIS, sorter, and storage
+  workflows under `scripts.json_helpers`. Report and dashboard-source consumers retain their
+  schema and recovery policy while sharing one file-decoding and top-level shape boundary.
+
 - Consolidated token-authenticated InfluxDB JSON-dialect query construction and streaming CSV
   decoding under `dashboard.influxdb.query_transport`. Fleet backfill and primary-replica
   replay retain their Flux, timeout, row interpretation, and recovery policy without local HTTP

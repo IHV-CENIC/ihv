@@ -5,9 +5,9 @@ from __future__ import annotations
 import csv
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-import json
 from pathlib import Path
 
+from scripts.json_helpers import load_json_object
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 from .align_local_sorted_to_s3_contracts import MovePlan as _MovePlan
@@ -38,7 +38,7 @@ def load_prefix_moves_from_report(
         Deduplicated prefix moves in report order.
     """
 
-    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    payload = load_json_object(report_path)
     prefix_moves: list[PrefixMove] = []
     seen: set[tuple[str, str]] = set()
     for item in payload.get("syncs", []):

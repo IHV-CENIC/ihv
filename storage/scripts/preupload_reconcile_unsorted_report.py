@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-import json
 from pathlib import Path, PurePosixPath
+
+from scripts.json_helpers import load_json_object
 
 from .preupload_reconcile_rclone import (
     relative_key_under_prefix as _relative_key_under_prefix,
@@ -52,10 +53,10 @@ def load_processed_unsorted_plans(
         prefix, non-unsorted sources, and unsafe source paths are omitted.
 
     Raises:
-        json.JSONDecodeError: If ``copy_report`` does not contain valid JSON.
+        ValueError: If ``copy_report`` is invalid or does not contain a JSON object.
     """
 
-    payload = json.loads(copy_report.read_text(encoding="utf-8"))
+    payload = load_json_object(copy_report)
     destinations_by_source: dict[Path, list[Path | None]] = {}
     for operation in payload.get("operations") or []:
         if not isinstance(operation, Mapping):

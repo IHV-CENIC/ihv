@@ -30,6 +30,7 @@ from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
+from scripts.json_helpers import load_json_object
 
 
 def _record_index(records: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
@@ -235,9 +236,7 @@ def main() -> int:
         bucket=runtime["INFLUXDB_BUCKET"],
         token=token,
     )
-    report = json.loads(args.report.read_text(encoding="utf-8"))
-    if not isinstance(report, dict):
-        raise ValueError("PurpleAir historical backfill report is not an object")
+    report = load_json_object(args.report)
     verification = {
         "thingsboardExactVerifiedRows": thingsboard_count,
         "influxdbExactVerifiedRows": influxdb_count,

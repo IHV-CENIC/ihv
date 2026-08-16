@@ -28,6 +28,7 @@ from dashboard.purpleair.historical_request_plan import (
 )
 from dashboard.purpleair.historical_source import download_history
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
+from scripts.json_helpers import load_json_object
 
 
 DEFAULT_CACHE_PATH = Path("tmp/purpleair-history-cache.json")
@@ -113,9 +114,7 @@ def main() -> int:
             end_timestamp_ms=args.live_end_timestamp_ms or int(time.time() * 1000),
             influxdb_url=args.influxdb_url,
         )
-        report = json.loads(args.report.read_text(encoding="utf-8"))
-        if not isinstance(report, dict):
-            raise ValueError("PurpleAir historical backfill report is not an object")
+        report = load_json_object(args.report)
         report.update(live_report)
         write_report(args.report, report)
         print(json.dumps({**live_report, "report": str(args.report)}, indent=2))

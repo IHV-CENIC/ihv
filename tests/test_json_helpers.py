@@ -42,6 +42,24 @@ MAP_OBJECT_REPORT_READERS = (
     "storage_locations.py",
 )
 
+REPOSITORY_OBJECT_DOCUMENT_READERS = (
+    "GIS/field_capture/i360_duration_sources.py",
+    "dashboard/chirpstack/backfill_atmos41_influx.py",
+    "dashboard/chirpstack/em500_rf_extension_audit.py",
+    "dashboard/chirpstack/probe_em500_status.py",
+    "dashboard/chirpstack/verify_em500_local_history.py",
+    "dashboard/compare_sensor_locations.py",
+    "dashboard/influxdb/dragino_numeric_mutation.py",
+    "dashboard/purpleair/backfill_historical.py",
+    "dashboard/purpleair/historical_cache.py",
+    "dashboard/purpleair/verify_historical.py",
+    "dashboard/thingsboard/growing_degree_days_dashboard_generation.py",
+    "dashboard/thingsboard/weather_station_dashboard_generation.py",
+    "scripts/ihv_sorter/scan_inventory_reports.py",
+    "storage/scripts/align_local_sorted_to_s3_report.py",
+    "storage/scripts/preupload_reconcile_unsorted_report.py",
+)
+
 
 def test_load_json_object_returns_object_payload(tmp_path: Path) -> None:
     """Return parsed dict payloads for object-shaped JSON files."""
@@ -69,6 +87,17 @@ def test_map_object_report_readers_use_the_shared_json_owner() -> None:
         assert "load_json_object" in source, filename
         assert "json.loads(" not in source, filename
         assert "json.load(" not in source, filename
+
+
+def test_repository_object_document_readers_use_the_shared_json_owner() -> None:
+    """Keep cross-subsystem object documents on the repository JSON boundary."""
+
+    repository = Path(__file__).resolve().parents[1]
+    for relative_path in REPOSITORY_OBJECT_DOCUMENT_READERS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "load_json_object" in source, relative_path
+        assert "json.loads(" not in source, relative_path
+        assert "json.load(" not in source, relative_path
 
 
 def test_load_json_object_if_exists_returns_none_for_missing_file(tmp_path: Path) -> None:

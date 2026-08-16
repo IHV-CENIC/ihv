@@ -29,7 +29,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_name,
     load_device_snapshot,
 )
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 
 
 CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
@@ -205,9 +205,7 @@ def main() -> int:
     try:
         settings = load_settings(args.env_file)
         if args.resume is not None:
-            payload = json.loads(args.resume.read_text(encoding="utf-8"))
-            if not isinstance(payload, dict):
-                raise ValueError("History-verification report is not an object")
+            payload = load_json_object(args.resume)
             report = history_resume.resume_fleet_history(
                 settings=settings,
                 report=payload,

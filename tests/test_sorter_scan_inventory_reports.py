@@ -103,6 +103,11 @@ def test_load_json_report_handles_missing_dict_and_invalid_payload(
     with pytest.raises(RuntimeError, match="JSON report must be an object"):
         load_json_report(invalid_path)
 
+    malformed_path = tmp_path / "malformed.json"
+    malformed_path.write_text("{", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError):
+        load_json_report(malformed_path)
+
 
 def test_diff_inventory_reports_added_changed_and_deleted_entries() -> None:
     """Inventory diffs should normalize previous rows and classify changes."""

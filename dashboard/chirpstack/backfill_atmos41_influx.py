@@ -37,7 +37,7 @@ from dashboard.influxdb.write_transport import post_line_protocol
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 
 
 def _source_payload(config_path: Path) -> dict[str, list[dict[str, Any]]]:
@@ -132,8 +132,8 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.report.exists():
-            existing = json.loads(args.report.read_text(encoding="utf-8"))
-            if isinstance(existing, dict) and existing.get("apply") is True:
+            existing = load_json_object(args.report)
+            if existing.get("apply") is True:
                 raise ValueError(
                     "Refusing to overwrite an applied ATMOS backfill report; "
                     "choose a different --report path"

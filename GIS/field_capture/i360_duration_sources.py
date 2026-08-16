@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
+
+from scripts.json_helpers import load_json_object
 
 
 FIELD_CAPTURE_DIR = Path(__file__).resolve().parent
@@ -28,7 +29,7 @@ def parse_i360_duration_dumps(
         return durations
 
     for dump_path in sorted(metadata_dumps.glob("*.ffprobe.json")):
-        payload = json.loads(dump_path.read_text(encoding="utf-8"))
+        payload = load_json_object(dump_path)
         format_info = payload.get("format") or {}
         source_name = Path(str(format_info.get("filename") or "")).name
         duration_text = format_info.get("duration")
