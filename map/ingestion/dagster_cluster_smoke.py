@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -11,6 +10,7 @@ import map.ingestion.dagster_outputs as _dagster_outputs
 import map.ingestion.report_sets as _report_sets
 import map.ingestion.review_actions as _review_actions
 import map.ingestion.sorting_candidates as _sorting_candidates
+from scripts.json_helpers import load_json_object
 
 
 def cluster_smoke_result(defaults: Mapping[str, Any]) -> dict[str, Any]:
@@ -33,6 +33,7 @@ def cluster_smoke_result(defaults: Mapping[str, Any]) -> dict[str, Any]:
     Raises:
         OSError: If required report or artifact files cannot be read or written.
         json.JSONDecodeError: If a referenced JSON report is malformed.
+        ValueError: If a referenced JSON report is not an object.
     """
 
     ready_set_ids = ready_sorting_candidate_ids(
@@ -72,12 +73,13 @@ def ready_sorting_candidate_ids(report_path: str, limit: int) -> list[str]:
     Raises:
         OSError: If the report exists but cannot be read.
         json.JSONDecodeError: If the report file is not valid JSON.
+        ValueError: If the report is not an object.
     """
 
     path = Path(report_path)
     if limit <= 0 or not path.exists():
         return []
-    report = json.loads(path.read_text(encoding="utf-8"))
+    report = load_json_object(path)
     return [
         set_id
         for item in report.get("sets", [])

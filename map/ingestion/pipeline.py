@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any, Mapping, cast
 
@@ -17,13 +16,24 @@ from map.ingestion.stac_collections import (
 )
 from map.ingestion.stac_items import dataset_to_stac_item
 from map.ingestion.validation import utc_timestamp
+from scripts.json_helpers import load_json_object
 
 
 def load_metadata(path: str | Path) -> dict[str, Any]:
-    """Load a dataset metadata JSON file."""
+    """Load an object-shaped dataset metadata JSON file.
 
-    with Path(path).open("r", encoding="utf-8") as handle:
-        return dict(json.load(handle))
+    Args:
+        path: Dataset metadata file to read.
+
+    Returns:
+        Parsed metadata object.
+
+    Raises:
+        OSError: If the metadata file cannot be read.
+        ValueError: If the JSON payload is not an object.
+    """
+
+    return load_json_object(Path(path))
 
 
 def register_dataset(metadata: Mapping[str, Any], store: CatalogBackend) -> DatasetRecord:

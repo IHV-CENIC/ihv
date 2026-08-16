@@ -1364,6 +1364,10 @@ publication uses the separate `MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT`. F
 operator-facing JSON/CSV/Markdown reports still write to `/var/lib/map-ingestion/reports` so
 they remain available through the reports PVC/WebDAV mount.
 
+File-backed ingestion reports, approvals, manifests, and summary artifacts are object-shaped
+JSON contracts. Their consumers use repository-wide `scripts.json_helpers.load_json_object`,
+which rejects array and scalar documents before workflow-specific planning or mutation begins.
+
 Repository-wide `scripts.s3_cli` owns AWS executable and endpoint selection, captured text
 execution, checked object-shaped JSON decoding, and paginated raw-object listing for map, GIS,
 sorter, and storage workflows. It uses `MAP_AWS_CLI` when the runtime supplies an explicit

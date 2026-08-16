@@ -686,14 +686,16 @@ remote dispatch, and best-effort optional-cache behavior. `dagster_artifact_s3.p
 transfer, same-parent batch downloads, final report publication, endpoint selection, and
 bounded AWS CLI retries; review-action, mismatch-correction, and parallel report publishers
 import that transport directly instead of routing publication through the generic IO owner.
-Repository-wide `scripts.s3_cli` owns AWS executable/endpoint selection, captured command
-execution, object-shaped JSON validation, and paginated raw-object listing shared by map, GIS,
-sorter, and storage workflows. Sorted-mismatch corrections pass their bounded CLI timeout
-options through that listing owner while retaining local mutation and verification policy. Map
-scanner and intake owners retain source-specific placeholder filtering, while
-`s3_media_objects.py` owns the normalized object and listing contracts shared by sorted and
-unsorted ingestion. The retired map-local `s3_cli` and `s3_inventory` modules are not
-compatibility surfaces.
+File-backed ingestion report, approval, manifest, and summary consumers use repository-wide
+`scripts.json_helpers.load_json_object`, so every local workflow rejects a non-object document
+at the same boundary before applying report-specific policy. Repository-wide `scripts.s3_cli`
+owns AWS executable/endpoint selection, captured command execution, object-shaped JSON
+validation, and paginated raw-object listing shared by map, GIS, sorter, and storage workflows.
+Sorted-mismatch corrections pass their bounded CLI timeout options through that listing owner
+while retaining local mutation and verification policy. Map scanner and intake owners retain
+source-specific placeholder filtering, while `s3_media_objects.py` owns the normalized object
+and listing contracts shared by sorted and unsorted ingestion. The retired map-local `s3_cli`
+and `s3_inventory` modules are not compatibility surfaces.
 
 The map-ingestion CLI keeps process composition separate from command-family details.
 `cli_parser.py` preserves the stable global flags and command order while composing parser

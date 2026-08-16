@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from map.ingestion.s3_media_objects import S3MediaObject
+from scripts.json_helpers import load_json_object
 from scripts.s3_object_metadata import normalize_s3_etag
 
 
@@ -36,6 +36,16 @@ def load_processed_source_index(copy_report_path: str | None) -> ProcessedSource
     Only operation rows with a source ETag are indexed. Reports without ETags are
     retained for audit history but cannot suppress a discovered object because a
     source key alone does not identify the copied object revision.
+
+    Args:
+        copy_report_path: Optional copy/tagging report to inspect.
+
+    Returns:
+        Indexed source ETags, or an empty index when no report is configured or present.
+
+    Raises:
+        OSError: If the configured report cannot be read.
+        ValueError: If the report JSON is not an object.
     """
 
     if not copy_report_path:
@@ -43,7 +53,7 @@ def load_processed_source_index(copy_report_path: str | None) -> ProcessedSource
     path = Path(copy_report_path)
     if not path.exists():
         return EMPTY_PROCESSED_SOURCE_INDEX
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = load_json_object(path)
     etags_by_key: dict[str, set[str]] = {}
     for item in _copied_operations(payload):
         source_key = str(item.get("source_key") or "").strip("/")

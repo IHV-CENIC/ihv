@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -25,6 +24,7 @@ from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake_options import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
 from map.ingestion.value_helpers import optional_stripped_text
+from scripts.json_helpers import load_json_object
 
 
 def classify_unsorted_report_spatially(
@@ -76,10 +76,23 @@ def build_spatial_classification_report(
     boundary_source: str | Path,
     sorted_prefix: str = DEFAULT_SORTED_PREFIX,
 ) -> dict[str, Any]:
-    """Load an intake report and classify capture geometry against GIS boundaries."""
+    """Load an intake report and classify capture geometry against GIS boundaries.
+
+    Args:
+        report_path: Object-shaped intake report to classify.
+        boundary_source: KML or KMZ boundary source used for point assignment.
+        sorted_prefix: Destination prefix used for ready sorting candidates.
+
+    Returns:
+        Classified report with spatial evidence and updated sorting candidates.
+
+    Raises:
+        OSError: If the report or boundary source cannot be read.
+        ValueError: If the report JSON is not an object.
+    """
 
     source = Path(boundary_source)
-    report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    report = load_json_object(Path(report_path))
     return classify_unsorted_report_spatially(
         report,
         parse_kml_polygons(source),

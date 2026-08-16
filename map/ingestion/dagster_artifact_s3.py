@@ -15,7 +15,7 @@ import time
 from typing import Any, Mapping
 
 import scripts.s3_cli as _s3_cli
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 from scripts.s3_uri import is_s3_uri as _is_s3_uri
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 from scripts.s3_uri import s3_uri as _s3_uri
@@ -152,7 +152,7 @@ def _read_json_reports_from_one_parent(
 
     Raises:
         OSError: If a downloaded object cannot be read.
-        ValueError: If any URI omits its object key.
+        ValueError: If any URI omits its object key or a downloaded payload is not an object.
         RuntimeError: If every configured AWS CLI attempt fails.
         json.JSONDecodeError: If a downloaded object is not valid JSON.
     """
@@ -185,8 +185,7 @@ def _read_json_reports_from_one_parent(
         payloads: list[dict[str, Any]] = []
         for _bucket, key in parsed:
             path = Path(tmpdir) / Path(key).name
-            payload = json.loads(path.read_text(encoding="utf-8"))
-            payloads.append(dict(payload) if isinstance(payload, Mapping) else payload)
+            payloads.append(load_json_object(path))
         return payloads
 
 

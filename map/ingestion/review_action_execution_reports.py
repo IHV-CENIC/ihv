@@ -6,7 +6,6 @@ the workflow artifact-composition root that loads the approval plan and writes e
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +17,7 @@ from map.ingestion.review_action_rollback_requests import (
     run_rollback_request as _run_rollback_request,
 )
 from map.ingestion.sorting_approval import build_sorting_rollback_plan
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 
 
 def write_review_action_execution_reports(
@@ -37,9 +36,10 @@ def write_review_action_execution_reports(
     Raises:
         OSError: If generated manifests or reports cannot be read or written.
         json.JSONDecodeError: If the approval manifest is malformed.
+        ValueError: If the approval manifest is not an object.
     """
 
-    approval = json.loads(Path(request.approval_output_path).read_text(encoding="utf-8"))
+    approval = load_json_object(Path(request.approval_output_path))
     rollback = build_sorting_rollback_plan(approval)
     rollback_file = Path(request.rollback_output_path)
     write_json(rollback_file, rollback, create_parents=True, sort_keys=True)

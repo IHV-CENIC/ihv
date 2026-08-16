@@ -7,7 +7,6 @@ registration lives in :mod:`map.ingestion.sorted_odm_registration`.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -15,6 +14,7 @@ from typing import Any
 from map.ingestion.derivative_planning import plan_derivatives_for_report
 from map.ingestion import sorted_odm_contracts as _contracts
 from map.ingestion.value_helpers import stripped_text
+from scripts.json_helpers import load_json_object
 
 
 def build_sorted_odm_pipeline_report(
@@ -97,10 +97,14 @@ def build_sorted_odm_pipeline_report_from_path(
 
     Returns:
         The planned report with the source report path included.
+
+    Raises:
+        OSError: If the metadata report cannot be read.
+        ValueError: If the report JSON is not an object.
     """
 
     report_file = Path(report_path)
-    metadata_report = json.loads(report_file.read_text(encoding="utf-8"))
+    metadata_report = load_json_object(report_file)
     result = build_sorted_odm_pipeline_report(
         metadata_report,
         selected_set_id=selected_set_id,

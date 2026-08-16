@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json as _json
 from collections.abc import Iterable as _Iterable
 from pathlib import Path as _Path
 from typing import Any as _Any
@@ -11,6 +10,7 @@ from map.ingestion.sorting_approval import (
     build_sorting_approval_plan as _build_sorting_approval_plan,
     build_sorting_rollback_plan as _build_sorting_rollback_plan,
 )
+from scripts.json_helpers import load_json_object as _load_json_object
 from scripts.json_helpers import write_json as _write_json
 
 
@@ -36,6 +36,7 @@ def write_sorting_approval_workflow(
 
     Raises:
         json.JSONDecodeError: If ``report_path`` does not contain valid JSON.
+        ValueError: If ``report_path`` does not contain an object.
         OSError: If report reading or manifest writing fails.
     """
 
@@ -80,6 +81,7 @@ def write_sorting_approval_manifest(
 
     Raises:
         json.JSONDecodeError: If ``report_path`` does not contain valid JSON.
+        ValueError: If ``report_path`` does not contain an object.
         OSError: If report reading or manifest writing fails.
     """
 
@@ -105,7 +107,7 @@ def _approval_plan_from_report_path(
     """Return a sorting approval plan loaded from a report path."""
 
     report_file = _Path(report_path)
-    report = _json.loads(report_file.read_text(encoding="utf-8"))
+    report = _load_json_object(report_file)
     return report_file, _build_sorting_approval_plan(
         report,
         report_uri=str(report_file),

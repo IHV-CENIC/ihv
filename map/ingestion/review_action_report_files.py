@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 
 
 def load_review_action_source_report(report_path: str | Path) -> tuple[Path, dict[str, Any]]:
@@ -23,10 +22,11 @@ def load_review_action_source_report(report_path: str | Path) -> tuple[Path, dic
     Raises:
         OSError: If the resolved report cannot be read.
         json.JSONDecodeError: If the report is not valid JSON.
+        ValueError: If the report is not an object.
     """
 
     report_file = Path(report_path)
-    return report_file, json.loads(report_file.read_text(encoding="utf-8"))
+    return report_file, load_json_object(report_file)
 
 
 def write_amended_review_action_report(

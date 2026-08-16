@@ -8,7 +8,6 @@ registration for a planned report. Planning lives in
 from __future__ import annotations
 
 import copy
-import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -24,6 +23,7 @@ from map.ingestion.sorted_odm_publication import (
 from map.ingestion.stac_registrar import register_report_stac_items
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import stripped_text
+from scripts.json_helpers import load_json_object
 
 
 def register_published_sorted_odm_products(
@@ -98,10 +98,14 @@ def register_published_sorted_odm_products_from_path(
 
     Returns:
         Source registration details, registered COG IDs, and skipped-product evidence.
+
+    Raises:
+        OSError: If the planned report cannot be read.
+        ValueError: If the report JSON is not an object.
     """
 
     report_file = Path(report_path)
-    report = json.loads(report_file.read_text(encoding="utf-8"))
+    report = load_json_object(report_file)
     return register_published_sorted_odm_products(
         report,
         store,

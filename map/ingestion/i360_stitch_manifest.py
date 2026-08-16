@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -14,7 +13,7 @@ from map.ingestion.i360_stitch_transfer_jobs import (
     build_i360_stitch_publish_job,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 
 
 def i360_stitch_derivative_jobs(report: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -147,7 +146,7 @@ def write_i360_stitch_kubernetes_list(
 
     report_file = Path(report_path)
     output_file = Path(output_path)
-    report = json.loads(report_file.read_text(encoding="utf-8"))
+    report = load_json_object(report_file)
     manifest = build_i360_stitch_kubernetes_list(
         report,
         batch_id=batch_id,

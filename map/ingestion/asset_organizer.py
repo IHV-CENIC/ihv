@@ -8,7 +8,6 @@ approval, storage-location, derivative, STAC, and publish stages.
 from __future__ import annotations
 
 import copy
-import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -30,6 +29,7 @@ from map.ingestion.sorting_candidates import (
 )
 from map.ingestion.summary_helpers import sorted_string_counts as _sorted_string_counts
 from map.ingestion.value_helpers import stripped_text as _stripped_text
+from scripts.json_helpers import load_json_object
 from scripts.s3_uri import s3_uri as _s3_uri
 
 
@@ -87,9 +87,10 @@ def build_asset_organization_report(
     Raises:
         OSError: If the report cannot be read.
         json.JSONDecodeError: If the report is not valid JSON.
+        ValueError: If the report is not an object.
     """
 
-    report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    report = load_json_object(Path(report_path))
     return organize_unsorted_report_assets(report, root=root)
 
 

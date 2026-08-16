@@ -7,7 +7,6 @@ records skipped sets without mutating the source report.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -23,6 +22,7 @@ from map.ingestion.stac_dataset_metadata import (
     group_derivative_jobs_by_set as _group_derivative_jobs_by_set,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.json_helpers import load_json_object
 
 
 def register_report_stac_items(
@@ -105,10 +105,11 @@ def register_report_stac_items_from_path(
     Raises:
         OSError: If the report cannot be read.
         json.JSONDecodeError: If the report is not valid JSON.
+        ValueError: If the report is not an object.
     """
 
     report_file = Path(report_path)
-    report = json.loads(report_file.read_text(encoding="utf-8"))
+    report = load_json_object(report_file)
     return register_report_stac_items(
         report,
         store,

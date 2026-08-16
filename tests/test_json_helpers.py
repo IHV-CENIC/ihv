@@ -19,6 +19,30 @@ from scripts.json_helpers import (
 )
 
 
+MAP_OBJECT_REPORT_READERS = (
+    "asset_organizer.py",
+    "cli_derivative_commands.py",
+    "dagster_artifact_io.py",
+    "dagster_cluster_smoke.py",
+    "dagster_outputs.py",
+    "derivative_generator.py",
+    "i360_stitch_manifest.py",
+    "pipeline.py",
+    "processed_unsorted_sources.py",
+    "publish_service.py",
+    "review_action_alignment.py",
+    "review_action_execution_reports.py",
+    "review_action_report_files.py",
+    "review_table.py",
+    "sorted_odm_planning.py",
+    "sorted_odm_registration.py",
+    "sorting_approval_workflow.py",
+    "spatial_classifier.py",
+    "stac_registrar.py",
+    "storage_locations.py",
+)
+
+
 def test_load_json_object_returns_object_payload(tmp_path: Path) -> None:
     """Return parsed dict payloads for object-shaped JSON files."""
     path = tmp_path / "payload.json"
@@ -34,6 +58,17 @@ def test_load_json_object_rejects_non_object_payload(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="Expected object JSON"):
         load_json_object(path)
+
+
+def test_map_object_report_readers_use_the_shared_json_owner() -> None:
+    """Keep map report consumers from restoring local object-decoding implementations."""
+
+    ingestion_dir = Path(__file__).resolve().parents[1] / "map" / "ingestion"
+    for filename in MAP_OBJECT_REPORT_READERS:
+        source = (ingestion_dir / filename).read_text(encoding="utf-8")
+        assert "load_json_object" in source, filename
+        assert "json.loads(" not in source, filename
+        assert "json.load(" not in source, filename
 
 
 def test_load_json_object_if_exists_returns_none_for_missing_file(tmp_path: Path) -> None:

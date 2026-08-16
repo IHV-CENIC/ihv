@@ -7,7 +7,6 @@ moving or uploading files itself.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -26,6 +25,7 @@ from map.ingestion.sorting_candidates import (
 )
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import stripped_text
+from scripts.json_helpers import load_json_object
 from scripts.s3_uri import s3_uri
 
 
@@ -108,10 +108,11 @@ def build_storage_location_report(report_path: str | Path) -> dict[str, Any]:
     Raises:
         OSError: If the report cannot be read.
         json.JSONDecodeError: If the report is not valid JSON.
+        ValueError: If the report is not an object.
     """
 
     report_file = Path(report_path)
-    report = json.loads(report_file.read_text(encoding="utf-8"))
+    report = load_json_object(report_file)
     return locate_report_storage(report, report_uri=str(report_file))
 
 

@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import json
 from pathlib import Path
 from typing import Any, Mapping
 
 from map.ingestion.review_action_alignment_script import (
     write_alignment_shell_script as _write_alignment_shell_script,
 )
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 
 IHV_ROOT_PREFIX = "IHV_UPLOAD/"
 UNSORTED_PREFIX = "IHV_UPLOAD/_unsorted/"
@@ -31,11 +30,12 @@ def write_review_action_alignment_artifacts(
 
     Raises:
         json.JSONDecodeError: If the approval manifest cannot be parsed.
+        ValueError: If the approval manifest is not an object.
         OSError: If artifact paths cannot be read or written.
     """
 
     approval_file = Path(approval_output_path)
-    approval = json.loads(approval_file.read_text(encoding="utf-8"))
+    approval = load_json_object(approval_file)
     moves, skipped = _alignment_moves_from_approval(approval)
     artifact_dir = approval_file.parent
     generated_at = _alignment_artifact_timestamp()

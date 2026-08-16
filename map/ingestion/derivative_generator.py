@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from map.ingestion.derivative_planning import (
     plan_derivatives_for_report as _plan_derivatives_for_report,
 )
+from scripts.json_helpers import load_json_object
 
 
 def build_derivative_generation_report(report_path: str | Path) -> dict[str, object]:
@@ -22,9 +22,10 @@ def build_derivative_generation_report(report_path: str | Path) -> dict[str, obj
     Raises:
         OSError: If the report cannot be read.
         json.JSONDecodeError: If the report is not valid JSON.
+        ValueError: If the report is not an object.
     """
 
-    report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    report = load_json_object(Path(report_path))
     return _plan_derivatives_for_report(report)
 
 

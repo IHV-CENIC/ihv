@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-08-16
+
+- Consolidated file-backed map-ingestion report, approval, manifest, and summary loading on
+  `scripts.json_helpers`. Workflow readers now share one object-shaped JSON boundary and reject
+  array or scalar documents before applying planning or mutation policy.
+
 ## 2026-08-14
 
 - Audited and regenerated all 13 sensor notebooks against live InfluxDB device and measurement

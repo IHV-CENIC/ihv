@@ -10,7 +10,6 @@ to review unresolved block assignments and preserve decisions across regenerated
 from __future__ import annotations
 
 import csv
-import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -29,7 +28,7 @@ from map.ingestion.review_table_rendering import (
     render_review_table_markdown as _render_review_table_markdown,
 )
 from map.ingestion.review_table_summary import summarize_review_rows
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 
 
 def build_unsorted_review_table(report: Mapping[str, Any]) -> dict[str, Any]:
@@ -77,6 +76,7 @@ def write_unsorted_review_table_artifacts(
     Raises:
         FileNotFoundError: If ``report_path`` does not exist.
         json.JSONDecodeError: If the report file is not valid JSON.
+        ValueError: If the report is not an object.
         OSError: If any artifact path cannot be created or written.
 
     Example:
@@ -87,7 +87,7 @@ def write_unsorted_review_table_artifacts(
 
     report_file = Path(report_path)
     base_path = Path(output_base_path)
-    report = json.loads(report_file.read_text(encoding="utf-8"))
+    report = load_json_object(report_file)
     table = build_unsorted_review_table(report)
     markdown_path = base_path.with_suffix(".md")
     csv_path = base_path.with_suffix(".csv")

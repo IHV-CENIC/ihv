@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -14,6 +13,7 @@ from map.ingestion.derivative_generator import build_derivative_generation_repor
 from map.ingestion.i360_stitch_job_support import I360_STITCH_SCRATCH_CLAIM
 from map.ingestion.i360_stitch_manifest import write_i360_stitch_kubernetes_list
 from map.ingestion.i360_stitch_runner import run_i360_stitch_jobs
+from scripts.json_helpers import load_json_object
 
 _Subcommands = argparse._SubParsersAction
 _ParserBuilder = Callable[[_Subcommands], None]
@@ -100,7 +100,7 @@ def _run_i360_stitch_jobs_command(args: argparse.Namespace) -> dict[str, Any]:
         scratch_claim=args.scratch_claim,
     )
     if args.apply:
-        manifest = json.loads(Path(args.output).read_text(encoding="utf-8"))
+        manifest = load_json_object(Path(args.output))
         result["execution"] = run_i360_stitch_jobs(
             manifest,
             kubectl_binary=args.kubectl,

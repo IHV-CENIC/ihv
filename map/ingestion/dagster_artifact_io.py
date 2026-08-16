@@ -7,12 +7,11 @@ publication, endpoint, and retry mechanics belong to :mod:`map.ingestion.dagster
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any, Mapping
 
 import map.ingestion.dagster_artifact_s3 as _artifact_s3
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 from scripts.s3_uri import is_s3_uri as _is_s3_uri
 
 ArtifactLocation = str | Path
@@ -49,12 +48,12 @@ def read_json_report(location: ArtifactLocation) -> dict[str, Any]:
         OSError: If the local payload cannot be read.
         RuntimeError: If S3 transport exhausts its retry policy.
         json.JSONDecodeError: If the stored payload is not valid JSON.
+        ValueError: If a local payload is not an object.
     """
 
     if _is_s3_uri(location):
         return _artifact_s3.read_json_report(str(location))
-    payload = json.loads(Path(location).read_text(encoding="utf-8"))
-    return dict(payload) if isinstance(payload, Mapping) else payload
+    return load_json_object(Path(location))
 
 
 def read_json_reports(locations: list[str]) -> list[dict[str, Any]]:
@@ -69,7 +68,8 @@ def read_json_reports(locations: list[str]) -> list[dict[str, Any]]:
     Raises:
         OSError: If a local or downloaded payload cannot be read.
         RuntimeError: If S3 transport exhausts its retry policy.
-        ValueError: If an S3 report URI omits its object key.
+        ValueError: If an S3 report URI omits its object key or a local payload is not an
+            object.
         json.JSONDecodeError: If a stored payload is not valid JSON.
     """
 
@@ -95,7 +95,7 @@ def read_optional_json_report(location: ArtifactLocation | None) -> dict[str, An
         return None
     try:
         payload = read_json_report(location)
-    except (OSError, RuntimeError, json.JSONDecodeError):
+    except (OSError, RuntimeError, ValueError):
         return None
     return dict(payload) if isinstance(payload, Mapping) else None
 

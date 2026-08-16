@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Consolidate map ingestion object-report loading on the shared JSON owner.
+
 - [x] Reuse canonical S3 parsing in full-resolution COG job rendering.
 
 - [x] Reuse canonical S3 parsing in storage report and rclone adapters.

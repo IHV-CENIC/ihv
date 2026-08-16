@@ -10,9 +10,10 @@ remain implementation details.
 
 from __future__ import annotations
 
-import json as _json
 from pathlib import Path as _Path
 from typing import Any as _Any
+
+from scripts.json_helpers import load_json_object as _load_json_object
 
 
 def json_report_output(path: str) -> dict[str, _Any]:
@@ -28,6 +29,7 @@ def json_report_output(path: str) -> dict[str, _Any]:
     Raises:
         OSError: If the report exists but cannot be read.
         json.JSONDecodeError: If the report file is not valid JSON.
+        ValueError: If the report is not an object.
     """
 
     report_path = _Path(path)
@@ -37,7 +39,7 @@ def json_report_output(path: str) -> dict[str, _Any]:
             "summary": {},
             "missing": True,
         }
-    report = _json.loads(report_path.read_text(encoding="utf-8"))
+    report = _load_json_object(report_path)
     return {
         "output_path": str(report_path),
         "summary": dict(report.get("summary") or {}),
@@ -60,6 +62,7 @@ def review_table_output(base_path: str) -> dict[str, _Any]:
     Raises:
         OSError: If an existing JSON or Markdown artifact cannot be read.
         json.JSONDecodeError: If the JSON review-table artifact is malformed.
+        ValueError: If the review-table JSON is not an object.
     """
 
     base = _Path(base_path)
@@ -76,7 +79,7 @@ def review_table_output(base_path: str) -> dict[str, _Any]:
     if not json_path.exists():
         payload["missing"] = True
         return payload
-    table = _json.loads(json_path.read_text(encoding="utf-8"))
+    table = _load_json_object(json_path)
     payload["summary"] = dict(table.get("summary") or {})
     if markdown_path.exists():
         payload["preview"] = markdown_path.read_text(encoding="utf-8")

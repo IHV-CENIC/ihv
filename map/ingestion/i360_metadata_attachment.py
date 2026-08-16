@@ -20,6 +20,7 @@ from map.ingestion.i360_metadata_attachment_decoder import (
 from map.ingestion.i360_metadata_attachment_encoder import (
     encode_i360_metadata_attachment as _encode_i360_metadata_attachment,
 )
+from scripts.json_helpers import load_json_object
 
 
 def build_i360_metadata_attachment(
@@ -103,8 +104,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    attachment = json.loads(args.attachment.read_text(encoding="utf-8"))
-    readback = json.loads(args.readback.read_text(encoding="utf-8"))
+    attachment = load_json_object(args.attachment)
+    readback = load_json_object(args.readback)
     _verify_i360_metadata_readback(attachment, readback)
     return 0
 

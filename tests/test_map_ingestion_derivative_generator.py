@@ -20,6 +20,16 @@ def test_derivative_generator_exposes_only_the_report_builder() -> None:
     assert set(derivative_generator.__all__) == {"build_derivative_generation_report"}
 
 
+def test_derivative_generator_rejects_non_object_reports(tmp_path: Path) -> None:
+    """Reject an array before derivative planning assumes object-shaped report fields."""
+
+    report_path = tmp_path / "not-an-object.json"
+    report_path.write_text("[]\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Expected object JSON"):
+        derivative_generator.build_derivative_generation_report(report_path)
+
+
 def test_derivative_planner_keeps_per_set_source_facts_in_one_context() -> None:
     """Avoid restoring per-product candidate, source, and class lookup helpers."""
 
