@@ -2,6 +2,11 @@
 
 ## 2026-08-16
 
+- Consolidated token-authenticated InfluxDB JSON-dialect query construction and streaming CSV
+  decoding under `dashboard.influxdb.query_transport`. Fleet backfill and primary-replica
+  replay retain their Flux, timeout, row interpretation, and recovery policy without local HTTP
+  stacks.
+
 - Consolidated file-backed map-ingestion report, approval, manifest, and summary loading on
   `scripts.json_helpers`. Workflow readers now share one object-shaped JSON boundary and reject
   array or scalar documents before applying planning or mutation policy.

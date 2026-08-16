@@ -4,59 +4,20 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
-import csv
-import io
 import json
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 from dashboard.influxdb.fleet_backfill_planning import (
     PlannedPoint,
     flux_timestamp,
 )
 from dashboard.influxdb.fleet_backfill_serialization import line_protocol
+from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
 
 
 DEFAULT_BUCKET = "ihv"
 DEFAULT_ORG = "Iron Horse Vineyards"
-
-
-def _query_rows(base_url: str, token: str, org: str, query: str) -> list[dict[str, str]]:
-    """Execute Flux and return one unannotated CSV table.
-
-    Args:
-        base_url: InfluxDB API base URL.
-        token: Operator token authorized to query the selected bucket.
-        org: InfluxDB organization name.
-        query: Flux source text.
-
-    Returns:
-        CSV rows keyed by projected column name.
-    """
-
-    body = json.dumps(
-        {
-            "query": query,
-            "type": "flux",
-            "dialect": {"annotations": [], "header": True, "delimiter": ","},
-        }
-    ).encode()
-    request = Request(
-        f"{base_url.rstrip('/')}/api/v2/query?{urlencode({'org': org})}",
-        data=body,
-        headers={
-            "Authorization": f"Token {token}",
-            "Content-Type": "application/json",
-            "Accept": "text/csv",
-        },
-        method="POST",
-    )
-    with urlopen(request, timeout=180) as response:
-        payload = response.read().decode("utf-8")
-    if not payload.strip():
-        return []
-    return list(csv.DictReader(io.StringIO(payload)))
 
 
 def frame_times(
@@ -98,7 +59,7 @@ from(bucket: {json.dumps(bucket)})
   |> group()
 """.strip()
     result: dict[tuple[str, int], list[int]] = defaultdict(list)
-    for row in _query_rows(base_url, token, org, query):
+    for row in stream_flux_csv_rows(base_url, token, org, query, timeout=180):
         try:
             key = (row["device_name"], int(float(row["frame_counter"])))
             result[key].append(int(row["event_ns"]))
@@ -150,7 +111,7 @@ from(bucket: {json.dumps(bucket)})
   |> group()
 """.strip()
     result: set[tuple[str, str, int]] = set()
-    for row in _query_rows(base_url, token, org, query):
+    for row in stream_flux_csv_rows(base_url, token, org, query, timeout=180):
         try:
             result.add((row["device_name"], row["measurement"], int(row["event_ns"])))
         except (KeyError, TypeError, ValueError):

@@ -584,6 +584,10 @@ not add an undocumented SE0X history protocol.
   and rejected response-body capture for ChirpStack token probes, ATMOS/fleet/Dragino recovery,
   primary-replica replay, and PurpleAir collection. Each caller retains its exact endpoint,
   precision, batching, accepted-status policy, and report schema.
+- `dashboard/influxdb/query_transport.py` owns token-authenticated JSON-dialect Flux request
+  construction and streaming unannotated CSV decoding for fleet reconciliation and
+  primary-replica replay. Each caller retains its query, timeout, row interpretation, and
+  recovery policy.
 - `dashboard/influxdb/fleet_backfill_packets.py` owns typed ThingsBoard column adaptation,
   packet-correlation field validation, and complete source-packet projection.
 - `dashboard/influxdb/fleet_backfill_planning.py` owns safe frame-counter timestamp correlation

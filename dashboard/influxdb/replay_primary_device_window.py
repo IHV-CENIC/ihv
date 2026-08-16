@@ -5,9 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-import csv
 from datetime import datetime, timedelta, timezone
-import io
 import json
 import math
 import os
@@ -17,10 +15,10 @@ import sys
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
+from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts.json_helpers import write_json
 
@@ -108,30 +106,6 @@ from(bucket: {json.dumps(bucket)})
   |> group()"""
 
 
-def _rows(
-    base_url: str, token: str, org: str, bucket: str, start: datetime, stop: datetime
-) -> Any:
-    body = json.dumps(
-        {
-            "query": _flux_query(start, stop, bucket),
-            "type": "flux",
-            "dialect": {"annotations": [], "header": True, "delimiter": ","},
-        }
-    ).encode()
-    request = Request(
-        f"{base_url.rstrip('/')}/api/v2/query?{urlencode({'org': org})}",
-        data=body,
-        headers={
-            "Authorization": f"Token {token}",
-            "Content-Type": "application/json",
-            "Accept": "text/csv",
-        },
-        method="POST",
-    )
-    with urlopen(request, timeout=600) as response:
-        yield from csv.DictReader(io.TextIOWrapper(response, encoding="utf-8", newline=""))
-
-
 def _write(base_url: str, token: str, org: str, bucket: str, lines: list[str]) -> int:
     query = urlencode({"org": org, "bucket": bucket, "precision": "ns"})
     response = post_line_protocol(
@@ -187,7 +161,13 @@ def main() -> int:
                 f"replaying {cursor.isoformat()} through {stop.isoformat()}",
                 flush=True,
             )
-            for row in _rows(args.influx_url, token, args.org, args.bucket, cursor, stop):
+            for row in stream_flux_csv_rows(
+                args.influx_url,
+                token,
+                args.org,
+                _flux_query(cursor, stop, args.bucket),
+                timeout=600,
+            ):
                 batch.append(line_protocol(row))
                 counts["point_count"] += 1
                 counts[f"measurement:{row['measurement']}"] += 1

@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Consolidate Influx CSV query transport across recovery workflows.
+
 - [x] Consolidate map ingestion object-report loading on the shared JSON owner.
 
 - [x] Reuse canonical S3 parsing in full-resolution COG job rendering.
