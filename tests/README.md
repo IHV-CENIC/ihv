@@ -49,7 +49,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_purpleair_collection.py`                            | local/API normalization owners and dual-sink flow    |
 | `test_purpleair_provisioning.py`                          | PurpleAir env, sink runtime, and CLI boundaries      |
 | `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment        |
-| `test_purpleair_backfill.py`                              | history plan, cache, source, and replay owners       |
+| `test_purpleair_backfill.py`                              | shared atomic cache/report and replay owners         |
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |
 | `test_purpleair_atmos41_comparison.py`                    | direct series, metrics, and siting-report owners     |
 | `test_thingsboard_reference_device.py`                    | shared reference-device lifecycle behavior           |

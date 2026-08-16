@@ -188,8 +188,9 @@ credentials.
   KSTS archive CronJob deployed in `ihv-cenic`
 - `dashboard/purpleair/`: the live and tiered historical PurpleAir API sources, shared
   A/B-preserving telemetry contract, least-privilege ThingsBoard and InfluxDB provisioning,
-  dual-sink replay verification, typed chart specifications, public-dashboard
-  generation/provisioning, proximal ATMOS 41 environmental comparison, and deployment commands
+  dual-sink replay verification, shared unique-temp atomic cache/report persistence, typed
+  chart specifications, public-dashboard generation/provisioning, proximal ATMOS 41
+  environmental comparison, and deployment commands
 - `dashboard/purpleair/atmos41_comparison_series.py`: finite ThingsBoard row decoding,
   PurpleAir environmental corrections, and ATMOS temperature unit conversion
 - `dashboard/purpleair/atmos41_comparison_metrics.py`: exact timestamp alignment, local-hour

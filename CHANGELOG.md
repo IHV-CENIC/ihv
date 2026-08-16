@@ -2,6 +2,10 @@
 
 ## 2026-08-16
 
+- Reused `scripts.json_helpers.write_json_object_atomically` for PurpleAir history caches and
+  reconciliation reports. Both domain writers retain their active APIs and private mode while
+  dropping collision-prone fixed temporary paths.
+
 - Routed sorted-mismatch AWS subprocess execution and object-response decoding through
   `scripts.s3_cli`. The correction transport retains its bounded timeout and operation-specific
   error policy without public map-local generic runner wrappers.

@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 from dashboard.purpleair.historical_request_plan import (
     HISTORICAL_FIELDS as _HISTORICAL_FIELDS,
 )
-from scripts.json_helpers import load_json_object
+from scripts.json_helpers import load_json_object, write_json_object_atomically
 
 
 CACHE_SCHEMA_VERSION = 1
@@ -26,11 +25,7 @@ def write_history_cache(path: Path, payload: dict[str, Any]) -> None:
         Creates parent directories and atomically replaces ``path`` with a mode-``0600`` file.
     """
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(f"{path.suffix}.tmp")
-    temporary.write_text(f"{json.dumps(payload, indent=2)}\n", encoding="utf-8")
-    temporary.chmod(0o600)
-    temporary.replace(path)
+    write_json_object_atomically(path, payload)
 
 
 def load_history_cache(path: Path, *, sensor_index: int) -> dict[str, Any]:

@@ -70,7 +70,7 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   its object validator directly instead of decoding files independently. Standalone mounted
   scripts and custom lock/atomic-state formats retain their colocated readers. The shared
   atomic object writer uses a unique same-directory temporary file, so concurrent direct-ODM
-  lifecycle writes cannot share a replace target.
+  lifecycle and PurpleAir cache/report writes cannot share a replace target.
 - `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
   command/JSON/paginated raw-listing transport, S3 URI classification/construction/parsing,
   ETag normalization, and Finder/repository-placeholder filtering shared by map ingestion, GIS,

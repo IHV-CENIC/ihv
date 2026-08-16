@@ -28,7 +28,7 @@ from dashboard.purpleair.historical_request_plan import (
 )
 from dashboard.purpleair.historical_source import download_history
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
-from scripts.json_helpers import load_json_object
+from scripts.json_helpers import load_json_object, write_json_object_atomically
 
 
 DEFAULT_CACHE_PATH = Path("tmp/purpleair-history-cache.json")
@@ -49,10 +49,7 @@ def write_report(path: Path, payload: dict[str, Any]) -> None:
         Creates the destination directory and atomically replaces the report.
     """
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(f"{path.suffix}.tmp")
-    temporary.write_text(f"{json.dumps(payload, indent=2)}\n", encoding="utf-8")
-    temporary.replace(path)
+    write_json_object_atomically(path, payload)
 
 
 def main() -> int:
