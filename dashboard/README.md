@@ -96,7 +96,7 @@ credentials.
   metadata, timewindow configuration, generated-widget replacement, and package-command JSON
   I/O
 - `dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable generator for
-  export metadata, timewindow policy, and package-command JSON I/O
+  export metadata, timewindow policy, and package-command orchestration over shared JSON I/O
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing
   scripts, telemetry data-key construction, cumulative-line styling, and chart-axis policy
 - `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable widget IDs,
@@ -320,7 +320,7 @@ credentials.
   from the specification, chart-policy, and live-template contracts
 - `dashboard/thingsboard/weather_station_dashboard_generation.py`: export-composition owner
   that validates the live weather templates, applies the unaggregated global time window,
-  preserves the user-owned layout, and writes the generated dashboard JSON
+  preserves the user-owned layout, and writes the generated dashboard through shared JSON I/O
 - `dashboard/thingsboard/thingsboard_inventory.json`: the last redacted live auth/dashboard
   inventory snapshot from the current ThingsBoard tenant
 - `dashboard/thingsboard/thingsboard_variables.json`: the last redacted live widget-key and

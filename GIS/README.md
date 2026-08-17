@@ -180,7 +180,8 @@ exposing XML parsing through the ZIP boundary.
 Checked-in planning and validation assets used by
 [`Field Capture Schedule.md`](Field%20Capture%20Schedule.md):
 
-- `analyze_drone_schedule_inputs.py` — refreshes the cached field-capture planning inputs.
+- `analyze_drone_schedule_inputs.py` — refreshes the cached field-capture planning inputs
+  through the repository JSON artifact writer.
 - `drone_schedule_inputs_sources.py` — parses PostGIS sensor and physical-block planning data.
 - `drone_schedule_blocks.py` — calibrates drone timing and builds ranked per-block estimates.
 - `drone_schedule_cadence.py` — aggregates ranked blocks into tier and weekly-cadence records.

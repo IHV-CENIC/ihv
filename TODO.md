@@ -94,6 +94,9 @@
 
 ## Maintenance
 
+- [x] Consolidate canonical JSON artifact writing across GIS, dashboard, map, and YOLO
+      workflows.
+
 - [x] Stage the shared JSON owner in the isolated i360 MediaSDK image.
 
 - [x] Reuse unique atomic JSON persistence for PurpleAir cache and reports.

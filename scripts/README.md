@@ -68,9 +68,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `scripts.json_helpers`: canonical object-shaped JSON readers and writers for reusable Python
   workflows. Map ingestion plus dashboard, GIS, sorter, and storage report/source readers use
   its object validator directly instead of decoding files independently. Standalone mounted
-  scripts and custom lock/atomic-state formats retain their colocated readers. The shared
-  atomic object writer uses a unique same-directory temporary file, so concurrent direct-ODM
-  lifecycle and PurpleAir cache/report writes cannot share a replace target.
+  scripts and custom lock/atomic-state formats retain their colocated readers. Canonically
+  formatted GIS, dashboard, map, and YOLO artifact writers likewise use its two-space,
+  newline-terminated serializer. The shared atomic object writer uses a unique same-directory
+  temporary file, so concurrent direct-ODM lifecycle and PurpleAir cache/report writes cannot
+  share a replace target.
 - `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
   command/JSON/paginated raw-listing transport, S3 URI classification/construction/parsing,
   ETag normalization, and Finder/repository-placeholder filtering shared by map ingestion, GIS,

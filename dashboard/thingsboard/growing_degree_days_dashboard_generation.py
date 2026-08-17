@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +22,7 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
 )
-from scripts.json_helpers import load_json_object
+from scripts.json_helpers import load_json_object, write_json
 
 
 DASHBOARD_TITLE = "Growing Degree Days"
@@ -85,10 +84,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     source = load_json_object(args.source)
-    args.output.write_text(
-        json.dumps(build_growing_degree_days_dashboard(source), indent=2) + "\n",
-        encoding="utf-8",
-    )
+    write_json(args.output, build_growing_degree_days_dashboard(source))
 
 
 if __name__ == "__main__":

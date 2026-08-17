@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 from threading import Barrier, Thread
 from typing import Any
 
@@ -60,6 +61,18 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "storage/scripts/preupload_reconcile_unsorted_report.py",
 )
 
+REPOSITORY_CANONICAL_JSON_WRITERS = (
+    "GIS/field_capture/analyze_drone_schedule_inputs.py",
+    "GIS/scripts/extract_ugcs_route_boundaries.py",
+    "GIS/scripts/extract_ugcs_route_summaries.py",
+    "dashboard/thingsboard/growing_degree_days_dashboard_generation.py",
+    "dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py",
+    "dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py",
+    "dashboard/thingsboard/weather_station_dashboard_generation.py",
+    "map/ingestion/i360_metadata_attachment.py",
+    "yolo/scripts/write_yolo26_cvat_provenance.py",
+)
+
 
 def test_load_json_object_returns_object_payload(tmp_path: Path) -> None:
     """Return parsed dict payloads for object-shaped JSON files."""
@@ -98,6 +111,17 @@ def test_repository_object_document_readers_use_the_shared_json_owner() -> None:
         assert "load_json_object" in source, relative_path
         assert "json.loads(" not in source, relative_path
         assert "json.load(" not in source, relative_path
+
+
+def test_repository_canonical_json_writers_use_the_shared_owner() -> None:
+    """Keep two-space newline-terminated artifact writing on the repository boundary."""
+
+    repository = Path(__file__).resolve().parents[1]
+    direct_json_write = re.compile(r"\.write_text\(\s*_?json\.dumps\(")
+    for relative_path in REPOSITORY_CANONICAL_JSON_WRITERS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "write_json" in source, relative_path
+        assert direct_json_write.search(source) is None, relative_path
 
 
 def test_load_json_object_if_exists_returns_none_for_missing_file(tmp_path: Path) -> None:

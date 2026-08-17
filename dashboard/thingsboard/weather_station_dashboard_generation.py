@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import json
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +23,7 @@ from dashboard.thingsboard.weather_station_dashboard_widgets import (
     WIND_WIDGET_ID as _WIND_WIDGET_ID,
     build_weather_station_widgets as _build_weather_station_widgets,
 )
-from scripts.json_helpers import load_json_object
+from scripts.json_helpers import load_json_object, write_json
 
 
 _DEFAULT_PLACEMENTS = {
@@ -209,10 +208,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     source = load_json_object(args.source)
-    args.output.write_text(
-        json.dumps(build_weather_station_dashboard(source), indent=2) + "\n",
-        encoding="utf-8",
-    )
+    write_json(args.output, build_weather_station_dashboard(source))
 
 
 if __name__ == "__main__":

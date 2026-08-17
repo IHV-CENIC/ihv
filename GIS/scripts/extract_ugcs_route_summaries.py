@@ -28,6 +28,7 @@ from GIS.scripts.ugcs_route_sources import (
 )
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.postgis_reference import load_postgis_block_polygons
+from scripts.json_helpers import write_json
 
 
 CSV_COLUMNS = (
@@ -123,10 +124,7 @@ def export_route_summaries(
         "coordinate_unit": coordinate_unit,
         "sources": source_summaries,
     }
-    (output_dir / "route-summary-manifest.json").write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    write_json(output_dir / "route-summary-manifest.json", manifest, sort_keys=True)
     return manifest
 
 

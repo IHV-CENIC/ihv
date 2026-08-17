@@ -31,6 +31,7 @@ from GIS.scripts.ugcs_route_sources import (
     SourcePayload,
     load_sources,
 )
+from scripts.json_helpers import write_json
 
 
 def write_route_boundary_kml(route: UgcsRouteBoundaries, output_path: Path) -> None:
@@ -142,10 +143,7 @@ def export_route_boundaries(
         "coordinate_unit": coordinate_unit,
         "sources": source_summaries,
     }
-    (output_dir / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    write_json(output_dir / "manifest.json", manifest, sort_keys=True)
     return manifest
 
 

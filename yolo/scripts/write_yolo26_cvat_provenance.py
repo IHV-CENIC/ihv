@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from scripts.json_helpers import write_json
 from yolo.yolo26_shim.cvat import labels_for_kind
 from yolo.yolo26_shim.model_artifacts import sha256_file as _sha256_file
 
@@ -52,10 +52,7 @@ def main() -> None:
     if not args.checkpoint.is_file():
         raise SystemExit(f"checkpoint is not a file: {args.checkpoint}")
     output = args.output or args.checkpoint.with_name("model.json")
-    output.write_text(
-        json.dumps(provenance(args.checkpoint, args.role, args.training_run), indent=2) + "\n",
-        encoding="utf-8",
-    )
+    write_json(output, provenance(args.checkpoint, args.role, args.training_run))
     print(f"wrote {output}")
 
 

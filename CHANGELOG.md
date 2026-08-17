@@ -2,6 +2,10 @@
 
 ## 2026-08-16
 
+- Consolidated canonical two-space, newline-terminated JSON artifact writing across GIS route
+  and schedule outputs, ThingsBoard snapshots and dashboards, i360 attachments, and YOLO26
+  provenance under `scripts.json_helpers.write_json`.
+
 - Staged `scripts.json_helpers` in the isolated i360 MediaSDK Dockerfile and in-cluster build
   context after attachment report loading moved to the shared owner. Static image-contract
   coverage now prevents a green repository build from omitting that runtime dependency.

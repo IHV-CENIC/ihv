@@ -24,6 +24,7 @@ from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
 from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
     run_update_script_test as _run_update_script_test,
 )
+from scripts.json_helpers import write_json
 
 
 def test_normalizer_script(
@@ -102,8 +103,7 @@ def main() -> None:
         raise ValueError(
             "--apply requires --snapshot so the prior root rule chain is recoverable"
         )
-    args.snapshot.parent.mkdir(parents=True, exist_ok=True)
-    args.snapshot.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    write_json(args.snapshot, metadata, create_parents=True)
     session_request(
         session,
         path="/api/ruleChain/metadata",
