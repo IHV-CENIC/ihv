@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import json
-import math
-
 from dashboard.influxdb.fleet_backfill_packets import SourceValue as _SourceValue
 from dashboard.influxdb.fleet_backfill_planning import PlannedPoint
-from dashboard.influxdb.line_protocol import escape_measurement, render_tags
+from dashboard.influxdb.line_protocol import (
+    escape_measurement,
+    render_field_value,
+    render_tags,
+)
 
 
 NUMERIC_CANONICAL_KEYS = frozenset(
@@ -43,18 +44,20 @@ def _field_value(source_key: str, source: _SourceValue) -> str:
                 f"{source.kind} storage: {source.value!r}"
             )
         number = float(source.value)
-        if not math.isfinite(number):
-            raise ValueError(f"non-finite sensor value: {source.value!r}")
-        return repr(number)
+        try:
+            return render_field_value(number)
+        except ValueError as error:
+            raise ValueError(f"non-finite sensor value: {source.value!r}") from error
     if source.kind == "string":
         value = str(source.value).replace("\r", "").replace("\n", "")
-        return json.dumps(value, ensure_ascii=False)
+        return render_field_value(value)
     if source.kind == "boolean":
-        return "true" if bool(source.value) else "false"
+        return render_field_value(bool(source.value))
     number = float(source.value)
-    if not math.isfinite(number):
-        raise ValueError(f"non-finite sensor value: {source.value!r}")
-    return repr(number)
+    try:
+        return render_field_value(number)
+    except ValueError as error:
+        raise ValueError(f"non-finite sensor value: {source.value!r}") from error
 
 
 def line_protocol(point: PlannedPoint) -> str:

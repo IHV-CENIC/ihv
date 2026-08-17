@@ -77,6 +77,8 @@ spec:
                     path: dashboard/purpleair/telemetry_values.py
                   - key: influxdb_sink.py
                     path: dashboard/purpleair/influxdb_sink.py
+                  - key: influxdb_line_protocol.py
+                    path: dashboard/influxdb/line_protocol.py
                   - key: influxdb_write_transport.py
                     path: dashboard/influxdb/write_transport.py
                   - key: sync.py

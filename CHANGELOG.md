@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Consolidated reusable InfluxDB scalar-field and identifier rendering on the shared line-
+  protocol owner, removing the PurpleAir sink's local escaping stack and routing fleet backfill
+  field values through the same finite/type-preserving boundary. The PurpleAir source ConfigMap
+  now stages the direct shared dependency.
+
 - Routed guarded Milesight profile synchronization through the shared ChirpStack device/profile
   manager, removing the duplicate contract-bound gRPC client while retaining exact assignment,
   empty-queue, rollback snapshot, mutation, and persisted-readback guards.

@@ -47,6 +47,10 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
         "key": "thingsboard_transport.py",
         "path": "dashboard/thingsboard/thingsboard_transport.py",
     } in items
+    assert {
+        "key": "influxdb_line_protocol.py",
+        "path": "dashboard/influxdb/line_protocol.py",
+    } in items
 
 
 def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
@@ -83,6 +87,10 @@ def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
     assert (
         "--from-file=thingsboard_transport.py="
         f"{deployment.CONFIG_MAP_FILES['thingsboard_transport.py']}"
+    ) in calls[0][0]
+    assert (
+        "--from-file=influxdb_line_protocol.py="
+        f"{deployment.CONFIG_MAP_FILES['influxdb_line_protocol.py']}"
     ) in calls[0][0]
     assert calls[1] == (["apply", "-f", "-"], "kind: ConfigMap\n")
     assert f"--from-env-file={env_file}" in calls[2][0]

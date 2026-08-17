@@ -574,9 +574,9 @@ not add an undocumented SE0X history protocol.
   canonical ChirpStack telemetry field shared by runtime auditing and historical replay.
 - `dashboard/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
   InfluxDB v2 token synchronization and post-apply authentication checks.
-- `dashboard/influxdb/line_protocol.py` owns measurement/tag escaping and ordered tag rendering
-  shared by the ATMOS gap backfill, fleet backfill, Dragino numeric rebuild, and
-  primary-replica replay commands.
+- `dashboard/influxdb/line_protocol.py` owns measurement/tag escaping, ordered tag rendering,
+  and typed scalar-field rendering shared by the ATMOS gap backfill, fleet backfill, PurpleAir
+  sink, Dragino numeric rebuild, and primary-replica replay commands.
 - `dashboard/influxdb/atmos41_payload_plan.py` owns the bounded ATMOS source contract,
   timestamp-parity admission, typed payload rendering, exclusions, and credential-free report
   schema; `backfill_atmos41_influx.py` retains live ThingsBoard and ChirpStack discovery,

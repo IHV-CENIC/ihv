@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-import math
 from typing import Any, Protocol
 from urllib.parse import urlencode
 
+from dashboard.influxdb.line_protocol import (
+    escape_measurement,
+    escape_tag,
+    render_field_value,
+    render_tags,
+)
 from dashboard.influxdb.write_transport import InfluxResponse, post_line_protocol
 
 
@@ -29,36 +34,6 @@ class LinePoster(Protocol):
         """Post one prepared line-protocol payload."""
 
 
-def _escape_identifier(value: str) -> str:
-    """Escape an Influx line-protocol measurement, tag, or field identifier."""
-
-    return (
-        value.replace("\\", "\\\\").replace(" ", "\\ ").replace(",", "\\,").replace("=", "\\=")
-    )
-
-
-def _escape_string_field(value: str) -> str:
-    """Escape one Influx line-protocol string field value."""
-
-    return value.replace("\\", "\\\\").replace('"', '\\"')
-
-
-def _field_value(value: object) -> str:
-    """Render one supported canonical telemetry value in line protocol."""
-
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, int):
-        return f"{value}i"
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise ValueError("InfluxDB fields must be finite")
-        return repr(value)
-    if isinstance(value, str):
-        return f'"{_escape_string_field(value)}"'
-    raise ValueError(f"Unsupported InfluxDB field type: {type(value).__name__}")
-
-
 def line_protocol(record: dict[str, Any]) -> str:
     """Serialize one canonical PurpleAir record with stable identity tags."""
 
@@ -78,14 +53,11 @@ def line_protocol(record: dict[str, Any]) -> str:
     }
     if not fields:
         raise ValueError("PurpleAir telemetry record requires at least one InfluxDB field")
-    tags = (
-        f"device_name={_escape_identifier(DEVICE_NAME)},"
-        f"sensor_index={_escape_identifier(sensor_identity)}"
-    )
+    tags = render_tags({"device_name": DEVICE_NAME, "sensor_index": sensor_identity})
     rendered_fields = ",".join(
-        f"{_escape_identifier(key)}={_field_value(fields[key])}" for key in sorted(fields)
+        f"{escape_tag(key)}={render_field_value(fields[key])}" for key in sorted(fields)
     )
-    return f"{MEASUREMENT_NAME},{tags} {rendered_fields} {timestamp}"
+    return f"{escape_measurement(MEASUREMENT_NAME)},{tags} {rendered_fields} {timestamp}"
 
 
 def write_telemetry(

@@ -7,6 +7,8 @@ names, tag keys, and tag values before adding their command-specific fields and 
 from __future__ import annotations
 
 from collections.abc import Mapping
+import json
+import math
 
 
 def escape_measurement(value: str) -> str:
@@ -50,3 +52,32 @@ def render_tags(tags: Mapping[str, str]) -> str:
     """
 
     return ",".join(f"{escape_tag(key)}={escape_tag(value)}" for key, value in tags.items())
+
+
+def render_field_value(value: object) -> str:
+    """Render one supported Python scalar as an Influx line-protocol field value.
+
+    Args:
+        value: Boolean, integer, finite float, or string field value.
+
+    Returns:
+        Type-preserving line-protocol scalar text.
+
+    Raises:
+        ValueError: If a float is non-finite or the value type is unsupported.
+    """
+
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return f"{value}i"
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("InfluxDB fields must be finite")
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    raise ValueError(f"Unsupported InfluxDB field type: {type(value).__name__}")
+
+
+__all__ = ["escape_measurement", "escape_tag", "render_field_value", "render_tags"]
