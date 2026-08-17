@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Upgrade the MCP runtime to warning-clean FastMCP 3.4.
+
 - [x] Consolidate reusable RFC3339-to-Unix-millisecond conversion across workflows.
 
 - [x] Consolidate reusable GDD CLI date parsing and complete-day defaults.

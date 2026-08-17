@@ -1,4 +1,4 @@
-"""Cover the MCP server's direct FastMCP v2 tool-registry contract."""
+"""Cover the MCP server's direct FastMCP 3 tool-registry contract."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def _server_with_tool(tool_name: str) -> FastMCP:
     return server
 
 
-def test_allowed_tool_registry_uses_fastmcp_v2_public_api() -> None:
+def test_allowed_tool_registry_uses_fastmcp_3_public_api() -> None:
     """Allow the two declared MCP tools without private registry inspection."""
 
     search = _server_with_tool("search")
@@ -34,12 +34,12 @@ def test_allowed_tool_registry_uses_fastmcp_v2_public_api() -> None:
     asyncio.run(mcp_server._assert_allowed_tools(fetch))
 
     source = Path(mcp_server.__file__).read_text(encoding="utf-8")
-    assert "await server.get_tools()" in source
+    assert "await server.list_tools()" in source
     assert 'getattr(server, "tools"' not in source
     assert 'getattr(server, "_tools"' not in source
     requirements_path = Path(__file__).parents[1] / "requirements.txt"
     requirements = requirements_path.read_text(encoding="utf-8")
-    assert "fastmcp>=2.14.2,<3.0.0" in requirements
+    assert "fastmcp>=3.4.5,<4.0.0" in requirements
 
 
 def test_tool_registry_rejects_unexpected_fastmcp_tool() -> None:

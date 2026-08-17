@@ -2,6 +2,9 @@
 
 ## 2026-08-17
 
+- Upgraded the MCP runtime from FastMCP 2.14 to the supported 3.4 line, migrated public tool
+  enumeration to `list_tools()`, and removed the deprecated `authlib.jose` JWT import path.
+
 - Routed ChirpStack Apogee/EM300 and PurpleAir RFC3339-to-Unix-millisecond conversion through
   `scripts.time_helpers`, removing repeated operational timestamp arithmetic.
 
