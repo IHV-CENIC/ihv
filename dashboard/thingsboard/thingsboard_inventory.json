@@ -9,8 +9,12 @@
     "customer_id": "13814000-1dd2-11b2-8080-808080808080"
   },
   "dashboards": {
-    "count": 13,
+    "count": 15,
     "items": [
+      {
+        "title": "PurpleAir \u2014 Iron Horse Vineyards",
+        "id": "09f51bc0-8f75-11f1-8f07-39f8212df08f"
+      },
       {
         "title": "Soil Sensors by Block",
         "id": "0f2c97f0-5981-11f1-8f07-39f8212df08f"
@@ -24,12 +28,16 @@
         "id": "2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987"
       },
       {
-        "title": "SenseCAP CO2 Sensors",
+        "title": "Office CO2 Sensors",
         "id": "2daa3c50-badf-11f0-a1a3-e14cbc7e2987"
       },
       {
         "title": "Device Health",
         "id": "2fe6c2e0-562f-11f1-8f07-39f8212df08f"
+      },
+      {
+        "title": "Block Growing Degree Days",
+        "id": "491eb6e0-90eb-11f1-8f07-39f8212df08f"
       },
       {
         "title": "SE0X Soil Sensors",

@@ -2,7 +2,7 @@
   "base_url": "http://thingsboard.nrp-nautilus.io:8080",
   "auth_mode": "jwt-login",
   "has_refresh_token": true,
-  "dashboard_count": 13,
+  "dashboard_count": 15,
   "global_values": {
     "aliases": ["SE01-LS-1", "SE01-LS-2"],
     "timeseries": [
@@ -13,8 +13,12 @@
       "airTemperature",
       "atmos41Precipitation",
       "atmosphericPressure",
+      "blockCumulativeGddKstsGapFilled",
+      "blockCumulativeSoilGddKstsGapFilled",
+      "confidencePct",
       "cumulativeGddBase50F",
       "cumulativeGddKstsGapFilled",
+      "cumulativeSoilGddKstsGapFilled",
       "dailyGddBase50F",
       "dailyGddKstsGapFilled",
       "data_BAT",
@@ -40,6 +44,7 @@
       "data_temp_SOIL3",
       "data_temp_SOIL4",
       "data_temperature",
+      "data_uv_a_irradiance_w_m2",
       "data_water",
       "data_water_SOIL",
       "data_water_SOIL1",
@@ -50,15 +55,24 @@
       "eastWindSpeed",
       "f_cnt",
       "gustWindSpeed",
+      "humidityPct",
       "humiditySensorTemperature",
       "matric_potential",
       "northWindSpeed",
+      "pm10_0AtmA",
+      "pm10_0AtmB",
+      "pm1_0AtmA",
+      "pm1_0AtmB",
+      "pm2_5AtmA",
+      "pm2_5AtmB",
+      "pressureMb",
       "relativeHumidity",
       "rssi",
       "snr",
       "status_battery_level",
       "status_margin",
       "temp",
+      "temperatureF",
       "vaporPressure",
       "windDirection",
       "windSpeed",
@@ -69,6 +83,50 @@
     "functions": []
   },
   "dashboards": [
+    {
+      "title": "PurpleAir \u2014 Iron Horse Vineyards",
+      "id": "09f51bc0-8f75-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": true,
+        "showDashboardsSelect": false,
+        "showEntitiesSelect": false,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": false,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "airTemperature",
+          "confidencePct",
+          "humidityPct",
+          "pm10_0AtmA",
+          "pm10_0AtmB",
+          "pm1_0AtmA",
+          "pm1_0AtmB",
+          "pm2_5AtmA",
+          "pm2_5AtmB",
+          "pressureMb",
+          "relativeHumidity",
+          "temperatureF"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "Barometric pressure",
+        "PM1.0 \u2014 atmospheric estimate",
+        "PM10 \u2014 atmospheric estimate",
+        "PM2.5 \u2014 atmospheric estimate",
+        "Relative humidity \u2014 PurpleAir vs ATMOS 41",
+        "Sensor confidence",
+        "Temperature \u2014 PurpleAir vs ATMOS 41"
+      ],
+      "target_dashboard_ids": []
+    },
     {
       "title": "Soil Sensors by Block",
       "id": "0f2c97f0-5981-11f1-8f07-39f8212df08f",
@@ -182,7 +240,7 @@
       "target_dashboard_ids": []
     },
     {
-      "title": "SenseCAP CO2 Sensors",
+      "title": "Office CO2 Sensors",
       "id": "2daa3c50-badf-11f0-a1a3-e14cbc7e2987",
       "toolbar": {
         "stateControllerId": "entity",
@@ -205,7 +263,7 @@
         "attributes": [],
         "functions": []
       },
-      "widget_titles": ["SenseCAP-S2103-CO2-1", "SenseCAP-S2103-CO2-2"],
+      "widget_titles": ["${entityLabel}"],
       "target_dashboard_ids": []
     },
     {
@@ -247,6 +305,43 @@
         "Link Margin",
         "RSSI",
         "SNR"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "Block Growing Degree Days",
+      "id": "491eb6e0-90eb-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": false,
+        "showDashboardTimewindow": false,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "blockCumulativeGddKstsGapFilled",
+          "blockCumulativeSoilGddKstsGapFilled",
+          "cumulativeGddBase50F",
+          "cumulativeGddKstsGapFilled",
+          "cumulativeSoilGddKstsGapFilled"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "B North \u2014 Corrected Air and Soil GDD",
+        "Ca-Cc \u2014 Corrected Air and Soil GDD",
+        "Corrected Block Air GDD vs ATMOS 41 and KSTS",
+        "Corrected Block Soil GDD vs ATMOS 41 and KSTS",
+        "Corrected GDD Line Descriptions",
+        "F \u2014 Corrected Air and Soil GDD",
+        "P \u2014 Corrected Air and Soil GDD"
       ],
       "target_dashboard_ids": []
     },
@@ -471,6 +566,7 @@
           "airTemperature",
           "atmos41Precipitation",
           "atmosphericPressure",
+          "data_uv_a_irradiance_w_m2",
           "eastWindSpeed",
           "gustWindSpeed",
           "humiditySensorTemperature",
@@ -490,6 +586,7 @@
         "Pressure & Humidity",
         "Rainfall",
         "Station Orientation",
+        "UV-A Irradiance",
         "Weather Conditions",
         "Wind Components & Gust",
         "Wind Speed & Direction"

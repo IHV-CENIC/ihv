@@ -302,7 +302,7 @@
     "SenseCAP-S2103-CO2-1": {
       "dev_eui": "2cf7f1c06220001b",
       "block": "Office",
-      "label": "CO\u2082 Sensor - Office",
+      "label": "CO\u2082 Sensor - Office (Inside)",
       "slope": null,
       "fix": null,
       "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
@@ -314,7 +314,7 @@
     "SenseCAP-S2103-CO2-2": {
       "dev_eui": "2cf7f1c06220006f",
       "block": "Office",
-      "label": "CO\u2082 Sensor - Office",
+      "label": "CO\u2082 Sensor - Office (Outside)",
       "slope": null,
       "fix": null,
       "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
@@ -616,7 +616,7 @@
     "2cf7f1c06220001b": {
       "device_name": "SenseCAP-S2103-CO2-1",
       "block": "Office",
-      "label": "CO\u2082 Sensor - Office",
+      "label": "CO\u2082 Sensor - Office (Inside)",
       "slope": null,
       "fix": null,
       "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
@@ -628,7 +628,7 @@
     "2cf7f1c06220006f": {
       "device_name": "SenseCAP-S2103-CO2-2",
       "block": "Office",
-      "label": "CO\u2082 Sensor - Office",
+      "label": "CO\u2082 Sensor - Office (Outside)",
       "slope": null,
       "fix": null,
       "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
@@ -1073,7 +1073,7 @@
       {
         "device_name": "SenseCAP-S2103-CO2-1",
         "dev_eui": "2cf7f1c06220001b",
-        "label": "CO\u2082 Sensor - Office",
+        "label": "CO\u2082 Sensor - Office (Inside)",
         "slope": null,
         "fix": null,
         "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
@@ -1084,7 +1084,7 @@
       {
         "device_name": "SenseCAP-S2103-CO2-2",
         "dev_eui": "2cf7f1c06220006f",
-        "label": "CO\u2082 Sensor - Office",
+        "label": "CO\u2082 Sensor - Office (Outside)",
         "slope": null,
         "fix": null,
         "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
@@ -1681,7 +1681,7 @@
     },
     {
       "block": "Office",
-      "label": "CO\u2082 Sensor - Office",
+      "label": "CO\u2082 Sensor - Office (Inside)",
       "slope": null,
       "fix": null,
       "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
@@ -1695,7 +1695,7 @@
     },
     {
       "block": "Office",
-      "label": "CO\u2082 Sensor - Office",
+      "label": "CO\u2082 Sensor - Office (Outside)",
       "slope": null,
       "fix": null,
       "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",

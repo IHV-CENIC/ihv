@@ -399,7 +399,7 @@
         "sensor_id": "sensor:sensecap-s2103-co2-1",
         "sensor_name": "SenseCAP-S2103-CO2-1",
         "block_id": "Office",
-        "label": "CO\u2082 Sensor - Office",
+        "label": "CO\u2082 Sensor - Office (Inside)",
         "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
         "influx_device_id": "SenseCAP-S2103-CO2-1"
       },
@@ -412,7 +412,7 @@
         "sensor_id": "sensor:sensecap-s2103-co2-2",
         "sensor_name": "SenseCAP-S2103-CO2-2",
         "block_id": "Office",
-        "label": "CO\u2082 Sensor - Office",
+        "label": "CO\u2082 Sensor - Office (Outside)",
         "description": "SenseCAP S2103 LoRaWAN CO\u2082, temperature, and humidity sensor",
         "influx_device_id": "SenseCAP-S2103-CO2-2"
       },

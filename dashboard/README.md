@@ -1025,20 +1025,29 @@ timestamps and raw payloads before replaying through the same decoder.
 
 ## Live Thingsboard Findings
 
-The live Thingsboard review on 2026-05-22 confirmed the following:
+The initial live Thingsboard review on 2026-05-22 established the access contract below. The
+dashboard inventory was refreshed on 2026-08-17:
 
 - normalized base URL: `http://thingsboard.nrp-nautilus.io:8080`
 - auth bootstrap: username/password login through `POST /api/auth/login` returns a JWT that is
   sufficient for REST inspection
 - current authority: `TENANT_ADMIN`
-- live dashboard count: 7
+- live dashboard count: 15
 
 ### Live Dashboards
 
+- `PurpleAir — Iron Horse Vineyards`
+- `Soil Sensors by Block`
+- `Soil Sensors by Block/Slope`
 - `Water Sensors`
-- `SenseCAP CO2 Sensors`
+- `Office CO2 Sensors`
+- `Device Health`
+- `Block Growing Degree Days`
 - `SE0X Soil Sensors`
 - `Sensors Map`
+- `Growing Degree Days`
+- `Matric Sensors by Block`
+- `CO2 by Block`
 - `Weather Station`
 - `Milesight CO2 Sensors`
 - `Soil Sensors`
@@ -1062,7 +1071,7 @@ The live Thingsboard dashboard definitions currently expose:
   `data_pressure`, `data_temperature`, `data_BatV`, and weather keys such as `Precipitation`,
   `Solar`, `windDirection`, and `windSpeed`
 - map attribute keys `latitude`, `longitude`, and the currently misspelled live key `longitute`
-- cross-dashboard links from `Sensors Map` into `Water Sensors`, `SenseCAP CO2 Sensors`,
+- cross-dashboard links from `Sensors Map` into `Water Sensors`, `Office CO2 Sensors`,
   `SE0X Soil Sensors`, `Weather Station`, `Milesight CO2 Sensors`, and `Soil Sensors`
 
 The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, refreshed by

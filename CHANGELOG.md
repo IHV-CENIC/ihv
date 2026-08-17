@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Distinguished the indoor and outdoor Office SenseCAP CO₂ devices in the canonical GIS
+  inventory, ThingsBoard entity labels, and public sensor map. Renamed the live dashboard to
+  `Office CO2 Sensors` and made both chart-card titles resolve `${entityLabel}` dynamically.
+
 - Routed bounded S3 sidecar-object downloads through the repository-wide AWS CLI byte runner,
   removing the last map-local AWS subprocess call while keeping maximum-size admission and
   replacement decoding with the sidecar transport owner.
