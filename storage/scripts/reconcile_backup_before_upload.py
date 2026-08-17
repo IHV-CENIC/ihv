@@ -14,10 +14,11 @@ import argparse
 from collections import Counter
 from collections.abc import Sequence
 from datetime import UTC, datetime
-import json
 import os
 from pathlib import Path
 import sys
+
+from scripts.json_helpers import write_json
 
 from . import preupload_reconcile_unsorted_execution as _unsorted_execution
 from . import preupload_reconcile_unsorted_report as _unsorted_report
@@ -216,7 +217,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "moves": [row.to_dict() for row in results],
     }
     audit_path = report_dir / "preupload-reconcile-report.json"
-    audit_path.write_text(json.dumps(audit, indent=2, sort_keys=True), encoding="utf-8")
+    write_json(audit_path, audit, sort_keys=True)
     print(f"Pre-upload reconcile report: {audit_path}")
     print("Summary: " + ", ".join(f"{k}={v}" for k, v in sorted(summary.items())))
     if args.dry_run:

@@ -337,7 +337,7 @@ adapts those raw objects into sorted-root entries. The report module owns correc
 policy plus CSV/count audit output while repository-wide `scripts.json_helpers` owns its
 object-shaped file boundary. Execution owns local filesystem identity and mutation, and the
 shell module owns standalone script rendering. The CLI and pre-upload reconciler compose those
-direct owners.
+direct owners, with the composed audit persisted through the repository JSON artifact writer.
 
 ### Manual S3 → CephFS trigger
 

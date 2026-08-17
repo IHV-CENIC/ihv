@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Reuse canonical JSON writing for backup pre-upload audits.
+
 - [x] Consolidate canonical JSON artifact writing across GIS, dashboard, map, and YOLO
       workflows.
 

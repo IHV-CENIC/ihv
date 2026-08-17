@@ -2,6 +2,9 @@
 
 ## 2026-08-16
 
+- Routed the backup pre-upload reconciliation audit through the canonical JSON artifact writer,
+  completing routine cross-subsystem two-space, newline-terminated report persistence.
+
 - Consolidated canonical two-space, newline-terminated JSON artifact writing across GIS route
   and schedule outputs, ThingsBoard snapshots and dashboards, i360 attachments, and YOLO26
   provenance under `scripts.json_helpers.write_json`.

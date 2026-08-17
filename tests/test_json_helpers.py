@@ -70,6 +70,7 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py",
     "dashboard/thingsboard/weather_station_dashboard_generation.py",
     "map/ingestion/i360_metadata_attachment.py",
+    "storage/scripts/reconcile_backup_before_upload.py",
     "yolo/scripts/write_yolo26_cvat_provenance.py",
 )
 
