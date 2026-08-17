@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Routed guarded Milesight profile synchronization through the shared ChirpStack device/profile
+  manager, removing the duplicate contract-bound gRPC client while retaining exact assignment,
+  empty-queue, rollback snapshot, mutation, and persisted-readback guards.
+
 - Converted the checked-in QGIS project from local GeoPackage and memory-layer sources to
   read-only filtered PostGIS layers over the encrypted loopback connection. Restored the
   previous per-block toggles, distinct colors, marker/photo groups, alphabetically ordered

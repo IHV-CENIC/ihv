@@ -514,7 +514,8 @@ not add an undocumented SE0X history protocol.
 - `dashboard/chirpstack/client.py` owns authenticated tenant, queue, downlink, and bounded live
   event operations.
 - `dashboard/chirpstack/device_management.py` owns complete ChirpStack device/profile gRPC
-  reads and writes without embedding fleet-specific target or mutation policy.
+  reads and writes, including tenant identity, exact profile discovery, assignment inventory,
+  and queue checks, without embedding fleet-specific target or mutation policy.
 - `dashboard/chirpstack/device_event_capture.py` owns object-shaped event parsing, fail-closed
   freshness checks, validated base64 decoding, and exact queue-item delivery correlation for
   every maintained live Milesight command.

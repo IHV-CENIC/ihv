@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Consolidate Milesight profile synchronization on the shared ChirpStack device manager.
+
 - [x] Reuse shared AWS CLI execution for bounded S3 text objects.
 
 - [x] Consolidate InfluxDB delete POSTs on the shared mutation transport.

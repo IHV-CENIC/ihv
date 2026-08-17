@@ -5,9 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
-
-from chirpstack_api.api import device_profile_pb2
+from typing import Any
 
 
 DecoderValidator = Callable[[str], dict[str, dict[str, Any]]]
@@ -53,39 +51,4 @@ class MilesightProfileContract:
         ]
 
 
-class ProfileManager(Protocol):
-    """Describe ChirpStack operations required by the guarded transaction."""
-
-    @property
-    def contract(self) -> MilesightProfileContract:
-        """Return the exact profile contract bound to these operations."""
-
-        ...
-
-    def profile_response(self) -> device_profile_pb2.GetDeviceProfileResponse:
-        """Return the exact current profile and its server timestamps."""
-
-        ...
-
-    def tenant_identity(self) -> dict[str, str]:
-        """Return the configured tenant's stable identity."""
-
-        ...
-
-    def assigned_devices(self, profile_id: str) -> list[dict[str, str]]:
-        """Return every device currently assigned to the profile."""
-
-        ...
-
-    def queue_count(self) -> int:
-        """Return the target device's pending downlink count."""
-
-        ...
-
-    def update_profile(self, profile: device_profile_pb2.DeviceProfile) -> None:
-        """Replace the complete profile while preserving unrelated fields."""
-
-        ...
-
-
-__all__ = ["DecoderValidator", "MilesightProfileContract", "ProfileManager"]
+__all__ = ["DecoderValidator", "MilesightProfileContract"]

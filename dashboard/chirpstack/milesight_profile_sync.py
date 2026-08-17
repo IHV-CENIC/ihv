@@ -14,21 +14,54 @@ import hashlib
 import json
 from pathlib import Path
 import sys
-from typing import Any
+from typing import Any, Protocol
 
 import grpc
 from chirpstack_api.api import device_profile_pb2
 from google.protobuf.json_format import MessageToDict
 
 from dashboard.chirpstack.client import load_settings
-import dashboard.chirpstack.milesight_profile_client as _profile_client
+import dashboard.chirpstack.device_management as _device_management
 import dashboard.chirpstack.milesight_profile_contracts as _contracts
 import dashboard.chirpstack.milesight_profile_decoder as _profile_decoder
 from scripts.json_helpers import write_json
 
 
+class _ProfileManager(Protocol):
+    """Describe the generic ChirpStack operations required by profile synchronization."""
+
+    def profile_response(
+        self,
+        profile_name: str,
+    ) -> device_profile_pb2.GetDeviceProfileResponse:
+        """Return the sole exact-name profile with server timestamps."""
+
+        ...
+
+    def tenant_identity(self) -> dict[str, str]:
+        """Return the configured tenant's stable identity."""
+
+        ...
+
+    def assigned_devices(self, profile_id: str) -> list[dict[str, str]]:
+        """Return every device currently assigned to the profile."""
+
+        ...
+
+    def queue_count(self, dev_eui: str) -> int:
+        """Return the target device's pending downlink count."""
+
+        ...
+
+    def update_profile(self, profile: device_profile_pb2.DeviceProfile) -> None:
+        """Replace the complete profile while preserving unrelated fields."""
+
+        ...
+
+
 def prepare_profile(
-    manager: _contracts.ProfileManager,
+    manager: _ProfileManager,
+    contract: _contracts.MilesightProfileContract,
     *,
     validate_decoder: _contracts.DecoderValidator,
     apply: bool,
@@ -37,7 +70,8 @@ def prepare_profile(
     """Validate and optionally synchronize one isolated Milesight profile.
 
     Args:
-        manager: ChirpStack operations bound to the exact target profile contract.
+        manager: Shared ChirpStack device and profile resource owner.
+        contract: Exact target profile, assignment, and decoder contract.
         validate_decoder: Device-specific retained-payload contract validator.
         apply: Whether to persist drift after all guards pass.
         snapshot: New path that receives the complete pre-mutation profile.
@@ -49,13 +83,12 @@ def prepare_profile(
         ValueError: If identity, queue, decoder, snapshot, or readback guards fail.
     """
 
-    contract = manager.contract
-    response = manager.profile_response()
+    response = manager.profile_response(contract.profile_name)
     original = response.device_profile
     assigned = manager.assigned_devices(original.id)
     if assigned != contract.expected_assignment():
         raise ValueError(f"Unexpected devices use {contract.profile_name}: {assigned}")
-    if manager.queue_count() != 0:
+    if manager.queue_count(contract.dev_eui) != 0:
         raise ValueError(
             f"{contract.device_label} downlink queue must be empty before profile mutation"
         )
@@ -121,7 +154,7 @@ def prepare_profile(
     updated.uplink_interval = contract.uplink_interval_seconds
     try:
         manager.update_profile(updated)
-        persisted = manager.profile_response()
+        persisted = manager.profile_response(contract.profile_name)
         if persisted.device_profile.payload_codec_script != official_script:
             raise ValueError(
                 f"Official {contract.device_label} decoder did not persist exactly"
@@ -164,7 +197,8 @@ def run_profile_sync_cli(
         parser.error("--snapshot and --report are required with --apply")
     try:
         report = prepare_profile(
-            _profile_client.ChirpStackProfileManager(load_settings(args.env_file), contract),
+            _device_management.ChirpStackDeviceManager(load_settings(args.env_file)),
+            contract,
             validate_decoder=validate_decoder,
             apply=args.apply,
             snapshot=args.snapshot,

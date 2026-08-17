@@ -72,9 +72,13 @@ class _FakeManager:
         self.queue_items = 0
         self.assignment = contract.expected_assignment()
 
-    def profile_response(self) -> device_profile_pb2.GetDeviceProfileResponse:
+    def profile_response(
+        self,
+        profile_name: str,
+    ) -> device_profile_pb2.GetDeviceProfileResponse:
         """Return the mutable fake profile response."""
 
+        assert profile_name == self.contract.profile_name
         return self.response
 
     def tenant_identity(self) -> dict[str, str]:
@@ -91,9 +95,10 @@ class _FakeManager:
         assert profile_id == self.response.device_profile.id
         return self.assignment
 
-    def queue_count(self) -> int:
+    def queue_count(self, dev_eui: str) -> int:
         """Return the configured fake queue size."""
 
+        assert dev_eui == self.contract.dev_eui
         return self.queue_items
 
     def update_profile(self, profile: device_profile_pb2.DeviceProfile) -> None:
@@ -125,7 +130,7 @@ def test_dry_run_reports_codec_and_interval_drift(
     """Report both discrepancies without changing either live profile by default."""
 
     manager = _FakeManager(contract)
-    report = prepare_profile(manager, validate_decoder=validator, apply=False)
+    report = prepare_profile(manager, contract, validate_decoder=validator, apply=False)
 
     assert report["operation"] == contract.operation
     assert report["official_sha256"] == contract.decoder_sha256
@@ -150,6 +155,7 @@ def test_apply_snapshots_then_persists_exact_contract(
     snapshot = tmp_path / f"{contract.device_label.lower()}-before.json"
     report = prepare_profile(
         manager,
+        contract,
         validate_decoder=validator,
         apply=True,
         snapshot=snapshot,
@@ -180,7 +186,7 @@ def test_mutation_rejects_shared_profile_and_pending_downlink(
         }
     )
     with pytest.raises(ValueError, match=f"Unexpected devices use {contract.profile_name}"):
-        prepare_profile(manager, validate_decoder=validator, apply=False)
+        prepare_profile(manager, contract, validate_decoder=validator, apply=False)
 
     manager = _FakeManager(contract)
     manager.queue_items = 1
@@ -188,7 +194,7 @@ def test_mutation_rejects_shared_profile_and_pending_downlink(
         ValueError,
         match=f"{contract.device_label} downlink queue must be empty",
     ):
-        prepare_profile(manager, validate_decoder=validator, apply=False)
+        prepare_profile(manager, contract, validate_decoder=validator, apply=False)
 
 
 @pytest.mark.parametrize(("contract", "_validator"), PROFILE_CASES)
@@ -228,13 +234,14 @@ def test_apply_requires_new_snapshot_and_rolls_back_failed_readback(tmp_path: Pa
     contract, validator = PROFILE_CASES[0]
     manager = _FakeManager(contract)
     with pytest.raises(ValueError, match="A snapshot path is required"):
-        prepare_profile(manager, validate_decoder=validator, apply=True)
+        prepare_profile(manager, contract, validate_decoder=validator, apply=True)
 
     snapshot = tmp_path / "existing.json"
     snapshot.write_text("{}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Refusing to overwrite existing snapshot"):
         prepare_profile(
             manager,
+            contract,
             validate_decoder=validator,
             apply=True,
             snapshot=snapshot,
@@ -244,6 +251,7 @@ def test_apply_requires_new_snapshot_and_rolls_back_failed_readback(tmp_path: Pa
     with pytest.raises(ValueError, match="decoder did not persist exactly"):
         prepare_profile(
             manager,
+            contract,
             validate_decoder=validator,
             apply=True,
             snapshot=tmp_path / "rollback.json",

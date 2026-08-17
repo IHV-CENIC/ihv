@@ -269,13 +269,14 @@ credentials.
   alternate application is absent from the current server; this is retained historical evidence
   for an out-of-project device scheduled for future removal
 - `dashboard/chirpstack/milesight_profile_contracts.py`: typed device/profile identity,
-  validator, and guarded-manager contracts shared by isolated Milesight commands
-- `dashboard/chirpstack/milesight_profile_client.py`: direct ChirpStack profile discovery,
-  assignment inventory, downlink queue, tenant identity, and complete-profile mutation owner
+  validator contracts shared by isolated Milesight commands
+- `dashboard/chirpstack/device_management.py`: shared ChirpStack tenant identity, exact profile
+  discovery, assignment inventory, downlink queue, and complete device/profile mutation owner
 - `dashboard/chirpstack/milesight_profile_decoder.py`: reviewed decoder hash verification and
   isolated JavaScript payload execution
 - `dashboard/chirpstack/milesight_profile_sync.py`: rollback-safe mutation, persisted readback,
-  evidence report, and dry-run-first CLI composition over the direct owners
+  evidence report, and dry-run-first CLI composition over the shared resource owner and exact
+  Milesight contract
 - `dashboard/chirpstack/sync_em300_di_profile.py`: EM300-DI identity and retained-payload
   validation supplied to the shared profile synchronization owner
 - `dashboard/chirpstack/reconciliation/em500-pp-profile-rollout.json` and

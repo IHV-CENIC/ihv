@@ -11,7 +11,7 @@ from chirpstack_api.api import device_profile_pb2
 import pytest
 
 from dashboard.chirpstack import (
-    milesight_profile_client,
+    device_management,
     milesight_profile_contracts,
     milesight_profile_decoder,
     milesight_profile_sync,
@@ -19,7 +19,7 @@ from dashboard.chirpstack import (
     sync_em500_pp_profile,
 )
 from dashboard.chirpstack.client import ChirpStackSettings
-from dashboard.chirpstack.milesight_profile_client import ChirpStackProfileManager
+from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_profile_sync import run_profile_sync_cli
 
 
@@ -29,24 +29,28 @@ def test_milesight_profile_owners_are_direct_without_sync_reexports() -> None:
     assert milesight_profile_contracts.__all__ == [
         "DecoderValidator",
         "MilesightProfileContract",
-        "ProfileManager",
     ]
-    assert milesight_profile_client.__all__ == ["ChirpStackProfileManager"]
+    assert device_management.__all__ == ["ChirpStackDeviceManager"]
     assert milesight_profile_decoder.__all__ == ["execute_decoder", "load_pinned_decoder"]
     assert milesight_profile_sync.__all__ == ["prepare_profile", "run_profile_sync_cli"]
     moved_names = {
         *milesight_profile_contracts.__all__,
-        *milesight_profile_client.__all__,
+        *device_management.__all__,
         *milesight_profile_decoder.__all__,
     }
     assert moved_names.isdisjoint(vars(milesight_profile_sync))
     source = Path(milesight_profile_sync.__file__).read_text(encoding="utf-8")
-    assert "_profile_client.ChirpStackProfileManager(" in source
+    assert "_device_management.ChirpStackDeviceManager(" in source
     assert "_profile_decoder.load_pinned_decoder(" in source
+    assert not (
+        Path(__file__).parents[1] / "dashboard" / "chirpstack" / "milesight_profile_client.py"
+    ).exists()
 
 
-def test_chirpstack_manager_uses_the_bound_contract(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Drive discovery, assignment, queue, and update calls through the direct gRPC owner."""
+def test_chirpstack_manager_owns_shared_profile_operations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Drive profile discovery, assignment, queue, and updates through the shared owner."""
 
     contract = sync_em300_di_profile.PROFILE_CONTRACT
     channel = object()
@@ -95,27 +99,27 @@ def test_chirpstack_manager_uses_the_bound_contract(monkeypatch: pytest.MonkeyPa
         tenant=SimpleNamespace(id="tenant-id", name="Iron Horse Vineyards")
     )
     monkeypatch.setattr(
-        milesight_profile_client.grpc,
+        device_management.grpc,
         "insecure_channel",
         Mock(return_value=channel),
     )
     monkeypatch.setattr(
-        milesight_profile_client.application_pb2_grpc,
+        device_management.application_pb2_grpc,
         "ApplicationServiceStub",
         Mock(return_value=applications),
     )
     monkeypatch.setattr(
-        milesight_profile_client.device_pb2_grpc,
+        device_management.device_pb2_grpc,
         "DeviceServiceStub",
         Mock(return_value=devices),
     )
     monkeypatch.setattr(
-        milesight_profile_client.device_profile_pb2_grpc,
+        device_management.device_profile_pb2_grpc,
         "DeviceProfileServiceStub",
         Mock(return_value=profiles),
     )
     monkeypatch.setattr(
-        milesight_profile_client.tenant_pb2_grpc,
+        device_management.tenant_pb2_grpc,
         "TenantServiceStub",
         Mock(return_value=tenants),
     )
@@ -125,23 +129,23 @@ def test_chirpstack_manager_uses_the_bound_contract(monkeypatch: pytest.MonkeyPa
         tenant_id="tenant-id",
     )
 
-    manager = ChirpStackProfileManager(settings, contract)
+    manager = ChirpStackDeviceManager(settings)
 
     assert manager.channel is channel
     assert manager.tenant_identity() == {
         "id": "tenant-id",
         "name": "Iron Horse Vineyards",
     }
-    assert manager.profile_response() is profile_response
+    assert manager.profile_response(contract.profile_name) is profile_response
     assert manager.assigned_devices("profile-id") == contract.expected_assignment()
-    assert manager.queue_count() == 2
+    assert manager.queue_count(contract.dev_eui) == 2
     profile = device_profile_pb2.DeviceProfile(id="profile-id")
     manager.update_profile(profile)
     assert profiles.Update.call_args.args[0].device_profile == profile
 
     profiles.List.return_value = SimpleNamespace(result=[])
     with pytest.raises(ValueError, match="Expected one EM300-DI profile, found 0"):
-        manager.profile_response()
+        manager.profile_response(contract.profile_name)
 
 
 def test_cli_writes_report_and_returns_operational_errors(
@@ -156,14 +160,17 @@ def test_cli_writes_report_and_returns_operational_errors(
     manager = object()
     monkeypatch.setattr(milesight_profile_sync, "load_settings", lambda _path: "settings")
     monkeypatch.setattr(
-        milesight_profile_sync._profile_client,
-        "ChirpStackProfileManager",
-        lambda settings, selected: manager,
+        milesight_profile_sync._device_management,
+        "ChirpStackDeviceManager",
+        lambda settings: manager,
     )
     monkeypatch.setattr(
         milesight_profile_sync,
         "prepare_profile",
-        lambda selected, **_kwargs: {"operation": contract.operation, "updated": False},
+        lambda selected, selected_contract, **_kwargs: {
+            "operation": selected_contract.operation,
+            "updated": False,
+        },
     )
     report_path = tmp_path / "report.json"
 
@@ -178,7 +185,11 @@ def test_cli_writes_report_and_returns_operational_errors(
     assert json.loads(report_path.read_text(encoding="utf-8"))["updated"] is False
     assert json.loads(capsys.readouterr().out)["operation"] == contract.operation
 
-    def raise_error(_manager: object, **_kwargs: object) -> dict[str, object]:
+    def raise_error(
+        _manager: object,
+        _contract: object,
+        **_kwargs: object,
+    ) -> dict[str, object]:
         """Raise the operational error handled by the shared CLI."""
 
         raise ValueError("profile drift")
