@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,10 @@ from dashboard.thingsboard.gdd_daily_contract import (
     KSTS_DEVICE_ID,
     TIMEZONE,
     local_day_bounds,
+)
+from dashboard.thingsboard.gdd_cli_dates import (
+    last_complete_vineyard_date,
+    parse_iso_date_argument,
 )
 from dashboard.thingsboard.ksts_daily_summary_gaps import (
     SOURCE_KEY,
@@ -30,21 +34,6 @@ from scripts.json_helpers import write_json
 
 
 DEFAULT_CONFIG = Path("dashboard/thingsboard-credentials.secret.yaml")
-
-
-def _date_argument(value: str) -> date:
-    """Parse one ISO date for argparse."""
-
-    try:
-        return date.fromisoformat(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError(f"invalid ISO date: {value}") from error
-
-
-def _default_end_date() -> date:
-    """Exclude the incomplete current local day."""
-
-    return datetime.now(TIMEZONE).date() - timedelta(days=1)
 
 
 def _readback_mismatches(
@@ -108,12 +97,16 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument("--end-date", type=_date_argument, default=_default_end_date())
+    parser.add_argument(
+        "--end-date",
+        type=parse_iso_date_argument,
+        default=last_complete_vineyard_date(),
+    )
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     start_date = date(args.end_date.year, 1, 1)
-    if args.end_date >= datetime.now(TIMEZONE).date():
+    if args.end_date > last_complete_vineyard_date():
         parser.error("--end-date must be a complete day before today")
     if args.apply and args.report is None:
         parser.error("--report is required with --apply")

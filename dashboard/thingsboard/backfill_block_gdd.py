@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date, datetime, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +20,11 @@ from dashboard.thingsboard.block_gdd_telemetry import (
     collect_daily_means,
     verify_plan_readback,
 )
-from dashboard.thingsboard.gdd_daily_contract import TIMEZONE, iter_dates
+from dashboard.thingsboard.gdd_daily_contract import iter_dates
+from dashboard.thingsboard.gdd_cli_dates import (
+    last_complete_vineyard_date,
+    parse_iso_date_argument,
+)
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries,
@@ -31,21 +35,6 @@ from scripts.json_helpers import load_json_object, write_json
 DEFAULT_CONFIG = Path("dashboard/thingsboard-credentials.secret.yaml")
 DEFAULT_MAPPING = Path("dashboard/device_block_map.json")
 DEFAULT_TELEMETRY_INVENTORY = Path("dashboard/thingsboard/thingsboard_telemetry_keys.json")
-
-
-def _date_argument(value: str) -> date:
-    """Parse one ISO calendar date for argparse."""
-
-    try:
-        return date.fromisoformat(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError(f"invalid ISO date: {value}") from error
-
-
-def _default_end_date() -> date:
-    """Exclude the incomplete current vineyard day."""
-
-    return datetime.now(TIMEZONE).date() - timedelta(days=1)
 
 
 def _persist_report(path: Path | None, report: dict[str, Any]) -> None:
@@ -66,12 +55,16 @@ def main() -> int:
         type=Path,
         default=DEFAULT_TELEMETRY_INVENTORY,
     )
-    parser.add_argument("--end-date", type=_date_argument, default=_default_end_date())
+    parser.add_argument(
+        "--end-date",
+        type=parse_iso_date_argument,
+        default=last_complete_vineyard_date(),
+    )
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     start_date = date(args.end_date.year, 1, 1)
-    if args.end_date >= datetime.now(TIMEZONE).date():
+    if args.end_date > last_complete_vineyard_date():
         parser.error("--end-date must be a complete day before today")
     if args.apply and args.report is None:
         parser.error("--report is required with --apply")

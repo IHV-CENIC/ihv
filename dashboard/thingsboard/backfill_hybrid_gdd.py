@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,10 @@ from dashboard.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID,
     KSTS_DEVICE_ID,
     TIMEZONE,
+)
+from dashboard.thingsboard.gdd_cli_dates import (
+    last_complete_vineyard_date,
+    parse_iso_date_argument,
 )
 from dashboard.thingsboard.hybrid_gdd_backfill import collect_hybrid_temperatures
 from dashboard.thingsboard.hybrid_gdd_records import (
@@ -43,27 +47,18 @@ ATMOS_WRITE_PATH = f"/api/plugins/telemetry/DEVICE/{ATMOS41_DEVICE_ID}/timeserie
 KSTS_WRITE_PATH = f"/api/plugins/telemetry/DEVICE/{KSTS_DEVICE_ID}/timeseries/ANY"
 
 
-def _date_argument(value: str) -> date:
-    """Parse an ISO calendar date for argparse."""
-
-    try:
-        return date.fromisoformat(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError(f"invalid ISO date: {value}") from error
-
-
-def _default_end_date() -> date:
-    """Avoid publishing an incomplete current-day GDD value."""
-
-    return datetime.now(TIMEZONE).date() - timedelta(days=1)
-
-
 def main() -> int:
     """Build the auditable gap-filled series and optionally write it to ATMOS."""
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--start-date", type=_date_argument, default=DEFAULT_START_DATE)
-    parser.add_argument("--end-date", type=_date_argument, default=_default_end_date())
+    parser.add_argument(
+        "--start-date", type=parse_iso_date_argument, default=DEFAULT_START_DATE
+    )
+    parser.add_argument(
+        "--end-date",
+        type=parse_iso_date_argument,
+        default=last_complete_vineyard_date(),
+    )
     parser.add_argument(
         "--config",
         type=Path,

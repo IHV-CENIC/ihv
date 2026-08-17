@@ -2,6 +2,9 @@
 
 ## 2026-08-17
 
+- Consolidated repeated GDD command-line date parsing and last-complete vineyard-day defaults
+  under a shared ThingsBoard owner used by block, hybrid, and KSTS daily-summary workflows.
+
 - Consolidated routine current-UTC report timestamps and aware RFC3339 parsing across
   ChirpStack, InfluxDB, ThingsBoard, map-ingestion, and cluster-audit workflows under
   `scripts.time_helpers`. The Dagster image and in-cluster build context now stage the shared

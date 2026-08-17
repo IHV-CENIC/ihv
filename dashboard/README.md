@@ -148,6 +148,8 @@ credentials.
   archive backfill command and durable report owner
 - `dashboard/thingsboard/gdd_daily_contract.py`: canonical ATMOS/KSTS device IDs,
   vineyard-local day boundaries, base-temperature policy, and stable derived-record timestamps
+- `dashboard/thingsboard/gdd_cli_dates.py`: shared ISO date argument parsing and last-complete
+  vineyard-day defaults for daily GDD materialization commands
 - `dashboard/thingsboard/hybrid_gdd_records.py`: pure source selection, cumulative GDD policy,
   output telemetry keys, and corrected ATMOS/KSTS record serialization
 - `dashboard/thingsboard/hybrid_gdd_backfill.py`: finite ThingsBoard aggregate adaptation and
