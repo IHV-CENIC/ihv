@@ -33,6 +33,8 @@ RUN curl --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 -fsSL 
     && test "$(exiftool -ver)" = "${EXIFTOOL_VERSION}"
 
 COPY sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip /tmp/i360-sdk.zip
+COPY scripts/__init__.py /opt/ihv/scripts/__init__.py
+COPY scripts/json_helpers.py /opt/ihv/scripts/json_helpers.py
 COPY map/__init__.py /opt/ihv/map/__init__.py
 COPY map/ingestion/__init__.py /opt/ihv/map/ingestion/__init__.py
 COPY map/ingestion/i360_media_sdk_adapter.py /opt/ihv/map/ingestion/i360_media_sdk_adapter.py

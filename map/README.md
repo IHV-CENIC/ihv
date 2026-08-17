@@ -934,7 +934,8 @@ immutable image that contains the Insta360 Desktop MediaSDK C++ runtime and the 
 `ihv-i360-media-sdk-stitch` adapter, then write the manifest. The checked-in build helper
 stages the Linux SDK zip from the local S3 mount into the temporary Kaniko context, installs
 the packaged `libMediaSDK-dev` deb, compiles the packaged sample stitcher as
-`ins_mediasdk_stitcher`, and prints the immutable `MAP_I360_STITCH_IMAGE` export:
+`ins_mediasdk_stitcher`, stages the shared JSON helper used by attachment verification, and
+prints the immutable `MAP_I360_STITCH_IMAGE` export:
 
 ```bash
 eval "$(TAG=20260726-i360-mediasdk bash map/scripts/build_i360_media_sdk_image_in_k8s.sh)"

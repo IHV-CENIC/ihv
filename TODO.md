@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Stage the shared JSON owner in the isolated i360 MediaSDK image.
+
 - [x] Reuse unique atomic JSON persistence for PurpleAir cache and reports.
 
 - [x] Consolidate sorted-mismatch AWS execution and JSON decoding on the shared S3 CLI owner.

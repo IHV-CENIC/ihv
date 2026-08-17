@@ -748,20 +748,20 @@ subprocess execution, and CLI behavior without re-exporting that policy.
 source validation, and telemetry summaries. `i360_metadata_attachment_encoder.py` owns
 deterministic gzip+base64 payload construction, while `i360_metadata_attachment_decoder.py`
 owns attachment integrity checks and exact XMP readback parity. `i360_metadata_attachment.py`
-retains file hashing, JSON I/O, and command orchestration without re-exporting those owners.
+retains file hashing and command orchestration while using the repository JSON document owner.
 The generated processor imports the decoder directly, and the MediaSDK image packages every
-direct dependency. The generated processor script emits only options consumed by this active
-contract. `derivative_planning.py` retains set eligibility, canonical source extraction, report
-metadata, events, and summaries without re-exporting the product-policy surface.
-`value_helpers.py` owns neutral value normalization shared by sorted metadata merging,
-source/day/block grouping, split planning, mismatch artifacts, split-candidate reports, and
-spatial analysis. Its mapping, strict optional-string, false-like text, non-negative integer,
-zero-clamping positive-count, and guarded one-decimal percentage contracts keep malformed
-payload handling and report rounding consistent without changing those owners' report or review
-behavior. `path_helpers.py` owns relative-parent normalization shared by sorted reports,
-scanners, and unsorted grouping. `filename_metadata.py` owns capture-token parsing,
-date/timestamp rendering, and stable report-file ordering for scanners, review tables, and
-split-candidate planning. `sorted_split_media_assignment.py` owns typed media/sidecar
+direct dependency, including `scripts.json_helpers`. The generated processor script emits only
+options consumed by this active contract. `derivative_planning.py` retains set eligibility,
+canonical source extraction, report metadata, events, and summaries without re-exporting the
+product-policy surface. `value_helpers.py` owns neutral value normalization shared by sorted
+metadata merging, source/day/block grouping, split planning, mismatch artifacts,
+split-candidate reports, and spatial analysis. Its mapping, strict optional-string, false-like
+text, non-negative integer, zero-clamping positive-count, and guarded one-decimal percentage
+contracts keep malformed payload handling and report rounding consistent without changing those
+owners' report or review behavior. `path_helpers.py` owns relative-parent normalization shared
+by sorted reports, scanners, and unsorted grouping. `filename_metadata.py` owns capture-token
+parsing, date/timestamp rendering, and stable report-file ordering for scanners, review tables,
+and split-candidate planning. `sorted_split_media_assignment.py` owns typed media/sidecar
 inventory, capture-point grouping, section-path resolution, and assignment-gap evidence;
 `sorted_split_candidate_plan.py` owns route and combination safety gates, status selection,
 lineage markers, and the stable review plan. `sorted_metadata_report_merge.py` owns partial

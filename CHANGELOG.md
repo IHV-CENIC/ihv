@@ -2,6 +2,10 @@
 
 ## 2026-08-16
 
+- Staged `scripts.json_helpers` in the isolated i360 MediaSDK Dockerfile and in-cluster build
+  context after attachment report loading moved to the shared owner. Static image-contract
+  coverage now prevents a green repository build from omitting that runtime dependency.
+
 - Reused `scripts.json_helpers.write_json_object_atomically` for PurpleAir history caches and
   reconciliation reports. Both domain writers retain their active APIs and private mode while
   dropping collision-prone fixed temporary paths.

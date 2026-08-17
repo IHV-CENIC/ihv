@@ -143,24 +143,24 @@ external-tool execution over every object.
   `map.ingestion.i360_metadata_attachment_contracts` owns typed inputs, schema markers, source
   validation, and telemetry summaries; direct encoder and decoder modules own deterministic
   payload construction and complete integrity/readback validation, respectively.
-  `map.ingestion.i360_metadata_attachment` retains filesystem hashing, JSON I/O, and its build
-  and verify commands without forwarding those owners. The generated script imports the decoder
-  directly, and the processor image packages every direct dependency. The script emits only
-  options consumed by this active contract. Together they wrap Insta360's Desktop MediaSDK C++
-  APIs for `.insv` to 2:1 MP4 export, flow-state stabilization, AI stitching, H.265 encoding,
-  and source-bitrate preservation. Processor Jobs select MediaSDK's software codec path because
-  Nautilus' isolated GPU device contract does not expose NVENC video capabilities; the GPU
-  remains reserved for MediaSDK stitching and rendering. The script groups common dual-lens
-  `_00_`/`_10_` raw tracks as one MediaSDK segment; ffmpeg is only used for concat-copying
-  multiple stitched segments. ExifTool 13.59 expands every source's Insta360 trailer, the
-  processor packages the complete JSON as deterministic gzip+base64, and ExifTool embeds that
-  verifiable attachment into the final MP4's XMP description. GPS, accelerometer, gyroscope,
-  and other source fields are retained when present; validation compares an MP4 readback with
-  the attachment before publication. The processor image also wires MediaSDK's public
-  `SetStabDataOutputPath` API to each segment and includes any native stabilization payload it
-  emits in the same attachment. MediaSDK 3.1.1 emitted no separate payload for the live proof,
-  so the complete attached raw motion trailer remains authoritative; the public Linux API does
-  not expose Studio's private metadata writer.
+  `map.ingestion.i360_metadata_attachment` retains filesystem hashing plus its build and verify
+  commands while consuming the repository JSON document owner. The generated script imports the
+  decoder directly, and the processor image packages every direct dependency, including
+  `scripts.json_helpers`. The script emits only options consumed by this active contract.
+  Together they wrap Insta360's Desktop MediaSDK C++ APIs for `.insv` to 2:1 MP4 export,
+  flow-state stabilization, AI stitching, H.265 encoding, and source-bitrate preservation.
+  Processor Jobs select MediaSDK's software codec path because Nautilus' isolated GPU device
+  contract does not expose NVENC video capabilities; the GPU remains reserved for MediaSDK
+  stitching and rendering. The script groups common dual-lens `_00_`/`_10_` raw tracks as one
+  MediaSDK segment; ffmpeg is only used for concat-copying multiple stitched segments. ExifTool
+  13.59 expands every source's Insta360 trailer, the processor packages the complete JSON as
+  deterministic gzip+base64, and ExifTool embeds that verifiable attachment into the final
+  MP4's XMP description. GPS, accelerometer, gyroscope, and other source fields are retained
+  when present; validation compares an MP4 readback with the attachment before publication. The
+  processor image also wires MediaSDK's public `SetStabDataOutputPath` API to each segment and
+  includes any native stabilization payload it emits in the same attachment. MediaSDK 3.1.1
+  emitted no separate payload for the live proof, so the complete attached raw motion trailer
+  remains authoritative; the public Linux API does not expose Studio's private metadata writer.
 - `map.ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
   sorted-copy destinations, and planned processed-output locations.
 - `map.ingestion.stac_dataset_metadata` owns dataset readiness, required identity, and base

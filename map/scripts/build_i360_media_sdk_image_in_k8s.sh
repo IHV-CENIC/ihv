@@ -77,8 +77,14 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 
-mkdir -p "${tmpdir}/context/map/k8s" "${tmpdir}/context/map/ingestion" "${tmpdir}/context/sdk"
+mkdir -p \
+  "${tmpdir}/context/map/k8s" \
+  "${tmpdir}/context/map/ingestion" \
+  "${tmpdir}/context/scripts" \
+  "${tmpdir}/context/sdk"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.i360-media-sdk"
+cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
+cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
 cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
 cp "${root}/map/ingestion/__init__.py" "${tmpdir}/context/map/ingestion/__init__.py"
 cp "${root}/map/ingestion/i360_media_sdk_adapter.py" "${tmpdir}/context/map/ingestion/i360_media_sdk_adapter.py"
