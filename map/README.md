@@ -493,11 +493,12 @@ open http://127.0.0.1:4173
 A new dataset can now be discovered, inventoried, extraction-planned, path-parsed, coarsely
 classified, registered into the local/Dagster catalog store, and represented as local STAC
 JSON. It is not yet fully ingested in the production sense: the intake report records which
-ExifTool/ffmpeg/GDAL/Rasterio extractors are required and can parse bounded GPS sidecar text,
-and it can optionally record bounded extractor outputs from local files, but it does not
-execute those external extractors across full media files by default or automatically execute
-derivative processors. Injectable runner and Rasterio-reader typing lives in
-`map.ingestion.extractor_execution_contracts`; local command and output-normalization policy
+ExifTool/ffmpeg/GDAL/Rasterio extractors are required and can parse bounded GPS sidecar text.
+Remote sidecar reads reuse the repository AWS CLI byte runner while the map owner retains size
+admission and decoding. The intake can optionally record bounded extractor outputs from local
+files, but it does not execute those external extractors across full media files by default or
+automatically execute derivative processors. Injectable runner and Rasterio-reader typing lives
+in `map.ingestion.extractor_execution_contracts`; local command and output-normalization policy
 lives in `map.ingestion.extractor_execution`; pure report aggregation lives in
 `map.ingestion.extractor_output_summary`; immutable recording options and materializer typing
 live in `map.ingestion.extractor_recording_config`; mounted/S3-temporary per-object recording

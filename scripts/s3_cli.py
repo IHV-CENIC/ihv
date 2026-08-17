@@ -1,6 +1,6 @@
 """Build and execute AWS CLI commands for repository S3 workflows.
 
-This module owns executable selection, endpoint arguments, captured text execution, JSON
+This module owns executable selection, endpoint arguments, captured text/byte execution, JSON
 response validation, and paginated raw-object listing. Consumers retain their domain-specific
 filtering, retry, and object-adaptation policies.
 """
@@ -15,6 +15,9 @@ from typing import Any, TypeAlias
 
 AwsCliTextResult: TypeAlias = subprocess.CompletedProcess[str]
 """Completed text-mode result returned by an AWS CLI invocation."""
+
+AwsCliBytesResult: TypeAlias = subprocess.CompletedProcess[bytes]
+"""Completed byte-mode result returned by an AWS CLI invocation."""
 
 AwsCliTextRunner: TypeAlias = Callable[[Sequence[str]], AwsCliTextResult]
 """Callable contract for an AWS CLI command runner used by guarded actions."""
@@ -58,6 +61,18 @@ def run_aws_cli(command: Sequence[str]) -> AwsCliTextResult:
         The completed process result with text ``stdout`` and ``stderr``.
     """
     return subprocess.run(list(command), check=False, capture_output=True, text=True)
+
+
+def run_aws_cli_bytes(command: Sequence[str]) -> AwsCliBytesResult:
+    """Run an AWS CLI command with captured byte streams.
+
+    Args:
+        command: Fully constructed AWS CLI argument vector.
+
+    Returns:
+        The completed process result with byte ``stdout`` and ``stderr``.
+    """
+    return subprocess.run(list(command), check=False, capture_output=True)
 
 
 def aws_cli_json(command: Sequence[str]) -> dict[str, Any]:
@@ -145,4 +160,5 @@ __all__ = [
     "aws_cli_json",
     "list_s3_objects",
     "run_aws_cli",
+    "run_aws_cli_bytes",
 ]

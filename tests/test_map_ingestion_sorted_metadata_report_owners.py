@@ -94,13 +94,11 @@ def test_load_s3_text_object_uses_configured_aws_cli(
         returncode = 0
         stdout = b"sidecar text"
 
-    def fake_run(command: list[str], **kwargs: object) -> FakeProc:
+    def fake_run(command: list[str]) -> FakeProc:
         commands.append(command)
-        assert kwargs["check"] is False
-        assert kwargs["capture_output"] is True
         return FakeProc()
 
-    monkeypatch.setattr("map.ingestion.s3_text_objects.subprocess.run", fake_run)
+    monkeypatch.setattr("map.ingestion.s3_text_objects._s3_cli.run_aws_cli_bytes", fake_run)
 
     assert (
         load_s3_text_object(

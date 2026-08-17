@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Reuse shared AWS CLI execution for bounded S3 text objects.
+
 - [x] Consolidate InfluxDB delete POSTs on the shared mutation transport.
 
 - [x] Reuse the shared InfluxDB query transport for PurpleAir verification.

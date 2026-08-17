@@ -23,6 +23,7 @@ from map.ingestion import (
     review_action_rollback_requests,
     review_action_s3_operations,
     review_action_s3_transport,
+    s3_text_objects,
     s3_scanner,
     sorted_mismatch_corrections,
     sorted_mismatch_s3_transport,
@@ -33,7 +34,7 @@ from scripts.s3_cli import list_s3_objects
 
 
 def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
-    """Keep shared AWS CLI setup and text execution out of operation modules."""
+    """Keep shared AWS CLI setup and captured execution out of operation modules."""
 
     assert s3_cli.__all__ == [
         "AwsCliTextRunner",
@@ -41,6 +42,7 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
         "aws_cli_json",
         "list_s3_objects",
         "run_aws_cli",
+        "run_aws_cli_bytes",
     ]
     for module in (
         s3_scanner,
@@ -50,6 +52,7 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
         dagster_artifact_s3,
         dagster_report_writers,
         runtime_s3,
+        s3_text_objects,
         sorted_mismatch_s3_transport,
     ):
         assert "subprocess" not in module.__dict__
@@ -117,6 +120,36 @@ def test_run_aws_cli_captures_decoded_output(monkeypatch: pytest.MonkeyPatch) ->
         "check": False,
         "capture_output": True,
         "text": True,
+    }
+
+
+def test_run_aws_cli_bytes_captures_binary_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep S3 object bytes on the shared subprocess owner without implicit decoding."""
+
+    seen: dict[str, object] = {}
+
+    def fake_run(
+        command: list[str],
+        *,
+        check: bool,
+        capture_output: bool,
+    ) -> subprocess.CompletedProcess[bytes]:
+        seen.update(
+            command=command,
+            check=check,
+            capture_output=capture_output,
+        )
+        return subprocess.CompletedProcess(command, 0, b"object bytes", b"")
+
+    monkeypatch.setattr(s3_cli.subprocess, "run", fake_run)
+
+    result = s3_cli.run_aws_cli_bytes(("aws", "s3", "cp", "s3://bucket/key", "-"))
+
+    assert result.stdout == b"object bytes"
+    assert seen == {
+        "command": ["aws", "s3", "cp", "s3://bucket/key", "-"],
+        "check": False,
+        "capture_output": True,
     }
 
 

@@ -689,9 +689,10 @@ import that transport directly instead of routing publication through the generi
 File-backed ingestion report, approval, manifest, and summary consumers use repository-wide
 `scripts.json_helpers.load_json_object`, so every local workflow rejects a non-object document
 at the same boundary before applying report-specific policy. Repository-wide `scripts.s3_cli`
-owns AWS executable/endpoint selection, captured command execution, object-shaped JSON
+owns AWS executable/endpoint selection, captured text and byte execution, object-shaped JSON
 validation, and paginated raw-object listing shared by map, GIS, sorter, and storage workflows.
-Sorted-mismatch corrections pass their bounded CLI timeout options through that listing owner
+Sorted sidecar loading retains maximum-size and decode policy while reusing that byte runner.
+Sorted-mismatch corrections pass their bounded CLI timeout options through the listing owner
 while retaining local mutation and verification policy. Map scanner and intake owners retain
 source-specific placeholder filtering, while `s3_media_objects.py` owns the normalized object
 and listing contracts shared by sorted and unsorted ingestion. The retired map-local `s3_cli`

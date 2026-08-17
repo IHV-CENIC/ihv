@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Routed bounded S3 sidecar-object downloads through the repository-wide AWS CLI byte runner,
+  removing the last map-local AWS subprocess call while keeping maximum-size admission and
+  replacement decoding with the sidecar transport owner.
+
 - Consolidated Dragino primary/standby delete requests on the shared authenticated InfluxDB
   mutation transport, removing the recovery owner's local urllib POST while retaining exact
   JSON content type, timeout, ordering, response-body diagnostics, and HTTP 204 admission. The
