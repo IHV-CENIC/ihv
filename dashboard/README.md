@@ -358,6 +358,8 @@ credentials.
   summary/definition reads, exact-title lookup, and create/update saves
 - `dashboard/thingsboard/thingsboard_inventory.py`: the redacted access/dashboard inventory CLI
   coordinator, which composes the direct client owners without re-exporting them
+- `dashboard/influxdb/influxdb_common.py`: authenticated InfluxDB request contexts, generic
+  object-shaped JSON request execution, and shared inventory Flux-query helpers
 - `dashboard/influxdb/influxdb-oss-v2-api.yml`: the upstream InfluxDB OSS v2 API reference for
   bucket, query, auth, and dashboard endpoints
 - `dashboard/influxdb/influxdb_inventory.json`: the last redacted live bucket/measurement

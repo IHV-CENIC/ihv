@@ -136,23 +136,48 @@ def organization_query_params(config: dict[str, Any]) -> dict[str, str]:
     raise ValueError("InfluxDB config requires org_id or org for query inspection")
 
 
-def api_get_json(request_context: InfluxRequestContext, path: str) -> dict[str, Any]:
-    """Issue a JSON GET request using the shared InfluxDB request contract.
+def api_json_request(
+    request_context: InfluxRequestContext,
+    path: str,
+    *,
+    method: str,
+    payload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Issue an authenticated InfluxDB request and return its JSON object response.
 
     Args:
         request_context: Authenticated request setup for the current probe run.
         path: API path, optionally including encoded query parameters.
+        method: HTTP method used for the request.
+        payload: Optional JSON object encoded as the request body.
 
     Returns:
         Decoded JSON object returned by the InfluxDB API.
+
+    Raises:
+        ValueError: If the InfluxDB response is not a JSON object.
     """
+    data = None
+    headers = {**request_context.headers, "Accept": "application/json"}
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
     request = Request(
         f"{request_context.base_url}{path}",
-        headers={**request_context.headers, "Accept": "application/json"},
-        method="GET",
+        data=data,
+        headers=headers,
+        method=method,
     )
     with urlopen(request, context=request_context.ssl_context) as response:
-        return json.loads(response.read().decode("utf-8"))
+        decoded = json.loads(response.read().decode("utf-8"))
+    if not isinstance(decoded, dict):
+        raise ValueError("InfluxDB JSON response is not an object")
+    return decoded
+
+
+def api_get_json(request_context: InfluxRequestContext, path: str) -> dict[str, Any]:
+    """Issue a JSON GET request using the shared InfluxDB request contract."""
+    return api_json_request(request_context, path, method="GET")
 
 
 def api_flux_query(

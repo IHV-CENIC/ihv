@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from io import BytesIO
+import json
 from pathlib import Path
+from urllib.request import Request
 
 import pytest
 
@@ -27,6 +30,47 @@ def request_context() -> influxdb_common.InfluxRequestContext:
         auth_mode="token",
         ssl_context=None,
     )
+
+
+class _JsonResponse(BytesIO):
+    """Provide the context-manager response shape used by urllib."""
+
+    def __enter__(self) -> _JsonResponse:
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        return None
+
+
+def test_influxdb_json_request_owns_get_and_post_transport(monkeypatch) -> None:
+    """Encode authenticated JSON POSTs on the same owner used by API GETs."""
+
+    observed: dict[str, object] = {}
+
+    def urlopen(request: Request, *, context: object) -> _JsonResponse:
+        observed.update(request=request, context=context)
+        return _JsonResponse(b'{"token": "created"}')
+
+    monkeypatch.setattr(influxdb_common, "urlopen", urlopen)
+    context = request_context()
+
+    result = influxdb_common.api_json_request(
+        context,
+        "/api/v2/authorizations",
+        method="POST",
+        payload={"description": "collector"},
+    )
+
+    request = observed["request"]
+    assert isinstance(request, Request)
+    assert request.full_url == "https://influx.example.invalid/api/v2/authorizations"
+    assert request.get_method() == "POST"
+    assert request.get_header("Authorization") == "Token fake"
+    assert request.get_header("Accept") == "application/json"
+    assert request.get_header("Content-type") == "application/json"
+    assert json.loads(request.data or b"") == {"description": "collector"}
+    assert observed["context"] is None
+    assert result == {"token": "created"}
 
 
 def test_influxdb_auth_helpers_share_one_contract(tmp_path: Path) -> None:

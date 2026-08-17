@@ -25,7 +25,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_live_catalog_owners.py`               | aggregate, dataset, and pgSTAC public surfaces       |
 | `test_map_ingestion_live_catalog_store.py`                | live persistence and SQL integration behavior        |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries     |
-| `test_dashboard_probe_influxdb.py`                        | direct InfluxDB inventory and report owners          |
+| `test_dashboard_probe_influxdb.py`                        | shared Influx request, inventory, and report owners  |
 | `test_influx_query_transport.py`                          | shared Flux request and CSV streaming ownership      |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |
 | `test_dashboard_probe_thingsboard.py`                     | ThingsBoard auth, transport, and entity owners       |
@@ -47,7 +47,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_gov_provisioning.py`                        | KSTS profile, device, backfill, and CLI ownership    |
 | `test_weather_gov_sync_deployment.py`                     | collector manifest, staging, and importability       |
 | `test_purpleair_collection.py`                            | local/API normalization owners and dual-sink flow    |
-| `test_purpleair_provisioning.py`                          | PurpleAir env, sink runtime, and CLI boundaries      |
+| `test_purpleair_provisioning.py`                          | PurpleAir env, shared Influx, and sink boundaries    |
 | `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment        |
 | `test_purpleair_backfill.py`                              | shared atomic cache/report and replay owners         |
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |

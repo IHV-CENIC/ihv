@@ -55,7 +55,7 @@ def test_influx_authorization_reuses_exact_bucket_write_token(monkeypatch) -> No
     )
     monkeypatch.setattr(
         influxdb_authorization,
-        "_post_json",
+        "api_json_request",
         lambda *_args, **_kwargs: pytest.fail("existing token should be reused"),
     )
 
@@ -74,15 +74,18 @@ def test_influx_authorization_creates_only_bucket_write_permission(monkeypatch) 
         lambda *_: {"authorizations": []},
     )
 
-    def post_json(
+    def json_request(
         _context: InfluxRequestContext,
         path: str,
-        payload: dict[str, object],
+        *,
+        method: str,
+        payload: dict[str, object] | None = None,
     ) -> dict[str, object]:
-        posted.append({"path": path, "payload": payload})
+        assert payload is not None
+        posted.append({"path": path, "method": method, "payload": payload})
         return {**payload, "token": "new-token"}
 
-    monkeypatch.setattr(influxdb_authorization, "_post_json", post_json)
+    monkeypatch.setattr(influxdb_authorization, "api_json_request", json_request)
 
     token, created = influxdb_authorization.ensure_bucket_write_token(
         _influx_context(), org_id="org-1", bucket_id="bucket-1"
@@ -92,6 +95,7 @@ def test_influx_authorization_creates_only_bucket_write_permission(monkeypatch) 
     assert posted == [
         {
             "path": "/api/v2/authorizations",
+            "method": "POST",
             "payload": {
                 "description": influxdb_authorization.AUTHORIZATION_DESCRIPTION,
                 "orgID": "org-1",
@@ -104,6 +108,12 @@ def test_influx_authorization_creates_only_bucket_write_permission(monkeypatch) 
             },
         }
     ]
+
+    source = Path(influxdb_authorization.__file__).read_text(encoding="utf-8")
+    assert "api_json_request" in source
+    assert "def _post_json(" not in source
+    assert "urlopen" not in source
+    assert "Request(" not in source
 
 
 def test_private_environment_is_kubernetes_safe_and_mode_0600(tmp_path: Path) -> None:

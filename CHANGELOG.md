@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Consolidated PurpleAir authorization creation on the shared authenticated InfluxDB JSON
+  transport, removing its duplicate urllib request and response-validation path while retaining
+  authorization-specific HTTP failure diagnostics.
+
 - Routed Weather.gov and PurpleAir device-token telemetry through the shared ThingsBoard JSON
   transport, removing the remaining local urllib implementation while preserving the bounded
   30-second request policy. Both mounted collector packages now stage the direct transport
