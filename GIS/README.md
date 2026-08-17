@@ -197,8 +197,16 @@ See [`field_capture/README.md`](field_capture/README.md) for the asset index.
 
 QGIS project files for visualizing IHV spatial data:
 
-- `ihv.qgz` — main QGIS project (vineyard boundary, block polygons, sensor locations).
-- `Iron-Horse.qgs` — alternate QGIS project (promoted from `tmp/`).
+- `qgis/ihv-qgis.qgz` — main project. Its fine-grained read-only block, sensor, marker, photo,
+  and dataset layers are filtered views of the live `ihv-cenic` PostGIS database through the
+  local Kubernetes tunnel. Sensor block groups expose each sensor separately, friendly sensor
+  `label` values and live block names supply the map labels, and the project does not open the
+  checked-in GeoPackages.
+- `qgis/*.gpkg` — retained import, refactoring, and historical presentation artifacts, not
+  operational project data sources.
+
+Start the tunnel and configure encrypted QGIS authentication as described in
+[`map/QGIS.md`](../map/QGIS.md) before opening the project.
 
 ### \_archive/
 

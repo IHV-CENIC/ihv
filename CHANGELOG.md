@@ -2,6 +2,17 @@
 
 ## 2026-08-17
 
+- Converted the checked-in QGIS project from local GeoPackage and memory-layer sources to
+  read-only filtered PostGIS layers over the encrypted loopback connection. Restored the
+  previous per-block toggles, distinct colors, marker/photo groups, alphabetically ordered
+  vineyard blocks, and the bottom-drawn UGCS subgroup without duplicating geometry. The seven
+  sensor-block groups now expose all 41 sensors as individually toggleable layers. Sensor
+  labels use each record's friendly `label` value, block labels use the live `boundary_name`,
+  and both have readable halos. Project variables provide separate shared sensor,
+  vineyard-block, and UGCS label-style profiles. The project retains three web basemaps,
+  contains no embedded database password or absolute local path, and has regression coverage
+  for its connection, filtering, labels, colors, and layer-order contracts.
+
 - Distinguished the indoor and outdoor Office SenseCAP CO₂ devices in the canonical GIS
   inventory, ThingsBoard entity labels, and public sensor map. Renamed the live dashboard to
   `Office CO2 Sensors` and made both chart-card titles resolve `${entityLabel}` dynamically.

@@ -67,11 +67,52 @@ in QGIS.
 
 ## Canonical database contents
 
-The checked-in `GIS/qgis/ihv-qgis.qgz` project is a local presentation project: its vector
-layers read the June 24 GeoPackage and related GeoPackages, and its temporary edit layers are
-QGIS memory layers. It does not contain PostgreSQL layer sources. The database therefore
-remains the map application's catalog and spatial-identity store rather than a mirror of every
-layer in the QGIS project.
+The checked-in `GIS/qgis/ihv-qgis.qgz` project is the live desktop presentation. Its read-only
+vector layers use the encrypted `IHV cluster PostGIS` connection through `127.0.0.1:15432`.
+They retain the previous fine-grained presentation as filtered PostGIS layer instances:
+
+- 39 individually toggleable, alphabetically ordered vineyard blocks with their established
+  colors;
+- five UGCS planning boundaries in the bottom `UGCS` subgroup, below the vineyard blocks;
+- 41 individually toggleable sensor layers nested under seven block groups, retaining a
+  distinct color for each block;
+- the existing marker and photo groups, filtered from `gis.map_catalog_gis_features`; and
+- capture paths and dataset geometries in a separate, disabled-by-default catalog group.
+
+Vineyard and UGCS polygons label from `boundary_name`; sensor points label from the friendly
+`label` value in each canonical PostGIS sensor record rather than from the device-oriented
+`sensor_name`. Both use a light buffer so the text remains readable over satellite imagery.
+
+### Shared label styles
+
+Label styling is parameterized at the project level. Open **Project > Properties > Variables**
+to change a value; every label layer in that profile updates without editing the layers one at
+a time.
+
+| Profile | Project-variable prefix | Applies to                        |
+| ------- | ----------------------- | --------------------------------- |
+| Sensor  | `ihv_sensor_label_`     | All 41 individual sensor layers   |
+| Block   | `ihv_block_label_`      | The 39 vineyard block layers      |
+| UGCS    | `ihv_ugcs_label_`       | The five planning-boundary layers |
+
+Each prefix has `font_size`, `text_color`, `buffer_size`, and `buffer_color` variables. For
+example, changing `ihv_sensor_label_font_size` changes all sensor labels while leaving block
+and UGCS labels alone. Colors use QGIS RGBA strings such as `50,50,50,255`. Save the project
+after changing variables to persist the shared style.
+
+These instances do not copy geometry; each applies a server-side filter to a canonical PostGIS
+table. A single rule-based layer can also expose checkable legend categories and uses fewer
+provider instances, but separate filtered layers are intentional here because they preserve the
+nested work groups and make cross-layer drawing order explicit. Use QGIS map themes to save
+frequently used visibility combinations.
+
+ESRI, Google, and Bing remain optional web basemaps. The project contains no GeoPackage,
+memory-layer, absolute-path, or embedded-password data source.
+
+The GeoPackages under `GIS/qgis/` remain import, refactoring, and historical presentation
+artifacts. Opening the main project does not read them. If this workstation's tunnel port or
+QGIS authentication configuration changes, update the project layer sources together; keep the
+database password only in QGIS authentication storage.
 
 The application-owned PostGIS tables are the `gis.map_catalog_*` tables, including
 `map_catalog_boundaries` and `map_catalog_sensors`. The `pgstac` schema is managed by pgSTAC,
