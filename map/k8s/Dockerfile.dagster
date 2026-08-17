@@ -72,7 +72,7 @@ COPY map/environment.py /workspace/map/environment.py
 COPY map/postgres_json.py /workspace/map/postgres_json.py
 COPY map/s3_client.py /workspace/map/s3_client.py
 COPY mcp/src/ihv/ /workspace/ihv/
-COPY scripts/__init__.py scripts/json_helpers.py scripts/s3_cli.py scripts/s3_object_metadata.py scripts/s3_uri.py /workspace/scripts/
+COPY scripts/__init__.py scripts/json_helpers.py scripts/s3_cli.py scripts/s3_object_metadata.py scripts/s3_uri.py scripts/time_helpers.py /workspace/scripts/
 COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/
 COPY GIS/scripts/ /workspace/GIS/scripts/
 COPY GIS/kmz/ /workspace/GIS/kmz/

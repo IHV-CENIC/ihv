@@ -7,7 +7,7 @@ orchestration remain in :mod:`dashboard.chirpstack.audit_em500_dr2_extension`.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 import json
 from typing import Any
 
@@ -16,26 +16,11 @@ import grpc
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
 from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
 from dashboard.chirpstack.milesight_reliability_policy import MilesightTarget
+from scripts.time_helpers import parse_rfc3339_utc
 
 
 RF_KEYS = ("f_cnt", "dr", "rssi", "snr")
 MAX_THINGSBOARD_LAG_MS = 2_000
-
-
-def parse_timestamp(value: str) -> datetime:
-    """Return one RFC 3339 timestamp as a timezone-aware UTC datetime.
-
-    Args:
-        value: RFC 3339 timestamp, including UTC ``Z`` form.
-
-    Returns:
-        Timezone-aware UTC timestamp.
-
-    Raises:
-        ValueError: If the timestamp is invalid.
-    """
-
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
 def latest_uplink_after(
@@ -72,9 +57,11 @@ def latest_uplink_after(
                 continue
             event = json.loads(item.body)
             event_time = event.get("time") if isinstance(event, dict) else None
-            if not isinstance(event_time, str) or parse_timestamp(event_time) < not_before:
+            if not isinstance(event_time, str) or parse_rfc3339_utc(event_time) < not_before:
                 continue
-            if latest is None or parse_timestamp(event_time) > parse_timestamp(latest["time"]):
+            if latest is None or parse_rfc3339_utc(event_time) > parse_rfc3339_utc(
+                latest["time"]
+            ):
                 latest = event
     except grpc.RpcError as error:
         if error.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
@@ -137,7 +124,7 @@ def correlate_uplink(
     snr_row = _matching_row(rows, key="snr", timestamp_ms=timestamp_ms)
     event_time = event.get("time")
     event_ms = (
-        int(parse_timestamp(event_time).timestamp() * 1_000)
+        int(parse_rfc3339_utc(event_time).timestamp() * 1_000)
         if isinstance(event_time, str)
         else -1
     )
@@ -155,7 +142,7 @@ def correlate_uplink(
         ),
         "pilot_profile_matches": device_info.get("deviceProfileId") == pilot_profile_id,
         "uplink_after_assignment": (
-            isinstance(event_time, str) and parse_timestamp(event_time) >= not_before
+            isinstance(event_time, str) and parse_rfc3339_utc(event_time) >= not_before
         ),
         "chirpstack_dr2": event.get("dr") == 2,
         "thingsboard_frame_counter_matches": counter_row is not None,
@@ -199,4 +186,4 @@ def correlate_uplink(
     }
 
 
-__all__ = ["RF_KEYS", "correlate_uplink", "latest_uplink_after", "parse_timestamp"]
+__all__ = ["RF_KEYS", "correlate_uplink", "latest_uplink_after"]

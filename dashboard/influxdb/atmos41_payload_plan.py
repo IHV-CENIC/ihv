@@ -7,11 +7,11 @@ protocol, and credential-free report schema without importing any live service c
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import datetime, timezone
 import math
 from typing import Any
 
 from dashboard.influxdb.line_protocol import escape_measurement, render_tags
+from scripts.time_helpers import utc_now_iso
 
 
 APPLICATION_NAME = "SDI-12-LS"
@@ -130,7 +130,7 @@ def build_report(*, apply: bool, line_count: int, statuses: Iterable[int]) -> di
     status_list = list(statuses)
     return {
         "schema_version": 1,
-        "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "recorded_at": utc_now_iso(),
         "device": DEVICE_NAME,
         "dev_eui": DEV_EUI,
         "source": "ThingsBoard retained telemetry",

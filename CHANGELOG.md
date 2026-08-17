@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Consolidated routine current-UTC report timestamps and aware RFC3339 parsing across
+  ChirpStack, InfluxDB, ThingsBoard, map-ingestion, and cluster-audit workflows under
+  `scripts.time_helpers`. The Dagster image and in-cluster build context now stage the shared
+  dependency directly.
+
 - Consolidated reusable InfluxDB scalar-field and identifier rendering on the shared line-
   protocol owner, removing the PurpleAir sink's local escaping stack and routing fleet backfill
   field values through the same finite/type-preserving boundary. The PurpleAir source ConfigMap

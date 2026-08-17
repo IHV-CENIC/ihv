@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Any
 
 from dashboard.chirpstack.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
@@ -20,6 +19,7 @@ from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import inclusive_time_ranges
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
+from scripts.time_helpers import utc_now_iso
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ def _initial_report(
 
     return {
         "schema_version": 1,
-        "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "recorded_at": utc_now_iso(),
         "device_id": current_device_id,
         "device_name": THINGSBOARD_DEVICE_NAME,
         "raw_key": apogee_uv_records.RAW_KEY,

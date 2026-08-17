@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime
 import json
 from pathlib import Path
 import sys
@@ -24,6 +24,7 @@ from dashboard.chirpstack.apogee_uv_runtime_sources import (
 )
 from dashboard.chirpstack.client import load_settings
 from scripts.json_helpers import write_json
+from scripts.time_helpers import utc_now_iso
 
 
 THINGSBOARD_FIELD = f"data_{UV_FIELD}"
@@ -109,7 +110,7 @@ def correlate_runtime(
         result = "runtime-verification-incomplete"
     return {
         "schema_version": 1,
-        "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "recorded_at": utc_now_iso(),
         "device": {
             "chirpstack_name": chirpstack.get("deviceInfo", {}).get("deviceName"),
             "thingsboard_name": THINGSBOARD_DEVICE_NAME,

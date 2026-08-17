@@ -11,8 +11,8 @@ from scripts.dev.audit_cluster_time import (
     clamped_age,
     format_age,
     format_optional_timestamp,
-    parse_timestamp,
 )
+from scripts.time_helpers import parse_rfc3339_utc
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -97,7 +97,7 @@ def test_render_section_includes_old_marker_column() -> None:
 def test_time_owner_normalizes_timestamps_and_clamps_future_ages() -> None:
     """Keep UTC display and future-clock policy independent from resource projection."""
     now = datetime(2026, 5, 29, 12, 0, tzinfo=timezone.utc)
-    future = parse_timestamp("2026-05-29T12:05:00Z")
+    future = parse_rfc3339_utc("2026-05-29T12:05:00Z")
 
     assert clamped_age(now=now, created_at=future) == timedelta(0)
     assert format_age(timedelta(days=2, hours=3)) == "2d 3h"
@@ -115,7 +115,6 @@ def test_time_owner_is_direct_without_summary_forwarding() -> None:
         "format_age",
         "format_optional_timestamp",
         "format_timestamp",
-        "parse_timestamp",
     ]
     assert audit_cluster_summary.__all__ == [
         "AuditRow",
@@ -126,3 +125,4 @@ def test_time_owner_is_direct_without_summary_forwarding() -> None:
     assert not set(audit_cluster_time.__all__).intersection(audit_cluster_summary.__dict__)
     assert "_time_owner.clamped_age" in source
     assert "_time_owner.format_optional_timestamp" in source
+    assert "parse_rfc3339_utc" in source

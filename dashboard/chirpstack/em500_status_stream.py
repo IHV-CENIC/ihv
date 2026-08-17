@@ -7,26 +7,17 @@ correlation remains in :mod:`dashboard.chirpstack.milesight_status_probe_capture
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import grpc
 
 from dashboard.chirpstack.client import ChirpStackClient
 from dashboard.chirpstack.milesight_status_probe_capture import MilesightStatusProbeCapture
+from scripts.time_helpers import utc_now_iso
 
 
 STATUS_RESPONSE_F_PORT = 85
-
-
-def utc_now() -> str:
-    """Return the current UTC time in the durable report format.
-
-    Returns:
-        ISO-8601 UTC timestamp with a ``Z`` suffix.
-    """
-
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def capture_status_stream(
@@ -71,8 +62,8 @@ def capture_status_stream(
         events.cancel()  # type: ignore[union-attr]
     capture.finalize()
     report["queue_items_after_capture"] = client.queue_count(str(report["dev_eui"]))
-    report["completed_at"] = utc_now()
+    report["completed_at"] = utc_now_iso()
     return report
 
 
-__all__ = ["STATUS_RESPONSE_F_PORT", "capture_status_stream", "utc_now"]
+__all__ = ["STATUS_RESPONSE_F_PORT", "capture_status_stream"]

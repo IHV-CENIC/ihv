@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from typing import Any, cast
 
 from scripts.dev import audit_cluster_time as _time_owner
+from scripts.time_helpers import parse_rfc3339_utc
 
 
 @dataclass(frozen=True)
@@ -121,7 +122,7 @@ def summarize_item(
     if not created_raw:
         raise ValueError(f"Resource {name} is missing metadata.creationTimestamp")
 
-    created_at = _time_owner.parse_timestamp(created_raw)
+    created_at = parse_rfc3339_utc(created_raw)
     age = _time_owner.clamped_age(now=now, created_at=created_at)
 
     return AuditRow(

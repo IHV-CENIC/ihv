@@ -3,21 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-
-
-def parse_timestamp(value: str) -> datetime:
-    """Parse an RFC 3339 Kubernetes timestamp into an aware UTC datetime.
-
-    Args:
-        value: Kubernetes timestamp string, typically ending in ``Z``.
-
-    Returns:
-        Parsed timestamp normalized to UTC.
-
-    Raises:
-        ValueError: If ``datetime.fromisoformat`` cannot parse the timestamp.
-    """
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+from scripts.time_helpers import parse_rfc3339_utc
 
 
 def clamped_age(*, now: datetime, created_at: datetime) -> timedelta:
@@ -80,7 +66,7 @@ def format_optional_timestamp(value: str | None) -> str:
     """
     if not value:
         return "never"
-    return format_timestamp(parse_timestamp(value))
+    return format_timestamp(parse_rfc3339_utc(value))
 
 
 __all__ = [
@@ -88,5 +74,4 @@ __all__ = [
     "format_age",
     "format_optional_timestamp",
     "format_timestamp",
-    "parse_timestamp",
 ]

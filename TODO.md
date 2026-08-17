@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Consolidate reusable UTC report-time and RFC3339 parsing helpers across workflows.
+
 - [x] Consolidate reusable Influx line-protocol scalar rendering on the shared owner.
 
 - [x] Consolidate Milesight profile synchronization on the shared ChirpStack device manager.

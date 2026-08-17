@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 import gzip
 import hashlib
 import json
@@ -19,6 +19,7 @@ from urllib.parse import urlencode
 
 from dashboard.influxdb.write_transport import post_line_protocol, post_payload
 from scripts.json_helpers import load_json_object
+from scripts.time_helpers import utc_now_iso
 
 
 @dataclass(frozen=True)
@@ -179,7 +180,7 @@ def apply_numeric_history(
     report.update(
         {
             "apply": True,
-            "applied_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "applied_at": utc_now_iso(),
             "delete_statuses": delete_statuses,
             "written_line_count": written,
             "write_http_statuses": {
@@ -214,7 +215,7 @@ def replay_numeric_history(
     if written != report["line_count"]:
         raise ValueError(f"replayed {written} lines, expected {report['line_count']}")
     report["direct_replication_replay"] = {
-        "replayed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "replayed_at": utc_now_iso(),
         "written_line_count": written,
         "write_http_statuses": {
             str(status): count for status, count in sorted(statuses.items())

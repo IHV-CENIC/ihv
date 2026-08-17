@@ -32,6 +32,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 )
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import write_json
+from scripts.time_helpers import parse_rfc3339_utc
 
 
 EXTENSION_TARGETS = tuple(
@@ -137,9 +138,7 @@ def main() -> int:
         type=Path,
         default=Path("dashboard/thingsboard-credentials.secret.yaml"),
     )
-    parser.add_argument(
-        "--not-before", type=em500_dr2_uplink_evidence.parse_timestamp, required=True
-    )
+    parser.add_argument("--not-before", type=parse_rfc3339_utc, required=True)
     parser.add_argument("--timeout-seconds", type=float, default=5)
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()

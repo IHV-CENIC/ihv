@@ -14,7 +14,6 @@ from __future__ import annotations
 from collections import Counter
 import concurrent.futures
 from dataclasses import dataclass
-from datetime import datetime, timezone
 import gzip
 import hashlib
 from pathlib import Path
@@ -41,6 +40,7 @@ from dashboard.influxdb.dragino_numeric_sources import (
     numeric_source_key_ids,
     stream_numeric_rows,
 )
+from scripts.time_helpers import utc_now_iso
 
 
 @dataclass(frozen=True)
@@ -238,7 +238,7 @@ def materialize_numeric_history(
         raise ValueError("numeric history materialization count invariant failed")
     return {
         "schema_version": 1,
-        "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "recorded_at": utc_now_iso(),
         "apply": False,
         "type_contract": {
             "ThingsBoard": "dbl_v or long_v only",

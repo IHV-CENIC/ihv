@@ -24,12 +24,7 @@ from dashboard.chirpstack.milesight_dr2_pilot_planning import (
 )
 from dashboard.chirpstack.milesight_dr2_pilot_reporting import build_pilot_report
 from dashboard.chirpstack.milesight_reliability_policy import MilesightTarget
-
-
-def _utc_now() -> str:
-    """Return the current UTC time in the report timestamp format."""
-
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+from scripts.time_helpers import utc_now_iso
 
 
 def _ensure_pilot_profile(
@@ -174,7 +169,7 @@ def apply_dr2_pilot(
     """
 
     plan = plan_dr2_pilot(manager, targets=targets)
-    report = build_pilot_report(plan, apply=apply, recorded_at=_utc_now())
+    report = build_pilot_report(plan, apply=apply, recorded_at=utc_now_iso())
     if not apply:
         return report
     pilot_profile_id, created_profile_id, original_pilot_profile = _ensure_pilot_profile(
@@ -208,7 +203,7 @@ def apply_dr2_pilot(
             report,
         )
         raise
-    report["applied_at"] = _utc_now()
+    report["applied_at"] = utc_now_iso()
     report["evaluate_after"] = (
         datetime.fromtimestamp(
             datetime.now(timezone.utc).timestamp() + 24 * 60 * 60,

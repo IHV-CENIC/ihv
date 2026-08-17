@@ -24,6 +24,7 @@ from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, lo
 from dashboard.chirpstack.history_recovery import DownlinkQuery
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS, MilesightTarget
 from scripts.json_helpers import load_json_object, write_json
+from scripts.time_helpers import utc_now_iso
 
 
 STATUS_QUERY = DownlinkQuery(
@@ -109,7 +110,7 @@ def probe_fleet_status(
         "schema_version": 1,
         "operation": "em500-co2-status-query",
         "read_only": True,
-        "recorded_at": status_stream.utc_now(),
+        "recorded_at": utc_now_iso(),
         "target_count": len(targets),
         "f_port": STATUS_QUERY.f_port,
         "payload": STATUS_QUERY.payload.hex(),
@@ -140,7 +141,7 @@ def probe_fleet_status(
                 )
     report["results"].sort(key=lambda item: item["name"])
     report["completed_targets"] = status_resume.completed_target_count(report["results"])
-    report["completed_at"] = status_stream.utc_now()
+    report["completed_at"] = utc_now_iso()
     return report
 
 

@@ -10,7 +10,6 @@ owners.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -30,6 +29,7 @@ from dashboard.influxdb.fleet_backfill_influx import (
     DEFAULT_ORG as _DEFAULT_ORG,
 )
 from scripts.json_helpers import write_json as _write_json
+from scripts.time_helpers import utc_now_iso
 
 
 _DEFAULT_START = "2026-07-31T16:08:00Z"
@@ -56,7 +56,7 @@ def main() -> int:
     parser.add_argument("--start", default=_DEFAULT_START)
     parser.add_argument(
         "--end",
-        default=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        default=utc_now_iso(),
     )
     parser.add_argument("--batch-lines", type=int, default=2_500)
     parser.add_argument("--apply", action="store_true")

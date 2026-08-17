@@ -22,12 +22,7 @@ from dashboard.chirpstack.milesight_reliability_policy import (
     MilesightTarget,
     milesight_feature_downlink,
 )
-
-
-def _utc_now() -> str:
-    """Return the current UTC time in the report timestamp format."""
-
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+from scripts.time_helpers import utc_now_iso
 
 
 def apply_feature_to_device(
@@ -117,7 +112,7 @@ def apply_feature_to_device(
     report["queue_items_after_capture"] = ChirpStackClient(settings).queue_count(
         target.dev_eui
     )
-    report["completed_at"] = _utc_now()
+    report["completed_at"] = utc_now_iso()
     return report
 
 
@@ -166,7 +161,7 @@ def apply_fleet_feature(
         "schema_version": 1,
         "operation": feature,
         "apply": apply,
-        "recorded_at": _utc_now(),
+        "recorded_at": utc_now_iso(),
         "target_count": len(targets),
         "f_port": query.f_port,
         "payload": query.payload.hex(),
@@ -216,7 +211,7 @@ def apply_fleet_feature(
         for item in report["results"]
     )
     report["successful_targets"] = successful
-    report["completed_at"] = _utc_now()
+    report["completed_at"] = utc_now_iso()
     return report
 
 

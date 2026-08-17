@@ -8,7 +8,7 @@ state machine. Fleet verification and CLI dispatch remain in
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import datetime
 import json
 from typing import Any
 
@@ -20,6 +20,7 @@ from dashboard.chirpstack.history_recovery import MilesightFamily
 from dashboard.chirpstack.milesight_history_probe_capture import (
     MilesightHistoryProbeCapture,
 )
+from scripts.time_helpers import utc_now_iso
 
 
 def resume_target_history(
@@ -130,7 +131,7 @@ def resume_fleet_history(
         key=lambda item: item["name"],
     )
     report["verified_targets"] = sum(item["verified"] is True for item in report["results"])
-    report["completed_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    report["completed_at"] = utc_now_iso()
     return report
 
 

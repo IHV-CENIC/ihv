@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
-from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -25,6 +24,7 @@ import dashboard.chirpstack.device_management as _device_management
 import dashboard.chirpstack.milesight_profile_contracts as _contracts
 import dashboard.chirpstack.milesight_profile_decoder as _profile_decoder
 from scripts.json_helpers import write_json
+from scripts.time_helpers import utc_now_iso
 
 
 class _ProfileManager(Protocol):
@@ -99,7 +99,7 @@ def prepare_profile(
     report: dict[str, Any] = {
         "schema_version": 1,
         "operation": contract.operation,
-        "recorded_at": _utc_now(),
+        "recorded_at": utc_now_iso(),
         "apply": apply,
         "official_source": {
             "repository": "Milesight-IoT/SensorDecoders",
@@ -213,12 +213,6 @@ def run_profile_sync_cli(
         write_json(args.report, report, create_parents=True, sort_keys=True)
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
-
-
-def _utc_now() -> str:
-    """Return the current UTC timestamp in report form."""
-
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 __all__ = ["prepare_profile", "run_profile_sync_cli"]

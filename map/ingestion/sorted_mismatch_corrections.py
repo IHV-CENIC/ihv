@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +14,7 @@ from map.ingestion.sorted_mismatch_plan_builder import (
     build_sorted_mismatch_correction_plan as _build_sorted_mismatch_correction_plan,
 )
 from scripts.json_helpers import write_json
+from scripts.time_helpers import utc_now_iso
 
 DEFAULT_SORTED_MISMATCH_CSV_PATH = (
     "/var/lib/map-ingestion/reports/sorted-media-tag-mismatches.csv"
@@ -58,7 +58,7 @@ def apply_sorted_mismatch_corrections(
         JSON-serializable report payload written to ``request.output_report_path``.
     """
 
-    started_at = _utc_now()
+    started_at = utc_now_iso()
     root = _s3_transport.parse_s3_root(request.root_uri)
     runtime = _s3_transport.runtime_from_request(endpoint_url=request.endpoint_url)
     backup_prefix = _s3_transport.backup_prefix(root, request.backup_prefix, started_at)
@@ -121,7 +121,7 @@ def apply_sorted_mismatch_corrections(
         report["errors"].append(str(exc))
         raise
     finally:
-        report["finished_at"] = _utc_now()
+        report["finished_at"] = utc_now_iso()
         write_json(
             Path(request.output_report_path),
             report,
@@ -153,12 +153,6 @@ def _deleted_count(report: dict[str, Any], action: str) -> int:
         for item in report.get("deletions", [])
         if item.get("action") == action
     )
-
-
-def _utc_now() -> str:
-    """Return the current UTC timestamp in report-compatible ISO-8601 form."""
-
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 __all__ = [

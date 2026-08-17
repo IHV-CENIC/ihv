@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Collection
-from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from dashboard.influxdb.fleet_backfill_planning import PlannedPoint, flux_timestamp
+from scripts.time_helpers import utc_now_iso
 
 if TYPE_CHECKING:
     from dashboard.influxdb.fleet_backfill_contracts import FleetBackfillSettings
@@ -63,7 +63,7 @@ def build_fleet_backfill_report(
 
     return {
         "schema_version": 1,
-        "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "recorded_at": utc_now_iso(),
         "apply": settings.apply,
         "replay_existing": settings.replay_existing,
         "bucket": settings.bucket,

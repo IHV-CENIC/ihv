@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 import sys
 from urllib.error import HTTPError, URLError
@@ -17,12 +17,7 @@ from dashboard.chirpstack.em300_di_audit_contract import build_report
 from dashboard.chirpstack.em300_di_audit_influxdb import collect_influxdb
 from dashboard.chirpstack.em300_di_audit_thingsboard import collect_thingsboard
 from scripts.json_helpers import write_json
-
-
-def _utc_now() -> str:
-    """Return the current UTC time in a JSON-friendly form."""
-
-    return datetime.now(tz=timezone.utc).isoformat().replace("+00:00", "Z")
+from scripts.time_helpers import utc_now_iso
 
 
 def main() -> int:
@@ -45,7 +40,7 @@ def main() -> int:
         default=Path("dashboard/chirpstack/reconciliation/em300-di-audit.json"),
     )
     args = parser.parse_args()
-    recorded_at = _utc_now()
+    recorded_at = utc_now_iso()
     recorded_at_ms = int(
         datetime.fromisoformat(recorded_at.replace("Z", "+00:00")).timestamp() * 1000
     )

@@ -76,6 +76,8 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert "scripts/s3_cli.py" in dockerfile
     assert 'cp "${root}/scripts/s3_cli.py"' in build_script
     assert 'cp "${root}/scripts/s3_uri.py"' in build_script
+    assert "scripts/time_helpers.py" in dockerfile
+    assert 'cp "${root}/scripts/time_helpers.py"' in build_script
     assert 'cp "${root}/map/environment.py"' in build_script
     assert 'cp "${root}/map/postgres_json.py"' in build_script
     assert 'cp "${root}/map/s3_client.py"' in build_script

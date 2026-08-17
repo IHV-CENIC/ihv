@@ -30,6 +30,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
 from scripts.json_helpers import load_json_object, write_json
+from scripts.time_helpers import utc_now_iso
 
 
 CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
@@ -174,7 +175,7 @@ def verify_fleet_history(
     report["verified_targets"] = sum(
         item.get("verified") is True for item in report["results"]
     )
-    report["completed_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    report["completed_at"] = utc_now_iso()
     return report
 
 

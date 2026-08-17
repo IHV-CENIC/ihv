@@ -15,6 +15,7 @@ import grpc
 
 from dashboard.chirpstack import em500_status_stream as status_stream
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
+from scripts.time_helpers import utc_now_iso
 
 
 _COMPLETED_STATUSES = frozenset(
@@ -136,7 +137,7 @@ def resume_fleet_status(
         key=lambda item: item["name"],
     )
     report["completed_targets"] = completed_target_count(report["results"])
-    report["completed_at"] = status_stream.utc_now()
+    report["completed_at"] = utc_now_iso()
     return report
 
 

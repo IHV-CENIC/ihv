@@ -21,6 +21,7 @@ from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
 from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts.json_helpers import write_json
+from scripts.time_helpers import utc_now_iso
 
 
 TAG_KEYS = ("application_name", "dev_eui", "device_name", "dr", "f_port", "frequency")
@@ -187,7 +188,7 @@ def main() -> int:
 
         report: dict[str, Any] = {
             "schema_version": 1,
-            "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "recorded_at": utc_now_iso(),
             "apply": args.apply,
             "window_start": start.isoformat().replace("+00:00", "Z"),
             "window_end": end.isoformat().replace("+00:00", "Z"),
