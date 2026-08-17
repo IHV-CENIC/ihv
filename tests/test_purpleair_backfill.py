@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
+
+import pytest
 
 from dashboard.purpleair import (
     api_telemetry,
@@ -369,19 +372,39 @@ def test_influx_verification_compares_mixed_field_types_without_pivot(monkeypatc
             },
         }
     ]
-    payload = """#datatype,string,long,dateTime:RFC3339,string,double,string
-,result,table,_time,_field,_value,sensor_index
-,,0,1970-01-01T00:02:03Z,humidityPct,31.5,286076
-#datatype,string,long,dateTime:RFC3339,string,long,string
-,result,table,_time,_field,_value,sensor_index
-,,1,1970-01-01T00:02:03Z,uptimeSeconds,615,286076
-"""
+    rows = [
+        {
+            "_time": "1970-01-01T00:02:03Z",
+            "_field": "humidityPct",
+            "_value": "31.5",
+            "sensor_index": "286076",
+        },
+        {
+            "_time": "1970-01-01T00:02:03Z",
+            "_field": "uptimeSeconds",
+            "_value": "615",
+            "sensor_index": "286076",
+        },
+    ]
 
-    def query(**kwargs: object) -> str:
-        captured.update(kwargs)
-        return payload
+    def query(
+        base_url: str,
+        token: str,
+        org: str,
+        query: str,
+        *,
+        timeout: int,
+    ) -> list[dict[str, str]]:
+        captured.update(
+            base_url=base_url,
+            token=token,
+            org=org,
+            query=query,
+            timeout=timeout,
+        )
+        return rows
 
-    monkeypatch.setattr(verify_historical, "_flux_query", query)
+    monkeypatch.setattr(verify_historical, "_stream_flux_csv_rows", query)
 
     assert (
         verify_historical.verify_influxdb(
@@ -398,3 +421,40 @@ def test_influx_verification_compares_mixed_field_types_without_pivot(monkeypatc
     assert isinstance(flux, str)
     assert "pivot(" not in flux
     assert 'r.sensor_index == "286076"' in flux
+    assert captured["base_url"] == "http://influx.example.test"
+    assert captured["org"] == "Iron Horse Vineyards"
+    assert captured["token"] == "admin-token"
+    assert captured["timeout"] == 120
+
+
+def test_influx_verification_retains_domain_http_error(monkeypatch) -> None:
+    """Translate shared transport failures into the verifier's operator-facing error."""
+
+    def query(*_args: object, **_kwargs: object) -> object:
+        raise HTTPError(
+            "http://influx.example.test/api/v2/query",
+            400,
+            "Bad Request",
+            {},
+            BytesIO(b"invalid Flux source"),
+        )
+
+    monkeypatch.setattr(verify_historical, "_stream_flux_csv_rows", query)
+
+    with pytest.raises(
+        ValueError,
+        match="InfluxDB PurpleAir verification query failed: invalid Flux source",
+    ):
+        verify_historical.verify_influxdb(
+            expected_records=[
+                {
+                    "ts": 123000,
+                    "values": {"sensorIndex": "286076", "humidityPct": 31.5},
+                }
+            ],
+            sensor_index=286076,
+            influxdb_url="http://influx.example.test",
+            org="Iron Horse Vineyards",
+            bucket="ihv",
+            token="admin-token",
+        )

@@ -192,8 +192,10 @@ daily, 4,307 hourly, and 8,576 ten-minute points spanning 2025-08-28T00:00:00Z t
 normalization, and the normal ten-minute collector then succeeded in both sinks.
 
 `verify_historical.py` compares every cached timestamp and value against authenticated
-ThingsBoard and direct InfluxDB readback. The completed report records exact parity for all
-12,983 historical observations in both sinks at `reconciliation/historical_backfill.json`.
+ThingsBoard and direct InfluxDB readback. Its Flux source and exact-value policy reuse the
+streaming JSON-dialect transport in `dashboard.influxdb.query_transport` rather than owning a
+separate HTTP/CSV implementation. The completed report records exact parity for all 12,983
+historical observations in both sinks at `reconciliation/historical_backfill.json`.
 Verification needs a transient InfluxDB admin token in `INFLUXDB_ADMIN_TOKEN`; do not write
 that token to disk or the report.
 

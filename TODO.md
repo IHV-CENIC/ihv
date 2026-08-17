@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Reuse the shared InfluxDB query transport for PurpleAir verification.
+
 - [x] Reuse the shared InfluxDB JSON transport for PurpleAir authorization.
 
 - [x] Reuse the shared ThingsBoard JSON transport for device-token telemetry sinks.

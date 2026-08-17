@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import argparse
-import csv
 from datetime import datetime, timezone
-import io
 import json
 import os
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
+from dashboard.influxdb.query_transport import (
+    stream_flux_csv_rows as _stream_flux_csv_rows,
+)
 from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.backfill_historical import (
     DEFAULT_CACHE_PATH,
@@ -96,51 +95,6 @@ def _utc_timestamp(timestamp_ms: int) -> str:
     )
 
 
-def _flux_query(
-    *,
-    influxdb_url: str,
-    org: str,
-    token: str,
-    query: str,
-) -> str:
-    """Execute one admin-authorized Flux verification query."""
-
-    endpoint = f"{influxdb_url.rstrip('/')}/api/v2/query?{urlencode({'org': org})}"
-    request = Request(
-        endpoint,
-        data=query.encode("utf-8"),
-        headers={
-            "Accept": "application/csv",
-            "Authorization": f"Token {token}",
-            "Content-Type": "application/vnd.flux",
-        },
-        method="POST",
-    )
-    try:
-        with urlopen(request, timeout=120) as response:
-            return response.read().decode("utf-8")
-    except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
-        raise ValueError(f"InfluxDB PurpleAir verification query failed: {detail}") from error
-
-
-def _csv_records(payload: str) -> list[dict[str, str]]:
-    """Parse repeated-header annotated Flux CSV tables into row dictionaries."""
-
-    header: list[str] | None = None
-    records: list[dict[str, str]] = []
-    for row in csv.reader(io.StringIO(payload)):
-        if not row or row[0].startswith("#"):
-            continue
-        if "result" in row and "table" in row:
-            header = row
-            continue
-        if header is None or len(row) != len(header):
-            raise ValueError("InfluxDB PurpleAir verification returned malformed CSV")
-        records.append(dict(zip(header, row, strict=True)))
-    return records
-
-
 def _convert_influx_value(raw_value: str, expected_value: object) -> int | float | str:
     """Convert one CSV cell using the canonical expected field type."""
 
@@ -175,31 +129,36 @@ from(bucket: "{bucket}")
   |> keep(columns: ["_time", "_field", "_value", "sensor_index"])
   |> sort(columns: ["_time", "_field"])
 '''.strip()
-    payload = _flux_query(
-        influxdb_url=influxdb_url,
-        org=org,
-        token=token,
-        query=query,
-    )
     actual: dict[int, dict[str, Any]] = {}
-    for row in _csv_records(payload):
-        timestamp = int(
-            datetime.fromisoformat(row["_time"].replace("Z", "+00:00")).timestamp() * 1000
+    try:
+        rows = _stream_flux_csv_rows(
+            influxdb_url,
+            token,
+            org,
+            query,
+            timeout=120,
         )
-        expected_values = expected.get(timestamp)
-        if expected_values is None:
-            raise ValueError("InfluxDB returned an unexpected PurpleAir timestamp")
-        field = row["_field"]
-        expected_value = expected_values.get(field)
-        if expected_value is None:
-            raise ValueError(f"InfluxDB returned unexpected PurpleAir field {field}")
-        values = actual.setdefault(
-            timestamp,
-            {"sensorIndex": row["sensor_index"]},
-        )
-        if field in values:
-            raise ValueError(f"InfluxDB returned duplicate PurpleAir field {field}")
-        values[field] = _convert_influx_value(row["_value"], expected_value)
+        for row in rows:
+            timestamp = int(
+                datetime.fromisoformat(row["_time"].replace("Z", "+00:00")).timestamp() * 1000
+            )
+            expected_values = expected.get(timestamp)
+            if expected_values is None:
+                raise ValueError("InfluxDB returned an unexpected PurpleAir timestamp")
+            field = row["_field"]
+            expected_value = expected_values.get(field)
+            if expected_value is None:
+                raise ValueError(f"InfluxDB returned unexpected PurpleAir field {field}")
+            values = actual.setdefault(
+                timestamp,
+                {"sensorIndex": row["sensor_index"]},
+            )
+            if field in values:
+                raise ValueError(f"InfluxDB returned duplicate PurpleAir field {field}")
+            values[field] = _convert_influx_value(row["_value"], expected_value)
+    except HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")
+        raise ValueError(f"InfluxDB PurpleAir verification query failed: {detail}") from error
     if actual != expected:
         raise ValueError("InfluxDB PurpleAir history does not exactly match the cached replay")
     return len(actual)

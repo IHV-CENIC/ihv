@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Routed exact PurpleAir historical InfluxDB verification through the shared JSON-dialect Flux
+  query and streaming CSV transport, removing its local HTTP/annotated-CSV implementation while
+  preserving the verifier's 120-second timeout and domain-specific failure policy.
+
 - Consolidated PurpleAir authorization creation on the shared authenticated InfluxDB JSON
   transport, removing its duplicate urllib request and response-validation path while retaining
   authorization-specific HTTP failure diagnostics.

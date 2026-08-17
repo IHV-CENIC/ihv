@@ -447,9 +447,10 @@ consumers before treating ingestion as recovered:
    against the exact endpoint before changing any application. Dashboard collectors and
    recovery commands share `dashboard.influxdb.write_transport` for the authenticated
    line-write HTTP shape; endpoint precision, batching, admission, and reporting remain with
-   the calling workflow. Fleet backfill and primary-replica replay likewise share
-   `dashboard.influxdb.query_transport` for token-authenticated JSON-dialect Flux requests and
-   streaming CSV decoding while retaining their own query windows and recovery policy.
+   the calling workflow. Fleet backfill, primary-replica replay, and PurpleAir exact-history
+   verification likewise share `dashboard.influxdb.query_transport` for token-authenticated
+   JSON-dialect Flux requests and streaming CSV decoding while retaining their own query
+   windows and recovery policy.
 3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
    `/health` response proves service availability, not authenticated ingestion.
 

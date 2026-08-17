@@ -67,6 +67,7 @@ def test_flux_query_consumers_use_the_direct_transport_owner() -> None:
     for relative_path in (
         "dashboard/influxdb/fleet_backfill_influx.py",
         "dashboard/influxdb/replay_primary_device_window.py",
+        "dashboard/purpleair/verify_historical.py",
     ):
         source = (repository / relative_path).read_text(encoding="utf-8")
         assert "from dashboard.influxdb.query_transport import" in source
