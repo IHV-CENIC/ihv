@@ -2,8 +2,9 @@
 
 The Python-native persistence command supplies a bundle directory and target identity. This
 module owns resource-specific traversal. In-cluster API transport belongs to
-:mod:`scripts.k8s_failure_capture_client`, while stable local artifacts and per-Pod log
-materialization belong to :mod:`scripts.k8s_failure_bundle_artifacts`.
+:mod:`scripts.k8s_failure_capture_client`, canonical JSON persistence belongs to
+:mod:`scripts.json_helpers`, and per-Pod log materialization belongs to
+:mod:`scripts.k8s_failure_bundle_artifacts`.
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from typing import Any
 from scripts.k8s_failure_bundle_artifacts import (
     capture_pod_logs as _capture_pod_logs,
 )
-from scripts.k8s_failure_bundle_artifacts import write_json as _write_json
 from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
+from scripts.json_helpers import write_json as _write_json
 
 
 def selector_from_match_labels(payload: dict[str, Any]) -> str:
@@ -67,12 +68,12 @@ def capture_job_bundle(
     """
 
     job_payload = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{resource_name}")
-    _write_json(bundle_dir / "job.json", job_payload)
+    _write_json(bundle_dir / "job.json", job_payload, create_parents=True, sort_keys=True)
     pods_payload = client.request(
         f"/api/v1/namespaces/{namespace}/pods",
         query={"labelSelector": f"job-name={resource_name}"},
     )
-    _write_json(bundle_dir / "pods.json", pods_payload)
+    _write_json(bundle_dir / "pods.json", pods_payload, create_parents=True, sort_keys=True)
     for pod_name in pod_names_from_list(pods_payload):
         pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{pod_name}")
         _capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
@@ -128,19 +129,34 @@ def capture_controller_bundle(
     payload = client.request(
         f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}"
     )
-    _write_json(bundle_dir / f"{resource_type}.json", payload)
+    _write_json(
+        bundle_dir / f"{resource_type}.json",
+        payload,
+        create_parents=True,
+        sort_keys=True,
+    )
     selector = selector_from_match_labels(payload)
     if selector:
         related_payload = client.request(
             f"/apis/apps/v1/namespaces/{namespace}/{related_path}",
             query={"labelSelector": selector},
         )
-        _write_json(bundle_dir / related_output, related_payload)
+        _write_json(
+            bundle_dir / related_output,
+            related_payload,
+            create_parents=True,
+            sort_keys=True,
+        )
         pods_payload = client.request(
             f"/api/v1/namespaces/{namespace}/pods",
             query={"labelSelector": selector},
         )
-        _write_json(bundle_dir / "pods.json", pods_payload)
+        _write_json(
+            bundle_dir / "pods.json",
+            pods_payload,
+            create_parents=True,
+            sort_keys=True,
+        )
         for pod_name in pod_names_from_list(pods_payload):
             pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{pod_name}")
             _capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)

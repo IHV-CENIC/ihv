@@ -1,7 +1,7 @@
-"""Plaintext and JSON report writing helpers for the unsorted-media sorter.
+"""Plaintext and progress report writing helpers for the unsorted-media sorter.
 
 This module owns the filesystem-facing pieces of sorter reporting, including heartbeat updates,
-plaintext report writes, and serialized JSON payload emission.
+and plaintext report writes. Canonical JSON persistence belongs to :mod:`scripts.json_helpers`.
 
 The complete set renderer is consumed privately. This module's public surface is limited to
 file and progress operations.
@@ -10,11 +10,11 @@ file and progress operations.
 from __future__ import annotations
 
 import datetime as dt
-import json
 from pathlib import Path
 from typing import Any
 
 from scripts.ihv_sorter.reporting import build_set_report_lines as _build_set_report_lines
+from scripts.json_helpers import write_json as _write_json
 
 
 def write_progress_update(
@@ -72,7 +72,7 @@ def write_progress_update(
     if message is not None:
         payload["message"] = message
 
-    write_json_report(progress_path, payload)
+    _write_json(progress_path, payload, create_parents=True, ensure_ascii=False)
 
     total_sets_text = str(total_sets) if total_sets is not None else "?"
     parts = [
@@ -181,26 +181,9 @@ def append_change_summary(
         handle.flush()
 
 
-def write_json_report(report_path: Path, payload: dict[str, Any]) -> None:
-    """Write the JSON report payload to disk.
-
-    Args:
-        report_path: Path to the JSON report file.
-        payload: JSON-serializable payload to write.
-
-    Returns:
-        ``None``. The function serializes ``payload`` to ``report_path``.
-    """
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    with report_path.open("w", encoding="utf-8") as handle:
-        json.dump(payload, handle, ensure_ascii=False, indent=2)
-        handle.write("\n")
-
-
 __all__ = [
     "append_change_summary",
     "append_report_set",
-    "write_json_report",
     "write_progress_update",
     "write_report_header",
 ]

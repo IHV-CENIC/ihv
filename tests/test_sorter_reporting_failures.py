@@ -51,10 +51,10 @@ def test_report_emission_modules_expose_only_owned_operations() -> None:
         "mark_set_processed",
     }
     assert "build_set_report_lines" not in reporting_io.__dict__
+    assert "write_json_report" not in reporting_io.__dict__
     assert set(reporting_io.__all__) == {
         "append_change_summary",
         "append_report_set",
-        "write_json_report",
         "write_progress_update",
         "write_report_header",
     }

@@ -27,8 +27,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   path-style SigV4 upload transport.
 - `scripts.k8s_failure_capture_client`, `scripts.k8s_failure_bundle_artifacts`, and
   `scripts.k8s_failure_capture`: perform authenticated read-only Kubernetes API transport,
-  stable JSON/text and per-Pod log materialization, and workload traversal through separate
-  direct owners.
+  per-Pod log materialization, and workload traversal through separate direct owners. Their
+  generated ConfigMap also stages `scripts.json_helpers`, which owns stable JSON artifacts.
 - `scripts.k8s_failure_alert_state`, `scripts.k8s_failure_alert_state_runtime`,
   `scripts.k8s_failure_alert_notification`, `scripts.k8s_failure_alert_smtp`, and
   `scripts.send_k8s_failure_alert`: persist transition-aware workload state, select its local
@@ -69,10 +69,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   workflows. Map ingestion plus dashboard, GIS, sorter, and storage report/source readers use
   its object validator directly instead of decoding files independently. Standalone mounted
   scripts and custom lock/atomic-state formats retain their colocated readers. Canonically
-  formatted GIS, dashboard, map, and YOLO artifact writers likewise use its two-space,
-  newline-terminated serializer. The shared atomic object writer uses a unique same-directory
-  temporary file, so concurrent direct-ODM lifecycle and PurpleAir cache/report writes cannot
-  share a replace target.
+  formatted GIS, dashboard, map, sorter, failure-bundle, storage, and YOLO artifact writers use
+  its two-space, newline-terminated serializer, with optional readable Unicode and stable key
+  ordering. The shared atomic object writer uses a unique same-directory temporary file, so
+  concurrent direct-ODM lifecycle and PurpleAir cache/report writes cannot share a replace
+  target.
 - `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
   command/JSON/paginated raw-listing transport, S3 URI classification/construction/parsing,
   ETag normalization, and Finder/repository-placeholder filtering shared by map ingestion, GIS,

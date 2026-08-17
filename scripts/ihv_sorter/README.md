@@ -287,8 +287,9 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   resolution, and final date-provenance records
 - `set_report_*.py` and `set_reuse*.py` modules - set-level report records and unchanged-set
   reuse policy
-- `reporting*.py` and `report_section_*.py` - text/JSON report assembly, paths, output writes,
-  and focused plaintext report-section renderers
+- `reporting*.py` and `report_section_*.py` - text/JSON report assembly, paths, progress and
+  plaintext output writes, and focused report-section renderers; canonical JSON persistence is
+  reused directly from `scripts.json_helpers`
 - `embedded_table_field_policy.py` - table-driven category and generic-format inference for
   sampled i360 metadata fields
 - `embedded_table_summary.py` and `build_i360_embedded_table.py` - summary-row composition and

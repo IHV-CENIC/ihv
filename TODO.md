@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Consolidate remaining reusable JSON artifact persistence on the shared owner.
+
 - [x] Reuse canonical JSON writing for backup pre-upload audits.
 
 - [x] Consolidate canonical JSON artifact writing across GIS, dashboard, map, and YOLO

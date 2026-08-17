@@ -46,6 +46,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         source = (REPO_ROOT / "scripts" / module_name).read_text(encoding="utf-8")
         assert expected_import in source
     assert "  __init__.py: |" in configmap_manifest
+    assert "  json_helpers.py: |" in configmap_manifest
     assert "  failure_log_python_commands.py: |" in configmap_manifest
     assert "  failure_log_upload_settings.py: |" in configmap_manifest
     assert "  k8s_failure_capture_client.py: |" in configmap_manifest

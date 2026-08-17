@@ -70,6 +70,10 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py",
     "dashboard/thingsboard/weather_station_dashboard_generation.py",
     "map/ingestion/i360_metadata_attachment.py",
+    "scripts/ihv_sorter/orchestration_final_outputs.py",
+    "scripts/ihv_sorter/reporting_io.py",
+    "scripts/k8s_failure_bundle_artifacts.py",
+    "scripts/k8s_failure_capture.py",
     "storage/scripts/reconcile_backup_before_upload.py",
     "yolo/scripts/write_yolo26_cvat_provenance.py",
 )
@@ -156,6 +160,15 @@ def test_write_json_can_create_parents_and_sort_keys(tmp_path: Path) -> None:
     write_json(path, {"z": 1, "a": 2}, create_parents=True, sort_keys=True)
 
     assert path.read_text(encoding="utf-8") == '{\n  "a": 2,\n  "z": 1\n}\n'
+
+
+def test_write_json_can_preserve_non_ascii_characters(tmp_path: Path) -> None:
+    """Preserve readable Unicode when a report contract disables ASCII escaping."""
+    path = tmp_path / "payload.json"
+
+    write_json(path, {"block": "Cuvée"}, ensure_ascii=False)
+
+    assert path.read_text(encoding="utf-8") == '{\n  "block": "Cuvée"\n}\n'
 
 
 def test_write_json_object_atomically_uses_unique_temporary_files(

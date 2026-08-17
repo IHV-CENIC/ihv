@@ -96,7 +96,6 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
 
     assert k8s_failure_bundle_artifacts.__all__ == [
         "capture_pod_logs",
-        "write_json",
         "write_text",
     ]
     assert k8s_failure_capture_client.__all__ == ["KubernetesClient"]
@@ -106,7 +105,9 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
         artifact_source
     )
     assert "capture_pod_logs as _capture_pod_logs" in capture_source
-    assert "write_json as _write_json" in capture_source
+    assert "from scripts.json_helpers import write_json as _write_json" in artifact_source
+    assert "from scripts.json_helpers import write_json as _write_json" in capture_source
+    assert "def write_json(" not in artifact_source
     assert "def capture_pod_logs(" not in capture_source
     assert "def write_json(" not in capture_source
     assert "def write_text(" not in capture_source
@@ -125,16 +126,13 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
     assert ".from_settings(" not in persistence_source
 
 
-def test_bundle_artifact_owner_writes_stable_json_and_text(tmp_path) -> None:
-    """Persist stable local formats without making workload capture own filesystem writes."""
+def test_bundle_artifact_owner_writes_log_text(tmp_path) -> None:
+    """Persist log text without making workload capture own filesystem writes."""
 
-    json_path = tmp_path / "nested" / "pod.json"
     text_path = tmp_path / "nested" / "pod.log"
 
-    k8s_failure_bundle_artifacts.write_json(json_path, {"z": 1, "a": [2]})
     k8s_failure_bundle_artifacts.write_text(text_path, "raw log")
 
-    assert json_path.read_text(encoding="utf-8") == '{\n  "a": [\n    2\n  ],\n  "z": 1\n}\n'
     assert text_path.read_text(encoding="utf-8") == "raw log"
 
 

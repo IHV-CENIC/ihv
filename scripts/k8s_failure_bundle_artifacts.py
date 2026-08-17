@@ -1,34 +1,19 @@
 """Materialize local artifacts for Python-native Kubernetes failure-log bundles.
 
 Workload traversal supplies an authenticated read-only client and Pod payloads. This module
-owns stable JSON and text serialization plus current and previous container-log artifacts for
-one Pod; workload selection and S3 upload policy remain outside this owner.
+owns text serialization and current or previous container-log artifacts for one Pod.
+Canonical JSON persistence belongs to :mod:`scripts.json_helpers`; workload selection and S3
+upload policy remain outside this owner.
 """
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 from scripts.failure_log_upload_settings import slugify_path_component
+from scripts.json_helpers import write_json as _write_json
 from scripts.k8s_failure_capture_client import KubernetesClient as _KubernetesClient
-
-
-def write_json(path: Path, payload: Any) -> None:
-    """Write a JSON bundle artifact with stable formatting.
-
-    Args:
-        path: Destination artifact path whose parent directories may not exist.
-        payload: JSON-serializable resource or list response.
-
-    Raises:
-        OSError: If the destination cannot be created or written.
-        TypeError: If the payload is not JSON serializable.
-    """
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def write_text(path: Path, content: str) -> None:
@@ -67,7 +52,12 @@ def capture_pod_logs(
     """
 
     pod_name = pod_payload.get("metadata", {}).get("name", "unknown-pod")
-    write_json(bundle_dir / f"{slugify_path_component(pod_name)}-pod.json", pod_payload)
+    _write_json(
+        bundle_dir / f"{slugify_path_component(pod_name)}-pod.json",
+        pod_payload,
+        create_parents=True,
+        sort_keys=True,
+    )
     for container in pod_payload.get("spec", {}).get("containers", []):
         container_name = container.get("name", "container")
         base_name = (
@@ -93,4 +83,4 @@ def capture_pod_logs(
             write_text(bundle_dir / f"{base_name}-{suffix}.txt", content)
 
 
-__all__ = ["capture_pod_logs", "write_json", "write_text"]
+__all__ = ["capture_pod_logs", "write_text"]

@@ -8,10 +8,7 @@ from typing import Any
 
 from scripts.ihv_sorter.models import S3Context, SorterOutputPaths
 from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
-from scripts.ihv_sorter.reporting_io import (
-    append_change_summary,
-    write_json_report,
-)
+from scripts.ihv_sorter.reporting_io import append_change_summary
 from scripts.ihv_sorter.reporting_payload import (
     build_json_report_payload,
     collect_discrepancy_notes,
@@ -20,6 +17,7 @@ from scripts.ihv_sorter.reporting_payload import (
 from scripts.ihv_sorter.reporting_paths import build_source_payload
 from scripts.ihv_sorter.scan_inventory_reports import inventory_counts
 from scripts.ihv_sorter.set_reuse import count_reused_set_reports
+from scripts.json_helpers import write_json as _write_json
 
 
 @dataclass(frozen=True)
@@ -72,7 +70,7 @@ def write_final_sorter_outputs(request: FinalSorterOutputRequest) -> None:
         collect_discrepancy_notes(request.set_reports),
         reused_sets=count_reused_set_reports(request.set_reports),
     )
-    write_json_report(
+    _write_json(
         request.output_paths.json_report_path,
         build_json_report_payload(
             request.unsorted_root,
@@ -87,6 +85,8 @@ def write_final_sorter_outputs(request: FinalSorterOutputRequest) -> None:
             source=build_source_payload(request.unsorted_root, request.s3ctx),
             media_metadata=request.media_metadata,
         ),
+        create_parents=True,
+        ensure_ascii=False,
     )
     request.progress.write(
         status="completed",
