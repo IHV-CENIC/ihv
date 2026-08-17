@@ -6,7 +6,7 @@ import math
 from typing import Any, Protocol
 from urllib.parse import urlencode
 
-from dashboard.influxdb.write_transport import InfluxWriteResponse, post_line_protocol
+from dashboard.influxdb.write_transport import InfluxResponse, post_line_protocol
 
 
 MEASUREMENT_NAME = "purpleair"
@@ -25,7 +25,7 @@ class LinePoster(Protocol):
         payload: bytes,
         timeout: int,
         user_agent: str | None = None,
-    ) -> InfluxWriteResponse:
+    ) -> InfluxResponse:
         """Post one prepared line-protocol payload."""
 
 

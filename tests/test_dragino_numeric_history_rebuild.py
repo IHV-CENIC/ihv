@@ -15,7 +15,7 @@ from dashboard.influxdb.dragino_numeric_mutation import (
 )
 from dashboard.influxdb.dragino_numeric_planning import numeric_line, plan_numeric_packet
 from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget, SourceValue
-from dashboard.influxdb.write_transport import InfluxWriteResponse
+from dashboard.influxdb.write_transport import InfluxResponse
 
 
 TARGET = ChirpStackTarget("soil-app", "SE01-LS-1", "a840410000000001")
@@ -123,15 +123,17 @@ def test_apply_deletes_both_replicas_before_writing_verified_artifact(
     requests: list[tuple[str, str]] = []
 
     def post(
-        base_url: str,
-        _token: str,
-        path: str,
-        _body: bytes,
-        _content_type: str,
-        _timeout: int,
-    ) -> tuple[int, bytes]:
-        requests.append((base_url, path))
-        return 204, b""
+        endpoint: str,
+        *,
+        token: str,
+        payload: bytes,
+        content_type: str,
+        timeout: int,
+    ) -> InfluxResponse:
+        del token, payload, timeout
+        assert content_type == "application/json"
+        requests.append((endpoint, "delete"))
+        return InfluxResponse(204, b"")
 
     def write(
         endpoint: str,
@@ -139,19 +141,19 @@ def test_apply_deletes_both_replicas_before_writing_verified_artifact(
         token: str,
         payload: bytes,
         timeout: int,
-    ) -> InfluxWriteResponse:
+    ) -> InfluxResponse:
         del token, payload, timeout
         requests.append((endpoint, "line-write"))
-        return InfluxWriteResponse(204, b"")
+        return InfluxResponse(204, b"")
 
-    monkeypatch.setattr(dragino_numeric_mutation, "_post", post)
+    monkeypatch.setattr(dragino_numeric_mutation, "post_payload", post)
     monkeypatch.setattr(dragino_numeric_mutation, "post_line_protocol", write)
 
     result = apply_numeric_history(settings, "secret")
 
-    assert requests[0][0] == settings.influx_url
-    assert requests[1][0] == settings.standby_url
-    assert all("/api/v2/delete?" in path for _, path in requests[:2])
+    assert requests[0][0].startswith(f"{settings.influx_url}/api/v2/delete?")
+    assert requests[1][0].startswith(f"{settings.standby_url}/api/v2/delete?")
+    assert all(operation == "delete" for _, operation in requests[:2])
     assert requests[2][0].startswith(f"{settings.influx_url}/api/v2/write?")
     assert requests[2][1] == "line-write"
     assert result["apply"] is True
@@ -169,7 +171,7 @@ def test_artifact_hash_mismatch_prevents_any_mutation(
     settings.output.write_bytes(b"tampered")
     monkeypatch.setattr(
         dragino_numeric_mutation,
-        "_post",
+        "post_payload",
         lambda *_args, **_kwargs: pytest.fail("mutation must remain unreachable"),
     )
     monkeypatch.setattr(
@@ -219,3 +221,8 @@ def test_dragino_rebuild_owners_keep_direct_dependency_boundaries() -> None:
     assert "gzip" not in planning
     assert "psycopg2" not in sources
     assert "gzip" not in sources
+    mutation = Path(dragino_numeric_mutation.__file__).read_text(encoding="utf-8")
+    assert "post_payload" in mutation
+    assert "def _post(" not in mutation
+    assert "urlopen" not in mutation
+    assert "Request(" not in mutation

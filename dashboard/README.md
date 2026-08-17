@@ -445,12 +445,13 @@ consumers before treating ingestion as recovered:
    guarded `dashboard.chirpstack.sync_influxdb_integration_token` package command with the
    dedicated `CHIRPSTACK_INFLUXDB_TOKEN` environment variable; it validates an empty-body write
    against the exact endpoint before changing any application. Dashboard collectors and
-   recovery commands share `dashboard.influxdb.write_transport` for the authenticated
-   line-write HTTP shape; endpoint precision, batching, admission, and reporting remain with
-   the calling workflow. Fleet backfill, primary-replica replay, and PurpleAir exact-history
-   verification likewise share `dashboard.influxdb.query_transport` for token-authenticated
-   JSON-dialect Flux requests and streaming CSV decoding while retaining their own query
-   windows and recovery policy.
+   recovery commands share `dashboard.influxdb.write_transport` for authenticated byte-payload
+   POSTs, with a narrow line-protocol adapter and the Dragino rebuild's JSON delete requests on
+   that owner; endpoint precision, batching, admission, and reporting remain with the calling
+   workflow. Fleet backfill, primary-replica replay, and PurpleAir exact-history verification
+   likewise share `dashboard.influxdb.query_transport` for token-authenticated JSON-dialect
+   Flux requests and streaming CSV decoding while retaining their own query windows and
+   recovery policy.
 3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
    `/health` response proves service availability, not authenticated ingestion.
 
@@ -823,7 +824,8 @@ The Dragino rebuild command keeps read-only and destructive responsibilities sep
 `dragino_numeric_materialization.py` discovers the eight exact sources and constructs the
 hash-addressed gzip artifact without mutation. `dragino_numeric_mutation.py` admits apply or
 replay only after verifying the persisted report state and artifact digest, then owns the
-primary/standby delete and primary write ordering.
+primary/standby delete and primary write ordering while the shared Influx mutation transport
+executes both authenticated POST shapes.
 
 The production watchdog now checks ingest freshness only for the canonical `ihv` bucket. The
 dormant `ihv-lsn50` recovery bucket is not targeted by any current ChirpStack integration and

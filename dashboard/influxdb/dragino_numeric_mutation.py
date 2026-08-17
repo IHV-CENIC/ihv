@@ -15,11 +15,9 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
-from dashboard.influxdb.write_transport import post_line_protocol
+from dashboard.influxdb.write_transport import post_line_protocol, post_payload
 from scripts.json_helpers import load_json_object
 
 
@@ -46,32 +44,6 @@ class DraginoMutationSettings:
     delete_timeout: int
     output: Path
     report: Path
-
-
-def _post(
-    base_url: str,
-    token: str,
-    path: str,
-    body: bytes,
-    content_type: str,
-    timeout: int,
-) -> tuple[int, bytes]:
-    """Issue one authenticated mutation and retain an error body for diagnosis."""
-
-    request = Request(
-        f"{base_url.rstrip('/')}{path}",
-        data=body,
-        headers={
-            "Authorization": f"Token {token}",
-            "Content-Type": content_type,
-        },
-        method="POST",
-    )
-    try:
-        with urlopen(request, timeout=timeout) as response:
-            return response.status, response.read()
-    except HTTPError as error:
-        return error.code, error.read()
 
 
 def _verified_report(
@@ -179,19 +151,23 @@ def apply_numeric_history(
             ("standby", settings.standby_url),
         ):
             print(f"deleting {measurement} from {label}", flush=True)
-            status, response_body = _post(
-                base_url,
-                token,
-                f"/api/v2/delete?{delete_query}",
-                body,
-                "application/json",
-                settings.delete_timeout,
+            response = post_payload(
+                f"{base_url.rstrip('/')}/api/v2/delete?{delete_query}",
+                token=token,
+                payload=body,
+                content_type="application/json",
+                timeout=settings.delete_timeout,
             )
-            if status != 204:
-                message = response_body.decode(errors="replace")[:500]
-                raise ValueError(f"{label} delete {measurement} returned {status}: {message}")
-            delete_statuses[measurement][label] = status
-            print(f"deleted {measurement} from {label}: HTTP {status}", flush=True)
+            if response.status != 204:
+                message = response.body.decode(errors="replace")[:500]
+                raise ValueError(
+                    f"{label} delete {measurement} returned {response.status}: {message}"
+                )
+            delete_statuses[measurement][label] = response.status
+            print(
+                f"deleted {measurement} from {label}: HTTP {response.status}",
+                flush=True,
+            )
 
     written, write_statuses = _write_artifact(
         settings,

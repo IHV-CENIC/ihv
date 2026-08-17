@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Consolidated Dragino primary/standby delete requests on the shared authenticated InfluxDB
+  mutation transport, removing the recovery owner's local urllib POST while retaining exact
+  JSON content type, timeout, ordering, response-body diagnostics, and HTTP 204 admission. The
+  transport response now has one mutation-wide name with no write-only compatibility alias.
+
 - Routed exact PurpleAir historical InfluxDB verification through the shared JSON-dialect Flux
   query and streaming CSV transport, removing its local HTTP/annotated-CSV implementation while
   preserving the verifier's 120-second timeout and domain-specific failure policy.

@@ -1,8 +1,8 @@
-"""Send authenticated InfluxDB line-protocol write requests.
+"""Send authenticated InfluxDB mutation requests.
 
 Callers retain endpoint construction, batching, accepted-status policy, and report ownership.
-This module owns the shared HTTP request shape and preserves rejected response bodies so each
-recovery workflow can emit its existing domain-specific diagnostic.
+This module owns shared byte-payload POST mechanics and preserves rejected response bodies so
+each recovery workflow can emit its existing domain-specific diagnostic.
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ from urllib.request import Request, urlopen
 
 
 @dataclass(frozen=True)
-class InfluxWriteResponse:
-    """Represent one accepted or rejected InfluxDB line write.
+class InfluxResponse:
+    """Represent one accepted or rejected InfluxDB mutation.
 
     Attributes:
         status: HTTP response status.
@@ -25,22 +25,24 @@ class InfluxWriteResponse:
     body: bytes
 
 
-def post_line_protocol(
+def post_payload(
     endpoint: str,
     *,
     token: str,
     payload: bytes,
+    content_type: str,
     timeout: int,
     user_agent: str | None = None,
-) -> InfluxWriteResponse:
-    """Post one line-protocol payload to an exact InfluxDB write endpoint.
+) -> InfluxResponse:
+    """Post one byte payload to an exact authenticated InfluxDB endpoint.
 
     Args:
-        endpoint: Complete write URL, including organization, bucket, and precision query.
-        token: InfluxDB token authorized for the destination bucket.
-        payload: Complete line-protocol request body; an empty body is valid for token probes.
+        endpoint: Complete mutation URL, including any required query parameters.
+        token: InfluxDB token authorized for the requested mutation.
+        payload: Complete request body; an empty body is valid for token probes.
+        content_type: Media type describing ``payload``.
         timeout: Request timeout in seconds.
-        user_agent: Optional service identity for long-running collector writes.
+        user_agent: Optional service identity for the request.
 
     Returns:
         Response status and body for both successful and HTTP-error responses.
@@ -51,7 +53,7 @@ def post_line_protocol(
 
     headers = {
         "Authorization": f"Token {token}",
-        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Type": content_type,
     }
     if user_agent is not None:
         headers["User-Agent"] = user_agent
@@ -63,9 +65,29 @@ def post_line_protocol(
     )
     try:
         with urlopen(request, timeout=timeout) as response:
-            return InfluxWriteResponse(response.status, response.read())
+            return InfluxResponse(response.status, response.read())
     except HTTPError as error:
-        return InfluxWriteResponse(error.code, error.read())
+        return InfluxResponse(error.code, error.read())
 
 
-__all__ = ["InfluxWriteResponse", "post_line_protocol"]
+def post_line_protocol(
+    endpoint: str,
+    *,
+    token: str,
+    payload: bytes,
+    timeout: int,
+    user_agent: str | None = None,
+) -> InfluxResponse:
+    """Post line protocol through the shared authenticated mutation transport."""
+
+    return post_payload(
+        endpoint,
+        token=token,
+        payload=payload,
+        content_type="text/plain; charset=utf-8",
+        timeout=timeout,
+        user_agent=user_agent,
+    )
+
+
+__all__ = ["InfluxResponse", "post_line_protocol", "post_payload"]
