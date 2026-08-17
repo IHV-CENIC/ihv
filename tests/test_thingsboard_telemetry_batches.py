@@ -106,3 +106,6 @@ def test_transports_do_not_restore_batch_partitioning_or_exports() -> None:
     assert "def batches(" not in device_source
     assert "def batches(" not in authenticated_source
     assert "thingsboard_telemetry_batches import" in device_source
+    assert "thingsboard_transport import api_request" in device_source
+    assert "def _post_json(" not in device_source
+    assert "urlopen" not in device_source

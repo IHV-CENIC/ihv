@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Routed Weather.gov and PurpleAir device-token telemetry through the shared ThingsBoard JSON
+  transport, removing the remaining local urllib implementation while preserving the bounded
+  30-second request policy. Both mounted collector packages now stage the direct transport
+  dependency.
+
 - Routed Kubernetes failure-bundle and unsorted-sorter artifacts through the canonical JSON
   writer, removed both subsystem-local writer surfaces, and staged the shared owner in the
   generated failure-logging ConfigMap. Sorter reports retain readable Unicode while failure

@@ -38,6 +38,7 @@ CONFIG_MAP_FILES = {
     "influxdb_sink.py": PACKAGE_DIR / "influxdb_sink.py",
     "influxdb_write_transport.py": INFLUXDB_DIR / "write_transport.py",
     "sync.py": PACKAGE_DIR / "sync.py",
+    "thingsboard_transport.py": THINGSBOARD_DIR / "thingsboard_transport.py",
     "thingsboard_device_telemetry.py": (THINGSBOARD_DIR / "thingsboard_device_telemetry.py"),
     "thingsboard_telemetry_batches.py": (THINGSBOARD_DIR / "thingsboard_telemetry_batches.py"),
 }

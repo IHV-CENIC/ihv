@@ -88,5 +88,7 @@ spec:
                     path: dashboard/thingsboard/weather_gov_telemetry.py
                   - key: thingsboard_telemetry_batches.py
                     path: dashboard/thingsboard/thingsboard_telemetry_batches.py
+                  - key: thingsboard_transport.py
+                    path: dashboard/thingsboard/thingsboard_transport.py
                   - key: thingsboard_device_telemetry.py
                     path: dashboard/thingsboard/thingsboard_device_telemetry.py

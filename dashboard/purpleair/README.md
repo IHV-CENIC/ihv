@@ -140,7 +140,9 @@ least-privilege sink tokens, while source modules are staged in a ConfigMap. Inf
 use the direct in-cluster service because the public hostname intentionally terminates at a
 read-only proxy whose write path returns HTTP 404. The deployment command builds these
 PurpleAir resources while shared `dashboard.kubectl_transport` owns captured kubectl execution
-and stdin-only application of generated manifests.
+and stdin-only application of generated manifests. The collector ConfigMap stages the shared
+ThingsBoard JSON transport used by its device-token sink instead of carrying a second HTTP
+implementation in the sink adapter.
 
 ```bash
 ./.venv/bin/python -m dashboard.purpleair.deployment

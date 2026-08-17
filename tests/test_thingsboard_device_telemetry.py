@@ -10,28 +10,34 @@ from dashboard.thingsboard import thingsboard_device_telemetry as device_telemet
 def test_upload_uses_device_scoped_timestamped_batches() -> None:
     """Archive records through the least-privilege ThingsBoard HTTP device API."""
 
-    calls: list[tuple[str, object]] = []
+    calls: list[dict[str, object]] = []
     records = [{"ts": index, "values": {"airTemperature": float(index)}} for index in range(3)]
+
+    def request(**kwargs: object) -> None:
+        """Capture calls to the shared ThingsBoard JSON transport."""
+
+        calls.append(dict(kwargs))
 
     written = device_telemetry.upload_telemetry(
         thingsboard_url="http://thingsboard.example",
         access_token="token/with spaces",
         records=records,
         batch_size=2,
-        post=lambda url, payload: calls.append((url, payload)),
+        request=request,
     )
 
     assert written == 3
-    assert [len(payload) for _, payload in calls] == [2, 1]
-    assert {url for url, _ in calls} == {
-        "http://thingsboard.example/api/v1/token%2Fwith%20spaces/telemetry"
-    }
+    assert [len(call["payload"]) for call in calls] == [2, 1]
+    assert {call["base_url"] for call in calls} == {"http://thingsboard.example"}
+    assert {call["path"] for call in calls} == {"/api/v1/token%2Fwith%20spaces/telemetry"}
+    assert {call["method"] for call in calls} == {"POST"}
+    assert {call["timeout_seconds"] for call in calls} == {30}
 
 
 def test_upload_rejects_invalid_sink_configuration_before_posting() -> None:
     """Fail closed on missing device scope or invalid batch bounds."""
 
-    def post(_url: str, _payload: object) -> None:
+    def request(**_kwargs: object) -> None:
         """Fail if invalid configuration reaches the transport."""
 
         pytest.fail("invalid requests must not be posted")
@@ -41,14 +47,14 @@ def test_upload_rejects_invalid_sink_configuration_before_posting() -> None:
             thingsboard_url=" ",
             access_token="token",
             records=[],
-            post=post,
+            request=request,
         )
     with pytest.raises(ValueError, match="access token is required"):
         device_telemetry.upload_telemetry(
             thingsboard_url="https://thingsboard.example",
             access_token="",
             records=[],
-            post=post,
+            request=request,
         )
     with pytest.raises(ValueError, match="batch_size must be positive"):
         device_telemetry.upload_telemetry(
@@ -56,5 +62,5 @@ def test_upload_rejects_invalid_sink_configuration_before_posting() -> None:
             access_token="token",
             records=[],
             batch_size=0,
-            post=post,
+            request=request,
         )

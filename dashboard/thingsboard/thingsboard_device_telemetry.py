@@ -8,45 +8,18 @@ remain with their direct ThingsBoard owners.
 from __future__ import annotations
 
 from collections.abc import Callable
-import json
 from typing import Any
 from urllib.parse import quote
-from urllib.request import Request, urlopen
 
 from dashboard.thingsboard.thingsboard_telemetry_batches import (
     iter_telemetry_batches as _iter_telemetry_batches,
 )
+from dashboard.thingsboard.thingsboard_transport import api_request as _api_request
 
 
-JsonPoster = Callable[[str, object], object]
+JsonRequester = Callable[..., object]
 
 _USER_AGENT = "IHV vineyard weather comparison (https://ihv.ucdavis.edu)"
-
-
-def _post_json(url: str, payload: object) -> object:
-    """Post one JSON document using the collector's standard-library transport.
-
-    Args:
-        url: Absolute ThingsBoard device telemetry endpoint.
-        payload: JSON-compatible telemetry batch.
-
-    Returns:
-        Decoded JSON response, or ``None`` for an empty response body.
-    """
-
-    request = Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Accept": "application/geo+json, application/json",
-            "Content-Type": "application/json",
-            "User-Agent": _USER_AGENT,
-        },
-        method="POST",
-    )
-    with urlopen(request, timeout=30) as response:
-        body = response.read().decode("utf-8")
-    return json.loads(body) if body else None
 
 
 def upload_telemetry(
@@ -54,7 +27,7 @@ def upload_telemetry(
     thingsboard_url: str,
     access_token: str,
     records: list[dict[str, Any]],
-    post: JsonPoster = _post_json,
+    request: JsonRequester = _api_request,
     batch_size: int = 500,
 ) -> int:
     """Upload timestamped records through one device-scoped HTTP token.
@@ -63,7 +36,7 @@ def upload_telemetry(
         thingsboard_url: Base URL of the target ThingsBoard deployment.
         access_token: Dedicated device access token.
         records: Timestamped telemetry records to write.
-        post: Injectable JSON POST transport.
+        request: Injectable shared JSON request transport.
         batch_size: Positive maximum records per request.
 
     Returns:
@@ -77,10 +50,22 @@ def upload_telemetry(
         raise ValueError("ThingsBoard URL is required")
     if not access_token:
         raise ValueError("ThingsBoard device access token is required")
-    endpoint = f"{thingsboard_url.rstrip('/')}/api/v1/{quote(access_token, safe='')}/telemetry"
+    base_url = thingsboard_url.rstrip("/")
+    path = f"/api/v1/{quote(access_token, safe='')}/telemetry"
     written = 0
     for batch in _iter_telemetry_batches(records, batch_size):
-        post(endpoint, batch)
+        request(
+            base_url=base_url,
+            path=path,
+            method="POST",
+            headers={
+                "Accept": "application/geo+json, application/json",
+                "User-Agent": _USER_AGENT,
+            },
+            ssl_context=None,
+            payload=batch,
+            timeout_seconds=30,
+        )
         written += len(batch)
     return written
 

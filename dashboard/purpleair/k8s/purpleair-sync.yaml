@@ -81,6 +81,8 @@ spec:
                     path: dashboard/influxdb/write_transport.py
                   - key: sync.py
                     path: dashboard/purpleair/sync.py
+                  - key: thingsboard_transport.py
+                    path: dashboard/thingsboard/thingsboard_transport.py
                   - key: thingsboard_device_telemetry.py
                     path: dashboard/thingsboard/thingsboard_device_telemetry.py
                   - key: thingsboard_telemetry_batches.py

@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Reuse the shared ThingsBoard JSON transport for device-token telemetry sinks.
+
 - [x] Consolidate remaining reusable JSON artifact persistence on the shared owner.
 
 - [x] Reuse canonical JSON writing for backup pre-upload audits.

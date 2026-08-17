@@ -53,7 +53,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |
 | `test_purpleair_atmos41_comparison.py`                    | direct series, metrics, and siting-report owners     |
 | `test_thingsboard_reference_device.py`                    | shared reference-device lifecycle behavior           |
-| `test_thingsboard_device_telemetry.py`                    | device-token telemetry transport contract            |
+| `test_thingsboard_device_telemetry.py`                    | device-token adapter and shared transport contract   |
 | `test_thingsboard_telemetry_batches.py`                   | shared batching and authenticated write transport    |
 | `test_thingsboard_dashboard_readers.py`                   | reader/template/payload/shell owner boundaries       |
 | `test_thingsboard_variable_inventory.py`                  | direct dashboard-variable aggregate owner            |

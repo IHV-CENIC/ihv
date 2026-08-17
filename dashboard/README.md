@@ -169,7 +169,8 @@ credentials.
   order-preserving telemetry partitioning shared by tenant-authenticated and device-token write
   workflows
 - `dashboard/thingsboard/thingsboard_device_telemetry.py`: the least-privilege ThingsBoard
-  device-token HTTP sink shared by rolling collection and the authenticated historical backfill
+  device-token endpoint and batching adapter shared by rolling collection and the authenticated
+  historical backfill; HTTP/JSON execution stays in `thingsboard_transport.py`
 - `dashboard/thingsboard/thingsboard_reference_device.py`: exact named-device lookup,
   idempotent creation, ID extraction, server-attribute writes, access-token reads, and explicit
   Public-customer assignment shared by repository-owned reference devices
@@ -338,7 +339,7 @@ credentials.
 - `dashboard/thingsboard/thingsboard_auth.py`: credential-mode selection, login, configured
   session construction, and current-user identity validation for ThingsBoard scripts
 - `dashboard/thingsboard/thingsboard_transport.py`: typed authenticated sessions and generic
-  JSON REST transport shared by ThingsBoard domain clients
+  JSON REST transport shared by authenticated domain clients and device-token telemetry sinks
 - `dashboard/thingsboard/thingsboard_entities.py`: strict flat-or-nested entity-ID
   normalization at ThingsBoard domain boundaries
 - `dashboard/thingsboard/thingsboard_telemetry_snapshot_reads.py`: telemetry-key discovery and
@@ -1361,11 +1362,12 @@ request policy, the bounded page loop, and timestamp deduplication. Shared GET/J
 live in `environmental_source_http`, without a compatibility export from the source owner.
 `weather_gov_telemetry` owns finite measurement normalization, and
 `thingsboard_telemetry_batches` owns positive-size validation and order-preserving request
-partitioning. `thingsboard_device_telemetry` owns device-scoped HTTP writes and is also
-consumed directly by the historical archive backfill. Station discovery and vineyard-distance
-ranking remain in `weather_gov_station`. The collector CLI retains only time-window selection
-and report composition. Its ConfigMap stages every direct Python owner used by the mounted
-namespace package, including the shared source transport.
+partitioning. `thingsboard_device_telemetry` owns device-scoped endpoint adaptation and is also
+consumed directly by the historical archive backfill, while `thingsboard_transport` owns its
+bounded HTTP/JSON execution. Station discovery and vineyard-distance ranking remain in
+`weather_gov_station`. The collector CLI retains only time-window selection and report
+composition. Its ConfigMap stages every direct Python owner used by the mounted namespace
+package, including both shared source and ThingsBoard transports.
 
 Provision or refresh the device-scoped collector with:
 

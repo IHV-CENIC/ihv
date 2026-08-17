@@ -41,6 +41,7 @@ def api_request(
     headers: dict[str, str],
     ssl_context: _ssl.SSLContext | None,
     payload: _Any | None = None,
+    timeout_seconds: int | None = None,
 ) -> _Any:
     """Issue a ThingsBoard REST request and decode its JSON body when present.
 
@@ -51,9 +52,13 @@ def api_request(
         headers: Authentication and caller-provided request headers.
         ssl_context: Optional TLS context for the request.
         payload: Optional JSON object encoded as the request body.
+        timeout_seconds: Optional positive socket timeout passed to ``urlopen``.
 
     Returns:
         Decoded JSON response value, or ``None`` for an empty response body.
+
+    Raises:
+        ValueError: If ``timeout_seconds`` is not positive.
     """
 
     data = None
@@ -68,7 +73,10 @@ def api_request(
         headers=request_headers,
         method=method,
     )
-    with _urlopen(request, context=ssl_context) as response:
+    if timeout_seconds is not None and timeout_seconds < 1:
+        raise ValueError("timeout_seconds must be positive")
+    open_options = {} if timeout_seconds is None else {"timeout": timeout_seconds}
+    with _urlopen(request, context=ssl_context, **open_options) as response:
         body = response.read().decode("utf-8")
     if not body:
         return None

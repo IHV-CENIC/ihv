@@ -43,6 +43,10 @@ def test_manifest_runs_bounded_cloud_collector_with_private_environment() -> Non
         "key": "environmental_source_http.py",
         "path": "dashboard/environmental_source_http.py",
     } in items
+    assert {
+        "key": "thingsboard_transport.py",
+        "path": "dashboard/thingsboard/thingsboard_transport.py",
+    } in items
 
 
 def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
@@ -76,6 +80,10 @@ def test_deploy_stages_sources_and_secret_without_rendering_them_to_logs(
         f"--from-file=environmental_source_http.py={deployment.ENVIRONMENTAL_SOURCE_HTTP_PATH}"
         in calls[0][0]
     )
+    assert (
+        "--from-file=thingsboard_transport.py="
+        f"{deployment.CONFIG_MAP_FILES['thingsboard_transport.py']}"
+    ) in calls[0][0]
     assert calls[1] == (["apply", "-f", "-"], "kind: ConfigMap\n")
     assert f"--from-env-file={env_file}" in calls[2][0]
     assert calls[3] == (["apply", "-f", "-"], "kind: Secret\n")

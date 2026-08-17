@@ -72,6 +72,55 @@ def test_thingsboard_entity_ids_accept_only_nonempty_flat_or_nested_ids() -> Non
     assert thingsboard_entities.entity_id_from_value(42) is None
 
 
+def test_thingsboard_api_request_applies_an_explicit_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Pass bounded device-token request timeouts through the shared transport."""
+
+    calls: list[tuple[str, object, int]] = []
+
+    class Response:
+        """Provide the context-manager response shape used by urllib."""
+
+        def __enter__(self) -> Response:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b'{"accepted": true}'
+
+    def urlopen(request: object, *, context: object, timeout: int) -> Response:
+        calls.append((request.full_url, context, timeout))
+        return Response()
+
+    monkeypatch.setattr(thingsboard_transport, "_urlopen", urlopen)
+
+    result = thingsboard_transport.api_request(
+        base_url="https://thingsboard.example.invalid",
+        path="/api/v1/token/telemetry",
+        method="POST",
+        headers={},
+        ssl_context=None,
+        payload={"temperature": 20},
+        timeout_seconds=30,
+    )
+
+    assert result == {"accepted": True}
+    assert calls == [("https://thingsboard.example.invalid/api/v1/token/telemetry", None, 30)]
+
+    with pytest.raises(ValueError, match="timeout_seconds must be positive"):
+        thingsboard_transport.api_request(
+            base_url="https://thingsboard.example.invalid",
+            path="/api/test",
+            method="GET",
+            headers={},
+            ssl_context=None,
+            timeout_seconds=0,
+        )
+
+
 def test_thingsboard_auth_login_headers_uses_the_shared_rest_transport(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
