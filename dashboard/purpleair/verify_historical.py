@@ -30,6 +30,7 @@ from dashboard.thingsboard import thingsboard_reference_device as _reference_dev
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import load_json_object
+from scripts.time_helpers import rfc3339_timestamp_ms
 
 
 def _record_index(records: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
@@ -139,9 +140,7 @@ from(bucket: "{bucket}")
             timeout=120,
         )
         for row in rows:
-            timestamp = int(
-                datetime.fromisoformat(row["_time"].replace("Z", "+00:00")).timestamp() * 1000
-            )
+            timestamp = rfc3339_timestamp_ms(row["_time"])
             expected_values = expected.get(timestamp)
             if expected_values is None:
                 raise ValueError("InfluxDB returned an unexpected PurpleAir timestamp")

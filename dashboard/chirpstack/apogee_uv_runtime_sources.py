@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -26,19 +25,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
     fetch_device_infos,
 )
-
-
-def _timestamp_ms(value: str) -> int:
-    """Convert one RFC 3339 timestamp to Unix milliseconds.
-
-    Args:
-        value: RFC 3339 timestamp text from a ChirpStack event.
-
-    Returns:
-        Unix timestamp in milliseconds.
-    """
-
-    return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000)
+from scripts.time_helpers import rfc3339_timestamp_ms
 
 
 def latest_chirpstack_uplink(
@@ -73,7 +60,9 @@ def latest_chirpstack_uplink(
             event = json.loads(item.body)
             if not isinstance(event, dict) or not isinstance(event.get("time"), str):
                 continue
-            if latest is None or _timestamp_ms(event["time"]) > _timestamp_ms(latest["time"]):
+            if latest is None or rfc3339_timestamp_ms(event["time"]) > rfc3339_timestamp_ms(
+                latest["time"]
+            ):
                 latest = event
     except grpc.RpcError as error:
         if error.code() != grpc.StatusCode.DEADLINE_EXCEEDED:

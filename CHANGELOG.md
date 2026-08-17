@@ -2,6 +2,9 @@
 
 ## 2026-08-17
 
+- Routed ChirpStack Apogee/EM300 and PurpleAir RFC3339-to-Unix-millisecond conversion through
+  `scripts.time_helpers`, removing repeated operational timestamp arithmetic.
+
 - Consolidated repeated GDD command-line date parsing and last-complete vineyard-day defaults
   under a shared ThingsBoard owner used by block, hybrid, and KSTS daily-summary workflows.
 

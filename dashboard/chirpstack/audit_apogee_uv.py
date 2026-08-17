@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import json
 from pathlib import Path
 import sys
@@ -24,18 +23,12 @@ from dashboard.chirpstack.apogee_uv_runtime_sources import (
 )
 from dashboard.chirpstack.client import load_settings
 from scripts.json_helpers import write_json
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 THINGSBOARD_FIELD = f"data_{UV_FIELD}"
 INFLUX_MEASUREMENT = f"device_frmpayload_data_{UV_FIELD}"
 MAX_THINGSBOARD_LAG_MS = 1000
-
-
-def _timestamp_ms(value: str) -> int:
-    """Convert one RFC 3339 timestamp to Unix milliseconds."""
-
-    return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000)
 
 
 def _latest_value(payload: dict[str, Any], key: str) -> dict[str, Any] | None:
@@ -67,7 +60,7 @@ def correlate_runtime(
     if not isinstance(decoded, dict):
         decoded = {}
     event_time = chirpstack.get("time")
-    event_ts = _timestamp_ms(event_time) if isinstance(event_time, str) else None
+    event_ts = rfc3339_timestamp_ms(event_time) if isinstance(event_time, str) else None
     uv_value = decoded.get(UV_FIELD)
     raw_value = decoded.get("data_sum")
     frame_counter = chirpstack.get("fCnt")

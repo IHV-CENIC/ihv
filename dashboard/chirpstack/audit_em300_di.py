@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 from pathlib import Path
 import sys
 from urllib.error import HTTPError, URLError
@@ -17,7 +16,7 @@ from dashboard.chirpstack.em300_di_audit_contract import build_report
 from dashboard.chirpstack.em300_di_audit_influxdb import collect_influxdb
 from dashboard.chirpstack.em300_di_audit_thingsboard import collect_thingsboard
 from scripts.json_helpers import write_json
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 def main() -> int:
@@ -41,9 +40,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     recorded_at = utc_now_iso()
-    recorded_at_ms = int(
-        datetime.fromisoformat(recorded_at.replace("Z", "+00:00")).timestamp() * 1000
-    )
+    recorded_at_ms = rfc3339_timestamp_ms(recorded_at)
     try:
         settings = load_settings(args.chirpstack_env)
         chirpstack, last_seen_ms = ChirpStackEm300Reader(settings).collect()

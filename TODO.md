@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Consolidate reusable RFC3339-to-Unix-millisecond conversion across workflows.
+
 - [x] Consolidate reusable GDD CLI date parsing and complete-day defaults.
 
 - [x] Consolidate reusable UTC report-time and RFC3339 parsing helpers across workflows.
