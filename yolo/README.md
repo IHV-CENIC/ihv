@@ -844,11 +844,11 @@ Run the trained model on the new image set.
 Example conceptual command:
 
 yolo segment predict \
- model=models/vineyard_yolo26s_seg_v0.3.pt \
- source=frames_filtered/site_A/block_01/2026-07-01 \
- save=True \
- save_txt=True \
- save_conf=True
+model=models/vineyard_yolo26s_seg_v0.3.pt \
+source=frames_filtered/site_A/block_01/2026-07-01 \
+save=True \
+save_txt=True \
+save_conf=True
 
 Step G: Save Prediction Outputs
 

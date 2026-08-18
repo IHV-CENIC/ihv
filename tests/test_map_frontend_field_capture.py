@@ -50,7 +50,7 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert 'fetch("/api/auth/token", { credentials: "include" })' in auth_client
     assert "createCaptureSession" in workspace
     assert "FieldCaptureAccountCard" in workspace
-    assert "authClient.signIn.oauth2" in account_hook
+    assert "authClient.signIn.social" in account_hook
     assert "authClient.signUp.email" in account_hook
     assert "authClient.signIn.email" in account_hook
     assert "authClient.requestPasswordReset" in account_hook
@@ -140,7 +140,7 @@ def test_account_card_delegates_lifecycle_to_direct_hook_owner() -> None:
         "requestPasswordReset",
         "resetPassword",
         "signIn.email",
-        "signIn.oauth2",
+        "signIn.social",
         "signUp.email",
         "EMAIL_VERIFICATION_PENDING_PATH",
     ):

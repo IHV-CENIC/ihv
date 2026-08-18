@@ -139,10 +139,10 @@ export function useFieldCaptureAccount(onAuthenticated: () => Promise<void>) {
 
   async function signInWithCilogon() {
     setActionError(null);
-    const result = await authClient.signIn.oauth2({
+    const result = await authClient.signIn.social({
       callbackURL: "/field-capture",
       errorCallbackURL: "/field-capture",
-      providerId: "cilogon",
+      provider: "cilogon",
     });
     if (result.error) {
       setActionError(result.error.message || "Unable to start CILogon sign-in.");

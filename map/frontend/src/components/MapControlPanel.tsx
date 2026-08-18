@@ -10,10 +10,7 @@ import {
 } from "@/components/ui/accordion";
 
 export type MapControlPanelId =
-  | "panel:imagery"
-  | "panel:boundaries"
-  | "panel:sensors"
-  | "panel:scout";
+  "panel:imagery" | "panel:boundaries" | "panel:sensors" | "panel:scout";
 
 type DisclosureState = Record<string, boolean>;
 type SetDisclosures = Dispatch<SetStateAction<DisclosureState>>;
