@@ -2,6 +2,13 @@
 
 ## 2026-08-18
 
+- Upgraded every maintained lightweight Kubernetes Python job from 3.12.14 to current stable
+  Python 3.14.7 on Alpine 3.24 and pinned the shared multi-platform image by digest. Removed
+  the standalone MCP and Qdrant restart manifests after confirming their newer canonical
+  deployment manifests already own those resources and the failure-logging integration.
+  Reconciled all six live CronJobs, read back the shared digest from each, and ran an
+  exact-image cluster smoke that reported Python 3.14.7 while Qdrant remained ready.
+
 - Replaced the three custom JupyterHub profiles' mutable `latest` deployments and smoke checks
   with the exact YOLO, SAM3, and Nerfstudio artifacts already published and package-validated.
   Regression coverage now treats the production profile as the image owner and requires every
