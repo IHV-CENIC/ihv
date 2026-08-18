@@ -28,7 +28,10 @@ def test_local_map_stack_serves_the_vite_build_with_the_existing_catalog_service
         "./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
         in services["frontend"]["volumes"]
     )
-    assert services["frontend"]["image"] == "nginxinc/nginx-unprivileged:1.29.4-alpine"
+    assert services["frontend"]["image"] == (
+        "nginxinc/nginx-unprivileged:1.30.4-alpine3.24@"
+        "sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49"
+    )
     assert "stac-api" in services["frontend"]["depends_on"]
     assert "titiler" in services["frontend"]["depends_on"]
 
@@ -164,13 +167,18 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     dockerfile = (ROOT / "map/k8s/Dockerfile.frontend").read_text()
 
     assert "FROM node:24.19.0-alpine3.24 AS build" in dockerfile
+    assert "ARG NPM_VERSION=12.0.2" in dockerfile
+    assert 'npm install --global "npm@${NPM_VERSION}"' in dockerfile
     assert "WORKDIR /workspace" in dockerfile
     assert "COPY map/frontend/package.json map/frontend/package-lock.json ./" in dockerfile
-    assert "RUN npm ci" in dockerfile
+    assert "&& npm ci" in dockerfile
     assert "COPY map/frontend/ /frontend-source/" in dockerfile
     assert "RUN cp -a /frontend-source/. /workspace/" in dockerfile
     assert "RUN npm run build" in dockerfile
-    assert "FROM nginxinc/nginx-unprivileged:1.29.4-alpine" in dockerfile
+    assert (
+        "FROM nginxinc/nginx-unprivileged:1.30.4-alpine3.24@"
+        "sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49" in dockerfile
+    )
     assert "map/frontend/nginx.conf /etc/nginx/conf.d/default.conf" in dockerfile
     assert "map/frontend/node_modules" in image_build
     assert "map/frontend/dist" in image_build

@@ -115,7 +115,14 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ),
         ("map/k8s/scaleodm-direct-odm-job.yaml", ("opendronemap/odm:3.6.2-gpu",)),
         ("yolo/k8s/i360-two-stream-transcode.yaml", ("jrottenberg/ffmpeg:8.1-alpine",)),
-        ("map/k8s/Dockerfile.frontend", ("node:24.19.0-alpine3.24",)),
+        (
+            "map/k8s/Dockerfile.frontend",
+            (
+                "node:24.19.0-alpine3.24",
+                "NPM_VERSION=12.0.2",
+                "nginxinc/nginx-unprivileged:1.30.4-alpine3.24@sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49",
+            ),
+        ),
         ("map/k8s/Dockerfile.better-auth", ("node:24.19.0-alpine3.24",)),
         (
             "map/k8s/Dockerfile.field-capture-stt",
@@ -249,6 +256,8 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "curlimages/curl:8." + "10.1",
         "alpine/git:2." + "52.0",
         "ubuntu:22." + "04",
+        "nginx-unprivileged:1." + "29.4",
+        "NPM_VERSION=11." + "17.0",
     )
 
     for version in superseded_versions:

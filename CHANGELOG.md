@@ -2,6 +2,14 @@
 
 ## 2026-08-18
 
+- Upgraded both the local compose server and immutable map frontend build from NGINX 1.29.4
+  mainline to current stable NGINX 1.30.4 on Alpine 3.24, pinned to the reviewed upstream
+  multi-architecture digest. The frontend build stage now upgrades the Node base's bundled npm
+  11.17.0 to current stable npm 12.0.2 before installing the locked application graph.
+  Published and rolled out the rebuilt frontend at immutable digest
+  `sha256:ea75598b9ec3ff8d4b2a463bc44c99d34b9863b1ae0e6312ea481719166d46f7`; the running Pod
+  retained that exact digest and the public map endpoint returned HTTP 200 from NGINX 1.30.4.
+
 - Upgraded Splat's Git clone helper from Git 2.52.0 to stable 2.54.0 and moved its immutable
   multi-architecture image reference into the shared Kubernetes runtime-image owner consumed by
   every Splat, map, and CVAT caller of the common build-job templates. Upgraded the retained

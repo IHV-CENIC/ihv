@@ -3,16 +3,19 @@
 # configuration live in this immutable image; Kubernetes ConfigMaps are not used for assets.
 FROM node:24.19.0-alpine3.24 AS build
 
+ARG NPM_VERSION=12.0.2
+
 WORKDIR /workspace
 
 COPY map/frontend/package.json map/frontend/package-lock.json ./
-RUN npm ci
+RUN npm install --global "npm@${NPM_VERSION}" \
+    && npm ci
 
 COPY map/frontend/ /frontend-source/
 RUN cp -a /frontend-source/. /workspace/
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.29.4-alpine
+FROM nginxinc/nginx-unprivileged:1.30.4-alpine3.24@sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49
 
 COPY --chown=101:101 --from=build /workspace/dist/ /usr/share/nginx/html/
 COPY --chown=101:101 map/frontend/nginx.conf /etc/nginx/conf.d/default.conf
