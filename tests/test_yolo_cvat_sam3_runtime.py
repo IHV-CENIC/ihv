@@ -155,23 +155,18 @@ def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None
 
     sitecustomize = _cvat_sitecustomize()
     assert "import mimetypes" in sitecustomize
-    assert "import importlib.abc" in sitecustomize
+    assert "import importlib.abc" not in sitecustomize
     assert "from cvat.apps.engine.mime_types import mimetypes" not in sitecustomize
     assert 'mimetypes.add_type("video/mp4", ".insv")' in sitecustomize
-    assert "_CvatDataMetaPatchFinder" in sitecustomize
-    assert '"cvat.apps.engine.views"' in sitecustomize
-    assert "\"local variable 'media'\"" in sitecustomize
-    assert "module.TaskViewSet.metadata" in sitecustomize
-    assert "metadata.__dict__.update(original.__dict__)" in sitecustomize
-    assert "db_data.frames = []" in sitecustomize
+    assert "_CvatDataMetaPatchFinder" not in sitecustomize
     dockerfile = _cvat_server_dockerfile()
-    assert "FROM cvat/server:v2.69.0" in dockerfile
+    assert "FROM cvat/server:v2.73.0" in dockerfile
     assert (
         "COPY yolo/cvat_server/sitecustomize.py /opt/ihv-cvat/sitecustomize.py" in dockerfile
     )
     assert "ENV PYTHONPATH=/opt/ihv-cvat:/home/django" in dockerfile
     assert backend["image"].endswith(
-        "/cvat-server-ihv@sha256:37436eb7e5d3cce0d156246a00d8ab80367676591c39655f134cdca7b7447f64"
+        "/cvat-server-ihv@sha256:05c9753178a6f71c844be0094fa453bdaeb9507926be8577d3d6f82295c31169"
     )
     assert backend["tag"] == ""
     assert _cvat_values()["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
@@ -279,7 +274,7 @@ def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> N
     assert "tail -n 1" in configure_script
     assert "^[A-Za-z0-9]{8}\\.[A-Za-z0-9]{32}$" in configure_script
     assert "# Side effects: Revokes the previous dedicated access token" in configure_script
-    assert "cvat-cli==2.69.0" in requirements
+    assert "cvat-cli==2.73.0" in requirements
     assert "yolo/scripts/cvat_cli.sh task ls" in readme
     assert "## CVAT Operator CLI" in readme
     assert "CVAT imports the image data asynchronously" in readme

@@ -3,7 +3,7 @@ set -euo pipefail
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 RELEASE="${RELEASE:-cvat}"
-CHART_VERSION="${CHART_VERSION:-2.69.0}"
+CHART_VERSION="${CHART_VERSION:-2.73.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
 # The direct gateway combines SAM3 interactive annotation with parked YOLO26
 # detector services. Native Nuclio remains an explicit opt-in because it needs

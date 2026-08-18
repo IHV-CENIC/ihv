@@ -11,7 +11,7 @@ CVAT Community is deployed in the `ihv-cenic` namespace for human review and cor
 vineyard image labels.
 
 - URL: <https://cvat-ihv-cenic.nrp-nautilus.io/>
-- Helm chart: `oci://registry-1.docker.io/cvat/cvat`, pinned to chart/app version `2.69.0`.
+- Helm chart: `oci://registry-1.docker.io/cvat/cvat`, pinned to chart/app version `2.73.0`.
 - Deploy/update: `yolo/scripts/deploy_cvat.sh`
 - Configure S3 cloud storages: `yolo/scripts/configure_cvat_s3_cloudstorages.sh`
 - Configure the operator CLI token Secret: `yolo/scripts/configure_cvat_cli.sh`
@@ -26,12 +26,11 @@ server-file path. Use paths such as `IHV_UPLOAD/_unsorted/I360/VID_20260717_1642
 when creating a task. The checkout-owned
 [cvat_server/sitecustomize.py](cvat_server/sitecustomize.py) hook is baked into the custom
 `cvat-server-ihv` image; it treats `.insv` as `video/mp4` without a runtime source ConfigMap
-and preserves the original dual-fisheye footage without a lossy transcode. The same server hook
-returns empty metadata while a large asynchronous video import has not assigned its media type,
-so task pages remain readable instead of returning a CVAT 2.69 `data/meta` error. Postgres,
-Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-block` PVCs. Analytics is disabled, but
-ClickHouse remains enabled because the `2.69.0` OCI chart fails template rendering when
-`clickhouse.enabled=false`.
+and preserves the original dual-fisheye footage without a lossy transcode. CVAT 2.73 handles
+the former incomplete-import metadata edge case directly, so the old import-hook patch is no
+longer carried. Postgres, Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-block` PVCs.
+Analytics is disabled, but ClickHouse remains enabled because the `2.73.0` OCI chart fails
+template rendering when `clickhouse.enabled=false`.
 
 For a 3840x3840 I360 video that exceeds CVAT's OpenH264 cached-chunk limit, run
 `kubectl apply -f yolo/k8s/i360-two-stream-transcode.yaml`. Its indexed Job processes both
@@ -62,7 +61,7 @@ unless the backing S3 credentials are replaced with a prefix-scoped read-only ke
 
 ## CVAT Operator CLI
 
-The operator CLI is pinned to `cvat-cli==2.69.0`, matching the deployed server. The wrapper
+The operator CLI is pinned to `cvat-cli==2.73.0`, matching the deployed server. The wrapper
 reads its dedicated API access token only from the namespace `cvat-cli-access` Secret and
 exports it only to the child CLI process; it never writes a token to the repository or shell
 profile.

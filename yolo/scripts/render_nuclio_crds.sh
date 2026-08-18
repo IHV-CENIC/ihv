@@ -2,7 +2,7 @@
 set -euo pipefail
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
-CHART_VERSION="${CHART_VERSION:-2.69.0}"
+CHART_VERSION="${CHART_VERSION:-2.73.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

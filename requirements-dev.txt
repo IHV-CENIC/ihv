@@ -9,5 +9,5 @@ boto3>=1.43.73,<2
 psycopg2-binary>=2.9.12,<3
 # Exercise the shared CVAT FastAPI route contract from the repository test environment.
 fastapi>=0.141.1,<1
-# Keep the operator CLI compatible with the deployed CVAT 2.69.0 server.
-cvat-cli==2.69.0
+# Keep the operator CLI aligned with the pinned CVAT server and Helm chart.
+cvat-cli==2.73.0

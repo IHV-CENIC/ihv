@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Purpose: Run a CVAT CLI command with the namespace-held IHV access token.
 # Usage: yolo/scripts/cvat_cli.sh task ls [--json]
-# Requires: kubectl access to the target namespace and cvat-cli==2.69.0 in .venv.
+# Requires: kubectl access to the target namespace and cvat-cli==2.73.0 in .venv.
 # Environment: NAMESPACE and CVAT_CLI_SECRET select credentials; CVAT_ORGANIZATION selects the
 # workspace (empty selects personal); CVAT_SERVER_HOST and CVAT_CLI_BIN override the defaults.
 # Side effects: Reads the token Secret and runs the requested CVAT API command; never writes it.
@@ -27,7 +27,7 @@ secret_value() {
 
 if [[ ! -x "${CVAT_CLI_BIN}" ]]; then
   echo "CVAT CLI is not installed at ${CVAT_CLI_BIN}" >&2
-  echo "Install the pinned client with: .venv/bin/python -m pip install cvat-cli==2.69.0" >&2
+  echo "Install the pinned client with: .venv/bin/python -m pip install cvat-cli==2.73.0" >&2
   exit 1
 fi
 

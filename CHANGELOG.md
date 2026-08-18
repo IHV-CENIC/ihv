@@ -2,6 +2,13 @@
 
 ## 2026-08-17
 
+- Upgraded the CVAT Helm chart, server image, SDK, and operator CLI from 2.69.0 to 2.73.0.
+  Removed the obsolete incomplete-import metadata monkey patch, built and deployed the retained
+  `.insv` MIME hook as immutable server digest
+  `sha256:05c9753178a6f71c844be0094fa453bdaeb9507926be8577d3d6f82295c31169`, and verified the
+  public version endpoint plus both persisted annotation tasks after every backend worker
+  reached readiness.
+
 - Raised maintained Python production, development, Dagster, field-capture, and CVAT-shim
   dependency floors to the latest stable registry releases. `make all` now assigns every
   Dagster test module to the isolated Protobuf-compatible environment exactly once instead of
