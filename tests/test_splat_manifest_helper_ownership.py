@@ -72,3 +72,18 @@ def test_manifest_consumers_source_only_the_direct_owners_they_need() -> None:
         assert "manifest_rendering.sh" in source
         assert "kubernetes_manifest_jobs.sh" in source
         assert "common_manifest_jobs.sh" not in source
+
+
+def test_shared_build_template_consumers_source_the_runtime_image_owner() -> None:
+    """Provide the shared Git helper image whenever the common build template is rendered."""
+
+    for relative_path in (
+        "map/scripts/build_field_capture_image_in_k8s.sh",
+        "map/scripts/build_dagster_image_in_k8s.sh",
+        "map/scripts/build_frontend_image_in_k8s.sh",
+        "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
+        "splat/images/build_images_in_k8s.sh",
+        "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+    ):
+        source = REPO_ROOT.joinpath(relative_path).read_text(encoding="utf-8")
+        assert "k8s_runtime_images.sh" in source

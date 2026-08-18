@@ -47,6 +47,8 @@ upload_helper="${root}/splat/scripts/upload_buildctx_from_archive.sh"
 
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
 source "${manifest_rendering_sh}"
+# shellcheck source=../../scripts/k8s_runtime_images.sh
+source "${root}/scripts/k8s_runtime_images.sh"
 # shellcheck source=../../scripts/k8s_image_build_common.sh
 source "${image_build_common_sh}"
 

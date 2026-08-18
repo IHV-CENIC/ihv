@@ -31,6 +31,8 @@ root="$(cd "${here}/../.." && pwd)"
 # shellcheck disable=SC1091
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
 source "${root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=../../scripts/k8s_runtime_images.sh
+source "${root}/scripts/k8s_runtime_images.sh"
 # shellcheck disable=SC1091
 source "${root}/scripts/k8s_image_build_common.sh"
 
