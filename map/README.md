@@ -370,7 +370,7 @@ browser-persistence contract.
 
 ### Deploy the serving stack
 
-The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.0.5`. The deployment reads the
+The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.2.1`. The deployment reads the
 existing `s3-credentials` Secret when it needs private S3 access, while published HTTPS COGs
 work without exposing credentials to the browser. Build and push the frontend, then roll out
 its immutable manifest digest with:
@@ -1784,7 +1784,7 @@ The local scaffold in [docker-compose.yml](docker-compose.yml) is manual-only an
 
 - `postgis/postgis:18-3.6-alpine` with database and user `ihv-cenic`
 - `python:3.13-slim` as a one-shot migration service that installs `pypgstac[psycopg]==0.9.12`
-- `ghcr.io/stac-utils/stac-fastapi-pgstac:6.2.2` on <http://localhost:8080>
+- `ghcr.io/stac-utils/stac-fastapi-pgstac:6.3.1` on <http://localhost:8080>
 
 The Compose ports are explicitly bound to `127.0.0.1`; this manual scaffold is intended for
 local development and does not publish PostGIS or STAC on non-local host interfaces.

@@ -12,7 +12,7 @@ COPY map/frontend/ /frontend-source/
 RUN cp -a /frontend-source/. /workspace/
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.29.4-alpine
 
 COPY --chown=101:101 --from=build /workspace/dist/ /usr/share/nginx/html/
 COPY --chown=101:101 map/frontend/nginx.conf /etc/nginx/conf.d/default.conf

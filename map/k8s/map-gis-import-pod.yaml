@@ -9,7 +9,7 @@ spec:
   restartPolicy: Never
   containers:
     - name: gdal
-      image: ghcr.io/osgeo/gdal:ubuntu-small-3.12.4
+      image: ghcr.io/osgeo/gdal:ubuntu-small-3.13.2
       imagePullPolicy: IfNotPresent
       command:
         - bash

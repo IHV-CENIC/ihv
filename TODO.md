@@ -94,6 +94,9 @@
 
 ## Maintenance
 
+- [x] Upgrade maintained map-serving images to STAC API 6.3.1, TiTiler 2.2.1, GDAL 3.13.2, and
+      unprivileged Nginx 1.29.4.
+
 - [x] Upgrade maintained build, transfer, and validation helper images to current stable tags,
       and guard the repository against their superseded versions.
 

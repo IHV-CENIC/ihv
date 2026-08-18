@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Upgraded the maintained map-serving containers to current stable releases: STAC API 6.3.1,
+  TiTiler 2.2.1, GDAL 3.13.2, and unprivileged Nginx 1.29.4. Kept Compose, Kubernetes,
+  frontend-build, regression, and operator-documentation pins synchronized.
+
 - Upgraded maintained build, transfer, and validation helpers to their newest published stable
   images: Kaniko 1.24.0, Skopeo 1.22.2, Alpine 3.24, alpine/git 2.52.0, AWS CLI 2.36.25, rclone
   1.75.0, BusyBox 1.37.0, and the Python 3.12.13 Alpine 3.24 variant. Consolidated generated

@@ -21,14 +21,14 @@ def test_local_map_stack_serves_the_vite_build_with_the_existing_catalog_service
     compose = yaml.safe_load((ROOT / "map/docker-compose.yml").read_text())
     services = compose["services"]
 
-    assert services["titiler"]["image"] == "ghcr.io/developmentseed/titiler:2.0.5"
+    assert services["titiler"]["image"] == "ghcr.io/developmentseed/titiler:2.2.1"
     assert services["frontend"]["ports"] == ["127.0.0.1:4173:8080"]
     assert "./frontend/dist:/usr/share/nginx/html:ro" in services["frontend"]["volumes"]
     assert (
         "./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
         in services["frontend"]["volumes"]
     )
-    assert services["frontend"]["image"] == "nginxinc/nginx-unprivileged:1.27-alpine"
+    assert services["frontend"]["image"] == "nginxinc/nginx-unprivileged:1.29.4-alpine"
     assert "stac-api" in services["frontend"]["depends_on"]
     assert "titiler" in services["frontend"]["depends_on"]
 
@@ -41,7 +41,7 @@ def test_titiler_manifest_keeps_the_internal_service_and_optional_s3_credentials
     container = deployment["spec"]["template"]["spec"]["containers"][0]
     env = {item["name"]: item for item in container["env"]}
 
-    assert container["image"] == "ghcr.io/developmentseed/titiler:2.0.5"
+    assert container["image"] == "ghcr.io/developmentseed/titiler:2.2.1"
     assert service["metadata"]["name"] == "map-titiler"
     assert service["spec"]["ports"][0]["port"] == 8000
     assert env["AWS_S3_ENDPOINT"]["valueFrom"]["secretKeyRef"]["optional"] is True
@@ -170,7 +170,7 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     assert "COPY map/frontend/ /frontend-source/" in dockerfile
     assert "RUN cp -a /frontend-source/. /workspace/" in dockerfile
     assert "RUN npm run build" in dockerfile
-    assert "FROM nginxinc/nginx-unprivileged:1.27-alpine" in dockerfile
+    assert "FROM nginxinc/nginx-unprivileged:1.29.4-alpine" in dockerfile
     assert "map/frontend/nginx.conf /etc/nginx/conf.d/default.conf" in dockerfile
     assert "map/frontend/node_modules" in image_build
     assert "map/frontend/dist" in image_build

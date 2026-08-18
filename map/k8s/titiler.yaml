@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
         - name: titiler
-          image: ghcr.io/developmentseed/titiler:2.0.5
+          image: ghcr.io/developmentseed/titiler:2.2.1
           imagePullPolicy: IfNotPresent
           command:
             - uvicorn
