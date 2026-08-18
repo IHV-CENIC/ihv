@@ -21,10 +21,10 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
     )
 
     assert requirements == [
-        "dagster==1.13.17",
-        "dagster-k8s==0.29.17",
-        "dagster-postgres==0.29.17",
-        "dagster-webserver==1.13.17",
+        "dagster==1.13.18",
+        "dagster-k8s==0.29.18",
+        "dagster-postgres==0.29.18",
+        "dagster-webserver==1.13.18",
     ]
     assert "COPY requirements-dagster.txt /tmp/requirements-dagster.txt" in dockerfile
     assert "--requirement /tmp/requirements-dagster.txt" in dockerfile
@@ -37,6 +37,18 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
         'cp "${dagster_requirements_path}" '
         '"${tmpdir}/context/requirements-dagster.txt"' in build_script
     )
+
+
+def test_make_runs_dagster_tests_once_in_the_isolated_environment() -> None:
+    """Keep the complete Dagster suite required without loading it in general pytest."""
+
+    makefile = Path("Makefile").read_text(encoding="utf-8")
+
+    assert "DAGSTER_PYTHON ?= ./.venv/dagster-k8s/bin/python" in makefile
+    assert "DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)" in makefile
+    assert "--ignore-glob='tests/test_map_ingestion_dagster_*.py'" in makefile
+    assert "$(MAKE) --no-print-directory test-dagster" in makefile
+    assert "$(DAGSTER_PYTEST) -W error $(DAGSTER_TEST_PATHS)" in makefile
 
 
 def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> None:
@@ -207,8 +219,8 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     launcher_config = instance_config["run_launcher"]["config"]
 
     assert "procps" in dockerfile
-    assert "boto3>=1.34.0" in dockerfile
-    assert '"psycopg2-binary>=2.9.9,<3"' in dockerfile
+    assert "boto3>=1.43.73" in dockerfile
+    assert '"psycopg2-binary>=2.9.12,<3"' in dockerfile
     assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2

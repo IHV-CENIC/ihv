@@ -318,7 +318,7 @@ def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:
     dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text(encoding="utf-8")
 
     assert '"nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git"' in dockerfile
-    assert '"peft>=0.15.0,<1"' in dockerfile
+    assert '"peft>=0.20.0,<1"' in dockerfile
     assert "nemo_toolkit[asr,tts]" not in dockerfile
 
 
@@ -329,12 +329,12 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     api = Path("map/field_capture/api.py").read_text()
     media_routes = Path("map/field_capture/api_authenticated_media_routes.py").read_text()
 
-    assert '"fastapi>=0.115.0,<1"' in dockerfile
-    assert '"PyJWT[crypto]>=2.10.0,<3"' in dockerfile
-    assert '"psycopg2-binary>=2.9.9,<3"' in dockerfile
-    assert '"boto3>=1.34.0,<2"' in dockerfile
-    assert '"requests>=2.32.0,<3"' in dockerfile
-    assert '"uvicorn[standard]>=0.30.0,<1"' in dockerfile
+    assert '"fastapi>=0.141.1,<1"' in dockerfile
+    assert '"PyJWT[crypto]>=2.13.0,<3"' in dockerfile
+    assert '"psycopg2-binary>=2.9.12,<3"' in dockerfile
+    assert '"boto3>=1.43.73,<2"' in dockerfile
+    assert '"requests>=2.34.2,<3"' in dockerfile
+    assert '"uvicorn[standard]>=0.52.3,<1"' in dockerfile
     assert "COPY map/environment.py /workspace/map/environment.py" in dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
     assert "COPY map/s3_client.py /workspace/map/s3_client.py" in dockerfile

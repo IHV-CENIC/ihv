@@ -37,10 +37,10 @@ COPY requirements-dagster.txt /tmp/requirements-dagster.txt
 RUN python -m venv "${VIRTUAL_ENV}" \
     && "${VIRTUAL_ENV}/bin/pip" install --disable-pip-version-check --no-cache-dir \
       --requirement /tmp/requirements-dagster.txt \
-      "awscli>=1.32.0,<2" \
-      "boto3>=1.34.0" \
-      "psycopg2-binary>=2.9.9,<3" \
-      "rasterio==1.4.3"
+      "awscli>=1.46.0,<2" \
+      "boto3>=1.43.73" \
+      "psycopg2-binary>=2.9.12,<3" \
+      "rasterio==1.5.1"
 
 RUN "${VIRTUAL_ENV}/bin/pip" check \
     && exiftool -ver >/dev/null \

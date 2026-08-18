@@ -94,6 +94,9 @@
 
 ## Maintenance
 
+- [x] Refresh maintained Python and JavaScript dependencies to latest stable releases and make
+      the isolated Dagster suite mandatory under `make all`.
+
 - [x] Upgrade the MCP runtime to warning-clean FastMCP 3.4.
 
 - [x] Consolidate reusable RFC3339-to-Unix-millisecond conversion across workflows.

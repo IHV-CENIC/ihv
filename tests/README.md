@@ -467,14 +467,11 @@ image contexts stage every runtime owner.
 ## Running Tests
 
 ```bash
-# Full repo test suite
-./.venv/bin/python -m pytest -W error
+# Full repo validation, including the isolated Dagster suite
+make all
 
 # Dagster/Kubernetes tests in the isolated dependency environment
-./.venv/dagster-k8s/bin/python -m pytest -W error \
-  tests/test_map_ingestion_dagster_definitions.py \
-  tests/test_map_ingestion_dagster_module_surfaces.py \
-  tests/test_map_ingestion_dagster_k8s.py
+make test-dagster
 
 # With coverage for maintained first-party code
 ./.venv/bin/python -m pytest tests/ \

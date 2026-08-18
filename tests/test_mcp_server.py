@@ -39,7 +39,7 @@ def test_allowed_tool_registry_uses_fastmcp_3_public_api() -> None:
     assert 'getattr(server, "_tools"' not in source
     requirements_path = Path(__file__).parents[1] / "requirements.txt"
     requirements = requirements_path.read_text(encoding="utf-8")
-    assert "fastmcp>=3.4.5,<4.0.0" in requirements
+    assert "fastmcp>=3.4.7,<4.0.0" in requirements
 
 
 def test_tool_registry_rejects_unexpected_fastmcp_tool() -> None:

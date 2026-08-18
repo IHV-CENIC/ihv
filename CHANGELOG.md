@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Raised maintained Python production, development, Dagster, field-capture, and CVAT-shim
+  dependency floors to the latest stable registry releases. `make all` now assigns every
+  Dagster test module to the isolated Protobuf-compatible environment exactly once instead of
+  reporting dependency-driven skips from the general test environment.
+
 - Upgraded the MCP runtime from FastMCP 2.14 to the supported 3.4 line, migrated public tool
   enumeration to `list_tools()`, and removed the deprecated `authlib.jose` JWT import path.
 

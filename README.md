@@ -91,7 +91,7 @@ recovery notes.
 python3 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
 
-# Optional Dagster/Kubernetes definitions environment
+# Required isolated Dagster/Kubernetes test environment
 python3 -m venv .venv/dagster-k8s
 ./.venv/dagster-k8s/bin/python -m pip install \
   -r requirements-dagster.txt -r requirements-dev.txt
@@ -124,10 +124,10 @@ dependencies, vendored SDKs, reference material, generated output, and runtime d
 
 Dagster and dagster-k8s use the dedicated nested environment because their Protobuf constraint
 is incompatible with the ChirpStack API generated-code runtime required by the general
-environment. Use `./.venv/dagster-k8s/bin/python -m pytest` for Dagster-focused execution; the
-normal suite keeps Dagster optional. `requirements-dagster.txt` pins the same four direct
-Dagster packages used by the runtime image build, so rerun its install command after that file
-changes.
+environment. `make all` excludes Dagster modules from the general pytest phase and runs every
+matching Dagster test once through `make test-dagster`; a missing isolated environment is a
+hard failure rather than a skip. `requirements-dagster.txt` pins the same four direct Dagster
+packages used by the runtime image build, so rerun its install command after that file changes.
 
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
 out of normal validation unless you opt into them explicitly. Ruff and Prettier also exclude

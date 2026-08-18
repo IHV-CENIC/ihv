@@ -164,6 +164,9 @@ webserver package versions for both the dedicated local definitions environment 
 runtime image build. The build-context script includes that file, and the Dockerfile installs
 it before running `pip check` and direct import smoke checks; it does not carry independent
 Dagster pins. The general environment remains separate for ChirpStack's newer Protobuf runtime.
+The root validation gate runs every `test_map_ingestion_dagster_*` module in that isolated
+environment and excludes the same modules from general pytest discovery, so dependency
+separation does not create skipped or duplicate coverage.
 
 Production result ownership is direct as well. `dagster_production_workflow.py` owns sequential
 execution of the six effectful report stages for the standalone helper, while

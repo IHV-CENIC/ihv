@@ -7,6 +7,9 @@ S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount_pa
 PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
 RUFF = $(PYTHON) -m ruff
 PYTEST = $(PYTHON) -m pytest
+DAGSTER_PYTHON ?= ./.venv/dagster-k8s/bin/python
+DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
+DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)
 SHELLCHECK_PATHS = '*.sh' \
 	':(exclude)reference/**' \
 	':(exclude)splat/_vendor/**' \
@@ -20,7 +23,7 @@ K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m scripts.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 .DEFAULT_GOAL := help
 
-.PHONY: help all format lint build test map-typecheck map-build s3-mount s3-unmount \
+.PHONY: help all format lint build test test-dagster map-typecheck map-build s3-mount s3-unmount \
 	coder-deploy coder-deploy-wildcard coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup
@@ -34,6 +37,7 @@ help:
 		"  lint        Run all configured format and lint checks." \
 		"  build       Type-check and build the map frontend." \
 		"  test        Run all first-party JavaScript, shell, and warning-strict Python tests." \
+		"  test-dagster  Run Dagster tests in their isolated dependency environment." \
 		"  map-typecheck  Type-check the map frontend." \
 		"  map-build   Build the map frontend." \
 		"  help        Show this target list." \
@@ -83,7 +87,18 @@ test:
 	@for test_script in $(SHELL_TESTS); do \
 		bash "$$test_script"; \
 	done
-	$(PYTEST) -W error
+	$(PYTEST) -W error --ignore-glob='tests/test_map_ingestion_dagster_*.py'
+	$(MAKE) --no-print-directory test-dagster
+
+test-dagster:
+	@test -x "$(DAGSTER_PYTHON)" || { \
+		printf '%s\n' \
+			"Missing $(DAGSTER_PYTHON). Install the isolated test environment with:" \
+			"python3 -m venv .venv/dagster-k8s" \
+			"$(DAGSTER_PYTHON) -m pip install -r requirements-dagster.txt -r requirements-dev.txt"; \
+		exit 1; \
+	}
+	$(DAGSTER_PYTEST) -W error $(DAGSTER_TEST_PATHS)
 
 map-typecheck:
 	npm run map:typecheck

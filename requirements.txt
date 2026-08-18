@@ -1,10 +1,10 @@
-pypdf>=4.0.0
-fastembed>=0.7.0
-qdrant-client>=1.8.0
+pypdf>=6.16.1
+fastembed>=0.8.0
+qdrant-client>=1.19.0
 # FastMCP 3.4 migrated JWT verification from deprecated authlib.jose to joserfc.
-fastmcp>=3.4.5,<4.0.0
-pyyaml>=6.0.1
-chirpstack-api
+fastmcp>=3.4.7,<4.0.0
+pyyaml>=6.0.3
+chirpstack-api>=4.19.0,<5
 
 # Optional image processing (install if needed)
 # Pillow>=10.0.0
