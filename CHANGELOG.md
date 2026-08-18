@@ -2,6 +2,10 @@
 
 ## 2026-08-18
 
+- Updated the map's shared Better Auth client/server dependency to 1.7.1 and MapLibre GL to
+  6.4.1. Both package trees now report no outdated packages or production audit findings; the
+  auth tests, frontend type check, and production build pass on the refreshed locks.
+
 - Upgraded the standalone namespace-scoped Nuclio release from chart 0.22.6 / application
   1.16.6 to current chart 0.23.5 / application 1.17.5. Overrode its active Kaniko/GitLab helper
   path with reviewed curl 8.21.0, AWS CLI 2.36.25, BusyBox 1.37.0, and Kaniko 1.24.0 images,
