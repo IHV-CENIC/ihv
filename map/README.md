@@ -1783,7 +1783,7 @@ long-running `kubectl port-forward`.
 The local scaffold in [docker-compose.yml](docker-compose.yml) is manual-only and runs:
 
 - `postgis/postgis:18-3.6-alpine` with database and user `ihv-cenic`
-- `python:3.13-slim` as a one-shot migration service that installs `pypgstac[psycopg]==0.9.11`
+- `python:3.13-slim` as a one-shot migration service that installs `pypgstac[psycopg]==0.9.12`
 - `ghcr.io/stac-utils/stac-fastapi-pgstac:6.2.2` on <http://localhost:8080>
 
 The Compose ports are explicitly bound to `127.0.0.1`; this manual scaffold is intended for
@@ -1823,7 +1823,10 @@ The live `map-stac-api` service was reconfirmed on June 13, 2026: the service ro
 `/collections`, and the registered
 `/collections/ihv-i360-row-video/items/i360-20260107-h4-vid-022` item all returned HTTP 200
 from inside the cluster. A live `/search` POST with collection, bbox, datetime, `ihv:block_id`,
-`ihv:modality`, and `ihv:processing_state` filters returned the same I360 item.
+`ihv:modality`, and `ihv:processing_state` filters returned the same I360 item. The migration
+Job was rerun on August 17, 2026; `pgstac.get_version()` returned `0.9.12`, both database and
+API workloads were ready, and an in-cluster `/collections` request returned all seven retained
+collections after the migration.
 
 Dagster sorted-media registration remains report-local by default. To deliberately write live
 catalog records, set the asset config `store_kind: live` or

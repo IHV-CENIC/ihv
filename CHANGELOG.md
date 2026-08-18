@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Upgraded the local and Kubernetes pgSTAC migration runtime from pypgstac 0.9.11 to the latest
+  stable 0.9.12 release and kept both execution paths under one regression contract. Reran the
+  live migration, read back `pgstac.get_version()` as 0.9.12, and verified all seven retained
+  collections through the ready STAC API.
+
 - Added the tracked historical `CHANGELOG.md.bak` archive to explicit Markdown formatting and
   lint discovery instead of letting its backup suffix bypass `make all`.
 

@@ -26,7 +26,7 @@ services:
       - sh
       - -ceu
       - |
-        python -m pip install --no-cache-dir "pypgstac[psycopg]==0.9.11"
+        python -m pip install --no-cache-dir "pypgstac[psycopg]==0.9.12"
         pypgstac pgready
         pypgstac migrate
         pypgstac version
