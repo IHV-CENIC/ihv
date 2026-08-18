@@ -145,6 +145,21 @@ def test_mcp_gpu_build_prefetch_is_explicitly_cpu_only() -> None:
     assert "threads=1" in source
 
 
+def test_python_dependency_roots_match_the_reviewed_stable_floors() -> None:
+    """Keep root dependency upgrades and upstream compatibility holds explicit."""
+
+    development = (REPOSITORY_ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+    runtime = (REPOSITORY_ROOT / "requirements.txt").read_text(encoding="utf-8")
+    dagster = (REPOSITORY_ROOT / "requirements-dagster.txt").read_text(encoding="utf-8")
+
+    assert "httpx2>=2.11.0" in development
+    assert "portalocker <4" in runtime
+    assert "MCP SDK <2" in runtime
+    assert "coloredlogs <=14" in dagster
+    assert "grpcio-health-checking <1.82" in dagster
+    assert "Protobuf <7" in dagster
+
+
 def test_superseded_helper_image_versions_are_absent() -> None:
     """Prevent reviewed build and storage helpers from drifting back to stale tags."""
 
@@ -170,6 +185,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "python:3.11-" + "slim",
         "nvidia/cuda:12.3.2-" + "cudnn9-runtime-ubuntu22.04",
         "moby/buildkit:" + "rootless",
+        "httpx2>=2." + "10.0",
     )
 
     for version in superseded_versions:

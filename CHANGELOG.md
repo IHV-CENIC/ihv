@@ -2,6 +2,13 @@
 
 ## 2026-08-18
 
+- Raised the development HTTP/2 client floor to current stable `httpx2` 2.11.0 after resolving
+  both maintained Python environments against their latest compatible graphs. Documented the
+  remaining older-looking transitive packages as upstream compatibility contracts: FastMCP 3.4
+  requires MCP SDK <2, Qdrant client 1.19 requires portalocker <4, Dagster 1.13 requires
+  coloredlogs <=14, grpcio-health-checking <1.82, and Protobuf <7, while Pydantic owns the
+  exact matching `pydantic-core` build.
+
 - Upgraded the MCP GPU runtime from CUDA 12.3 on Ubuntu 22.04 to the newest ONNX Runtime
   GPU-compatible CUDA 12 base, CUDA 12.9.1 with cuDNN on Ubuntu 24.04. CUDA 13 remains outside
   the reviewed ONNX Runtime CUDA 12 package contract. The newer base now installs application
