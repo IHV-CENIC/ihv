@@ -89,6 +89,7 @@ splat/scripts/site_env.sh
 node_modules/
 map/frontend/dist/
 package-lock.json
+!package-lock.json
 !map/frontend/package-lock.json
 !map/better_auth/package-lock.json
 npm-debug.log*

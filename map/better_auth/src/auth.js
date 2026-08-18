@@ -3,6 +3,7 @@ import { genericOAuth, jwt } from "better-auth/plugins";
 
 import { config, pool } from "./config.js";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
+import { registeredOAuthCallbackUrl } from "./oauth_callback.js";
 
 function mapCilogonProfile(profile) {
   const email = typeof profile.email === "string" ? profile.email.trim().toLowerCase() : "";
@@ -51,6 +52,7 @@ export const auth = betterAuth({
           discoveryUrl: "https://cilogon.org/.well-known/openid-configuration",
           pkce: true,
           providerId: "cilogon",
+          redirectURI: registeredOAuthCallbackUrl(config.baseURL, "cilogon"),
           scopes: ["openid", "profile", "email"],
           mapProfileToUser: mapCilogonProfile,
         },

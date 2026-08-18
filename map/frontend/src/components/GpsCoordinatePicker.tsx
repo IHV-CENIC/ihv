@@ -1,7 +1,7 @@
 /** Pick a WGS84 field-record location directly on a small, draggable MapLibre map. */
 
 import { useEffect, useRef, type RefObject } from "react";
-import type * as MapLibre from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 
 import { DEFAULT_CENTER, DEFAULT_ZOOM, basemapStyle } from "../mapBasemap";
 
@@ -22,7 +22,7 @@ const GPS_BOUNDARY_SOURCE_ID = "ihv-gps-picker-boundaries";
 const GPS_SENSOR_SOURCE_ID = "ihv-gps-picker-sensors";
 
 /** Add the static reference layers without loading any catalog raster imagery. */
-function addReferenceLayers(map: MapLibre.Map): void {
+function addReferenceLayers(map: maplibregl.Map): void {
   map.addSource(GPS_BOUNDARY_SOURCE_ID, { data: "/boundaries.geojson", type: "geojson" });
   map.addLayer({
     id: "ihv-gps-picker-boundary-fill",
@@ -84,7 +84,11 @@ function coordinateFromValues(latitude: string, longitude: string): Coordinate |
   return { latitude: nextLatitude, longitude: nextLongitude };
 }
 
-function updateMarker(marker: MapLibre.Marker, position: Coordinate, map: MapLibre.Map): void {
+function updateMarker(
+  marker: maplibregl.Marker,
+  position: Coordinate,
+  map: maplibregl.Map,
+): void {
   marker.setLngLat([position.longitude, position.latitude]);
   map.easeTo({ center: [position.longitude, position.latitude], duration: 250 });
 }
@@ -97,21 +101,21 @@ export function GpsCoordinatePicker({
   onPositionChange,
 }: GpsCoordinatePickerProps) {
   const mapElement = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<MapLibre.Map | null>(null);
-  const markerRef = useRef<MapLibre.Marker | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markerRef = useRef<maplibregl.Marker | null>(null);
 
   useEffect(() => {
     const element = mapElement.current;
-    if (!element || !window.maplibregl) return;
+    if (!element) return;
     const initialPosition = coordinateFromValues(latitude, longitude) || FALLBACK_POSITION;
-    const map = new window.maplibregl.Map({
+    const map = new maplibregl.Map({
       attributionControl: false,
       center: [initialPosition.longitude, initialPosition.latitude],
       container: element,
       style: basemapStyle("street"),
       zoom: Math.max(DEFAULT_ZOOM, 15),
     });
-    const marker = new window.maplibregl.Marker({ draggable: !disabled })
+    const marker = new maplibregl.Marker({ draggable: !disabled })
       .setLngLat([initialPosition.longitude, initialPosition.latitude])
       .addTo(map);
     const setPosition = (position: Coordinate) => onPositionChange(position);
@@ -125,7 +129,7 @@ export function GpsCoordinatePicker({
       const position = marker.getLngLat();
       setPosition({ latitude: position.lat, longitude: position.lng });
     });
-    map.addControl(new window.maplibregl.NavigationControl(), "top-right");
+    map.addControl(new maplibregl.NavigationControl(), "top-right");
     map.on("load", () => addReferenceLayers(map));
     mapRef.current = map;
     markerRef.current = marker;

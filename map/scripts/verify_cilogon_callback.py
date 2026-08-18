@@ -54,11 +54,12 @@ def _authorization_url(base_url: str, *, timeout: float) -> str:
     """Ask Better Auth for the same CILogon authorization URL used by the UI."""
 
     request = urllib.request.Request(
-        urljoin(f"{base_url.rstrip('/')}/", "api/auth/sign-in/oauth2"),
+        urljoin(f"{base_url.rstrip('/')}/", "api/auth/sign-in/social"),
         data=json.dumps(
             {
-                "providerId": "cilogon",
+                "provider": "cilogon",
                 "callbackURL": "/field-capture",
+                "disableRedirect": True,
                 "errorCallbackURL": "/field-capture",
             }
         ).encode(),

@@ -110,7 +110,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "Your records" in scout_records
     assert "ScoutRouteContext" in scout_route
     assert "Editable transcript" in submission
-    assert "new window.maplibregl.Marker({ draggable: !disabled })" in coordinate_picker
+    assert 'import * as maplibregl from "maplibre-gl"' in coordinate_picker
+    assert "new maplibregl.Marker({ draggable: !disabled })" in coordinate_picker
+    assert "window.maplibregl" not in coordinate_picker
     assert 'marker.on("dragend"' in coordinate_picker
     assert 'map.on("click"' in coordinate_picker
     assert 'basemapStyle("street")' in coordinate_picker

@@ -8,19 +8,11 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
-import type * as MapLibre from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 
 import { basemapStyle } from "../mapBasemap";
 import { MAX_CATALOG_RASTER_ZOOM } from "../mapCatalogRaster";
 import type { Basemap, Viewport } from "../types";
-
-declare global {
-  interface Window {
-    maplibregl: typeof MapLibre;
-  }
-}
-
-const maplibregl = window.maplibregl;
 
 type UseMapRuntimeOptions = {
   basemap: Basemap;
@@ -36,7 +28,7 @@ export function useMapRuntime({
   mapElement,
   onViewportChange,
 }: UseMapRuntimeOptions) {
-  const mapRef = useRef<MapLibre.Map | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
   const appliedBasemap = useRef(basemap);
   const [mapReady, setMapReady] = useState(false);
   const [styleRevision, setStyleRevision] = useState(0);

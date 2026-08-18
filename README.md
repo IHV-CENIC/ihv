@@ -111,6 +111,9 @@ make s3-mount
 make s3-unmount
 
 # Markdown dependencies
+nvm install
+nvm use
+npm install --global npm@12.0.2
 npm install
 
 # macOS validation binaries and PowerShell analyzer

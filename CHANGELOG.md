@@ -2,6 +2,19 @@
 
 ## 2026-08-18
 
+- Upgraded the root and production map Node.js contract from 24.19.0 to current stable 26.7.0
+  at its exact multi-platform image digest, retained current npm 12.0.2, and added the root
+  `.nvmrc`, tracked root lockfile, and package-engine metadata. Consolidated MapLibre onto the
+  locked 6.4.1 module by removing the separate 5.24.0 CDN scripts, styles, and browser global.
+  Updated the CILogon release gate to Better Auth 1.7.1's core social sign-in route and added
+  one tested callback adapter so the externally requested CILogon URI remains stable. Published
+  and rolled out frontend digest
+  `sha256:ef60fd8cacc40d3abb8ab3c67a7cbcd93a3f782e9687a37f4d25b22d5c135d12` and auth digest
+  `sha256:e510a9a1b02721a3478633b6e975e071ba92568d259cf4cf7a24a176e0148e17`; both deployments
+  are ready, the public health endpoint returns HTTP 200, and the adapter redirects the
+  requested OAuth callback to Better Auth's core HTTPS callback. The release gate still reports
+  the existing external blocker until CILogon support registers the requested URI.
+
 - Updated boto3/botocore to 1.43.74 across the root and isolated Dagster developer
   environments, field-capture and Dagster images, and the SAM3/YOLO notebook build and
   environment checks.

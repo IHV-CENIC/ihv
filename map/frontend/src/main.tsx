@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import "maplibre-gl/dist/maplibre-gl.css";
 import "./styles.css";
 import FieldCaptureWorkspace from "./FieldCaptureWorkspace";
 import MapApp from "./MapApp";

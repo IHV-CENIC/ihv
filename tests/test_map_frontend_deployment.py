@@ -106,13 +106,14 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
     deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
-    assert {"better-auth", "react", "react-dom"} <= frontend_package["dependencies"].keys()
+    assert {"better-auth", "maplibre-gl", "react", "react-dom"} <= frontend_package[
+        "dependencies"
+    ].keys()
     assert "@mui/base" not in frontend_package["dependencies"]
     assert {
         "vite",
         "typescript",
         "@vitejs/plugin-react",
-        "maplibre-gl",
         "tailwindcss",
     } <= frontend_package["devDependencies"].keys()
     assert package["scripts"]["map:build"] == "npm --prefix map/frontend run build"
@@ -121,10 +122,9 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert components["aliases"]["ui"] == "@/components/ui"
     assert 'createRoot(document.getElementById("root")!)' in entrypoint
     assert 'src="/src/main.tsx"' in index
-    assert "https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js" in index
-    assert index.index("maplibre-gl@5.24.0/dist/maplibre-gl.js") < index.index(
-        'src="/src/main.tsx"'
-    )
+    assert "unpkg.com" not in index
+    assert 'import "maplibre-gl/dist/maplibre-gl.css"' in entrypoint
+    assert 'import * as maplibregl from "maplibre-gl"' in runtime
     assert 'assetsDir: "."' in config
     assert 'outDir: "dist"' in config
     public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
@@ -166,7 +166,11 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     image_build = (ROOT / "map/scripts/build_frontend_image_in_k8s.sh").read_text()
     dockerfile = (ROOT / "map/k8s/Dockerfile.frontend").read_text()
 
-    assert "FROM node:24.19.0-alpine3.24 AS build" in dockerfile
+    assert (
+        "FROM node:26.7.0-alpine3.24@"
+        "sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019 AS build"
+        in dockerfile
+    )
     assert "ARG NPM_VERSION=12.0.2" in dockerfile
     assert 'npm install --global "npm@${NPM_VERSION}"' in dockerfile
     assert "WORKDIR /workspace" in dockerfile

@@ -2,9 +2,13 @@
   "name": "ihv-map-better-auth",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=26.7.0"
+  },
+  "packageManager": "npm@12.0.2",
   "scripts": {
     "start": "node src/server.js",
-    "check": "node --check src/auth.js && node --check src/email_url.js && node --check src/migrate.js && node --check src/server.js",
+    "check": "node --check src/auth.js && node --check src/email_url.js && node --check src/migrate.js && node --check src/oauth_callback.js && node --check src/server.js",
     "test": "node --test"
   },
   "dependencies": {

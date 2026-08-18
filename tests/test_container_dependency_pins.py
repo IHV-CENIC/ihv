@@ -122,12 +122,18 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         (
             "map/k8s/Dockerfile.frontend",
             (
-                "node:24.19.0-alpine3.24",
+                "node:26.7.0-alpine3.24@sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019",
                 "NPM_VERSION=12.0.2",
                 "nginxinc/nginx-unprivileged:1.30.4-alpine3.24@sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49",
             ),
         ),
-        ("map/k8s/Dockerfile.better-auth", ("node:24.19.0-alpine3.24",)),
+        (
+            "map/k8s/Dockerfile.better-auth",
+            (
+                "node:26.7.0-alpine3.24@sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019",
+                "NPM_VERSION=12.0.2",
+            ),
+        ),
         (
             "map/k8s/Dockerfile.field-capture-stt",
             (
@@ -286,6 +292,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "docker/login-action@" + "v3",
         "docker/build-push-action@" + "v5",
         "CHART_VERSION:-0." + "22.6",
+        "node:24." + "19.0-alpine3.24",
     )
 
     for version in superseded_versions:

@@ -95,6 +95,7 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     config = Path("map/better_auth/src/config.js").read_text()
     email = Path("map/better_auth/src/email.js").read_text()
     email_url = Path("map/better_auth/src/email_url.js").read_text()
+    oauth_callback = Path("map/better_auth/src/oauth_callback.js").read_text()
     server = Path("map/better_auth/src/server.js").read_text()
     migration = Path("map/better_auth/src/migrate.js").read_text()
     issuer_migration = Path("map/better_auth/src/account_issuer_migration.js").read_text()
@@ -148,9 +149,17 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     assert "repeatedAuthPath" in email_url
     assert "destination.pathname = `${authPath}${destination.pathname}`" in email_url
     assert "verifyTransactionalEmailTransport" in email
+    assert 'registeredOAuthCallbackUrl(config.baseURL, "cilogon")' in auth
+    assert "coreOAuthCallbackUrl(context.req.url, config.baseURL)" in server
+    assert "REGISTERED_CALLBACK_PREFIX" in oauth_callback
     assert "WORKDIR /app" in dockerfile
-    assert "FROM node:24.19.0-alpine3.24" in dockerfile
-    assert "RUN npm ci --omit=dev" in dockerfile
+    assert (
+        "FROM node:26.7.0-alpine3.24@"
+        "sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019" in dockerfile
+    )
+    assert "ARG NPM_VERSION=12.0.2" in dockerfile
+    assert 'npm install --global "npm@${NPM_VERSION}"' in dockerfile
+    assert "&& npm ci --omit=dev" in dockerfile
     assert 'app.on(["GET", "POST"], "/api/auth/*"' in server
     assert "create schema if not exists auth" in migration
     assert "prepareAccountIssuerMigration(pool)" in migration
@@ -201,10 +210,11 @@ def test_cilogon_callback_probe_verifies_better_auth_and_upstream_registration()
         assert verify_cilogon_callback(base_url) == callback_url
 
     request = urlopen.call_args_list[0].args[0]
-    assert request.full_url == f"{base_url}/api/auth/sign-in/oauth2"
+    assert request.full_url == f"{base_url}/api/auth/sign-in/social"
     assert json.loads(request.data) == {
-        "providerId": "cilogon",
+        "provider": "cilogon",
         "callbackURL": "/field-capture",
+        "disableRedirect": True,
         "errorCallbackURL": "/field-capture",
     }
     assert urlopen.call_args_list[1].args == (authorization_url,)
