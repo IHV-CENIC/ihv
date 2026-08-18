@@ -2,6 +2,29 @@
 
 ## 2026-08-18
 
+- Upgraded the MCP GPU runtime from CUDA 12.3 on Ubuntu 22.04 to the newest ONNX Runtime
+  GPU-compatible CUDA 12 base, CUDA 12.9.1 with cuDNN on Ubuntu 24.04. CUDA 13 remains outside
+  the reviewed ONNX Runtime CUDA 12 package contract. The newer base now installs application
+  packages into a dedicated virtual environment with pip 26.2.1 instead of bypassing Ubuntu's
+  externally managed system-Python boundary. The in-cluster publisher now pins its previously
+  floating rootless BuildKit helper to the current stable v0.32.2 release, and every maintained
+  MCP image now rejects an incompatible installed Python dependency graph during its build. The
+  MCP publisher's caller wait is also bounded at two hours so large CUDA images can finish
+  without leaving an apparently failed but still-running Kubernetes Job, and its model-prefetch
+  smoke is explicitly CPU/thread bounded so a CPU-only builder does not emit false CUDA
+  warnings. Its Skopeo stage now precomputes reusable digests, serializes layer uploads, and
+  retries bounded 60-minute attempts in the same pod after live parallel uploads ended with
+  registry connection errors and a 30-minute attempt stopped with only 52 MB of one 2.3 GB CUDA
+  layer left in the socket buffer. FastMCP's construction-time tool allowlist now bypasses
+  request middleware explicitly; FastMCP 3.4 otherwise asked the HTTP access-control layer to
+  authorize a request that does not exist during server startup. Published the corrected image
+  at immutable digest `sha256:8a598e3e453c08e258621f650ef828b81ffbcf5e8e5622441972c43236b0d778`
+  and synchronized the live GPU Deployment and nightly reference-ingest CronJob. The live image
+  reports Python 3.12.3, FastMCP 3.4.7, Qdrant client 1.19.0, and ONNX Runtime GPU 1.29.0 with
+  CUDA/TensorRT providers; its dependency check is clean, authenticated health and search both
+  return HTTP 200, the persisted collection retains 13,875 points, and logs contain neither the
+  retired Authlib deprecation nor a startup traceback.
+
 - Extended the Dagster image publisher's bounded Skopeo attempt window to 30 minutes and its
   caller's overall Kubernetes Job wait to 60 minutes. Large reproducible layers can now finish
   uploading without restarting every eight minutes, while retries and completion remain

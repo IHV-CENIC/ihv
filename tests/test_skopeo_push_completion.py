@@ -32,6 +32,11 @@ def test_skopeo_push_templates_log_success_only_after_copy_completes() -> None:
             assert "--dest-precompute-digests" in template
             assert "timeout --signal=TERM --kill-after=30s 30m skopeo copy" in template
             assert "Retrying Skopeo push with reusable digests" in template
+        if template_path.name == "build-mcp-image.buildkit.job.yaml":
+            assert "--image-parallel-copies=1" in template
+            assert "--dest-precompute-digests" in template
+            assert "timeout --signal=TERM --kill-after=30s 60m skopeo copy" in template
+            assert "Retrying Skopeo push with reusable digests" in template
         archive = "docker-archive:/workspace/image.tar"
         if template_path.name == "build-mcp-image.buildkit.job.yaml":
             archive = "docker-archive:/image-tar/image.tar"

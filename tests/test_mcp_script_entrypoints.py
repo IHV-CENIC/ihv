@@ -45,6 +45,17 @@ def test_mcp_scripts_do_not_restore_path_mutating_bootstrap() -> None:
     assert not bootstrap_path.exists()
 
 
+def test_mcp_image_builder_allows_large_bounded_publishes_to_finish() -> None:
+    """Keep the caller wait aligned with large CUDA image publication time."""
+
+    source = (REPO_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
+
+    assert (
+        'WAIT_TIMEOUT=2h "${root}/scripts/wait_job.sh" '
+        '"${job_name}" "${K8S_NAMESPACE}"' in source
+    )
+
+
 def test_mcp_runtime_entrypoints_configure_the_package_path() -> None:
     """Keep local and container entrypoints explicit about the ``ihv`` package path."""
 

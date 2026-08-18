@@ -14,7 +14,14 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize(
     ("relative_path", "expected_fragments"),
     [
-        ("mcp/Dockerfile.gpu", ("onnxruntime-gpu==1.29.0",)),
+        (
+            "mcp/Dockerfile.gpu",
+            (
+                "nvidia/cuda:12.9.1-cudnn-runtime-ubuntu24.04",
+                "pip==26.2.1",
+                "onnxruntime-gpu==1.29.0",
+            ),
+        ),
         ("mcp/Dockerfile.combined", ("qdrant/qdrant:v1.19.0",)),
         (
             "mcp/k8s/qdrant.yaml",
@@ -51,6 +58,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             "mcp/k8s/build-mcp-image.buildkit.job.yaml",
             ("public.ecr.aws/aws-cli/aws-cli:2.36.25", "alpine:3.24"),
         ),
+        ("mcp/scripts/build_mcp_image_in_k8s.sh", ("moby/buildkit:v0.32.2-rootless",)),
         (
             "splat/k8s/jobs/build-colmap-image.job.yaml",
             ("alpine/git:2.52.0", "gcr.io/kaniko-project/executor:v1.24.0-slim"),
@@ -115,6 +123,28 @@ def test_third_party_runtime_images_do_not_use_unreviewed_latest_tags() -> None:
         assert "bitnami/kubectl:latest" not in source
 
 
+def test_mcp_images_reject_incompatible_installed_dependencies() -> None:
+    """Make each maintained MCP image fail its build on an inconsistent Python graph."""
+
+    for relative_path in (
+        "mcp/Dockerfile",
+        "mcp/Dockerfile.combined",
+        "mcp/Dockerfile.gpu",
+    ):
+        source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "pip check" in source
+
+
+def test_mcp_gpu_build_prefetch_is_explicitly_cpu_only() -> None:
+    """Avoid probing a CUDA provider on the CPU-only image-builder node."""
+
+    source = (REPOSITORY_ROOT / "mcp/Dockerfile.gpu").read_text(encoding="utf-8")
+
+    assert "cuda=False" in source
+    assert "providers=['CPUExecutionProvider']" in source
+    assert "threads=1" in source
+
+
 def test_superseded_helper_image_versions_are_absent() -> None:
     """Prevent reviewed build and storage helpers from drifting back to stale tags."""
 
@@ -138,6 +168,8 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "python:3.12-" + "slim",
         "python:3.13-" + "slim",
         "python:3.11-" + "slim",
+        "nvidia/cuda:12.3.2-" + "cudnn9-runtime-ubuntu22.04",
+        "moby/buildkit:" + "rootless",
     )
 
     for version in superseded_versions:
