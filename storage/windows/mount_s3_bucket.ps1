@@ -25,7 +25,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-function Require-Value {
+function Confirm-RequiredValue {
     param(
         [string]$Name,
         [string]$Value,
@@ -36,16 +36,16 @@ function Require-Value {
     }
 }
 
-function Require-Command {
+function Confirm-RequiredCommand {
     param([string]$Name)
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
         throw "$Name was not found in PATH. Install rclone with: winget install Rclone.Rclone"
     }
 }
 
-Require-Command $Rclone
-Require-Value "AWS_ACCESS_KEY_ID" $AccessKeyId "Set `$env:AWS_ACCESS_KEY_ID before running this script."
-Require-Value "AWS_SECRET_ACCESS_KEY" $SecretAccessKey "Set `$env:AWS_SECRET_ACCESS_KEY before running this script."
+Confirm-RequiredCommand $Rclone
+Confirm-RequiredValue "AWS_ACCESS_KEY_ID" $AccessKeyId "Set `$env:AWS_ACCESS_KEY_ID before running this script."
+Confirm-RequiredValue "AWS_SECRET_ACCESS_KEY" $SecretAccessKey "Set `$env:AWS_SECRET_ACCESS_KEY before running this script."
 
 if (Test-Path "$DriveLetter\") {
     throw "Drive $DriveLetter already exists. Choose another letter or unmount it first."
@@ -85,6 +85,9 @@ if ($ReadOnly) {
     $mountArgs += "--read-only"
 }
 
-Write-Host "Mounting s3://$Bucket at $DriveLetter"
-Write-Host "Leave this PowerShell window open while the drive is mounted."
+Write-Output "Mounting s3://$Bucket at $DriveLetter"
+Write-Output "Leave this PowerShell window open while the drive is mounted."
 & $Rclone @mountArgs
+if ($LASTEXITCODE -ne 0) {
+    throw "rclone mount exited with status $LASTEXITCODE."
+}

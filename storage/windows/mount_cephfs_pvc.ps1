@@ -27,7 +27,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-function Require-Value {
+function Confirm-RequiredValue {
     param(
         [string]$Name,
         [string]$Value,
@@ -38,16 +38,16 @@ function Require-Value {
     }
 }
 
-function Require-Command {
+function Confirm-RequiredCommand {
     param([string]$Name)
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
         throw "$Name was not found in PATH. Install rclone with: winget install Rclone.Rclone"
     }
 }
 
-Require-Command $Rclone
-Require-Value "WEBDAV_USER" $WebDavUser "Set `$env:WEBDAV_USER before running this script."
-Require-Value "WEBDAV_PASS" $WebDavPass "Set `$env:WEBDAV_PASS before running this script."
+Confirm-RequiredCommand $Rclone
+Confirm-RequiredValue "WEBDAV_USER" $WebDavUser "Set `$env:WEBDAV_USER before running this script."
+Confirm-RequiredValue "WEBDAV_PASS" $WebDavPass "Set `$env:WEBDAV_PASS before running this script."
 
 if (Test-Path "$DriveLetter\") {
     throw "Drive $DriveLetter already exists. Choose another letter or unmount it first."
@@ -59,6 +59,9 @@ New-Item -ItemType Directory -Force -Path $configDir | Out-Null
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 $obscuredPass = (& $Rclone obscure $WebDavPass).Trim()
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($obscuredPass)) {
+    throw "rclone could not obscure WEBDAV_PASS."
+}
 
 @"
 [ihv-cephfs]
@@ -87,6 +90,9 @@ if ($ReadOnly) {
     $mountArgs += "--read-only"
 }
 
-Write-Host "Mounting $WebDavUrl at $DriveLetter"
-Write-Host "Leave this PowerShell window open while the drive is mounted."
+Write-Output "Mounting $WebDavUrl at $DriveLetter"
+Write-Output "Leave this PowerShell window open while the drive is mounted."
 & $Rclone @mountArgs
+if ($LASTEXITCODE -ne 0) {
+    throw "rclone mount exited with status $LASTEXITCODE."
+}

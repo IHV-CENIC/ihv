@@ -94,6 +94,9 @@
 
 ## Maintenance
 
+- [x] Discover and format or lint every tracked first-party text format under `make all`, with
+      executable coverage for the maintained Windows PowerShell mount helpers.
+
 - [x] Refresh maintained Python and JavaScript dependencies to latest stable releases and make
       the isolated Dagster suite mandatory under `make all`.
 

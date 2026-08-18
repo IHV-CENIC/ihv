@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Expanded `make all` from curated file lists to tracked first-party Markdown, JavaScript,
+  Dockerfile, PowerShell, QGIS XML, property-list template, INI, Nginx, and shell validation.
+  Added executable Windows mount coverage and native `rclone` failure propagation, and fixed
+  the duplicate `supervisord` section that the new configuration parser gate exposed.
+
 - Upgraded the CVAT Helm chart, server image, SDK, and operator CLI from 2.69.0 to 2.73.0.
   Removed the obsolete incomplete-import metadata monkey patch, built and deployed the retained
   `.insv` MIME hook as immutable server digest

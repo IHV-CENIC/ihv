@@ -112,6 +112,11 @@ make s3-unmount
 # Markdown dependencies
 npm install
 
+# macOS validation binaries and PowerShell analyzer
+brew install hadolint nginx powershell shellcheck
+pwsh -NoProfile -NonInteractive -Command \
+  'Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force'
+
 # Individual validation components remain available when diagnosing a failure
 make test
 make map-typecheck
@@ -119,8 +124,11 @@ make map-build
 ```
 
 `make all` runs formatting, all lint checks, the frontend typecheck/build, and every Python,
-JavaScript, and shell test in that order. Formatter and linter ignore rules exclude
-dependencies, vendored SDKs, reference material, generated output, and runtime data.
+JavaScript, shell, and PowerShell test in that order. Its tracked-file discovery covers
+Markdown, JavaScript, Dockerfiles, PowerShell, QGIS XML, property-list templates, INI files,
+and the maintained Nginx fragment. Formatter and linter ignore rules exclude dependencies,
+vendored SDKs, reference material, generated output, and runtime data. macOS supplies the
+`xmllint` and `plutil` parsers used by these checks.
 
 Dagster and dagster-k8s use the dedicated nested environment because their Protobuf constraint
 is incompatible with the ChirpStack API generated-code runtime required by the general

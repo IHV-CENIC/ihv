@@ -10,7 +10,15 @@ PYTEST = $(PYTHON) -m pytest
 DAGSTER_PYTHON ?= ./.venv/dagster-k8s/bin/python
 DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
 DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)
+MARKDOWNLINT = ./node_modules/.bin/markdownlint-cli2
+MARKDOWN_PATHS = '*.md'
+JAVASCRIPT_PATHS = '*.js'
+DOCKERFILE_PATHS = 'Dockerfile*'
+POWERSHELL_PATHS = '*.ps1'
+XML_PATHS = '*.qgs' '*.qlr' '*.qmd'
+PLIST_TEMPLATE_PATHS = '*.plist.tpl'
 SHELLCHECK_PATHS = '*.sh' \
+	'.envrc' \
 	':(exclude)reference/**' \
 	':(exclude)splat/_vendor/**' \
 	':(exclude)metadata/iOS_v1.9.2/**' \
@@ -65,15 +73,24 @@ all:
 
 format:
 	npm run format
-	npm run lint:markdown:fix
+	git ls-files -z -- $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT) --fix
+	git ls-files -z -- $(POWERSHELL_PATHS) | \
+		xargs -0 pwsh -NoProfile -NonInteractive -File scripts/dev/check_powershell.ps1 -Write
 	$(RUFF) format .
 
 lint:
 	npm run format:check
 	$(RUFF) format --check .
 	$(RUFF) check .
-	npm run lint:markdown
-	npm --prefix map/better_auth run check
+	git ls-files -z -- $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT)
+	git ls-files -z -- $(JAVASCRIPT_PATHS) | xargs -0 -n1 node --check
+	git ls-files -z -- $(DOCKERFILE_PATHS) | xargs -0 hadolint
+	git ls-files -z -- $(POWERSHELL_PATHS) | \
+		xargs -0 pwsh -NoProfile -NonInteractive -File scripts/dev/check_powershell.ps1
+	git ls-files -z -- $(XML_PATHS) | xargs -0 xmllint --noout
+	git ls-files -z -- $(PLIST_TEMPLATE_PATHS) | xargs -0 -n1 plutil -lint
+	$(PYTHON) -m scripts.dev.check_ini_files mypy.ini setup.cfg mcp/supervisord.conf
+	PYTHONPATH=mcp/src $(PYTHON) -m scripts.dev.check_nginx_config map/frontend/nginx.conf
 	git ls-files -z -- $(SHELLCHECK_PATHS) | \
 		xargs -0 shellcheck -x -P SCRIPTDIR --severity=warning
 	git diff --check

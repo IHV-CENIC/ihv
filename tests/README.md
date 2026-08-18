@@ -73,6 +73,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_device_block_map_collection.py`                     | device-block-map payload collection output           |
 | `test_device_block_map_resolution.py`                     | device-block-map record resolution helpers           |
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment            |
+| `test_dev_validation_gates.py`                            | tracked-file parser and lint-gate ownership          |
 | `test_sync_thingsboard_device_blocks.py`                  | block inventory, plan, preview, and execution owners |
 | `test_thingsboard_device_owners.py`                       | direct query, attribute, and inventory owners        |
 | `test_thingsboard_fleet_influx_backfill.py`               | live execution, replay admission, owner boundaries   |
@@ -173,6 +174,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_s3_uri.py`                                          | canonical S3 URI handling and ownership guards       |
 | `test_s3_client.py`                                       | shared typed boto3 client construction               |
 | `test_storage_local_files.py`                             | shared storage-local filesystem mechanics            |
+| `test_windows_storage_mounts.py`                          | executable PowerShell mount behavior and failures    |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries            |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                      |
 | `test_map_ingestion_unsorted_embedded_gps.py`             | extraction coordination and record projection        |
