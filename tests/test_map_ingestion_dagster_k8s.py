@@ -48,11 +48,24 @@ def test_make_runs_dagster_tests_once_in_the_isolated_environment() -> None:
 
     makefile = Path("Makefile").read_text(encoding="utf-8")
 
-    assert "DAGSTER_PYTHON ?= ./.venv/dagster-k8s/bin/python" in makefile
+    assert "DAGSTER_PYTHON ?= ./map/.venv/bin/python" in makefile
     assert "DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)" in makefile
     assert "--ignore-glob='tests/test_map_ingestion_dagster_*.py'" in makefile
     assert "$(MAKE) --no-print-directory test-dagster" in makefile
     assert "$(DAGSTER_PYTEST) -W error $(DAGSTER_TEST_PATHS)" in makefile
+
+
+def test_map_envrc_activates_the_isolated_dagster_environment() -> None:
+    """Keep the map-local shell environment aligned with the Makefile boundary."""
+
+    envrc = Path("map/.envrc").read_text(encoding="utf-8")
+    makefile = Path("Makefile").read_text(encoding="utf-8")
+
+    assert 'export VIRTUAL_ENV="$PWD/.venv"' in envrc
+    assert 'PATH_add "$VIRTUAL_ENV/bin"' in envrc
+    assert "python3.14 -m venv .venv" in envrc
+    assert "python3.14 -m venv map/.venv" in makefile
+    assert "':(glob)**/.envrc'" in makefile
 
 
 def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> None:

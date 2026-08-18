@@ -52,6 +52,8 @@ def write_batch_with_retries(
         try:
             _session_request(session, path=path, method="POST", payload=batch)
         except (HTTPError, URLError, OSError) as error:
+            if isinstance(error, HTTPError):
+                error.close()
             if attempt == max_attempts:
                 return attempt - 1, f"{type(error).__name__}: {error}"
             sleep(retry_delay_seconds * (2 ** (attempt - 1)))

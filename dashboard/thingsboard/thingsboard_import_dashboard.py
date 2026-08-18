@@ -131,7 +131,8 @@ def main() -> int:
             )
             results.append(result)
     except HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace").strip()
+        with exc:
+            body = exc.read().decode("utf-8", errors="replace").strip()
         suffix = f" body={body}" if body else ""
         print(
             f"ThingsBoard dashboard import failed: HTTP {exc.code}: {exc.reason}{suffix}",

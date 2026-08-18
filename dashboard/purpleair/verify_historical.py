@@ -156,7 +156,8 @@ from(bucket: "{bucket}")
                 raise ValueError(f"InfluxDB returned duplicate PurpleAir field {field}")
             values[field] = _convert_influx_value(row["_value"], expected_value)
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        with error:
+            detail = error.read().decode("utf-8", errors="replace")
         raise ValueError(f"InfluxDB PurpleAir verification query failed: {detail}") from error
     if actual != expected:
         raise ValueError("InfluxDB PurpleAir history does not exactly match the cached replay")

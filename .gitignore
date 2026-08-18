@@ -12,7 +12,6 @@ _private/
 splat/3dgrut
 splat/skysplat_blender_mac_0.4.1.zip
 tmp/*
-.envrc
 splat/_vendor/
 
 # Windows
@@ -40,6 +39,7 @@ __pycache__/
 .ruff_cache/
 .dockerignore
 .envrc
+!map/.envrc
 
 # Scratch/temporary artifacts created by scripts/debugging
 .tmp/
@@ -57,7 +57,9 @@ reference/
 splat/data/
 splat/s3-mount/
 
-.vscode/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 .idea/
 
 # --- Splat: keep Kubernetes Secrets untracked ---

@@ -42,12 +42,17 @@
   third-party publisher images. Published and smoke-tested the canonical image at digest
   `sha256:43dcf60dbef1bb25d8f955571025a58eeada3c7b9dd6c191fd36a362e0f66683`.
 
-- Raised the development HTTP/2 client floor to current stable `httpx2` 2.11.0 after resolving
-  both maintained Python environments against their latest compatible graphs. Documented the
-  remaining older-looking transitive packages as upstream compatibility contracts: FastMCP 3.4
-  requires MCP SDK <2, Qdrant client 1.19 requires portalocker <4, Dagster 1.13 requires
-  coloredlogs <=14, grpcio-health-checking <1.82, and Protobuf <7, while Pydantic owns the
-  exact matching `pydantic-core` build.
+- Raised the development HTTP/2 client floor to current stable `httpx2` 2.12.0 after resolving
+  both maintained Python environments against their latest compatible graphs and upgraded their
+  interpreter baseline from Python 3.12 to current stable Python 3.14.7. Added current Mypy
+  2.3.1 as a declared development tool and aligned the VS Code Python Environments, Mypy, and
+  Ruff extensions on the portable workspace interpreter path. Moved the dependency-incompatible
+  Dagster environment from a nested root venv to its owning `map/.venv` subtree and added the
+  corresponding checked-in `map/.envrc`; `make all` now discovers every tracked environment
+  loader for ShellCheck. Documented the remaining older-looking transitive packages as upstream
+  compatibility contracts: FastMCP 3.4 requires MCP SDK <2, Qdrant client 1.19 requires
+  portalocker <4, Dagster 1.13 requires coloredlogs <=14, grpcio-health-checking <1.82, and
+  Protobuf <7, while Pydantic owns the exact matching `pydantic-core` build.
 
 - Upgraded the MCP GPU runtime from CUDA 12.3 on Ubuntu 22.04 to the newest ONNX Runtime
   GPU-compatible CUDA 12 base, CUDA 12.9.1 with cuDNN on Ubuntu 24.04. CUDA 13 remains outside

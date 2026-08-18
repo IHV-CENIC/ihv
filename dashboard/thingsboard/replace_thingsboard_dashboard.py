@@ -118,7 +118,8 @@ def main() -> int:
             replace_layout=args.replace_layout,
         )
     except HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace").strip()
+        with exc:
+            body = exc.read().decode("utf-8", errors="replace").strip()
         suffix = f" body={body}" if body else ""
         print(
             f"ThingsBoard dashboard replace failed: HTTP {exc.code}: {exc.reason}{suffix}",

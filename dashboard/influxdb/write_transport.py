@@ -67,7 +67,8 @@ def post_payload(
         with urlopen(request, timeout=timeout) as response:
             return InfluxResponse(response.status, response.read())
     except HTTPError as error:
-        return InfluxResponse(error.code, error.read())
+        with error:
+            return InfluxResponse(error.code, error.read())
 
 
 def post_line_protocol(

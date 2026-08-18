@@ -81,7 +81,8 @@ def ensure_bucket_write_token(
             },
         )
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")[:500]
+        with error:
+            detail = error.read().decode("utf-8", errors="replace")[:500]
         raise ValueError(
             f"InfluxDB authorization creation failed with HTTP {error.code}: {detail}"
         ) from error

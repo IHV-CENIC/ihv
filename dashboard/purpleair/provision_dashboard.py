@@ -64,7 +64,8 @@ def main() -> int:
             page_size=args.page_size,
         )
     except HTTPError as error:
-        body = error.read().decode("utf-8", errors="replace").strip()
+        with error:
+            body = error.read().decode("utf-8", errors="replace").strip()
         suffix = f" body={body}" if body else ""
         print(
             f"PurpleAir dashboard provisioning failed: HTTP {error.code}: "

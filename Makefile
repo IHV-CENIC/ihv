@@ -7,7 +7,7 @@ S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount_pa
 PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
 RUFF = $(PYTHON) -m ruff
 PYTEST = $(PYTHON) -m pytest
-DAGSTER_PYTHON ?= ./.venv/dagster-k8s/bin/python
+DAGSTER_PYTHON ?= ./map/.venv/bin/python
 DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
 DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)
 MARKDOWNLINT = ./node_modules/.bin/markdownlint-cli2
@@ -22,7 +22,7 @@ POWERSHELL_PATHS = '*.ps1'
 XML_PATHS = '*.qgs' '*.qlr' '*.qmd'
 PLIST_TEMPLATE_PATHS = '*.plist.tpl'
 SHELLCHECK_PATHS = '*.sh' \
-	'.envrc' \
+	':(glob)**/.envrc' \
 	':(exclude)reference/**' \
 	':(exclude)splat/_vendor/**' \
 	':(exclude)metadata/iOS_v1.9.2/**' \
@@ -119,7 +119,7 @@ test-dagster:
 	@test -x "$(DAGSTER_PYTHON)" || { \
 		printf '%s\n' \
 			"Missing $(DAGSTER_PYTHON). Install the isolated test environment with:" \
-			"python3 -m venv .venv/dagster-k8s" \
+			"python3.14 -m venv map/.venv" \
 			"$(DAGSTER_PYTHON) -m pip install -r requirements-dagster.txt -r requirements-dev.txt"; \
 		exit 1; \
 	}

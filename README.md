@@ -88,12 +88,13 @@ recovery notes.
 
 ```bash
 # Python setup
-python3 -m venv .venv
+# Use the latest Python 3.14 patch (3.14.7 at the time of this validation).
+python3.14 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
 
 # Required isolated Dagster/Kubernetes test environment
-python3 -m venv .venv/dagster-k8s
-./.venv/dagster-k8s/bin/python -m pip install \
+python3.14 -m venv map/.venv
+./map/.venv/bin/python -m pip install \
   -r requirements-dagster.txt -r requirements-dev.txt
 
 # Make target discovery
@@ -130,12 +131,19 @@ and the maintained Nginx fragment. Formatter and linter ignore rules exclude dep
 vendored SDKs, reference material, generated output, and runtime data. macOS supplies the
 `xmllint` and `plutil` parsers used by these checks.
 
-Dagster and dagster-k8s use the dedicated nested environment because their Protobuf constraint
-is incompatible with the ChirpStack API generated-code runtime required by the general
-environment. `make all` excludes Dagster modules from the general pytest phase and runs every
-matching Dagster test once through `make test-dagster`; a missing isolated environment is a
-hard failure rather than a skip. `requirements-dagster.txt` pins the same four direct Dagster
-packages used by the runtime image build, so rerun its install command after that file changes.
+Both development environments use the latest Python 3.14 patch. Dagster and dagster-k8s still
+use the dedicated `map/.venv` environment because their Protobuf constraint is incompatible
+with the ChirpStack API generated-code runtime required by the general environment. The
+checked-in `map/.envrc` activates that environment when working in the map subtree. `make all`
+excludes Dagster modules from the general pytest phase and runs every matching Dagster test
+once through `make test-dagster`; a missing isolated environment is a hard failure rather than
+a skip. `requirements-dagster.txt` pins the same four direct Dagster packages used by the
+runtime image build, so rerun its install command after that file changes.
+
+The checked-in VS Code settings discover both environments through the Python Environments
+extension and select the root venv for general Python, Ruff, and Mypy work. Mypy is installed
+from `requirements-dev.txt` and reads `mypy.ini`; reload the VS Code window after replacing an
+environment so extension processes release the old interpreter before rediscovery.
 
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
 out of normal validation unless you opt into them explicitly. Ruff and Prettier also exclude

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError
 
@@ -42,12 +43,21 @@ def test_write_batch_retries_a_transient_http_failure(
 
     attempts = 0
     delays: list[float] = []
+    errors: list[HTTPError] = []
 
     def fake_request(*_args: object, **_kwargs: object) -> None:
         nonlocal attempts
         attempts += 1
         if attempts == 1:
-            raise HTTPError("https://thingsboard.invalid", 500, "error", {}, None)
+            error = HTTPError(
+                "https://thingsboard.invalid",
+                500,
+                "error",
+                {},
+                BytesIO(),
+            )
+            errors.append(error)
+            raise error
 
     monkeypatch.setattr(thingsboard_telemetry_writes, "_session_request", fake_request)
 
@@ -64,6 +74,7 @@ def test_write_batch_retries_a_transient_http_failure(
     assert failure is None
     assert attempts == 2
     assert delays == [2]
+    assert errors[0].closed
 
 
 def test_write_batch_reports_the_terminal_failure(
@@ -71,13 +82,20 @@ def test_write_batch_reports_the_terminal_failure(
 ) -> None:
     """Preserve the final write error after the configured retry bound is exhausted."""
 
-    monkeypatch.setattr(
-        thingsboard_telemetry_writes,
-        "_session_request",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(
-            HTTPError("https://thingsboard.invalid", 503, "unavailable", {}, None)
-        ),
-    )
+    errors: list[HTTPError] = []
+
+    def fake_request(*_args: object, **_kwargs: object) -> None:
+        error = HTTPError(
+            "https://thingsboard.invalid",
+            503,
+            "unavailable",
+            {},
+            BytesIO(),
+        )
+        errors.append(error)
+        raise error
+
+    monkeypatch.setattr(thingsboard_telemetry_writes, "_session_request", fake_request)
 
     retries, failure = write_batch_with_retries(
         object(),
@@ -90,6 +108,7 @@ def test_write_batch_reports_the_terminal_failure(
 
     assert retries == 1
     assert failure == "HTTPError: HTTP Error 503: unavailable"
+    assert all(error.closed for error in errors)
 
 
 def test_transports_do_not_restore_batch_partitioning_or_exports() -> None:

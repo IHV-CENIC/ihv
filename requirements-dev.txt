@@ -1,8 +1,9 @@
 ruff>=0.16.3
+mypy>=2.3.1
 pytest>=9.1.1
 pytest-xdist>=3.8.0
 # Starlette 1.x test clients use the warning-clean successor to httpx.
-httpx2>=2.11.0
+httpx2>=2.12.0
 # Exercise the shared map S3 transport and guarded review-action contracts.
 boto3>=1.43.73,<2
 # Cover ThingsBoard recovery and map persistence owners imported by the test suite.

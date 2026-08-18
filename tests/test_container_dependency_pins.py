@@ -175,7 +175,8 @@ def test_python_dependency_roots_match_the_reviewed_stable_floors() -> None:
     runtime = (REPOSITORY_ROOT / "requirements.txt").read_text(encoding="utf-8")
     dagster = (REPOSITORY_ROOT / "requirements-dagster.txt").read_text(encoding="utf-8")
 
-    assert "httpx2>=2.11.0" in development
+    assert "mypy>=2.3.1" in development
+    assert "httpx2>=2.12.0" in development
     assert "portalocker <4" in runtime
     assert "MCP SDK <2" in runtime
     assert "coloredlogs <=14" in dagster
@@ -209,6 +210,8 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "nvidia/cuda:12.3.2-" + "cudnn9-runtime-ubuntu22.04",
         "moby/buildkit:" + "rootless",
         "httpx2>=2." + "10.0",
+        "httpx2>=2." + "11.0",
+        "mypy>=1." + "20.2",
     )
 
     for version in superseded_versions:
