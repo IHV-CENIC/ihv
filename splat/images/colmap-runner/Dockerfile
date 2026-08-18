@@ -1,7 +1,7 @@
-FROM colmap/colmap:20231022.10
+FROM colmap/colmap:20260427.6785@sha256:187ca5ec98e55ed8fbec5f43f9d8f78b7a322b3b7413356634191f7a43c1efcf
 
 # Runtime image used by the COLMAP job template.
-# The currently validated tag lineage is the `20260326-colmapfix8` rebuild, which includes:
+# The runner extends stable COLMAP 4.0.4 with:
 # - the current frame-extractor source under `scripts/`
 # - `rsync` for PVC -> local scratch staging
 # - stdin-safe ffmpeg image validation used by the successful `20260318-ptest5` rerun
@@ -11,14 +11,18 @@ ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
 ENV QT_QPA_PLATFORM=offscreen
 ENV QT_OPENGL=egl
 
+ARG AWS_CLI_VERSION=2.36.25
+ARG AWS_CLI_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8
+
 RUN apt-get update \
     && mkdir -p /tmp/apt-cache/partial \
     && apt-get -o dir::cache::archives=/tmp/apt-cache install -y --no-install-recommends \
-    awscli \
     ffmpeg \
     python3 \
     python3-pip \
+    curl \
     rsync \
+    unzip \
     libegl1 \
     libgl1 \
     libgl1-mesa-dri \
@@ -36,7 +40,18 @@ RUN apt-get update \
     libxrender1 \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/apt-cache
 
-RUN python3 -m pip install --no-cache-dir pyyaml==6.0.3
+RUN curl --fail --silent --show-error --location \
+    "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-${AWS_CLI_VERSION}.zip" \
+    --output /tmp/awscliv2.zip \
+    && printf '%s  %s\n' "${AWS_CLI_SHA256}" /tmp/awscliv2.zip > /tmp/awscliv2.sha256 \
+    && sha256sum --check --strict /tmp/awscliv2.sha256 \
+    && unzip -q /tmp/awscliv2.zip -d /tmp \
+    && /tmp/aws/install \
+    && aws --version \
+    && rm -rf /tmp/aws /tmp/awscliv2.zip /tmp/awscliv2.sha256
+
+RUN PIP_ROOT_USER_ACTION=ignore python3 -m pip install --break-system-packages --no-cache-dir \
+    pyyaml==6.0.3
 
 # Build context is `splat/` (the checked-in in-cluster image-build workflow stages it there).
 COPY configs/colmap.yaml /opt/splat/configs/colmap.yaml

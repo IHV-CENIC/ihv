@@ -7,7 +7,7 @@ from pathlib import Path
 
 PUBLISH_TEMPLATES = (
     (Path("splat/k8s/jobs/build-train-image.job.yaml"), "/workspace/image.tar", "60m"),
-    (Path("splat/k8s/jobs/build-colmap-image.job.yaml"), "/workspace/image.tar", "30m"),
+    (Path("splat/k8s/jobs/build-colmap-image.job.yaml"), "/workspace/image.tar", "60m"),
     (
         Path("splat/k8s/jobs/push-image-from-pod.job.yaml"),
         "/workspace/image.tar",
@@ -62,3 +62,18 @@ def test_publisher_owns_the_bounded_skopeo_completion_contract() -> None:
     assert publisher.index("skopeo copy") < publisher.index(
         'echo "OK: image publication complete:'
     )
+
+
+def test_cuda_image_publishers_have_cpu_for_layer_recompression() -> None:
+    """Keep large CUDA archive publishers off the obsolete 200m CPU profile."""
+
+    for template_path in (
+        Path("splat/k8s/jobs/build-train-image.job.yaml"),
+        Path("splat/k8s/jobs/build-colmap-image.job.yaml"),
+    ):
+        publisher = template_path.read_text(encoding="utf-8").split(
+            "- name: image-publish", maxsplit=1
+        )[1]
+
+        assert 'cpu: "2"' in publisher
+        assert 'cpu: "200m"' not in publisher

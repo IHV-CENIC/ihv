@@ -359,7 +359,9 @@ curl --header "PRIVATE-TOKEN: <token>" \
 
 The checked-in in-cluster jobs build a tarball with Kaniko and publish it with the immutable
 repo-owned archive-publisher image. That image wraps Skopeo's serialized, precomputed-digest
-upload in bounded retries and avoids the Kaniko push path that stalled against GitLab.
+upload in bounded retries and avoids the Kaniko push path that stalled against GitLab. Both
+CUDA image publishers reserve two CPUs and allow each bounded upload attempt 60 minutes so
+compression of previously unseen multi-gigabyte layers is not throttled at the old 200m limit.
 
 If a build fails near the end of the push step, retry the Job. Publication runs in a separate
 `image-publish` container, so the old Kaniko push-retry advice no longer applies.
@@ -453,7 +455,8 @@ The trainer build now publishes a cached dependency layer as
 `<registry>/<namespace>/splat-trainer-base:<tag>` first, then builds the thin runtime image
 `<registry>/<namespace>/splat-trainer:<tag>` on top of that base.
 
-The COLMAP and trainer runtime entrypoints stay thin by sourcing helper libraries copied into
+The COLMAP runner extends stable COLMAP 4.0.4 from an immutable upstream CUDA image digest. The
+COLMAP and trainer runtime entrypoints stay thin by sourcing helper libraries copied into
 `/opt/splat/bin`, with shared shell runtime scaffolding in
 `splat/images/splat-trainer/pipeline_common.sh`. COLMAP S3 acquisition and frame extraction
 live in `colmap_input_acquisition.sh`, while downscaling and decode validation live in

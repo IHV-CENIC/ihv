@@ -27,7 +27,15 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             "mcp/k8s/qdrant.yaml",
             ("qdrant/qdrant:v1.19.0", "memory: 9830Mi"),
         ),
-        ("splat/images/colmap-runner/Dockerfile", ("pyyaml==6.0.3",)),
+        (
+            "splat/images/colmap-runner/Dockerfile",
+            (
+                "colmap/colmap:20260427.6785@sha256:187ca5ec98e55ed8fbec5f43f9d8f78b7a322b3b7413356634191f7a43c1efcf",
+                "AWS_CLI_VERSION=2.36.25",
+                "AWS_CLI_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8",
+                "pyyaml==6.0.3",
+            ),
+        ),
         (
             "splat/images/splat-trainer/Dockerfile",
             (

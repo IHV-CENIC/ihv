@@ -2,6 +2,18 @@
 
 ## 2026-08-18
 
+- Upgraded the Splat reconstruction runner from the 2023 COLMAP image to stable COLMAP 4.0.4,
+  pinning the upstream CUDA-capable base by its multi-architecture digest while retaining the
+  repo-owned S3, preprocessing, reconstruction, checkpoint, and persistence layers. The newer
+  Ubuntu base no longer packages AWS CLI, so the runner now installs stable AWS CLI 2.36.25
+  from its checksum-pinned official archive instead of relying on a distro package. Its
+  in-cluster publisher now matches the trainer's two-CPU, 60-minute bounded upload profile
+  after the old 200m limit saturated while recompressing the new CUDA layers. Published the
+  runner at immutable digest
+  `sha256:43ef980ecfe94abfe4134d7f8dada7e9e19e09c1eed72c3278ef3345245674b3`; an exact-image
+  cluster smoke reported COLMAP 4.0.4 with CUDA, AWS CLI 2.36.25, PyYAML 6.0.3, a clean Python
+  dependency graph, and all repo-owned helpers on an NVIDIA GeForce GTX 1080 Ti.
+
 - Upgraded the field-capture GPU transcription runtime from PyTorch 2.6 to stable PyTorch
   2.13.0 on CUDA 12.6, pinned the base by digest, and replaced its floating NeMo Git checkout
   with stable NeMo Toolkit 3.0.0 plus PEFT 0.20.0. The image now installs application packages

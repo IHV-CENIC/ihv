@@ -121,6 +121,11 @@ Helper: use `./scripts/check_job.sh <job> <ns>` for quick status/log tails.
             plus Kaniko image-download retries; rerun `build-colmap-20260326-165855` completed
             and published
             `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260326-colmapfix8`
+      - [x] move the runner to stable COLMAP 4.0.4 using the immutable
+            `colmap/colmap:20260427.6785` multi-architecture digest and verify its CUDA CLI
+            before rebuilding the repo-owned runtime; published digest
+            `sha256:43ef980ecfe94abfe4134d7f8dada7e9e19e09c1eed72c3278ef3345245674b3` passed an
+            exact-image GPU, AWS CLI, PyYAML, dependency, and helper smoke
       - attempted runs `20260316-174646` and `20260316-175132` submitted cleanly but hit
         `ImagePullBackOff` with `insufficient_scope` pulling
         `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv-splat/colmap-runner:*`; default scene
