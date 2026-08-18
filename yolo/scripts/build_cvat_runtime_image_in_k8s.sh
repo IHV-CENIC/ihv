@@ -27,7 +27,7 @@ source "${root}/scripts/k8s_image_build_common.sh"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
-: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
+: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.22.2}"
 : "${SKOPEO_IMAGE_PARALLEL_COPIES:=1}"
 
 case "${CVAT_COMPONENT}" in

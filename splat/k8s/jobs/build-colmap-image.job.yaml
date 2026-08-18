@@ -21,7 +21,7 @@ spec:
                     operator: DoesNotExist
       initContainers:
         - name: fetch-context
-          image: public.ecr.aws/aws-cli/aws-cli:2.15.57
+          image: public.ecr.aws/aws-cli/aws-cli:2.36.25
           imagePullPolicy: IfNotPresent
           env:
             - name: S3_ENDPOINT_URL
@@ -72,7 +72,7 @@ spec:
               memory: "2Gi"
 
         - name: extract-context
-          image: alpine:3.19
+          image: alpine:3.24
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
@@ -98,7 +98,7 @@ spec:
               memory: "4Gi"
 
         - name: git-clone
-          image: alpine/git:2.45.2
+          image: alpine/git:2.52.0
           imagePullPolicy: IfNotPresent
           env:
             # __GIT_AUTH_ENV_BLOCK__
@@ -144,7 +144,7 @@ spec:
               memory: "4Gi"
 
         - name: stage-context
-          image: alpine:3.19
+          image: alpine:3.24
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
@@ -180,7 +180,7 @@ spec:
               memory: "4Gi"
 
         - name: prepare-image-tar
-          image: alpine:3.19
+          image: alpine:3.24
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
@@ -205,7 +205,7 @@ spec:
               memory: "128Mi"
 
         - name: kaniko-build
-          image: gcriokaniko/executor:v1.23.2-slim
+          image: gcr.io/kaniko-project/executor:v1.24.0-slim
           imagePullPolicy: IfNotPresent
           args:
             - --dockerfile=__DOCKERFILE__

@@ -12,7 +12,7 @@ spec:
     kubernetes.io/arch: amd64
   containers:
     - name: copy
-      image: alpine:3.20
+      image: alpine:3.24
       command: ["sh", "-lc"]
       args:
         - |

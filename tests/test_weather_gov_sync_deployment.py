@@ -27,7 +27,7 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
     pod_spec = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert pod_spec["securityContext"]["runAsNonRoot"] is True
     container = pod_spec["containers"][0]
-    assert container["image"] == "python:3.12.13-alpine3.22"
+    assert container["image"] == "python:3.12.13-alpine3.24"
     assert container["workingDir"] == "/app"
     assert container["command"] == [
         "python",

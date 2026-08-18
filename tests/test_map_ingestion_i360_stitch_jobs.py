@@ -106,7 +106,7 @@ def test_i360_stitch_jobs_split_transfers_from_media_sdk_processing() -> None:
     }
     assert stitcher["image"] == PROCESS_IMAGE
     assert all(
-        container["image"] == "docker.io/rclone/rclone:1"
+        container["image"] == "docker.io/rclone/rclone:1.75.0"
         for container in (downloader, publisher)
     )
     assert "rclone copy" not in stitcher["args"][0]

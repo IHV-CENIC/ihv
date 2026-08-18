@@ -50,7 +50,7 @@ require DESTINATION_IMAGE
 : "${SOURCE_IMAGE_REFERENCE:=${DESTINATION_IMAGE}}"
 : "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
 : "${KUBECTL_IMAGE:=alpine/k8s:1.34.9}"
-: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
+: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.22.2}"
 : "${WAIT_FOR_COMPLETION:=1}"
 : "${POD_ACTIVE_DEADLINE_SECONDS:=14400}"
 : "${SOURCE_WAIT_TIMEOUT_SECONDS:=7200}"

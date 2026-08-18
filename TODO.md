@@ -94,6 +94,9 @@
 
 ## Maintenance
 
+- [x] Upgrade maintained build, transfer, and validation helper images to current stable tags,
+      and guard the repository against their superseded versions.
+
 - [ ] Apply the validated JupyterHub 4.4.1 chart after the NRP utilization admission policy
       permits Deployment updates; the profile image values are already live.
 

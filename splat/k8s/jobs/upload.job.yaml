@@ -11,7 +11,7 @@ spec:
       # __IMAGE_PULL_SECRETS_BLOCK__
       containers:
         - name: upload
-          image: amazon/aws-cli:2.15.57
+          image: amazon/aws-cli:2.36.25
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:

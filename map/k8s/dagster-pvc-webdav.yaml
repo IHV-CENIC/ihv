@@ -37,7 +37,7 @@ spec:
         kubernetes.io/hostname: sidco-ps.sox.net
       containers:
         - name: webdav
-          image: rclone/rclone:1.69
+          image: rclone/rclone:1.75.0
           imagePullPolicy: IfNotPresent
           command:
             - rclone

@@ -14,7 +14,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: sync
-          image: rclone/rclone:1.69
+          image: rclone/rclone:1.75.0
           imagePullPolicy: IfNotPresent
           command: ["sh", "-lc"]
           args:

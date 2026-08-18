@@ -13,7 +13,7 @@ spec:
         - name: gitlab-registry
       containers:
         - name: inspect
-          image: quay.io/skopeo/stable:v1.14.0
+          image: quay.io/skopeo/stable:v1.22.2
           command: ["/bin/sh", "-lc"]
           args:
             - |

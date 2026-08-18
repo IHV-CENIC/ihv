@@ -75,7 +75,7 @@ set -euo pipefail
 #   KANIKO_IMAGE_DOWNLOAD_RETRY
 #                             Kaniko base-image download retry count (default: 3).
 #   SKOPEO_IMAGE             Skopeo image used by the push step
-#                             (default: quay.io/skopeo/stable:v1.21.0).
+#                             (default: quay.io/skopeo/stable:v1.22.2).
 # Outputs:
 #   - Writes build progress to stderr through kubectl/helper output.
 #   - Prints `export MAP_DAGSTER_IMAGE=...` and `export MAP_DAGSTER_BUILD_JOB=...` to stdout.
@@ -94,7 +94,7 @@ root="$(cd "${here}/../.." && pwd)"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
-: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
+: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.22.2}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.dagster"
 dagster_requirements_path="${root}/requirements-dagster.txt"

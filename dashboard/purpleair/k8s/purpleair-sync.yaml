@@ -33,7 +33,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: sync
-              image: python:3.12.13-alpine3.22
+              image: python:3.12.13-alpine3.24
               imagePullPolicy: IfNotPresent
               workingDir: /app
               command:

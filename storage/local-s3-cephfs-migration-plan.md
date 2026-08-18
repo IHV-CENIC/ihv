@@ -45,7 +45,7 @@ kubectl -n ihv-cenic apply -f storage/k8s/ihv-data-cephfs-pvc.yaml
 **Files:** `storage/k8s/cephfs-webdav.yaml`,
 `storage/k8s/cephfs-webdav-credentials.yaml.example`
 
-- Deployment: `rclone/rclone:1.69`, 1 replica, mounts PVC at `/data`. Command:
+- Deployment: `rclone/rclone:1.75.0`, 1 replica, mounts PVC at `/data`. Command:
   `rclone serve webdav /data --addr :8080 --user $WEBDAV_USER --pass $WEBDAV_PASS`.
 - Service: ClusterIP on port 8080.
 - Ingress: `haproxy`, TLS, host `cephfs-ihv-cenic.nrp-nautilus.io`.

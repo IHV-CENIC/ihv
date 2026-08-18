@@ -65,7 +65,7 @@ spec:
               mountPath: /work
       containers:
         - name: publish
-          image: amazon/aws-cli:2.17.16
+          image: amazon/aws-cli:2.36.25
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ceu"]
           args:

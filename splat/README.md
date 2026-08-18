@@ -755,7 +755,7 @@ The standalone submission helper:
 - stages JPEG images or a single MP4 from S3 onto node-local `/scratch`
 - runs `ns-process-data {images|video}` and then `ns-train nerfacto`
 - writes outputs and logs under `/scratch/output` and `/scratch/logs`
-- uploads both trees back to S3 with a pinned `public.ecr.aws/aws-cli/aws-cli:2.15.57` sidecar
+- uploads both trees back to S3 with a pinned `public.ecr.aws/aws-cli/aws-cli:2.36.25` sidecar
 
 Checked-in defaults target a single GPU with `8` CPU requested, `48Gi` memory requested,
 `58982Mi` memory limit, `300Gi` ephemeral storage, and `12Gi` shared memory. Override the

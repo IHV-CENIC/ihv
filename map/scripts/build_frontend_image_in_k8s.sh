@@ -43,7 +43,7 @@ source "${root}/scripts/k8s_image_build_common.sh"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
-: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
+: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.22.2}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.frontend"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"

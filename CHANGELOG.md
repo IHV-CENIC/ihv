@@ -2,6 +2,14 @@
 
 ## 2026-08-17
 
+- Upgraded maintained build, transfer, and validation helpers to their newest published stable
+  images: Kaniko 1.24.0, Skopeo 1.22.2, Alpine 3.24, alpine/git 2.52.0, AWS CLI 2.36.25, rclone
+  1.75.0, BusyBox 1.37.0, and the Python 3.12.13 Alpine 3.24 variant. Consolidated generated
+  ScaleODM rclone containers on the shared current image owner and added a repository absence
+  gate for the superseded helper tags. Reconciled the active CronJobs and zero-replica CVAT
+  shim templates, rolled both WebDAV deployments, read back rclone 1.75.0 in each pod, and
+  confirmed their protected public endpoints still return HTTP 401.
+
 - Upgraded the YOLO JupyterHub production base from the April 2024 CUDA 12 snapshot to the
   August 17, 2026 snapshot, inherited its current Jupyter/PyTorch stack, and pinned every added
   Python package to its latest stable compatible release, including Ultralytics 8.4.121 and

@@ -22,7 +22,7 @@ This is now split by image family instead of assuming one universal wrapper surf
 - Rclone/shell sync jobs use `run_with_rclone_failure_logging.sh`
 
 That avoids the earlier runtime mismatch where the stock `kubectl`, `python:3.12-alpine`, and
-`rclone/rclone:1.69` images could not all execute the same helper stack.
+`rclone/rclone:1.75.0` images could not all execute the same helper stack.
 
 ## Live Rollout Status
 
@@ -208,7 +208,7 @@ Use the rclone wrapper in shell-driven sync/sorter jobs that already carry `sh` 
 ```yaml
 containers:
   - name: sync
-    image: rclone/rclone:1.69
+    image: rclone/rclone:1.75.0
     command: ["/scripts/run_with_rclone_failure_logging.sh", "sh", "-lc"]
 ```
 

@@ -67,7 +67,7 @@ spec:
             - name: workspace
               mountPath: /workspace
         - name: upload
-          image: docker.io/rclone/rclone:1
+          image: docker.io/rclone/rclone:1.75.0
           command:
             - /bin/sh
             - -c
@@ -106,7 +106,7 @@ spec:
               mountPath: /config/rclone
       initContainers:
         - name: download
-          image: docker.io/rclone/rclone:1
+          image: docker.io/rclone/rclone:1.75.0
           command:
             - /bin/sh
             - -c

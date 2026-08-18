@@ -39,6 +39,32 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ("scripts/push_image_from_pod.sh", ("alpine/k8s:1.34.9",)),
         ("splat/scripts/submit_scene_rendering.sh", ("alpine/k8s:1.34.9",)),
         ("notebooks/README.md", ("--version=4.4.1",)),
+        (
+            "notebooks/k8s/build-yolo-jupyterhub.job.yaml",
+            (
+                "alpine:3.24",
+                "gcr.io/kaniko-project/executor:v1.24.0-slim",
+                "quay.io/skopeo/stable:v1.22.2",
+            ),
+        ),
+        (
+            "mcp/k8s/build-mcp-image.buildkit.job.yaml",
+            ("public.ecr.aws/aws-cli/aws-cli:2.36.25", "alpine:3.24"),
+        ),
+        (
+            "splat/k8s/jobs/build-colmap-image.job.yaml",
+            ("alpine/git:2.52.0", "gcr.io/kaniko-project/executor:v1.24.0-slim"),
+        ),
+        ("map/ingestion/kubernetes_rclone_container.py", ("rclone/rclone:1.75.0",)),
+        (
+            "dashboard/purpleair/k8s/purpleair-sync.yaml",
+            ("python:3.12.13-alpine3.24",),
+        ),
+        (
+            "yolo/k8s/cvat-sam3-shim.yaml",
+            ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
+        ),
+        ("mcp/ihv-mcp-restart.logging.yaml", ("alpine/k8s:1.34.9",)),
     ],
 )
 def test_container_dependencies_use_reviewed_stable_versions(
@@ -74,6 +100,41 @@ def test_third_party_runtime_images_do_not_use_unreviewed_latest_tags() -> None:
         assert "qdrant/qdrant:latest" not in source
         assert "nerfstudio-project/nerfstudio:latest" not in source
         assert "bitnami/kubectl:latest" not in source
+
+
+def test_superseded_helper_image_versions_are_absent() -> None:
+    """Prevent reviewed build and storage helpers from drifting back to stale tags."""
+
+    superseded_versions = (
+        "skopeo/stable:v1." + "21.0",
+        "skopeo/stable:v1." + "14.0",
+        "executor:v1." + "23.2-slim",
+        "alpine:3." + "19",
+        "alpine:3." + "20",
+        "aws-cli:" + "2.15.57",
+        "aws-cli:" + "2.17.16",
+        "rclone/rclone:" + "1.69",
+    )
+
+    for version in superseded_versions:
+        result = subprocess.run(
+            [
+                "git",
+                "grep",
+                "-n",
+                "-F",
+                version,
+                "--",
+                ".",
+                ":(exclude)CHANGELOG.md",
+                ":(exclude)CHANGELOG.md.bak",
+            ],
+            cwd=REPOSITORY_ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 1, result.stdout
 
 
 def test_make_discovers_every_nested_dockerfile() -> None:

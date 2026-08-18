@@ -13,7 +13,7 @@ set -euo pipefail
 # Optional:
 #   RUN_ID, S3_SECRET_NAME, SECRET_SOURCE_NAMESPACE, S3_PREFIX_DATASET_IN
 #   NERFSTUDIO_IMAGE (default: ghcr.io/nerfstudio-project/nerfstudio:1.1.5)
-#   AWS_CLI_IMAGE (default: public.ecr.aws/aws-cli/aws-cli:2.15.57)
+#   AWS_CLI_IMAGE (default: public.ecr.aws/aws-cli/aws-cli:2.36.25)
 #   VIEWER_PORT (default: 7007)
 #   NERFSTUDIO_GPU_COUNT, NERFSTUDIO_CPU_REQUEST, NERFSTUDIO_CPU_LIMIT
 #   NERFSTUDIO_MEMORY_REQUEST, NERFSTUDIO_MEMORY_LIMIT
@@ -39,7 +39,7 @@ ensure_kubectl_binary
 : "${K8S_NAMESPACE:=ihv-cenic}"
 : "${S3_SECRET_NAME:=s3-credentials}"
 : "${NERFSTUDIO_IMAGE:=ghcr.io/nerfstudio-project/nerfstudio:1.1.5}"
-: "${AWS_CLI_IMAGE:=public.ecr.aws/aws-cli/aws-cli:2.15.57}"
+: "${AWS_CLI_IMAGE:=public.ecr.aws/aws-cli/aws-cli:2.36.25}"
 : "${VIEWER_PORT:=7007}"
 : "${NERFSTUDIO_GPU_COUNT:=1}"
 : "${NERFSTUDIO_CPU_REQUEST:=5}"

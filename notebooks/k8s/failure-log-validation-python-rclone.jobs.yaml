@@ -83,7 +83,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: validation
-          image: rclone/rclone:1.69
+          image: rclone/rclone:1.75.0
           command:
             - /scripts/run_with_rclone_failure_logging.sh
             - sh

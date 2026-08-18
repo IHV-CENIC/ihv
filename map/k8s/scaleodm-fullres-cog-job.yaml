@@ -19,7 +19,7 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: download
-          image: docker.io/rclone/rclone:1
+          image: docker.io/rclone/rclone:1.75.0
           command:
             - /bin/sh
             - -c
@@ -131,7 +131,7 @@ spec:
             - name: rclone-config
               mountPath: /config/rclone
         - name: upload
-          image: docker.io/rclone/rclone:1
+          image: docker.io/rclone/rclone:1.75.0
           command:
             - /bin/sh
             - -c

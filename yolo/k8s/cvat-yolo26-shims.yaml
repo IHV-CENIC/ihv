@@ -51,7 +51,7 @@ spec:
                     values: ["8", "9", "10", "12"]
       initContainers:
         - name: sync-reviewed-model
-          image: amazon/aws-cli:2.17.16
+          image: amazon/aws-cli:2.36.25
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ceu"]
           args:
@@ -197,7 +197,7 @@ spec:
                     values: ["8", "9", "10", "12"]
       initContainers:
         - name: sync-reviewed-model
-          image: amazon/aws-cli:2.17.16
+          image: amazon/aws-cli:2.36.25
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ceu"]
           args:

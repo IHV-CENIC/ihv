@@ -34,7 +34,7 @@
 #       kubectl -n ihv-cenic create secret generic kaniko-registry-config \
 #         --from-literal=config.json="$CONFIG"
 #   - Sufficient cluster quota for ~2 CPU / 8 Gi RAM / 20 Gi ephemeral-storage.
-#   - skopeo image: quay.io/skopeo/stable:v1.14.0 (same version used in
+#   - skopeo image: quay.io/skopeo/stable:v1.22.2 (same version used in
 #     scripts/dev/debug_skopeo_inspect.yaml).
 #
 # To rebuild, delete the old Job and re-apply:
@@ -83,7 +83,7 @@ spec:
         # Inline the Dockerfile into a shared emptyDir so we do not need a
         # git-clone step.  The Dockerfile is tiny (< 200 bytes).
         - name: write-dockerfile
-          image: alpine:3.19
+          image: alpine:3.24
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
@@ -133,7 +133,7 @@ spec:
         # No push here — skopeo handles the push so we avoid kaniko's JWT
         # scope issue with the GitLab registry auth server.
         - name: kaniko-build
-          image: gcriokaniko/executor:v1.23.2-slim
+          image: gcr.io/kaniko-project/executor:v1.24.0-slim
           imagePullPolicy: IfNotPresent
           args:
             - --dockerfile=/workspace/Dockerfile
@@ -160,7 +160,7 @@ spec:
         # skopeo copies the tar written by kaniko to the GitLab registry.
         # Uses the same kaniko-registry-config secret (ordingj credentials).
         - name: skopeo-push
-          image: quay.io/skopeo/stable:v1.14.0
+          image: quay.io/skopeo/stable:v1.22.2
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-ceu"]
           args:
@@ -189,7 +189,7 @@ spec:
       # the init-container phase (build + push) completed successfully.
       containers:
         - name: done
-          image: alpine:3.19
+          image: alpine:3.24
           imagePullPolicy: IfNotPresent
           command: ["echo", "build complete"]
           resources:

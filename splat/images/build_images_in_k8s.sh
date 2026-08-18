@@ -47,7 +47,7 @@ set -euo pipefail
 #                              skopeo and relay recovery
 #   KANIKO_REGISTRY_MIRROR     registry mirror for Docker Hub pulls (default: mirror.gcr.io)
 #   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls (default: 3)
-#   SKOPEO_IMAGE               image used for the registry push step (default: quay.io/skopeo/stable:v1.21.0)
+#   SKOPEO_IMAGE               image used for the registry push step (default: quay.io/skopeo/stable:v1.22.2)
 #   KUBECTL_VALIDATE           set to false to skip kubectl OpenAPI validation on apply
 #   NERFSTUDIO_GIT_REF         forwarded to trainer base image build
 #   TORCH_CUDA_INDEX_URL       forwarded to trainer base image build
@@ -103,7 +103,7 @@ S3_CONTEXT_KEY="${S3_CONTEXT_KEY:-}"
 COLMAP_S3_CONTEXT_KEY="${COLMAP_S3_CONTEXT_KEY:-}"
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR:-mirror.gcr.io}"
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY:-3}"
-SKOPEO_IMAGE="${SKOPEO_IMAGE:-quay.io/skopeo/stable:v1.21.0}"
+SKOPEO_IMAGE="${SKOPEO_IMAGE:-quay.io/skopeo/stable:v1.22.2}"
 KUBECTL_VALIDATE="${KUBECTL_VALIDATE:-true}"
 TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
 BUILD_COLMAP="${BUILD_COLMAP:-1}"

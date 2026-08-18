@@ -245,7 +245,7 @@ spec:
                   memory: 307Mi
           containers:
             - name: sync
-              image: rclone/rclone:1.69
+              image: rclone/rclone:1.75.0
               imagePullPolicy: IfNotPresent
               command: ["/scripts/run_with_rclone_failure_logging.sh", "sh", "-lc"]
               args:

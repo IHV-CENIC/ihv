@@ -40,7 +40,7 @@ spec:
                       - ucsd-nrp.cern.ch
       initContainers:
         - name: write-dockerfile
-          image: alpine:3.19
+          image: alpine:3.24
           imagePullPolicy: IfNotPresent
           env:
             - name: NVIDIA_VISIBLE_DEVICES
@@ -99,7 +99,7 @@ spec:
               cpu: "100m"
               memory: "64Mi"
         - name: kaniko-build
-          image: gcriokaniko/executor:v1.23.2-slim
+          image: gcr.io/kaniko-project/executor:v1.24.0-slim
           imagePullPolicy: IfNotPresent
           args:
             - --dockerfile=/workspace/Dockerfile
@@ -123,7 +123,7 @@ spec:
               memory: "8Gi"
               ephemeral-storage: "24Gi"
         - name: skopeo-push
-          image: quay.io/skopeo/stable:v1.21.0
+          image: quay.io/skopeo/stable:v1.22.2
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-ceu"]
           args:
@@ -152,7 +152,7 @@ spec:
               memory: "4Gi"
       containers:
         - name: done
-          image: alpine:3.19
+          image: alpine:3.24
           imagePullPolicy: IfNotPresent
           command: ["echo", "build complete"]
           resources:
