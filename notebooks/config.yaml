@@ -281,7 +281,7 @@ singleuser:
       profile_group: IHV
       description: Ultralytics YOLO training and inference with IHV and CVAT CephFS data mounts.
       kubespawner_override:
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@sha256:bf293d9c47a931308515239ef03e11e4c9404e1a5abcf1eb65013585e1be8bf0
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         cpu_limit: 8
@@ -315,7 +315,7 @@ singleuser:
       profile_group: IHV
       description: SAM3 training and inference with mirrored model/data access.
       kubespawner_override:
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:3e32b2b4db2ae1df49f70b1a3796a5e51f3f2fda598acca54e6489a25cd277b3
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         cpu_limit: 8
@@ -357,7 +357,7 @@ singleuser:
     - display_name: Nerfstudio
       profile_group: IHV
       kubespawner_override:
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub@sha256:fe18565fe250d568215a7722f83b3f1ccc21789a50b909ef45ac20f0baf4e9df
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         service_account: nerfstudio-notebook

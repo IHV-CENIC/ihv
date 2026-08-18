@@ -103,11 +103,12 @@ The Nerfstudio profile uses a thin wrapper image built on top of the official
 then starts the Jupyter single-user server, so the profile can run Nerfstudio inside JupyterHub
 without per-spawn package installs.
 
-The YOLO profile uses `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest`,
-built from [Dockerfile.yolo-jupyterhub](Dockerfile.yolo-jupyterhub). It starts from the CUDA 12
-notebook snapshot dated August 17, 2026, inherits its Jupyter and PyTorch stack, and adds
-Ultralytics 8.4.121 plus the latest stable CVAT/export helper libraries. The image requests one
-GPU and mounts both shared data volumes:
+The YOLO profile uses the immutable `yolo-jupyterhub` digest recorded in
+[config.yaml](config.yaml), built from
+[Dockerfile.yolo-jupyterhub](Dockerfile.yolo-jupyterhub). It starts from the CUDA 12 notebook
+snapshot dated August 17, 2026, inherits its Jupyter and PyTorch stack, and adds Ultralytics
+8.4.121 plus the latest stable CVAT/export helper libraries. The image requests one GPU and
+mounts both shared data volumes:
 
 - `/home/shared/ihv-data` -> `ihv-data-cephfs`, read-only field data mirrored from S3
 - `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data/export staging
@@ -135,24 +136,24 @@ lossless PNG/TIFF masks and block/date-disjoint review groups; and keeps trainin
 prediction disabled until their explicit environment flags are set. Its semantic predictions
 are candidate regions for manual instance review, never direct per-vine or per-cluster labels.
 
-The SAM3 profile uses `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest`,
-built from [Dockerfile.sam3-jupyterhub](Dockerfile.sam3-jupyterhub). It starts from the CUDA 12
-notebook snapshot dated August 17, 2026, inherits its Jupyter/PyTorch stack, and pins the
-current Transformers 5.15, Hugging Face Hub 1.27, and supporting model packages. It requests
-one GPU, mounts the same IHV/CVAT shared data volumes, and mounts the optional
-`huggingface-token` Secret read-only at `/home/shared/huggingface` for gated `facebook/sam3`
-access.
+The SAM3 profile uses the immutable `sam3-jupyterhub` digest recorded in
+[config.yaml](config.yaml), built from
+[Dockerfile.sam3-jupyterhub](Dockerfile.sam3-jupyterhub). It starts from the CUDA 12 notebook
+snapshot dated August 17, 2026, inherits its Jupyter/PyTorch stack, and pins the current
+Transformers 5.15, Hugging Face Hub 1.28, and supporting model packages. It requests one GPU,
+mounts the same IHV/CVAT shared data volumes, and mounts the optional `huggingface-token`
+Secret read-only at `/home/shared/huggingface` for gated `facebook/sam3` access.
 
 The tracked workflow notebook is
 [sam3_training_inference_workflow.ipynb](sam3_training_inference_workflow.ipynb). Spawn the
 SAM3 profile before opening it so the Hugging Face AutoModel/AutoProcessor path, the mounted
 data roots, and `HF_TOKEN_FILE` are available in the kernel.
 
-Build and publish the wrapper image as
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest` using the
-checked-in Kaniko Job before enabling the profile in production, or to recover from a
-registry-side blob corruption (the `unexpected commit digest` / `ImagePullBackOff` error seen
-when K8s nodes cannot pull a partially-pushed layer):
+Build and publish the wrapper image's rolling release tag using the checked-in Kaniko Job, then
+resolve that tag to a digest and update [config.yaml](config.yaml) plus the matching check Pod
+before enabling the profile in production, or to recover from a registry-side blob corruption
+(the `unexpected commit digest` / `ImagePullBackOff` error seen when K8s nodes cannot pull a
+partially-pushed layer):
 
 The wrapper pins the latest upstream Nerfstudio release, v1.1.5, plus JupyterHub 5.5.1, Jupyter
 Server Terminals 0.5.4, and JupyterLab 4.6.3.

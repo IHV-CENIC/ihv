@@ -2,6 +2,15 @@
 
 ## 2026-08-18
 
+- Replaced the three custom JupyterHub profiles' mutable `latest` deployments and smoke checks
+  with the exact YOLO, SAM3, and Nerfstudio artifacts already published and package-validated.
+  Regression coverage now treats the production profile as the image owner and requires every
+  smoke Pod to use the same digest. Patched those values into the live Helm Secret and
+  completed the detach-safe Hub restart; the replacement Hub is ready and the public endpoint
+  returns its expected redirect. The source remains prepared for current chart 4.4.1 while the
+  live chart remains at 4.3.3 because the cluster utilization admission policy rejects
+  Deployment updates.
+
 - Removed the duplicate CPU MCP Kubernetes stack and its mutable Docker Hub `latest` image.
   Deployment documentation and validation now point only to the canonical, live GPU manifest
   and its immutable repo-built image, while local CPU execution remains available through the

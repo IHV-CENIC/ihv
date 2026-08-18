@@ -13,6 +13,20 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+CUSTOM_PROFILE_IMAGES = {
+    "YOLO": (
+        "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@"
+        "sha256:bf293d9c47a931308515239ef03e11e4c9404e1a5abcf1eb65013585e1be8bf0"
+    ),
+    "SAM3": (
+        "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@"
+        "sha256:3e32b2b4db2ae1df49f70b1a3796a5e51f3f2fda598acca54e6489a25cd277b3"
+    ),
+    "Nerfstudio": (
+        "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub@"
+        "sha256:fe18565fe250d568215a7722f83b3f1ccc21789a50b909ef45ac20f0baf4e9df"
+    ),
+}
 
 
 def _normalized_dockerfile(source: str) -> tuple[str, ...]:
@@ -118,11 +132,25 @@ def test_jupyterhub_uses_grouped_kubespawner_profile_form() -> None:
     assert "/usr/local/share/jupyterhub/kubespawner-profile-form" in extra_config
 
 
+def test_custom_profiles_and_smoke_pods_share_immutable_release_images() -> None:
+    """Keep each check pod on the exact image selected by its production profile."""
+
+    for profile_name, expected_image in CUSTOM_PROFILE_IMAGES.items():
+        profile = _profile(profile_name)["kubespawner_override"]
+        check_name = profile_name.lower()
+        check_pod = _load_yaml(
+            REPO_ROOT / f"notebooks/k8s/check-{check_name}-jupyterhub-env.pod.yaml"
+        )
+
+        assert profile["image_spec"] == expected_image
+        assert check_pod["spec"]["containers"][0]["image"] == expected_image
+
+
 def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
     """Keep the YOLO profile wired to both shared CephFS data claims."""
     override = _profile("YOLO")["kubespawner_override"]
 
-    assert override["image_spec"].endswith("/yolo-jupyterhub:latest")
+    assert override["image_spec"] == CUSTOM_PROFILE_IMAGES["YOLO"]
     assert override["image_pull_secrets"] == ["gitlab-registry-push"]
     assert override["extra_resource_limits"]["nvidia.com/gpu"] == "1"
     assert override["extra_resource_guarantees"]["nvidia.com/gpu"] == "1"
@@ -188,7 +216,7 @@ def test_sam3_profile_mounts_data_and_hf_token() -> None:
     """Keep the SAM3 profile wired to shared data and gated-model credentials."""
     override = _profile("SAM3")["kubespawner_override"]
 
-    assert override["image_spec"].endswith("/sam3-jupyterhub:latest")
+    assert override["image_spec"] == CUSTOM_PROFILE_IMAGES["SAM3"]
     assert override["image_pull_secrets"] == ["gitlab-registry-push"]
     assert override["extra_resource_limits"]["nvidia.com/gpu"] == "1"
     assert override["extra_resource_guarantees"]["nvidia.com/gpu"] == "1"
@@ -355,7 +383,7 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
     assert any("opencv-python==5.0.0.93" in arg for arg in init_args)
 
     check_container = check_pod["spec"]["containers"][0]
-    assert check_container["image"].endswith("/yolo-jupyterhub:latest")
+    assert check_container["image"] == _profile("YOLO")["kubespawner_override"]["image_spec"]
     assert "ultralytics" in check_container["args"][0]
     assert "/usr/local/share/ihv-notebooks" in check_container["args"][0]
     for notebook_name in (
@@ -398,7 +426,7 @@ def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> 
     assert any("opencv-python-headless==5.0.0.93" in arg for arg in init_args)
 
     check_container = check_pod["spec"]["containers"][0]
-    assert check_container["image"].endswith("/sam3-jupyterhub:latest")
+    assert check_container["image"] == _profile("SAM3")["kubespawner_override"]["image_spec"]
     assert "AutoModel" in check_container["args"][0]
 
     claims = {
