@@ -74,7 +74,7 @@ append_scene_render_placeholder_pairs_for_mode() {
 			# downstream submission steps on behalf of the operator workstation.
 			mode_pairs=(
 				K8S_NAMESPACE "${K8S_NAMESPACE}"
-				KUBECTL_IMAGE "${KUBECTL_IMAGE:-bitnami/kubectl:latest}"
+				KUBECTL_IMAGE "${KUBECTL_IMAGE:-alpine/k8s:1.34.9}"
 			)
 			;;
 		*)

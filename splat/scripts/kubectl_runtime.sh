@@ -21,7 +21,7 @@ ensure_kubectl_binary() {
 		return 0
 	fi
 
-	kubectl_version="${KUBECTL_VERSION:-v1.31.0}"
+	kubectl_version="${KUBECTL_VERSION:-v1.34.10}"
 	case "$(uname -m)" in
 		x86_64|amd64)
 			kubectl_arch="amd64"

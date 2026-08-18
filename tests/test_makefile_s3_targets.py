@@ -78,6 +78,8 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
         "scripts.dev.check_nginx_config",
     ):
         assert command in lint_run.stdout
+    assert "':(glob)**/Dockerfile*'" in lint_run.stdout
+    assert "':(exclude,glob)**/*.dockerignore'" in lint_run.stdout
     assert "git ls-files -z -- '*.sh'" in lint_run.stdout
     assert "':(exclude)splat/_vendor/**'" in lint_run.stdout
     assert "':(exclude)metadata/iOS_v1.9.2/**'" in lint_run.stdout

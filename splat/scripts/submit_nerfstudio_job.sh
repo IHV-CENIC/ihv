@@ -34,7 +34,7 @@ ensure_kubectl_binary
 : "${K8S_NAMESPACE:=ihv-cenic}"
 : "${S3_SECRET_NAME:=s3-credentials}"
 : "${SECRET_SOURCE_NAMESPACE:=}"
-: "${NERFSTUDIO_IMAGE:=ghcr.io/nerfstudio-project/nerfstudio:latest}"
+: "${NERFSTUDIO_IMAGE:=ghcr.io/nerfstudio-project/nerfstudio:1.1.5}"
 : "${AWS_CLI_IMAGE:=public.ecr.aws/aws-cli/aws-cli:2.15.57}"
 : "${NS_INPUT_KIND:=images}"
 : "${NS_METHOD:=nerfacto}"

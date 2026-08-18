@@ -93,7 +93,7 @@ spec:
             - |
               set -eu
               cat > /workspace/Dockerfile <<'EOF'
-              FROM ghcr.io/nerfstudio-project/nerfstudio:latest
+              FROM ghcr.io/nerfstudio-project/nerfstudio:1.1.5
 
               USER root
 
@@ -101,13 +101,13 @@ spec:
               RUN apt-get update && \
                   apt-get install -y --no-install-recommends git curl ca-certificates && \
                   rm -rf /var/lib/apt/lists/* && \
-                  kubectl_version="v1.31.0" && \
+                  kubectl_version="v1.34.10" && \
                   arch="$(dpkg --print-architecture)" && \
                    curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/${arch}/kubectl" && \
                   chmod 0755 /usr/local/bin/kubectl && \
-                  python -m pip install --no-cache-dir 'jupyterhub==5.4.4' && \
-                  python -m pip install --no-cache-dir --force-reinstall 'jupyter_server_terminals' && \
-                  python -m pip install --no-cache-dir --force-reinstall --no-deps 'jupyterlab>=4.0,<5' && \
+                  python -m pip install --no-cache-dir 'jupyterhub==5.5.1' && \
+                  python -m pip install --no-cache-dir --force-reinstall 'jupyter_server_terminals==0.5.4' && \
+                  python -m pip install --no-cache-dir --force-reinstall --no-deps 'jupyterlab==4.6.3' && \
                   python -c "import os; src='/usr/local/share/jupyter/lab'; dst='/usr/share/jupyter/lab'; (os.makedirs(os.path.dirname(dst),exist_ok=True) or os.symlink(src,dst)) if os.path.isdir(src) and not os.path.exists(dst) else None" && \
                   mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
                   printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \

@@ -94,6 +94,12 @@
 
 ## Maintenance
 
+- [ ] Apply the validated JupyterHub 4.4.1 chart after the NRP utilization admission policy
+      permits Deployment updates; the profile image values are already live.
+
+- [x] Upgrade embedded container dependencies and Jupyter profile images to reviewed stable
+      releases, and make Hadolint discover every nested first-party Dockerfile.
+
 - [x] Discover and format or lint every tracked first-party text format under `make all`, with
       executable coverage for the maintained Windows PowerShell mount helpers.
 

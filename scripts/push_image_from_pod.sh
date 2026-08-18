@@ -49,7 +49,7 @@ require DESTINATION_IMAGE
 : "${SOURCE_IMAGE_TAR_PATH:=/workspace/image.tar}"
 : "${SOURCE_IMAGE_REFERENCE:=${DESTINATION_IMAGE}}"
 : "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
-: "${KUBECTL_IMAGE:=bitnami/kubectl:latest}"
+: "${KUBECTL_IMAGE:=alpine/k8s:1.34.9}"
 : "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
 : "${WAIT_FOR_COMPLETION:=1}"
 : "${POD_ACTIVE_DEADLINE_SECONDS:=14400}"

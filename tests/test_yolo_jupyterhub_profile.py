@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from typing import Any
@@ -12,6 +13,39 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _normalized_dockerfile(source: str) -> tuple[str, ...]:
+    """Return functional Dockerfile lines without presentation-only differences."""
+
+    return tuple(
+        re.sub(r"\s+", " ", line.strip())
+        for line in source.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    )
+
+
+def test_profile_build_jobs_embed_the_canonical_dockerfiles() -> None:
+    """Prevent standalone cluster builds from drifting from local image definitions."""
+
+    for profile_name in ("yolo", "sam3", "nerfstudio"):
+        dockerfile = (REPO_ROOT / f"notebooks/Dockerfile.{profile_name}-jupyterhub").read_text(
+            encoding="utf-8"
+        )
+        build_job = _load_yaml(
+            REPO_ROOT / f"notebooks/k8s/build-{profile_name}-jupyterhub.job.yaml"
+        )
+        writer = next(
+            argument
+            for container in build_job["spec"]["template"]["spec"]["initContainers"]
+            for argument in container.get("args", [])
+            if "cat > /workspace/Dockerfile <<'EOF'" in argument
+        )
+        embedded = writer.split("cat > /workspace/Dockerfile <<'EOF'\n", 1)[1].split(
+            "\nEOF", 1
+        )[0]
+
+        assert _normalized_dockerfile(embedded) == _normalized_dockerfile(dockerfile)
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
@@ -41,6 +75,30 @@ def test_jupyterhub_server_options_groups_ihv_and_nrp_profiles() -> None:
         "YOLO",
         "SAM3",
         "Nerfstudio",
+    }
+
+
+def test_jupyter_profiles_use_current_stable_upstream_images() -> None:
+    """Keep upstream notebook profiles on the reviewed current snapshot or release."""
+
+    config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")
+    expected_images = {
+        "Scipy": "quay.io/jupyter/scipy-notebook:2026-08-17",
+        "R": "quay.io/jupyter/r-notebook:2026-08-17",
+        "Julia": "quay.io/jupyter/julia-notebook:2026-08-17",
+        "Tensorflow": "quay.io/jupyter/tensorflow-notebook:cuda-2026-08-17",
+        "Pytorch": "quay.io/jupyter/pytorch-notebook:cuda12-2026-08-17",
+        "Datascience (scipy, Julia, R)": ("quay.io/jupyter/datascience-notebook:2026-08-17"),
+        "Pyspark": "quay.io/jupyter/pyspark-notebook:2026-08-17",
+        "All Spark": "quay.io/jupyter/all-spark-notebook:2026-08-17",
+    }
+
+    assert {
+        name: _profile(name)["kubespawner_override"]["image_spec"] for name in expected_images
+    } == expected_images
+    assert config["singleuser"]["image"] == {
+        "name": "quay.io/jupyter/scipy-notebook",
+        "tag": "2026-08-17",
     }
 
 
@@ -117,8 +175,12 @@ def test_yolo_build_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
         assert "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks" in source
     assert "cp /source-notebooks/*.ipynb /workspace/" in build_job
     assert "cp /source-notebooks/vineyard_semantic_dataset.py /workspace/" in build_job
-    assert "ultralytics==8.4.104" in dockerfile
-    assert "ultralytics==8.4.104" in build_job
+    assert "cuda12-2026-08-17" in dockerfile
+    assert 'kubectl_version="v1.34.10"' in dockerfile
+    assert "ultralytics==8.4.121" in dockerfile
+    assert "opencv-python==5.0.0.93" in dockerfile
+    assert "opencv-python-headless" not in dockerfile
+    assert "ultralytics==8.4.121" in build_job
     assert "name: yolo-profile-notebooks" in build_job
 
 
@@ -288,9 +350,9 @@ def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
         for arg in container.get("args", [])
     ]
     assert any("yolo-jupyterhub:latest" in arg for arg in init_args)
-    assert any("ultralytics==8.4.104" in arg for arg in init_args)
-    assert any("numpy>=1.26,<2" in arg for arg in init_args)
-    assert any("opencv-python>=4.10,<5" in arg for arg in init_args)
+    assert any("ultralytics==8.4.121" in arg for arg in init_args)
+    assert any("numpy==2.4.6" in arg for arg in init_args)
+    assert any("opencv-python==5.0.0.93" in arg for arg in init_args)
 
     check_container = check_pod["spec"]["containers"][0]
     assert check_container["image"].endswith("/yolo-jupyterhub:latest")
@@ -330,9 +392,10 @@ def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> 
         for arg in container.get("args", [])
     ]
     assert any("sam3-jupyterhub:latest" in arg for arg in init_args)
-    assert any("transformers>=4.57,<5" in arg for arg in init_args)
-    assert any("huggingface-hub>=0.34,<1" in arg for arg in init_args)
-    assert any("accelerate>=0.34,<2" in arg for arg in init_args)
+    assert any("transformers==5.15.0" in arg for arg in init_args)
+    assert any("huggingface-hub==1.27.0" in arg for arg in init_args)
+    assert any("accelerate==1.14.0" in arg for arg in init_args)
+    assert any("opencv-python-headless==5.0.0.93" in arg for arg in init_args)
 
     check_container = check_pod["spec"]["containers"][0]
     assert check_container["image"].endswith("/sam3-jupyterhub:latest")
@@ -351,3 +414,18 @@ def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> 
         if "secret" in volume
     }
     assert secrets["huggingface-token"] == "huggingface-token"
+
+
+def test_nerfstudio_profile_pins_upstream_and_jupyter_releases() -> None:
+    """Keep the wrapper on reproducible latest stable upstream components."""
+
+    dockerfile = (REPO_ROOT / "notebooks/Dockerfile.nerfstudio-jupyterhub").read_text(
+        encoding="utf-8"
+    )
+
+    assert "nerfstudio:1.1.5" in dockerfile
+    assert "jupyterhub==5.5.1" in dockerfile
+    assert "jupyter_server_terminals==0.5.4" in dockerfile
+    assert "jupyterlab==4.6.3" in dockerfile
+    assert 'kubectl_version="v1.34.10"' in dockerfile
+    assert "nerfstudio:latest" not in dockerfile

@@ -1,0 +1,12 @@
+ignored:
+  # Distribution packages intentionally follow the package snapshot owned by each pinned base.
+  - DL3008
+  # Jupyter images deliberately retain their named root user for the single-user launcher.
+  - DL3002
+  - DL3066
+  # Separate build layers preserve expensive dependency caches; token-named ENV values are paths.
+  - DL3059
+  - DL3064
+  # Temporary source-directory changes and process smoke checks are build-local operations.
+  - DL3003
+  - DL3001

@@ -15,7 +15,10 @@ spec:
         - python
         - -c
         - |
-          import sys, subprocess
+          import sys
+          import subprocess
+          from importlib.metadata import version
+
           print("Python:", sys.version)
           pkgs = ["jupyterhub", "jupyter_server", "jupyter_client", "notebook", "jupyterlab"]
           for p in pkgs:
@@ -24,6 +27,16 @@ spec:
                   print(f"{p}: {getattr(mod, '__version__', 'installed')}")
               except ImportError as e:
                   print(f"{p}: MISSING ({e})")
+          for distribution, expected in {
+              "jupyterhub": "5.5.1",
+              "jupyter-server-terminals": "0.5.4",
+              "jupyterlab": "4.6.3",
+          }.items():
+              actual = version(distribution)
+              print(f"{distribution}: {actual}")
+              if actual != expected:
+                  raise SystemExit(f"{distribution}: expected {expected}, found {actual}")
+          subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
           # Check jupyterhub-singleuser exists
           import shutil
           print("jupyterhub-singleuser:", shutil.which("jupyterhub-singleuser"))

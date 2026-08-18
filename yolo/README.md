@@ -254,7 +254,9 @@ YOLO JupyterHub Profile
 The shared `ihv-cenic` JupyterHub now includes a `YOLO` profile for Ultralytics training and
 inference. The profile uses the image built from
 [../notebooks/Dockerfile.yolo-jupyterhub](../notebooks/Dockerfile.yolo-jupyterhub), requests
-one GPU, and mounts the two shared data volumes used by the labeling workflow:
+one GPU, and mounts the two shared data volumes used by the labeling workflow. The maintained
+image uses the August 17, 2026 CUDA 12 Jupyter snapshot and Ultralytics 8.4.121; the CUDA 12
+line retains compatibility with the profile's Turing GPU scheduling boundary.
 
 - `/home/shared/ihv-data` -> `ihv-data-cephfs`, read-only IHV field data mirrored from S3
 - `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT backend shared data

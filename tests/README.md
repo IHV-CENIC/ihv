@@ -16,6 +16,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_gps_sidecar.py`                                     | coordinate, sidecar format, and alignment owners     |
 | `test_analyze_drone_schedule_inputs.py`                   | direct block, cadence, and i360 planning owners      |
 | `test_compare_sensor_locations.py`                        | direct sensor-location comparison and CLI boundary   |
+| `test_container_dependency_pins.py`                       | reviewed container package and image versions        |
 | `test_enrich_sensor_sheet.py`                             | typed sensor-sheet source and row enrichment policy  |
 | `test_enrich_sensor_sheet_inventory.py`                   | direct inventory matching and row-merge owners       |
 | `test_enrich_sensor_sheet_postgis.py`                     | canonical PostGIS sensor and block reference loading |
@@ -156,7 +157,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_unsorted_intake_paths.py`             | source identity and set-listing path contracts       |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces                     |
 | `test_map_upload_watcher.py`                              | watcher settings, shared text, state, and scaling    |
-| `test_mcp_server.py`                                      | FastMCP v2 tool-registry contract                    |
+| `test_mcp_server.py`                                      | FastMCP v3 tool-registry contract                    |
 | `test_mcp_server_http.py`                                 | direct MCP HTTP request-processing boundary          |
 | `test_align_local_sorted_to_s3_planning.py`               | plan contract and target-planning ownership          |
 | `test_align_local_sorted_to_s3_inventory.py`              | local inventory and shared S3 listing adaptation     |

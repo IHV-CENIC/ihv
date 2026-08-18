@@ -36,7 +36,7 @@ RUN apt-get update \
     libxrender1 \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/apt-cache
 
-RUN python3 -m pip install --no-cache-dir pyyaml
+RUN python3 -m pip install --no-cache-dir pyyaml==6.0.3
 
 # Build context is `splat/` (the checked-in in-cluster image-build workflow stages it there).
 COPY configs/colmap.yaml /opt/splat/configs/colmap.yaml

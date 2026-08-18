@@ -17,6 +17,9 @@ spec:
           import importlib.util
           import os
           import shutil
+          import subprocess
+          import sys
+          from importlib.metadata import version
           from pathlib import Path
 
           packages = (
@@ -33,6 +36,26 @@ spec:
               if importlib.util.find_spec(package) is None:
                   raise SystemExit(f"missing package: {package}")
               print(f"{package}: OK")
+
+          expected_versions = {
+              "Pillow": "12.3.0",
+              "numpy": "2.4.6",
+              "accelerate": "1.14.0",
+              "safetensors": "0.8.0",
+              "transformers": "5.15.0",
+              "huggingface-hub": "1.27.0",
+              "boto3": "1.43.73",
+              "python-dotenv": "1.2.3",
+              "opencv-python-headless": "5.0.0.93",
+              "pandas": "3.0.5",
+              "matplotlib": "3.11.1",
+          }
+          for distribution, expected in expected_versions.items():
+              actual = version(distribution)
+              print(f"{distribution}: {actual}")
+              if actual != expected:
+                  raise SystemExit(f"{distribution}: expected {expected}, found {actual}")
+          subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
 
           from transformers import AutoModel, AutoProcessor
 

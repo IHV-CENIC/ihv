@@ -16,7 +16,9 @@ ARG NERFSTUDIO_GIT_REF=50e0e3c70c775e89333256213363badbf074f29d
 ARG TORCH_VERSION=2.1.2+cu118
 ARG TORCHVISION_VERSION=0.16.2+cu118
 ARG NUMPY_VERSION=1.26.4
-ARG SETUPTOOLS_SPEC=<81
+ARG PIP_VERSION=26.2.1
+ARG SETUPTOOLS_VERSION=80.10.2
+ARG WHEEL_VERSION=0.48.0
 
 # Persist these into the runtime environment so the training job can write them into artifacts.
 ENV TORCH_CUDA_INDEX_URL=${TORCH_CUDA_INDEX_URL}
@@ -62,12 +64,15 @@ RUN python3 -m venv /opt/venv
 ENV VIRTUAL_ENV=/opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+RUN pip install --no-cache-dir --upgrade \
+    "pip==${PIP_VERSION}" \
+    "setuptools==${SETUPTOOLS_VERSION}" \
+    "wheel==${WHEEL_VERSION}"
 
 RUN /usr/local/cuda/bin/nvcc --version \
     && pip install --no-cache-dir \
     "numpy==${NUMPY_VERSION}" \
-    pyyaml \
+    "pyyaml==6.0.3" \
     && pip install --no-cache-dir \
     "torch==${TORCH_VERSION}" "torchvision==${TORCHVISION_VERSION}" --index-url ${TORCH_CUDA_INDEX_URL} \
     && pip install --no-cache-dir \
@@ -78,7 +83,7 @@ RUN /usr/local/cuda/bin/nvcc --version \
     "numpy==${NUMPY_VERSION}" \
     "opencv-python==4.10.0.84" \
     "opencv-python-headless==4.10.0.84" \
-    "setuptools${SETUPTOOLS_SPEC}"
+    "setuptools==${SETUPTOOLS_VERSION}"
 
 # Sanity check: ensure Nerfstudio imports and its core script modules are present.
 RUN python3 -c "import nerfstudio; print('nerfstudio import ok')" \

@@ -2,6 +2,27 @@
 
 ## 2026-08-17
 
+- Upgraded the YOLO JupyterHub production base from the April 2024 CUDA 12 snapshot to the
+  August 17, 2026 snapshot, inherited its current Jupyter/PyTorch stack, and pinned every added
+  Python package to its latest stable compatible release, including Ultralytics 8.4.121 and
+  NumPy 2.4.6, the newest release accepted by the base's Numba 0.66. Removed the overlapping
+  OpenCV GUI/headless install and added an absence boundary plus local/cluster Dockerfile
+  parity coverage. Applied the same current snapshot and exact-package policy to SAM3, upgraded
+  the wrapper to Nerfstudio 1.1.5 and JupyterHub 5.5.1, advanced the deployment command to the
+  matching JupyterHub 4.4.1 chart, and moved all standard profiles from the April 2024 image
+  set to August 17, 2026. Patched only those profile values into the live Helm Secret and
+  refreshed the Hub through its detach-aware restart job; the public endpoint returned its
+  expected login redirect afterward. The live chart remains on 4.3.3 because the cluster
+  utilization admission policy currently rejects Deployment updates.
+
+- Pinned remaining container-only production dependencies to reviewed stable releases,
+  including Qdrant 1.19.0, ONNX Runtime GPU 1.29.0, PyYAML 6.0.3, and the latest
+  Nerfstudio-compatible setuptools 80.10.2. Corrected Dockerfile discovery so Hadolint now
+  checks all 20 nested Dockerfiles instead of empty stdin, with documented exceptions only for
+  intentional base-snapshot and build-layer policy. Rolled the singleton Qdrant StatefulSet,
+  corrected its fractional-byte memory limit, and verified that the `ihv_chunks` collection
+  retained all 13,875 points across both restarts.
+
 - Upgraded the local and Kubernetes pgSTAC migration runtime from pypgstac 0.9.11 to the latest
   stable 0.9.12 release and kept both execution paths under one regression contract. Reran the
   live migration, read back `pgstac.get_version()` as 0.9.12, and verified all seven retained

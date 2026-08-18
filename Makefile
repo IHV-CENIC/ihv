@@ -15,7 +15,9 @@ PRETTIER = ./node_modules/.bin/prettier
 MARKDOWN_PATHS = '*.md' '*.md.bak'
 MARKDOWN_ARCHIVE_PATHS = '*.md.bak'
 JAVASCRIPT_PATHS = '*.js'
-DOCKERFILE_PATHS = 'Dockerfile*'
+DOCKERFILE_PATHS = ':(glob)**/Dockerfile*' \
+	':(exclude,glob)**/*.dockerignore' \
+	':(exclude,glob)**/Dockerfile*.patch'
 POWERSHELL_PATHS = '*.ps1'
 XML_PATHS = '*.qgs' '*.qlr' '*.qmd'
 PLIST_TEMPLATE_PATHS = '*.plist.tpl'

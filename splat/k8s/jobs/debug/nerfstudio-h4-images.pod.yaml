@@ -57,7 +57,7 @@ spec:
           mountPath: /scratch
   containers:
     - name: nerfstudio
-      image: ghcr.io/nerfstudio-project/nerfstudio:latest
+      image: ghcr.io/nerfstudio-project/nerfstudio:1.1.5
       imagePullPolicy: IfNotPresent
       command: ["bash", "-lc", "sleep infinity"]
       stdin: true
