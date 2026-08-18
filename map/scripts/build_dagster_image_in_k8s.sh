@@ -206,7 +206,7 @@ render_kaniko_job_template \
     "/workspace/map/k8s/Dockerfile.dagster" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-"${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+WAIT_TIMEOUT=60m "${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 registry_repo="${REGISTRY_REPO#*/}"
 probe_output="$(

@@ -30,7 +30,7 @@ def test_skopeo_push_templates_log_success_only_after_copy_completes() -> None:
         if template_path.name == "build-train-image.job.yaml":
             assert "--image-parallel-copies=__SKOPEO_IMAGE_PARALLEL_COPIES__" in template
             assert "--dest-precompute-digests" in template
-            assert "timeout --signal=TERM --kill-after=30s 8m skopeo copy" in template
+            assert "timeout --signal=TERM --kill-after=30s 30m skopeo copy" in template
             assert "Retrying Skopeo push with reusable digests" in template
         archive = "docker-archive:/workspace/image.tar"
         if template_path.name == "build-mcp-image.buildkit.job.yaml":

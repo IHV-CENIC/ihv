@@ -209,7 +209,7 @@ spec:
               export TMPDIR=/workspace/skopeo-tmp
               attempt=1
               while true; do
-                if timeout --signal=TERM --kill-after=30s 8m skopeo copy \
+                if timeout --signal=TERM --kill-after=30s 30m skopeo copy \
                   --debug \
                   --dest-authfile=/kaniko/.docker/config.json \
                   --dest-precompute-digests \

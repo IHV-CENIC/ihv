@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-08-18
+
+- Extended the Dagster image publisher's bounded Skopeo attempt window to 30 minutes and its
+  caller's overall Kubernetes Job wait to 60 minutes. Large reproducible layers can now finish
+  uploading without restarting every eight minutes, while retries and completion remain
+  explicitly bounded and regression-tested. Published the Python 3.12.14 runtime through that
+  path and synchronized its immutable digest across Dagster run pods, webserver, and daemon.
+
 ## 2026-08-17
 
 - Replaced floating Python slim base tags with exact current patch images: Python 3.12.14 for

@@ -37,6 +37,10 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
         'cp "${dagster_requirements_path}" '
         '"${tmpdir}/context/requirements-dagster.txt"' in build_script
     )
+    assert (
+        'WAIT_TIMEOUT=60m "${root}/scripts/wait_job.sh" '
+        '"${job_name}" "${K8S_NAMESPACE}"' in build_script
+    )
 
 
 def test_make_runs_dagster_tests_once_in_the_isolated_environment() -> None:
