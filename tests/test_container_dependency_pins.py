@@ -127,6 +127,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "opendronemap/odm:3." + "5.6",
         "opendronemap/odm:" + "gpu",
         "jrottenberg/ffmpeg:7." + "1-alpine",
+        "kubernetesui/dashboard:v2." + "7.0",
     )
 
     for version in superseded_versions:

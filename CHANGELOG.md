@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Removed the unused standalone Kubernetes Dashboard 2.7 manifest after confirming none of its
+  Deployment, Service, service account, Role, or RoleBinding objects exist in the live
+  namespace. The separate shared-dashboard access policy remains intact.
+
 - Upgraded immutable processing templates to FFmpeg 8.1 and OpenDroneMap 3.6.2, including exact
   CPU and GPU image owners used by generated direct-ODM and full-resolution COG Jobs.
 

@@ -94,6 +94,9 @@
 
 ## Maintenance
 
+- [x] Remove the undeployed legacy Kubernetes Dashboard 2 manifest; current Dashboard releases
+      use a multi-component Helm architecture instead of the retired standalone deployment.
+
 - [x] Upgrade immutable media and photogrammetry job templates to FFmpeg 8.1 and OpenDroneMap
       3.6.2.
 
