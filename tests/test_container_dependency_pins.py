@@ -66,6 +66,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ),
         ("mcp/ihv-mcp-restart.logging.yaml", ("alpine/k8s:1.34.9",)),
         ("scripts/apply_restart_failure_logging_manifests.sh", ("mcp/k8s/mcp-gpu.yaml",)),
+        (
+            "map/ingestion/direct_odm_batch_process_job.py",
+            ("opendronemap/odm:3.6.2",),
+        ),
+        ("map/k8s/scaleodm-direct-odm-job.yaml", ("opendronemap/odm:3.6.2-gpu",)),
+        ("yolo/k8s/i360-two-stream-transcode.yaml", ("jrottenberg/ffmpeg:8.1-alpine",)),
     ],
 )
 def test_container_dependencies_use_reviewed_stable_versions(
@@ -118,6 +124,9 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "ihv-k8s-" + "restart-tools",
         "python:3.12-" + "alpine",
         "python:3.12.13-" + "alpine3.24",
+        "opendronemap/odm:3." + "5.6",
+        "opendronemap/odm:" + "gpu",
+        "jrottenberg/ffmpeg:7." + "1-alpine",
     )
 
     for version in superseded_versions:

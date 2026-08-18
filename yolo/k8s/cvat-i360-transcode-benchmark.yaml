@@ -21,7 +21,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: benchmark
-          image: jrottenberg/ffmpeg:7.1-alpine
+          image: jrottenberg/ffmpeg:8.1-alpine
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ceu"]
           args:

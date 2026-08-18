@@ -317,7 +317,7 @@ def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
     assert retry["metadata"]["name"].startswith("map-odm-retry-")
     assert retry["metadata"]["labels"]["ihv.cenic/retry-of"] == "map-odm-original-failure"
     assert retry["spec"]["template"]["spec"]["containers"][0]["image"] == (
-        "docker.io/opendronemap/odm:3.5.6"
+        "docker.io/opendronemap/odm:3.6.2"
     )
     assert api.deleted == []
     assert execution["state"] == "odm_submitted"

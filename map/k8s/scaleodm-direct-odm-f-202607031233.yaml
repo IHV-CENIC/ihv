@@ -26,7 +26,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: process
-          image: docker.io/opendronemap/odm:gpu
+          image: docker.io/opendronemap/odm:3.6.2-gpu
           command:
             - /bin/bash
             - -c

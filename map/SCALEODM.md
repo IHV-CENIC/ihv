@@ -49,16 +49,16 @@ and uploads products below that prefix's `derivatives/odm/` directory. It bypass
 API/Argo wrapper, so it does not create a ScaleODM task record.
 
 The direct Job requests `nvidia.com/gpu: 1`, selects nodes with
-`feature.node.kubernetes.io/pci-10de.present=true`, uses the official `opendronemap/odm:gpu`
-image, and passes `--feature-type sift`; the NVIDIA device plugin must be installed on the
-cluster. The current ScaleODM 0.2.0 workflow builder still hardcodes `node-type: cpu` and does
-not expose a GPU resource limit, so changing only `SCALEODM_ODM_IMAGE` would not enable CUDA
-for API-created workflows.
+`feature.node.kubernetes.io/pci-10de.present=true`, uses the official
+`opendronemap/odm:3.6.2-gpu` image, and passes `--feature-type sift`; the NVIDIA device plugin
+must be installed on the cluster. The current ScaleODM 0.2.0 workflow builder still hardcodes
+`node-type: cpu` and does not expose a GPU resource limit, so changing only
+`SCALEODM_ODM_IMAGE` would not enable CUDA for API-created workflows.
 
 ### Direct CPU processor recovery
 
 The `ihv-cenic` size-tiered CPU direct-ODM processor is separate from the GPU reference Job
-above. It pins `docker.io/opendronemap/odm:3.5.6` instead of using a floating `latest` tag and
+above. It pins `docker.io/opendronemap/odm:3.6.2` instead of using a floating `latest` tag and
 preflights `gdalbuildvrt`, `gdal_translate`, and `gdalinfo` before it reserves time for a
 costly render. This prevents a toolchain drift from being discovered only after mesh rendering
 has finished.

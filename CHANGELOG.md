@@ -2,6 +2,9 @@
 
 ## 2026-08-17
 
+- Upgraded immutable processing templates to FFmpeg 8.1 and OpenDroneMap 3.6.2, including exact
+  CPU and GPU image owners used by generated direct-ODM and full-resolution COG Jobs.
+
 - Pinned Python helper Jobs and CronJobs to the reproducible latest 3.12 patch runtime,
   `python:3.12.14-alpine3.24`, including live storage, dashboard, restart, and failure-logging
   workloads.

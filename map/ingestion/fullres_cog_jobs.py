@@ -26,7 +26,7 @@ from map.ingestion.kubernetes_rclone_container import build_rclone_container
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 FULLRES_COG_JOB_NAMESPACE = "ihv-cenic"
-FULLRES_COG_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.5.6"
+FULLRES_COG_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.6.2"
 
 
 def fullres_cog_job_name(dataset_id: str) -> str:

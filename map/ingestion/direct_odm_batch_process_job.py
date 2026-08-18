@@ -30,7 +30,7 @@ from map.ingestion.kubernetes_job_manifest import (
     volume_mounts,
 )
 
-DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.5.6"
+DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.6.2"
 
 
 def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
