@@ -357,13 +357,14 @@ curl --header "PRIVATE-TOKEN: <token>" \
   https://gitlab.nrp-nautilus.io/api/v4/personal_access_tokens/self
 ```
 
-The checked-in in-cluster jobs now build a tarball with Kaniko and push it with skopeo, which
-avoids the Kaniko push path that was stalling against the GitLab registry.
+The checked-in in-cluster jobs build a tarball with Kaniko and publish it with the immutable
+repo-owned archive-publisher image. That image wraps Skopeo's serialized, precomputed-digest
+upload in bounded retries and avoids the Kaniko push path that stalled against GitLab.
 
-If a build fails near the end of the push step, retry the job. The push now happens in a
-separate skopeo container, so the old Kaniko push-retry advice no longer applies.
+If a build fails near the end of the push step, retry the Job. Publication runs in a separate
+`image-publish` container, so the old Kaniko push-retry advice no longer applies.
 
-If Kaniko already finished and `/workspace/image.tar` exists but the final `skopeo-push`
+If Kaniko already finished and `/workspace/image.tar` exists but the final `image-publish`
 container stalls, use [../scripts/push_image_from_pod.sh](../scripts/push_image_from_pod.sh) to
 keep the recovery path in-cluster. It launches a separate relay Job that streams the tarball
 from the source pod over `kubectl exec` and then runs only the registry push step. If you set
@@ -378,8 +379,8 @@ can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build i
 so Kaniko can clone the build context.
 
 NRP GitLab registry auth uses a Bearer challenge at `https://gitlab.nrp-nautilus.io/jwt/auth`
-with `service=container_registry`. Kaniko and skopeo exchange the configured credentials there
-to get a registry token, then use that token for the `/v2/` push/pull flow.
+with `service=container_registry`. Kaniko and the publisher exchange the configured credentials
+there to get a registry token, then use that token for the `/v2/` push/pull flow.
 
 If a `/v2` request returns `401`, check the `WWW-Authenticate` header before concluding the
 registry secret is wrong. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth`
@@ -398,7 +399,7 @@ Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ihv-cenic
 that SSH key is not authorized for the repo, use `gitlab-git-credentials` for the HTTPS clone
 path instead (GitLab REST v4).
 
-1. Submit in-cluster builds (Kaniko + skopeo)
+1. Submit in-cluster builds (Kaniko + shared publisher)
 
 ```bash
 export K8S_NAMESPACE=<namespace>
@@ -423,7 +424,7 @@ path and switches to S3 build-context mode when no clone secret is configured. I
 force S3 build-context mode, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and
 `S3_CONTEXT_KEY` before invoking the script. For large trainer rebuilds, you can also set
 `IMAGE_TAR_PVC_NAME=<pvc>` to store the rendered `/workspace/image.tar` on a PVC instead of the
-build pod's `emptyDir` while keeping the same path for the subsequent skopeo push and any
+build pod's `emptyDir` while keeping the same path for subsequent publication and any
 relay-based recovery.
 
 If `kubectl apply` times out while fetching OpenAPI validation, rerun with
@@ -438,14 +439,14 @@ relay that tarball into a fresh in-cluster push job instead of routing it throug
 ```bash
 export K8S_NAMESPACE=<namespace>
 export SOURCE_POD=<build-pod-name>
-export SOURCE_CONTAINER=skopeo-push
+export SOURCE_CONTAINER=image-publish
 export DESTINATION_IMAGE=<registry>/<namespace>/<image>:<tag>
 
 ./scripts/push_image_from_pod.sh
 ```
 
 The relay helper retries the full push job on failure by default, which helps recover from
-transient registry disconnects and dropped `skopeo` uploads. Tune the outer retry with
+transient registry disconnects and dropped uploads. Tune the outer retry with
 `PUSH_JOB_RETRIES` (default `3`) and `PUSH_JOB_RETRY_DELAY_SECONDS` (default `15`).
 
 The trainer build now publishes a cached dependency layer as
@@ -835,10 +836,11 @@ These templates are kept for manual runs and are **not** required for the main p
 
 - `splat/k8s/jobs/push-image-from-pod.job.yaml`
   - Purpose: recover a completed `/workspace/image.tar` from a source pod into a separate
-    in-cluster skopeo push job.
-  - Required placeholders: `__JOB_NAME__`, `__KUBECTL_IMAGE__`, `__SKOPEO_IMAGE__`,
-    `__REGISTRY_SECRET_NAME__`, `__SOURCE_NAMESPACE__`, `__SOURCE_POD__`,
-    `__SOURCE_CONTAINER__`, `__SOURCE_IMAGE_TAR_PATH__`, `__DESTINATION_IMAGE__`.
+    in-cluster archive-publisher Job.
+  - Required placeholders: `__JOB_NAME__`, `__KUBECTL_IMAGE__`,
+    `__IMAGE_ARCHIVE_PUBLISHER_IMAGE__`, `__REGISTRY_SECRET_NAME__`, `__SOURCE_NAMESPACE__`,
+    `__SOURCE_POD__`, `__SOURCE_CONTAINER__`, `__SOURCE_IMAGE_TAR_PATH__`,
+    `__DESTINATION_IMAGE__`.
   - Companion RBAC: `splat/k8s/rbac/push-image-from-pod.rbac.yaml`.
 
 - `splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml`

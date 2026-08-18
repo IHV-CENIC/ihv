@@ -164,7 +164,7 @@ def test_splat_build_manifest_passes_context_contract_to_template_owner() -> Non
         "active_s3_context_bucket=context-bucket\n"
         "KANIKO_REGISTRY_MIRROR=mirror.example\n"
         "KANIKO_IMAGE_DOWNLOAD_RETRY=3\n"
-        "SKOPEO_IMAGE=skopeo:stable\n"
+        "IMAGE_ARCHIVE_PUBLISHER_IMAGE=publisher:stable\n"
         "git_ssh_env_block=\n"
         "git_ssh_volume_block=\n"
         "git_ssh_volume_mount_block=\n"

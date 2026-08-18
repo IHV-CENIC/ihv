@@ -165,14 +165,14 @@ kubectl -n ihv-cenic wait job/build-nerfstudio-jupyterhub \
   --for=condition=complete --timeout=30m
 ```
 
-The skopeo push stage in the Job retries transient GitLab registry upload failures with
-`--debug --retry-times=20`, so brief EOF or 5xx errors should self-heal without manual
-restarts.
+The shared archive-publisher stage retries transient GitLab registry upload failures with
+bounded attempts and reusable digests, so brief EOF or 5xx errors should self-heal without
+manual restarts.
 
 Verify the push succeeded before spawning a new server:
 
 ```bash
-kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c skopeo-push --tail=5
+kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c image-publish --tail=5
 ```
 
 Build and publish the YOLO wrapper image with the matching checked-in Kaniko Job:

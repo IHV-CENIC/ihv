@@ -2,6 +2,13 @@
 
 ## 2026-08-18
 
+- Consolidated MCP, map, Splat, CVAT, notebook, and recovery archive pushes on one immutable
+  repo-owned publisher image. The shared runtime pins Skopeo 1.22.2 by upstream digest and owns
+  serialized uploads, precomputed digests, bounded attempts, registry authentication, and
+  terminal completion logs; build templates no longer embed divergent Skopeo loops or mutable
+  third-party publisher images. Published and smoke-tested the canonical image at digest
+  `sha256:43dcf60dbef1bb25d8f955571025a58eeada3c7b9dd6c191fd36a362e0f66683`.
+
 - Raised the development HTTP/2 client floor to current stable `httpx2` 2.11.0 after resolving
   both maintained Python environments against their latest compatible graphs. Documented the
   remaining older-looking transitive packages as upstream compatibility contracts: FastMCP 3.4

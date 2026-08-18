@@ -41,7 +41,7 @@ Helper: use `./scripts/check_job.sh <job> <ns>` for quick status/log tails.
         keep the same path
   - [x] align checked-in splat scene/storage defaults and README examples with the active
         `ihv-cenic` bucket so fresh validation renders target the documented P-block S3 paths
-  - [x] add a reusable in-cluster image-tar relay recovery path for stalled `skopeo-push`
+  - [x] add a reusable in-cluster image-tar relay recovery path for stalled `image-publish`
         builds via `scripts/push_image_from_pod.sh` plus the companion relay Job/RBAC
         manifests, so completed `/workspace/image.tar` artifacts can be re-pushed without
         routing the payload through the operator laptop

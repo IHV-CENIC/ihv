@@ -359,8 +359,8 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert "openapi_url=None" in stt_server
 
 
-def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
-    """Keep native builds on the established Kaniko-to-tar then Skopeo push path."""
+def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
+    """Keep native builds on the established Kaniko-to-tar publisher path."""
 
     builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
         encoding="utf-8"
@@ -368,7 +368,7 @@ def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
     assert 'cp "${root}/map/environment.py"' in builder
     assert 'cp "${root}/map/postgres_json.py"' in builder
     assert 'cp "${root}/map/s3_client.py"' in builder
-    assert 'SKOPEO_IMAGE_PARALLEL_COPIES="${SKOPEO_IMAGE_PARALLEL_COPIES}"' in builder
+    assert 'IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
     renderer = Path("splat/scripts/manifest_rendering.sh").read_text(encoding="utf-8")
 
@@ -379,5 +379,7 @@ def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
     assert '"${tmpdir}/context/map/better_auth/node_modules"' in builder
     assert "- --tarPath=/workspace/image.tar" in template
     assert "- --no-push" in template
-    assert "name: skopeo-push" in template
-    assert "docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__" in template
+    assert "name: image-publish" in template
+    assert 'command: ["/usr/local/bin/publish-image-archive"]' in template
+    assert "value: /workspace/image.tar" in template
+    assert "skopeo copy" not in template

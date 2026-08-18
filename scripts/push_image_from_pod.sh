@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Relay a completed in-cluster image tarball into a separate skopeo-only push job.
+# Relay a completed in-cluster image tarball into a separate archive-publisher Job.
 #
 # This is the recovery path for builds that produced `/workspace/image.tar` successfully but
 # stalled in the original registry push step. The tarball stays in-cluster: the relay init
-# container streams it from the source pod over `kubectl exec`, then the relay `skopeo` step
+# container streams it from the source pod over `kubectl exec`, then the shared publisher
 # pushes the requested destination tag.
 #
 # Required environment:
@@ -50,7 +50,7 @@ require DESTINATION_IMAGE
 : "${SOURCE_IMAGE_REFERENCE:=${DESTINATION_IMAGE}}"
 : "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
 : "${KUBECTL_IMAGE:=alpine/k8s:1.34.9}"
-: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.22.2}"
+: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 : "${WAIT_FOR_COMPLETION:=1}"
 : "${POD_ACTIVE_DEADLINE_SECONDS:=14400}"
 : "${SOURCE_WAIT_TIMEOUT_SECONDS:=7200}"
@@ -61,9 +61,9 @@ require DESTINATION_IMAGE
 : "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
 
 if [[ -z "${SOURCE_CONTAINER+x}" ]]; then
-	# The build pods in this workflow normally push from the skopeo sidecar, so keep that as the
+	# The build pods in this workflow normally push from the publisher sidecar, so keep that as the
 	# implicit source container unless the caller needs a different producer.
-	SOURCE_CONTAINER="skopeo-push"
+	SOURCE_CONTAINER="image-publish"
 fi
 
 if [[ -z "${IMAGE_PUSH_JOB_NAME:-}" ]]; then
@@ -128,7 +128,7 @@ render_placeholder_template \
 	"JOB_NAME" "${IMAGE_PUSH_JOB_NAME}" \
 	"POD_ACTIVE_DEADLINE_SECONDS" "${POD_ACTIVE_DEADLINE_SECONDS}" \
 	"KUBECTL_IMAGE" "${KUBECTL_IMAGE}" \
-	"SKOPEO_IMAGE" "${SKOPEO_IMAGE}" \
+	"IMAGE_ARCHIVE_PUBLISHER_IMAGE" "${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" \
 	"REGISTRY_SECRET_NAME" "${REGISTRY_SECRET_NAME}" \
 	"SOURCE_NAMESPACE" "${SOURCE_NAMESPACE}" \
 	"SOURCE_POD" "${SOURCE_POD}" \

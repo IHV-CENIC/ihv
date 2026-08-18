@@ -132,7 +132,7 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert "render_kaniko_job_template" in build_script
     assert "gitlab_registry_v2_probe" in build_script
     assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}"' in build_script
-    assert 'SKOPEO_IMAGE_PARALLEL_COPIES="${SKOPEO_IMAGE_PARALLEL_COPIES}"' in build_script
+    assert 'IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES}"' in build_script
 
 
 def test_detector_activation_requires_a_ready_service_and_gateway_discovery() -> None:

@@ -4,7 +4,7 @@ set -euo pipefail
 # Purpose: Configure and sequence COLMAP plus trainer image builds inside Kubernetes with Kaniko.
 # Usage: Set K8S_NAMESPACE and REGISTRY_REPO, configure one build-context credential, then run
 #   ./splat/images/build_images_in_k8s.sh.
-# Environment: Build selection, Git/S3 context, registry, Kaniko, skopeo, image-tar, and wait
+# Environment: Build selection, Git/S3 context, registry, Kaniko, publishing, image-tar, and wait
 #   settings are documented below.
 # Inputs/outputs: Reads checked-in Job templates and prints reusable image export statements.
 # Side effects: Applies up to three Kubernetes build Jobs and optionally waits for completion.
@@ -16,7 +16,7 @@ set -euo pipefail
 # Required env vars:
 #   K8S_NAMESPACE
 #   REGISTRY_REPO              e.g. ghcr.io/joeording3 or registry.example.com/myteam
-#   REGISTRY_SECRET_NAME       registry secret with .dockerconfigjson for Kaniko build auth and skopeo push/pull
+#   REGISTRY_SECRET_NAME       registry secret with .dockerconfigjson for Kaniko build auth and image publishing
 #                              (GitLab registry auth exchanges these creds at /jwt/auth)
 #                              (default: gitlab-registry-push)
 # Optional env vars:
@@ -44,10 +44,10 @@ set -euo pipefail
 #   extracted at the archive root. Colmap keeps using `splat/`.
 #   IMAGE_TAR_PVC_NAME         optional PVC name used to store `/workspace/image.tar` off the
 #                              build context volume while preserving the same in-pod path for
-#                              skopeo and relay recovery
+#                              publishing and relay recovery
 #   KANIKO_REGISTRY_MIRROR     registry mirror for Docker Hub pulls (default: mirror.gcr.io)
 #   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls (default: 3)
-#   SKOPEO_IMAGE               image used for the registry push step (default: quay.io/skopeo/stable:v1.22.2)
+#   IMAGE_ARCHIVE_PUBLISHER_IMAGE  immutable repo-owned image used for the registry push step
 #   KUBECTL_VALIDATE           set to false to skip kubectl OpenAPI validation on apply
 #   NERFSTUDIO_GIT_REF         forwarded to trainer base image build
 #   TORCH_CUDA_INDEX_URL       forwarded to trainer base image build
@@ -103,7 +103,7 @@ S3_CONTEXT_KEY="${S3_CONTEXT_KEY:-}"
 COLMAP_S3_CONTEXT_KEY="${COLMAP_S3_CONTEXT_KEY:-}"
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR:-mirror.gcr.io}"
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY:-3}"
-SKOPEO_IMAGE="${SKOPEO_IMAGE:-quay.io/skopeo/stable:v1.22.2}"
+IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE:-$(image_archive_publisher_default_image)}"
 KUBECTL_VALIDATE="${KUBECTL_VALIDATE:-true}"
 TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
 BUILD_COLMAP="${BUILD_COLMAP:-1}"

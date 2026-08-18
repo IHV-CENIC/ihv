@@ -10,6 +10,13 @@
 # Notes: ConfigMap, apply, delete, and Job-wait lifecycle belongs to
 #   kubernetes_manifest_jobs.sh.
 
+# image_archive_publisher_default_image returns the immutable, repo-owned image that publishes
+# OCI archives. Keeping the pin here gives every build entrypoint one canonical default.
+image_archive_publisher_default_image() {
+	printf '%s\n' \
+		'gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:43dcf60dbef1bb25d8f955571025a58eeada3c7b9dd6c191fd36a362e0f66683'
+}
+
 # escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.
 # Args:
 #   $1: replacement text
@@ -43,7 +50,7 @@ render_placeholder_template() {
 	sed "${sed_args[@]}" "$src"
 }
 
-# render_kaniko_job_template renders one Kaniko+skopeo Job template using environment-provided
+# render_kaniko_job_template renders one Kaniko+publisher Job template using environment-provided
 # block replacements for the optional Git/S3/image-tar sections.
 # Args:
 #   $1: template file path
@@ -75,8 +82,8 @@ repls = {
     "__S3_CONTEXT_KEY__": os.environ.get("S3_CONTEXT_KEY", ""),
     "__KANIKO_REGISTRY_MIRROR__": os.environ.get("KANIKO_REGISTRY_MIRROR", ""),
     "__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
-    "__SKOPEO_IMAGE__": os.environ.get("SKOPEO_IMAGE", ""),
-    "__SKOPEO_IMAGE_PARALLEL_COPIES__": os.environ.get("SKOPEO_IMAGE_PARALLEL_COPIES", "1"),
+    "__IMAGE_ARCHIVE_PUBLISHER_IMAGE__": os.environ.get("IMAGE_ARCHIVE_PUBLISHER_IMAGE", ""),
+    "__IMAGE_PUBLISH_PARALLEL_COPIES__": os.environ.get("IMAGE_PUBLISH_PARALLEL_COPIES", "1"),
     "__DOCKERFILE__": dockerfile,
     "__IMAGE_TAR_PATH__": os.environ.get("IMAGE_TAR_PATH", ""),
 }

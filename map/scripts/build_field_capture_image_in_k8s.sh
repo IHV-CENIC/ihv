@@ -28,14 +28,14 @@ root="$(cd "${here}/../.." && pwd)"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
-: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.22.2}"
-: "${SKOPEO_IMAGE_PARALLEL_COPIES:=1}"
-
 # shellcheck disable=SC1091
 # shellcheck source=../../splat/scripts/manifest_rendering.sh
 source "${root}/splat/scripts/manifest_rendering.sh"
 # shellcheck disable=SC1091
 source "${root}/scripts/k8s_image_build_common.sh"
+
+: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
+: "${IMAGE_PUBLISH_PARALLEL_COPIES:=1}"
 
 k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
@@ -124,8 +124,8 @@ S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
 S3_CONTEXT_KEY="${s3_context_key}" \
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
-SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
-SKOPEO_IMAGE_PARALLEL_COPIES="${SKOPEO_IMAGE_PARALLEL_COPIES}" \
+IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" \
+IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES}" \
 GIT_SSH_ENV_BLOCK="" \
 GIT_SSH_VOLUME_BLOCK="" \
 GIT_SSH_VOLUME_MOUNT_BLOCK="" \

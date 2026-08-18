@@ -2,7 +2,7 @@
 
 # Purpose: Render one Splat Kaniko Job with its selected context, auth, and image-tar storage.
 # Usage: Source after manifest_rendering.sh and splat_image_build_context.sh.
-# Environment: IMAGE_TAR_PVC_NAME, registry/Git/S3/Kaniko/skopeo settings, and the context
+# Environment: IMAGE_TAR_PVC_NAME, registry/Git/S3/Kaniko/publisher settings, and the context
 #   owner's active bucket and authentication blocks configure the rendered manifest.
 # Inputs/outputs: Accepts a template, Job/image/Dockerfile/context values, build arguments, and
 #   S3 key; writes the completed Kubernetes manifest to stdout.
@@ -51,7 +51,7 @@ render_splat_image_build_job() {
 		S3_CONTEXT_KEY="${s3_context_key}" \
 		KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 		KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
-		SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
+		IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" \
 		GIT_SSH_ENV_BLOCK="${git_ssh_env_block}" \
 		GIT_SSH_VOLUME_BLOCK="${git_ssh_volume_block}" \
 		GIT_SSH_VOLUME_MOUNT_BLOCK="${git_ssh_volume_mount_block}" \

@@ -1,0 +1,7 @@
+FROM quay.io/skopeo/stable:v1.22.2@sha256:c7d3c512612f52805023cd38351081dad7e2729fc13d14b701e47c7c8bdd6615
+
+COPY --chmod=0555 scripts/k8s/publish_image_archive.sh /usr/local/bin/publish-image-archive
+
+RUN publish-image-archive --help >/dev/null
+
+ENTRYPOINT ["/usr/local/bin/publish-image-archive"]

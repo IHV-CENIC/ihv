@@ -1541,7 +1541,7 @@ represented by two reciprocal `tracked_combination` rows with no remaining revie
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
 package, a system package, or an extractor binary changes. The canonical path is an in-cluster
-Kaniko + skopeo build through
+Kaniko + shared-publisher build through
 [scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
 
 ```bash
@@ -1583,7 +1583,7 @@ The build script performs these steps:
 2. Uploads it to `s3://ihv-cenic/buildctx/ihv-map-dagster-<tag>.tgz`.
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)
-   as a one-off Kaniko + skopeo Job named `build-ihv-map-dagster-<tag>-<time>`.
+   as a one-off Kaniko + archive-publisher Job named `build-ihv-map-dagster-<tag>-<time>`.
 4. Kaniko builds an image tarball from `/workspace/map/k8s/Dockerfile.dagster`; skopeo pushes
    that tarball to `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
 5. [../scripts/wait_job.sh](../scripts/wait_job.sh) waits for the build Job to complete.

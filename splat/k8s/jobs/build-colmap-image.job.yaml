@@ -234,21 +234,23 @@ spec:
               cpu: "2"
               memory: "4Gi"
       containers:
-        - name: skopeo-push
-          image: __SKOPEO_IMAGE__
+        - name: image-publish
+          image: __IMAGE_ARCHIVE_PUBLISHER_IMAGE__
           imagePullPolicy: IfNotPresent
-          command: ["/bin/sh", "-ceu"]
-          args:
-            - |
-              skopeo copy \
-                --debug \
-                --dest-authfile=/kaniko/.docker/config.json \
-                --dest-compress \
-                --dest-compress-format=gzip \
-                --retry-times=20 \
-                docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__ \
-                docker://__DESTINATION_IMAGE__
-              echo "OK: image push complete: __DESTINATION_IMAGE__"
+          command: ["/usr/local/bin/publish-image-archive"]
+          env:
+            - name: IMAGE_ARCHIVE_PATH
+              value: /workspace/image.tar
+            - name: IMAGE_ARCHIVE_REFERENCE
+              value: __DESTINATION_IMAGE__
+            - name: DESTINATION_IMAGE
+              value: __DESTINATION_IMAGE__
+            - name: REGISTRY_AUTH_FILE
+              value: /kaniko/.docker/config.json
+            - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
+              value: 30m
+            - name: IMAGE_PUBLISH_PARALLEL_COPIES
+              value: "__IMAGE_PUBLISH_PARALLEL_COPIES__"
           volumeMounts:
             - name: docker-config
               mountPath: /kaniko/.docker

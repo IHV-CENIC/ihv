@@ -126,22 +126,21 @@ spec:
               cpu: "2"
               memory: "8Gi"
               ephemeral-storage: "24Gi"
-        - name: skopeo-push
-          image: quay.io/skopeo/stable:v1.22.2
+        - name: image-publish
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:43dcf60dbef1bb25d8f955571025a58eeada3c7b9dd6c191fd36a362e0f66683
           imagePullPolicy: IfNotPresent
-          command: ["/bin/sh", "-ceu"]
-          args:
-            - |
-              skopeo copy \
-                --debug \
-                --dest-authfile=/docker-config/config.json \
-                --dest-precompute-digests \
-                --image-parallel-copies=1 \
-                --retry-times=20 \
-                --retry-delay=5s \
-                docker-archive:/workspace/image.tar \
-                docker://gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest
-              echo "OK: image push complete: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest"
+          command: ["/usr/local/bin/publish-image-archive"]
+          env:
+            - name: IMAGE_ARCHIVE_PATH
+              value: /workspace/image.tar
+            - name: DESTINATION_IMAGE
+              value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest
+            - name: REGISTRY_AUTH_FILE
+              value: /docker-config/config.json
+            - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
+              value: 30m
+            - name: IMAGE_PUBLISH_PARALLEL_COPIES
+              value: "1"
           volumeMounts:
             - name: docker-config
               mountPath: /docker-config

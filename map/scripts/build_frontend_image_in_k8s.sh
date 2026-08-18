@@ -17,13 +17,13 @@ set -euo pipefail
 #   REGISTRY_REPO            Destination registry prefix.
 #   IMAGE_NAME               Destination image name (default: ihv-map-frontend).
 #   TAG                      Published image tag (default: yyyymmdd-hhmmss).
-#   REGISTRY_SECRET_NAME     Docker config Secret for Kaniko, skopeo, and registry probing.
+#   REGISTRY_SECRET_NAME     Docker config Secret for Kaniko, publishing, and registry probing.
 #   S3_SECRET_NAME           Secret used by the build-context upload path.
 #   S3_CONTEXT_BUCKET        Bucket for temporary build-context tarballs.
 #   S3_CONTEXT_KEY_PREFIX    S3 key prefix for temporary build-context tarballs.
 #   KANIKO_REGISTRY_MIRROR   Kaniko registry mirror override (default: mirror.gcr.io).
 #   KANIKO_IMAGE_DOWNLOAD_RETRY  Base-image download retry count (default: 3).
-#   SKOPEO_IMAGE             Skopeo image used by the push step.
+#   IMAGE_ARCHIVE_PUBLISHER_IMAGE  Immutable repo-owned image used by the push step.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -43,7 +43,7 @@ source "${root}/scripts/k8s_image_build_common.sh"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
-: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.22.2}"
+: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.frontend"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
@@ -109,7 +109,7 @@ S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
 S3_CONTEXT_KEY="${s3_context_key}" \
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
-SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
+IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" \
 GIT_SSH_ENV_BLOCK="" \
 GIT_SSH_VOLUME_BLOCK="" \
 GIT_SSH_VOLUME_MOUNT_BLOCK="" \

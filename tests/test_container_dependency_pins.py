@@ -43,6 +43,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ),
         ("splat/scripts/kubectl_runtime.sh", ("v1.34.10",)),
         ("splat/configs/scene.yaml", ("alpine/k8s:1.34.9",)),
+        (
+            "scripts/k8s/Dockerfile.image-archive-publisher",
+            (
+                "quay.io/skopeo/stable:v1.22.2@sha256:c7d3c512612f52805023cd38351081dad7e2729fc13d14b701e47c7c8bdd6615",
+            ),
+        ),
         ("scripts/push_image_from_pod.sh", ("alpine/k8s:1.34.9",)),
         ("splat/scripts/submit_scene_rendering.sh", ("alpine/k8s:1.34.9",)),
         ("notebooks/README.md", ("--version=4.4.1",)),
@@ -51,7 +57,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             (
                 "alpine:3.24",
                 "gcr.io/kaniko-project/executor:v1.24.0-slim",
-                "quay.io/skopeo/stable:v1.22.2",
+                "ihv-image-archive-publisher@sha256:43dcf60dbef1bb25d8f955571025a58eeada3c7b9dd6c191fd36a362e0f66683",
             ),
         ),
         (

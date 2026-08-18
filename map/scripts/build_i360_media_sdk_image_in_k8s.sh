@@ -19,7 +19,7 @@ set -euo pipefail
 #                           (default: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv).
 #   IMAGE_NAME              Image name under REGISTRY_REPO (default: ihv-map-i360-media-sdk).
 #   TAG                     Published image tag (default: yyyymmdd-hhmmss).
-#   REGISTRY_SECRET_NAME    Docker config Secret for Kaniko + skopeo auth.
+#   REGISTRY_SECRET_NAME    Docker config Secret for Kaniko + publisher auth.
 #   S3_SECRET_NAME          Secret used by the build-context upload path.
 #   S3_CONTEXT_BUCKET       Bucket for temporary build-context tarballs.
 #   S3_CONTEXT_KEY_PREFIX   S3 key prefix for uploaded build-context tarballs.
@@ -38,7 +38,6 @@ root="$(cd "${here}/../.." && pwd)"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
-: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.22.2}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.i360-media-sdk"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
@@ -50,6 +49,8 @@ upload_helper="${root}/splat/scripts/upload_buildctx_from_archive.sh"
 source "${manifest_rendering_sh}"
 # shellcheck source=../../scripts/k8s_image_build_common.sh
 source "${image_build_common_sh}"
+
+: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 
 k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
@@ -119,7 +120,7 @@ S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
 S3_CONTEXT_KEY="${s3_context_key}" \
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
-SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
+IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" \
 GIT_SSH_ENV_BLOCK="" \
 GIT_SSH_VOLUME_BLOCK="" \
 GIT_SSH_VOLUME_MOUNT_BLOCK="" \

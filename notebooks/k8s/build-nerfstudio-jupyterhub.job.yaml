@@ -25,7 +25,7 @@
 #     with ordingj's PAT (NOT ihv-cenic's PAT — the GitLab JWT auth server only
 #     grants push scope to ordingj; ihv-cenic PAT and deploy tokens only receive
 #     pull scope regardless of project role or PAT scopes).
-#     The secret is used by skopeo (not kaniko) and only needs the registry host.
+#     The secret is used by the publisher (not Kaniko) and only needs the registry host.
 #     Create or recreate it with:
 #       ORDINGJ_PAT="<ordingj PAT from your password manager or secret manager>"
 #       AUTH=$(printf 'ordingj:%s' "$ORDINGJ_PAT" | base64 | tr -d '\n')
@@ -34,8 +34,7 @@
 #       kubectl -n ihv-cenic create secret generic kaniko-registry-config \
 #         --from-literal=config.json="$CONFIG"
 #   - Sufficient cluster quota for ~2 CPU / 8 Gi RAM / 20 Gi ephemeral-storage.
-#   - skopeo image: quay.io/skopeo/stable:v1.22.2 (same version used in
-#     scripts/dev/debug_skopeo_inspect.yaml).
+#   - Access to the immutable repo-owned archive-publisher image.
 #
 # To rebuild, delete the old Job and re-apply:
 #
@@ -157,21 +156,23 @@ spec:
               memory: "8Gi"
               ephemeral-storage: "20Gi"
 
-        # skopeo copies the tar written by kaniko to the GitLab registry.
-        # Uses the same kaniko-registry-config secret (ordingj credentials).
-        - name: skopeo-push
-          image: quay.io/skopeo/stable:v1.22.2
+        # The shared publisher copies the tar written by Kaniko to the GitLab registry.
+        # It uses the same kaniko-registry-config Secret.
+        - name: image-publish
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:43dcf60dbef1bb25d8f955571025a58eeada3c7b9dd6c191fd36a362e0f66683
           imagePullPolicy: IfNotPresent
-          command: ["/bin/sh", "-ceu"]
-          args:
-            - |
-              skopeo copy \
-                --debug \
-                --dest-authfile=/docker-config/config.json \
-                --retry-times=20 \
-                docker-archive:/workspace/image.tar \
-                docker://gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
-              echo "OK: image push complete: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest"
+          command: ["/usr/local/bin/publish-image-archive"]
+          env:
+            - name: IMAGE_ARCHIVE_PATH
+              value: /workspace/image.tar
+            - name: DESTINATION_IMAGE
+              value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
+            - name: REGISTRY_AUTH_FILE
+              value: /docker-config/config.json
+            - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
+              value: 30m
+            - name: IMAGE_PUBLISH_PARALLEL_COPIES
+              value: "1"
           volumeMounts:
             - name: docker-config
               mountPath: /docker-config
