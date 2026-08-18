@@ -141,12 +141,12 @@
   utilization admission policy currently rejects Deployment updates.
 
 - Pinned remaining container-only production dependencies to reviewed stable releases,
-  including Qdrant 1.19.0, ONNX Runtime GPU 1.29.0, PyYAML 6.0.3, and the latest
-  Nerfstudio-compatible setuptools 80.10.2. Corrected Dockerfile discovery so Hadolint now
-  checks all 20 nested Dockerfiles instead of empty stdin, with documented exceptions only for
-  intentional base-snapshot and build-layer policy. Rolled the singleton Qdrant StatefulSet,
-  corrected its fractional-byte memory limit, and verified that the `ihv_chunks` collection
-  retained all 13,875 points across both restarts.
+  including Qdrant 1.19.0, ONNX Runtime GPU 1.29.0, PyYAML 6.0.3, and the latest Setuptools
+  84.0.0 after removing the obsolete `pkg_resources` smoke import. Corrected Dockerfile
+  discovery so Hadolint now checks all 20 nested Dockerfiles instead of empty stdin, with
+  documented exceptions only for intentional base-snapshot and build-layer policy. Rolled the
+  singleton Qdrant StatefulSet, corrected its fractional-byte memory limit, and verified that
+  the `ihv_chunks` collection retained all 13,875 points across both restarts.
 
 - Upgraded the local and Kubernetes pgSTAC migration runtime from pypgstac 0.9.11 to the latest
   stable 0.9.12 release and kept both execution paths under one regression contract. Reran the

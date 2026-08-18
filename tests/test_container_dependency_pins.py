@@ -40,10 +40,14 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             "splat/images/splat-trainer/Dockerfile",
             (
                 "PIP_VERSION=26.2.1",
-                "SETUPTOOLS_VERSION=80.10.2",
+                "SETUPTOOLS_VERSION=84.0.0",
                 "WHEEL_VERSION=0.48.0",
                 "pyyaml==6.0.3",
             ),
+        ),
+        (
+            "splat/k8s/jobs/train-3dgs.job.yaml",
+            ("setuptools==84.0.0",),
         ),
         (
             "yolo/k8s/sam3-mirror-job.yaml",

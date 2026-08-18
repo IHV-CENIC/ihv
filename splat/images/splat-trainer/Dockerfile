@@ -17,7 +17,7 @@ ARG TORCH_VERSION=2.1.2+cu118
 ARG TORCHVISION_VERSION=0.16.2+cu118
 ARG NUMPY_VERSION=1.26.4
 ARG PIP_VERSION=26.2.1
-ARG SETUPTOOLS_VERSION=80.10.2
+ARG SETUPTOOLS_VERSION=84.0.0
 ARG WHEEL_VERSION=0.48.0
 
 # Persist these into the runtime environment so the training job can write them into artifacts.
@@ -87,6 +87,6 @@ RUN /usr/local/cuda/bin/nvcc --version \
 
 # Sanity check: ensure Nerfstudio imports and its core script modules are present.
 RUN python3 -c "import nerfstudio; print('nerfstudio import ok')" \
-    && python3 -c "import pkg_resources; import importlib; importlib.import_module('nerfstudio.scripts.process_data'); importlib.import_module('nerfstudio.scripts.train'); print('nerfstudio scripts ok')"
+    && python3 -c "import importlib; importlib.import_module('nerfstudio.scripts.process_data'); importlib.import_module('nerfstudio.scripts.train'); print('nerfstudio scripts ok')"
 
 WORKDIR /work

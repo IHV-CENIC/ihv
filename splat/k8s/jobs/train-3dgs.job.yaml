@@ -19,7 +19,7 @@ spec:
           command: ["bash", "-lc"]
           args:
             - >-
-              python3 -m pip install --no-cache-dir --force-reinstall "setuptools==80.10.2" &&
+              python3 -m pip install --no-cache-dir --force-reinstall "setuptools==84.0.0" &&
               exec /opt/splat/bin/run_train.sh
           envFrom:
             - secretRef:
