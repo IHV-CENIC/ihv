@@ -11,7 +11,9 @@ DAGSTER_PYTHON ?= ./.venv/dagster-k8s/bin/python
 DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
 DAGSTER_TEST_PATHS = $(wildcard tests/test_map_ingestion_dagster_*.py)
 MARKDOWNLINT = ./node_modules/.bin/markdownlint-cli2
-MARKDOWN_PATHS = '*.md'
+PRETTIER = ./node_modules/.bin/prettier
+MARKDOWN_PATHS = '*.md' '*.md.bak'
+MARKDOWN_ARCHIVE_PATHS = '*.md.bak'
 JAVASCRIPT_PATHS = '*.js'
 DOCKERFILE_PATHS = 'Dockerfile*'
 POWERSHELL_PATHS = '*.ps1'
@@ -73,6 +75,8 @@ all:
 
 format:
 	npm run format
+	git ls-files -z -- $(MARKDOWN_ARCHIVE_PATHS) | \
+		xargs -0 $(PRETTIER) --write --parser markdown
 	git ls-files -z -- $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT) --fix
 	git ls-files -z -- $(POWERSHELL_PATHS) | \
 		xargs -0 pwsh -NoProfile -NonInteractive -File scripts/dev/check_powershell.ps1 -Write
@@ -80,6 +84,8 @@ format:
 
 lint:
 	npm run format:check
+	git ls-files -z -- $(MARKDOWN_ARCHIVE_PATHS) | \
+		xargs -0 $(PRETTIER) --check --parser markdown
 	$(RUFF) format --check .
 	$(RUFF) check .
 	git ls-files -z -- $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT)

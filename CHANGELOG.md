@@ -2,6 +2,9 @@
 
 ## 2026-08-17
 
+- Added the tracked historical `CHANGELOG.md.bak` archive to explicit Markdown formatting and
+  lint discovery instead of letting its backup suffix bypass `make all`.
+
 - Expanded `make all` from curated file lists to tracked first-party Markdown, JavaScript,
   Dockerfile, PowerShell, QGIS XML, property-list template, INI, Nginx, and shell validation.
   Added executable Windows mount coverage and native `rclone` failure propagation, and fixed

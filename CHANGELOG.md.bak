@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD024 MD025 -->
+
 # Changelog
 
 # Splat CHANGELOG
@@ -780,7 +782,6 @@
   - Job template: [splat/k8s/jobs/s3-mkbucket.job.yaml](splat/k8s/jobs/s3-mkbucket.job.yaml)
   - Script:
     [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh)
-
 
 ## Unreleased
 

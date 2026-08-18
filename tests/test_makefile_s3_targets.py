@@ -57,11 +57,14 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert format_run.returncode == 0, format_run.stderr
     assert "npm run format" in format_run.stdout
     assert "git ls-files -z -- '*.md'" in format_run.stdout
+    assert "'*.md.bak'" in format_run.stdout
+    assert "prettier --write --parser markdown" in format_run.stdout
     assert "markdownlint-cli2 --fix" in format_run.stdout
     assert "scripts/dev/check_powershell.ps1 -Write" in format_run.stdout
     assert "-m ruff format ." in format_run.stdout
     assert lint_run.returncode == 0, lint_run.stderr
     assert "npm run format:check" in lint_run.stdout
+    assert "prettier --check --parser markdown" in lint_run.stdout
     assert "-m ruff format --check ." in lint_run.stdout
     assert "-m ruff check ." in lint_run.stdout
     for command in (
