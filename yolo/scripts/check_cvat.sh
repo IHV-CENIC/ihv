@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${script_dir}/../.." && pwd)"
+# shellcheck source=../../scripts/k8s_runtime_images.sh
+source "${repo_root}/scripts/k8s_runtime_images.sh"
+
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 HOST="${HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
 SAM3_SHIM_HOST="${SAM3_SHIM_HOST:-cvat-sam3-shim}"
@@ -38,7 +43,7 @@ fi
 
 kubectl -n "${NAMESPACE}" run "${SMOKE_POD}" \
   --restart=Never \
-  --image=curlimages/curl:8.10.1 \
+  --image="${K8S_CURL_IMAGE}" \
   --command -- sh -ceu "${smoke_checks}"
 
 phase=""

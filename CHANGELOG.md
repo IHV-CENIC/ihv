@@ -2,6 +2,11 @@
 
 ## 2026-08-18
 
+- Consolidated CVAT's duplicated Kubernetes HTTP smoke runtime on the shared
+  `scripts/k8s_runtime_images.sh` owner and upgraded its immutable default from curl 8.10.1 to
+  current stable curl 8.21.0. Both the full CVAT health check and YOLO26 activation discovery
+  now consume the same overrideable, digest-pinned image reference.
+
 - Upgraded the Splat reconstruction runner from the 2023 COLMAP image to stable COLMAP 4.0.4,
   pinning the upstream CUDA-capable base by its multi-architecture digest while retaining the
   repo-owned S3, preprocessing, reconstruction, checkpoint, and persistence layers. The newer

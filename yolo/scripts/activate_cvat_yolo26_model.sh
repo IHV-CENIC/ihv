@@ -2,6 +2,11 @@
 # Scale one reviewed YOLO26 CVAT detector and prove gateway discovery.
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${script_dir}/../.." && pwd)"
+# shellcheck source=../../scripts/k8s_runtime_images.sh
+source "${repo_root}/scripts/k8s_runtime_images.sh"
+
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 ROLE="${1:-}"
 SMOKE_POD="${SMOKE_POD:-cvat-yolo26-discovery-$(date +%s)}"
@@ -29,7 +34,7 @@ trap cleanup EXIT
 kubectl -n "${NAMESPACE}" scale deployment/"${DEPLOYMENT}" --replicas=1
 kubectl -n "${NAMESPACE}" rollout status deployment/"${DEPLOYMENT}" --timeout=15m
 kubectl -n "${NAMESPACE}" run "${SMOKE_POD}" --restart=Never \
-  --image=curlimages/curl:8.10.1 --command -- sh -ceu \
+  --image="${K8S_CURL_IMAGE}" --command -- sh -ceu \
   "curl -fsS http://cvat-serverless-gateway:8070/api/functions | grep -Fq '${FUNCTION}'"
 kubectl -n "${NAMESPACE}" wait pod/"${SMOKE_POD}" \
   --for=jsonpath='{.status.phase}'=Succeeded --timeout=2m

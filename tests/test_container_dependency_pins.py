@@ -50,6 +50,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ("setuptools==84.0.0",),
         ),
         (
+            "scripts/k8s_runtime_images.sh",
+            (
+                "curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13",
+            ),
+        ),
+        (
             "yolo/k8s/sam3-mirror-job.yaml",
             ("awscli==1.46.0", "huggingface-hub==1.28.0"),
         ),
@@ -188,6 +194,19 @@ def test_python_dependency_roots_match_the_reviewed_stable_floors() -> None:
     assert "Protobuf <7" in dagster
 
 
+def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
+    """Keep CVAT smoke Pods on one immutable curl image default."""
+
+    for relative_path in (
+        "yolo/scripts/activate_cvat_yolo26_model.sh",
+        "yolo/scripts/check_cvat.sh",
+    ):
+        source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+        assert 'source "${repo_root}/scripts/k8s_runtime_images.sh"' in source
+        assert '--image="${K8S_CURL_IMAGE}"' in source
+        assert "curlimages/curl:" not in source
+
+
 def test_superseded_helper_image_versions_are_absent() -> None:
     """Prevent reviewed build and storage helpers from drifting back to stale tags."""
 
@@ -216,6 +235,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "httpx2>=2." + "10.0",
         "httpx2>=2." + "11.0",
         "mypy>=1." + "20.2",
+        "curlimages/curl:8." + "10.1",
     )
 
     for version in superseded_versions:
