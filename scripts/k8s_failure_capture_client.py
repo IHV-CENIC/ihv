@@ -92,7 +92,8 @@ class KubernetesClient:
             with urllib.request.urlopen(request, context=self.context, timeout=20) as response:
                 body = response.read()
         except urllib.error.HTTPError as exc:
-            message = exc.read().decode("utf-8", errors="replace")
+            with exc:
+                message = exc.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"HTTP {exc.code} for {path}: {message}") from exc
         if response_json:
             return json.loads(body.decode("utf-8")) if body else {}

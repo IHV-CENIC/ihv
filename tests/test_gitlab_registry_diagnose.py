@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from email.message import Message
 from pathlib import Path
 import urllib.error
@@ -54,7 +55,15 @@ def test_registry_challenge_probe_preserves_unauthenticated_head_response(
         """Capture the direct HEAD request and return the fixture challenge."""
 
         captured.update(request=request, timeout=timeout)
-        raise urllib.error.HTTPError(manifest_url, 401, "unauthorized", headers, None)
+        error = urllib.error.HTTPError(
+            manifest_url,
+            401,
+            "unauthorized",
+            headers,
+            BytesIO(),
+        )
+        captured["error"] = error
+        raise error
 
     monkeypatch.setattr(challenge.urllib.request, "urlopen", _urlopen)
 
@@ -64,6 +73,7 @@ def test_registry_challenge_probe_preserves_unauthenticated_head_response(
     assert header == headers["WWW-Authenticate"]
     assert captured["request"].get_method() == "HEAD"
     assert captured["timeout"] == 30
+    assert captured["error"].closed
 
 
 def test_v4_url_builders_quote_project_and_tag_paths() -> None:

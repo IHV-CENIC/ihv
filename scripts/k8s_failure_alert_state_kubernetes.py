@@ -142,7 +142,8 @@ class KubernetesAnnotationStateStore:
             ) as response:
                 response_body = response.read()
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")
+            with exc:
+                detail = exc.read().decode("utf-8", errors="replace")
             raise RuntimeError(
                 f"Kubernetes alert-state {method} failed with HTTP {exc.code}: {detail}"
             ) from exc

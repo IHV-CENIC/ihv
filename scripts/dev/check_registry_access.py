@@ -44,7 +44,8 @@ def fetch(url: str, token: str) -> tuple[int, str]:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return resp.status, resp.read().decode()
     except urllib.error.HTTPError as exc:
-        return exc.code, exc.read().decode()
+        with exc:
+            return exc.code, exc.read().decode()
 
 
 def main() -> int:

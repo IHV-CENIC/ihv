@@ -59,7 +59,8 @@ def probe_registry_challenge(manifest_url: str) -> tuple[int, str | None]:
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.status, response.headers.get("WWW-Authenticate")
     except urllib.error.HTTPError as exc:
-        return exc.code, exc.headers.get("WWW-Authenticate")
+        with exc:
+            return exc.code, exc.headers.get("WWW-Authenticate")
 
 
 __all__ = ["RegistryAuthOutcome", "classify_registry_401", "probe_registry_challenge"]

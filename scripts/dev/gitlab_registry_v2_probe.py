@@ -55,9 +55,10 @@ def fetch_registry_token(manifest_url: str, username: str, password: str) -> tup
     try:
         urllib.request.urlopen(request, timeout=30)
     except urllib.error.HTTPError as exc:
-        if exc.code != 401:
-            raise RuntimeError(f"Expected 401 challenge, got {exc.code}") from exc
-        challenge_header = exc.headers.get("WWW-Authenticate")
+        with exc:
+            if exc.code != 401:
+                raise RuntimeError(f"Expected 401 challenge, got {exc.code}") from exc
+            challenge_header = exc.headers.get("WWW-Authenticate")
         params = parse_www_authenticate(challenge_header)
         realm = params.get("realm")
         scope = params.get("scope")
