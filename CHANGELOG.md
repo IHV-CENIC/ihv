@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Upgraded the map frontend and Better Auth production build images from floating Node 22 tags
+  to the exact latest Node.js LTS runtime, `node:24.19.0-alpine3.24`. Added an idempotent,
+  fail-closed issuer backfill for accounts created before Better Auth 1.7 made that field
+  required.
+
 - Removed the unused standalone Kubernetes Dashboard 2.7 manifest after confirming none of its
   Deployment, Service, service account, Role, or RoleBinding objects exist in the live
   namespace. The separate shared-dashboard access policy remains intact.

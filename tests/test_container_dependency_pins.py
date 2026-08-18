@@ -72,6 +72,8 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ),
         ("map/k8s/scaleodm-direct-odm-job.yaml", ("opendronemap/odm:3.6.2-gpu",)),
         ("yolo/k8s/i360-two-stream-transcode.yaml", ("jrottenberg/ffmpeg:8.1-alpine",)),
+        ("map/k8s/Dockerfile.frontend", ("node:24.19.0-alpine3.24",)),
+        ("map/k8s/Dockerfile.better-auth", ("node:24.19.0-alpine3.24",)),
     ],
 )
 def test_container_dependencies_use_reviewed_stable_versions(
@@ -128,6 +130,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "opendronemap/odm:" + "gpu",
         "jrottenberg/ffmpeg:7." + "1-alpine",
         "kubernetesui/dashboard:v2." + "7.0",
+        "node:22-" + "alpine",
     )
 
     for version in superseded_versions:

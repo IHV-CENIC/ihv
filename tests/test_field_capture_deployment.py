@@ -97,6 +97,7 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     email_url = Path("map/better_auth/src/email_url.js").read_text()
     server = Path("map/better_auth/src/server.js").read_text()
     migration = Path("map/better_auth/src/migrate.js").read_text()
+    issuer_migration = Path("map/better_auth/src/account_issuer_migration.js").read_text()
     dockerfile = Path("map/k8s/Dockerfile.better-auth").read_text()
     package = json.loads(Path("map/better_auth/package.json").read_text())
     verifier = Path("map/field_capture/auth.py").read_text()
@@ -148,9 +149,13 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     assert "destination.pathname = `${authPath}${destination.pathname}`" in email_url
     assert "verifyTransactionalEmailTransport" in email
     assert "WORKDIR /app" in dockerfile
+    assert "FROM node:24.19.0-alpine3.24" in dockerfile
     assert "RUN npm ci --omit=dev" in dockerfile
     assert 'app.on(["GET", "POST"], "/api/auth/*"' in server
     assert "create schema if not exists auth" in migration
+    assert "prepareAccountIssuerMigration(pool)" in migration
+    assert '"credential", "local:credential"' in issuer_migration
+    assert '"cilogon", "https://cilogon.org"' in issuer_migration
     assert "BetterAuthTokenVerifier" in verifier
     assert 'algorithms=["EdDSA"]' in verifier
 

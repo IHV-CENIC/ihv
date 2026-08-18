@@ -163,7 +163,7 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     image_build = (ROOT / "map/scripts/build_frontend_image_in_k8s.sh").read_text()
     dockerfile = (ROOT / "map/k8s/Dockerfile.frontend").read_text()
 
-    assert "FROM node:22-alpine AS build" in dockerfile
+    assert "FROM node:24.19.0-alpine3.24 AS build" in dockerfile
     assert "WORKDIR /workspace" in dockerfile
     assert "COPY map/frontend/package.json map/frontend/package-lock.json ./" in dockerfile
     assert "RUN npm ci" in dockerfile

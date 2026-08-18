@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Upgrade production JavaScript images to the latest Node.js 24 LTS patch on Alpine 3.24.
+
 - [x] Remove the undeployed legacy Kubernetes Dashboard 2 manifest; current Dashboard releases
       use a multi-component Helm architecture instead of the retired standalone deployment.
 
