@@ -16,8 +16,8 @@ s3://ihv-cenic/_logs/<resource-type>/<namespace>/<resource-name>/<timestamp>/
 
 This is now split by image family instead of assuming one universal wrapper surface:
 
-- Bash-capable restart jobs use `wrap_k8s_job_with_logging.sh` with a dedicated restart-tools
-  image
+- Bash-capable restart jobs use `wrap_k8s_job_with_logging.sh` with the pinned `alpine/k8s`
+  helper image
 - Python jobs use `run_with_python_failure_logging.py` plus `scripts.persist_k8s_failure_logs`
 - Rclone/shell sync jobs use `run_with_rclone_failure_logging.sh`
 
@@ -29,22 +29,16 @@ That avoids the earlier runtime mismatch where the stock `kubectl`, `python:3.12
 All three families have been validated live in-cluster with controlled failing Jobs, and each
 uploaded bundles into `_logs/` successfully.
 
-The checked-in restart manifests now point at
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1` and add
-the `gitlab-registry-push` pull secret so the private image can be fetched in-cluster. That
-restart-tools image was built and pushed through the in-cluster Kaniko+skopeo path, and the
-controlled failing restart validation Job wrote its bundle under
-`s3://ihv-cenic/_logs/job/ihv-cenic/failure-log-validation-restart/20260603T032406Z/`. The
-restart-tools CronJobs request and limit `500m` CPU / `512Mi` memory so the Debian + awscli +
-kubectl image and failure-log wrapper have enough room to complete diagnostic capture while
-satisfying the cluster's request/limit ratio policy.
+The checked-in restart manifests share `alpine/k8s:1.34.9`, whose Bash, kubectl, Python, AWS
+CLI, curl, and jq surface replaces the old repository-built restart-tools image. The controlled
+failing restart validation Job proves the mounted failure-log wrapper can still upload its S3
+bundle. Restart CronJobs request and limit `500m` CPU / `512Mi` memory so diagnostic capture
+can complete while satisfying the cluster's request/limit ratio policy.
 
-The permanent operator helpers for that rollout now live at
-`scripts/build_restart_tools_image_in_k8s.sh` and
-`scripts/apply_restart_failure_logging_manifests.sh`, with the restart validation manifest
-checked in at `notebooks/k8s/failure-log-validation-restart.job.yaml`. The reusable validation
-RBAC and the Python/rclone validation Jobs now live at
-`notebooks/k8s/failure-log-validation.rbac.yaml` and
+The permanent apply helper lives at `scripts/apply_restart_failure_logging_manifests.sh`, with
+the restart validation manifest checked in at
+`notebooks/k8s/failure-log-validation-restart.job.yaml`. The reusable validation RBAC and the
+Python/rclone validation Jobs live at `notebooks/k8s/failure-log-validation.rbac.yaml` and
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` instead of under `tmp/`.
 
 SMTP alerts are transition-based. The wrappers report both failing and successful child
@@ -301,20 +295,12 @@ resource path characters with `-`, and use `unknown` for empty segments.
 kubectl -n ihv-cenic apply -f notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
 ```
 
-## Restart-Family Rollout Helpers
+## Restart-Family Rollout Helper
 
-Build and publish a fresh restart-tools tag inside the cluster:
-
-```bash
-TAG=20260603-k8s1 bash scripts/build_restart_tools_image_in_k8s.sh
-```
-
-The build helper prints `export RESTART_TOOLS_IMAGE=...` on success. Reuse that image in the
-rollout/apply helper:
+Apply the pinned upstream runtime and run the controlled failure validation:
 
 ```bash
-RESTART_TOOLS_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1 \
-  bash scripts/apply_restart_failure_logging_manifests.sh
+bash scripts/apply_restart_failure_logging_manifests.sh
 ```
 
 That reapplies the restart-family manifests and recreates the controlled restart validation Job

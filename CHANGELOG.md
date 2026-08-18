@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Consolidated restart and Bash failure-logging workloads on `alpine/k8s:1.34.9`, after a live
+  capability probe confirmed its Bash, kubectl, Python, AWS CLI, curl, and jq surface. Removed
+  the redundant private restart-tools Dockerfile, image builder, manifest renderer, and pull
+  dependency while retaining controlled S3 failure-bundle validation.
+
 - Upgraded the Coder control plane from the security-support 2.33 line to the current
   production-stable 2.35.4 Helm chart. Recovered the live service after its old process
   remained stuck following a PostgreSQL failover, and replaced the non-idempotent bootstrap Job

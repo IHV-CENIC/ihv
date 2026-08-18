@@ -26,7 +26,6 @@ BUILD_PROBE_SCRIPTS = (
 )
 IMAGE_BUILD_SCRIPTS = (
     "mcp/scripts/build_mcp_image_in_k8s.sh",
-    "scripts/build_restart_tools_image_in_k8s.sh",
     "map/scripts/build_dagster_image_in_k8s.sh",
     *BUILD_PROBE_SCRIPTS,
 )

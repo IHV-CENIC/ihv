@@ -44,12 +44,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   persistence coordinator through `job_failure_logging_common.sh`; its pod-owner discovery is
   one fail-soft lookup bounded by `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`, and the helper is not
   configurable as a separate path.
-- `build_restart_tools_image_in_k8s.sh`: builds and pushes the restart-tools image inside the
-  cluster from `k8s/Dockerfile.restart-tools`, using the shared Kaniko+skopeo Job template and
-  the in-cluster S3 build-context upload path.
 - `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
-  manifests and recreates the controlled restart validation Job, optionally rendering an
-  override restart-tools image into the manifests when `RESTART_TOOLS_IMAGE` or `TAG` is set.
+  manifests on the shared `alpine/k8s` runtime and recreates the controlled restart validation
+  Job.
 - `check_job.sh`: checks or waits on a Kubernetes Job, loads scene defaults from the direct
   `splat/scripts/scene_identity.sh` owner, prints pod/log triage output, and persists
   failed-wait and failed-inspection bundles through `persist_k8s_failure_logs.sh`.
@@ -119,22 +116,18 @@ Use
 to capture an on-demand pod/job/deployment/statefulset triage bundle and upload it to the
 shared `s3://ihv-cenic/_logs/` prefix when AWS/S3 credentials are available in the local shell.
 
-For restart-family rollouts, the common operator flow is:
+For restart-family rollouts, apply the pinned manifests and run their controlled validation:
 
 ```bash
-TAG=20260603-k8s1 bash scripts/build_restart_tools_image_in_k8s.sh
-RESTART_TOOLS_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1 \
-  bash scripts/apply_restart_failure_logging_manifests.sh
+bash scripts/apply_restart_failure_logging_manifests.sh
 ```
 
-The build helper prints `export RESTART_TOOLS_IMAGE=...` on success so the apply step can reuse
-the exact published image. The shared validation RBAC and reusable validation manifests live at
+The shared validation RBAC and reusable validation manifests live at
 `notebooks/k8s/failure-log-validation.rbac.yaml`,
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`, and
-`notebooks/k8s/failure-log-validation-restart.job.yaml`. Restart-tools CronJobs should request
-and limit at least `500m` CPU / `512Mi` memory; the image carries Debian, `awscli`, `kubectl`,
-and the failure-log wrapper, and lower limits have OOMKilled the wrapper before diagnostics
-could upload.
+`notebooks/k8s/failure-log-validation-restart.job.yaml`. Restart CronJobs should request and
+limit at least `500m` CPU / `512Mi` memory; lower limits have OOMKilled diagnostic capture
+before it could upload.
 
 ## Unsorted Media Sorter
 

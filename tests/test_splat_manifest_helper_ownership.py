@@ -50,7 +50,6 @@ def test_manifest_consumers_source_only_the_direct_owners_they_need() -> None:
         "map/scripts/build_field_capture_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
-        "scripts/build_restart_tools_image_in_k8s.sh",
         "splat/images/build_images_in_k8s.sh",
     )
     lifecycle_consumers = (

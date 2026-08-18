@@ -65,6 +65,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
         ),
         ("mcp/ihv-mcp-restart.logging.yaml", ("alpine/k8s:1.34.9",)),
+        ("scripts/apply_restart_failure_logging_manifests.sh", ("mcp/k8s/mcp-gpu.yaml",)),
     ],
 )
 def test_container_dependencies_use_reviewed_stable_versions(
@@ -114,6 +115,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "aws-cli:" + "2.15.57",
         "aws-cli:" + "2.17.16",
         "rclone/rclone:" + "1.69",
+        "ihv-k8s-" + "restart-tools",
     )
 
     for version in superseded_versions:
@@ -156,7 +158,7 @@ def test_make_discovers_every_nested_dockerfile() -> None:
     )
     paths = set(result.stdout.splitlines())
 
-    assert len(paths) == 20
+    assert len(paths) == 19
     assert "mcp/Dockerfile" in paths
     assert "notebooks/Dockerfile.yolo-jupyterhub" in paths
     assert "map/k8s/Dockerfile.frontend.dockerignore" not in paths
