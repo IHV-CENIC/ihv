@@ -13,7 +13,7 @@ services:
       - ./data/postgis:/var/lib/postgresql
 
   pgstac-migrate:
-    image: python:3.13.15-slim-trixie
+    image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
     depends_on:
       - postgis
     environment:

@@ -1569,7 +1569,8 @@ Prerequisites for that command:
 
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
-dagster-webserver, `psycopg2-binary`, awscli, the complete `map.ingestion` workspace, shared
+dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the complete `map.ingestion`
+workspace, shared
 `map.postgres_json` and `ihv` helpers, sorter/GIS packages, and immutable dataset fixtures. The
 live catalog requires that packaged adapter owner and driver for every JSON write; it does not
 silently send raw Python mappings to Postgres. Product Python and fixtures must not be overlaid
@@ -1789,7 +1790,7 @@ long-running `kubectl port-forward`.
 The local scaffold in [docker-compose.yml](docker-compose.yml) is manual-only and runs:
 
 - `postgis/postgis:18-3.6-alpine` with database and user `ihv-cenic`
-- `python:3.13.15-slim-trixie` as a one-shot migration service that installs
+- `python:3.14.7-slim-trixie` as a one-shot migration service that installs
   `pypgstac[psycopg]==0.9.12`
 - `ghcr.io/stac-utils/stac-fastapi-pgstac:6.3.1` on <http://localhost:8080>
 

@@ -2,6 +2,21 @@
 
 ## 2026-08-18
 
+- Upgraded every maintained standalone Python service image from 3.12.14 to current stable
+  Python 3.14.7 on Debian Trixie slim, pinned to the reviewed multi-platform image digest.
+  Direct CVAT shim discovery now reports the interpreter's actual major/minor version instead
+  of carrying a separate hard-coded Python runtime label. Replaced the sorter's stale Debian
+  AWS CLI 2.23 package, Dagster's Python-only CLI v1, and the trainer's Ubuntu package with
+  checksum-pinned AWS CLI 2.36.25, and made the existing COLMAP installer select and verify the
+  correct x86_64 or ARM64 archive. Split the SAM3 mirror into a Python 3.14 download init
+  container and an immutable AWS CLI 2.36.25 publisher so their unrelated dependencies no
+  longer share an environment. Consolidated the Dagster and sorter ExifTool builds onto one
+  checksum-verifying installer and upgraded the sorter from CPAN's lagging 13.55 release to
+  current upstream 13.59. Replaced that image's Debian rclone 1.60 package with a
+  checksum-verified, architecture-aware install of current rclone 1.75.0. Removed Dagster's
+  unnecessary GDAL compiler headers after verifying the current Rasterio wheel and GDAL runtime
+  tools together on Python 3.14.
+
 - Upgraded every maintained lightweight Kubernetes Python job from 3.12.14 to current stable
   Python 3.14.7 on Alpine 3.24 and pinned the shared multi-platform image by digest. Removed
   the standalone MCP and Qdrant restart manifests after confirming their newer canonical

@@ -16,7 +16,7 @@
 #
 # The webserver and daemon use the packaged map Dagster runtime image built from
 # map/k8s/Dockerfile.dagster. That image carries ExifTool, ffmpeg/ffprobe, GDAL, procps,
-# Rasterio, Dagster, dagster-k8s, dagster-postgres, dagster-webserver, and awscli so
+# Rasterio, Dagster, dagster-k8s, dagster-postgres, dagster-webserver, and AWS CLI v2 so
 # extractor-capable jobs do not install runtime packages during pod startup.
 ---
 apiVersion: v1
@@ -76,7 +76,7 @@ data:
         env_vars:
           - AWS_DEFAULT_REGION=us-west-2
           - DAGSTER_HOME=/dagster-home
-          - MAP_AWS_CLI=/opt/map-dagster-venv/bin/aws
+          - MAP_AWS_CLI=/usr/local/bin/aws
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
           - MAP_REVIEW_ACTION_COPY_WORKERS=4
           - MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput
@@ -495,7 +495,7 @@ spec:
               VENV="/opt/map-dagster-venv"
               test -x "$VENV/bin/dagster-webserver"
               test -x "$VENV/bin/dagster-daemon"
-              test -x "$VENV/bin/aws"
+              test -x /usr/local/bin/aws
               command -v exiftool >/dev/null
               command -v ffmpeg >/dev/null
               command -v ffprobe >/dev/null
@@ -510,7 +510,7 @@ spec:
               import rasterio
               PY
               export PATH="$VENV/bin:$PATH"
-              export MAP_AWS_CLI="$VENV/bin/aws"
+              export MAP_AWS_CLI=/usr/local/bin/aws
               touch /workspace/map/__init__.py
               cd /workspace
               exec "$VENV/bin/dagster-webserver" \
@@ -675,7 +675,7 @@ spec:
               VENV="/opt/map-dagster-venv"
               test -x "$VENV/bin/dagster-webserver"
               test -x "$VENV/bin/dagster-daemon"
-              test -x "$VENV/bin/aws"
+              test -x /usr/local/bin/aws
               command -v exiftool >/dev/null
               command -v ffmpeg >/dev/null
               command -v ffprobe >/dev/null
@@ -690,7 +690,7 @@ spec:
               import rasterio
               PY
               export PATH="$VENV/bin:$PATH"
-              export MAP_AWS_CLI="$VENV/bin/aws"
+              export MAP_AWS_CLI=/usr/local/bin/aws
               touch /workspace/map/__init__.py
               cd /workspace
               exec "$VENV/bin/dagster-daemon" run

@@ -11,6 +11,7 @@ import base64
 import io
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+import sys
 from typing import Any
 
 
@@ -71,7 +72,7 @@ def build_cvat_function_document(settings: CvatFunctionDocumentSettings) -> dict
         },
         "spec": {
             "description": settings.description,
-            "runtime": "python:3.12",
+            "runtime": f"python:{sys.version_info.major}.{sys.version_info.minor}",
             "handler": settings.handler,
         },
         "status": {"state": "ready", "httpPort": settings.public_port},

@@ -16,6 +16,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `k8s_runtime_images.sh`: owns immutable defaults for third-party images reused by short-lived
   Kubernetes operator checks and rendered image-build jobs; callers can override them
   explicitly for controlled tests.
+- `install_exiftool.sh`: installs one checksum-verified upstream ExifTool source release for
+  service-image builds; the Dagster and unsorted-media sorter images share this owner.
+- `install_rclone.sh`: installs one checksum-verified upstream rclone binary for the active
+  Linux architecture instead of relying on lagging distribution packages.
 - GIS and KMZ entrypoints live under `GIS/kmz/` and `GIS/scripts/`; see `GIS/README.md` for the
   current commands.
 - Dashboard entrypoints live under `dashboard/thingsboard/`, `dashboard/influxdb/`, and

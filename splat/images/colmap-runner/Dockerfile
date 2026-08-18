@@ -12,7 +12,8 @@ ENV QT_QPA_PLATFORM=offscreen
 ENV QT_OPENGL=egl
 
 ARG AWS_CLI_VERSION=2.36.25
-ARG AWS_CLI_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8
+ARG AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8
+ARG AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499e6a9aaa7168
 
 RUN apt-get update \
     && mkdir -p /tmp/apt-cache/partial \
@@ -40,10 +41,15 @@ RUN apt-get update \
     libxrender1 \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/apt-cache
 
-RUN curl --fail --silent --show-error --location \
-    "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-${AWS_CLI_VERSION}.zip" \
-    --output /tmp/awscliv2.zip \
-    && printf '%s  %s\n' "${AWS_CLI_SHA256}" /tmp/awscliv2.zip > /tmp/awscliv2.sha256 \
+RUN case "$(dpkg --print-architecture)" in \
+      amd64) aws_arch=x86_64; aws_cli_sha256="${AWS_CLI_X86_64_SHA256}" ;; \
+      arm64) aws_arch=aarch64; aws_cli_sha256="${AWS_CLI_AARCH64_SHA256}" ;; \
+      *) echo "Unsupported AWS CLI architecture: $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac \
+    && curl --fail --silent --show-error --location \
+      "https://awscli.amazonaws.com/awscli-exe-linux-${aws_arch}-${AWS_CLI_VERSION}.zip" \
+      --output /tmp/awscliv2.zip \
+    && printf '%s  %s\n' "${aws_cli_sha256}" /tmp/awscliv2.zip > /tmp/awscliv2.sha256 \
     && sha256sum --check --strict /tmp/awscliv2.sha256 \
     && unzip -q /tmp/awscliv2.zip -d /tmp \
     && /tmp/aws/install \

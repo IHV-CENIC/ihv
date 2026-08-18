@@ -19,6 +19,9 @@ ARG NUMPY_VERSION=1.26.4
 ARG PIP_VERSION=26.2.1
 ARG SETUPTOOLS_VERSION=84.0.0
 ARG WHEEL_VERSION=0.48.0
+ARG AWS_CLI_VERSION=2.36.25
+ARG AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8
+ARG AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499e6a9aaa7168
 
 # Persist these into the runtime environment so the training job can write them into artifacts.
 ENV TORCH_CUDA_INDEX_URL=${TORCH_CUDA_INDEX_URL}
@@ -54,10 +57,25 @@ RUN apt-get update \
     python3 \
     python3-pip \
     python3-venv \
-    awscli \
+    unzip \
     build-essential \
     python3-dev \
     && rm -rf /var/lib/apt/lists/*
+
+RUN case "$(dpkg --print-architecture)" in \
+      amd64) aws_arch=x86_64; aws_cli_sha256="${AWS_CLI_X86_64_SHA256}" ;; \
+      arm64) aws_arch=aarch64; aws_cli_sha256="${AWS_CLI_AARCH64_SHA256}" ;; \
+      *) echo "Unsupported AWS CLI architecture: $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac \
+    && curl --fail --silent --show-error --location \
+      "https://awscli.amazonaws.com/awscli-exe-linux-${aws_arch}-${AWS_CLI_VERSION}.zip" \
+      --output /tmp/awscliv2.zip \
+    && printf '%s  %s\n' "${aws_cli_sha256}" /tmp/awscliv2.zip > /tmp/awscliv2.sha256 \
+    && sha256sum --check --strict /tmp/awscliv2.sha256 \
+    && unzip -q /tmp/awscliv2.zip -d /tmp \
+    && /tmp/aws/install \
+    && aws --version \
+    && rm -rf /tmp/aws /tmp/awscliv2.zip /tmp/awscliv2.sha256
 
 # Use a dedicated venv so CLI entrypoints (ns-*) and imports are consistent.
 RUN python3 -m venv /opt/venv

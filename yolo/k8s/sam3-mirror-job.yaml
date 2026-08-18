@@ -15,9 +15,9 @@ spec:
         app.kubernetes.io/part-of: ihv-yolo
     spec:
       restartPolicy: Never
-      containers:
-        - name: mirror
-          image: python:3.11.16-slim-trixie
+      initContainers:
+        - name: download
+          image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
           imagePullPolicy: IfNotPresent
           env:
             - name: HF_TOKEN
@@ -25,21 +25,6 @@ spec:
                 secretKeyRef:
                   name: huggingface-token
                   key: HF_TOKEN
-            - name: AWS_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  name: s3-credentials
-                  key: AWS_ACCESS_KEY_ID
-            - name: AWS_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: s3-credentials
-                  key: AWS_SECRET_ACCESS_KEY
-            - name: S3_ENDPOINT_URL
-              valueFrom:
-                secretKeyRef:
-                  name: s3-credentials
-                  key: S3_ENDPOINT_URL
             - name: MODEL_REPO
               value: facebook/sam3
             - name: MODEL_REVISION
@@ -70,9 +55,7 @@ spec:
             - /bin/bash
             - -ceu
             - |
-              python -m pip install --no-cache-dir \
-                "awscli==1.46.0" \
-                "huggingface-hub==1.28.0"
+              python -m pip install --no-cache-dir "huggingface-hub==1.28.0"
               mkdir -p /work/sam3 /work/tmp
               python - <<'PY'
               import datetime as dt
@@ -140,6 +123,44 @@ spec:
                   encoding="utf-8",
               )
               PY
+      containers:
+        - name: mirror
+          image: public.ecr.aws/aws-cli/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: S3_ENDPOINT_URL
+            - name: S3_BUCKET
+              value: ihv-cenic
+            - name: S3_PREFIX
+              value: _cvat/models/sam3
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+          command:
+            - /bin/sh
+            - -ceu
+            - |
               aws --endpoint-url "${S3_ENDPOINT_URL}" s3 sync \
                 /work/sam3/ "s3://${S3_BUCKET}/${S3_PREFIX}/" \
                 --exclude ".cache/*" --no-progress
