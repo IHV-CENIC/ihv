@@ -40,12 +40,18 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         (
             "splat/images/splat-trainer/Dockerfile",
             (
+                "NERFSTUDIO_GIT_REF=6b60855003011b2ca23c2fe3f8e2ca6314c69924",
+                "TORCH_VERSION=2.1.2+cu118",
+                "TORCHVISION_VERSION=0.16.2+cu118",
+                "NUMPY_VERSION=1.26.4",
                 "PIP_VERSION=26.2.1",
                 "SETUPTOOLS_VERSION=84.0.0",
                 "WHEEL_VERSION=0.48.0",
                 "AWS_CLI_VERSION=2.36.25",
                 "AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8",
                 "AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499e6a9aaa7168",
+                '"opencv-python==4.10.0.84"',
+                '"opencv-python-headless==4.10.0.84"',
                 "pyyaml==6.0.3",
             ),
         ),

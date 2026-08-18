@@ -8,11 +8,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Torch wheels are tied to CUDA versions; keep this aligned with the trainer base image.
 ARG TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu118
 
-# Install Nerfstudio from GitHub; default is pinned for reproducible builds.
+# Install the latest stable Nerfstudio release from its exact tag commit.
 # Override at build time via: --build-arg NERFSTUDIO_GIT_REF=<commit|tag>
-ARG NERFSTUDIO_GIT_REF=50e0e3c70c775e89333256213363badbf074f29d
+ARG NERFSTUDIO_GIT_REF=6b60855003011b2ca23c2fe3f8e2ca6314c69924
 
-# Pin torch/torchvision to a known-good pair to avoid API mismatches.
+# Nerfstudio v1.1.5's published install and Docker contracts require this CUDA/Torch family.
 ARG TORCH_VERSION=2.1.2+cu118
 ARG TORCHVISION_VERSION=0.16.2+cu118
 ARG NUMPY_VERSION=1.26.4
@@ -95,8 +95,8 @@ RUN /usr/local/cuda/bin/nvcc --version \
     "torch==${TORCH_VERSION}" "torchvision==${TORCHVISION_VERSION}" --index-url ${TORCH_CUDA_INDEX_URL} \
     && pip install --no-cache-dir \
     "git+https://github.com/nerfstudio-project/nerfstudio.git@${NERFSTUDIO_GIT_REF}" \
-    # Nerfstudio 1.1.5 expects opencv-python-headless 4.10.0.84.
-    # Keep the trainer image on the NumPy 1.26 line and match that exact OpenCV build.
+    # Nerfstudio v1.1.5 pins opencv-python-headless 4.10.0.84 and its published image
+    # retains NumPy <2; keep both OpenCV variants on that compatible ABI.
     && pip install --no-cache-dir --force-reinstall \
     "numpy==${NUMPY_VERSION}" \
     "opencv-python==4.10.0.84" \

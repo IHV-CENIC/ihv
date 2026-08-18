@@ -2,6 +2,12 @@
 
 ## 2026-08-18
 
+- Replaced the Splat trainer's post-release Nerfstudio development commit with the exact commit
+  behind latest stable v1.1.5. Documented and regression-tested the release-owned CUDA 11.8,
+  Torch 2.1.2/cu118, torchvision 0.16.2, NumPy 1.26, and OpenCV 4.10 compatibility set so those
+  older-looking GPU packages are explicit upstream constraints rather than unexplained stale
+  pins.
+
 - Upgraded every maintained standalone Python service image from 3.12.14 to current stable
   Python 3.14.7 on Debian Trixie slim, pinned to the reviewed multi-platform image digest.
   Direct CVAT shim discovery now reports the interpreter's actual major/minor version instead

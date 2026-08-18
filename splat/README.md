@@ -421,6 +421,12 @@ export REGISTRY_SECRET_NAME=gitlab-registry-push
 ./splat/images/build_images_in_k8s.sh
 ```
 
+The checked-in trainer defaults to latest stable Nerfstudio v1.1.5 at its exact tag commit. Its
+CUDA 11.8, Torch 2.1.2/cu118, torchvision 0.16.2, NumPy 1.26, and OpenCV 4.10 pins follow that
+release's published installation and container dependency contract; newer independent versions
+are not interchangeable with this compiled GPU stack. `NERFSTUDIO_GIT_REF` is an explicit
+development override, not the default release channel.
+
 The script now defaults to `BUILD_CONTEXT_SOURCE=auto`, which keeps repo clone as the primary
 path and switches to S3 build-context mode when no clone secret is configured. If you need to
 force S3 build-context mode, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and
