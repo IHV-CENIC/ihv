@@ -22,13 +22,13 @@ The deployment is idempotent. It performs these operations in order:
    volumes;
 2. waits for the PostgreSQL operator's `Running` state;
 3. creates the required `coder-db-url` Secret with a TLS-required database URL;
-4. installs Coder chart `2.33.11` with the NRP HAProxy ingress and NRP-documented control-plane
+4. installs Coder chart `2.35.4` with the NRP HAProxy ingress and NRP-documented control-plane
    resources; and
-5. creates the first owner from `CODER_USER`, `CODER_EMAIL`, and `CODER_PASS` with a one-time
-   Job.
+5. creates the first owner from `CODER_USER`, `CODER_EMAIL`, and `CODER_PASS` only when Coder's
+   first-user API reports an uninitialized deployment.
 
-The admin bootstrap credential Secret exists only while the Job runs and is deleted after the
-Job completes. The operator-managed PostgreSQL credentials and `coder-db-url` remain in
+The initial owner credentials travel directly to Coder over TLS and are never stored in a
+Kubernetes Secret. The operator-managed PostgreSQL credentials and `coder-db-url` remain in
 Kubernetes; no credential values belong in tracked files.
 
 The operator entrypoints share exact-key ignored-file and command validation through
@@ -67,12 +67,10 @@ the live control plane.
 - `values.yaml` is the live path-based NRP configuration.
 - `values-wildcard.yaml` is the post-exception overlay.
 - `k8s/postgres.yaml` owns the PostgreSQL operator resource.
-- `k8s/bootstrap-admin.job.yaml` owns the one-time initial-owner Job.
 - `scripts/coder_runtime.sh` owns shared command and ignored-environment-file mechanics.
 - `scripts/coder_deploy_readiness.sh` owns bounded admission and readiness checks.
 - `scripts/deploy.sh` reconciles the complete deployment and secrets.
 - `scripts/verify.sh` proves health and owner authentication through the public endpoint.
 
-When changing the Coder version, update both `CHART_VERSION` in `scripts/deploy.sh` and the
-bootstrap Job image tag, render the Helm chart, then run the deployment and verification
-targets.
+When changing the Coder version, update `CHART_VERSION` in `scripts/deploy.sh`, render the Helm
+chart, then run the deployment and verification targets.

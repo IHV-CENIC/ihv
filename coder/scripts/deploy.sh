@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Purpose: Reconcile the IHV Coder PostgreSQL, Helm release, Secrets, and initial owner.
+# Purpose: Reconcile the IHV Coder PostgreSQL, Helm release, database Secret, and initial owner.
 # Usage: coder/scripts/deploy.sh [--wildcard]
 # Environment: CODER_NAMESPACE and CODER_ENV_FILE select the namespace and ignored credential
 #   file; the wildcard mode requires the NRP-provisioned ssl-key Secret and admission exception.
 # Inputs/outputs: Reads Coder identity settings and checked-in manifests/values, then reports the
 #   ready public URL.
-# Side effects: May update the ignored credential file and reconcile PostgreSQL, Secrets, Helm,
-#   the Coder Deployment, and the one-time owner-bootstrap Job.
+# Side effects: May update the ignored credential file, reconcile PostgreSQL, its connection
+#   Secret, Helm, and the Coder Deployment, and create the initial owner through Coder's API.
 # Exit behavior: Fails for invalid arguments, missing prerequisites, denied admission, or bounded
-#   database, rollout, bootstrap, and public-health failures.
+#   database, rollout, initial-owner, and public-health failures.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CODER_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -23,7 +23,7 @@ source "${SCRIPT_DIR}/coder_deploy_readiness.sh"
 
 NAMESPACE="${CODER_NAMESPACE:-ihv-cenic-coder}"
 ENV_FILE="${CODER_ENV_FILE:-${REPO_ROOT}/.env}"
-CHART_VERSION="2.33.11"
+CHART_VERSION="2.35.4"
 ACCESS_URL="https://ihv-cenic-coder.nrp-nautilus.io"
 WILDCARD_HOST="*.ihv-cenic-coder.nrp-nautilus.io"
 POSTGRES_SECRET="coder.coder-postgres.credentials.postgresql.acid.zalan.do"
@@ -51,7 +51,7 @@ case "${1:-}" in
 	;;
 esac
 
-for command_name in awk base64 curl helm kubectl mktemp openssl python3; do
+for command_name in awk base64 curl helm jq kubectl mktemp openssl python3; do
 	coder_require_command "${command_name}"
 done
 
@@ -129,23 +129,36 @@ if [[ "${release_exists}" == true && "${secret_changed}" == true ]]; then
 	kubectl rollout restart deployment/coder -n "${NAMESPACE}"
 fi
 coder_wait_for_rollout "${NAMESPACE}"
-
-if ! kubectl get job coder-bootstrap-admin -n "${NAMESPACE}" >/dev/null 2>&1; then
-	printf 'CODER_USERNAME=%s\n' "${coder_user}" >"${secret_dir}/admin.env"
-	printf 'CODER_PASSWORD=%s\n' "${coder_password}" >>"${secret_dir}/admin.env"
-	printf 'CODER_EMAIL=%s\n' "${coder_email}" >>"${secret_dir}/admin.env"
-	kubectl create secret generic coder-bootstrap-admin -n "${NAMESPACE}" \
-		--from-env-file="${secret_dir}/admin.env" \
-		--dry-run=client -o yaml | kubectl apply -f -
-	kubectl apply -f "${CODER_DIR}/k8s/bootstrap-admin.job.yaml"
-fi
-
-if ! kubectl wait --for=condition=complete job/coder-bootstrap-admin \
-	-n "${NAMESPACE}" --timeout=60s; then
-	echo "Coder admin bootstrap did not complete; inspect job/coder-bootstrap-admin." >&2
-	exit 1
-fi
-kubectl delete secret coder-bootstrap-admin -n "${NAMESPACE}" --ignore-not-found
-
 coder_wait_for_public_health "${ACCESS_URL}"
+
+first_user_status="$(
+	curl -sS -o "${secret_dir}/first-user-status.json" -w '%{http_code}' \
+		"${ACCESS_URL}/api/v2/users/first"
+)"
+case "${first_user_status}" in
+200) ;;
+404)
+	jq -n \
+		--arg username "${coder_user}" \
+		--arg email "${coder_email}" \
+		--arg password "${coder_password}" \
+		'{username: $username, email: $email, password: $password}' \
+		>"${secret_dir}/first-user-create.json"
+	create_status="$(
+		curl -sS -o "${secret_dir}/first-user-create-response.json" -w '%{http_code}' \
+			-H 'Content-Type: application/json' \
+			--data-binary "@${secret_dir}/first-user-create.json" \
+			"${ACCESS_URL}/api/v2/users/first"
+	)"
+	if [[ "${create_status}" != "201" ]]; then
+		echo "Coder initial-owner creation returned HTTP ${create_status}; expected 201." >&2
+		exit 1
+	fi
+	;;
+*)
+	echo "Coder initial-owner check returned HTTP ${first_user_status}; expected 200 or 404." >&2
+	exit 1
+	;;
+esac
+
 echo "Coder is ready at ${ACCESS_URL} for the CODER_USER account."

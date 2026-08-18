@@ -2,6 +2,11 @@
 
 ## 2026-08-17
 
+- Upgraded the Coder control plane from the security-support 2.33 line to the current
+  production-stable 2.35.4 Helm chart. Recovered the live service after its old process
+  remained stuck following a PostgreSQL failover, and replaced the non-idempotent bootstrap Job
+  and credential Secret with Coder's native first-user API.
+
 - Upgraded the maintained map-serving containers to current stable releases: STAC API 6.3.1,
   TiTiler 2.2.1, GDAL 3.13.2, and unprivileged Nginx 1.29.4. Kept Compose, Kubernetes,
   frontend-build, regression, and operator-documentation pins synchronized.

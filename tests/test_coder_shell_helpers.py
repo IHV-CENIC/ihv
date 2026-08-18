@@ -57,6 +57,18 @@ def test_coder_entrypoints_compose_disjoint_direct_owners() -> None:
     assert "\nread_env_value() {" not in deploy_source + verify_source
 
 
+def test_coder_deploy_uses_the_stable_release_and_native_first_user_api() -> None:
+    """Keep the stable chart pin and idempotent native owner-bootstrap contract."""
+
+    deploy_source = CODER_DEPLOY.read_text(encoding="utf-8")
+
+    assert 'CHART_VERSION="2.35.4"' in deploy_source
+    assert "${ACCESS_URL}/api/v2/users/first" in deploy_source
+    assert "200) ;;" in deploy_source
+    assert "404)" in deploy_source
+    assert not (REPO_ROOT / "coder/k8s/bootstrap-admin.job.yaml").exists()
+
+
 def test_coder_runtime_reads_exact_keys_and_atomically_writes_mode_600(
     tmp_path: Path,
 ) -> None:
