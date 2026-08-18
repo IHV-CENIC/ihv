@@ -12,7 +12,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: validation
-          image: python:3.12-alpine
+          image: python:3.12.14-alpine3.24
           command:
             - python
             - -m

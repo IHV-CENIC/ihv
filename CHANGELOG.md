@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Pinned Python helper Jobs and CronJobs to the reproducible latest 3.12 patch runtime,
+  `python:3.12.14-alpine3.24`, including live storage, dashboard, restart, and failure-logging
+  workloads.
+
 - Consolidated restart and Bash failure-logging workloads on `alpine/k8s:1.34.9`, after a live
   capability probe confirmed its Bash, kubectl, Python, AWS CLI, curl, and jq surface. Removed
   the redundant private restart-tools Dockerfile, image builder, manifest renderer, and pull

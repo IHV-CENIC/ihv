@@ -21,8 +21,9 @@ This is now split by image family instead of assuming one universal wrapper surf
 - Python jobs use `run_with_python_failure_logging.py` plus `scripts.persist_k8s_failure_logs`
 - Rclone/shell sync jobs use `run_with_rclone_failure_logging.sh`
 
-That avoids the earlier runtime mismatch where the stock `kubectl`, `python:3.12-alpine`, and
-`rclone/rclone:1.75.0` images could not all execute the same helper stack.
+That avoids the earlier runtime mismatch where the stock `kubectl`,
+`python:3.12.14-alpine3.24`, and `rclone/rclone:1.75.0` images could not all execute the same
+helper stack.
 
 ## Live Rollout Status
 
@@ -167,13 +168,13 @@ volumes:
 
 ### Option 2: Python Jobs via the Python Wrapper
 
-Use the Python wrapper in images like `python:3.12-alpine` that can talk to the Kubernetes API
-directly but do not carry `kubectl` or the AWS CLI:
+Use the Python wrapper in images like `python:3.12.14-alpine3.24` that can talk to the
+Kubernetes API directly but do not carry `kubectl` or the AWS CLI:
 
 ```yaml
 containers:
   - name: safe-restart
-    image: python:3.12-alpine
+    image: python:3.12.14-alpine3.24
     command:
       ["python", "-m", "scripts.run_with_python_failure_logging", "--", "python", "-u", "-c"]
     env:

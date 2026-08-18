@@ -94,6 +94,8 @@
 
 ## Maintenance
 
+- [x] Pin Python helper workloads to the latest 3.12 patch and Alpine 3.24 runtime.
+
 - [x] Retire the private restart-tools image and reuse the current `alpine/k8s` helper across
       restart and failure-logging workloads.
 

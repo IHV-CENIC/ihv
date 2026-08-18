@@ -58,7 +58,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ("map/ingestion/kubernetes_rclone_container.py", ("rclone/rclone:1.75.0",)),
         (
             "dashboard/purpleair/k8s/purpleair-sync.yaml",
-            ("python:3.12.13-alpine3.24",),
+            ("python:3.12.14-alpine3.24",),
         ),
         (
             "yolo/k8s/cvat-sam3-shim.yaml",
@@ -116,6 +116,8 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "aws-cli:" + "2.17.16",
         "rclone/rclone:" + "1.69",
         "ihv-k8s-" + "restart-tools",
+        "python:3.12-" + "alpine",
+        "python:3.12.13-" + "alpine3.24",
     )
 
     for version in superseded_versions:
