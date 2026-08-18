@@ -2,6 +2,15 @@
 
 ## 2026-08-18
 
+- Upgraded the Splat image-release workflow to exact current stable GitHub Action releases:
+  checkout 7.0.1, Docker Buildx setup 4.2.0, Docker registry login 4.6.0, and Docker build/push
+  7.3.0. Consolidated its repeated registry Secret expressions into one job environment and
+  fixed the invalid direct Secret reference in the login-step condition. Added Actionlint
+  1.7.12 to the documented developer prerequisites and `make lint`, so `make all` now performs
+  semantic validation of every tracked workflow. Narrowed the repository's broad `.github`
+  ignore rule so the maintained workflow is now actually checked in while local prompts and
+  archives remain ignored.
+
 - Upgraded both the local compose server and immutable map frontend build from NGINX 1.29.4
   mainline to current stable NGINX 1.30.4 on Alpine 3.24, pinned to the reviewed upstream
   multi-architecture digest. The frontend build stage now upgrades the Node base's bundled npm

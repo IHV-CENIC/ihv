@@ -225,6 +225,25 @@ def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
         assert "curlimages/curl:" not in source
 
 
+def test_github_actions_use_reviewed_stable_versions() -> None:
+    """Keep the Splat release workflow on exact current action releases."""
+
+    source = (REPOSITORY_ROOT / ".github/workflows/splat-images.yml").read_text(
+        encoding="utf-8"
+    )
+
+    assert "actions/checkout@v7.0.1" in source
+    assert "docker/setup-buildx-action@v4.2.0" in source
+    assert "docker/login-action@v4.6.0" in source
+    assert source.count("docker/build-push-action@v7.3.0") == 3
+    ignored = subprocess.run(
+        ["git", "check-ignore", "-q", ".github/workflows/splat-images.yml"],
+        cwd=REPOSITORY_ROOT,
+        check=False,
+    )
+    assert ignored.returncode == 1
+
+
 def test_superseded_helper_image_versions_are_absent() -> None:
     """Prevent reviewed build and storage helpers from drifting back to stale tags."""
 
@@ -258,6 +277,10 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "ubuntu:22." + "04",
         "nginx-unprivileged:1." + "29.4",
         "NPM_VERSION=11." + "17.0",
+        "actions/checkout@" + "v4",
+        "docker/setup-buildx-action@" + "v3",
+        "docker/login-action@" + "v3",
+        "docker/build-push-action@" + "v5",
     )
 
     for version in superseded_versions:

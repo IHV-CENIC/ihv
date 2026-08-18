@@ -64,11 +64,13 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert "-m ruff format ." in format_run.stdout
     assert lint_run.returncode == 0, lint_run.stderr
     assert "npm run format:check" in lint_run.stdout
+    assert "actionlint" in lint_run.stdout
     assert "prettier --check --parser markdown" in lint_run.stdout
     assert "-m ruff format --check ." in lint_run.stdout
     assert "-m ruff check ." in lint_run.stdout
     for command in (
         "markdownlint-cli2",
+        "actionlint",
         "node --check",
         "hadolint",
         "scripts/dev/check_powershell.ps1",

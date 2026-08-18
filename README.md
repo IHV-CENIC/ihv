@@ -114,7 +114,7 @@ make s3-unmount
 npm install
 
 # macOS validation binaries and PowerShell analyzer
-brew install hadolint nginx powershell shellcheck
+brew install actionlint hadolint nginx powershell shellcheck
 pwsh -NoProfile -NonInteractive -Command \
   'Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force'
 
@@ -126,10 +126,10 @@ make map-build
 
 `make all` runs formatting, all lint checks, the frontend typecheck/build, and every Python,
 JavaScript, shell, and PowerShell test in that order. Its tracked-file discovery covers
-Markdown, JavaScript, Dockerfiles, PowerShell, QGIS XML, property-list templates, INI files,
-and the maintained Nginx fragment. Formatter and linter ignore rules exclude dependencies,
-vendored SDKs, reference material, generated output, and runtime data. macOS supplies the
-`xmllint` and `plutil` parsers used by these checks.
+Markdown, GitHub Actions workflows, JavaScript, Dockerfiles, PowerShell, QGIS XML,
+property-list templates, INI files, and the maintained Nginx fragment. Formatter and linter
+ignore rules exclude dependencies, vendored SDKs, reference material, generated output, and
+runtime data. macOS supplies the `xmllint` and `plutil` parsers used by these checks.
 
 Both development environments use the latest Python 3.14 patch. Dagster and dagster-k8s still
 use the dedicated `map/.venv` environment because their Protobuf constraint is incompatible

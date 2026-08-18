@@ -86,6 +86,7 @@ format:
 
 lint:
 	npm run format:check
+	actionlint
 	git ls-files -z -- $(MARKDOWN_ARCHIVE_PATHS) | \
 		xargs -0 $(PRETTIER) --check --parser markdown
 	$(RUFF) format --check .
