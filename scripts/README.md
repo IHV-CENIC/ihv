@@ -18,6 +18,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   explicitly for controlled tests.
 - `install_exiftool.sh`: installs one checksum-verified upstream ExifTool source release for
   service-image builds; the Dagster and unsorted-media sorter images share this owner.
+- `install_aws_cli.sh`: installs one checksum-verified AWS CLI v2 archive for the active Linux
+  architecture; the Dagster and unsorted-media sorter images share this owner.
 - `install_rclone.sh`: installs one checksum-verified upstream rclone binary for the active
   Linux architecture instead of relying on lagging distribution packages.
 - GIS and KMZ entrypoints live under `GIS/kmz/` and `GIS/scripts/`; see `GIS/README.md` for the

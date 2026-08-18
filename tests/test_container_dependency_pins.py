@@ -368,6 +368,34 @@ def test_service_images_share_checksum_verified_exiftool_installer() -> None:
     assert "cpanm" not in sorter
 
 
+def test_service_images_share_checksum_verified_aws_cli_installer() -> None:
+    """Keep common AWS CLI v2 installation and staged build inputs in one owner."""
+
+    installer = (REPOSITORY_ROOT / "scripts/install_aws_cli.sh").read_text(encoding="utf-8")
+    dagster = (REPOSITORY_ROOT / "map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    sorter = (REPOSITORY_ROOT / "mcp/Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+
+    assert "sha256sum --check --strict" in installer
+    assert dagster.count("scripts/install_aws_cli.sh") == 1
+    assert sorter.count("scripts/install_aws_cli.sh") == 1
+
+
+def test_service_image_build_contexts_stage_every_shared_installer() -> None:
+    """Keep the canonical in-cluster contexts aligned with Dockerfile COPY inputs."""
+
+    dagster_builder = (
+        REPOSITORY_ROOT / "map/scripts/build_dagster_image_in_k8s.sh"
+    ).read_text(encoding="utf-8")
+    sorter_builder = (REPOSITORY_ROOT / "mcp/scripts/build_mcp_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+
+    for installer_name in ("install_aws_cli.sh", "install_exiftool.sh"):
+        assert f'cp "${{root}}/scripts/{installer_name}"' in dagster_builder
+        assert f'cp "${{root}}/scripts/{installer_name}"' in sorter_builder
+    assert 'cp "${root}/scripts/install_rclone.sh"' in sorter_builder
+
+
 def test_dagster_uses_rasterio_wheels_without_gdal_build_headers() -> None:
     """Keep the service image free of the unnecessary GDAL compiler package."""
 
