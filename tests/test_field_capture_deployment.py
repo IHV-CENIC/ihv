@@ -359,7 +359,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert '"fastapi>=0.141.1,<1"' in dockerfile
     assert '"PyJWT[crypto]>=2.13.0,<3"' in dockerfile
     assert '"psycopg2-binary>=2.9.12,<3"' in dockerfile
-    assert '"boto3>=1.43.73,<2"' in dockerfile
+    assert '"boto3>=1.43.74,<2"' in dockerfile
     assert '"requests>=2.34.2,<3"' in dockerfile
     assert '"uvicorn[standard]>=0.52.3,<1"' in dockerfile
     assert "COPY map/environment.py /workspace/map/environment.py" in dockerfile

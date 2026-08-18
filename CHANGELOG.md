@@ -2,6 +2,10 @@
 
 ## 2026-08-18
 
+- Updated boto3/botocore to 1.43.74 across the root and isolated Dagster developer
+  environments, field-capture and Dagster images, and the SAM3/YOLO notebook build and
+  environment checks.
+
 - Updated the map's shared Better Auth client/server dependency to 1.7.1 and MapLibre GL to
   6.4.1. Both package trees now report no outdated packages or production audit findings; the
   auth tests, frontend type check, and production build pass on the refreshed locks.

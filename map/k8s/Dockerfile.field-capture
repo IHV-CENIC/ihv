@@ -6,7 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN useradd --create-home --uid 10001 fieldcapture
 
 RUN python -m pip install --disable-pip-version-check --no-cache-dir \
-      "boto3>=1.43.73,<2" \
+      "boto3>=1.43.74,<2" \
       "fastapi>=0.141.1,<1" \
       "psycopg2-binary>=2.9.12,<3" \
       "PyJWT[crypto]>=2.13.0,<3" \

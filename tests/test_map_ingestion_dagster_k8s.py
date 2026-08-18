@@ -236,7 +236,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     launcher_config = instance_config["run_launcher"]["config"]
 
     assert "procps" in dockerfile
-    assert "boto3>=1.43.73" in dockerfile
+    assert "boto3>=1.43.74" in dockerfile
     assert '"psycopg2-binary>=2.9.12,<3"' in dockerfile
     assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
