@@ -2,6 +2,11 @@
 
 ## 2026-08-18
 
+- Removed the duplicate CPU MCP Kubernetes stack and its mutable Docker Hub `latest` image.
+  Deployment documentation and validation now point only to the canonical, live GPU manifest
+  and its immutable repo-built image, while local CPU execution remains available through the
+  existing development entrypoints.
+
 - Upgraded the root and production map Node.js contract from 24.19.0 to current stable 26.7.0
   at its exact multi-platform image digest, retained current npm 12.0.2, and added the root
   `.nvmrc`, tracked root lockfile, and package-engine metadata. Consolidated MapLibre onto the

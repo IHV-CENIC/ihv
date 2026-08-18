@@ -26,14 +26,12 @@ CONTAINER_RUNTIME_SOURCES = (
     "mcp/Dockerfile.gpu",
     "mcp/k8s/reference-ingest-cronjob.yaml",
     "mcp/k8s/mcp-gpu.yaml",
-    "mcp/k8s/mcp.yaml",
 )
 MCP_SERVER_RUNTIME_COMMANDS = {
     "mcp/Dockerfile": 'CMD ["python", "-m", "ihv.mcp_server"]',
     "mcp/Dockerfile.gpu": 'CMD ["python", "-m", "ihv.mcp_server"]',
     "mcp/supervisord.conf": "command=python -m ihv.mcp_server",
     "mcp/k8s/mcp-gpu.yaml": "exec python -m ihv.mcp_server",
-    "mcp/k8s/mcp.yaml": "exec python -m ihv.mcp_server",
     "mcp/scripts/macos_bootstrap.sh": '"$PY" -m ihv.mcp_server',
 }
 

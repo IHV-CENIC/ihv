@@ -13,14 +13,18 @@ def read_repo_file(relative_path: str) -> str:
     return (ROOT / relative_path).read_text(encoding="utf-8")
 
 
-def test_public_mcp_manifests_require_secret_backed_api_keys() -> None:
-    """Keep both selectable MCP deployments protected behind the public ingress."""
-    for relative_path in ("mcp/k8s/mcp.yaml", "mcp/k8s/mcp-gpu.yaml"):
-        contents = read_repo_file(relative_path)
-        assert "name: MCP_API_KEY" in contents
-        assert "name: ihv-mcp-api-key" in contents
-        assert "secretKeyRef:" in contents
-        assert "tcpSocket:" in contents
+def test_public_mcp_manifest_requires_a_secret_backed_api_key() -> None:
+    """Keep the canonical MCP deployment protected behind the public ingress."""
+    contents = read_repo_file("mcp/k8s/mcp-gpu.yaml")
+    assert "name: MCP_API_KEY" in contents
+    assert "name: ihv-mcp-api-key" in contents
+    assert "secretKeyRef:" in contents
+    assert "tcpSocket:" in contents
+
+
+def test_retired_mutable_cpu_mcp_manifest_stays_absent() -> None:
+    """Do not restore the duplicate Docker Hub ``latest`` deployment."""
+    assert not (ROOT / "mcp/k8s/mcp.yaml").exists()
 
 
 def test_sensitive_manifests_do_not_restore_checked_in_credentials() -> None:
