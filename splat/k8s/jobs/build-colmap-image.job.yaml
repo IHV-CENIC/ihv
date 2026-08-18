@@ -98,7 +98,7 @@ spec:
               memory: "4Gi"
 
         - name: git-clone
-          image: alpine/git:2.52.0
+          image: __K8S_GIT_CLONE_IMAGE__
           imagePullPolicy: IfNotPresent
           env:
             # __GIT_AUTH_ENV_BLOCK__

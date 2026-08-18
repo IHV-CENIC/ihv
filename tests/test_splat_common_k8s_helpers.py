@@ -19,6 +19,25 @@ MANIFEST_RENDERING_SH = REPO_ROOT / "splat" / "scripts" / "manifest_rendering.sh
 KUBERNETES_MANIFEST_JOBS_SH = REPO_ROOT / "splat" / "scripts" / "kubernetes_manifest_jobs.sh"
 
 
+def test_kaniko_renderer_injects_the_shared_git_clone_image(tmp_path: Path) -> None:
+    """Resolve the shared helper-image value before a build manifest is applied."""
+
+    template_path = tmp_path / "build.yaml"
+    template_path.write_text(
+        "kind: Pod\nspec:\n  initContainers:\n    - image: __K8S_GIT_CLONE_IMAGE__\n",
+        encoding="utf-8",
+    )
+    proc = run_shell(
+        f"set -euo pipefail\nsource '{MANIFEST_RENDERING_SH}'\n"
+        "export K8S_GIT_CLONE_IMAGE=git-clone:stable\n"
+        f"render_kaniko_job_template '{template_path}' build-job result:tag Dockerfile\n"
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert "image: git-clone:stable" in proc.stdout
+    assert "__K8S_GIT_CLONE_IMAGE__" not in proc.stdout
+
+
 def test_apply_file_configmap_creates_and_applies_yaml(tmp_path: Path) -> None:
     """Create the ConfigMap manifest once and apply it through kubectl stdin."""
     fake_bin = tmp_path / "bin"

@@ -2,6 +2,11 @@
 
 ## 2026-08-18
 
+- Upgraded Splat's Git clone helper from Git 2.52.0 to stable 2.54.0 and moved its immutable
+  multi-architecture image reference into the shared Kubernetes runtime-image owner consumed by
+  both build-job templates. Upgraded the retained PVC inspection pod from Ubuntu 22.04 to the
+  current Ubuntu 26.04 LTS image, also pinned by multi-architecture digest.
+
 - Consolidated CVAT's duplicated Kubernetes HTTP smoke runtime on the shared
   `scripts/k8s_runtime_images.sh` owner and upgraded its immutable default from curl 8.10.1 to
   current stable curl 8.21.0. Both the full CVAT health check and YOLO26 activation discovery

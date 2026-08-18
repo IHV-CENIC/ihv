@@ -53,6 +53,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             "scripts/k8s_runtime_images.sh",
             (
                 "curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13",
+                "alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
             ),
         ),
         (
@@ -85,7 +86,17 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ("mcp/scripts/build_mcp_image_in_k8s.sh", ("moby/buildkit:v0.32.2-rootless",)),
         (
             "splat/k8s/jobs/build-colmap-image.job.yaml",
-            ("alpine/git:2.52.0", "gcr.io/kaniko-project/executor:v1.24.0-slim"),
+            ("__K8S_GIT_CLONE_IMAGE__", "gcr.io/kaniko-project/executor:v1.24.0-slim"),
+        ),
+        (
+            "splat/k8s/jobs/build-train-image.job.yaml",
+            ("__K8S_GIT_CLONE_IMAGE__", "gcr.io/kaniko-project/executor:v1.24.0-slim"),
+        ),
+        (
+            "splat/k8s/jobs/debug/debug-pvc.pod.yaml",
+            (
+                "ubuntu:26.04@sha256:678c6550cc43645e08669028bc177f50be4e7c5b8cca677067b1914d4afc7a03",
+            ),
         ),
         ("map/ingestion/kubernetes_rclone_container.py", ("rclone/rclone:1.75.0",)),
         (
@@ -236,6 +247,8 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "httpx2>=2." + "11.0",
         "mypy>=1." + "20.2",
         "curlimages/curl:8." + "10.1",
+        "alpine/git:2." + "52.0",
+        "ubuntu:22." + "04",
     )
 
     for version in superseded_versions:

@@ -14,7 +14,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `gitlab_push_https.sh`: pushes this repo to the NRP GitLab remote using credentials from
   `.env`.
 - `k8s_runtime_images.sh`: owns immutable defaults for third-party images reused by short-lived
-  Kubernetes operator checks; callers can override them explicitly for controlled tests.
+  Kubernetes operator checks and rendered image-build jobs; callers can override them
+  explicitly for controlled tests.
 - GIS and KMZ entrypoints live under `GIS/kmz/` and `GIS/scripts/`; see `GIS/README.md` for the
   current commands.
 - Dashboard entrypoints live under `dashboard/thingsboard/`, `dashboard/influxdb/`, and

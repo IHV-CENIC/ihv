@@ -58,6 +58,7 @@ root="$(cd "${here}/.." && pwd)"
 wait_job_helper="${root}/../scripts/wait_job.sh"
 manifest_rendering_sh="${root}/scripts/manifest_rendering.sh"
 image_build_common_sh="${root}/../scripts/k8s_image_build_common.sh"
+k8s_runtime_images_sh="${root}/../scripts/k8s_runtime_images.sh"
 build_context_sh="${here}/splat_image_build_context.sh"
 build_manifest_sh="${here}/splat_image_build_manifest.sh"
 
@@ -67,6 +68,10 @@ if [[ ! -f "${manifest_rendering_sh}" ]]; then
 fi
 if [[ ! -f "${image_build_common_sh}" ]]; then
 	echo "Missing image-build helper: ${image_build_common_sh}" >&2
+	exit 2
+fi
+if [[ ! -f "${k8s_runtime_images_sh}" ]]; then
+	echo "Missing Kubernetes runtime-image owner: ${k8s_runtime_images_sh}" >&2
 	exit 2
 fi
 if [[ ! -f "${build_context_sh}" ]]; then
@@ -82,6 +87,8 @@ fi
 source "${manifest_rendering_sh}"
 # shellcheck source=../../scripts/k8s_image_build_common.sh
 source "${image_build_common_sh}"
+# shellcheck source=../../scripts/k8s_runtime_images.sh
+source "${k8s_runtime_images_sh}"
 # shellcheck source=./splat_image_build_context.sh
 source "${build_context_sh}"
 # shellcheck source=./splat_image_build_manifest.sh

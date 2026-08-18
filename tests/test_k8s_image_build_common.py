@@ -69,6 +69,7 @@ def test_splat_image_builder_composes_direct_build_owners() -> None:
     manifest_source = SPLAT_BUILD_MANIFEST.read_text(encoding="utf-8")
 
     assert 'source "${image_build_common_sh}"' in source
+    assert 'source "${k8s_runtime_images_sh}"' in source
     assert 'source "${build_context_sh}"' in source
     assert 'source "${build_manifest_sh}"' in source
     assert "k8s_image_require_env K8S_NAMESPACE" in source
@@ -165,6 +166,7 @@ def test_splat_build_manifest_passes_context_contract_to_template_owner() -> Non
         "KANIKO_REGISTRY_MIRROR=mirror.example\n"
         "KANIKO_IMAGE_DOWNLOAD_RETRY=3\n"
         "IMAGE_ARCHIVE_PUBLISHER_IMAGE=publisher:stable\n"
+        "K8S_GIT_CLONE_IMAGE=git-clone:stable\n"
         "git_ssh_env_block=\n"
         "git_ssh_volume_block=\n"
         "git_ssh_volume_mount_block=\n"
