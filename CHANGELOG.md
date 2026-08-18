@@ -2,6 +2,13 @@
 
 ## 2026-08-18
 
+- Upgraded the standalone namespace-scoped Nuclio release from chart 0.22.6 / application
+  1.16.6 to current chart 0.23.5 / application 1.17.5. Overrode its active Kaniko/GitLab helper
+  path with reviewed curl 8.21.0, AWS CLI 2.36.25, BusyBox 1.37.0, and Kaniko 1.24.0 images,
+  and consolidated the deployer's duplicated service-account/RBAC reconciliation into one
+  owner. Revision 5 is live with both deployments available and the dashboard `/healthz` probe
+  returning HTTP 200 from inside the namespace.
+
 - Upgraded the Splat image-release workflow to exact current stable GitHub Action releases:
   checkout 7.0.1, Docker Buildx setup 4.2.0, Docker registry login 4.6.0, and Docker build/push
   7.3.0. Consolidated its repeated registry Secret expressions into one job environment and

@@ -107,6 +107,10 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             "yolo/k8s/cvat-sam3-shim.yaml",
             ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
         ),
+        (
+            "yolo/k8s/nuclio-namespace-values.yaml",
+            ("2.36.25", "1.37.0", "v1.24.0", "8.21.0@sha256:"),
+        ),
         ("mcp/ihv-mcp-restart.logging.yaml", ("alpine/k8s:1.34.9",)),
         ("scripts/apply_restart_failure_logging_manifests.sh", ("mcp/k8s/mcp-gpu.yaml",)),
         (
@@ -281,6 +285,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "docker/setup-buildx-action@" + "v3",
         "docker/login-action@" + "v3",
         "docker/build-push-action@" + "v5",
+        "CHART_VERSION:-0." + "22.6",
     )
 
     for version in superseded_versions:
