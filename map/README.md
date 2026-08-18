@@ -1783,7 +1783,8 @@ long-running `kubectl port-forward`.
 The local scaffold in [docker-compose.yml](docker-compose.yml) is manual-only and runs:
 
 - `postgis/postgis:18-3.6-alpine` with database and user `ihv-cenic`
-- `python:3.13-slim` as a one-shot migration service that installs `pypgstac[psycopg]==0.9.12`
+- `python:3.13.15-slim-trixie` as a one-shot migration service that installs
+  `pypgstac[psycopg]==0.9.12`
 - `ghcr.io/stac-utils/stac-fastapi-pgstac:6.3.1` on <http://localhost:8080>
 
 The Compose ports are explicitly bound to `127.0.0.1`; this manual scaffold is intended for

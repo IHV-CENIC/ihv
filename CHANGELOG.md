@@ -2,6 +2,10 @@
 
 ## 2026-08-17
 
+- Replaced floating Python slim base tags with exact current patch images: Python 3.12.14 for
+  first-party services, 3.13.15 for pgSTAC migration, and 3.11.16 for compatibility-bound
+  transfer Jobs, all on explicit Debian Trixie variants.
+
 - Upgraded the map frontend and Better Auth production build images from floating Node 22 tags
   to the exact latest Node.js LTS runtime, `node:24.19.0-alpine3.24`. Added an idempotent,
   fail-closed issuer backfill for accounts created before Better Auth 1.7 made that field

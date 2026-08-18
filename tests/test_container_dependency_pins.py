@@ -74,6 +74,10 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ("yolo/k8s/i360-two-stream-transcode.yaml", ("jrottenberg/ffmpeg:8.1-alpine",)),
         ("map/k8s/Dockerfile.frontend", ("node:24.19.0-alpine3.24",)),
         ("map/k8s/Dockerfile.better-auth", ("node:24.19.0-alpine3.24",)),
+        ("mcp/Dockerfile", ("python:3.12.14-slim-trixie",)),
+        ("map/k8s/Dockerfile.dagster", ("python:3.12.14-slim-trixie",)),
+        ("map/k8s/postgis-pgstac.yaml", ("python:3.13.15-slim-trixie",)),
+        ("yolo/k8s/sam3-mirror-job.yaml", ("python:3.11.16-slim-trixie",)),
     ],
 )
 def test_container_dependencies_use_reviewed_stable_versions(
@@ -131,6 +135,9 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "jrottenberg/ffmpeg:7." + "1-alpine",
         "kubernetesui/dashboard:v2." + "7.0",
         "node:22-" + "alpine",
+        "python:3.12-" + "slim",
+        "python:3.13-" + "slim",
+        "python:3.11-" + "slim",
     )
 
     for version in superseded_versions:

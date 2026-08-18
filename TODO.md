@@ -94,6 +94,9 @@
 
 ## Maintenance
 
+- [x] Pin all first-party Python images and one-shot workloads to the latest patch release in
+      each supported interpreter line on the explicit Debian Trixie variant.
+
 - [x] Upgrade production JavaScript images to the latest Node.js 24 LTS patch on Alpine 3.24.
 
 - [x] Remove the undeployed legacy Kubernetes Dashboard 2 manifest; current Dashboard releases

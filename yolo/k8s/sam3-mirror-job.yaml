@@ -17,7 +17,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: mirror
-          image: python:3.11-slim
+          image: python:3.11.16-slim-trixie
           imagePullPolicy: IfNotPresent
           env:
             - name: HF_TOKEN

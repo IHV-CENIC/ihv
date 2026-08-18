@@ -130,7 +130,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: pgstac-migrate
-          image: python:3.13-slim
+          image: python:3.13.15-slim-trixie
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:

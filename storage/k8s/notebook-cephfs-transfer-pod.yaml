@@ -7,7 +7,7 @@ spec:
   restartPolicy: Never
   containers:
     - name: shell
-      image: python:3.11-slim
+      image: python:3.11.16-slim-trixie
       command: ["sh", "-lc", "sleep infinity"]
       volumeMounts:
         - name: notebook-storage
