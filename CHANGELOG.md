@@ -2,6 +2,11 @@
 
 ## 2026-08-18
 
+- Refreshed newly released application libraries to current stable versions: lucide-react
+  1.32.0 in the map frontend, Hono 4.13.3 in Better Auth, and Hugging Face Hub 1.28.0 across
+  the SAM3 notebook and model-mirror runtimes. Both Node dependency graphs remain free of
+  reported vulnerabilities.
+
 - Consolidated MCP, map, Splat, CVAT, notebook, and recovery archive pushes on one immutable
   repo-owned publisher image. The shared runtime pins Skopeo 1.22.2 by upstream digest and owns
   serialized uploads, precomputed digests, bounded attempts, registry authentication, and

@@ -39,7 +39,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ),
         (
             "yolo/k8s/sam3-mirror-job.yaml",
-            ("awscli==1.46.0", "huggingface-hub==1.27.0"),
+            ("awscli==1.46.0", "huggingface-hub==1.28.0"),
         ),
         ("splat/scripts/kubectl_runtime.sh", ("v1.34.10",)),
         ("splat/configs/scene.yaml", ("alpine/k8s:1.34.9",)),
@@ -234,7 +234,7 @@ def test_make_discovers_every_nested_dockerfile() -> None:
     )
     paths = set(result.stdout.splitlines())
 
-    assert len(paths) == 19
+    assert len(paths) == 20
     assert "mcp/Dockerfile" in paths
     assert "notebooks/Dockerfile.yolo-jupyterhub" in paths
     assert "map/k8s/Dockerfile.frontend.dockerignore" not in paths

@@ -393,7 +393,7 @@ def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> 
     ]
     assert any("sam3-jupyterhub:latest" in arg for arg in init_args)
     assert any("transformers==5.15.0" in arg for arg in init_args)
-    assert any("huggingface-hub==1.27.0" in arg for arg in init_args)
+    assert any("huggingface-hub==1.28.0" in arg for arg in init_args)
     assert any("accelerate==1.14.0" in arg for arg in init_args)
     assert any("opencv-python-headless==5.0.0.93" in arg for arg in init_args)
 

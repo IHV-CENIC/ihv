@@ -72,7 +72,7 @@ spec:
             - |
               python -m pip install --no-cache-dir \
                 "awscli==1.46.0" \
-                "huggingface-hub==1.27.0"
+                "huggingface-hub==1.28.0"
               mkdir -p /work/sam3 /work/tmp
               python - <<'PY'
               import datetime as dt
