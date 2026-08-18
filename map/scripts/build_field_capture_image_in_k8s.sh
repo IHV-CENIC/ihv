@@ -137,7 +137,10 @@ render_kaniko_job_template \
     "/workspace/map/k8s/${dockerfile_name}" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-"${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+# CUDA images can spend more than the shared 20-minute default serializing and publishing their
+# archive even after dependency installation succeeds.
+WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}" \
+    "${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 registry_repo="${REGISTRY_REPO#*/}"
 probe_output="$(

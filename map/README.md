@@ -272,14 +272,20 @@ media worker with
 `FIELD_CAPTURE_STT_MODEL=nvidia/canary-qwen-2.5b`. The adapter exposes the minimal
 OpenAI-compatible `/v1/audio/transcriptions` multipart shape, normalizes audio/video to 16 kHz
 mono WAV, and breaks it into 35-second segments before invoking NeMo. This keeps every segment
-inside the model card's 40-second training duration while handling longer field recordings.
-`field_capture/stt_audio_preparation.py` directly owns MIME validation, bounded upload writes,
-ffprobe duration enforcement, ffmpeg normalization, and segment discovery;
-`field_capture/stt_runtime.py` owns bounded Canary settings, CUDA model lifecycle, and segment
-inference, while `field_capture/stt_server.py` owns only the internal HTTP adapter and error
-mapping. None of these owners forwards another owner's API. `NUMBA_DISABLE_JIT=1` avoids an
-upstream `librosa` import-time cache that cannot resolve a writable locator in this read-only
-Conda runtime; CUDA inference remains enabled.
+inside the model card's 40-second training duration while handling longer field recordings. The
+image pins stable NeMo Toolkit 3.0.0 and PEFT 0.20.0 on the immutable PyTorch 2.13.0 CUDA 12.6
+runtime instead of following NeMo's moving development branch. Hugging Face Hub is explicitly
+aligned with the repository-wide 1.28.0 runtime. A clean application virtual environment links
+only the base's large Torch/CUDA distributions, so unrelated base development tools cannot
+constrain or contaminate the runtime dependency graph. The in-cluster field-capture builder
+gives large CUDA archive exports a two-hour wait by default; `WAIT_TIMEOUT` remains
+overrideable for operator-controlled builds. `field_capture/stt_audio_preparation.py` directly
+owns MIME validation, bounded upload writes, ffprobe duration enforcement, ffmpeg
+normalization, and segment discovery; `field_capture/stt_runtime.py` owns bounded Canary
+settings, CUDA model lifecycle, and segment inference, while `field_capture/stt_server.py` owns
+only the internal HTTP adapter and error mapping. None of these owners forwards another owner's
+API. `NUMBA_DISABLE_JIT=1` avoids an upstream `librosa` import-time cache that cannot resolve a
+writable locator in this read-only Conda runtime; CUDA inference remains enabled.
 
 The model is public, so the local `HF_TOKEN` is not required by default. If a cluster pull is
 rate-limited or later requires authentication, create the narrowly scoped

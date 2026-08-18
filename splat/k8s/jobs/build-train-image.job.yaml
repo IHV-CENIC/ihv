@@ -213,7 +213,7 @@ spec:
             - name: REGISTRY_AUTH_FILE
               value: /kaniko/.docker/config.json
             - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
-              value: 30m
+              value: 60m
             - name: IMAGE_PUBLISH_PARALLEL_COPIES
               value: "__IMAGE_PUBLISH_PARALLEL_COPIES__"
           volumeMounts:

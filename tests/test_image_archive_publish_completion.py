@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 PUBLISH_TEMPLATES = (
-    (Path("splat/k8s/jobs/build-train-image.job.yaml"), "/workspace/image.tar", "30m"),
+    (Path("splat/k8s/jobs/build-train-image.job.yaml"), "/workspace/image.tar", "60m"),
     (Path("splat/k8s/jobs/build-colmap-image.job.yaml"), "/workspace/image.tar", "30m"),
     (
         Path("splat/k8s/jobs/push-image-from-pod.job.yaml"),

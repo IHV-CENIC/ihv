@@ -2,6 +2,22 @@
 
 ## 2026-08-18
 
+- Upgraded the field-capture GPU transcription runtime from PyTorch 2.6 to stable PyTorch
+  2.13.0 on CUDA 12.6, pinned the base by digest, and replaced its floating NeMo Git checkout
+  with stable NeMo Toolkit 3.0.0 plus PEFT 0.20.0. The image now installs application packages
+  into a dedicated virtual environment that links only the base's large Torch/CUDA
+  distributions, upgrades pip and Setuptools explicitly, excludes unrelated base development
+  tools from the application graph, and rejects inconsistent installed dependencies during its
+  build. Hugging Face Hub is aligned with the shared 1.28.0 runtime, and the obsolete Git
+  client was removed with the development-branch dependency. The field-capture build wrapper
+  now allows two hours for large CUDA archive publication instead of misreporting the shared
+  20-minute wait as a build failure, while its shared train-image publisher template gives each
+  reusable upload attempt 60 minutes instead of restarting a healthy large-layer transfer after
+  30 minutes. Published the result as immutable digest
+  `sha256:6ec8c81dc3da64f6e6ac7adb6dc048a6fa9579e7718780b992d9204d239410fd`; an exact-image
+  cluster smoke reported a clean dependency graph and imported SALM with CUDA on an NVIDIA
+  GeForce GTX 1080 Ti. The parked live deployment now retains that digest at zero replicas.
+
 - Refreshed newly released application libraries to current stable versions: lucide-react
   1.32.0 in the map frontend, Hono 4.13.3 in Better Auth, and Hugging Face Hub 1.28.0 across
   the SAM3 notebook and model-mirror runtimes. Both Node dependency graphs remain free of

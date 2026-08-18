@@ -322,9 +322,31 @@ def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:
 
     dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text(encoding="utf-8")
 
-    assert '"nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git"' in dockerfile
-    assert '"peft>=0.20.0,<1"' in dockerfile
+    assert "pytorch/pytorch:2.13.0-cuda12.6-cudnn9-runtime@sha256:" in dockerfile
+    assert '"huggingface-hub==1.28.0"' in dockerfile
+    assert '"nemo_toolkit[asr]==3.0.0"' in dockerfile
+    assert '"peft==0.20.0"' in dockerfile
+    assert "git+https://github.com/NVIDIA/NeMo.git" not in dockerfile
+    assert "python3 -m venv /opt/venv" in dockerfile
+    assert "--system-site-packages" not in dockerfile
+    assert "setuptools==84.0.0" in dockerfile
+    assert "global_site=/usr/local/lib/python3.12/dist-packages" in dockerfile
+    assert "for pattern in cuda 'cuda_*' nvidia 'nvidia_*' torch 'torch-*'" in dockerfile
+    assert "spin" not in dockerfile.lower()
+    assert "python -m pip check" in dockerfile
+    assert "      git \\" not in dockerfile
     assert "nemo_toolkit[asr,tts]" not in dockerfile
+
+
+def test_field_capture_image_builder_allows_large_gpu_archives_to_publish() -> None:
+    """Keep the wrapper alive beyond the generic Job wait for CUDA image exports."""
+
+    source = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}"' in source
+    assert '"${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"' in source
 
 
 def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
@@ -350,7 +372,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
 
     stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
     stt_server = Path("map/field_capture/stt_server.py").read_text()
-    assert "nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git" in stt_dockerfile
+    assert "nemo_toolkit[asr]==3.0.0" in stt_dockerfile
     assert "COPY map/environment.py /workspace/map/environment.py" in stt_dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in stt_dockerfile
     assert "COPY map/s3_client.py /workspace/map/s3_client.py" in stt_dockerfile

@@ -88,6 +88,15 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
         ("yolo/k8s/i360-two-stream-transcode.yaml", ("jrottenberg/ffmpeg:8.1-alpine",)),
         ("map/k8s/Dockerfile.frontend", ("node:24.19.0-alpine3.24",)),
         ("map/k8s/Dockerfile.better-auth", ("node:24.19.0-alpine3.24",)),
+        (
+            "map/k8s/Dockerfile.field-capture-stt",
+            (
+                "pytorch/pytorch:2.13.0-cuda12.6-cudnn9-runtime@sha256:6acf597eeb8e376a96580dde4952f37cc017fef732bb40bfc73f28f25e3f64b4",
+                "huggingface-hub==1.28.0",
+                "nemo_toolkit[asr]==3.0.0",
+                "peft==0.20.0",
+            ),
+        ),
         ("mcp/Dockerfile", ("python:3.12.14-slim-trixie",)),
         ("map/k8s/Dockerfile.dagster", ("python:3.12.14-slim-trixie",)),
         ("map/k8s/postgis-pgstac.yaml", ("python:3.13.15-slim-trixie",)),
