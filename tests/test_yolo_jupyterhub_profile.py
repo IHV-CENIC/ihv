@@ -139,9 +139,7 @@ def test_jupyterhub_overlays_the_corrected_server_action_schema() -> None:
     schema = config["hub"]["extraFiles"]["jupyterhub-server-actions-schema"]
     parsed_schema = yaml.safe_load(schema["stringData"])
 
-    assert schema["mountPath"].endswith(
-        "/jupyterhub/event-schemas/server-actions/v1.yaml"
-    )
+    assert schema["mountPath"].endswith("/jupyterhub/event-schemas/server-actions/v1.yaml")
     assert parsed_schema["$id"] == (
         "https://schema.jupyter.org/jupyterhub/events/server-action"
     )
