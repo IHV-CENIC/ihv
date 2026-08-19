@@ -31,6 +31,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   Bash implementation delegates Kubernetes capture, optional Secret credential lookup, and AWS
   CLI upload to helper files included with the mounted ConfigMap. Its Python helpers run as
   `scripts.*` modules from that mounted package.
+- `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
+  used by ConfigMap generation and by service-image build contexts that execute those Python
+  modules.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

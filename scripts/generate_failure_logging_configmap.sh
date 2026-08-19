@@ -12,6 +12,8 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${HERE}/.." && pwd)"
+# shellcheck source=failure_logging_asset_paths.sh
+source "${HERE}/failure_logging_asset_paths.sh"
 NAMESPACE="ihv-cenic"
 APPLY=false
 
@@ -36,34 +38,10 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-scripts=(
-    "${REPO_ROOT}/scripts/__init__.py"
-    "${REPO_ROOT}/scripts/json_helpers.py"
-    "${REPO_ROOT}/scripts/failure_logging_path_common.sh"
-    "${REPO_ROOT}/scripts/k8s_failure_log_capture.sh"
-    "${REPO_ROOT}/scripts/failure_log_k8s_credentials.sh"
-    "${REPO_ROOT}/scripts/failure_log_aws_upload.sh"
-    "${REPO_ROOT}/scripts/persist_k8s_failure_logs.sh"
-    "${REPO_ROOT}/scripts/failure_log_upload_settings.py"
-    "${REPO_ROOT}/scripts/failure_log_upload.py"
-    "${REPO_ROOT}/scripts/failure_log_python_commands.py"
-    "${REPO_ROOT}/scripts/k8s_service_account.py"
-    "${REPO_ROOT}/scripts/k8s_failure_capture_client.py"
-    "${REPO_ROOT}/scripts/k8s_failure_bundle_artifacts.py"
-    "${REPO_ROOT}/scripts/k8s_failure_capture.py"
-    "${REPO_ROOT}/scripts/persist_k8s_failure_logs.py"
-    "${REPO_ROOT}/scripts/k8s_failure_alert_state.py"
-    "${REPO_ROOT}/scripts/k8s_failure_alert_state_kubernetes.py"
-    "${REPO_ROOT}/scripts/k8s_failure_alert_state_runtime.py"
-    "${REPO_ROOT}/scripts/k8s_failure_alert_smtp.py"
-    "${REPO_ROOT}/scripts/k8s_failure_alert_notification.py"
-    "${REPO_ROOT}/scripts/send_k8s_failure_alert.py"
-    "${REPO_ROOT}/scripts/job_failure_logging_common.sh"
-    "${REPO_ROOT}/scripts/run_kubectl_with_retry.sh"
-    "${REPO_ROOT}/scripts/wrap_k8s_job_with_logging.sh"
-    "${REPO_ROOT}/scripts/run_with_python_failure_logging.py"
-    "${REPO_ROOT}/scripts/run_with_rclone_failure_logging.sh"
-)
+scripts=()
+while IFS= read -r relative_path; do
+    scripts+=("${REPO_ROOT}/${relative_path}")
+done < <(failure_logging_asset_paths)
 
 for script_path in "${scripts[@]}"; do
     if [[ ! -f "${script_path}" ]]; then

@@ -17,8 +17,17 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     build_script = (repo_root / "mcp" / "scripts" / "build_mcp_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
+    asset_owner = (repo_root / "scripts" / "failure_logging_asset_paths.sh").read_text(
+        encoding="utf-8"
+    )
+
+    assert "COPY scripts/*.py /work/repo/scripts/" in dockerfile
+    assert "import scripts.json_helpers; import scripts.send_k8s_failure_alert" in dockerfile
+    assert "failure_logging_asset_paths.sh" in build_script
+    assert "failure_logging_asset_paths" in build_script
+    assert "scripts/json_helpers.py" in asset_owner
+    assert "scripts/send_k8s_failure_alert.py" in asset_owner
     assert "psycopg2-binary>=2.9.12,<3" in dockerfile
-    assert "scripts/s3_cli.py" in dockerfile
     assert 'cp "${root}/scripts/s3_cli.py"' in build_script
     assert "COPY scripts/ihv_sorter/ /work/repo/scripts/ihv_sorter/" in dockerfile
     assert "COPY mcp/src/ihv/ /work/repo/ihv/" in dockerfile
