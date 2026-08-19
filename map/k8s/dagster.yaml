@@ -296,6 +296,7 @@ spec:
             - name: run-pod-health
               image: alpine/k8s:1.34.9
               imagePullPolicy: Always
+              workingDir: /
               command:
                 - python3
                 - -m

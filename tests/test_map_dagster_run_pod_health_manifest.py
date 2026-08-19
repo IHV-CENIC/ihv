@@ -78,6 +78,7 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     }
     assert pod_spec["serviceAccountName"] == "map-dagster"
     assert pod_spec["automountServiceAccountToken"] is True
+    assert container["workingDir"] == "/"
     assert container["command"] == [
         "python3",
         "-m",
