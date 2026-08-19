@@ -77,3 +77,15 @@ def test_cuda_image_publishers_have_cpu_for_layer_recompression() -> None:
 
         assert 'cpu: "2"' in publisher
         assert 'cpu: "200m"' not in publisher
+
+
+def test_splat_train_builder_has_memory_for_cuda_layer_snapshots() -> None:
+    """Keep Kaniko above the observed OOM boundary for the CUDA trainer base."""
+
+    template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
+    builder = template.split("- name: kaniko-build", maxsplit=1)[1].split(
+        "      containers:", maxsplit=1
+    )[0]
+
+    assert builder.count('memory: "48Gi"') == 2
+    assert 'memory: "32Gi"' not in builder

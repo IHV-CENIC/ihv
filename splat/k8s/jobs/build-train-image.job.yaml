@@ -194,10 +194,10 @@ spec:
           resources:
             requests:
               cpu: "4"
-              memory: "32Gi"
+              memory: "48Gi"
             limits:
               cpu: "4"
-              memory: "32Gi"
+              memory: "48Gi"
       containers:
         - name: image-publish
           image: __IMAGE_ARCHIVE_PUBLISHER_IMAGE__
