@@ -106,6 +106,10 @@
 
 ## Maintenance
 
+- [x] Replace the MCP single-chunk 13-argument builder with a typed field contract.
+  - Migrated paper, code, image, and video adapters to `ChunkRecordFields`, retired the unused
+    public builder with an absence guard, and passed focused arity tests plus `make all`.
+
 - [x] Split Dragino per-target artifact writing from live materialization orchestration.
   - Moved worker connections, concurrent gzip parts, deterministic assembly, and failure
     cleanup to a direct artifact owner; focused tests, the global complexity guard, and

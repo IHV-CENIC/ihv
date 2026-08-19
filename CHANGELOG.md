@@ -2,6 +2,11 @@
 
 ## 2026-08-19
 
+- Replaced the unused 13-argument MCP single-chunk builder and loose callback dictionaries with
+  a frozen `ChunkRecordFields` contract. Paper, code, image, and video adapters now supply
+  typed source-specific values directly to the canonical batch owner, and an absence guard
+  keeps the redundant public builder retired.
+
 - Split Dragino numeric-history artifact construction from live source discovery and report
   orchestration. A direct artifact owner now manages independent worker connections, concurrent
   gzip members, canonical target-order joining, and failure cleanup; the live materializer

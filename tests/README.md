@@ -91,7 +91,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_indexer_cli_parser.py`                              | shared indexer CLI parser specs                      |
 | `test_code_extraction.py`                                 | direct metadata and Python symbol owners             |
 | `test_video_indexer.py`                                   | video request and direct extraction handoff          |
-| `test_chunk_owners.py`                                    | source identity and record-construction ownership    |
+| `test_chunk_owners.py`                                    | source identity and typed record-field ownership     |
 | `test_chunk_windowing.py`                                 | token estimates and overlapping chunk windows        |
 | `test_qdrant_payloads.py`                                 | base serialization and modality factory ownership    |
 | `test_qdrant_owners.py`                                   | direct transport and embedded-upsert ownership       |

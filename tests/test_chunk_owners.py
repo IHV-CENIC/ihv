@@ -58,12 +58,10 @@ def test_chunk_records_build_exact_ordered_envelopes() -> None:
         context=context,
         last_modified="2026-08-13T00:00:00+00:00",
         chunk_id_kind="paper",
-        build_fields=lambda text: {
-            "title": "Paper",
-            "text": text,
-            "page_start": 1,
-            "page_end": 1,
-        },
+        build_fields=lambda text: chunk_records.ChunkRecordFields(
+            title="Paper",
+            text=text,
+        ),
     )
 
     assert [record.chunk_index for record in records] == [0, 1]
@@ -76,6 +74,11 @@ def test_chunk_records_build_exact_ordered_envelopes() -> None:
     )
     assert records[0].source_path == "docs/paper.pdf"
     assert records[0].last_modified == "2026-08-13T00:00:00+00:00"
+    assert (records[0].authors, records[0].page_start, records[0].page_end) == (
+        None,
+        1,
+        1,
+    )
 
 
 def test_paper_code_image_and_video_chunkers_preserve_record_fields() -> None:
@@ -177,9 +180,10 @@ def test_chunk_consumers_use_only_direct_source_and_record_owners() -> None:
         "title_from_source_path",
     ]
     assert chunk_records.__all__ == [
-        "build_chunk_record",
+        "ChunkRecordFields",
         "build_chunk_records_for_document",
     ]
+    assert not hasattr(chunk_records, "build_chunk_record")
     for retired_name in (
         "chunk_id_for_doc",
         "chunk_id_for_doc_kind",
@@ -188,6 +192,9 @@ def test_chunk_consumers_use_only_direct_source_and_record_owners() -> None:
     ):
         assert retired_name not in chunk_source.__dict__
     assert "ChunkDocumentContext" not in chunk_records.__dict__
+    record_source = Path(chunk_records.__file__).read_text(encoding="utf-8")
+    assert "def build_chunk_record(" not in record_source
+    assert "dict[str, Any]" not in record_source
 
     for consumer in (
         artifact_chunking,
