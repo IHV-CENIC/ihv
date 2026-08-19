@@ -203,6 +203,8 @@ credentials.
   composition over the direct series and metrics owners
 - `dashboard/purpleair/environment.py`: literal dotenv and Kubernetes env-file parsing plus
   newline-safe private mode-0600 runtime-environment persistence
+- `dashboard/purpleair/influxdb_authorization.py`: active PurpleAir authorization selection,
+  recoverable-token validation, and exact bucket-write authorization creation
 - `dashboard/purpleair/provisioning_runtime.py`: authenticated ThingsBoard/InfluxDB sink
   lifecycle, exact bucket resolution, runtime-environment handoff, and credential-free reports
 - `dashboard/purpleair/provision.py`: dry-run-first defaults, arguments, credential admission,

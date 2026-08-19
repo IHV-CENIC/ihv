@@ -106,6 +106,10 @@
 
 ## Maintenance
 
+- [x] Split PurpleAir Influx authorization discovery from token creation.
+  - Kept the public lifecycle stable while separating active-token recovery from exact
+    bucket-write creation; focused failure tests, the complexity guard, and `make all` pass.
+
 - [x] Split UgCS single-segment normalization from route-summary aggregation.
   - Moved segment-local action, polygon, and waypoint normalization into a typed direct owner;
     the route summary now only aggregates those values, with focused tests, the complexity

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from io import BytesIO
+import inspect
 import json
 from pathlib import Path
 import stat
 import sys
+from urllib.error import HTTPError
 
 import pytest
 
@@ -64,6 +67,63 @@ def test_influx_authorization_reuses_exact_bucket_write_token(monkeypatch) -> No
     ) == ("collector-token", False)
 
 
+@pytest.mark.parametrize(
+    ("authorizations", "message"),
+    [
+        ({}, "has no authorization list"),
+        (
+            [
+                {
+                    "description": influxdb_authorization.AUTHORIZATION_DESCRIPTION,
+                    "status": "active",
+                    "token": "over-broad-token",
+                    "permissions": [],
+                }
+            ],
+            "has the wrong permissions",
+        ),
+        (
+            [
+                {
+                    "description": influxdb_authorization.AUTHORIZATION_DESCRIPTION,
+                    "status": "active",
+                    "token": "redacted",
+                    "permissions": [
+                        {
+                            "action": "write",
+                            "resource": {"id": "bucket-1", "type": "buckets"},
+                        }
+                    ],
+                }
+            ],
+            "token cannot be recovered",
+        ),
+    ],
+)
+def test_influx_authorization_rejects_invalid_existing_contracts(
+    monkeypatch,
+    authorizations: object,
+    message: str,
+) -> None:
+    """Fail closed instead of replacing a malformed or unsafe matching authorization."""
+
+    monkeypatch.setattr(
+        influxdb_authorization,
+        "api_get_json",
+        lambda *_: {"authorizations": authorizations},
+    )
+    monkeypatch.setattr(
+        influxdb_authorization,
+        "api_json_request",
+        lambda *_args, **_kwargs: pytest.fail("invalid discovery must not create a token"),
+    )
+
+    with pytest.raises(ValueError, match=message):
+        influxdb_authorization.ensure_bucket_write_token(
+            _influx_context(), org_id="org-1", bucket_id="bucket-1"
+        )
+
+
 def test_influx_authorization_creates_only_bucket_write_permission(monkeypatch) -> None:
     """Create no broader InfluxDB permission than the collector needs."""
 
@@ -114,6 +174,38 @@ def test_influx_authorization_creates_only_bucket_write_permission(monkeypatch) 
     assert "def _post_json(" not in source
     assert "urlopen" not in source
     assert "Request(" not in source
+    ensure_source = inspect.getsource(influxdb_authorization.ensure_bucket_write_token)
+    assert "for authorization" not in ensure_source
+    assert "api_json_request" not in ensure_source
+
+
+def test_influx_authorization_preserves_creation_error_detail(monkeypatch) -> None:
+    """Keep a bounded InfluxDB response body in the authorization-specific failure."""
+
+    monkeypatch.setattr(
+        influxdb_authorization,
+        "api_get_json",
+        lambda *_: {"authorizations": []},
+    )
+
+    def json_request(*_args, **_kwargs) -> dict[str, object]:
+        raise HTTPError(
+            "https://influx.example.test/api/v2/authorizations",
+            403,
+            "Forbidden",
+            {},
+            BytesIO(b"operator lacks write-authorizations"),
+        )
+
+    monkeypatch.setattr(influxdb_authorization, "api_json_request", json_request)
+
+    with pytest.raises(
+        ValueError,
+        match="creation failed with HTTP 403: operator lacks write-authorizations",
+    ):
+        influxdb_authorization.ensure_bucket_write_token(
+            _influx_context(), org_id="org-1", bucket_id="bucket-1"
+        )
 
 
 def test_private_environment_is_kubernetes_safe_and_mode_0600(tmp_path: Path) -> None:

@@ -119,8 +119,10 @@ authorization, then writes a mode-`0600` environment file without printing eithe
 the dashboard login is read-only, provide an operator token only through the transient
 `INFLUXDB_ADMIN_TOKEN` environment; it is used to mint the collector token and is never
 written. InfluxDB authorization discovery and creation reuse the authenticated request context
-and JSON transport in `dashboard.influxdb.influxdb_common`; the PurpleAir owner retains only
-the exact bucket-write permission and authorization-specific error policy.
+and JSON transport in `dashboard.influxdb.influxdb_common`; `influxdb_authorization.py`
+separately owns active-candidate selection and token recovery, least-privilege authorization
+creation, exact bucket-write validation, and authorization-specific error policy. Its public
+orchestration returns only the token and whether it was created.
 
 `thingsboard_device.py` owns only the PurpleAir device profile and source attributes. Exact
 lookup, idempotent creation, ID/token access, attribute transport, and Public assignment use

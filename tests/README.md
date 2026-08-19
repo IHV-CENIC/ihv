@@ -49,7 +49,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_weather_gov_provisioning.py`                        | KSTS profile, device, backfill, and CLI ownership    |
 | `test_weather_gov_sync_deployment.py`                     | collector manifest, staging, and importability       |
 | `test_purpleair_collection.py`                            | local/API normalization owners and dual-sink flow    |
-| `test_purpleair_provisioning.py`                          | PurpleAir env, shared Influx, and sink boundaries    |
+| `test_purpleair_provisioning.py`                          | PurpleAir env, Influx lifecycle, and sink boundaries |
 | `test_purpleair_deployment.py`                            | Secret-backed Kubernetes collector deployment        |
 | `test_purpleair_backfill.py`                              | shared atomic cache/report and replay owners         |
 | `test_purpleair_dashboard.py`                             | public dashboard generation and visibility lifecycle |

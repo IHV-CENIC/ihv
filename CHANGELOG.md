@@ -2,6 +2,11 @@
 
 ## 2026-08-19
 
+- Split PurpleAir InfluxDB authorization discovery from token creation. The public lifecycle
+  now coordinates dedicated active-candidate recovery and least-privilege creation paths, while
+  focused failure coverage preserves fail-closed permission, redacted-token, malformed
+  response, and bounded HTTP-error behavior.
+
 - Split single-segment UgCS route normalization from route-wide summary aggregation. The new
   direct owner decodes action, camera, altitude, waypoint, polygon, and pattern values once;
   summary counting and ordered collection now consume that typed contract without retaining a
