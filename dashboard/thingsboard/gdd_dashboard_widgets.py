@@ -8,6 +8,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from dashboard.thingsboard.gdd_daily_contract import (
+    ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,
+    KSTS_DEVICE_ID as _KSTS_DEVICE_ID,
+)
 from dashboard.thingsboard.gdd_dashboard_series import (
     ATMOS_AVAILABLE_YEAR_POST_FUNC as _ATMOS_AVAILABLE_YEAR_POST_FUNC,
     SEASON_TEMPERATURE_POST_FUNC as _SEASON_TEMPERATURE_POST_FUNC,
@@ -37,8 +41,6 @@ from dashboard.thingsboard.thingsboard_widget_shells import (
 )
 
 
-WEATHER_STATION_DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
-NWS_REFERENCE_DEVICE_ID = "30ce38f0-8b72-11f1-8f07-39f8212df08f"
 GDD_WIDGET_ID = stable_widget_id("growing-degree-days", "seasonal-gdd")
 TEMPERATURE_WIDGET_ID = stable_widget_id("growing-degree-days", "daily-mean-temperature")
 GDD_YEAR_SELECTOR_WIDGET_ID = stable_widget_id(
@@ -48,11 +50,6 @@ TEMPERATURE_YEAR_SELECTOR_WIDGET_ID = stable_widget_id(
     "growing-degree-days", "daily-mean-temperature-year-selector"
 )
 MULTI_YEAR_WIDGET_ID = stable_widget_id("growing-degree-days", "multi-year-comparison")
-DAY_MS = 86_400_000
-SEASON_YEAR = 2026
-SEASON_START_MONTH = 1
-SEASON_END_MONTH = 9
-TIMEZONE = "America/Los_Angeles"
 
 
 def _gdd_widget(template: _ChartWidgetTemplateParts) -> dict[str, Any]:
@@ -112,13 +109,13 @@ def _gdd_widget(template: _ChartWidgetTemplateParts) -> dict[str, Any]:
         retarget_datasource(
             template.datasource,
             name="ATMOS 41",
-            device_id=WEATHER_STATION_DEVICE_ID,
+            device_id=_ATMOS41_DEVICE_ID,
             data_keys=[corrected_atmos, corrected_atmos_daily],
         ),
         retarget_datasource(
             template.datasource,
             name="NWS KSTS (5.43 mi)",
-            device_id=NWS_REFERENCE_DEVICE_ID,
+            device_id=_KSTS_DEVICE_ID,
             data_keys=[ksts_cumulative, ksts_daily],
         ),
     ]
@@ -167,13 +164,13 @@ def _temperature_widget(template: _ChartWidgetTemplateParts) -> dict[str, Any]:
         retarget_datasource(
             template.datasource,
             name="ATMOS 41",
-            device_id=WEATHER_STATION_DEVICE_ID,
+            device_id=_ATMOS41_DEVICE_ID,
             data_keys=[temperature],
         ),
         retarget_datasource(
             template.datasource,
             name="NWS KSTS (5.43 mi)",
-            device_id=NWS_REFERENCE_DEVICE_ID,
+            device_id=_KSTS_DEVICE_ID,
             data_keys=[nws_temperature],
         ),
     ]
@@ -209,13 +206,13 @@ def _multi_year_widget(template: _ChartWidgetTemplateParts) -> dict[str, Any]:
         retarget_datasource(
             template.datasource,
             name="NWS KSTS (5.43 mi)",
-            device_id=NWS_REFERENCE_DEVICE_ID,
+            device_id=_KSTS_DEVICE_ID,
             data_keys=[ksts_cumulative],
         ),
         retarget_datasource(
             template.datasource,
             name="ATMOS 41",
-            device_id=WEATHER_STATION_DEVICE_ID,
+            device_id=_ATMOS41_DEVICE_ID,
             data_keys=[corrected_atmos],
         ),
     ]
@@ -264,17 +261,10 @@ def build_gdd_dashboard_widgets(
 
 
 __all__ = [
-    "DAY_MS",
     "GDD_YEAR_SELECTOR_WIDGET_ID",
     "GDD_WIDGET_ID",
     "MULTI_YEAR_WIDGET_ID",
-    "NWS_REFERENCE_DEVICE_ID",
-    "SEASON_END_MONTH",
-    "SEASON_START_MONTH",
-    "SEASON_YEAR",
     "TEMPERATURE_WIDGET_ID",
     "TEMPERATURE_YEAR_SELECTOR_WIDGET_ID",
-    "TIMEZONE",
-    "WEATHER_STATION_DEVICE_ID",
     "build_gdd_dashboard_widgets",
 ]

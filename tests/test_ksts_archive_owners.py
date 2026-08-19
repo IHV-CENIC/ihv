@@ -313,6 +313,7 @@ def test_ksts_archive_owners_do_not_restore_the_aggregate_import_surface() -> No
     assert not retired_owner.exists()
     assert not hasattr(ksts_source, "normalize_archive_csv")
     assert not hasattr(ksts_normalization, "ArchiveYear")
+    assert not hasattr(ksts_normalization, "TIMEZONE")
     assert not hasattr(hybrid_gdd, "KSTS_CUMULATIVE_GDD_KEY")
     assert not hasattr(hybrid_gdd, "KSTS_DAILY_GDD_KEY")
     assert "ksts_historical_import" not in consumer_source

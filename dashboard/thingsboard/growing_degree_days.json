@@ -700,7 +700,7 @@
                   "units": "\u00b0F-day",
                   "decimals": 1,
                   "usePostProcessing": true,
-                  "postFuncBody": "var timestamp = Number(time);\nif (!isFinite(timestamp)) {\n  return null;\n}\nvar yearParts = new Intl.DateTimeFormat(\"en-US\", {\n  timeZone: \"America/Los_Angeles\",\n  year: \"numeric\"\n}).formatToParts(new Date(timestamp));\nvar year = null;\nfor (var index = 0; index < yearParts.length; index += 1) {\n  if (yearParts[index].type === \"year\") {\n    year = Number(yearParts[index].value);\n    break;\n  }\n}\nif (year !== 2026) {\n  return null;\n}\nvar numericValue = Number(value);\nreturn isFinite(numericValue) ? numericValue : null;"
+                  "postFuncBody": "var timestamp = Number(time);\nif (!isFinite(timestamp)) {\n  return null;\n}\nvar yearParts = new Intl.DateTimeFormat(\"en-US\", {\n  timeZone: \"America/Los_Angeles\",\n  year: \"numeric\"\n}).formatToParts(new Date(timestamp));\nvar year = null;\nfor (var index = 0; index < yearParts.length; index += 1) {\n  if (yearParts[index].type === \"year\") {\n    year = Number(yearParts[index].value);\n    break;\n  }\n}\nif ([2026].indexOf(year) < 0) {\n  return null;\n}\nvar numericValue = Number(value);\nreturn isFinite(numericValue) ? numericValue : null;"
                 },
                 {
                   "name": "dailyGddKstsGapFilled",
@@ -779,7 +779,7 @@
                   "units": "\u00b0F-day",
                   "decimals": 1,
                   "usePostProcessing": true,
-                  "postFuncBody": "var timestamp = Number(time);\nif (!isFinite(timestamp)) {\n  return null;\n}\nvar yearParts = new Intl.DateTimeFormat(\"en-US\", {\n  timeZone: \"America/Los_Angeles\",\n  year: \"numeric\"\n}).formatToParts(new Date(timestamp));\nvar year = null;\nfor (var index = 0; index < yearParts.length; index += 1) {\n  if (yearParts[index].type === \"year\") {\n    year = Number(yearParts[index].value);\n    break;\n  }\n}\nif (year !== 2026) {\n  return null;\n}\nvar numericValue = Number(value);\nreturn isFinite(numericValue) ? numericValue : null;"
+                  "postFuncBody": "var timestamp = Number(time);\nif (!isFinite(timestamp)) {\n  return null;\n}\nvar yearParts = new Intl.DateTimeFormat(\"en-US\", {\n  timeZone: \"America/Los_Angeles\",\n  year: \"numeric\"\n}).formatToParts(new Date(timestamp));\nvar year = null;\nfor (var index = 0; index < yearParts.length; index += 1) {\n  if (yearParts[index].type === \"year\") {\n    year = Number(yearParts[index].value);\n    break;\n  }\n}\nif ([2026].indexOf(year) < 0) {\n  return null;\n}\nvar numericValue = Number(value);\nreturn isFinite(numericValue) ? numericValue : null;"
                 }
               ],
               "alarmFilterConfig": {

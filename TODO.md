@@ -106,6 +106,13 @@
 
 ## Maintenance
 
+- [x] Consolidate GDD season, timezone, and canonical device identity on the daily contract.
+  - Moved dashboard, archive, block-chart, selector, and embedded-series consumers to the
+    direct GDD contract; focused source and generated-artifact tests plus `make all` pass.
+
+- [ ] Split the map frontend production bundle so Vite no longer warns about its oversized
+      application chunk without raising the warning threshold.
+
 - [x] Pin all first-party Python images and one-shot workloads to the latest patch release in
       each supported interpreter line on the explicit Debian Trixie variant.
 

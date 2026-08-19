@@ -8,14 +8,13 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 from urllib.parse import urlencode
-from zoneinfo import ZoneInfo
 
 from dashboard.environmental_source_http import get_json as _http_get_json
+from dashboard.thingsboard.gdd_daily_contract import TIMEZONE
 from dashboard.thingsboard.ksts_archive_normalization import (
     AIR_TEMPERATURE_KEY,
     DAILY_TIMESTAMP_HOUR,
     DAILY_TIMESTAMP_MINUTE,
-    TIMEZONE,
 )
 
 
@@ -182,7 +181,7 @@ def summary_timestamp(day: date) -> int:
         day.day,
         DAILY_TIMESTAMP_HOUR,
         DAILY_TIMESTAMP_MINUTE,
-        tzinfo=ZoneInfo(TIMEZONE),
+        tzinfo=TIMEZONE,
     )
     return int(timestamp.timestamp() * 1000)
 

@@ -9,8 +9,15 @@ independent daily and cumulative axes. Widget payload and layout assembly live i
 from __future__ import annotations
 
 import copy
+import json
 from typing import Any
 
+from dashboard.thingsboard.gdd_daily_contract import (
+    ATMOS_GDD_SEASON_YEARS,
+    SEASON_END_MONTH,
+    SEASON_START_MONTH,
+    TIMEZONE_NAME,
+)
 from dashboard.thingsboard.thingsboard_datasource_payloads import build_data_key
 from dashboard.thingsboard.thingsboard_template_payloads import required_mapping
 
@@ -20,7 +27,7 @@ if (!isFinite(timestamp)) {
   return null;
 }
 var monthParts = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/Los_Angeles",
+  timeZone: "__TIMEZONE_NAME__",
   month: "numeric"
 }).formatToParts(new Date(timestamp));
 var month = null;
@@ -30,16 +37,21 @@ for (var index = 0; index < monthParts.length; index += 1) {
     break;
   }
 }
-if (!isFinite(month) || month < 1 || month > 9) {
+if (!isFinite(month) || month < __SEASON_START_MONTH__ || month > __SEASON_END_MONTH__) {
   return null;
 }"""
+_SEASON_MONTH_JAVASCRIPT = (
+    _SEASON_MONTH_JAVASCRIPT.replace("__TIMEZONE_NAME__", TIMEZONE_NAME)
+    .replace("__SEASON_START_MONTH__", str(SEASON_START_MONTH))
+    .replace("__SEASON_END_MONTH__", str(SEASON_END_MONTH))
+)
 
 ATMOS_AVAILABLE_YEAR_POST_FUNC = """var timestamp = Number(time);
 if (!isFinite(timestamp)) {
   return null;
 }
 var yearParts = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/Los_Angeles",
+  timeZone: "__TIMEZONE_NAME__",
   year: "numeric"
 }).formatToParts(new Date(timestamp));
 var year = null;
@@ -49,11 +61,16 @@ for (var index = 0; index < yearParts.length; index += 1) {
     break;
   }
 }
-if (year !== 2026) {
+if (__ATMOS_GDD_SEASON_YEARS__.indexOf(year) < 0) {
   return null;
 }
 var numericValue = Number(value);
-return isFinite(numericValue) ? numericValue : null;"""
+return isFinite(numericValue) ? numericValue : null;""".replace(
+    "__TIMEZONE_NAME__", TIMEZONE_NAME
+).replace(
+    "__ATMOS_GDD_SEASON_YEARS__",
+    json.dumps(list(ATMOS_GDD_SEASON_YEARS), separators=(",", ":")),
+)
 
 SEASON_TEMPERATURE_POST_FUNC = (
     _SEASON_MONTH_JAVASCRIPT

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import dashboard.thingsboard.block_gdd_dashboard_detail as detail_owner
 import dashboard.thingsboard.block_gdd_dashboard_guide as guide_owner
@@ -28,12 +26,12 @@ from dashboard.thingsboard.block_gdd_dashboard_guide import (
     CORRECTION_GUIDE_HTML,
     CORRECTION_GUIDE_WIDGET_ID,
 )
-from dashboard.thingsboard.gdd_dashboard_widgets import (
+from dashboard.thingsboard.gdd_daily_contract import (
+    ATMOS41_DEVICE_ID,
     DAY_MS,
-    NWS_REFERENCE_DEVICE_ID,
-    SEASON_YEAR,
-    TIMEZONE,
-    WEATHER_STATION_DEVICE_ID,
+    KSTS_DEVICE_ID,
+    LATEST_GDD_SEASON_YEAR,
+    season_bounds,
 )
 from dashboard.thingsboard.hybrid_gdd_records import CUMULATIVE_GDD_KEY
 from dashboard.thingsboard.ksts_archive_normalization import (
@@ -70,6 +68,10 @@ def test_block_gdd_dashboard_modules_expose_direct_owner_surfaces() -> None:
     for moved_name in (*overview_owner.__all__, *detail_owner.__all__, *guide_owner.__all__):
         assert not hasattr(composition_owner, moved_name)
     assert not (Path(detail_owner.__file__).parent / "block_gdd_dashboard_charts.py").exists()
+    for owner in (overview_owner, detail_owner):
+        source = Path(owner.__file__).read_text(encoding="utf-8")
+        assert "gdd_daily_contract import" in source
+        assert "gdd_dashboard_widgets import" not in source
 
 
 def _widget(payload: dict[str, object], widget_id: str) -> dict[str, object]:
@@ -122,8 +124,8 @@ def test_overview_compares_four_corrected_blocks_with_atmos_and_ksts() -> None:
         CUMULATIVE_GDD_KEY,
         KSTS_CUMULATIVE_GDD_KEY,
     ]
-    assert datasources[-2]["deviceId"] == WEATHER_STATION_DEVICE_ID
-    assert datasources[-1]["deviceId"] == NWS_REFERENCE_DEVICE_ID
+    assert datasources[-2]["deviceId"] == ATMOS41_DEVICE_ID
+    assert datasources[-1]["deviceId"] == KSTS_DEVICE_ID
     assert all(source["dataKeys"][0]["settings"]["type"] == "line" for source in datasources)
     assert all(
         source["dataKeys"][0]["settings"]["lineSettings"]["lineType"] == "dashed"
@@ -176,28 +178,28 @@ def test_each_block_card_has_both_slopes_air_and_soil_plus_weather_station() -> 
             "12e628a0-d61b-11f0-a1a3-e14cbc7e2987",
             "f42feaa0-2966-11f1-8f07-39f8212df08f",
             "e7acadc0-d61b-11f0-a1a3-e14cbc7e2987",
-            WEATHER_STATION_DEVICE_ID,
+            ATMOS41_DEVICE_ID,
         ],
         "F": [
             "64cd4150-d6a0-11f0-a1a3-e14cbc7e2987",
             "209fa5c0-d61b-11f0-a1a3-e14cbc7e2987",
             "25294cf0-2967-11f1-8f07-39f8212df08f",
             "d8ed0b40-d61b-11f0-a1a3-e14cbc7e2987",
-            WEATHER_STATION_DEVICE_ID,
+            ATMOS41_DEVICE_ID,
         ],
         "Ca-Cc": [
             "1951d640-2967-11f1-8f07-39f8212df08f",
             "d3a50fb0-afca-11f0-b774-495d95d2e440",
             "6ab33770-afca-11f0-b774-495d95d2e440",
             "b3333ea0-afca-11f0-b774-495d95d2e440",
-            WEATHER_STATION_DEVICE_ID,
+            ATMOS41_DEVICE_ID,
         ],
         "P": [
             "6103f7f0-afca-11f0-b774-495d95d2e440",
             "c0ca8dc0-afca-11f0-b774-495d95d2e440",
             "30bb5630-2967-11f1-8f07-39f8212df08f",
             "cc992ad0-afca-11f0-b774-495d95d2e440",
-            WEATHER_STATION_DEVICE_ID,
+            ATMOS41_DEVICE_ID,
         ],
     }
     expected_labels = [
@@ -261,9 +263,7 @@ def test_block_dashboard_uses_daily_current_season_window_and_two_column_layout(
     payload = load_json_object(DASHBOARD_PATH)
     configuration = payload["configuration"]
     timewindow = configuration["timewindow"]
-    timezone = ZoneInfo(TIMEZONE)
-    expected_start = datetime(SEASON_YEAR, 1, 1, tzinfo=timezone)
-    expected_end = datetime(SEASON_YEAR, 10, 1, tzinfo=timezone)
+    expected_start, expected_end = season_bounds(LATEST_GDD_SEASON_YEAR)
     assert timewindow["history"]["fixedTimewindow"] == {
         "startTimeMs": int(expected_start.timestamp() * 1000),
         "endTimeMs": int(expected_end.timestamp() * 1000) - 1,

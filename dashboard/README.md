@@ -100,8 +100,8 @@ credentials.
 - `dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD post-processing
   scripts, telemetry data-key construction, cumulative-line styling, and chart-axis policy
 - `dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable widget IDs,
-  datasource binding, chart construction, and synchronized selectors embedded in both
-  single-season cards
+  chart construction, and synchronized selectors embedded in both single-season cards; it binds
+  datasources with identities from the shared GDD contract
 - `dashboard/thingsboard/gdd_dashboard_layout.py`: matching stable main-layout placement for
   the single-season charts, selectors, and multi-year comparison card
 - `dashboard/thingsboard/gdd_dashboard_timewindow.py`: the shared exact vineyard-season
@@ -146,8 +146,9 @@ credentials.
   download, inclusive year-range orchestration, and normalized coverage reporting
 - `dashboard/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
   archive backfill command and durable report owner
-- `dashboard/thingsboard/gdd_daily_contract.py`: canonical ATMOS/KSTS device IDs,
-  vineyard-local day boundaries, base-temperature policy, and stable derived-record timestamps
+- `dashboard/thingsboard/gdd_daily_contract.py`: canonical ATMOS/KSTS device IDs, tracked
+  season range and ATMOS availability, vineyard timezone and exact day/season boundaries,
+  base-temperature policy, and stable derived-record timestamps
 - `dashboard/thingsboard/gdd_cli_dates.py`: shared ISO date argument parsing and last-complete
   vineyard-day defaults for daily GDD materialization commands
 - `dashboard/thingsboard/hybrid_gdd_records.py`: pure source selection, cumulative GDD policy,
@@ -1277,10 +1278,12 @@ dashboard-instance payload without re-exporting their asset surfaces.
 
 Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetry data-key
 construction, and daily-versus-cumulative axis policy. `gdd_dashboard_widgets.py` consumes that
-owner directly and retains stable widget IDs, datasource targets, and chart payloads;
-`gdd_dashboard_layout.py` independently owns their matching main-layout cells.
-`growing_degree_days_dashboard_generation.py` remains the composition root for the
-selected-year timewindow and command-line JSON I/O. Strict chart selection belongs to
+owner directly and retains stable widget IDs and chart payloads; `gdd_dashboard_layout.py`
+independently owns their matching main-layout cells. `gdd_daily_contract.py` is the direct
+owner for the tracked 2020–2026 season range, exact January-through-September bounds, vineyard
+timezone, and ATMOS/KSTS device identities consumed by the Python generators and embedded
+JavaScript assets. `growing_degree_days_dashboard_generation.py` remains the composition root
+for the selected-year timewindow and command-line JSON I/O. Strict chart selection belongs to
 `thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
 export metadata and server-assigned field cleanup. The generator consumes those owners and both
 direct widget/layout maps without re-exporting any lower-level construction surface.

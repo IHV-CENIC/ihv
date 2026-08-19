@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-08-19
+
+- Consolidated the tracked GDD season range, exact vineyard-local bounds, timezone, day length,
+  ATMOS availability, and canonical ATMOS/KSTS device identities on `gdd_daily_contract.py`.
+  Dashboard timewindows, chart datasource builders, KSTS backfills, selector/comparison
+  widgets, and embedded JavaScript series now consume that direct owner; regenerated GDD
+  dashboard artifacts retain the same visible behavior without widget-owned policy aliases.
+
 ## 2026-08-18
 
 - Reworked the live Weather Station dashboard into explicit `Air Temperature` and

@@ -10,10 +10,16 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import datetime
 from typing import Any
-from zoneinfo import ZoneInfo
 
+from dashboard.thingsboard.gdd_daily_contract import (
+    ATMOS_GDD_SEASON_YEARS,
+    DAY_MS,
+    FIRST_GDD_SEASON_YEAR,
+    LATEST_GDD_SEASON_YEAR,
+    TIMEZONE_NAME,
+    season_bounds,
+)
 from dashboard.thingsboard.gdd_multi_year_controller import (
     CONTROLLER_SCRIPT as _CONTROLLER_SCRIPT,
 )
@@ -26,22 +32,17 @@ from dashboard.thingsboard.gdd_multi_year_template import (
 WIDGET_FQN = "ihv_gdd_multi_year_comparison"
 WIDGET_TYPE_FULL_FQN = f"tenant.{WIDGET_FQN}"
 WIDGET_NAME = "IHV multi-year GDD comparison"
-START_YEAR = 2020
-END_YEAR = 2026
-TIMEZONE_NAME = "America/Los_Angeles"
-TIMEZONE = ZoneInfo(TIMEZONE_NAME)
-DAY_MS = 86_400_000
 
 
 def comparison_timewindow() -> dict[str, Any]:
     """Return the fixed subscription covering every comparison season.
 
     Returns:
-        A ThingsBoard history timewindow from January 1 of ``START_YEAR``
-        through September 30 of ``END_YEAR`` with unaggregated telemetry.
+        A ThingsBoard history timewindow from the first tracked GDD season through the latest
+        tracked season, with unaggregated telemetry.
     """
-    start = datetime(START_YEAR, 1, 1, tzinfo=TIMEZONE)
-    end = datetime(END_YEAR, 10, 1, tzinfo=TIMEZONE)
+    start, _ = season_bounds(FIRST_GDD_SEASON_YEAR)
+    _, end = season_bounds(LATEST_GDD_SEASON_YEAR)
     return {
         "hideAggregation": True,
         "hideAggInterval": True,
@@ -99,9 +100,9 @@ def default_widget_config(
         "color": "rgba(0, 0, 0, 0.87)",
         "padding": "12px",
         "settings": {
-            "startYear": START_YEAR,
-            "endYear": END_YEAR,
-            "atmosYears": [2026],
+            "startYear": FIRST_GDD_SEASON_YEAR,
+            "endYear": LATEST_GDD_SEASON_YEAR,
+            "atmosYears": list(ATMOS_GDD_SEASON_YEARS),
             "yearColors": {
                 "2020": "#8e24aa",
                 "2021": "#3949ab",
@@ -182,8 +183,6 @@ def dashboard_widget(
 
 
 __all__ = [
-    "END_YEAR",
-    "START_YEAR",
     "WIDGET_FQN",
     "WIDGET_NAME",
     "WIDGET_TYPE_FULL_FQN",

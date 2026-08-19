@@ -1,8 +1,9 @@
-"""Define the shared source and calendar contract for daily GDD workflows.
+"""Define the shared source, tracked-season, and calendar contract for GDD workflows.
 
 The vineyard timezone, canonical temperature devices, base threshold, and timestamp placement
-are inert policy used by telemetry readers, pure GDD builders, and dashboard materialization.
-Keeping them here lets those consumers avoid importing ThingsBoard transport code.
+are inert policy used by telemetry readers, pure GDD builders, dashboard materialization, and
+tenant widget assets. Keeping them here prevents transport and widget-composition modules from
+becoming configuration owners.
 """
 
 from __future__ import annotations
@@ -16,7 +17,16 @@ ATMOS41_DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
 KSTS_DEVICE_ID = "30ce38f0-8b72-11f1-8f07-39f8212df08f"
 AIR_TEMPERATURE_KEY = "airTemperature"
 BASE_TEMPERATURE_C = 10.0
-TIMEZONE = ZoneInfo("America/Los_Angeles")
+DAY_MS = 86_400_000
+FIRST_GDD_SEASON_YEAR = 2020
+LATEST_GDD_SEASON_YEAR = 2026
+ATMOS_GDD_SEASON_YEARS = (LATEST_GDD_SEASON_YEAR,)
+SEASON_START_MONTH = 1
+SEASON_START_DAY = 1
+SEASON_END_MONTH = 9
+SEASON_END_DAY = 30
+TIMEZONE_NAME = "America/Los_Angeles"
+TIMEZONE = ZoneInfo(TIMEZONE_NAME)
 
 
 def iter_dates(start_date: date, end_date: date) -> Iterable[date]:
@@ -56,6 +66,34 @@ def local_day_bounds(day: date) -> tuple[int, int]:
     return int(start.timestamp() * 1000), int(end.timestamp() * 1000) - 1
 
 
+def season_bounds(year: int) -> tuple[datetime, datetime]:
+    """Return the inclusive-start and exclusive-end bounds for one GDD season.
+
+    Args:
+        year: Vineyard season year to resolve.
+
+    Returns:
+        Timezone-aware datetimes spanning January 1 through September 30.
+
+    Raises:
+        ValueError: If ``year`` is outside the range supported by ``datetime``.
+    """
+
+    start = datetime(
+        year,
+        SEASON_START_MONTH,
+        SEASON_START_DAY,
+        tzinfo=TIMEZONE,
+    )
+    end = datetime(
+        year,
+        SEASON_END_MONTH,
+        SEASON_END_DAY,
+        tzinfo=TIMEZONE,
+    ) + timedelta(days=1)
+    return start, end
+
+
 def telemetry_timestamp(day: date) -> int:
     """Return the stable local-noon timestamp for one derived daily record.
 
@@ -72,11 +110,21 @@ def telemetry_timestamp(day: date) -> int:
 
 __all__ = [
     "AIR_TEMPERATURE_KEY",
+    "ATMOS_GDD_SEASON_YEARS",
     "ATMOS41_DEVICE_ID",
     "BASE_TEMPERATURE_C",
+    "DAY_MS",
+    "FIRST_GDD_SEASON_YEAR",
     "KSTS_DEVICE_ID",
+    "LATEST_GDD_SEASON_YEAR",
+    "SEASON_END_DAY",
+    "SEASON_END_MONTH",
+    "SEASON_START_DAY",
+    "SEASON_START_MONTH",
     "TIMEZONE",
+    "TIMEZONE_NAME",
     "iter_dates",
     "local_day_bounds",
+    "season_bounds",
     "telemetry_timestamp",
 ]

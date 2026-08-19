@@ -8,6 +8,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from dashboard.thingsboard.gdd_daily_contract import (
+    FIRST_GDD_SEASON_YEAR,
+    KSTS_DEVICE_ID,
+)
 from dashboard.thingsboard.ksts_archive_source import (
     archive_report,
     fetch_archive_range,
@@ -18,8 +22,7 @@ from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
 from scripts.json_helpers import write_json
 
 
-REFERENCE_DEVICE_ID = "30ce38f0-8b72-11f1-8f07-39f8212df08f"
-DEFAULT_START_YEAR = 2020
+DEFAULT_START_YEAR = FIRST_GDD_SEASON_YEAR
 
 
 def main() -> int:
@@ -52,7 +55,7 @@ def main() -> int:
     report: dict[str, Any] = archive_report(years)
     report.update(
         {
-            "deviceId": REFERENCE_DEVICE_ID,
+            "deviceId": KSTS_DEVICE_ID,
             "apply": args.apply,
             "written": 0,
         }
@@ -63,7 +66,7 @@ def main() -> int:
             thingsboard_url=session.base_url,
             access_token=_reference_device.access_token(
                 session,
-                current_device_id=REFERENCE_DEVICE_ID,
+                current_device_id=KSTS_DEVICE_ID,
             ),
             records=records,
         )

@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import dashboard.thingsboard.gdd_multi_year_controller as controller_owner
 import dashboard.thingsboard.gdd_multi_year_series as series_owner
 import dashboard.thingsboard.gdd_multi_year_template as template_owner
 import dashboard.thingsboard.gdd_multi_year_widget as widget_owner
+from dashboard.thingsboard.gdd_daily_contract import (
+    ATMOS_GDD_SEASON_YEARS,
+    FIRST_GDD_SEASON_YEAR,
+    LATEST_GDD_SEASON_YEAR,
+    TIMEZONE_NAME,
+    season_bounds,
+)
 from dashboard.thingsboard.gdd_multi_year_controller import CONTROLLER_SCRIPT
 from dashboard.thingsboard.gdd_multi_year_series import SERIES_SCRIPT
 from dashboard.thingsboard.gdd_multi_year_template import (
@@ -19,8 +24,6 @@ from dashboard.thingsboard.gdd_multi_year_template import (
     TEMPLATE_HTML,
 )
 from dashboard.thingsboard.gdd_multi_year_widget import (
-    END_YEAR,
-    START_YEAR,
     WIDGET_FQN,
     WIDGET_TYPE_FULL_FQN,
     comparison_timewindow,
@@ -32,9 +35,8 @@ from dashboard.thingsboard.gdd_multi_year_widget import (
 def test_comparison_timewindow_covers_all_seasons_and_excludes_october_first() -> None:
     """Keep the independent subscription fixed across every comparison season."""
 
-    timezone = ZoneInfo("America/Los_Angeles")
-    expected_start = datetime(START_YEAR, 1, 1, tzinfo=timezone)
-    expected_end = datetime(END_YEAR, 10, 1, tzinfo=timezone)
+    expected_start, _ = season_bounds(FIRST_GDD_SEASON_YEAR)
+    _, expected_end = season_bounds(LATEST_GDD_SEASON_YEAR)
     timewindow = comparison_timewindow()
 
     assert timewindow["history"]["fixedTimewindow"] == {
@@ -42,7 +44,7 @@ def test_comparison_timewindow_covers_all_seasons_and_excludes_october_first() -
         "endTimeMs": int(expected_end.timestamp() * 1000) - 1,
     }
     assert timewindow["aggregation"] == {"type": "NONE", "limit": 5000}
-    assert timewindow["timezone"] == "America/Los_Angeles"
+    assert timewindow["timezone"] == TIMEZONE_NAME
 
 
 def test_widget_type_and_dashboard_instance_use_a_fixed_timeseries_subscription() -> None:
@@ -61,7 +63,7 @@ def test_widget_type_and_dashboard_instance_use_a_fixed_timeseries_subscription(
     assert widget["type"] == "timeseries"
     assert widget["config"]["datasources"] == datasources
     assert widget["config"]["useDashboardTimewindow"] is False
-    assert widget["config"]["settings"]["atmosYears"] == [2026]
+    assert widget["config"]["settings"]["atmosYears"] == list(ATMOS_GDD_SEASON_YEARS)
 
 
 def test_widget_owner_consumes_direct_assets_without_reexporting_them() -> None:

@@ -12,9 +12,14 @@ import dashboard.thingsboard.hybrid_gdd_backfill as hybrid_gdd_backfill
 import dashboard.thingsboard.hybrid_gdd_records as hybrid_gdd_records
 from dashboard.thingsboard.gdd_daily_contract import (
     AIR_TEMPERATURE_KEY,
+    ATMOS_GDD_SEASON_YEARS,
     ATMOS41_DEVICE_ID,
+    FIRST_GDD_SEASON_YEAR,
     KSTS_DEVICE_ID,
+    LATEST_GDD_SEASON_YEAR,
+    TIMEZONE,
     local_day_bounds,
+    season_bounds,
 )
 from dashboard.thingsboard.hybrid_gdd_backfill import (
     collect_hybrid_temperatures,
@@ -42,12 +47,22 @@ def test_gdd_policy_records_and_reads_expose_direct_owner_surfaces() -> None:
 
     assert gdd_daily_contract.__all__ == [
         "AIR_TEMPERATURE_KEY",
+        "ATMOS_GDD_SEASON_YEARS",
         "ATMOS41_DEVICE_ID",
         "BASE_TEMPERATURE_C",
+        "DAY_MS",
+        "FIRST_GDD_SEASON_YEAR",
         "KSTS_DEVICE_ID",
+        "LATEST_GDD_SEASON_YEAR",
+        "SEASON_END_DAY",
+        "SEASON_END_MONTH",
+        "SEASON_START_DAY",
+        "SEASON_START_MONTH",
         "TIMEZONE",
+        "TIMEZONE_NAME",
         "iter_dates",
         "local_day_bounds",
+        "season_bounds",
         "telemetry_timestamp",
     ]
     assert hybrid_gdd_records.__all__ == [
@@ -91,6 +106,18 @@ def test_local_day_bounds_and_query_follow_daylight_saving_time() -> None:
     assert f"endTs={spring_end}" in path
     assert "agg=AVG" in path
     assert "interval=82800000" in path
+
+
+def test_shared_gdd_season_contract_owns_tracked_history_and_bounds() -> None:
+    """Keep dashboard and series consumers on one explicit vineyard-season contract."""
+
+    start, end = season_bounds(LATEST_GDD_SEASON_YEAR)
+
+    assert FIRST_GDD_SEASON_YEAR == 2020
+    assert LATEST_GDD_SEASON_YEAR == 2026
+    assert ATMOS_GDD_SEASON_YEARS == (LATEST_GDD_SEASON_YEAR,)
+    assert start == datetime(2026, 1, 1, tzinfo=TIMEZONE)
+    assert end == datetime(2026, 10, 1, tzinfo=TIMEZONE)
 
 
 @pytest.mark.parametrize(

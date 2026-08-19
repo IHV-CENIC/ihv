@@ -9,14 +9,16 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from dashboard.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID,
     KSTS_DEVICE_ID,
+    LATEST_GDD_SEASON_YEAR,
     TIMEZONE,
+    season_bounds,
 )
 from dashboard.thingsboard.gdd_cli_dates import (
     last_complete_vineyard_date,
@@ -42,7 +44,7 @@ from dashboard.thingsboard.thingsboard_telemetry_writes import (
 from scripts.json_helpers import write_json
 
 
-DEFAULT_START_DATE = date(2026, 1, 1)
+DEFAULT_START_DATE = season_bounds(LATEST_GDD_SEASON_YEAR)[0].date()
 ATMOS_WRITE_PATH = f"/api/plugins/telemetry/DEVICE/{ATMOS41_DEVICE_ID}/timeseries/ANY"
 KSTS_WRITE_PATH = f"/api/plugins/telemetry/DEVICE/{KSTS_DEVICE_ID}/timeseries/ANY"
 

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from dashboard.thingsboard.ksts_archive_observations import (
     KstsDailyObservation as _KstsDailyObservation,
@@ -16,10 +15,10 @@ from dashboard.thingsboard.ksts_archive_observations import (
 )
 from dashboard.thingsboard.gdd_daily_contract import (
     BASE_TEMPERATURE_C as _BASE_TEMPERATURE_C,
+    TIMEZONE as _TIMEZONE,
 )
 
 
-TIMEZONE = "America/Los_Angeles"
 DAILY_TIMESTAMP_HOUR = 12
 DAILY_TIMESTAMP_MINUTE = 1
 AIR_TEMPERATURE_KEY = "airTemperature"
@@ -46,7 +45,7 @@ def _daily_timestamp(date_text: str) -> int:
     day = datetime.strptime(date_text[:10], "%Y-%m-%d").replace(
         hour=DAILY_TIMESTAMP_HOUR,
         minute=DAILY_TIMESTAMP_MINUTE,
-        tzinfo=ZoneInfo(TIMEZONE),
+        tzinfo=_TIMEZONE,
     )
     return int(day.timestamp() * 1000)
 

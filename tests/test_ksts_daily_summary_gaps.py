@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
 
 import pytest
 
-from dashboard.thingsboard.ksts_archive_normalization import AIR_TEMPERATURE_KEY, TIMEZONE
+from dashboard.thingsboard.gdd_daily_contract import TIMEZONE
+from dashboard.thingsboard.ksts_archive_normalization import AIR_TEMPERATURE_KEY
 from dashboard.thingsboard.ksts_daily_summary_gaps import (
     KSTS_STATION_ID,
     SOURCE_KEY,
@@ -107,7 +107,7 @@ def test_missing_records_preserve_archive_timestamp_and_source() -> None:
     records = missing_summary_records(summaries, known_dates={date(2026, 7, 20)})
 
     assert len(records) == 1
-    timestamp = datetime.fromtimestamp(records[0]["ts"] / 1000, tz=ZoneInfo(TIMEZONE))
+    timestamp = datetime.fromtimestamp(records[0]["ts"] / 1000, tz=TIMEZONE)
     assert (timestamp.date(), timestamp.hour, timestamp.minute) == (
         date(2026, 7, 21),
         12,

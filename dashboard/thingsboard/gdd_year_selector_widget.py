@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from typing import Any
-from zoneinfo import ZoneInfo
+
+from dashboard.thingsboard.gdd_daily_contract import (
+    FIRST_GDD_SEASON_YEAR,
+    LATEST_GDD_SEASON_YEAR,
+    season_bounds,
+)
 
 
 WIDGET_FQN = "ihv_gdd_year_selector"
 WIDGET_TYPE_FULL_FQN = f"tenant.{WIDGET_FQN}"
 WIDGET_NAME = "IHV GDD year selector"
-START_YEAR = 2020
-END_YEAR = 2026
-DEFAULT_YEAR = 2026
-TIMEZONE = ZoneInfo("America/Los_Angeles")
 
 TEMPLATE_HTML = """<div class="ihv-gdd-year-control">
   <label class="ihv-gdd-year-label">Season year</label>
@@ -115,12 +115,15 @@ self.onDestroy = function() {
 
 
 def year_windows() -> list[dict[str, int]]:
-    """Return exact vineyard-local January 1 through September 30 windows by year."""
+    """Return exact vineyard-local January 1 through September 30 windows by year.
+
+    Returns:
+        Tracked season years and their inclusive Unix-millisecond bounds in ascending order.
+    """
 
     windows: list[dict[str, int]] = []
-    for year in range(START_YEAR, END_YEAR + 1):
-        start = datetime(year, 1, 1, tzinfo=TIMEZONE)
-        end = datetime(year, 10, 1, tzinfo=TIMEZONE)
+    for year in range(FIRST_GDD_SEASON_YEAR, LATEST_GDD_SEASON_YEAR + 1):
+        start, end = season_bounds(year)
         windows.append(
             {
                 "year": year,
@@ -142,7 +145,7 @@ def default_widget_config(*, compact: bool = False) -> dict[str, Any]:
         "color": "rgba(0, 0, 0, 0.87)",
         "padding": "5px 12px" if compact else "8px 12px",
         "settings": {
-            "defaultYear": DEFAULT_YEAR,
+            "defaultYear": LATEST_GDD_SEASON_YEAR,
             "yearWindows": year_windows(),
         },
         "title": "GDD season year",
@@ -209,9 +212,6 @@ def dashboard_widget(
 
 __all__ = [
     "CONTROLLER_SCRIPT",
-    "DEFAULT_YEAR",
-    "END_YEAR",
-    "START_YEAR",
     "TEMPLATE_CSS",
     "TEMPLATE_HTML",
     "WIDGET_FQN",

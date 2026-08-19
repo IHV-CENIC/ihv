@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
+from dashboard.thingsboard.gdd_daily_contract import (
+    FIRST_GDD_SEASON_YEAR,
+    LATEST_GDD_SEASON_YEAR,
+    season_bounds,
+)
 from dashboard.thingsboard.gdd_year_selector_widget import (
     CONTROLLER_SCRIPT,
-    DEFAULT_YEAR,
     WIDGET_FQN,
     WIDGET_TYPE_FULL_FQN,
     dashboard_widget,
@@ -21,13 +23,15 @@ from dashboard.thingsboard.gdd_year_selector_widget import (
 def test_year_windows_are_exact_vineyard_seasons_from_2020_through_2026() -> None:
     """Keep every dropdown choice fixed to local January 1 through September 30."""
 
-    timezone = ZoneInfo("America/Los_Angeles")
     windows = year_windows()
-    assert [window["year"] for window in windows] == list(range(2020, 2027))
+    start, end = season_bounds(LATEST_GDD_SEASON_YEAR)
+    assert [window["year"] for window in windows] == list(
+        range(FIRST_GDD_SEASON_YEAR, LATEST_GDD_SEASON_YEAR + 1)
+    )
     assert windows[-1] == {
-        "year": 2026,
-        "startTs": int(datetime(2026, 1, 1, tzinfo=timezone).timestamp() * 1000),
-        "endTs": int(datetime(2026, 10, 1, tzinfo=timezone).timestamp() * 1000) - 1,
+        "year": LATEST_GDD_SEASON_YEAR,
+        "startTs": int(start.timestamp() * 1000),
+        "endTs": int(end.timestamp() * 1000) - 1,
     }
 
 
@@ -38,7 +42,7 @@ def test_widget_type_and_dashboard_instance_share_stable_settings() -> None:
     assert payload["fqn"] == WIDGET_FQN
     assert payload["descriptor"]["type"] == "static"
     default_config = json.loads(payload["descriptor"]["defaultConfig"])
-    assert default_config["settings"]["defaultYear"] == DEFAULT_YEAR
+    assert default_config["settings"]["defaultYear"] == LATEST_GDD_SEASON_YEAR
     assert default_config["settings"]["yearWindows"] == year_windows()
 
     widget = dashboard_widget(widget_id="selector")

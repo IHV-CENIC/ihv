@@ -5,19 +5,29 @@ widget controller. It filters supported vineyard seasons and sources, projects t
 one leap-year month/day axis, and returns stable series and axis ticks without DOM access.
 """
 
+from dashboard.thingsboard.gdd_daily_contract import (
+    FIRST_GDD_SEASON_YEAR,
+    LATEST_GDD_SEASON_YEAR,
+    SEASON_END_DAY,
+    SEASON_END_MONTH,
+    SEASON_START_DAY,
+    SEASON_START_MONTH,
+    TIMEZONE_NAME,
+)
+
 SERIES_SCRIPT = """self.buildComparisonSeries = function(data, settings) {
   settings = settings || {};
-  var startYear = Number(settings.startYear || 2020);
-  var endYear = Number(settings.endYear || 2026);
+  var startYear = Number(settings.startYear || __FIRST_GDD_SEASON_YEAR__);
+  var endYear = Number(settings.endYear || __LATEST_GDD_SEASON_YEAR__);
   var atmosYears = Array.isArray(settings.atmosYears) ? settings.atmosYears : [];
   var colors = settings.yearColors || {};
   var formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Los_Angeles",
+    timeZone: "__TIMEZONE_NAME__",
     year: "numeric",
     month: "numeric",
     day: "numeric"
   });
-  var anchorStart = Date.UTC(2024, 0, 1);
+  var anchorStart = Date.UTC(2024, __SEASON_START_MONTH_INDEX__, __SEASON_START_DAY__);
   var dayMs = 86400000;
 
   function localParts(timestamp) {
@@ -46,8 +56,8 @@ SERIES_SCRIPT = """self.buildComparisonSeries = function(data, settings) {
         !isFinite(value) ||
         parts.year < startYear ||
         parts.year > endYear ||
-        parts.month < 1 ||
-        parts.month > 9 ||
+        parts.month < __SEASON_START_MONTH__ ||
+        parts.month > __SEASON_END_MONTH__ ||
         (source === "ATMOS" && atmosYears.indexOf(parts.year) < 0)
       ) {
         return;
@@ -78,20 +88,30 @@ SERIES_SCRIPT = """self.buildComparisonSeries = function(data, settings) {
   });
 
   return {
-    maxDay: seasonDay(9, 30),
+    maxDay: seasonDay(__SEASON_END_MONTH__, __SEASON_END_DAY__),
     monthTicks: [
       [seasonDay(1, 1), "Jan"],
       [seasonDay(3, 1), "Mar"],
       [seasonDay(5, 1), "May"],
       [seasonDay(7, 1), "Jul"],
       [seasonDay(9, 1), "Sep"],
-      [seasonDay(9, 30), "Sep 30"]
+      [seasonDay(__SEASON_END_MONTH__, __SEASON_END_DAY__), "Sep 30"]
     ],
     series: series
   };
 };
 
 """
+SERIES_SCRIPT = (
+    SERIES_SCRIPT.replace("__FIRST_GDD_SEASON_YEAR__", str(FIRST_GDD_SEASON_YEAR))
+    .replace("__LATEST_GDD_SEASON_YEAR__", str(LATEST_GDD_SEASON_YEAR))
+    .replace("__TIMEZONE_NAME__", TIMEZONE_NAME)
+    .replace("__SEASON_START_MONTH_INDEX__", str(SEASON_START_MONTH - 1))
+    .replace("__SEASON_START_MONTH__", str(SEASON_START_MONTH))
+    .replace("__SEASON_START_DAY__", str(SEASON_START_DAY))
+    .replace("__SEASON_END_MONTH__", str(SEASON_END_MONTH))
+    .replace("__SEASON_END_DAY__", str(SEASON_END_DAY))
+)
 
 
 __all__ = ["SERIES_SCRIPT"]

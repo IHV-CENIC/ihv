@@ -221,4 +221,6 @@ def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:
     assert "weather_gov_reference_device as _device_profile" in provision_source
     assert "weather_gov_sync_deployment as sync_deployment" in provision_source
     assert "thingsboard_reference_device as _reference_device" in backfill_source
+    assert "gdd_daily_contract import" in backfill_source
+    assert "REFERENCE_DEVICE_ID" not in backfill_source
     assert "provision_weather_gov_reference import" not in backfill_source

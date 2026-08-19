@@ -4,28 +4,30 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import dashboard.thingsboard.growing_degree_days_dashboard_generation as generation
 import dashboard.thingsboard.gdd_dashboard_layout as layout_owner
+import dashboard.thingsboard.gdd_dashboard_timewindow as timewindow_owner
 import dashboard.thingsboard.gdd_dashboard_widgets as widget_owner
+from dashboard.thingsboard.gdd_daily_contract import (
+    ATMOS41_DEVICE_ID,
+    DAY_MS,
+    KSTS_DEVICE_ID,
+    LATEST_GDD_SEASON_YEAR,
+    TIMEZONE_NAME,
+    season_bounds,
+)
 from dashboard.thingsboard.gdd_dashboard_series import (
     ATMOS_AVAILABLE_YEAR_POST_FUNC,
     SEASON_TEMPERATURE_POST_FUNC,
 )
 from dashboard.thingsboard.gdd_dashboard_widgets import (
-    DAY_MS,
     GDD_YEAR_SELECTOR_WIDGET_ID,
     GDD_WIDGET_ID,
     MULTI_YEAR_WIDGET_ID,
-    NWS_REFERENCE_DEVICE_ID,
-    SEASON_YEAR,
     TEMPERATURE_WIDGET_ID,
     TEMPERATURE_YEAR_SELECTOR_WIDGET_ID,
-    TIMEZONE,
-    WEATHER_STATION_DEVICE_ID,
 )
 from dashboard.thingsboard.growing_degree_days_dashboard_generation import (
     build_growing_degree_days_dashboard,
@@ -141,6 +143,22 @@ def test_gdd_generator_composes_direct_widget_and_layout_owners() -> None:
     assert not hasattr(widget_owner, "build_gdd_dashboard_content")
     assert layout_owner.__all__ == ["build_gdd_dashboard_layout"]
     assert "build_gdd_dashboard_widgets" in widget_owner.__all__
+    assert "gdd_daily_contract import" in Path(widget_owner.__file__).read_text(
+        encoding="utf-8"
+    )
+    timewindow_source = Path(timewindow_owner.__file__).read_text(encoding="utf-8")
+    assert "gdd_daily_contract import" in timewindow_source
+    assert "gdd_dashboard_widgets import" not in timewindow_source
+    for retired_widget_export in (
+        "DAY_MS",
+        "NWS_REFERENCE_DEVICE_ID",
+        "SEASON_END_MONTH",
+        "SEASON_START_MONTH",
+        "SEASON_YEAR",
+        "TIMEZONE",
+        "WEATHER_STATION_DEVICE_ID",
+    ):
+        assert not hasattr(widget_owner, retired_widget_export)
     for retired_export in (
         "ATMOS_AVAILABLE_YEAR_POST_FUNC",
         "GDD_YEAR_SELECTOR_WIDGET_ID",
@@ -177,9 +195,7 @@ def test_gdd_dashboard_uses_locked_daily_january_through_september_aggregation()
     timewindow = configuration["timewindow"]
     assert timewindow["selectedTab"] == 1
     assert timewindow["history"]["historyType"] == 1
-    timezone = ZoneInfo(TIMEZONE)
-    expected_start = datetime(SEASON_YEAR, 1, 1, tzinfo=timezone)
-    expected_end = datetime(SEASON_YEAR, 10, 1, tzinfo=timezone)
+    expected_start, expected_end = season_bounds(LATEST_GDD_SEASON_YEAR)
     assert timewindow["history"]["fixedTimewindow"] == {
         "startTimeMs": int(expected_start.timestamp() * 1000),
         "endTimeMs": int(expected_end.timestamp() * 1000) - 1,
@@ -191,7 +207,7 @@ def test_gdd_dashboard_uses_locked_daily_january_through_september_aggregation()
     }
     assert timewindow["hideAggregation"] is True
     assert timewindow["hideAggInterval"] is True
-    assert timewindow["timezone"] == TIMEZONE
+    assert timewindow["timezone"] == TIMEZONE_NAME
 
 
 def test_gdd_dashboard_has_two_cumulative_lines_and_two_daily_bars() -> None:
@@ -202,7 +218,7 @@ def test_gdd_dashboard_has_two_cumulative_lines_and_two_daily_bars() -> None:
     config = gdd_widget["config"]
     assert config["title"] == "Growing Degree Days — base 50 °F (Jan 1–Sep 30)"
     datasource = config["datasources"][0]
-    assert datasource["deviceId"] == WEATHER_STATION_DEVICE_ID
+    assert datasource["deviceId"] == ATMOS41_DEVICE_ID
     assert len(datasource["dataKeys"]) == 2
     cumulative, daily = datasource["dataKeys"]
     assert cumulative["name"] == CUMULATIVE_GDD_KEY
@@ -221,7 +237,7 @@ def test_gdd_dashboard_has_two_cumulative_lines_and_two_daily_bars() -> None:
     assert config["settings"]["yAxes"]["dailyGdd"]["position"] == "left"
     assert config["settings"]["yAxes"]["seasonalGdd"]["position"] == "right"
     nws_datasource = config["datasources"][1]
-    assert nws_datasource["deviceId"] == NWS_REFERENCE_DEVICE_ID
+    assert nws_datasource["deviceId"] == KSTS_DEVICE_ID
     assert nws_datasource["name"] == "NWS KSTS (5.43 mi)"
     assert len(nws_datasource["dataKeys"]) == 2
     nws_cumulative, nws_daily = nws_datasource["dataKeys"]
@@ -242,7 +258,7 @@ def test_gdd_dashboard_has_two_cumulative_lines_and_two_daily_bars() -> None:
     assert temperature_key["units"] == "°C"
     assert temperature_key["postFuncBody"] == SEASON_TEMPERATURE_POST_FUNC
     nws_temperature_datasource = temperature["config"]["datasources"][1]
-    assert nws_temperature_datasource["deviceId"] == NWS_REFERENCE_DEVICE_ID
+    assert nws_temperature_datasource["deviceId"] == KSTS_DEVICE_ID
     assert nws_temperature_datasource["name"] == "NWS KSTS (5.43 mi)"
     nws_temperature = nws_temperature_datasource["dataKeys"][0]
     assert nws_temperature["name"] == "airTemperature"
@@ -303,10 +319,10 @@ def test_gdd_dashboard_adds_an_independent_multi_year_comparison_card() -> None:
     assert config["settings"]["atmosYears"] == [2026]
 
     ksts, atmos = config["datasources"]
-    assert ksts["deviceId"] == NWS_REFERENCE_DEVICE_ID
+    assert ksts["deviceId"] == KSTS_DEVICE_ID
     assert ksts["dataKeys"][0]["name"] == KSTS_CUMULATIVE_GDD_KEY
     assert ksts["dataKeys"][0]["label"] == "KSTS cumulative GDD"
-    assert atmos["deviceId"] == WEATHER_STATION_DEVICE_ID
+    assert atmos["deviceId"] == ATMOS41_DEVICE_ID
     assert atmos["dataKeys"][0]["name"] == CUMULATIVE_GDD_KEY
     assert atmos["dataKeys"][0]["label"] == "Corrected ATMOS cumulative GDD"
 

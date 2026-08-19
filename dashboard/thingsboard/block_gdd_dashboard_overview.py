@@ -16,14 +16,12 @@ from dashboard.thingsboard.block_gdd_materialization import (
     BLOCK_SOIL_CUMULATIVE_GDD_KEY as _BLOCK_SOIL_CUMULATIVE_GDD_KEY,
 )
 from dashboard.thingsboard.block_gdd_sources import BlockGddSources as _BlockGddSources
+from dashboard.thingsboard.gdd_daily_contract import (
+    ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,
+    KSTS_DEVICE_ID as _KSTS_DEVICE_ID,
+)
 from dashboard.thingsboard.gdd_dashboard_series import (
     build_cumulative_gdd_line_key as _build_cumulative_gdd_line_key,
-)
-from dashboard.thingsboard.gdd_dashboard_widgets import (
-    NWS_REFERENCE_DEVICE_ID as _NWS_REFERENCE_DEVICE_ID,
-)
-from dashboard.thingsboard.gdd_dashboard_widgets import (
-    WEATHER_STATION_DEVICE_ID as _WEATHER_STATION_DEVICE_ID,
 )
 from dashboard.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY as _CUMULATIVE_GDD_KEY,
@@ -71,7 +69,7 @@ def _reference_datasources(
         _retarget_datasource(
             template.datasource,
             name="ATMOS 41",
-            device_id=_WEATHER_STATION_DEVICE_ID,
+            device_id=_ATMOS41_DEVICE_ID,
             data_keys=[
                 _build_cumulative_gdd_line_key(
                     template.datakey,
@@ -85,7 +83,7 @@ def _reference_datasources(
         _retarget_datasource(
             template.datasource,
             name="NWS KSTS (5.43 mi)",
-            device_id=_NWS_REFERENCE_DEVICE_ID,
+            device_id=_KSTS_DEVICE_ID,
             data_keys=[
                 _build_cumulative_gdd_line_key(
                     template.datakey,
