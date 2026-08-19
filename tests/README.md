@@ -79,6 +79,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_device_owners.py`                       | direct query, attribute, and inventory owners        |
 | `test_thingsboard_fleet_influx_backfill.py`               | live execution, replay admission, owner boundaries   |
 | `test_thingsboard_fleet_influx_planning.py`               | packet, source, time, point, and line policy         |
+| `test_dragino_numeric_history_rebuild.py`                 | artifact assembly, cleanup, and mutation guards      |
 | `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers           |
 | `test_extract_ugcs_route_sources.py`                      | UgCS source loading and shared S3 transport boundary |
 | `test_extract_ugcs_route_summaries.py`                    | segment values, aggregation, and CSV export flow     |

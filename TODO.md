@@ -106,6 +106,11 @@
 
 ## Maintenance
 
+- [x] Split Dragino per-target artifact writing from live materialization orchestration.
+  - Moved worker connections, concurrent gzip parts, deterministic assembly, and failure
+    cleanup to a direct artifact owner; focused tests, the global complexity guard, and
+    `make all` pass.
+
 - [x] Split PurpleAir Influx authorization discovery from token creation.
   - Kept the public lifecycle stable while separating active-token recovery from exact
     bucket-write creation; focused failure tests, the complexity guard, and `make all` pass.

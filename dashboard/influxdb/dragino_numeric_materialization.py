@@ -5,41 +5,30 @@ event timestamps when frame counters correlate, and writes a hash-addressed gzip
 later separately authorized mutation.
 
 The direct planning and source modules own numeric packet policy and ThingsBoard cursor
-mechanics. This owner retains live discovery, concurrent target materialization, artifact
-assembly, hashing, invariants, and credential-free reporting.
+mechanics. The artifact owner manages worker connections, concurrent gzip parts, deterministic
+assembly, and cleanup. This owner retains live discovery, frame lookup, hashing, invariants,
+and credential-free reporting.
 """
 
 from __future__ import annotations
 
-from collections import Counter
-import concurrent.futures
 from dataclasses import dataclass
-import gzip
 import hashlib
 from pathlib import Path
-import shutil
 from typing import Any
 
 import psycopg2
 
 from dashboard.chirpstack.client import load_settings
+from dashboard.influxdb.dragino_numeric_artifact import assemble_numeric_artifact
 from dashboard.influxdb.fleet_backfill_influx import frame_times, merge_frame_times
-from dashboard.influxdb.fleet_backfill_packets import (
-    ChirpStackTarget,
-    SourceValue,
-    source_value_from_columns,
-)
 from dashboard.influxdb.fleet_backfill_planning import flux_timestamp, parse_timestamp
 from dashboard.influxdb.fleet_backfill_sources import (
     discover_chirpstack_targets,
     match_sources,
     read_thingsboard_devices,
 )
-from dashboard.influxdb.dragino_numeric_planning import plan_numeric_packet
-from dashboard.influxdb.dragino_numeric_sources import (
-    numeric_source_key_ids,
-    stream_numeric_rows,
-)
+from dashboard.influxdb.dragino_numeric_sources import numeric_source_key_ids
 from scripts.time_helpers import utc_now_iso
 
 
@@ -74,31 +63,28 @@ class DraginoMaterializationSettings:
     output: Path
 
 
-def _flush_packet(
-    output: Any,
-    *,
-    target: ChirpStackTarget,
-    timestamp_ms: int,
-    values: dict[str, SourceValue],
-    frames: dict[tuple[str, int], list[int]],
-    counts: Counter[str],
-) -> None:
-    """Validate and write one timestamp-grouped numeric payload packet."""
+def _connect_thingsboard(
+    settings: DraginoMaterializationSettings,
+    tb_password: str,
+) -> Any:
+    """Open one bounded ThingsBoard PostgreSQL connection.
 
-    packet_plan = plan_numeric_packet(
-        target,
-        timestamp_ms=timestamp_ms,
-        values=values,
-        frame_times=frames,
+    Args:
+        settings: ThingsBoard host, port, database, and user settings.
+        tb_password: ThingsBoard PostgreSQL password.
+
+    Returns:
+        Open psycopg-compatible connection with the materialization timeout.
+    """
+
+    return psycopg2.connect(
+        host=settings.tb_host,
+        port=settings.tb_port,
+        dbname=settings.tb_db,
+        user=settings.tb_user,
+        password=tb_password,
+        connect_timeout=20,
     )
-    if packet_plan is None:
-        return
-    counts[f"{packet_plan.timestamp_source}_timestamp_points"] += len(packet_plan.lines)
-    for planned_line in packet_plan.lines:
-        output.write((planned_line.line + "\n").encode())
-        counts[f"measurement:{planned_line.measurement}"] += 1
-        counts[f"device:{target.device_name}"] += 1
-        counts["line_count"] += 1
 
 
 def materialize_numeric_history(
@@ -123,23 +109,20 @@ def materialize_numeric_history(
 
     start_ms = parse_timestamp(settings.start)
     end_ms = parse_timestamp(settings.end)
-    connection = psycopg2.connect(
-        host=settings.tb_host,
-        port=settings.tb_port,
-        dbname=settings.tb_db,
-        user=settings.tb_user,
-        password=tb_password,
-        connect_timeout=20,
-    )
     targets = [
         target
         for target in discover_chirpstack_targets(load_settings(settings.chirpstack_env))
         if target.device_name.startswith(("SE01-LS-", "SE0X-LS-"))
     ]
-    matches, missing = match_sources(targets, read_thingsboard_devices(connection))
-    if missing or len(matches) != 8:
-        raise ValueError(f"expected 8 mapped Dragino sources; missing={missing}")
-    source_keys = numeric_source_key_ids(connection)
+    connection = _connect_thingsboard(settings, tb_password)
+    try:
+        matches, missing = match_sources(targets, read_thingsboard_devices(connection))
+        if missing or len(matches) != 8:
+            raise ValueError(f"expected 8 mapped Dragino sources; missing={missing}")
+        source_keys = numeric_source_key_ids(connection)
+    finally:
+        connection.close()
+
     frames: dict[tuple[str, int], list[int]] = {}
     for target in targets:
         merge_frame_times(
@@ -155,78 +138,16 @@ def materialize_numeric_history(
             ),
         )
 
-    connection.close()
-    settings.output.parent.mkdir(parents=True, exist_ok=True)
-    temp_paths: dict[str, Path] = {}
-
-    def materialize_target(target: ChirpStackTarget) -> tuple[Path, Counter[str]]:
-        worker_connection = psycopg2.connect(
-            host=settings.tb_host,
-            port=settings.tb_port,
-            dbname=settings.tb_db,
-            user=settings.tb_user,
-            password=tb_password,
-            connect_timeout=20,
-        )
-        worker_counts: Counter[str] = Counter()
-        temp_path = settings.output.with_name(
-            f"{settings.output.name}.{target.device_name}.part.gz"
-        )
-        with gzip.open(temp_path, "wb", compresslevel=6) as output:
-            current_ts: int | None = None
-            values: dict[str, SourceValue] = {}
-            for key, timestamp_ms, dbl_v, long_v, str_v, bool_v in stream_numeric_rows(
-                worker_connection,
-                device_id=matches[target],
-                key_ids=source_keys,
-                start_ms=start_ms,
-                end_ms=end_ms,
-            ):
-                if current_ts is not None and timestamp_ms != current_ts:
-                    _flush_packet(
-                        output,
-                        target=target,
-                        timestamp_ms=current_ts,
-                        values=values,
-                        frames=frames,
-                        counts=worker_counts,
-                    )
-                    values = {}
-                current_ts = timestamp_ms
-                source = source_value_from_columns((dbl_v, long_v, str_v, bool_v))
-                if source is None:
-                    raise ValueError(f"malformed ThingsBoard {key} at {timestamp_ms}")
-                values[key] = source
-            if current_ts is not None:
-                _flush_packet(
-                    output,
-                    target=target,
-                    timestamp_ms=current_ts,
-                    values=values,
-                    frames=frames,
-                    counts=worker_counts,
-                )
-        worker_connection.close()
-        return temp_path, worker_counts
-
-    counts: Counter[str] = Counter()
-    try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(targets)) as executor:
-            futures = {
-                executor.submit(materialize_target, target): target for target in targets
-            }
-            for future in concurrent.futures.as_completed(futures):
-                target = futures[future]
-                temp_path, worker_counts = future.result()
-                temp_paths[target.device_name] = temp_path
-                counts.update(worker_counts)
-        with settings.output.open("wb") as output:
-            for target in targets:
-                with temp_paths[target.device_name].open("rb") as source:
-                    shutil.copyfileobj(source, output)
-    finally:
-        for temp_path in temp_paths.values():
-            temp_path.unlink(missing_ok=True)
+    counts = assemble_numeric_artifact(
+        settings.output,
+        targets=targets,
+        matches=matches,
+        source_keys=source_keys,
+        start_ms=start_ms,
+        end_ms=end_ms,
+        frames=frames,
+        connection_factory=lambda: _connect_thingsboard(settings, tb_password),
+    )
 
     digest = hashlib.sha256(settings.output.read_bytes()).hexdigest()
     measurements = {

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.influxdb import dragino_numeric_mutation
+from dashboard.influxdb import dragino_numeric_artifact, dragino_numeric_mutation
 from dashboard.influxdb.dragino_numeric_mutation import (
     DraginoMutationSettings,
     apply_numeric_history,
@@ -19,6 +19,20 @@ from dashboard.influxdb.write_transport import InfluxResponse
 
 
 TARGET = ChirpStackTarget("soil-app", "SE01-LS-1", "a840410000000001")
+
+
+class _FakeConnection:
+    """Record whether an artifact worker closes its source connection."""
+
+    def __init__(self) -> None:
+        """Initialize an open fake connection."""
+
+        self.closed = False
+
+    def close(self) -> None:
+        """Record the required worker cleanup."""
+
+        self.closed = True
 
 
 def _artifact_settings(
@@ -113,6 +127,93 @@ def test_numeric_packet_plan_selects_canonical_or_thingsboard_timestamp() -> Non
     assert fallback.lines[0].line.endswith(" 1000000000")
 
 
+def test_numeric_artifact_joins_target_parts_in_canonical_order(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep concurrent source reads ordered by the supplied canonical target list."""
+
+    second_target = ChirpStackTarget(
+        "soil-app",
+        "SE01-LS-2",
+        "a840410000000002",
+    )
+    connections: list[_FakeConnection] = []
+
+    def connection_factory() -> _FakeConnection:
+        connection = _FakeConnection()
+        connections.append(connection)
+        return connection
+
+    def rows(
+        _connection: _FakeConnection,
+        *,
+        device_id: str,
+        **_kwargs,
+    ) -> list[tuple[str, int, object, object, object, object]]:
+        value = 1.5 if device_id == "tb-1" else 2.5
+        return [
+            ("data_temp_SOIL", 1_000, value, None, None, None),
+            ("f_cnt", 1_000, None, 42, None, None),
+            ("f_port", 1_000, None, 2, None, None),
+        ]
+
+    monkeypatch.setattr(dragino_numeric_artifact, "stream_numeric_rows", rows)
+    output = tmp_path / "numeric.lp.gz"
+
+    counts = dragino_numeric_artifact.assemble_numeric_artifact(
+        output,
+        targets=(TARGET, second_target),
+        matches={TARGET: "tb-1", second_target: "tb-2"},
+        source_keys={1: "data_temp_SOIL", 2: "f_cnt", 3: "f_port"},
+        start_ms=0,
+        end_ms=2_000,
+        frames={},
+        connection_factory=connection_factory,
+    )
+
+    with gzip.open(output, "rt", encoding="utf-8") as artifact:
+        lines = artifact.readlines()
+    assert "device_name=SE01-LS-1" in lines[0]
+    assert "device_name=SE01-LS-2" in lines[1]
+    assert counts["line_count"] == 2
+    assert counts["thingsboard_timestamp_points"] == 2
+    assert counts["measurement:device_frmpayload_data_temp_SOIL"] == 2
+    assert all(connection.closed for connection in connections)
+    assert not list(tmp_path.glob("*.part.gz"))
+
+
+def test_numeric_artifact_cleans_failed_target_part(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Remove partial gzip members and close the worker connection after source failure."""
+
+    connection = _FakeConnection()
+
+    def rows(*_args, **_kwargs):
+        raise ValueError("source failed")
+
+    monkeypatch.setattr(dragino_numeric_artifact, "stream_numeric_rows", rows)
+    output = tmp_path / "numeric.lp.gz"
+
+    with pytest.raises(ValueError, match="source failed"):
+        dragino_numeric_artifact.assemble_numeric_artifact(
+            output,
+            targets=(TARGET,),
+            matches={TARGET: "tb-1"},
+            source_keys={1: "data_temp_SOIL"},
+            start_ms=0,
+            end_ms=2_000,
+            frames={},
+            connection_factory=lambda: connection,
+        )
+
+    assert connection.closed is True
+    assert not output.exists()
+    assert not list(tmp_path.glob("*.part.gz"))
+
+
 def test_apply_deletes_both_replicas_before_writing_verified_artifact(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -203,6 +304,9 @@ def test_dragino_rebuild_owners_keep_direct_dependency_boundaries() -> None:
     materialization = (
         repository / "dashboard/influxdb/dragino_numeric_materialization.py"
     ).read_text(encoding="utf-8")
+    artifact = (repository / "dashboard/influxdb/dragino_numeric_artifact.py").read_text(
+        encoding="utf-8"
+    )
     planning = (repository / "dashboard/influxdb/dragino_numeric_planning.py").read_text(
         encoding="utf-8"
     )
@@ -216,6 +320,13 @@ def test_dragino_rebuild_owners_keep_direct_dependency_boundaries() -> None:
     assert "urllib.request" not in materialization
     assert "def numeric_line(" not in materialization
     assert "SELECT key_id, key" not in materialization
+    assert "concurrent.futures" not in materialization
+    assert "stream_numeric_rows" not in materialization
+    assert "shutil" not in materialization
+    assert "psycopg2" not in artifact
+    assert "discover_chirpstack_targets" not in artifact
+    assert "frame_times(" not in artifact
+    assert "hashlib" not in artifact
     assert "psycopg2" not in planning
     assert "concurrent.futures" not in planning
     assert "gzip" not in planning

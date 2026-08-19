@@ -2,6 +2,11 @@
 
 ## 2026-08-19
 
+- Split Dragino numeric-history artifact construction from live source discovery and report
+  orchestration. A direct artifact owner now manages independent worker connections, concurrent
+  gzip members, canonical target-order joining, and failure cleanup; the live materializer
+  retains exact-source discovery, frame lookup, hashing, invariants, and reports.
+
 - Split PurpleAir InfluxDB authorization discovery from token creation. The public lifecycle
   now coordinates dedicated active-candidate recovery and least-privilege creation paths, while
   focused failure coverage preserves fail-closed permission, redacted-token, malformed
