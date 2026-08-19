@@ -155,15 +155,19 @@ before enabling the profile in production, or to recover from a registry-side bl
 (the `unexpected commit digest` / `ImagePullBackOff` error seen when K8s nodes cannot pull a
 partially-pushed layer):
 
-The wrapper pins the latest upstream Nerfstudio release, v1.1.5, plus JupyterHub 5.5.1, Jupyter
-Server Terminals 0.5.4, and JupyterLab 4.6.3.
+The wrapper pins the latest upstream Nerfstudio release, v1.1.5, whose published CUDA image
+currently owns the profile's Python 3.10 runtime. On top of that upstream compatibility
+boundary, the wrapper installs pip 26.2.1, JupyterHub 5.5.1, Jupyter Server Terminals 0.5.4,
+JupyterLab 4.6.3, Notebook 7.6.2, Jupyter Server 2.20.0, JupyterLab Server 2.28.0, and Jupyter
+Builder 1.2.2. The image build runs `pip check`, so a stale transitive package cannot be
+published as a production profile merely because the notebook server starts.
 
 ```bash
 # Delete any previous attempt first to clear Job immutability
 kubectl -n ihv-cenic delete job build-nerfstudio-jupyterhub --ignore-not-found
 kubectl -n ihv-cenic apply -f notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml
 kubectl -n ihv-cenic wait job/build-nerfstudio-jupyterhub \
-  --for=condition=complete --timeout=30m
+  --for=condition=complete --timeout=60m
 ```
 
 The shared archive-publisher stage retries transient GitLab registry upload failures with
