@@ -46,11 +46,15 @@ def test_publish_templates_delegate_to_the_shared_publisher() -> None:
         assert "skopeo copy" not in template
 
 
-def test_publisher_owns_the_bounded_skopeo_completion_contract() -> None:
-    """Keep retries, reusable digests, and terminal success logging in one module."""
+def test_publisher_owns_bounded_direct_and_chunked_completion() -> None:
+    """Keep direct and large-archive publication behind one bounded owner."""
 
     publisher = Path("scripts/k8s/publish_image_archive.sh").read_text(encoding="utf-8")
 
+    assert 'IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES="${' in publisher
+    assert "directory_publisher=/usr/local/bin/publish-image-directory-chunks" in publisher
+    assert '"dir:${image_directory}"' in publisher
+    assert "Retrying chunked image publication with reusable blobs" in publisher
     assert "skopeo copy \\" in publisher
     assert '--dest-authfile="${REGISTRY_AUTH_FILE}"' in publisher
     assert "--dest-precompute-digests" in publisher
@@ -62,6 +66,26 @@ def test_publisher_owns_the_bounded_skopeo_completion_contract() -> None:
     assert publisher.index("skopeo copy") < publisher.index(
         'echo "OK: image publication complete:'
     )
+
+
+def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
+    """Keep large blobs below registry request-duration ceilings."""
+    chunked_publisher = Path("scripts/k8s/publish_image_directory_chunks.sh").read_text(
+        encoding="utf-8"
+    )
+    publisher_dockerfile = Path("scripts/k8s/Dockerfile.image-archive-publisher").read_text(
+        encoding="utf-8"
+    )
+    mcp_builder = Path("mcp/scripts/build_mcp_image_in_k8s.sh").read_text(encoding="utf-8")
+
+    assert 'IMAGE_PUBLISH_CHUNK_SIZE_BYTES="${' in chunked_publisher
+    assert '-H "Content-Range: ${offset}-${end}"' in chunked_publisher
+    assert "blobs/uploads/" in chunked_publisher
+    assert "query_separator='&'" in chunked_publisher
+    assert "jq -r '.config.digest, .layers[].digest'" in chunked_publisher
+    assert "publish-image-directory-chunks" in publisher_dockerfile
+    assert "dnf install --assumeyes jq-1.8.1-3.fc44" in publisher_dockerfile
+    assert "publish_image_directory_chunks.sh" in mcp_builder
 
 
 def test_cuda_image_publishers_have_cpu_for_layer_recompression() -> None:

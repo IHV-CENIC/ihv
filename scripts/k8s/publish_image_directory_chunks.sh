@@ -1,0 +1,272 @@
+#!/bin/sh
+
+# Purpose: Publish a Skopeo dir-transport image through resumable registry blob chunks.
+# Usage: Configure IMAGE_DIRECTORY_PATH, DESTINATION_IMAGE, and REGISTRY_AUTH_FILE, then run this
+#   script after `skopeo copy --dest-compress SOURCE dir:IMAGE_DIRECTORY_PATH`.
+# Environment:
+#   IMAGE_DIRECTORY_PATH            Skopeo dir-transport image directory (required).
+#   DESTINATION_IMAGE               Fully qualified destination image with tag (required).
+#   REGISTRY_AUTH_FILE              Docker authentication file (required).
+#   IMAGE_PUBLISH_CHUNK_SIZE_BYTES  Per-request blob chunk size (default: 67108864).
+#   IMAGE_PUBLISH_REQUEST_TIMEOUT   Curl timeout for one registry request (default: 10m).
+# Side effects: Uploads missing image blobs and the manifest to DESTINATION_IMAGE.
+# Exit behavior: Fails for invalid inputs, unsupported registry authentication, rejected chunks,
+#   digest mismatches, or an unverified manifest.
+
+set -eu
+
+if [ "${1:-}" = "--help" ]; then
+	sed -n '3,14p' "$0"
+	exit 0
+fi
+
+require_value() {
+	name="$1"
+	eval "value=\${${name}:-}"
+	if [ -z "${value}" ]; then
+		echo "Missing required environment variable: ${name}" >&2
+		exit 2
+	fi
+}
+
+require_positive_integer() {
+	name="$1"
+	eval "value=\${${name}}"
+	case "${value}" in
+	'' | *[!0-9]* | 0)
+		echo "${name} must be a positive integer: ${value}" >&2
+		exit 2
+		;;
+	esac
+}
+
+require_value IMAGE_DIRECTORY_PATH
+require_value DESTINATION_IMAGE
+require_value REGISTRY_AUTH_FILE
+
+IMAGE_PUBLISH_CHUNK_SIZE_BYTES="${IMAGE_PUBLISH_CHUNK_SIZE_BYTES:-67108864}"
+IMAGE_PUBLISH_REQUEST_TIMEOUT="${IMAGE_PUBLISH_REQUEST_TIMEOUT:-10m}"
+require_positive_integer IMAGE_PUBLISH_CHUNK_SIZE_BYTES
+
+if [ ! -d "${IMAGE_DIRECTORY_PATH}" ]; then
+	echo "Image directory does not exist: ${IMAGE_DIRECTORY_PATH}" >&2
+	exit 2
+fi
+if [ ! -f "${IMAGE_DIRECTORY_PATH}/manifest.json" ]; then
+	echo "Image manifest does not exist: ${IMAGE_DIRECTORY_PATH}/manifest.json" >&2
+	exit 2
+fi
+if [ ! -f "${REGISTRY_AUTH_FILE}" ]; then
+	echo "Registry authentication file does not exist: ${REGISTRY_AUTH_FILE}" >&2
+	exit 2
+fi
+
+registry_host="${DESTINATION_IMAGE%%/*}"
+image_reference="${DESTINATION_IMAGE#*/}"
+if [ "${registry_host}" = "${DESTINATION_IMAGE}" ]; then
+	echo "DESTINATION_IMAGE must include a registry host: ${DESTINATION_IMAGE}" >&2
+	exit 2
+fi
+
+case "${image_reference}" in
+*@*)
+	repository="${image_reference%@*}"
+	reference="${image_reference#*@}"
+	;;
+*)
+	last_component="${image_reference##*/}"
+	case "${last_component}" in
+	*:*)
+		reference="${last_component##*:}"
+		repository="${image_reference%:*}"
+		;;
+	*)
+		repository="${image_reference}"
+		reference=latest
+		;;
+	esac
+	;;
+esac
+
+registry_url="https://${registry_host}"
+work_dir="$(mktemp -d "${IMAGE_DIRECTORY_PATH}/.registry-upload.XXXXXX")"
+trap 'rm -rf "${work_dir}"' EXIT
+
+auth_value="$(jq -r --arg host "${registry_host}" '.auths[$host].auth // empty' "${REGISTRY_AUTH_FILE}")"
+if [ -n "${auth_value}" ]; then
+	registry_credentials="$(printf '%s' "${auth_value}" | base64 --decode)"
+else
+	registry_username="$(jq -r --arg host "${registry_host}" '.auths[$host].username // empty' "${REGISTRY_AUTH_FILE}")"
+	registry_password="$(jq -r --arg host "${registry_host}" '.auths[$host].password // empty' "${REGISTRY_AUTH_FILE}")"
+	registry_credentials="${registry_username}:${registry_password}"
+fi
+if [ "${registry_credentials}" = ":" ]; then
+	echo "No inline credentials found for ${registry_host}" >&2
+	exit 2
+fi
+
+curl -sS -D "${work_dir}/challenge.headers" -o /dev/null "${registry_url}/v2/" || true
+auth_challenge="$(
+	tr -d '\r' <"${work_dir}/challenge.headers" |
+		sed -n 's/^[Ww][Ww][Ww]-[Aa]uthenticate: *[Bb]earer //p' |
+		tail -n 1
+)"
+auth_realm="$(printf '%s' "${auth_challenge}" | sed -n 's/.*realm="\([^"]*\)".*/\1/p')"
+auth_service="$(printf '%s' "${auth_challenge}" | sed -n 's/.*service="\([^"]*\)".*/\1/p')"
+if [ -z "${auth_realm}" ] || [ -z "${auth_service}" ]; then
+	echo "Registry did not provide a supported Bearer authentication challenge" >&2
+	exit 2
+fi
+
+get_registry_token() {
+	curl -fsS --get -u "${registry_credentials}" \
+		--data-urlencode "service=${auth_service}" \
+		--data-urlencode "scope=repository:${repository}:pull,push" \
+		"${auth_realm}" |
+		jq -er '.token // .access_token'
+}
+
+absolute_upload_location() {
+	case "$1" in
+	http://* | https://*) printf '%s' "$1" ;;
+	/*) printf '%s%s' "${registry_url}" "$1" ;;
+	*)
+		echo "Registry returned an invalid upload location" >&2
+		return 1
+		;;
+	esac
+}
+
+response_location() {
+	tr -d '\r' <"${work_dir}/response.headers" |
+		sed -n 's/^[Ll]ocation: *//p' |
+		tail -n 1
+}
+
+request_code() {
+	curl -sS -D "${work_dir}/response.headers" -o "${work_dir}/response.body" \
+		-w '%{http_code}' "$@"
+}
+
+find_blob_file() {
+	digest_hex="${1#sha256:}"
+	for candidate in \
+		"${IMAGE_DIRECTORY_PATH}/${digest_hex}" \
+		"${IMAGE_DIRECTORY_PATH}/${digest_hex}.tar" \
+		"${IMAGE_DIRECTORY_PATH}/$1"; do
+		if [ -f "${candidate}" ]; then
+			printf '%s\n' "${candidate}"
+			return 0
+		fi
+	done
+	echo "Missing dir-transport blob for $1" >&2
+	return 1
+}
+
+publish_blob() {
+	digest="$1"
+	blob_path="$(find_blob_file "${digest}")"
+	actual_digest="sha256:$(sha256sum "${blob_path}" | cut -d' ' -f1)"
+	if [ "${actual_digest}" != "${digest}" ]; then
+		echo "Blob digest mismatch: expected ${digest}, got ${actual_digest}" >&2
+		return 1
+	fi
+
+	token="$(get_registry_token)"
+	code="$(request_code -I -H "Authorization: Bearer ${token}" \
+		"${registry_url}/v2/${repository}/blobs/${digest}")"
+	if [ "${code}" = 200 ]; then
+		echo "Reusing registry blob: ${digest}"
+		return 0
+	fi
+	if [ "${code}" != 404 ]; then
+		echo "Blob existence check failed for ${digest}: HTTP ${code}" >&2
+		cat "${work_dir}/response.body" >&2
+		return 1
+	fi
+
+	token="$(get_registry_token)"
+	code="$(request_code -X POST -H "Authorization: Bearer ${token}" \
+		-H 'Content-Length: 0' "${registry_url}/v2/${repository}/blobs/uploads/")"
+	if [ "${code}" != 202 ]; then
+		echo "Blob upload start failed for ${digest}: HTTP ${code}" >&2
+		cat "${work_dir}/response.body" >&2
+		return 1
+	fi
+	upload_location="$(absolute_upload_location "$(response_location)")"
+
+	blob_size="$(wc -c <"${blob_path}" | tr -d ' ')"
+	offset=0
+	while [ "${offset}" -lt "${blob_size}" ]; do
+		count="${IMAGE_PUBLISH_CHUNK_SIZE_BYTES}"
+		remaining=$((blob_size - offset))
+		if [ "${remaining}" -lt "${count}" ]; then
+			count="${remaining}"
+		fi
+		end=$((offset + count - 1))
+		token="$(get_registry_token)"
+		code="$(
+			dd if="${blob_path}" iflag=skip_bytes,count_bytes skip="${offset}" count="${count}" status=none |
+				request_code --connect-timeout 20 --max-time "${IMAGE_PUBLISH_REQUEST_TIMEOUT}" \
+					-X PATCH -H "Authorization: Bearer ${token}" -H 'Expect:' \
+					-H 'Content-Type: application/octet-stream' \
+					-H "Content-Length: ${count}" -H "Content-Range: ${offset}-${end}" \
+					--data-binary @- "${upload_location}"
+		)"
+		if [ "${code}" != 202 ]; then
+			echo "Blob chunk failed for ${digest} at ${offset}-${end}: HTTP ${code}" >&2
+			cat "${work_dir}/response.body" >&2
+			return 1
+		fi
+		upload_location="$(absolute_upload_location "$(response_location)")"
+		offset=$((end + 1))
+		echo "Uploaded blob chunk: ${digest} ${offset}/${blob_size}"
+	done
+
+	case "${upload_location}" in
+	*\?*) query_separator='&' ;;
+	*) query_separator='?' ;;
+	esac
+	token="$(get_registry_token)"
+	code="$(request_code -X PUT -H "Authorization: Bearer ${token}" \
+		-H 'Content-Length: 0' \
+		"${upload_location}${query_separator}digest=${digest}")"
+	if [ "${code}" != 201 ]; then
+		echo "Blob upload finalization failed for ${digest}: HTTP ${code}" >&2
+		cat "${work_dir}/response.body" >&2
+		return 1
+	fi
+	echo "Published registry blob: ${digest}"
+}
+
+jq -r '.config.digest, .layers[].digest' "${IMAGE_DIRECTORY_PATH}/manifest.json" |
+	sort -u >"${work_dir}/blob-digests"
+while IFS= read -r digest; do
+	publish_blob "${digest}"
+done <"${work_dir}/blob-digests"
+
+manifest_media_type="$(
+	jq -r '.mediaType // "application/vnd.docker.distribution.manifest.v2+json"' \
+		"${IMAGE_DIRECTORY_PATH}/manifest.json"
+)"
+token="$(get_registry_token)"
+code="$(request_code -X PUT -H "Authorization: Bearer ${token}" \
+	-H "Content-Type: ${manifest_media_type}" \
+	--data-binary "@${IMAGE_DIRECTORY_PATH}/manifest.json" \
+	"${registry_url}/v2/${repository}/manifests/${reference}")"
+if [ "${code}" != 201 ]; then
+	echo "Manifest publication failed: HTTP ${code}" >&2
+	cat "${work_dir}/response.body" >&2
+	exit 1
+fi
+
+token="$(get_registry_token)"
+code="$(request_code -I -H "Authorization: Bearer ${token}" \
+	-H "Accept: ${manifest_media_type}" \
+	"${registry_url}/v2/${repository}/manifests/${reference}")"
+if [ "${code}" != 200 ]; then
+	echo "Manifest verification failed: HTTP ${code}" >&2
+	exit 1
+fi
+
+echo "OK: chunked image directory publication complete: ${DESTINATION_IMAGE}"

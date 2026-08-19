@@ -12,6 +12,11 @@
 #   IMAGE_PUBLISH_RETRY_DELAY       Delay between outer attempts (default: 15s).
 #   IMAGE_PUBLISH_RETRY_TIMES       Skopeo transport retries per attempt (default: 20).
 #   IMAGE_PUBLISH_PARALLEL_COPIES   Concurrent layer copies (default: 1).
+#   IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES
+#                                    Archive size that selects resumable chunks (default: 2 GiB;
+#                                    0 selects chunks for every archive).
+#   IMAGE_PUBLISH_CHUNK_SIZE_BYTES  Resumable registry chunk size (default: 64 MiB).
+#   IMAGE_PUBLISH_REQUEST_TIMEOUT   Timeout for one chunk request (default: 10m).
 #   IMAGE_PUBLISH_TMPDIR            Temporary directory (defaults beside the archive).
 # Side effects: Uploads image blobs and a manifest to DESTINATION_IMAGE.
 # Exit behavior: Fails when inputs are invalid or every bounded publication attempt fails.
@@ -43,6 +48,17 @@ require_positive_integer() {
 	esac
 }
 
+require_nonnegative_integer() {
+	name="$1"
+	eval "value=\${${name}}"
+	case "${value}" in
+	'' | *[!0-9]*)
+		echo "${name} must be a nonnegative integer: ${value}" >&2
+		exit 2
+		;;
+	esac
+}
+
 require_value IMAGE_ARCHIVE_PATH
 require_value DESTINATION_IMAGE
 require_value REGISTRY_AUTH_FILE
@@ -62,16 +78,63 @@ IMAGE_PUBLISH_ATTEMPTS="${IMAGE_PUBLISH_ATTEMPTS:-20}"
 IMAGE_PUBLISH_RETRY_DELAY="${IMAGE_PUBLISH_RETRY_DELAY:-15s}"
 IMAGE_PUBLISH_RETRY_TIMES="${IMAGE_PUBLISH_RETRY_TIMES:-20}"
 IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES:-1}"
+IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES="${IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES:-2147483648}"
 IMAGE_PUBLISH_TMPDIR="${IMAGE_PUBLISH_TMPDIR:-$(dirname "${IMAGE_ARCHIVE_PATH}")/.image-publisher-tmp}"
 
 require_positive_integer IMAGE_PUBLISH_ATTEMPTS
 require_positive_integer IMAGE_PUBLISH_RETRY_TIMES
 require_positive_integer IMAGE_PUBLISH_PARALLEL_COPIES
+require_nonnegative_integer IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES
 
 mkdir -p "${IMAGE_PUBLISH_TMPDIR}"
 export TMPDIR="${IMAGE_PUBLISH_TMPDIR}"
 
 archive_source="docker-archive:${IMAGE_ARCHIVE_PATH}:${IMAGE_ARCHIVE_REFERENCE}"
+archive_size="$(wc -c <"${IMAGE_ARCHIVE_PATH}" | tr -d ' ')"
+
+if [ "${IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES}" -eq 0 ] ||
+	[ "${archive_size}" -ge "${IMAGE_PUBLISH_CHUNK_THRESHOLD_BYTES}" ]; then
+	directory_publisher=/usr/local/bin/publish-image-directory-chunks
+	if [ ! -x "${directory_publisher}" ]; then
+		echo "Missing chunked directory publisher: ${directory_publisher}" >&2
+		exit 2
+	fi
+
+	image_directory="${IMAGE_PUBLISH_TMPDIR}/image-directory"
+	rm -rf "${image_directory}"
+	mkdir -p "${image_directory}"
+	timeout --signal=TERM --kill-after=30s "${IMAGE_PUBLISH_ATTEMPT_TIMEOUT}" \
+		skopeo copy \
+		--dest-compress \
+		--dest-compress-format=gzip \
+		--dest-force-compress-format \
+		"${archive_source}" \
+		"dir:${image_directory}"
+
+	attempt=1
+	while :; do
+		status=0
+		if IMAGE_DIRECTORY_PATH="${image_directory}" \
+			timeout --signal=TERM --kill-after=30s "${IMAGE_PUBLISH_ATTEMPT_TIMEOUT}" \
+			"${directory_publisher}"; then
+			break
+		else
+			status=$?
+		fi
+
+		if [ "${attempt}" -ge "${IMAGE_PUBLISH_ATTEMPTS}" ]; then
+			echo "Chunked image publication failed after ${attempt} bounded attempts." >&2
+			exit "${status}"
+		fi
+		attempt=$((attempt + 1))
+		echo "Retrying chunked image publication with reusable blobs (attempt ${attempt}/${IMAGE_PUBLISH_ATTEMPTS})." >&2
+		sleep "${IMAGE_PUBLISH_RETRY_DELAY}"
+	done
+
+	echo "OK: image publication complete: ${DESTINATION_IMAGE}"
+	exit 0
+fi
+
 attempt=1
 while :; do
 	status=0

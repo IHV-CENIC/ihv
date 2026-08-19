@@ -69,9 +69,12 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   job, then uses `wait_job.sh` for its bounded completion and failure diagnostics. Set
   `SOURCE_IMAGE_REFERENCE` when retagging an archive whose embedded source reference differs
   from `DESTINATION_IMAGE`.
-- `k8s/publish_image_archive.sh` and `k8s/Dockerfile.image-archive-publisher`: own the one
-  serialized, retrying Docker-archive publication contract used by MCP, map, Splat, CVAT, and
-  notebook image builds. The immutable default image pin is owned by
+- `k8s/publish_image_archive.sh`, `k8s/publish_image_directory_chunks.sh`, and
+  `k8s/Dockerfile.image-archive-publisher`: own the retrying Docker-archive publication
+  contract used by MCP, map, Splat, CVAT, and notebook image builds. Archives below 2 GiB
+  retain the direct Skopeo path; larger archives are converted once to Skopeo's directory
+  transport and uploaded through ordered 64 MiB Distribution API chunks so a large layer cannot
+  exceed the registry's request-duration ceiling. The immutable default image pin is owned by
   `splat/scripts/manifest_rendering.sh`.
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec; run it as
   `PYTHONPATH=mcp/src python3 -m scripts.retry_k8s_job` from the repo root.
