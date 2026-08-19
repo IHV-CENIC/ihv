@@ -14,17 +14,20 @@ import dashboard.thingsboard.weather_station_chart_specs as specs
 def test_series_catalog_preserves_dashboard_groups_and_immutable_records() -> None:
     """Keep stable telemetry ordering in frozen specification records."""
     groups = (
-        specs.WEATHER_SERIES_SPECS,
+        specs.AIR_TEMPERATURE_SERIES_SPECS,
+        specs.KSTS_TEMPERATURE_SERIES_SPECS,
         specs.WIND_COMPONENT_SERIES_SPECS,
         specs.PRESSURE_HUMIDITY_SERIES_SPECS,
         specs.RAINFALL_SERIES_SPECS,
         specs.LIGHTNING_SERIES_SPECS,
         specs.ORIENTATION_SERIES_SPECS,
-        specs.UV_SERIES_SPECS,
+        specs.BROADBAND_SOLAR_SERIES_SPECS,
+        specs.UV_A_SERIES_SPECS,
     )
 
     assert [[series.name for series in group] for group in groups] == [
-        ["Solar", "airTemperature"],
+        ["airTemperature"],
+        ["airTemperature"],
         ["windSpeed", "gustWindSpeed", "northWindSpeed", "eastWindSpeed"],
         [
             "relativeHumidity",
@@ -35,13 +38,14 @@ def test_series_catalog_preserves_dashboard_groups_and_immutable_records() -> No
         ["atmos41Precipitation", "atmos41Precipitation"],
         ["Strikes", "StrikeDistance"],
         ["xOrientation", "yOrientation"],
+        ["Solar"],
         ["data_uv_a_irradiance_w_m2"],
     ]
     assert all(
         isinstance(series, specs.LineSeriesSpec) for group in groups for series in group
     )
     with pytest.raises(FrozenInstanceError):
-        specs.WEATHER_SERIES_SPECS[0].label = "Changed"
+        specs.AIR_TEMPERATURE_SERIES_SPECS[0].label = "Changed"
 
 
 def test_axis_catalog_assigns_only_declared_lightning_axes() -> None:

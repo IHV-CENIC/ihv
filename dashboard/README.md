@@ -1149,14 +1149,36 @@ filter, consolidated node reconciliation, and required graph connections. The sy
 consumes that plan without forwarding its symbols and retains only tenant testing,
 snapshot-protected mutation, and operator output.
 
-The tracked dashboard surfaces every non-compatibility ATMOS measurement in separate
-conditions, wind, pressure/humidity, rain/lightning, and orientation widgets. A full-width
-`UV-A Irradiance` history card below them reads the canonical `data_uv_a_irradiance_w_m2`
-series from the dedicated `Apogee SU-221 UV` ThingsBoard device. Source telemetry remains in
-manufacturer-defined metric units, while dashboard data-key post-processing converts
-temperatures to °F, wind to mph, pressure to inHg, rainfall to inches, and lightning distance
-to miles. Humidity, solar irradiance, UV-A irradiance, strike counts, wind direction, and
-orientation retain their native percent, W/m², count, and degree units.
+The tracked dashboard surfaces every non-compatibility ATMOS measurement in separate air,
+solar, wind, pressure/humidity, rain/lightning, and orientation widgets. `Air Temperature`
+compares local `ATMOS 41 air temperature` with `KSTS air temperature (5.43 mi)` from the
+dedicated `NWS KSTS Reference` device. `Solar Radiation` compares
+`ATMOS 41 solar radiation (broadband)` with `Apogee SU-221 irradiance (UV-A)` from the
+dedicated `Apogee SU-221 UV` device. Source telemetry remains in manufacturer-defined metric
+units, while dashboard data-key post-processing converts both air-temperature sources to °F,
+wind to mph, pressure to inHg, rainfall to inches, and lightning distance to miles. Humidity,
+both radiation series, strike counts, wind direction, and orientation retain their native
+percent, W/m², count, and degree units.
+
+The radiation lines share units but do not measure the same quantity. The ATMOS 41 Gen 2
+pyranometer measures total incoming direct and diffuse broadband solar radiation across an
+approximately 360–1,120 nm response. Its documented `R0!` response reports that value first in
+W/m², so the normalizer maps the first signed value directly to `Solar` without scaling. The
+Apogee SU-221 responds only to UV-A at 305–390 nm. Its default SDI-12 measurement command
+returns factory-calibrated watts, so the decoder maps the first value after the one-character
+address directly to `uv_a_irradiance_w_m2`, again without scaling. Co-location should therefore
+produce correlated curve shapes but substantially smaller UV-A values, not equal readings. The
+official references are the
+[ATMOS 41 Gen 2 manual](https://publications.metergroup.com/Manuals/20937_ATMOS41_Gen2_Manual_Web.pdf)
+and [Apogee SU-221 manual](https://www.apogeeinstruments.com/content/SU-221-SS.pdf).
+
+The 2026-08-18 live audit in
+`dashboard/thingsboard/reconciliation/weather_station_radiation_audit.json` checked seven days
+of retained raw and canonical telemetry. All 498 ATMOS values and all 491 SU-221 values matched
+their raw SDI-12 responses exactly. Across 235 aligned daylight pairs, broadband solar had a
+467.2 W/m² median, UV-A had a 22.5661 W/m² median, UV-A was a median 5.02% of broadband, and
+the two series had a 0.967 Pearson correlation. Those results support the documented
+wavelength-band explanation and show no decoding or unit defect.
 
 `Weather Station` is assigned to ThingsBoard's built-in `Public` customer. The Apogee device
 must retain that same public assignment or anonymous viewers can see the UV-A card but

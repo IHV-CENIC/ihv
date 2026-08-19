@@ -14,6 +14,7 @@ from dashboard.thingsboard import (
 from dashboard.thingsboard.weather_station_dashboard_generation import (
     build_weather_station_dashboard,
 )
+from dashboard.thingsboard.gdd_daily_contract import KSTS_DEVICE_ID
 from dashboard.thingsboard.weather_station_chart_specs import (
     CELSIUS_TO_FAHRENHEIT_POST_FUNC,
     KILOMETERS_TO_MILES_POST_FUNC,
@@ -28,7 +29,7 @@ from dashboard.thingsboard.weather_station_dashboard_widgets import (
     PRESSURE_HUMIDITY_WIDGET_ID,
     RAINFALL_WIDGET_ID,
     RAIN_LIGHTNING_WIDGET_ID,
-    UV_WIDGET_ID,
+    SOLAR_WIDGET_ID,
     WEATHER_WIDGET_ID,
     WIND_COMPONENTS_WIDGET_ID,
     WIND_WIDGET_ID,
@@ -145,12 +146,20 @@ def test_weather_station_dashboard_converts_metric_telemetry_to_imperial_units()
     payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
     widgets = payload["configuration"]["widgets"]
 
-    weather_keys = {
-        key["name"]: key
-        for key in widgets[WEATHER_WIDGET_ID]["config"]["datasources"][0]["dataKeys"]
-    }
-    assert weather_keys["airTemperature"]["units"] == "°F"
-    assert weather_keys["airTemperature"]["postFuncBody"] == CELSIUS_TO_FAHRENHEIT_POST_FUNC
+    temperature_sources = widgets[WEATHER_WIDGET_ID]["config"]["datasources"]
+    assert [source["deviceId"] for source in temperature_sources] == [
+        WEATHER_STATION_DEVICE_ID,
+        KSTS_DEVICE_ID,
+    ]
+    atmos_temperature = temperature_sources[0]["dataKeys"][0]
+    ksts_temperature = temperature_sources[1]["dataKeys"][0]
+    assert atmos_temperature["label"] == "ATMOS 41 air temperature"
+    assert ksts_temperature["label"] == "KSTS air temperature (5.43 mi)"
+    assert all(key["units"] == "°F" for key in (atmos_temperature, ksts_temperature))
+    assert all(
+        key["postFuncBody"] == CELSIUS_TO_FAHRENHEIT_POST_FUNC
+        for key in (atmos_temperature, ksts_temperature)
+    )
 
     wind_keys = widgets[WIND_WIDGET_ID]["config"]["datasources"][0]["dataKeys"]
     assert wind_keys[1]["name"] == "windSpeed"
@@ -233,26 +242,37 @@ def test_weather_station_dashboard_surfaces_the_full_normalized_atmos41_set() ->
     }
 
 
-def test_weather_station_dashboard_surfaces_apogee_uv_a_history() -> None:
-    """Plot the canonical SU-221 value from its dedicated ThingsBoard device."""
+def test_weather_station_dashboard_compares_broadband_and_uv_a_solar_radiation() -> None:
+    """Compare the co-mounted sensors without implying that they measure the same band."""
 
     payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
-    widget = payload["configuration"]["widgets"][UV_WIDGET_ID]
-    assert widget["config"]["title"] == "UV-A Irradiance"
+    widget = payload["configuration"]["widgets"][SOLAR_WIDGET_ID]
+    assert widget["config"]["title"] == "Solar Radiation"
     assert widget["typeFullFqn"] == "system.line_chart"
-    datasource = widget["config"]["datasources"][0]
-    assert datasource["deviceId"] == APOGEE_UV_DEVICE_ID
-    assert datasource["type"] == "device"
-    assert len(datasource["dataKeys"]) == 1
-    uv_key = datasource["dataKeys"][0]
+    atmos_source, apogee_source = widget["config"]["datasources"]
+    assert atmos_source["deviceId"] == WEATHER_STATION_DEVICE_ID
+    assert atmos_source["type"] == "device"
+    assert len(atmos_source["dataKeys"]) == 1
+    broadband_key = atmos_source["dataKeys"][0]
+    assert broadband_key["name"] == "Solar"
+    assert broadband_key["label"] == "ATMOS 41 solar radiation (broadband)"
+    assert broadband_key["units"] == "W/m²"
+    assert broadband_key["decimals"] == 1
+    assert broadband_key["usePostProcessing"] is False
+
+    assert apogee_source["deviceId"] == APOGEE_UV_DEVICE_ID
+    assert apogee_source["name"] == "Apogee SU-221 UV"
+    assert apogee_source["type"] == "device"
+    assert len(apogee_source["dataKeys"]) == 1
+    uv_key = apogee_source["dataKeys"][0]
     assert uv_key["name"] == "data_uv_a_irradiance_w_m2"
-    assert uv_key["label"] == "UV-A irradiance"
+    assert uv_key["label"] == "Apogee SU-221 irradiance (UV-A)"
     assert uv_key["units"] == "W/m²"
     assert uv_key["decimals"] == 3
     assert uv_key["usePostProcessing"] is False
     assert "postFuncBody" not in uv_key
     layout = payload["configuration"]["states"]["default"]["layouts"]["main"]["widgets"][
-        UV_WIDGET_ID
+        SOLAR_WIDGET_ID
     ]
     assert layout == {
         "sizeX": 24,
@@ -272,11 +292,11 @@ def test_weather_dashboard_generator_replaces_stale_widgets_with_canonical_devic
     assert len(widgets) == 8
     for widget_id, widget in widgets.items():
         assert widget["id"] == widget_id
-        datasource = widget["config"]["datasources"][0]
-        expected_device_id = (
-            APOGEE_UV_DEVICE_ID if widget_id == UV_WIDGET_ID else WEATHER_STATION_DEVICE_ID
-        )
-        assert datasource["deviceId"] == expected_device_id
+        assert widget["config"]["datasources"][0]["deviceId"] == WEATHER_STATION_DEVICE_ID
+    assert widgets[WEATHER_WIDGET_ID]["config"]["datasources"][1]["deviceId"] == KSTS_DEVICE_ID
+    assert (
+        widgets[SOLAR_WIDGET_ID]["config"]["datasources"][1]["deviceId"] == APOGEE_UV_DEVICE_ID
+    )
 
 
 def test_weather_dashboard_generator_is_idempotent_for_the_tracked_export() -> None:
@@ -306,14 +326,16 @@ def test_weather_widget_owner_builds_the_complete_device_bound_widget_set() -> N
         RAINFALL_WIDGET_ID,
         RAIN_LIGHTNING_WIDGET_ID,
         ORIENTATION_WIDGET_ID,
-        UV_WIDGET_ID,
+        SOLAR_WIDGET_ID,
     ]
     assert all(
         widget["config"]["datasources"][0]["deviceId"] == WEATHER_STATION_DEVICE_ID
-        for widget_id, widget in widgets.items()
-        if widget_id != UV_WIDGET_ID
+        for widget in widgets.values()
     )
-    assert widgets[UV_WIDGET_ID]["config"]["datasources"][0]["deviceId"] == APOGEE_UV_DEVICE_ID
+    assert widgets[WEATHER_WIDGET_ID]["config"]["datasources"][1]["deviceId"] == KSTS_DEVICE_ID
+    assert (
+        widgets[SOLAR_WIDGET_ID]["config"]["datasources"][1]["deviceId"] == APOGEE_UV_DEVICE_ID
+    )
 
 
 def test_weather_dashboard_generator_does_not_reexport_widget_owner_contract() -> None:

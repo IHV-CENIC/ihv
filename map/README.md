@@ -1570,12 +1570,11 @@ Prerequisites for that command:
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
 dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the complete `map.ingestion`
-workspace, shared
-`map.postgres_json` and `ihv` helpers, sorter/GIS packages, and immutable dataset fixtures. The
-live catalog requires that packaged adapter owner and driver for every JSON write; it does not
-silently send raw Python mappings to Postgres. Product Python and fixtures must not be overlaid
-with ConfigMaps: the webserver, daemon, and Kubernetes-launched run pods all execute the exact
-source in one image digest.
+workspace, shared `map.postgres_json` and `ihv` helpers, sorter/GIS packages, and immutable
+dataset fixtures. The live catalog requires that packaged adapter owner and driver for every
+JSON write; it does not silently send raw Python mappings to Postgres. Product Python and
+fixtures must not be overlaid with ConfigMaps: the webserver, daemon, and Kubernetes-launched
+run pods all execute the exact source in one image digest.
 
 `../requirements-dagster.txt` is the single exact-version owner for Dagster, dagster-k8s,
 dagster-postgres, and dagster-webserver in both the dedicated local environment and runtime

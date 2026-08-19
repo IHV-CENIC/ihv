@@ -34,31 +34,48 @@ def test_build_line_data_keys_clones_and_applies_typed_series_specs() -> None:
     template = _data_key_template()
     original = copy.deepcopy(template)
 
-    data_keys = policy.build_line_data_keys(template, specs.WEATHER_SERIES_SPECS)
+    data_keys = policy.build_line_data_keys(
+        template,
+        specs.AIR_TEMPERATURE_SERIES_SPECS,
+    )
 
     assert template == original
-    solar, temperature = data_keys
-    assert solar["name"] == "Solar"
-    assert solar["units"] == "W/m²"
-    assert solar["decimals"] == 0
-    assert solar["usePostProcessing"] is False
-    assert "postFuncBody" not in solar
+    (temperature,) = data_keys
     assert temperature["name"] == "airTemperature"
+    assert temperature["label"] == "ATMOS 41 air temperature"
     assert temperature["units"] == "°F"
     assert temperature["decimals"] == 1
     assert temperature["usePostProcessing"] is True
     assert temperature["postFuncBody"] == specs.CELSIUS_TO_FAHRENHEIT_POST_FUNC
 
+    (solar,) = policy.build_line_data_keys(
+        template,
+        specs.BROADBAND_SOLAR_SERIES_SPECS,
+    )
+    assert solar["name"] == "Solar"
+    assert solar["label"] == "ATMOS 41 solar radiation (broadband)"
+    assert solar["units"] == "W/m²"
+    assert solar["decimals"] == 1
+    assert solar["usePostProcessing"] is False
+    assert "postFuncBody" not in solar
 
-def test_data_key_template_requires_one_direct_datasource_with_a_key() -> None:
-    """Preserve the exported-template validation boundary."""
+
+def test_data_key_template_uses_the_primary_direct_datasource_with_a_key() -> None:
+    """Preserve the primary ATMOS template when comparison datasources are present."""
     data_key = _data_key_template()
-    widget = {"config": {"datasources": [{"dataKeys": [data_key]}]}}
+    widget = {
+        "config": {
+            "datasources": [
+                {"dataKeys": [data_key]},
+                {"dataKeys": [{"name": "comparison"}]},
+            ]
+        }
+    }
 
     assert policy.data_key_template(widget) is data_key
     with pytest.raises(
         ValueError,
-        match="Weather widget must have exactly one direct-device datasource",
+        match="Weather widget must have a direct-device datasource",
     ):
         policy.data_key_template({"config": {"datasources": []}})
     with pytest.raises(ValueError, match="Weather widget has no data-key template"):

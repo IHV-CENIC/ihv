@@ -120,7 +120,7 @@
 - Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
 - Entity aliases: none
 - Timeseries keys: `Solar`, `StrikeDistance`, `Strikes`, `airTemperature`, `atmos41Precipitation`, `atmosphericPressure`, `data_uv_a_irradiance_w_m2`, `eastWindSpeed`, `gustWindSpeed`, `humiditySensorTemperature`, `northWindSpeed`, `relativeHumidity`, `vaporPressure`, `windDirection`, `windSpeed`, `xOrientation`, `yOrientation`
-- Widget titles: `Lightning`, `Pressure & Humidity`, `Rainfall`, `Station Orientation`, `UV-A Irradiance`, `Weather Conditions`, `Wind Components & Gust`, `Wind Speed & Direction`
+- Widget titles: `Air Temperature`, `Lightning`, `Pressure & Humidity`, `Rainfall`, `Solar Radiation`, `Station Orientation`, `Wind Components & Gust`, `Wind Speed & Direction`
 
 ### `Milesight CO2 Sensors`
 

@@ -66,7 +66,19 @@
 - look for 'leaf turn' - leaves turn away from sun when soil moisture too low; lighter side of
   leaf = less green
 
+- investigate potential for using the solar radation measurements from atmos to adjust the
+  temperature readings from the other sensors that are in direct sunlight part of the day
+  (mainly the em500s)
+
 ## Pending Tasks
+
+- [x] thingsboard weather station dashboard: move the atmos solar line from 'weather
+      conditions' to 'UV-A Irradiance' and update the labels to differentiate between the atmos
+      and su-221 sensors; why are the readings so different between the two? they are mounted
+      at the same location; are they actually measuring different things? are we decoding the
+      values properly and using the correct units for both?
+  - Rename `Weather Conditions` to `Air Temperature` and add a KSTS comparison line.
+  - Rename `UV-A Irradiance` to `Solar Radiation`; label the two lines as broadband and UV-A.
 
 - [x] ihv-cenic s3 bucket: i moved '/IHV_UPLOAD/research papers' and '/IHV_UPLOAD/sensor
       reference' to IHV_UPLOAD/\_reference/research-papers and

@@ -582,12 +582,12 @@
         "functions": []
       },
       "widget_titles": [
+        "Air Temperature",
         "Lightning",
         "Pressure & Humidity",
         "Rainfall",
+        "Solar Radiation",
         "Station Orientation",
-        "UV-A Irradiance",
-        "Weather Conditions",
         "Wind Components & Gust",
         "Wind Speed & Direction"
       ],

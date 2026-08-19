@@ -32,6 +32,11 @@
       that they are two distinct categories and no longer conflated; regenerate reports that
       reflect this distinction
 
+- [ ] add 'a7cr' as a source; it is a sony a7cr camera; handle sorting the same as the iphone
+      and glasses sources; make sure that the reports reflect this new source, and that
+      metadata is extracted correctly; currently there are only stills (a .ARW and .HIF pair
+      that should stay bundled when sorted)
+
 - [x] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
       matching.
   - Build each set's GPS-coordinate boundary and compare that footprint with the vineyard's

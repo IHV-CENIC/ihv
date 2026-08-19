@@ -19,10 +19,10 @@
               "deviceId": "a4302a80-afca-11f0-b774-495d95d2e440",
               "dataKeys": [
                 {
-                  "name": "Solar",
+                  "name": "airTemperature",
                   "type": "timeseries",
-                  "label": "Solar",
-                  "color": "#f9a825",
+                  "label": "ATMOS 41 air temperature",
+                  "color": "#ef5350",
                   "settings": {
                     "yAxisId": "default",
                     "showInLegend": true,
@@ -93,15 +93,27 @@
                     }
                   },
                   "_hash": 0.2098517353621019,
-                  "units": "W/m\u00b2",
-                  "decimals": 0,
-                  "usePostProcessing": false
-                },
+                  "units": "\u00b0F",
+                  "decimals": 1,
+                  "usePostProcessing": true,
+                  "postFuncBody": "var celsius = Number(value);\nreturn isFinite(celsius) ? (celsius * 9 / 5) + 32 : null;"
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": ["ACTIVE"]
+              },
+              "latestDataKeys": []
+            },
+            {
+              "type": "device",
+              "name": "NWS KSTS (5.43 mi)",
+              "deviceId": "30ce38f0-8b72-11f1-8f07-39f8212df08f",
+              "dataKeys": [
                 {
                   "name": "airTemperature",
                   "type": "timeseries",
-                  "label": "Air temperature",
-                  "color": "#ef5350",
+                  "label": "KSTS air temperature (5.43 mi)",
+                  "color": "#1e88e5",
                   "settings": {
                     "yAxisId": "default",
                     "showInLegend": true,
@@ -476,7 +488,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "Weather Conditions",
+          "title": "Air Temperature",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -3782,12 +3794,102 @@
             {
               "type": "device",
               "name": "",
+              "deviceId": "a4302a80-afca-11f0-b774-495d95d2e440",
+              "dataKeys": [
+                {
+                  "name": "Solar",
+                  "type": "timeseries",
+                  "label": "ATMOS 41 solar radiation (broadband)",
+                  "color": "#f9a825",
+                  "settings": {
+                    "yAxisId": "default",
+                    "showInLegend": true,
+                    "dataHiddenByDefault": false,
+                    "type": "line",
+                    "lineSettings": {
+                      "showLine": true,
+                      "step": false,
+                      "stepType": "start",
+                      "smooth": false,
+                      "lineType": "solid",
+                      "lineWidth": 2,
+                      "showPoints": false,
+                      "showPointLabel": false,
+                      "pointLabelPosition": "top",
+                      "pointLabelFont": {
+                        "family": "Roboto",
+                        "size": 11,
+                        "sizeUnit": "px",
+                        "style": "normal",
+                        "weight": "400",
+                        "lineHeight": "1"
+                      },
+                      "pointLabelColor": "rgba(0, 0, 0, 0.76)",
+                      "enablePointLabelBackground": false,
+                      "pointLabelBackground": "rgba(255,255,255,0.56)",
+                      "pointShape": "emptyCircle",
+                      "pointSize": 4,
+                      "fillAreaSettings": {
+                        "type": "none",
+                        "opacity": 0.4,
+                        "gradient": {
+                          "start": 100,
+                          "end": 0
+                        }
+                      }
+                    },
+                    "barSettings": {
+                      "showBorder": false,
+                      "borderWidth": 2,
+                      "borderRadius": 0,
+                      "showLabel": false,
+                      "labelPosition": "top",
+                      "labelFont": {
+                        "family": "Roboto",
+                        "size": 11,
+                        "sizeUnit": "px",
+                        "style": "normal",
+                        "weight": "400",
+                        "lineHeight": "1"
+                      },
+                      "labelColor": "rgba(0, 0, 0, 0.76)",
+                      "enableLabelBackground": false,
+                      "labelBackground": "rgba(255,255,255,0.56)",
+                      "backgroundSettings": {
+                        "type": "none",
+                        "opacity": 0.4,
+                        "gradient": {
+                          "start": 100,
+                          "end": 0
+                        }
+                      }
+                    },
+                    "comparisonSettings": {
+                      "showValuesForComparison": false,
+                      "comparisonValuesLabel": "",
+                      "color": ""
+                    }
+                  },
+                  "_hash": 0.2098517353621019,
+                  "units": "W/m\u00b2",
+                  "decimals": 1,
+                  "usePostProcessing": false
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": ["ACTIVE"]
+              },
+              "latestDataKeys": []
+            },
+            {
+              "type": "device",
+              "name": "Apogee SU-221 UV",
               "deviceId": "4fdaf9f0-5ad9-11f1-8f07-39f8212df08f",
               "dataKeys": [
                 {
                   "name": "data_uv_a_irradiance_w_m2",
                   "type": "timeseries",
-                  "label": "UV-A irradiance",
+                  "label": "Apogee SU-221 irradiance (UV-A)",
                   "color": "#7e57c2",
                   "settings": {
                     "yAxisId": "default",
@@ -4162,7 +4264,7 @@
             "tooltipHideZeroValues": null,
             "tooltipStackedShowTotal": false
           },
-          "title": "UV-A Irradiance",
+          "title": "Solar Radiation",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,

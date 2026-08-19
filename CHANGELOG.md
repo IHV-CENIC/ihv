@@ -2,6 +2,12 @@
 
 ## 2026-08-18
 
+- Reworked the live Weather Station dashboard into explicit `Air Temperature` and
+  `Solar Radiation` comparisons. The air chart now overlays local ATMOS 41 and KSTS
+  temperatures in °F; the radiation chart distinguishes ATMOS 41 broadband solar from Apogee
+  SU-221 UV-A in W/m². Added a seven-day raw-versus-canonical live audit that verified both
+  decoder paths and confirmed the expected wavelength-band magnitude difference.
+
 - Replaced the Splat trainer's post-release Nerfstudio development commit with the exact commit
   behind latest stable v1.1.5. Documented and regression-tested the release-owned CUDA 11.8,
   Torch 2.1.2/cu118, torchvision 0.16.2, NumPy 1.26, and OpenCV 4.10 compatibility set so those

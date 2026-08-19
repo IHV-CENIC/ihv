@@ -30,11 +30,11 @@ def data_key_template(widget: dict[str, Any]) -> dict[str, Any]:
         The first data-key mapping from the widget's only datasource.
 
     Raises:
-        ValueError: If the widget does not contain exactly one datasource with a data key.
+        ValueError: If the widget does not contain a first datasource with a data key.
     """
     datasources = widget.get("config", {}).get("datasources")
-    if not isinstance(datasources, list) or len(datasources) != 1:
-        raise ValueError("Weather widget must have exactly one direct-device datasource")
+    if not isinstance(datasources, list) or not datasources:
+        raise ValueError("Weather widget must have a direct-device datasource")
     keys = datasources[0].get("dataKeys")
     if not isinstance(keys, list) or not keys or not isinstance(keys[0], dict):
         raise ValueError("Weather widget has no data-key template")

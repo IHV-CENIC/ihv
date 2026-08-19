@@ -21,6 +21,9 @@ from dashboard.thingsboard.weather_station_chart_policy import (
     data_key_template as _data_key_template,
 )
 from dashboard.thingsboard.weather_station_chart_specs import (
+    AIR_TEMPERATURE_SERIES_SPECS as _AIR_TEMPERATURE_SERIES_SPECS,
+    BROADBAND_SOLAR_SERIES_SPECS as _BROADBAND_SOLAR_SERIES_SPECS,
+    KSTS_TEMPERATURE_SERIES_SPECS as _KSTS_TEMPERATURE_SERIES_SPECS,
     LIGHTNING_AXIS_SPECS as _LIGHTNING_AXIS_SPECS,
     LIGHTNING_KEY_AXES as _LIGHTNING_KEY_AXES,
     LIGHTNING_SERIES_SPECS as _LIGHTNING_SERIES_SPECS,
@@ -28,10 +31,10 @@ from dashboard.thingsboard.weather_station_chart_specs import (
     PRESSURE_HUMIDITY_SERIES_SPECS as _PRESSURE_HUMIDITY_SERIES_SPECS,
     RAINFALL_AXIS_SPECS as _RAINFALL_AXIS_SPECS,
     RAINFALL_SERIES_SPECS as _RAINFALL_SERIES_SPECS,
-    UV_SERIES_SPECS as _UV_SERIES_SPECS,
-    WEATHER_SERIES_SPECS as _WEATHER_SERIES_SPECS,
+    UV_A_SERIES_SPECS as _UV_A_SERIES_SPECS,
     WIND_COMPONENT_SERIES_SPECS as _WIND_COMPONENT_SERIES_SPECS,
 )
+from dashboard.thingsboard.gdd_daily_contract import KSTS_DEVICE_ID as _KSTS_DEVICE_ID
 
 WEATHER_WIDGET_ID = "7fae6ca0-1414-97b8-48d3-bb8d8bc0bb25"
 WIND_WIDGET_ID = "0b96b4b5-acd1-6d25-6c86-26075912b416"
@@ -40,13 +43,13 @@ PRESSURE_HUMIDITY_WIDGET_ID = "2dceb863-7cec-4f85-8d7d-652c006f2341"
 RAIN_LIGHTNING_WIDGET_ID = "1ad15a1c-6b95-4c7f-a016-4531b4d365ac"
 ORIENTATION_WIDGET_ID = "9f438f8a-656a-48be-8274-16ff5c20ec57"
 RAINFALL_WIDGET_ID = "d7f3a0d3-1e14-42dd-b32a-c96b6e2fa0ca"
-UV_WIDGET_ID = "bc80c57a-a733-4474-9f8d-2c18efbba20b"
+SOLAR_WIDGET_ID = "bc80c57a-a733-4474-9f8d-2c18efbba20b"
 APOGEE_UV_DEVICE_ID = "4fdaf9f0-5ad9-11f1-8f07-39f8212df08f"
 
 _LINE_WIDGET_SPECS = {
     WEATHER_WIDGET_ID: (
-        "Weather Conditions",
-        _WEATHER_SERIES_SPECS,
+        "Air Temperature",
+        _AIR_TEMPERATURE_SERIES_SPECS,
     ),
     WIND_COMPONENTS_WIDGET_ID: (
         "Wind Components & Gust",
@@ -68,9 +71,9 @@ _LINE_WIDGET_SPECS = {
         "Station Orientation",
         _ORIENTATION_SERIES_SPECS,
     ),
-    UV_WIDGET_ID: (
-        "UV-A Irradiance",
-        _UV_SERIES_SPECS,
+    SOLAR_WIDGET_ID: (
+        "Solar Radiation",
+        _BROADBAND_SOLAR_SERIES_SPECS,
     ),
 }
 
@@ -94,7 +97,9 @@ def _configure_line_widget(
 
     result = copy.deepcopy(widget)
     result["config"]["title"] = title
-    result["config"]["datasources"][0]["dataKeys"] = data_keys
+    primary_datasource = result["config"]["datasources"][0]
+    result["config"]["datasources"] = [primary_datasource]
+    primary_datasource["dataKeys"] = data_keys
     result["config"]["useDashboardTimewindow"] = True
     return result
 
@@ -143,14 +148,23 @@ def _build_wind_widget(wind_template: dict[str, Any]) -> dict[str, Any]:
     return wind
 
 
-def _bind_uv_widget(widget: dict[str, Any]) -> None:
-    """Bind the UV-A chart clone to the dedicated Apogee ThingsBoard device.
+def _append_device_datasource(
+    widget: dict[str, Any],
+    *,
+    device_id: str,
+    name: str,
+    data_keys: list[dict[str, Any]],
+) -> None:
+    """Append one direct-device datasource cloned from the chart's ATMOS source.
 
     Args:
-        widget: Mutable line-chart widget cloned from the weather template.
+        widget: Mutable line-chart widget with exactly one ATMOS datasource.
+        device_id: ThingsBoard identifier for the comparison device.
+        name: Human-readable datasource name.
+        data_keys: Fully configured telemetry keys for the comparison device.
 
     Raises:
-        ValueError: If the cloned chart does not have exactly one object-shaped datasource.
+        ValueError: If the chart does not have exactly one object-shaped datasource.
     """
 
     datasources = widget.get("config", {}).get("datasources")
@@ -159,8 +173,12 @@ def _bind_uv_widget(widget: dict[str, Any]) -> None:
         or len(datasources) != 1
         or not isinstance(datasources[0], dict)
     ):
-        raise ValueError("UV-A widget must have exactly one direct-device datasource")
-    datasources[0]["deviceId"] = APOGEE_UV_DEVICE_ID
+        raise ValueError("Comparison chart must have exactly one direct-device datasource")
+    datasource = copy.deepcopy(datasources[0])
+    datasource["deviceId"] = device_id
+    datasource["name"] = name
+    datasource["dataKeys"] = data_keys
+    datasources.append(datasource)
 
 
 def build_weather_station_widgets(
@@ -171,8 +189,8 @@ def build_weather_station_widgets(
 
     The generic weather template supplies the visual chart and data-key schemas. The
     specialized wind template preserves ThingsBoard's direction-card behavior. ATMOS source
-    bindings are cloned unchanged from those templates, while the UV-A chart is explicitly
-    rebound to the dedicated Apogee device.
+    bindings are cloned unchanged from those templates. The temperature chart adds the NWS
+    KSTS reference device, and the solar chart adds the dedicated Apogee UV-A device.
 
     Args:
         weather_template: Exported line-chart widget used for conditions, component,
@@ -202,8 +220,24 @@ def build_weather_station_widgets(
         _LIGHTNING_KEY_AXES,
     )
 
-    uv = line_widgets[UV_WIDGET_ID]
-    _bind_uv_widget(uv)
+    weather = line_widgets[WEATHER_WIDGET_ID]
+    _append_device_datasource(
+        weather,
+        device_id=_KSTS_DEVICE_ID,
+        name="NWS KSTS (5.43 mi)",
+        data_keys=_build_line_data_keys(
+            data_key_template,
+            _KSTS_TEMPERATURE_SERIES_SPECS,
+        ),
+    )
+
+    solar = line_widgets[SOLAR_WIDGET_ID]
+    _append_device_datasource(
+        solar,
+        device_id=APOGEE_UV_DEVICE_ID,
+        name="Apogee SU-221 UV",
+        data_keys=_build_line_data_keys(data_key_template, _UV_A_SERIES_SPECS),
+    )
 
     return {
         WEATHER_WIDGET_ID: line_widgets[WEATHER_WIDGET_ID],
@@ -213,7 +247,7 @@ def build_weather_station_widgets(
         RAINFALL_WIDGET_ID: rainfall,
         RAIN_LIGHTNING_WIDGET_ID: lightning,
         ORIENTATION_WIDGET_ID: line_widgets[ORIENTATION_WIDGET_ID],
-        UV_WIDGET_ID: uv,
+        SOLAR_WIDGET_ID: solar,
     }
 
 
@@ -223,7 +257,7 @@ __all__ = [
     "PRESSURE_HUMIDITY_WIDGET_ID",
     "RAINFALL_WIDGET_ID",
     "RAIN_LIGHTNING_WIDGET_ID",
-    "UV_WIDGET_ID",
+    "SOLAR_WIDGET_ID",
     "WEATHER_WIDGET_ID",
     "WIND_COMPONENTS_WIDGET_ID",
     "WIND_WIDGET_ID",

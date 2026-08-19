@@ -71,11 +71,10 @@ class AxisSpec:
     decimals: int
 
 
-WEATHER_SERIES_SPECS = (
-    LineSeriesSpec("Solar", "Solar", "W/m²", 0, "#f9a825"),
+AIR_TEMPERATURE_SERIES_SPECS = (
     LineSeriesSpec(
         "airTemperature",
-        "Air temperature",
+        "ATMOS 41 air temperature",
         "°F",
         1,
         "#ef5350",
@@ -83,13 +82,34 @@ WEATHER_SERIES_SPECS = (
     ),
 )
 
-UV_SERIES_SPECS = (
+BROADBAND_SOLAR_SERIES_SPECS = (
+    LineSeriesSpec(
+        "Solar",
+        "ATMOS 41 solar radiation (broadband)",
+        "W/m²",
+        1,
+        "#f9a825",
+    ),
+)
+
+UV_A_SERIES_SPECS = (
     LineSeriesSpec(
         "data_uv_a_irradiance_w_m2",
-        "UV-A irradiance",
+        "Apogee SU-221 irradiance (UV-A)",
         "W/m²",
         3,
         "#7e57c2",
+    ),
+)
+
+KSTS_TEMPERATURE_SERIES_SPECS = (
+    LineSeriesSpec(
+        "airTemperature",
+        "KSTS air temperature (5.43 mi)",
+        "°F",
+        1,
+        "#1e88e5",
+        CELSIUS_TO_FAHRENHEIT_POST_FUNC,
     ),
 )
 
@@ -214,7 +234,10 @@ LIGHTNING_KEY_AXES = {
 
 __all__ = [
     "AxisSpec",
+    "AIR_TEMPERATURE_SERIES_SPECS",
+    "BROADBAND_SOLAR_SERIES_SPECS",
     "CELSIUS_TO_FAHRENHEIT_POST_FUNC",
+    "KSTS_TEMPERATURE_SERIES_SPECS",
     "KILOMETERS_TO_MILES_POST_FUNC",
     "KILOPASCALS_TO_INHG_POST_FUNC",
     "LIGHTNING_AXIS_SPECS",
@@ -228,7 +251,6 @@ __all__ = [
     "RAINFALL_AXIS_SPECS",
     "RAINFALL_SERIES_SPECS",
     "SELECTED_WINDOW_CUMULATIVE_POST_FUNC",
-    "UV_SERIES_SPECS",
-    "WEATHER_SERIES_SPECS",
+    "UV_A_SERIES_SPECS",
     "WIND_COMPONENT_SERIES_SPECS",
 ]
