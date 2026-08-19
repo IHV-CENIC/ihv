@@ -9,8 +9,8 @@ env:
   IMAGE_PULL_SECRET_NAME: gitlab-registry-push
 
   # Container images (set to your registry)
-  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260416-colmapfix9
-  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260417-rebuild4
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:991f0f5e8ecb6b0d03d060f2ca9c1f5aee512a12f5854ac0c440780136817c89
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:0a6dd1329ae8c0bc980d136d93b89672bd76127be80b9ad66563256b5991bac4
 
   # Scene identifiers
   SCENE_ID: H4-2026-01-07
