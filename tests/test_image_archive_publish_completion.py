@@ -81,6 +81,7 @@ def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
     assert 'IMAGE_PUBLISH_CHUNK_SIZE_BYTES="${' in chunked_publisher
     assert '-H "Content-Range: ${offset}-${end}"' in chunked_publisher
     assert "blobs/uploads/" in chunked_publisher
+    assert '[ "${code}" = 200 ] || [ "${code}" = 307 ]' in chunked_publisher
     assert "query_separator='&'" in chunked_publisher
     assert "jq -r '.config.digest, .layers[].digest'" in chunked_publisher
     assert "publish-image-directory-chunks" in publisher_dockerfile

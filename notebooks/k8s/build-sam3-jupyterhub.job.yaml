@@ -123,7 +123,7 @@ spec:
               memory: "8Gi"
               ephemeral-storage: "24Gi"
         - name: image-publish
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:acdecc76eb486d8d6a2895cbed6d31531edc8be1c321f6fb2d430ab3c538f264
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:92af3324fc80889c5c7cbc6b1a888a2baefc3a752efa027ea3f837183d3ac677
           imagePullPolicy: IfNotPresent
           command: ["/usr/local/bin/publish-image-archive"]
           env:

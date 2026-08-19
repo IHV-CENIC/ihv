@@ -92,7 +92,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
             (
                 "alpine:3.24",
                 "gcr.io/kaniko-project/executor:v1.24.0-slim",
-                "ihv-image-archive-publisher@sha256:acdecc76eb486d8d6a2895cbed6d31531edc8be1c321f6fb2d430ab3c538f264",
+                "ihv-image-archive-publisher@sha256:92af3324fc80889c5c7cbc6b1a888a2baefc3a752efa027ea3f837183d3ac677",
             ),
         ),
         (

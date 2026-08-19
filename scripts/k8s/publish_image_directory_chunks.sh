@@ -175,7 +175,10 @@ publish_blob() {
 	token="$(get_registry_token)"
 	code="$(request_code -I -H "Authorization: Bearer ${token}" \
 		"${registry_url}/v2/${repository}/blobs/${digest}")"
-	if [ "${code}" = 200 ]; then
+	# GitLab's registry redirects existing blob reads to object storage. The authenticated 307 is
+	# therefore the positive existence response for that backend, while other registries may serve
+	# the blob directly with 200.
+	if [ "${code}" = 200 ] || [ "${code}" = 307 ]; then
 		echo "Reusing registry blob: ${digest}"
 		return 0
 	fi
