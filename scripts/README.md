@@ -38,6 +38,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   `scripts.k8s_failure_capture`: perform authenticated read-only Kubernetes API transport,
   per-Pod log materialization, and workload traversal through separate direct owners. Their
   generated ConfigMap also stages `scripts.json_helpers`, which owns stable JSON artifacts.
+- `scripts.k8s_service_account`: builds the shared Python 3.13+ TLS context for the cluster's
+  legacy service-account CA and installs an optional urllib3 adapter scoped to that CA path.
+  Direct API callers and the Dagster runtime reuse it without weakening verification for
+  unrelated HTTPS clients.
 - `scripts.k8s_failure_alert_state`, `scripts.k8s_failure_alert_state_runtime`,
   `scripts.k8s_failure_alert_notification`, `scripts.k8s_failure_alert_smtp`, and
   `scripts.send_k8s_failure_alert`: persist transition-aware workload state, select its local
