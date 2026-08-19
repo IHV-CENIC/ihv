@@ -12,14 +12,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from GIS.scripts.ugcs_route_points import COORDINATE_UNITS, coerce_route_point
-from GIS.scripts.ugcs_route_summary_values import (
-    clean_actions,
-    clean_mapping,
-    decimal_text,
-    scalar_cell,
-    text_cell,
-)
+from GIS.scripts.ugcs_route_points import COORDINATE_UNITS
+from GIS.scripts.ugcs_route_segment_values import normalize_route_segment
 
 
 @dataclass(frozen=True)
@@ -85,69 +79,23 @@ def summarize_route_segments(
     segment_actions: list[dict[str, Any]] = []
 
     for index, segment in enumerate(segments, start=1):
-        segment_type = text_cell(segment.get("type")) or "Unknown"
-        segment_type_counts[segment_type] += 1
-        raw_actions = segment.get("actions")
-        actions = (
-            [action for action in raw_actions if isinstance(action, Mapping)]
-            if isinstance(raw_actions, list)
-            else []
+        values = normalize_route_segment(
+            segment,
+            segment_index=index,
+            coordinate_unit=coordinate_unit,
         )
-        action_type_counts.update(
-            text_cell(action.get("type")) or "Unknown" for action in actions
-        )
-        if actions:
-            segment_actions.append(
-                {
-                    "segment_index": index,
-                    "type": segment_type,
-                    "actions": clean_actions(actions),
-                }
-            )
-
-        parameters = segment.get("parameters")
-        if isinstance(parameters, Mapping):
-            camera = scalar_cell(parameters.get("camera"))
-            if camera:
-                cameras.append(camera)
-
-        point = segment.get("point")
-        if isinstance(point, Mapping):
-            altitude_types.append(text_cell(point.get("altitudeType")))
-            route_point = coerce_route_point(point, coordinate_unit=coordinate_unit)
-            if route_point is not None:
-                longitude, latitude = route_point.lon_lat
-                waypoints.append(
-                    {
-                        "segment_index": index,
-                        "longitude": decimal_text(longitude),
-                        "latitude": decimal_text(latitude),
-                        "altitude": scalar_cell(point.get("altitude")),
-                        "altitude_type": text_cell(point.get("altitudeType")),
-                        "actions": clean_actions(actions),
-                        "parameters": clean_mapping(parameters),
-                    }
-                )
-        if isinstance(parameters, Mapping):
-            altitude_types.append(text_cell(parameters.get("altitudeType")))
-
-        polygon = segment.get("polygon")
-        if isinstance(polygon, Mapping):
-            polygon_count += 1
-            altitude_types.extend(
-                text_cell(payload.get("altitudeType"))
-                for payload in polygon.get("points") or []
-                if isinstance(payload, Mapping)
-            )
-
-        if segment_type != "Waypoint":
-            pattern_parameters.append(
-                {
-                    "segment_index": index,
-                    "type": segment_type,
-                    "parameters": clean_mapping(parameters),
-                }
-            )
+        segment_type_counts[values.segment_type] += 1
+        action_type_counts.update(values.action_types)
+        polygon_count += int(values.has_polygon)
+        altitude_types.extend(values.altitude_types)
+        if values.camera:
+            cameras.append(values.camera)
+        if values.pattern_parameters is not None:
+            pattern_parameters.append(values.pattern_parameters)
+        if values.waypoint is not None:
+            waypoints.append(values.waypoint)
+        if values.segment_actions is not None:
+            segment_actions.append(values.segment_actions)
 
     return RouteSegmentSummary(
         segment_count=len(segments),

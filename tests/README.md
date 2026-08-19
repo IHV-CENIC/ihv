@@ -81,7 +81,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_fleet_influx_planning.py`               | packet, source, time, point, and line policy         |
 | `test_extract_ugcs_route_boundaries.py`                   | UgCS route-boundary KML extraction helpers           |
 | `test_extract_ugcs_route_sources.py`                      | UgCS source loading and shared S3 transport boundary |
-| `test_extract_ugcs_route_summaries.py`                    | direct segment owner and CSV export flow             |
+| `test_extract_ugcs_route_summaries.py`                    | segment values, aggregation, and CSV export flow     |
 | `test_indexing_progress.py`                               | incremental indexer state and result helpers         |
 | `test_indexing_runtime.py`                                | shared indexer context and loop requests             |
 | `test_embeddings.py`                                      | embedding config, cache, and adapter owners          |

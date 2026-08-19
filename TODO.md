@@ -106,6 +106,11 @@
 
 ## Maintenance
 
+- [x] Split UgCS single-segment normalization from route-summary aggregation.
+  - Moved segment-local action, polygon, and waypoint normalization into a typed direct owner;
+    the route summary now only aggregates those values, with focused tests, the complexity
+    guard, and `make all` passing.
+
 - [x] Consolidate GDD season, timezone, and canonical device identity on the daily contract.
   - Moved dashboard, archive, block-chart, selector, and embedded-series consumers to the
     direct GDD contract; focused source and generated-artifact tests plus `make all` pass.

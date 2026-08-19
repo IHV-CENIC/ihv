@@ -113,8 +113,9 @@ paginated raw-object listing, `ugcs_route_points.py` owns the coordinate-unit fl
 degree/radian normalization, `ugcs_route_boundaries.py` extracts polygon-bearing route records,
 `ugcs_route_outputs.py` owns path sanitization, the shared default output root, and
 deterministic KML paths, and `ugcs_route_coverage.py` derives vineyard-block evidence. For CSV
-summaries, `ugcs_route_summary_segments.py` interprets waypoint, polygon, pattern, altitude,
-camera, and action payloads; `ugcs_route_summary_values.py` renders stable cell values; and
+summaries, `ugcs_route_segment_values.py` normalizes one segment's waypoint, polygon, pattern,
+altitude, camera, and action values; `ugcs_route_summary_segments.py` aggregates those typed
+values across a route; `ugcs_route_summary_values.py` renders stable cell values; and
 `ugcs_route_summary_rows.py` selects mission, route, and vehicle fields and assembles each row.
 The boundary and summary package entrypoints retain only their command-specific options and
 rendering. The retired `ugcs_route_geometry.py` catch-all module has no compatibility import

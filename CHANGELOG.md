@@ -2,6 +2,11 @@
 
 ## 2026-08-19
 
+- Split single-segment UgCS route normalization from route-wide summary aggregation. The new
+  direct owner decodes action, camera, altitude, waypoint, polygon, and pattern values once;
+  summary counting and ordered collection now consume that typed contract without retaining a
+  parallel low-level decoding path.
+
 - Split the map frontend's previously oversized application bundle at MapLibre source-module
   boundaries without raising Vite's warning threshold. Vite now serves and emits MapLibre's
   matching upstream worker graph, uses the native Rolldown output contract, and fails builds

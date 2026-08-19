@@ -7,7 +7,13 @@ import json
 import math
 from pathlib import Path
 
-from GIS.scripts import ugcs_route_summary_rows, ugcs_route_summary_segments
+import pytest
+
+from GIS.scripts import (
+    ugcs_route_segment_values,
+    ugcs_route_summary_rows,
+    ugcs_route_summary_segments,
+)
 from GIS.scripts.extract_ugcs_route_summaries import export_route_summaries
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
 from GIS.scripts.ugcs_route_sources import SourcePayload
@@ -98,7 +104,16 @@ def test_route_segment_summary_has_one_direct_owner() -> None:
         segments,
         coordinate_unit="auto",
     )
+    pattern = ugcs_route_segment_values.normalize_route_segment(
+        segments[1],
+        segment_index=2,
+        coordinate_unit="auto",
+    )
 
+    assert ugcs_route_segment_values.__all__ == [
+        "RouteSegmentValues",
+        "normalize_route_segment",
+    ]
     assert ugcs_route_summary_segments.__all__ == [
         "RouteSegmentSummary",
         "summarize_route_segments",
@@ -126,6 +141,28 @@ def test_route_segment_summary_has_one_direct_owner() -> None:
     assert summary.cameras == ("DJI Mavic 3 (Multispectral)",)
     assert len(summary.waypoints) == 1
     assert len(summary.segment_actions) == 2
+    assert pattern.segment_type == "Photogrammetry"
+    assert pattern.has_polygon is True
+    assert pattern.camera == "DJI Mavic 3 (Multispectral)"
+    assert pattern.altitude_types == ("SMART_AGL", "AGL", "AGL", "AGL")
+    assert pattern.pattern_parameters is not None
+    assert pattern.waypoint is None
+
+
+def test_route_segment_normalizer_owns_coordinate_validation() -> None:
+    """Keep invalid coordinate modes at the single-segment normalization boundary."""
+
+    with pytest.raises(ValueError, match="Unsupported coordinate unit: yards"):
+        ugcs_route_segment_values.normalize_route_segment(
+            {"type": "Photogrammetry"},
+            segment_index=1,
+            coordinate_unit="yards",
+        )
+
+    summary_source = Path(ugcs_route_summary_segments.__file__).read_text(encoding="utf-8")
+    assert "coerce_route_point" not in summary_source
+    assert "clean_actions" not in summary_source
+    assert "clean_mapping" not in summary_source
 
 
 def test_route_summary_rows_capture_route_parameters_and_kml_link() -> None:
