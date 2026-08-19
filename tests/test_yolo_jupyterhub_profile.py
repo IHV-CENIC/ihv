@@ -132,6 +132,22 @@ def test_jupyterhub_uses_grouped_kubespawner_profile_form() -> None:
     assert "/usr/local/share/jupyterhub/kubespawner-profile-form" in extra_config
 
 
+def test_jupyterhub_overlays_the_corrected_server_action_schema() -> None:
+    """Keep the stable Hub image free of its upstream event-schema coercion warning."""
+
+    config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")
+    schema = config["hub"]["extraFiles"]["jupyterhub-server-actions-schema"]
+    parsed_schema = yaml.safe_load(schema["stringData"])
+
+    assert schema["mountPath"].endswith(
+        "/jupyterhub/event-schemas/server-actions/v1.yaml"
+    )
+    assert parsed_schema["$id"] == (
+        "https://schema.jupyter.org/jupyterhub/events/server-action"
+    )
+    assert parsed_schema["version"] == "1"
+
+
 def test_custom_profiles_and_smoke_pods_share_immutable_release_images() -> None:
     """Keep each check pod on the exact image selected by its production profile."""
 
