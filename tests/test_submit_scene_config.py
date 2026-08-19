@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 
 import pytest
+import yaml
 
 from splat.scripts.submit_scene_config import (
     _submit_scene_script as submit_scene_script,
@@ -13,6 +14,28 @@ from splat.scripts.submit_scene_config import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_production_scene_images_match_canonical_defaults() -> None:
+    """Keep every production scene on the canonical immutable pipeline images."""
+    config_root = REPO_ROOT / "splat" / "configs"
+    canonical_env = yaml.safe_load((config_root / "scene.yaml").read_text(encoding="utf-8"))[
+        "env"
+    ]
+    canonical_images = {name: canonical_env[name] for name in ("COLMAP_IMAGE", "TRAIN_IMAGE")}
+
+    production_scenes = sorted(
+        path
+        for path in (config_root / "scenes").glob("*.yaml")
+        if not path.name.startswith("example-")
+    )
+
+    assert production_scenes
+    for scene_path in production_scenes:
+        scene_env = yaml.safe_load(scene_path.read_text(encoding="utf-8"))["env"]
+        assert {name: scene_env[name] for name in canonical_images} == canonical_images, (
+            scene_path.relative_to(REPO_ROOT)
+        )
 
 
 def test_submit_scene_script_resolves_sibling_shell_helper() -> None:
