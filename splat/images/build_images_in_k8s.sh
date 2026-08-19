@@ -23,6 +23,8 @@ set -euo pipefail
 #   TAG                        image tag (default: yyyymmdd-hhmmss)
 #   BUILD_COLMAP               set to 0 to skip building colmap-runner (default: 1)
 #   BUILD_TRAIN                set to 0 to skip building the trainer base + final images (default: 1)
+#   BUILD_TRAIN_BASE           override the base-image stage independently (default: BUILD_TRAIN)
+#   BUILD_TRAIN_FINAL          override the final-image stage independently (default: BUILD_TRAIN)
 #   BUILD_CONTEXT_SOURCE       build context selector: auto (default), git, or s3
 #                              auto prefers repo clone when clone auth is configured and only
 #                              falls back to S3 when clone auth is unavailable
@@ -52,6 +54,7 @@ set -euo pipefail
 #   NERFSTUDIO_GIT_REF         forwarded to trainer base image build
 #   TORCH_CUDA_INDEX_URL       forwarded to trainer base image build
 #   WAIT_FOR_COMPLETION        set to 0 to submit the trainer build and exit after the base image is ready (default: 1)
+#   WAIT_TIMEOUT               timeout passed to each build Job wait (default: 60m)
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
@@ -115,7 +118,10 @@ KUBECTL_VALIDATE="${KUBECTL_VALIDATE:-true}"
 TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
 BUILD_COLMAP="${BUILD_COLMAP:-1}"
 BUILD_TRAIN="${BUILD_TRAIN:-1}"
+BUILD_TRAIN_BASE="${BUILD_TRAIN_BASE:-${BUILD_TRAIN}}"
+BUILD_TRAIN_FINAL="${BUILD_TRAIN_FINAL:-${BUILD_TRAIN}}"
 WAIT_FOR_COMPLETION="${WAIT_FOR_COMPLETION:-1}"
+WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}"
 TRAIN_CONTEXT_SUBPATH="${TRAIN_CONTEXT_SUBPATH:-splat/images/splat-trainer}"
 TRAIN_BASE_DOCKERFILE="${TRAIN_BASE_DOCKERFILE:-Dockerfile}"
 TRAIN_DOCKERFILE="${TRAIN_DOCKERFILE:-Dockerfile.patch}"
@@ -170,23 +176,32 @@ fi
 if [[ "${BUILD_COLMAP}" == "1" ]]; then
 	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-colmap.yaml"
 	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
-		"${wait_job_helper}" "${colmap_job}" "${K8S_NAMESPACE}"
+		WAIT_TIMEOUT="${WAIT_TIMEOUT}" "${wait_job_helper}" "${colmap_job}" "${K8S_NAMESPACE}"
 	fi
 else
 	colmap_image=""
 fi
 
-if [[ "${BUILD_TRAIN}" == "1" ]]; then
+if [[ "${BUILD_TRAIN_BASE}" == "1" ]]; then
 	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-train-base.yaml"
 	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
-		"${wait_job_helper}" "${train_base_job}" "${K8S_NAMESPACE}"
+		WAIT_TIMEOUT="${WAIT_TIMEOUT}" "${wait_job_helper}" "${train_base_job}" "${K8S_NAMESPACE}"
 	fi
+
+fi
+
+if [[ "${BUILD_TRAIN_FINAL}" == "1" ]]; then
 	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-train.yaml"
 	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
-		"${wait_job_helper}" "${train_job}" "${K8S_NAMESPACE}"
+		WAIT_TIMEOUT="${WAIT_TIMEOUT}" "${wait_job_helper}" "${train_job}" "${K8S_NAMESPACE}"
 	fi
-else
+
+fi
+
+if [[ "${BUILD_TRAIN_BASE}" != "1" && "${BUILD_TRAIN_FINAL}" != "1" ]]; then
 	train_base_image=""
+	train_image=""
+elif [[ "${BUILD_TRAIN_FINAL}" != "1" ]]; then
 	train_image=""
 fi
 
