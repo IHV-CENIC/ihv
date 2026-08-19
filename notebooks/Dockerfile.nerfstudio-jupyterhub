@@ -13,6 +13,8 @@ RUN apt-get update && \
     python -m pip install --no-cache-dir 'jupyterhub==5.5.1' && \
     python -m pip install --no-cache-dir --force-reinstall 'jupyter_server_terminals==0.5.4' && \
     python -m pip install --no-cache-dir --force-reinstall --no-deps 'jupyterlab==4.6.3' && \
+    python -m pip install --no-cache-dir --force-reinstall 'typing_extensions==4.16.0' 'ninja==1.13.0' && \
+    python -m pip check && \
     python -c "import os; src='/usr/local/share/jupyter/lab'; dst='/usr/share/jupyter/lab'; (os.makedirs(os.path.dirname(dst),exist_ok=True) or os.symlink(src,dst)) if os.path.isdir(src) and not os.path.exists(dst) else None" && \
     mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
     printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \

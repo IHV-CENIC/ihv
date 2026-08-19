@@ -464,10 +464,17 @@ def test_nerfstudio_profile_pins_upstream_and_jupyter_releases() -> None:
     dockerfile = (REPO_ROOT / "notebooks/Dockerfile.nerfstudio-jupyterhub").read_text(
         encoding="utf-8"
     )
+    build_job = (
+        REPO_ROOT / "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml"
+    ).read_text(encoding="utf-8")
 
-    assert "nerfstudio:1.1.5" in dockerfile
-    assert "jupyterhub==5.5.1" in dockerfile
-    assert "jupyter_server_terminals==0.5.4" in dockerfile
-    assert "jupyterlab==4.6.3" in dockerfile
+    for source in (dockerfile, build_job):
+        assert "nerfstudio:1.1.5" in source
+        assert "jupyterhub==5.5.1" in source
+        assert "jupyter_server_terminals==0.5.4" in source
+        assert "jupyterlab==4.6.3" in source
+        assert "typing_extensions==4.16.0" in source
+        assert "ninja==1.13.0" in source
+        assert "python -m pip check" in source
     assert 'kubectl_version="v1.34.10"' in dockerfile
     assert "nerfstudio:latest" not in dockerfile
