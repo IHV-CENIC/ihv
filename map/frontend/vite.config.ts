@@ -1,15 +1,94 @@
+import { readFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
+const MAPLIBRE_DISTRIBUTION_URL = new URL("./node_modules/maplibre-gl/dist/", import.meta.url);
+const MAPLIBRE_WORKER_ASSETS = ["maplibre-gl-shared.mjs", "maplibre-gl-worker.mjs"] as const;
+const MAX_JAVASCRIPT_BYTES = 500_000;
+
+/** Serve and emit MapLibre's separately loaded worker module graph. */
+function mapLibreWorkerAssets(): Plugin {
+  return {
+    name: "maplibre-worker-assets",
+    configureServer(server) {
+      server.middlewares.use(async (request, response, next) => {
+        const requestPath = request.url?.split("?", 1)[0];
+        const fileName = requestPath?.startsWith("/") ? requestPath.slice(1) : undefined;
+        if (
+          fileName === undefined ||
+          !MAPLIBRE_WORKER_ASSETS.some((asset) => asset === fileName)
+        ) {
+          next();
+          return;
+        }
+
+        try {
+          const source = await readFile(new URL(fileName, MAPLIBRE_DISTRIBUTION_URL));
+          response.setHeader("Content-Type", "text/javascript; charset=utf-8");
+          response.end(source);
+        } catch (error) {
+          next(error);
+        }
+      });
     },
+    async generateBundle(_options, bundle) {
+      const oversizedFiles: string[] = [];
+      for (const fileName of MAPLIBRE_WORKER_ASSETS) {
+        const source = await readFile(new URL(fileName, MAPLIBRE_DISTRIBUTION_URL));
+        if (source.byteLength > MAX_JAVASCRIPT_BYTES) {
+          oversizedFiles.push(`${fileName} (${source.byteLength} bytes)`);
+        }
+        this.emitFile({
+          fileName,
+          source,
+          type: "asset",
+        });
+      }
+
+      for (const output of Object.values(bundle)) {
+        if (output.type === "chunk" && Buffer.byteLength(output.code) > MAX_JAVASCRIPT_BYTES) {
+          oversizedFiles.push(`${output.fileName} (${Buffer.byteLength(output.code)} bytes)`);
+        }
+      }
+      if (oversizedFiles.length > 0) {
+        this.error(
+          `JavaScript outputs exceed ${MAX_JAVASCRIPT_BYTES} bytes: ${oversizedFiles.join(", ")}`,
+        );
+      }
+    },
+  };
+}
+
+export default defineConfig(({ command }) => ({
+  // MapLibre's generated StructArrays rely on type-only class fields being erased.
+  oxc:
+    command === "build"
+      ? {
+          assumptions: { setPublicClassFields: true },
+          typescript: { removeClassFieldsWithoutInitializer: true },
+        }
+      : undefined,
+  plugins: [react(), tailwindcss(), mapLibreWorkerAssets()],
+  resolve: {
+    alias: [
+      {
+        find: "@",
+        replacement: fileURLToPath(new URL("./src", import.meta.url)),
+      },
+      ...(command === "build"
+        ? [
+            {
+              find: /^maplibre-gl$/,
+              replacement: fileURLToPath(
+                new URL("./node_modules/maplibre-gl/src/index.ts", import.meta.url),
+              ),
+            },
+          ]
+        : []),
+    ],
   },
   root: fileURLToPath(new URL(".", import.meta.url)),
   server: {
@@ -39,12 +118,23 @@ export default defineConfig({
     assetsDir: ".",
     emptyOutDir: true,
     outDir: "dist",
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         assetFileNames: "[name]-[hash][extname]",
         chunkFileNames: "[name]-[hash].js",
+        codeSplitting: {
+          groups: [
+            {
+              maxSize: 1_000_000,
+              name: "maplibre",
+              test: /node_modules[\\/]maplibre-gl[\\/]/,
+            },
+          ],
+        },
         entryFileNames: "[name]-[hash].js",
+        // Preserve initialization across MapLibre's circular source-module graph.
+        strictExecutionOrder: true,
       },
     },
   },
-});
+}));

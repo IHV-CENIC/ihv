@@ -123,9 +123,20 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert 'createRoot(document.getElementById("root")!)' in entrypoint
     assert 'src="/src/main.tsx"' in index
     assert "unpkg.com" not in index
+    assert "worker-src 'self' blob:" in index
     assert 'import "maplibre-gl/dist/maplibre-gl.css"' in entrypoint
+    assert 'maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs")' in entrypoint
     assert 'import * as maplibregl from "maplibre-gl"' in runtime
     assert 'assetsDir: "."' in config
+    assert "MAX_JAVASCRIPT_BYTES = 500_000" in config
+    assert "mapLibreWorkerAssets()" in config
+    assert 'command === "build"' in config
+    assert "./node_modules/maplibre-gl/src/index.ts" in config
+    assert "removeClassFieldsWithoutInitializer: true" in config
+    assert "rolldownOptions" in config
+    assert "rollupOptions" not in config
+    assert "strictExecutionOrder: true" in config
+    assert "chunkSizeWarningLimit" not in config
     assert 'outDir: "dist"' in config
     public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()
     assert 'const STAC_SEARCH_URL = "/stac/search";' in public_sources

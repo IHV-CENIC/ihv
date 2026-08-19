@@ -2,6 +2,11 @@
 
 ## 2026-08-19
 
+- Split the map frontend's previously oversized application bundle at MapLibre source-module
+  boundaries without raising Vite's warning threshold. Vite now serves and emits MapLibre's
+  matching upstream worker graph, uses the native Rolldown output contract, and fails builds
+  when any minified JavaScript chunk or worker asset exceeds 500 kB.
+
 - Consolidated the tracked GDD season range, exact vineyard-local bounds, timezone, day length,
   ATMOS availability, and canonical ATMOS/KSTS device identities on `gdd_daily_contract.py`.
   Dashboard timewindows, chart datasource builders, KSTS backfills, selector/comparison

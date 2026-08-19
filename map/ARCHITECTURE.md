@@ -419,6 +419,14 @@ boundary, UGCS-label, and scale-aware sensor overlays; and `useInitialMapFit.ts`
 first loaded-data camera fit. The former aggregate `useMapLayerSync.ts` hook is absent rather
 than retained as a forwarding facade.
 
+`vite.config.ts` owns MapLibre's build-time source-module resolution and the matching upstream
+worker-module delivery for both the development server and production artifacts. Rolldown
+groups the application-side MapLibre graph before minification, then the build rejects every
+JavaScript chunk or worker asset above 500 kB. This keeps the default Vite warning boundary as
+an executable deployment contract instead of hiding an indivisible dependency bundle behind a
+higher threshold. The production transform also preserves MapLibre's upstream class-field
+semantics and strict execution order across its circular source-module graph.
+
 ## Private Scout and transcription architecture
 
 Better Auth stores a same-origin secure session after native email/password or configured
@@ -609,9 +617,10 @@ open http://127.0.0.1:4173
 
 For frontend iteration, `npm run map:dev` runs Vite and proxies `/stac/` and `/titiler/` to the
 loopback services. Validate a frontend change with `npm run map:typecheck` and
-`npm run map:build` before creating a deployment image. The Compose stack uses a local data
-volume and intentionally has no restart policy; do not point it at production credentials or
-mistake its catalog for the live one.
+`npm run map:build` before creating a deployment image. The production build enforces the 500
+kB JavaScript output limit and includes the same-origin MapLibre worker modules used by the
+development server. The Compose stack uses a local data volume and intentionally has no restart
+policy; do not point it at production credentials or mistake its catalog for the live one.
 
 After canonical PostGIS boundary or sensor records change, regenerate the GeoJSON copied into
 the frontend image before rebuilding it:
