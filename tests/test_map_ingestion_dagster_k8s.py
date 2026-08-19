@@ -103,7 +103,11 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     for copy_instruction in expected_copies:
         assert copy_instruction in dockerfile
     assert "scripts/s3_cli.py" in dockerfile
+    assert "COPY scripts/k8s_service_account.py" in dockerfile
+    assert "COPY map/k8s/sitecustomize.py /workspace/sitecustomize.py" in dockerfile
     assert 'cp "${root}/scripts/s3_cli.py"' in build_script
+    assert 'cp "${root}/scripts/k8s_service_account.py"' in build_script
+    assert 'cp "${root}/map/k8s/sitecustomize.py"' in build_script
     assert 'cp "${root}/scripts/s3_uri.py"' in build_script
     assert "scripts/time_helpers.py" in dockerfile
     assert 'cp "${root}/scripts/time_helpers.py"' in build_script
