@@ -16,11 +16,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CUSTOM_PROFILE_IMAGES = {
     "YOLO": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub@"
-        "sha256:bf293d9c47a931308515239ef03e11e4c9404e1a5abcf1eb65013585e1be8bf0"
+        "sha256:5f3c644a20e584b4560314c62f0f718761b6888374c4fac71179a9fa1f1158d5"
     ),
     "SAM3": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@"
-        "sha256:3e32b2b4db2ae1df49f70b1a3796a5e51f3f2fda598acca54e6489a25cd277b3"
+        "sha256:20fcd296ed74150d42de26a5dab9319bd9257394cbca6354b9e45a17176f30b7"
     ),
     "Nerfstudio": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub@"
@@ -464,17 +464,22 @@ def test_nerfstudio_profile_pins_upstream_and_jupyter_releases() -> None:
     dockerfile = (REPO_ROOT / "notebooks/Dockerfile.nerfstudio-jupyterhub").read_text(
         encoding="utf-8"
     )
-    build_job = (
-        REPO_ROOT / "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml"
-    ).read_text(encoding="utf-8")
+    build_job = (REPO_ROOT / "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml").read_text(
+        encoding="utf-8"
+    )
 
     for source in (dockerfile, build_job):
         assert "nerfstudio:1.1.5" in source
         assert "jupyterhub==5.5.1" in source
         assert "jupyter_server_terminals==0.5.4" in source
         assert "jupyterlab==4.6.3" in source
+        assert "notebook==7.6.2" in source
+        assert "jupyter_server==2.20.0" in source
+        assert "jupyterlab_server==2.28.0" in source
+        assert "jupyter_builder==1.2.2" in source
         assert "typing_extensions==4.16.0" in source
         assert "ninja==1.13.0" in source
+        assert "pip==26.2.1" in source
         assert "python -m pip check" in source
     assert 'kubectl_version="v1.34.10"' in dockerfile
     assert "nerfstudio:latest" not in dockerfile
