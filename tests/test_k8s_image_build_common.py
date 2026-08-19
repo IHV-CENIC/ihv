@@ -34,6 +34,26 @@ def test_k8s_image_build_common_sanitizes_tags_and_job_names() -> None:
     ]
 
 
+def test_k8s_image_build_common_bounds_long_job_names_without_collisions() -> None:
+    """Keep generated Job names valid while retaining their timestamp suffix."""
+
+    proc = run_shell(
+        f"set -euo pipefail\n"
+        f"source '{COMMON_SH}'\n"
+        "k8s_image_sanitize_k8s_name "
+        "'build-ihv-image-archive-publisher-20260819-token-reuse-v2-031326'\n"
+        "k8s_image_sanitize_k8s_name "
+        "'build-ihv-image-archive-publisher-20260819-token-reuse-v3-031326'\n"
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    names = proc.stdout.splitlines()
+    assert len(names) == 2
+    assert names[0] != names[1]
+    assert all(len(name) <= 63 for name in names)
+    assert all(name.endswith("-031326") for name in names)
+
+
 def test_k8s_image_build_common_reports_missing_required_command() -> None:
     """Emit the shared missing-command error with the builder exit code."""
 

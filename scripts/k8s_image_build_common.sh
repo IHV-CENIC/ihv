@@ -31,16 +31,25 @@ k8s_image_require_env() {
 	fi
 }
 
-# k8s_image_sanitize_k8s_name converts a raw value into a Kubernetes-safe-ish resource name.
+# k8s_image_sanitize_k8s_name converts a raw value into a Kubernetes DNS-label resource name.
 # Args:
 #   $1: raw value to lowercase and normalize
 # Outputs:
 #   The normalized name on stdout.
 k8s_image_sanitize_k8s_name() {
 	local raw="$1"
+	local checksum prefix_length suffix
 	raw="$(printf '%s' "${raw}" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-' '-')"
 	raw="${raw#-}"
 	raw="${raw%-}"
+	if (( ${#raw} > 63 )); then
+		checksum="$(printf '%s' "${raw}" | cksum | awk '{print $1}')"
+		suffix="${raw: -6}"
+		prefix_length=$((63 - ${#checksum} - ${#suffix} - 2))
+		raw="${raw:0:${prefix_length}}"
+		raw="${raw%-}"
+		raw="${raw}-${checksum}-${suffix}"
+	fi
 	printf '%s\n' "${raw}"
 }
 
