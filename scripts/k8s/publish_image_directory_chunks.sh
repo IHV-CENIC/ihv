@@ -9,6 +9,7 @@
 #   REGISTRY_AUTH_FILE              Docker authentication file (required).
 #   IMAGE_PUBLISH_CHUNK_SIZE_BYTES  Per-request blob chunk size (default: 67108864).
 #   IMAGE_PUBLISH_REQUEST_TIMEOUT   Curl timeout for one registry request (default: 10m).
+#   REGISTRY_TOKEN_REFRESH_SECONDS  Reuse one registry token for this many seconds (default: 45).
 # Side effects: Uploads missing image blobs and the manifest to DESTINATION_IMAGE.
 # Exit behavior: Fails for invalid inputs, unsupported registry authentication, rejected chunks,
 #   digest mismatches, or an unverified manifest.
@@ -46,7 +47,9 @@ require_value REGISTRY_AUTH_FILE
 
 IMAGE_PUBLISH_CHUNK_SIZE_BYTES="${IMAGE_PUBLISH_CHUNK_SIZE_BYTES:-67108864}"
 IMAGE_PUBLISH_REQUEST_TIMEOUT="${IMAGE_PUBLISH_REQUEST_TIMEOUT:-10m}"
+REGISTRY_TOKEN_REFRESH_SECONDS="${REGISTRY_TOKEN_REFRESH_SECONDS:-45}"
 require_positive_integer IMAGE_PUBLISH_CHUNK_SIZE_BYTES
+require_positive_integer REGISTRY_TOKEN_REFRESH_SECONDS
 
 if [ ! -d "${IMAGE_DIRECTORY_PATH}" ]; then
 	echo "Image directory does not exist: ${IMAGE_DIRECTORY_PATH}" >&2
@@ -126,6 +129,19 @@ get_registry_token() {
 		jq -er '.token // .access_token'
 }
 
+registry_token=
+registry_token_obtained_at=0
+
+ensure_registry_token() {
+	now="$(date +%s)"
+	token_age=$((now - registry_token_obtained_at))
+	if [ -n "${registry_token}" ] && [ "${token_age}" -lt "${REGISTRY_TOKEN_REFRESH_SECONDS}" ]; then
+		return 0
+	fi
+	registry_token="$(get_registry_token)"
+	registry_token_obtained_at="${now}"
+}
+
 absolute_upload_location() {
 	case "$1" in
 	http://* | https://*) printf '%s' "$1" ;;
@@ -172,8 +188,8 @@ publish_blob() {
 		return 1
 	fi
 
-	token="$(get_registry_token)"
-	code="$(request_code -I -H "Authorization: Bearer ${token}" \
+	ensure_registry_token
+	code="$(request_code -I -H "Authorization: Bearer ${registry_token}" \
 		"${registry_url}/v2/${repository}/blobs/${digest}")"
 	# GitLab's registry redirects existing blob reads to object storage. The authenticated 307 is
 	# therefore the positive existence response for that backend, while other registries may serve
@@ -188,8 +204,8 @@ publish_blob() {
 		return 1
 	fi
 
-	token="$(get_registry_token)"
-	code="$(request_code -X POST -H "Authorization: Bearer ${token}" \
+	ensure_registry_token
+	code="$(request_code -X POST -H "Authorization: Bearer ${registry_token}" \
 		-H 'Content-Length: 0' "${registry_url}/v2/${repository}/blobs/uploads/")"
 	if [ "${code}" != 202 ]; then
 		echo "Blob upload start failed for ${digest}: HTTP ${code}" >&2
@@ -207,11 +223,11 @@ publish_blob() {
 			count="${remaining}"
 		fi
 		end=$((offset + count - 1))
-		token="$(get_registry_token)"
+		ensure_registry_token
 		code="$(
 			dd if="${blob_path}" iflag=skip_bytes,count_bytes skip="${offset}" count="${count}" status=none |
 				request_code --connect-timeout 20 --max-time "${IMAGE_PUBLISH_REQUEST_TIMEOUT}" \
-					-X PATCH -H "Authorization: Bearer ${token}" -H 'Expect:' \
+					-X PATCH -H "Authorization: Bearer ${registry_token}" -H 'Expect:' \
 					-H 'Content-Type: application/octet-stream' \
 					-H "Content-Length: ${count}" -H "Content-Range: ${offset}-${end}" \
 					--data-binary @- "${upload_location}"
@@ -230,8 +246,8 @@ publish_blob() {
 	*\?*) query_separator='&' ;;
 	*) query_separator='?' ;;
 	esac
-	token="$(get_registry_token)"
-	code="$(request_code -X PUT -H "Authorization: Bearer ${token}" \
+	ensure_registry_token
+	code="$(request_code -X PUT -H "Authorization: Bearer ${registry_token}" \
 		-H 'Content-Length: 0' \
 		"${upload_location}${query_separator}digest=${digest}")"
 	if [ "${code}" != 201 ]; then
@@ -252,8 +268,8 @@ manifest_media_type="$(
 	jq -r '.mediaType // "application/vnd.docker.distribution.manifest.v2+json"' \
 		"${IMAGE_DIRECTORY_PATH}/manifest.json"
 )"
-token="$(get_registry_token)"
-code="$(request_code -X PUT -H "Authorization: Bearer ${token}" \
+ensure_registry_token
+code="$(request_code -X PUT -H "Authorization: Bearer ${registry_token}" \
 	-H "Content-Type: ${manifest_media_type}" \
 	--data-binary "@${IMAGE_DIRECTORY_PATH}/manifest.json" \
 	"${registry_url}/v2/${repository}/manifests/${reference}")"
@@ -263,8 +279,8 @@ if [ "${code}" != 201 ]; then
 	exit 1
 fi
 
-token="$(get_registry_token)"
-code="$(request_code -I -H "Authorization: Bearer ${token}" \
+ensure_registry_token
+code="$(request_code -I -H "Authorization: Bearer ${registry_token}" \
 	-H "Accept: ${manifest_media_type}" \
 	"${registry_url}/v2/${repository}/manifests/${reference}")"
 if [ "${code}" != 200 ]; then

@@ -82,6 +82,9 @@ def test_chunked_publisher_uses_distribution_resumable_uploads() -> None:
     assert '-H "Content-Range: ${offset}-${end}"' in chunked_publisher
     assert "blobs/uploads/" in chunked_publisher
     assert '[ "${code}" = 200 ] || [ "${code}" = 307 ]' in chunked_publisher
+    assert 'REGISTRY_TOKEN_REFRESH_SECONDS="${' in chunked_publisher
+    assert "ensure_registry_token" in chunked_publisher
+    assert chunked_publisher.count("get_registry_token") == 2
     assert "query_separator='&'" in chunked_publisher
     assert "jq -r '.config.digest, .layers[].digest'" in chunked_publisher
     assert "publish-image-directory-chunks" in publisher_dockerfile
