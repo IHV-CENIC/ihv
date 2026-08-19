@@ -226,7 +226,8 @@ package versions, confirms `jupyterhub-singleuser` is present on `PATH`, and che
 If login fails, first make sure you selected the right institution in CILogon. The hub is not
 open to arbitrary IdPs; it is currently restricted to the Sonoma, UCSD, and UC Riverside
 EntityIDs configured under CILogonOAuthenticator's current `idps` setting in
-[config.yaml](config.yaml).
+[config.yaml](config.yaml). The accompanying `Authenticator.any_allow_config` acknowledgement
+tells JupyterHub that this authenticator-specific domain policy is the intentional allow rule.
 
 ## JupyterHub operations
 

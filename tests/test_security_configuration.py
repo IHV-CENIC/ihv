@@ -42,6 +42,7 @@ def test_jupyterhub_uses_current_cilogon_idp_configuration() -> None:
     contents = read_repo_file("notebooks/config.yaml")
     assert "      idps:" in contents
     assert "allowed_idps" not in contents
+    assert "      any_allow_config: true" in contents
 
 
 def test_local_map_compose_ports_bind_to_loopback() -> None:

@@ -1,6 +1,9 @@
 #Helm Jupyterhub Config
 hub:
   config:
+    Authenticator:
+      # Access is constrained by CILogon's per-IdP allowed_domains policy below.
+      any_allow_config: true
     CILogonOAuthenticator:
       client_id: cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb
       oauth_callback_url: https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback
