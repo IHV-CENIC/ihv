@@ -13,9 +13,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `ihv_sorter/`: Python package that discovers, analyzes, routes, and reports unsorted media.
 - `gitlab_push_https.sh`: pushes this repo to the NRP GitLab remote using credentials from
   `.env`.
-- `k8s_runtime_images.sh`: owns immutable defaults for third-party images reused by short-lived
-  Kubernetes operator checks and rendered image-build jobs; callers can override them
-  explicitly for controlled tests.
+- `k8s_runtime_images.sh`: owns immutable defaults for third-party images and the repo-owned
+  archive publisher reused by short-lived Kubernetes operator checks and rendered image-build
+  jobs; callers can override them explicitly for controlled tests.
 - `install_exiftool.sh`: installs one checksum-verified upstream ExifTool source release for
   service-image builds; the Dagster and unsorted-media sorter images share this owner.
 - `install_aws_cli.sh`: installs one checksum-verified AWS CLI v2 archive for the active Linux

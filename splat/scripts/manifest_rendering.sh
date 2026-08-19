@@ -10,13 +10,6 @@
 # Notes: ConfigMap, apply, delete, and Job-wait lifecycle belongs to
 #   kubernetes_manifest_jobs.sh.
 
-# image_archive_publisher_default_image returns the immutable, repo-owned image that publishes
-# OCI archives. Keeping the pin here gives every build entrypoint one canonical default.
-image_archive_publisher_default_image() {
-	printf '%s\n' \
-		'gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:43dcf60dbef1bb25d8f955571025a58eeada3c7b9dd6c191fd36a362e0f66683'
-}
-
 # escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.
 # Args:
 #   $1: replacement text
@@ -32,14 +25,14 @@ render_placeholder_template() {
 	local src="$1"
 	shift
 
-	if (( $# % 2 != 0 )); then
+	if (($# % 2 != 0)); then
 		echo "render_placeholder_template: expected placeholder/value pairs" >&2
 		return 2
 	fi
 
 	local sed_args=()
 	local key value escaped_value
-	while (( $# > 0 )); do
+	while (($# > 0)); do
 		key="$1"
 		value="$2"
 		shift 2

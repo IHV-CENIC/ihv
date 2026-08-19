@@ -33,6 +33,8 @@ source "${root}/splat/scripts/kubectl_runtime.sh"
 source "${root}/splat/scripts/kubernetes_secret_sync.sh"
 # shellcheck source=../splat/scripts/manifest_rendering.sh
 source "${root}/splat/scripts/manifest_rendering.sh"
+# shellcheck source=k8s_runtime_images.sh
+source "${root}/scripts/k8s_runtime_images.sh"
 # shellcheck source=../splat/scripts/kubernetes_manifest_jobs.sh
 source "${root}/splat/scripts/kubernetes_manifest_jobs.sh"
 

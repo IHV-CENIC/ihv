@@ -75,15 +75,29 @@ def test_manifest_consumers_source_only_the_direct_owners_they_need() -> None:
 
 
 def test_shared_build_template_consumers_source_the_runtime_image_owner() -> None:
-    """Provide the shared Git helper image whenever the common build template is rendered."""
+    """Provide shared runtime images whenever an image-build template is rendered."""
 
     for relative_path in (
+        "mcp/scripts/build_mcp_image_in_k8s.sh",
         "map/scripts/build_field_capture_image_in_k8s.sh",
         "map/scripts/build_dagster_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
+        "scripts/push_image_from_pod.sh",
         "splat/images/build_images_in_k8s.sh",
         "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
     ):
         source = REPO_ROOT.joinpath(relative_path).read_text(encoding="utf-8")
         assert "k8s_runtime_images.sh" in source
+
+
+def test_archive_publisher_image_is_owned_outside_splat_rendering() -> None:
+    """Keep the cross-repository publisher pin in the shared runtime-image owner."""
+
+    runtime_images = (REPO_ROOT / "scripts" / "k8s_runtime_images.sh").read_text(
+        encoding="utf-8"
+    )
+    rendering_source = MANIFEST_RENDERING.read_text(encoding="utf-8")
+
+    assert "image_archive_publisher_default_image()" in runtime_images
+    assert "image_archive_publisher_default_image()" not in rendering_source

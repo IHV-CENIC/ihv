@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 
-# Canonical third-party images used by Kubernetes operator checks and rendered build jobs.
-# Callers may override a value for a controlled test, while production defaults stay immutable.
+# Canonical images used by Kubernetes operator checks and rendered build jobs. Callers may
+# override a value for a controlled test, while production defaults stay immutable.
 : "${K8S_CURL_IMAGE:=curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13}"
 : "${K8S_GIT_CLONE_IMAGE:=alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42}"
 export K8S_CURL_IMAGE K8S_GIT_CLONE_IMAGE
+
+# image_archive_publisher_default_image returns the immutable repo-owned image used to publish
+# OCI archives produced by in-cluster builds.
+image_archive_publisher_default_image() {
+	printf '%s\n' \
+		'gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:acdecc76eb486d8d6a2895cbed6d31531edc8be1c321f6fb2d430ab3c538f264'
+}
