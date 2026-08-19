@@ -24,7 +24,7 @@ CUSTOM_PROFILE_IMAGES = {
     ),
     "Nerfstudio": (
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub@"
-        "sha256:fe18565fe250d568215a7722f83b3f1ccc21789a50b909ef45ac20f0baf4e9df"
+        "sha256:1a6b912c7335e170bae2f04d9f79ec52c4cea1a9f95242147a6c15ea19426cf7"
     ),
 }
 
