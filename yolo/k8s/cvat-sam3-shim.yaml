@@ -117,7 +117,7 @@ spec:
               readOnly: true
       containers:
         - name: shim
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-sam3-shim@sha256:0281f417326e306309ea2857133f3293b50c60e9ef8db4786e4e8fd58d969d3a
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-sam3-shim@sha256:dac465ac1d5f59df3dba1b8d6d8ea94ea7915e4b4f93651f4d2158b0bc6b1059
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
