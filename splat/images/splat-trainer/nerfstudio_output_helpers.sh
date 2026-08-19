@@ -74,6 +74,7 @@ def _safe_k8s_image_id():
     url = f"https://kubernetes.default.svc/api/v1/namespaces/{namespace}/pods/{pod_name}"
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     ctx = ssl.create_default_context(cafile=ca_path)
+    ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
     with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
       pod = json.load(resp)
 

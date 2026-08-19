@@ -12,6 +12,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from scripts.k8s_service_account import build_service_account_ssl_context
+
 
 @dataclass(frozen=True)
 class KubernetesClient:
@@ -43,9 +45,7 @@ class KubernetesClient:
             .read_text(encoding="utf-8")
             .strip()
         )
-        context = ssl.create_default_context(
-            cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
-        )
+        context = build_service_account_ssl_context()
         host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
         port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
         return cls(base_url=f"https://{host}:{port}", token=token, context=context)

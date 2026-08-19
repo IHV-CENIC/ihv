@@ -284,6 +284,12 @@ depend on a PVC, set `FAILURE_ALERT_STATE_BACKEND=kubernetes-annotation`, set
 `ALERT_RESOURCE_TYPE=cronjob` plus the stable name, and grant resource-named `get`/`patch` RBAC
 for that CronJob.
 
+Python 3.13 and newer enable OpenSSL strict-X.509 validation by default. The shared
+`k8s_service_account.py` helper keeps CA and hostname validation enabled while disabling only
+that strict flag for the Nautilus service-account CA, whose legacy certificate has no Authority
+Key Identifier. Python-wrapped jobs that call the Kubernetes API should import this helper
+instead of constructing their own TLS context.
+
 All wrapper families use the same object-prefix shape:
 `<prefix>/<resource-type>/<namespace>/<resource-name>/<timestamp>`. The shared shell helper and
 the Python upload helper both trim leading/trailing prefix slashes, replace unsupported

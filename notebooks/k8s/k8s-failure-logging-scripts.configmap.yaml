@@ -1090,6 +1090,44 @@ data:
             arguments.extend(["--details-file", str(bundle_dir / "stderr.log")])
         _run_module(arguments)
 
+  k8s_service_account.py: |
+    """Build TLS contexts for Kubernetes service-account API clients.
+
+    Python 3.13 enabled strict RFC 5280 certificate checks in
+    ``ssl.create_default_context``. The Nautilus cluster CA predates those checks and lacks an
+    Authority Key Identifier, so in-cluster clients must disable only the strict-X.509 flag while
+    continuing to validate the API server certificate, hostname, and mounted CA trust chain.
+    """
+
+    from __future__ import annotations
+
+    from pathlib import Path
+    import ssl
+
+
+    SERVICE_ACCOUNT_CA_PATH = Path("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+
+
+    def build_service_account_ssl_context(
+        ca_path: str | Path = SERVICE_ACCOUNT_CA_PATH,
+    ) -> ssl.SSLContext:
+        """Return a CA-validating context compatible with the cluster certificate.
+
+        Args:
+            ca_path: Projected Kubernetes service-account CA certificate.
+
+        Returns:
+            Client TLS context that retains CA and hostname verification while allowing the
+            cluster's pre-RFC-5280 CA certificate.
+        """
+
+        context = ssl.create_default_context(cafile=str(ca_path))
+        context.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
+        return context
+
+
+    __all__ = ["SERVICE_ACCOUNT_CA_PATH", "build_service_account_ssl_context"]
+
   k8s_failure_capture_client.py: |
     """Perform read-only Kubernetes API requests for Python failure-log capture."""
 
@@ -1104,6 +1142,8 @@ data:
     import urllib.error
     import urllib.parse
     import urllib.request
+
+    from scripts.k8s_service_account import build_service_account_ssl_context
 
 
     @dataclass(frozen=True)
@@ -1136,9 +1176,7 @@ data:
                 .read_text(encoding="utf-8")
                 .strip()
             )
-            context = ssl.create_default_context(
-                cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
-            )
+            context = build_service_account_ssl_context()
             host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
             port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
             return cls(base_url=f"https://{host}:{port}", token=token, context=context)
@@ -1185,7 +1223,8 @@ data:
                 with urllib.request.urlopen(request, context=self.context, timeout=20) as response:
                     body = response.read()
             except urllib.error.HTTPError as exc:
-                message = exc.read().decode("utf-8", errors="replace")
+                with exc:
+                    message = exc.read().decode("utf-8", errors="replace")
                 raise RuntimeError(f"HTTP {exc.code} for {path}: {message}") from exc
             if response_json:
                 return json.loads(body.decode("utf-8")) if body else {}
@@ -1778,6 +1817,7 @@ data:
     import urllib.request
 
     from scripts.k8s_failure_alert_state import empty_state
+    from scripts.k8s_service_account import build_service_account_ssl_context
 
 
     ANNOTATION_KEY = "ihv-cenic.org/failure-alert-state"
@@ -1840,7 +1880,7 @@ data:
             token = (service_account_dir / "token").read_text(encoding="utf-8").strip()
             if not token:
                 raise ValueError("Projected Kubernetes service-account token is empty")
-            context = ssl.create_default_context(cafile=str(service_account_dir / "ca.crt"))
+            context = build_service_account_ssl_context(service_account_dir / "ca.crt")
             return cls(
                 base_url=f"https://{host}:{port}",
                 token=token,
@@ -1901,7 +1941,8 @@ data:
                 ) as response:
                     response_body = response.read()
             except urllib.error.HTTPError as exc:
-                detail = exc.read().decode("utf-8", errors="replace")
+                with exc:
+                    detail = exc.read().decode("utf-8", errors="replace")
                 raise RuntimeError(
                     f"Kubernetes alert-state {method} failed with HTTP {exc.code}: {detail}"
                 ) from exc

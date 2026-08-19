@@ -19,6 +19,7 @@ import urllib.error
 import urllib.request
 
 from scripts.k8s_failure_alert_state import empty_state
+from scripts.k8s_service_account import build_service_account_ssl_context
 
 
 ANNOTATION_KEY = "ihv-cenic.org/failure-alert-state"
@@ -81,7 +82,7 @@ class KubernetesAnnotationStateStore:
         token = (service_account_dir / "token").read_text(encoding="utf-8").strip()
         if not token:
             raise ValueError("Projected Kubernetes service-account token is empty")
-        context = ssl.create_default_context(cafile=str(service_account_dir / "ca.crt"))
+        context = build_service_account_ssl_context(service_account_dir / "ca.crt")
         return cls(
             base_url=f"https://{host}:{port}",
             token=token,

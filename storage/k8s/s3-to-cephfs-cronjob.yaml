@@ -110,6 +110,7 @@ spec:
                   now_iso = now.isoformat().replace("+00:00", "Z")
 
                   ctx = ssl.create_default_context(cafile=ca_path)
+                  ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
 
                   def req(
                       method: str,
@@ -383,6 +384,7 @@ spec:
                       f"namespaces/{namespace}/leases/{lease_name}"
                   )
                   ctx = ssl.create_default_context(cafile=ca_path)
+                  ctx.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
 
                   def req(method: str, url: str):
                       headers = {

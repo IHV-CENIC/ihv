@@ -131,19 +131,19 @@ def test_kubernetes_annotation_store_builds_from_projected_identity(
     tls_context = ssl.create_default_context()
     requested_ca_files: list[str] = []
 
-    def fake_create_default_context(*, cafile: str):
+    def fake_build_service_account_ssl_context(ca_path: Path):
         """Record the projected CA path and return a reusable test context."""
 
-        requested_ca_files.append(cafile)
+        requested_ca_files.append(str(ca_path))
         return tls_context
 
     monkeypatch.setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
     monkeypatch.setenv("KUBERNETES_SERVICE_PORT_HTTPS", "6443")
     monkeypatch.setenv("KUBERNETES_SERVICEACCOUNT_DIR", str(service_account_dir))
     monkeypatch.setattr(
-        kubernetes_state.ssl,
-        "create_default_context",
-        fake_create_default_context,
+        kubernetes_state,
+        "build_service_account_ssl_context",
+        fake_build_service_account_ssl_context,
     )
 
     store = kubernetes_state.KubernetesAnnotationStateStore.from_environment(

@@ -10,7 +10,7 @@ hub:
         - d4diaz@ucsd.edu
         - dmishin@ucsd.edu
       # IDP Lookup: https://cilogon.org/idplist/ (use the IdP EntityID as the key)
-      allowed_idps:
+      idps:
         https://login.sonoma.edu/shibboleth:
           allowed_domains:
             - sonoma.edu

@@ -217,3 +217,8 @@ def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:
         source = manifest.read_text(encoding="utf-8")
         assert "/scripts/run_with_python_failure_logging.py" not in source
         assert "scripts.run_with_python_failure_logging" in source
+
+    for manifest in manifests[1:4:2]:
+        source = manifest.read_text(encoding="utf-8")
+        assert "from scripts.k8s_service_account import" in source
+        assert "ctx = build_service_account_ssl_context()" in source
