@@ -17,6 +17,16 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "map" / "scripts" / "check_dagster_run_pods.sh"
 
 
+def test_health_script_uses_busybox_compatible_mktemp_templates() -> None:
+    """Keep the required trailing X run portable to Alpine's BusyBox mktemp."""
+    script = SCRIPT.read_text(encoding="utf-8")
+    assert "dagster-run-pods.json.XXXXXX" in script
+    assert "dagster-run-events.json.XXXXXX" in script
+    assert "dagster-run-pods.stderr.XXXXXX" in script
+    assert "XXXXXX.json" not in script
+    assert "XXXXXX.stderr" not in script
+
+
 def _unsigned_jwt(claims: dict[str, object]) -> str:
     """Return a JWT-shaped test token carrying the supplied claims."""
 

@@ -28,9 +28,9 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 health_analyzer="${MAP_DAGSTER_RUN_POD_HEALTH_ANALYZER:-${script_dir}/dagster_run_pod_health_cli.py}"
 freshness_analyzer="${MAP_DAGSTER_RUN_POD_FRESHNESS_ANALYZER:-${script_dir}/dagster_run_pod_freshness.py}"
 
-tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.json")"
-tmp_events_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-events.XXXXXX.json")"
-kubectl_stderr="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.stderr")"
+tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.json.XXXXXX")"
+tmp_events_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-events.json.XXXXXX")"
+kubectl_stderr="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.stderr.XXXXXX")"
 trap 'rm -f "${tmp_json}" "${tmp_events_json}" "${kubectl_stderr}"' EXIT
 
 projected_token_state() {
