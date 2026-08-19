@@ -10,5 +10,5 @@ export K8S_CURL_IMAGE K8S_GIT_CLONE_IMAGE
 # OCI archives produced by in-cluster builds.
 image_archive_publisher_default_image() {
 	printf '%s\n' \
-		'gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:92af3324fc80889c5c7cbc6b1a888a2baefc3a752efa027ea3f837183d3ac677'
+		'gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:a8de383d7a031ecd19c296997cef5f475a55684413cfee34986d5eff676bc0b7'
 }
