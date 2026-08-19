@@ -150,7 +150,6 @@ spec:
             - --no-push
             - --tarPath=/workspace/image.tar
             - --snapshot-mode=redo
-            - --use-new-run
             - --verbosity=info
           volumeMounts:
             - name: workspace

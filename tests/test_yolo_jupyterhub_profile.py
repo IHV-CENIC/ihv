@@ -483,3 +483,17 @@ def test_nerfstudio_profile_pins_upstream_and_jupyter_releases() -> None:
         assert "python -m pip check" in source
     assert 'kubectl_version="v1.34.10"' in dockerfile
     assert "nerfstudio:latest" not in dockerfile
+
+
+def test_nerfstudio_builder_records_replaced_package_metadata_deletions() -> None:
+    """Keep stale base-image dist-info out of the published wrapper image."""
+
+    build_job = _load_yaml(REPO_ROOT / "notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml")
+    builder = next(
+        container
+        for container in build_job["spec"]["template"]["spec"]["initContainers"]
+        if container["name"] == "kaniko-build"
+    )
+
+    assert "--snapshot-mode=redo" in builder["args"]
+    assert "--use-new-run" not in builder["args"]
