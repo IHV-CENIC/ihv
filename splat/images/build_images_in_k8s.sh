@@ -54,7 +54,7 @@ set -euo pipefail
 #   NERFSTUDIO_GIT_REF         forwarded to trainer base image build
 #   TORCH_CUDA_INDEX_URL       forwarded to trainer base image build
 #   WAIT_FOR_COMPLETION        set to 0 to submit the trainer build and exit after the base image is ready (default: 1)
-#   WAIT_TIMEOUT               timeout passed to each build Job wait (default: 60m)
+#   WAIT_TIMEOUT               timeout passed to each build Job wait (default: 2h)
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
@@ -121,7 +121,7 @@ BUILD_TRAIN="${BUILD_TRAIN:-1}"
 BUILD_TRAIN_BASE="${BUILD_TRAIN_BASE:-${BUILD_TRAIN}}"
 BUILD_TRAIN_FINAL="${BUILD_TRAIN_FINAL:-${BUILD_TRAIN}}"
 WAIT_FOR_COMPLETION="${WAIT_FOR_COMPLETION:-1}"
-WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}"
+WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}"
 TRAIN_CONTEXT_SUBPATH="${TRAIN_CONTEXT_SUBPATH:-splat/images/splat-trainer}"
 TRAIN_BASE_DOCKERFILE="${TRAIN_BASE_DOCKERFILE:-Dockerfile}"
 TRAIN_DOCKERFILE="${TRAIN_DOCKERFILE:-Dockerfile.patch}"

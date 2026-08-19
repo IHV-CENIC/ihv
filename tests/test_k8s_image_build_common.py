@@ -80,7 +80,7 @@ def test_splat_image_builder_composes_direct_build_owners() -> None:
     assert "render_splat_image_build_job" in source
     assert 'BUILD_TRAIN_BASE="${BUILD_TRAIN_BASE:-${BUILD_TRAIN}}"' in source
     assert 'BUILD_TRAIN_FINAL="${BUILD_TRAIN_FINAL:-${BUILD_TRAIN}}"' in source
-    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-60m}"' in source
+    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}"' in source
     assert source.count('WAIT_TIMEOUT="${WAIT_TIMEOUT}" "${wait_job_helper}"') == 3
     assert "\nconfigure_splat_image_build_context() {" in context_source
     assert "\nrender_splat_image_build_job() {" in manifest_source
