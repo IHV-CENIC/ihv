@@ -38,8 +38,8 @@ def test_kaniko_renderer_injects_the_shared_git_clone_image(tmp_path: Path) -> N
     assert "__K8S_GIT_CLONE_IMAGE__" not in proc.stdout
 
 
-def test_apply_file_configmap_creates_and_applies_yaml(tmp_path: Path) -> None:
-    """Create the ConfigMap manifest once and apply it through kubectl stdin."""
+def test_apply_file_configmap_creates_and_server_side_applies_yaml(tmp_path: Path) -> None:
+    """Avoid last-applied annotations that duplicate large binary ConfigMap values."""
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     kubectl_log = tmp_path / "kubectl.log"
@@ -78,7 +78,7 @@ def test_apply_file_configmap_creates_and_applies_yaml(tmp_path: Path) -> None:
         [
             "-n demo-ns create configmap demo-cm "
             "--from-file=context.tgz=/tmp/archive.tgz --dry-run=client -o yaml",
-            "-n demo-ns apply -f -",
+            "-n demo-ns apply --server-side --force-conflicts -f -",
         ]
     )
     assert "kind: ConfigMap" in payload_log.read_text(encoding="utf-8")

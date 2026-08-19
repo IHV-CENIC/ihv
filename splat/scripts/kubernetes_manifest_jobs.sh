@@ -74,6 +74,8 @@ apply_rendered_k8s_manifest() {
 }
 
 # apply_file_configmap creates or updates one ConfigMap from caller-provided file arguments.
+# Server-side apply avoids copying binary file payloads into kubectl's last-applied annotation,
+# which has a 256 KiB limit below Kubernetes' ConfigMap object-size limit.
 # Args:
 #   $1: namespace
 #   $2: ConfigMap name
@@ -84,7 +86,8 @@ apply_file_configmap() {
 	shift 2
 
 	kubectl -n "$namespace" create configmap "$configmap_name" "$@" \
-		--dry-run=client -o yaml | kubectl -n "$namespace" apply -f - >/dev/null
+		--dry-run=client -o yaml | \
+		kubectl -n "$namespace" apply --server-side --force-conflicts -f - >/dev/null
 }
 
 # delete_k8s_job_if_present removes one Job if it already exists.
