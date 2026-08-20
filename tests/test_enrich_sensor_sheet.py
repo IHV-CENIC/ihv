@@ -10,7 +10,11 @@ from GIS.scripts.coordinate_parsing import (
     parse_first_kml_coordinate_point,
     parse_kml_coordinate_points,
 )
-from GIS.scripts import enrich_sensor_sheet, enrich_sensor_sheet_reference
+from GIS.scripts import (
+    enrich_sensor_sheet,
+    enrich_sensor_sheet_blocks,
+    enrich_sensor_sheet_reference,
+)
 from GIS.scripts.enrich_sensor_sheet_rows import (
     enrich_row,
     ensure_fieldnames,
@@ -76,6 +80,12 @@ def test_command_does_not_export_row_policy_facades() -> None:
     }
 
     assert not row_policy_names.intersection(enrich_sensor_sheet.__dict__)
+
+
+def test_dead_nearest_block_suggestion_stays_absent() -> None:
+    """Keep the unreferenced all-coordinate suggestion helper retired."""
+
+    assert "nearest_block_suggestion" not in enrich_sensor_sheet_blocks.__dict__
 
 
 def test_row_enrichment_requires_the_direct_typed_reference() -> None:

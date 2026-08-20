@@ -179,11 +179,6 @@ def extract_sidecar_points(media_file: Path) -> list[tuple[float, float]]:
     return extract_sidecar_points_with_diagnostics(media_file).points
 
 
-def has_sidecar_truncation_warning(extraction: SidecarExtraction) -> bool:
-    """Return True when any parsed sidecar may be truncated."""
-    return any("may be truncated" in warning for warning in extraction.warnings)
-
-
 __all__ = [
     "SIDECAR_POINT_EXTS",
     "SIDECAR_RANKING_KEYWORDS",
@@ -192,7 +187,6 @@ __all__ = [
     "extract_sidecar_points_with_diagnostics",
     "first_parsed_sidecar_points",
     "folder_sidecar_candidates",
-    "has_sidecar_truncation_warning",
     "parse_folder_sidecar_points",
     "sidecar_candidate_sort_key",
 ]

@@ -71,21 +71,6 @@ def infer_block_from_coords(
     return ""
 
 
-def nearest_block_suggestion(
-    row: dict[str, str],
-    *,
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    block_bounds: dict[str, list[tuple[float, float, float, float]]],
-) -> str:
-    """Return a nearest-block suggestion using all coordinates present in a row."""
-    coordinate_points = coordinate_points_from_row(row)
-    return nearest_block_for_points(
-        coordinate_points,
-        block_polygons=block_polygons,
-        block_bounds=block_bounds,
-    )
-
-
 def nearest_block_for_field(
     row: dict[str, str],
     *,

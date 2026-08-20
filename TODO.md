@@ -125,12 +125,15 @@
     the installer ships it beside the LaunchAgent copy, and a branch-by-branch differential
     check plus `make all` pass.
 
-- [ ] Delete two dead helpers found while scanning for unreferenced surfaces:
+- [x] Delete two dead helpers found while scanning for unreferenced surfaces:
       `GIS/scripts/enrich_sensor_sheet_blocks.py::nearest_block_suggestion` has no reference
       anywhere in the repo, and
       `scripts/ihv_sorter/gps_sidecar.py::has_sidecar_truncation_warning` is referenced only by
       its own `__all__`. Remove both plus the `__all__` entry, and confirm no notebook or shell
       caller depends on them first.
+  - A tracked-source scan confirmed neither helper had a Python, notebook, or shell caller;
+    both definitions and the stale GPS-sidecar export are removed, with absence regressions on
+    their established test modules.
 
 - [x] Retire the duplicate ATMOS 41 device identity and public-assignment flow in the PurpleAir
       provisioning package.

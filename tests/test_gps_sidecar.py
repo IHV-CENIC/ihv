@@ -26,6 +26,13 @@ def test_gps_values_and_sidecar_formats_have_direct_owners() -> None:
     assert find_spec("scripts.ihv_sorter.gps_parsing") is None
 
 
+def test_dead_sidecar_truncation_predicate_stays_absent() -> None:
+    """Keep the unused warning-string predicate out of the sorter API."""
+
+    assert "has_sidecar_truncation_warning" not in gps_sidecar.__dict__
+    assert "has_sidecar_truncation_warning" not in gps_sidecar.__all__
+
+
 def test_extract_sidecar_points_parses_srt_sidecar(tmp_path: Path) -> None:
     """Parse GPS points from a lowercase `.srt` sidecar next to a media file."""
     srt = tmp_path / "DJI_20260325121532_0001_D_point0.srt"

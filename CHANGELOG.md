@@ -2,6 +2,10 @@
 
 ## 2026-08-19
 
+- Removed the unreferenced sensor-sheet nearest-block suggestion and GPS-sidecar truncation
+  predicate, including the latter's dead public export. Existing field-specific block lookup
+  and structured sidecar diagnostics remain the direct supported paths.
+
 - Centralized the embedded-GPS, cache, and bounded-extractor settings shared by sorted metadata
   and unsorted intake reports. Both CLI adapters and both Dagster factories now translate
   through one typed owner, and `unsorted-intake` exposes the sampling, sidecar override, and
