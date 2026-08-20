@@ -16,11 +16,30 @@ The schema is split across the planned stack instead of one monolithic database:
 - pgSTAC stores STAC collections and items for dataset discovery.
 - PostGIS stores spatial source-of-truth entities and relationship geometry, including blocks,
   sensor locations, capture paths, footprints, routes, and anchors.
-- InfluxDB stores the live sensor readings; map records keep enough identity fields to query
-  InfluxDB for a selected sensor and time window.
+- InfluxDB stores live sensor readings. The Postgres `chirpstack` schema stores the independent
+  live and historical copy; map records retain the identity fields needed to use either source.
 - Dagster ingestion jobs should write to S3, PostGIS, and pgSTAC as separate explicit steps so
   failed processing, catalog registration, and review-queue states can be retried
   independently.
+
+## ChirpStack Sensor History
+
+`map.sensor_ingestion.migrate` initializes this schema independently from pgSTAC, Field
+Capture, and Better Auth.
+
+- `chirpstack.events` retains authenticated integration payloads, event type and identity,
+  device/application projections, and merged source provenance.
+- `chirpstack.uplinks` projects the ChirpStack uplink contract into indexed columns and retains
+  decoded measurements in `object` JSONB. `observed_at_ns` preserves the source timestamp's
+  nanosecond identity beyond PostgreSQL's microsecond `timestamptz` precision.
+- `deduplication_id` is the ChirpStack UUID for live events and a replay-stable UUIDv5 over
+  DevEUI plus nanosecond timestamp for historical rows. Both the UUID and natural device/time
+  identity are unique.
+
+Notebook reads use `dev_eui` or `application_name` with an `observed_at` range and extract
+decoded values with `object ->> '<field>'`. GIN indexes support decoded-object containment and
+source-provenance membership; device, application, and global-time B-tree indexes keep bounded
+time-series and replay-resume queries indexed.
 
 ## Pipeline Ownership
 

@@ -1,10 +1,10 @@
 # ChirpStack
 
-IHV uses ChirpStack as the LoRaWAN network and application layer between field devices and
-three application integrations: ThingsBoard, InfluxDB v2, and the server-owned global MQTT
-integration. The repository does not store credentials. Local operator commands read
-`CHIRPSTACK_API_URL`, `CHIRPSTACK_API_KEY`, and `CHIRPSTACK_TENANT_ID` from `.env`, with
-process environment values taking precedence.
+IHV uses ChirpStack as the LoRaWAN network and application layer between field devices and four
+application integrations: ThingsBoard, InfluxDB v2, the server-owned global MQTT integration,
+and the Postgres-backed HTTPS sensor sink. The repository does not store credentials. Local
+operator commands read `CHIRPSTACK_API_URL`, `CHIRPSTACK_API_KEY`, and `CHIRPSTACK_TENANT_ID`
+from `.env`, with process environment values taking precedence.
 
 The Python client is installed through unbounded `chirpstack-api` in `requirements.txt`; the
 repository does not impose extra lower bounds on its generated-stub runtime dependencies.
@@ -26,6 +26,26 @@ but has not been reboot-tested. The migrated rollback bundle is owned by `ihv` a
 `0600` on its files. The previous 4.13.0 image remains locally tagged for rollback. See
 `dashboard/chirpstack/reconciliation/chirpstack-upgrade.json` for credential-free verification
 details.
+
+The Postgres copy uses ChirpStack's per-application JSON HTTP integration because the existing
+`map-postgis` Service is intentionally ClusterIP-only. Exposing PostgreSQL to the Mac Studio
+would create a broader credential and network boundary. The narrow public endpoint is
+`https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration`; its Bearer token exists only in
+the `map-sensor-ingestion-runtime` Kubernetes Secret and the operator environment used for
+synchronization.
+
+After the service preflight returns HTTP 204, synchronize and reread all applications:
+
+```bash
+export SENSOR_INGESTION_TOKEN='<same value as the Kubernetes Secret>'
+./.venv/bin/python -m dashboard.chirpstack.sync_postgres_http_integration
+./.venv/bin/python -m dashboard.chirpstack.sync_postgres_http_integration --apply
+unset SENSOR_INGESTION_TOKEN
+```
+
+The apply path creates or updates only the HTTP integration, preserves the InfluxDB and
+ThingsBoard integrations, verifies all applications by rereading them, and rolls back partial
+mutation failures. Reports never contain the token.
 
 ## Live Fleet
 
@@ -574,6 +594,12 @@ not add an undocumented SE0X history protocol.
   canonical ChirpStack telemetry field shared by runtime auditing and historical replay.
 - `dashboard/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
   InfluxDB v2 token synchronization and post-apply authentication checks.
+- `dashboard/chirpstack/sync_postgres_http_integration.py` owns HTTPS preflight,
+  per-application JSON integration creation/update, exact reread, and rollback without
+  serializing the dedicated Bearer token.
+- `map.sensor_ingestion` owns authenticated live event normalization and persistence, bounded
+  replay-safe Influx reconstruction, independent source-count resume checks, and the additive
+  `chirpstack` Postgres schema.
 - `dashboard/influxdb/line_protocol.py` owns measurement/tag escaping, ordered tag rendering,
   and typed scalar-field rendering shared by the ATMOS gap backfill, fleet backfill, PurpleAir
   sink, Dragino numeric rebuild, and primary-replica replay commands.

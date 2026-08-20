@@ -9,11 +9,13 @@ set -euo pipefail
 #   eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
 #   eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
 #   eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash map/scripts/build_field_capture_image_in_k8s.sh)"
 #
 # Components:
 #   api (default)  map/k8s/Dockerfile.field-capture; also emits the worker image export.
 #   stt            map/k8s/Dockerfile.field-capture-stt.
 #   auth           map/k8s/Dockerfile.better-auth.
+#   sensor         map/k8s/Dockerfile.sensor-ingestion.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -59,8 +61,13 @@ auth)
     image_name="ihv-map-better-auth"
     export_name="MAP_BETTER_AUTH_IMAGE"
     ;;
+sensor)
+    dockerfile_name="Dockerfile.sensor-ingestion"
+    image_name="ihv-map-sensor-ingestion"
+    export_name="MAP_SENSOR_INGESTION_IMAGE"
+    ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, or auth, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, or sensor, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac
@@ -94,6 +101,11 @@ cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/${dockerfile_name}"
 if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
+elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
+    cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
+    cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
+    cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
+    cp -R "${root}/map/sensor_ingestion" "${tmpdir}/context/map/sensor_ingestion"
 else
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
     cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"

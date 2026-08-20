@@ -108,6 +108,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 
 Developer-only diagnostics live under `scripts/dev/`.
 
+Use `python3 -m scripts.dev.audit_python_maintainability` to rank large Python modules by
+direct import fan-in and report exact duplicate bodies, same-name similarity candidates, and
+one-call forwarding wrappers across tracked first-party source. Tests and vendored or scratch
+trees are excluded by default; pass `--include-tests` when test helpers are also in scope.
+
 Use `python3 -m scripts.dev.check_emojis` to scan repo-owned text files for stray emoji
 characters. `scripts.dev.emoji_scan` owns the immutable scan request/result contract,
 filesystem discovery, ignore policy, and text matching; the package command only parses flags

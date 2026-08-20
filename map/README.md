@@ -87,9 +87,10 @@ kubectl -n ihv-cenic delete pod map-gis-import --ignore-not-found
 ## Serving Stack
 
 The map plan uses S3 as the durable media store, Dagster as the ingestion orchestrator,
-PostGIS/pgSTAC for spatial and catalog metadata, InfluxDB for sensor time-series, stac-fastapi
-for catalog search, TiTiler for raster tiles from S3-hosted COGs, and a MapLibre/deck.gl
-frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin work.
+PostGIS/pgSTAC for spatial and catalog metadata, InfluxDB plus the Postgres `chirpstack` schema
+for sensor time-series, stac-fastapi for catalog search, TiTiler for raster tiles from
+S3-hosted COGs, and a MapLibre/deck.gl frontend with Pannellum for 360 inspection and Cesium
+for later 3D/digital-twin work.
 
 The serving stack now includes a live TiTiler Deployment and a React/TypeScript MapLibre
 frontend built with Vite, shadcn/ui controls, and a dependency-free native range timeline. The
@@ -185,6 +186,31 @@ from Scout browsing, visibility, route, playback, and source-boundary workflows.
 and live-catalog writers. `map.s3_client` likewise owns typed botocore configuration and boto3
 client construction; Field Capture retains explicit credential and presigning policy.
 
+`map.sensor_ingestion` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
+event/uplink writes, and bounded Influx history reconstruction. Build its immutable image with
+`FIELD_CAPTURE_COMPONENT=sensor map/scripts/build_field_capture_image_in_k8s.sh`, create the
+dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the
+rendered manifest. The public path accepts only the configured Bearer token; `/healthz` remains
+ClusterIP-only.
+
+Historical backfill runs through a temporary `map-postgis` port-forward:
+
+```bash
+kubectl -n ihv-cenic port-forward service/map-postgis 15433:5432
+POSTGRES_PASSWORD='<map-postgis Secret value>' \
+  ./.venv/bin/python -m map.sensor_ingestion.backfill_influx \
+  --start 2026-01-22T00:00:00Z --end '<exclusive UTC bound>' \
+  --window-hours 24 --apply
+```
+
+The command defaults to the checked-in read-only Influx route, persists a credential-free
+reconciliation report, and labels rows `thingsboard_reconciled` because the retained
+ThingsBoard fleet was replayed into Influx and identity-verified before this export. Repeating
+any completed window is safe: a non-empty window is reused only after an independent Influx
+identity count exactly matches Postgres. Long date ranges may be run as contiguous parts, then
+combined with `python -m map.sensor_ingestion.merge_backfill_reports <part>...`; the merger
+validates every part and rereads the full persisted range before writing the canonical report.
+
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
 never chooses that key or receives reusable credentials. Sessions, WGS84 track points,
@@ -210,20 +236,24 @@ eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=sensor-ingestion bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
 sed "s|__MAP_BETTER_AUTH_IMAGE__|$MAP_BETTER_AUTH_IMAGE|g" \
   map/k8s/better-auth.yaml | kubectl -n ihv-cenic apply -f -
 sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
   map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
+sed "s|__MAP_SENSOR_INGESTION_IMAGE__|$MAP_SENSOR_INGESTION_IMAGE|g" \
+  map/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
 ```
 
 Before deployment, create `map-better-auth-runtime`, the broker-only `map-better-auth-email`,
-and `map-field-capture-runtime` Secrets as documented in their manifests, and retain the
-existing `s3-credentials` and `map-postgis-credentials` Secrets. `map-better-auth-email` holds
-`BETTER_AUTH_SMTP_HOST`, `BETTER_AUTH_SMTP_PORT`, `BETTER_AUTH_SMTP_SECURE`,
-`BETTER_AUTH_SMTP_USER`, `BETTER_AUTH_SMTP_PASSWORD`, and `BETTER_AUTH_EMAIL_FROM`; keep its
-SMTP credential outside the repository. Better Auth reads the CILogon client secret directly
-from the JupyterHub-owned `cilogon-oauth` Secret's `client-secret` key, so do not copy it into
-a second Secret. Register
+`map-field-capture-runtime`, and `map-sensor-ingestion-runtime` Secrets as documented in their
+manifests, and retain the existing `s3-credentials` and `map-postgis-credentials` Secrets.
+`map-better-auth-email` holds `BETTER_AUTH_SMTP_HOST`, `BETTER_AUTH_SMTP_PORT`,
+`BETTER_AUTH_SMTP_SECURE`, `BETTER_AUTH_SMTP_USER`, `BETTER_AUTH_SMTP_PASSWORD`, and
+`BETTER_AUTH_EMAIL_FROM`; keep its SMTP credential outside the repository. Better Auth reads
+the CILogon client secret directly from the JupyterHub-owned `cilogon-oauth` Secret's
+`client-secret` key, so do not copy it into a second Secret. Register
 `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` with the existing
 CILogon client. Basic-tier approved clients cannot be edited through the new-client
 registration form: ask `help@cilogon.org` to add the map callback while preserving the active
@@ -388,10 +418,13 @@ eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture-api bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture-stt bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
 MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
   MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
   MAP_FIELD_CAPTURE_WORKER_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
+  MAP_SENSOR_INGESTION_IMAGE="$MAP_SENSOR_INGESTION_IMAGE" \
   MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
   bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
@@ -1675,18 +1708,18 @@ startup failures and give large S3 review-action runs enough time to finish whil
 eventually failing a pod that never completes. The `map-dagster-run-pod-health` CronJob checks
 those `app=map-dagster-run` pods every 10 minutes for permanent image-pull, invalid-image,
 container-create, crash-loop, unknown, and concretely failed pending states. Generic capacity
-queueing and registry/network errors such as HTTP 503 remain Kubernetes retry concerns; the
-checker does not page while those conditions remain recoverable. When it finds a stuck pod, it
-bulk-reads current Kubernetes Warning events and includes the latest matching reason and
-message, so a scheduled Pod blocked before container startup reports `FailedMount` or another
-concrete kubelet cause instead of generic `Pending`. It exits nonzero through the shared
-failure-logging wrapper, which persists S3 diagnostics and sends the optional SMTP alert from
-`jhub-hub-restart-email`. Its pod-failure policy ignores exit `255` and Kubernetes
-`DisruptionTarget` failures so isolated node or container-runtime loss gets a replacement pod,
-while a real checker exit remains visible to the CronJob controller. Diagnostic capture keeps
-the concrete checker pod identity, but SMTP transition state uses the stable
-`cronjob/map-dagster-run-pod-health` identity and persists on that CronJob's
-`ihv-cenic.org/failure-alert-state` annotation. The narrowly bound
+queueing and registry/network errors such as HTTP 503 or a kubelet pull request ending in
+`context canceled` remain Kubernetes retry concerns; the checker does not page while those
+conditions remain recoverable. When it finds a stuck pod, it bulk-reads current Kubernetes
+Warning events and includes the latest matching reason and message, so a scheduled Pod blocked
+before container startup reports `FailedMount` or another concrete kubelet cause instead of
+generic `Pending`. It exits nonzero through the shared failure-logging wrapper, which persists
+S3 diagnostics and sends the optional SMTP alert from `jhub-hub-restart-email`. Its pod-failure
+policy ignores exit `255` and Kubernetes `DisruptionTarget` failures so isolated node or
+container-runtime loss gets a replacement pod, while a real checker exit remains visible to the
+CronJob controller. Diagnostic capture keeps the concrete checker pod identity, but SMTP
+transition state uses the stable `cronjob/map-dagster-run-pod-health` identity and persists on
+that CronJob's `ihv-cenic.org/failure-alert-state` annotation. The narrowly bound
 `map-dagster-health-alert-state` Role permits only the `map-dagster` service account to get and
 patch that one CronJob. Consequently, continuing failures still produce a failed checker Job
 and fresh S3 diagnostics every ten minutes without resending the same failure email; a later

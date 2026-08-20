@@ -1,0 +1,21 @@
+FROM python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN useradd --create-home --uid 10001 sensoringestion
+
+RUN python -m pip install --disable-pip-version-check --no-cache-dir \
+      "fastapi>=0.141.1,<1" \
+      "psycopg2-binary>=2.9.12,<3" \
+      "uvicorn[standard]>=0.52.3,<1"
+
+WORKDIR /workspace
+COPY map/__init__.py /workspace/map/__init__.py
+COPY map/environment.py /workspace/map/environment.py
+COPY map/postgres_json.py /workspace/map/postgres_json.py
+COPY map/sensor_ingestion/ /workspace/map/sensor_ingestion/
+
+USER sensoringestion
+EXPOSE 8080
+CMD ["uvicorn", "map.sensor_ingestion.main:app", "--host", "0.0.0.0", "--port", "8080"]

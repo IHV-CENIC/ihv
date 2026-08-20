@@ -70,11 +70,28 @@
 
 ## Pending Tasks
 
-- [ ] configure chirpstack to also write to the existing ihv-cenic postgres database; backfill
-      the postgres database with the existing data in influxdb and thingsboard; this will allow
-      us to use the data in the ihv-cenic dashboard and notebooks without having to query
-      influxdb directly, and serve as a backup for the data in case of issues with influxdb or
-      thingsboard;
+- [x] Investigate and fix the `ihv-cenic` failures in `cronjob/map-dagster-run-pod-health`,
+      `deployment/hub`, and `statefulset/qdrant` (ImagePullBackOff/context cancellation,
+      `mktemp: Invalid argument`, and Python 3.14 Kubernetes API TLS verification).
+  - Classified kubelet `context canceled` pulls as recoverable only within image-pull waiting
+    states; both reported Dagster pods later pulled the immutable digest and succeeded.
+  - Confirmed the BusyBox-portable temp-file fix and strict-CA compatibility helper are live.
+    Fresh health and safe-restart Jobs passed; Qdrant returned green with 13,875 persisted
+    points after its detach-safe restart, and Hub remained fully available.
+
+- [x] there are tons of files in tmp/ that look like they should be promoted into the tracked
+      repo; audit them all and determine if they should stay or be deleted
+  - Audited 27,054 pre-existing scratch files beyond the tracked README (about 2.6 GiB).
+    Consolidated four recurring Python duplicate, similarity, wrapper, and import-fan-in probes
+    into `scripts.dev.audit_python_maintainability`; removed superseded one-off scripts,
+    generated evidence, build contexts, dependency environments, credentials, and caches.
+
+<!-- working-on: configure chirpstack to also write to the existing ihv-cenic postgres database; backfill the postgres database with the existing data in influxdb and thingsboard; this will allow us to use the data in the ihv-cenic dashboard and notebooks without having to query influxdb directly, and serve as a backup for the data in case of issues with influxdb or thingsboard; -->
+
+- [/] configure chirpstack to also write to the existing ihv-cenic postgres database; backfill
+  the postgres database with the existing data in influxdb and thingsboard; this will allow us
+  to use the data in the ihv-cenic dashboard and notebooks without having to query influxdb
+  directly, and serve as a backup for the data in case of issues with influxdb or thingsboard;
 
 - [x] thingsboard weather station dashboard: move the atmos solar line from 'weather
       conditions' to 'UV-A Irradiance' and update the labels to differentiate between the atmos

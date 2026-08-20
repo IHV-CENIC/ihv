@@ -298,6 +298,47 @@ def test_dagster_run_pod_health_allows_an_old_transient_registry_failure(
     assert "no launcher pod health issues found" in proc.stdout
 
 
+def test_dagster_run_pod_health_allows_an_old_canceled_image_pull(
+    tmp_path: Path,
+) -> None:
+    """Do not page while kubelet retries a pull whose request was canceled."""
+
+    proc = _run_health_script(
+        tmp_path,
+        {
+            "items": [
+                {
+                    "metadata": {
+                        "name": "dagster-step-retrying-image",
+                        "creationTimestamp": _timestamp(1699990000),
+                    },
+                    "status": {
+                        "phase": "Pending",
+                        "containerStatuses": [
+                            {
+                                "name": "dagster",
+                                "image": "registry.example/runtime@sha256:abc",
+                                "state": {
+                                    "waiting": {
+                                        "reason": "ImagePullBackOff",
+                                        "message": (
+                                            "ErrImagePull: rpc error: code = Canceled desc = "
+                                            "failed to pull and unpack image: context canceled"
+                                        ),
+                                    }
+                                },
+                            }
+                        ],
+                    },
+                }
+            ]
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert "no launcher pod health issues found" in proc.stdout
+
+
 def test_dagster_run_pod_health_allows_old_pending_without_failure_evidence(
     tmp_path: Path,
 ) -> None:

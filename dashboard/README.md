@@ -225,6 +225,12 @@ credentials.
   guarded DR2 execution, pure fleet/feature policy, authenticated device-feature rollout, thin
   package commands, and current runtime audits; see the root
   [ChirpStack runbook](../CHIRPSTACK.md)
+- `dashboard/chirpstack/sync_postgres_http_integration.py`: preflighted, rollback-safe JSON
+  HTTP integration synchronization across every application, with exact post-apply reread and
+  no token material in reports
+- `dashboard/chirpstack/reconciliation/postgres-sensor-backfill.json` and
+  `postgres-sensor-rollout.json`: credential-free source/target history parity and immutable
+  deployment, integration, and live-write evidence for the Postgres sensor copy
 - `dashboard/chirpstack/reconciliation/em500-co2-1-history-proof.json`: redacted gateway
   transmission, confirmed device acknowledgement, ThingsBoard observation, and Milesight
   no-data response evidence for the bounded EM500-CO2 storage probe

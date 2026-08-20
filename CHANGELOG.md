@@ -1,6 +1,20 @@
 # Changelog
 
+## 2026-08-20
+
+- Resolved the reported Dagster, JupyterHub, and Qdrant maintenance alerts after the Python
+  3.14 rollout. Dagster health checks now treat kubelet `context canceled` image pulls as
+  recoverable retries, while retaining alerts for permanent image defects; the deployed health
+  script also uses BusyBox-portable temporary-file templates. Restart jobs validate the
+  Nautilus API server through the mounted cluster CA without enabling strict legacy-CA
+  rejection, and live health/restart Jobs confirmed the corrected paths.
+
 ## 2026-08-19
+
+- Audited and cleared the 2.6 GiB local `tmp/` backlog, retaining only its tracked policy
+  README. Consolidated four recurring Python maintainability probes into one tested
+  `scripts.dev.audit_python_maintainability` command that reports duplicate and similar
+  functions, forwarding wrappers, and large-module import fan-in.
 
 - Removed the unreferenced sensor-sheet nearest-block suggestion and GPS-sidecar truncation
   predicate, including the latter's dead public export. Existing field-specific block lookup

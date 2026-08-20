@@ -32,6 +32,7 @@ TRANSIENT_IMAGE_PULL_MESSAGE_MARKERS = {
     "504 gateway timeout",
     "connection refused",
     "connection reset",
+    "context canceled",
     "context deadline exceeded",
     "dial tcp",
     "i/o timeout",

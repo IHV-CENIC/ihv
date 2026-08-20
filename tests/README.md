@@ -110,6 +110,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_stt_audio.py`                         | direct STT admission and media preparation owner     |
 | `test_field_capture_record_owners.py`                     | capture, Scout/media-job projection, record owners   |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership              |
+| `test_sensor_ingestion.py`                                | ChirpStack auth, history, and sync boundary          |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners   |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries       |
@@ -250,6 +251,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract          |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner         |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary   |
+| `test_python_maintainability.py`                          | duplicate, wrapper, and module fan-in audit          |
 | `test_audit_cluster.py`                                   | direct audit time and resource summary owners        |
 | `test_emoji_scan.py`                                      | emoji scan policy and filesystem matching owner      |
 | `test_check_emojis.py`                                    | emoji package-command reporting boundary             |
