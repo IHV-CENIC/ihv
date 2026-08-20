@@ -35,10 +35,10 @@ from dashboard.thingsboard.weather_station_dashboard_widgets import (
     WIND_WIDGET_ID,
     build_weather_station_widgets,
 )
+from dashboard.thingsboard.gdd_daily_contract import (
+    ATMOS41_DEVICE_ID as WEATHER_STATION_DEVICE_ID,
+)
 from scripts.json_helpers import load_json_object
-
-
-WEATHER_STATION_DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
 
 
 def dashboard_widget_by_title(payload: dict[str, object], title: str) -> dict[str, object]:

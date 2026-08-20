@@ -16,6 +16,7 @@ from dashboard.thingsboard.thingsboard_auth import (
 from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_dashboard as _fetch_dashboard,
 )
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def export_dashboard(config_path: Path, dashboard_id: str) -> dict[str, Any]:
@@ -37,7 +38,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--config",
-        default="dashboard/thingsboard-credentials.secret.yaml",
+        default=THINGSBOARD_CREDENTIALS_PATH,
         type=Path,
     )
     parser.add_argument("--dashboard-id", required=True)

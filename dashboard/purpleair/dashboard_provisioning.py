@@ -10,6 +10,7 @@ from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from dashboard.purpleair.dashboard_generation import build_public_dashboard
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
+from dashboard.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
 from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
     session_request,
@@ -22,39 +23,6 @@ from dashboard.thingsboard.thingsboard_dashboards import (
     save_dashboard,
 )
 from scripts.json_helpers import load_json_object, write_json
-
-
-ATMOS41_DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
-
-
-def ensure_atmos41_public(session: ThingsBoardSession) -> bool:
-    """Keep the comparison datasource readable from the anonymous dashboard.
-
-    Args:
-        session: Authenticated ThingsBoard connection.
-
-    Returns:
-        ``True`` when this call creates the Public assignment, otherwise ``False``.
-
-    Raises:
-        ValueError: If ThingsBoard returns malformed device information.
-    """
-
-    info = session_request(
-        session,
-        path=f"/api/device/info/{ATMOS41_DEVICE_ID}",
-        method="GET",
-    )
-    if not isinstance(info, dict):
-        raise ValueError("ThingsBoard ATMOS 41 device-info response is not an object")
-    if info.get("customerIsPublic") is True:
-        return False
-    session_request(
-        session,
-        path=f"/api/customer/public/device/{ATMOS41_DEVICE_ID}",
-        method="POST",
-    )
-    return True
 
 
 def _public_customer_id(dashboard: dict[str, Any]) -> str:
@@ -199,7 +167,10 @@ def provision_public_dashboard(
         session,
         current_device_id=current_device_id,
     )
-    atmos41_public_assignment_created = ensure_atmos41_public(session)
+    atmos41_public_assignment_created = _reference_device.ensure_device_public(
+        session,
+        current_device_id=ATMOS41_DEVICE_ID,
+    )
     public_dashboard, dashboard_public_assignment_created = ensure_dashboard_public(
         session,
         dashboard_id=dashboard_id,
@@ -234,8 +205,6 @@ def provision_public_dashboard(
 
 
 __all__ = [
-    "ATMOS41_DEVICE_ID",
-    "ensure_atmos41_public",
     "ensure_dashboard_public",
     "provision_public_dashboard",
     "public_dashboard_url",

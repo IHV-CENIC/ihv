@@ -8,8 +8,8 @@ from pathlib import Path
 from map.ingestion.catalog_audit import LocalCatalogAudit
 from map.ingestion.dataset_contracts import DatasetRecord
 from map.ingestion.dataset_review_policy import dataset_review_reasons
+from map.ingestion.local_catalog_layout import LocalCatalogLayout
 from map.ingestion.validation import utc_timestamp
-from scripts.json_helpers import load_json_object_if_exists, write_json
 
 
 @dataclass(frozen=True)
@@ -17,24 +17,12 @@ class LocalDatasetWriter:
     """Persist validated datasets and operator-review records under one root.
 
     Attributes:
-        root: Filesystem catalog root.
+        layout: Directory contract locating the dataset and review records.
         audit: Direct audit owner for dataset and review mutations.
     """
 
-    root: Path
+    layout: LocalCatalogLayout
     audit: LocalCatalogAudit
-
-    @property
-    def datasets_dir(self) -> Path:
-        """Return the local dataset catalog directory."""
-
-        return self.root / "catalog" / "datasets"
-
-    @property
-    def review_dir(self) -> Path:
-        """Return the local review-queue directory."""
-
-        return self.root / "review_queue"
 
     def save(self, record: DatasetRecord) -> Path:
         """Write a validated dataset, its registration event, and any review row.
@@ -46,17 +34,7 @@ class LocalDatasetWriter:
             Path to the persisted dataset JSON file.
         """
 
-        path = self.datasets_dir / f"{record.dataset_id}.json"
-        previous = load_json_object_if_exists(path)
-        write_json(path, record.to_dict(), create_parents=True, sort_keys=True)
-        self.audit.write_event(
-            "dataset_registered",
-            record.dataset_id,
-            record.to_dict(),
-            previous_state=previous,
-            record_type="dataset",
-            record_id=record.dataset_id,
-        )
+        path = self._write_dataset(record, "dataset_registered")
         reasons = dataset_review_reasons(record)
         if reasons:
             self._write_review(record, reasons)
@@ -72,18 +50,26 @@ class LocalDatasetWriter:
             Path to the persisted dataset JSON file.
         """
 
-        path = self.datasets_dir / f"{record.dataset_id}.json"
-        previous = load_json_object_if_exists(path)
-        write_json(path, record.to_dict(), create_parents=True, sort_keys=True)
-        self.audit.write_event(
-            "dataset_updated",
-            record.dataset_id,
+        return self._write_dataset(record, "dataset_updated")
+
+    def _write_dataset(self, record: DatasetRecord, event_type: str) -> Path:
+        """Persist one dataset record and append the matching lifecycle event.
+
+        Args:
+            record: Validated dataset state to persist.
+            event_type: Registration or update event recorded for the write.
+
+        Returns:
+            Path to the persisted dataset JSON file.
+        """
+
+        return self.audit.write_event_json(
+            self.layout.datasets_dir / f"{record.dataset_id}.json",
             record.to_dict(),
-            previous_state=previous,
+            event_type=event_type,
+            dataset_id=record.dataset_id,
             record_type="dataset",
-            record_id=record.dataset_id,
         )
-        return path
 
     def _write_review(self, record: DatasetRecord, reasons: list[str]) -> Path:
         """Write or replace the operator-review row derived from a dataset.
@@ -102,18 +88,13 @@ class LocalDatasetWriter:
             "record": record.to_dict(),
             "created_at": utc_timestamp(),
         }
-        path = self.review_dir / f"{record.dataset_id}.json"
-        previous = load_json_object_if_exists(path)
-        write_json(path, payload, create_parents=True, sort_keys=True)
-        self.audit.write_event(
-            "review_queued",
-            record.dataset_id,
+        return self.audit.write_event_json(
+            self.layout.review_dir / f"{record.dataset_id}.json",
             payload,
-            previous_state=previous,
+            event_type="review_queued",
+            dataset_id=record.dataset_id,
             record_type="review",
-            record_id=record.dataset_id,
         )
-        return path
 
 
 __all__ = ["LocalDatasetWriter"]

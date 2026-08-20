@@ -17,6 +17,7 @@ from dashboard.chirpstack.em300_di_audit_influxdb import collect_influxdb
 from dashboard.chirpstack.em300_di_audit_thingsboard import collect_thingsboard
 from scripts.json_helpers import write_json
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def main() -> int:
@@ -31,7 +32,7 @@ def main() -> int:
     parser.add_argument(
         "--thingsboard-config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument(
         "--report",

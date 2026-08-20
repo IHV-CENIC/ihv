@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 from pathlib import Path
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -40,6 +41,7 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
     for name in ("ThingsBoardSession", "api_request", "session_request"):
         assert name not in thingsboard_auth.__dict__
     assert set(thingsboard_auth.__all__) == {
+        "THINGSBOARD_CREDENTIALS_PATH",
         "fetch_current_user",
         "load_authenticated_session",
         "login_headers",
@@ -448,3 +450,33 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids(
         ],
     }
     assert inventory["has_refresh_token"] is False
+
+
+def test_credential_file_locations_have_exactly_one_declaration_each() -> None:
+    """Keep each credentials path on its loading owner so a move is a one-line change."""
+
+    from dashboard.influxdb.influxdb_common import INFLUXDB_CREDENTIALS_PATH
+
+    assert thingsboard_auth.THINGSBOARD_CREDENTIALS_PATH == Path(
+        "dashboard/thingsboard-credentials.secret.yaml"
+    )
+    assert INFLUXDB_CREDENTIALS_PATH == Path("dashboard/influxdb-credentials.secret.yaml")
+
+    owners = {
+        "thingsboard-credentials.secret.yaml": "dashboard/thingsboard/thingsboard_auth.py",
+        "influxdb-credentials.secret.yaml": "dashboard/influxdb/influxdb_common.py",
+    }
+    tracked = subprocess.run(
+        ["git", "ls-files", "--", "*.py"],
+        capture_output=True,
+        check=True,
+        text=True,
+    ).stdout.split()
+    for filename, owner in owners.items():
+        declaring = sorted(
+            source
+            for source in tracked
+            if not source.startswith("tests/")
+            and filename in Path(source).read_text(encoding="utf-8")
+        )
+        assert declaring == [owner], (filename, declaring)

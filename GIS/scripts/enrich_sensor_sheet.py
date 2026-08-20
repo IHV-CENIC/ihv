@@ -33,6 +33,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 from dashboard.thingsboard.thingsboard_telemetry_snapshot_reads import (
     fetch_latest_timeseries_values,
 )
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
@@ -195,7 +196,7 @@ def main() -> int:
     parser.add_argument(
         "--config",
         type=Path,
-        default=REPO_ROOT / "dashboard" / "thingsboard-credentials.secret.yaml",
+        default=REPO_ROOT / THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--page-size", type=int, default=100)
     parser.add_argument("--output", type=Path, default=DEFAULT_CSV)

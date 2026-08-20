@@ -24,6 +24,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,
 )
 from scripts.json_helpers import write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 PILOT_STARTED_AT = datetime.fromisoformat("2026-08-04T04:19:07.843+00:00")
@@ -127,7 +128,7 @@ def main() -> int:
     parser.add_argument(
         "--thingsboard-config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument(
         "--extension-proof",

@@ -13,6 +13,7 @@ from __future__ import annotations
 from pathlib import Path as _Path
 from typing import Any as _Any
 
+from map.ingestion.local_catalog_layout import LocalCatalogLayout as _LocalCatalogLayout
 from scripts.json_helpers import load_json_object as _load_json_object
 
 
@@ -98,13 +99,14 @@ def sorted_registration_output(store_root: str) -> dict[str, _Any]:
     """
 
     root = _Path(store_root)
-    datasets_dir = root / "catalog" / "datasets"
-    review_dir = root / "review_queue"
+    layout = _LocalCatalogLayout(root)
     registered_count = (
-        sum(1 for _ in datasets_dir.glob("*.json")) if datasets_dir.exists() else 0
+        sum(1 for _ in layout.datasets_dir.glob("*.json"))
+        if layout.datasets_dir.exists()
+        else 0
     )
     review_needed_count = (
-        sum(1 for _ in review_dir.glob("*.json")) if review_dir.exists() else 0
+        sum(1 for _ in layout.review_dir.glob("*.json")) if layout.review_dir.exists() else 0
     )
     return {
         "store_root": str(root),

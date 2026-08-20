@@ -42,6 +42,7 @@ from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries as _write_batch_with_retries,
 )
 from scripts.json_helpers import write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 DEFAULT_START_DATE = season_bounds(LATEST_GDD_SEASON_YEAR)[0].date()
@@ -64,7 +65,7 @@ def main() -> int:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--apply", action="store_true")
     parser.add_argument(

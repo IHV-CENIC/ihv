@@ -19,7 +19,7 @@ from map.ingestion.altitude_samples import (
 )
 
 MRK_ALT_RE = re.compile(
-    r"(-?\d+(?:\.\d+)?)\s*,\s*(Ellh|HMSL|Alt|Altitude)\b",
+    r"(?P<value>-?\d+(?:\.\d+)?)\s*,\s*(?P<label>Ellh|HMSL|Alt|Altitude)\b",
     re.IGNORECASE,
 )
 SRT_ALT_FIELD_RE = re.compile(
@@ -70,18 +70,31 @@ def parse_sidecar_altitude_samples_text(
     if extension == ".gpx":
         return _parse_gpx_altitude_samples_text(text)
     if extension == ".srt":
-        return _parse_srt_altitude_samples_text(text)
+        return _parse_labeled_altitude_samples_text(text, SRT_ALT_FIELD_RE)
     if extension == ".mrk":
-        return _parse_mrk_altitude_samples_text(text)
+        return _parse_labeled_altitude_samples_text(text, MRK_ALT_RE)
     return []
 
 
-def _parse_srt_altitude_samples_text(text: str) -> list[AltitudeSample]:
-    """Parse preferred DJI subtitle altitude fields one caption line at a time."""
+def _parse_labeled_altitude_samples_text(
+    text: str,
+    pattern: re.Pattern[str],
+) -> list[AltitudeSample]:
+    """Parse one preferred altitude sample from each labeled sidecar line.
+
+    Args:
+        text: Sidecar content whose lines carry labeled altitude fields.
+        pattern: Compiled expression with named ``label`` and ``value`` groups.
+
+    Returns:
+        The preferred sample from every line that yields one, in source order.
+    """
 
     samples: list[AltitudeSample] = []
     for line in text.splitlines():
-        sample = _preferred_altitude_sample_from_matches(_altitude_matches_from_srt_line(line))
+        sample = _preferred_altitude_sample_from_matches(
+            _altitude_matches_from_line(line, pattern)
+        )
         if sample is not None:
             samples.append(sample)
     return samples
@@ -120,17 +133,6 @@ def _parse_gpx_altitude_samples_text(text: str) -> list[AltitudeSample]:
     return samples
 
 
-def _parse_mrk_altitude_samples_text(text: str) -> list[AltitudeSample]:
-    """Parse DJI MRK altitude fields."""
-
-    samples: list[AltitudeSample] = []
-    for line in text.splitlines():
-        sample = _preferred_altitude_sample_from_matches(_altitude_matches_from_mrk_line(line))
-        if sample is not None:
-            samples.append(sample)
-    return samples
-
-
 def _preferred_altitude_sample_from_matches(
     matches: Mapping[str, list[tuple[str, Any]]],
 ) -> AltitudeSample | None:
@@ -149,26 +151,25 @@ def _preferred_altitude_sample_from_matches(
     return None
 
 
-def _altitude_matches_from_srt_line(line: str) -> dict[str, list[tuple[str, Any]]]:
-    """Return normalized altitude-field matches from one subtitle line."""
+def _altitude_matches_from_line(
+    line: str,
+    pattern: re.Pattern[str],
+) -> dict[str, list[tuple[str, Any]]]:
+    """Return normalized altitude-field matches from one labeled sidecar line.
+
+    Args:
+        line: Single sidecar line to inspect.
+        pattern: Compiled expression with named ``label`` and ``value`` groups.
+
+    Returns:
+        Raw label and value pairs grouped by their normalized label.
+    """
 
     matches: dict[str, list[tuple[str, Any]]] = {}
-    for match in SRT_ALT_FIELD_RE.finditer(line):
+    for match in pattern.finditer(line):
         raw_label = match.group("label")
         matches.setdefault(_normalize_altitude_label(raw_label), []).append(
             (raw_label, match.group("value"))
-        )
-    return matches
-
-
-def _altitude_matches_from_mrk_line(line: str) -> dict[str, list[tuple[str, Any]]]:
-    """Return normalized altitude-field matches from one MRK line."""
-
-    matches: dict[str, list[tuple[str, Any]]] = {}
-    for match in MRK_ALT_RE.finditer(line):
-        raw_label = match.group(2)
-        matches.setdefault(_normalize_altitude_label(raw_label), []).append(
-            (raw_label, match.group(1))
         )
     return matches
 

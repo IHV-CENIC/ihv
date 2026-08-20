@@ -24,6 +24,7 @@ from dashboard.chirpstack.apogee_uv_runtime_sources import (
 from dashboard.chirpstack.client import load_settings
 from scripts.json_helpers import write_json
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 THINGSBOARD_FIELD = f"data_{UV_FIELD}"
@@ -140,7 +141,7 @@ def main() -> int:
     parser.add_argument(
         "--thingsboard-config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument(
         "--report",

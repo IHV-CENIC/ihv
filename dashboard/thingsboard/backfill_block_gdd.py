@@ -30,9 +30,10 @@ from dashboard.thingsboard.thingsboard_telemetry_writes import (
     write_batch_with_retries,
 )
 from scripts.json_helpers import load_json_object, write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
-DEFAULT_CONFIG = Path("dashboard/thingsboard-credentials.secret.yaml")
+DEFAULT_CONFIG = THINGSBOARD_CREDENTIALS_PATH
 DEFAULT_MAPPING = Path("dashboard/device_block_map.json")
 DEFAULT_TELEMETRY_INVENTORY = Path("dashboard/thingsboard/thingsboard_telemetry_keys.json")
 

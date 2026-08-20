@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.catalog_audit import LocalCatalogAudit
-from scripts.json_helpers import load_json_object_if_exists, write_json
+from map.ingestion.local_catalog_layout import LocalCatalogLayout
 
 
 @dataclass(frozen=True)
@@ -15,24 +15,12 @@ class LocalStacCatalog:
     """Persist filesystem STAC snapshots independently of dataset lifecycle writes.
 
     Attributes:
-        root: Filesystem catalog root.
+        layout: Directory contract locating the STAC snapshot records.
         audit: Direct audit owner for STAC mutations.
     """
 
-    root: Path
+    layout: LocalCatalogLayout
     audit: LocalCatalogAudit
-
-    @property
-    def collections_dir(self) -> Path:
-        """Return the local STAC collections directory."""
-
-        return self.root / "catalog" / "stac" / "collections"
-
-    @property
-    def items_dir(self) -> Path:
-        """Return the local STAC items directory."""
-
-        return self.root / "catalog" / "stac" / "items"
 
     def save_collections(self, collections: Sequence[Mapping[str, Any]]) -> list[Path]:
         """Persist STAC collections and audit each previous-state-aware write.
@@ -44,21 +32,16 @@ class LocalStacCatalog:
             Paths to the persisted collection files in input order.
         """
 
-        paths = []
-        for collection in collections:
-            path = self.collections_dir / f"{collection['id']}.json"
-            payload = dict(collection)
-            previous = load_json_object_if_exists(path)
-            write_json(path, collection, create_parents=True, sort_keys=True)
-            self.audit.write_record(
-                "stac_collection",
-                str(collection["id"]),
-                "stac_collection_saved",
-                payload,
-                previous_state=previous,
+        return [
+            self.audit.write_record_json(
+                self.layout.stac_collections_dir / f"{collection['id']}.json",
+                collection,
+                record_type="stac_collection",
+                record_id=str(collection["id"]),
+                action="stac_collection_saved",
             )
-            paths.append(path)
-        return paths
+            for collection in collections
+        ]
 
     def save_item(self, item: Mapping[str, Any]) -> Path:
         """Persist one STAC item and append its audit history.
@@ -71,18 +54,13 @@ class LocalStacCatalog:
         """
 
         collection_id = str(item["collection"])
-        path = self.items_dir / collection_id / f"{item['id']}.json"
-        payload = dict(item)
-        previous = load_json_object_if_exists(path)
-        write_json(path, payload, create_parents=True, sort_keys=True)
-        self.audit.write_record(
-            "stac_item",
-            str(item["id"]),
-            "stac_item_saved",
-            payload,
-            previous_state=previous,
+        return self.audit.write_record_json(
+            self.layout.stac_items_dir / collection_id / f"{item['id']}.json",
+            item,
+            record_type="stac_item",
+            record_id=str(item["id"]),
+            action="stac_item_saved",
         )
-        return path
 
 
 __all__ = ["LocalStacCatalog"]

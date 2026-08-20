@@ -214,7 +214,17 @@ macos_install_nightly_payload() {
 }
 
 macos_install_upload_bisync_payload() {
+    local guards="${MACOS_INSTALL_SCRIPTS_DIR}/volume_guards.sh"
+
     macos_install_copy_wrapper_script "run-ihv-upload-bisync.sh"
+    # The wrapper sources this guard beside itself, so a missing copy would fail the LaunchAgent
+    # at startup rather than before it can touch either volume.
+    cp "${MACOS_INSTALL_SOURCE_DIR}/volume_guards.sh" "${guards}"
+    chmod +x "${guards}"
+    if [[ ! -x "${guards}" ]]; then
+        echo "ERROR: backup volume guards were not installed: ${guards}" >&2
+        return 1
+    fi
     macos_install_plist "com.ihv.ihv-upload-bisync.plist.tpl"
 }
 

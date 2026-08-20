@@ -29,13 +29,14 @@ from dashboard.purpleair.historical_request_plan import (
 from dashboard.purpleair.historical_source import download_history
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
 from scripts.json_helpers import load_json_object, write_json_object_atomically
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 DEFAULT_CACHE_PATH = Path("tmp/purpleair-history-cache.json")
 DEFAULT_REPORT_PATH = Path("dashboard/purpleair/reconciliation/historical_backfill.json")
 DEFAULT_RUNTIME_ENV_PATH = Path("tmp/purpleair.env")
 DEFAULT_API_ENV_PATH = Path(".env")
-DEFAULT_THINGSBOARD_CONFIG = Path("dashboard/thingsboard-credentials.secret.yaml")
+DEFAULT_THINGSBOARD_CONFIG = THINGSBOARD_CREDENTIALS_PATH
 
 
 def write_report(path: Path, payload: dict[str, Any]) -> None:

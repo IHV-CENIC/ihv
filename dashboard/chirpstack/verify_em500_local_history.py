@@ -31,6 +31,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 )
 from scripts.json_helpers import load_json_object, write_json
 from scripts.time_helpers import utc_now_iso
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
@@ -191,7 +192,7 @@ def main() -> int:
     parser.add_argument(
         "--thingsboard-config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--capture-timeout", type=float, default=900)
     operation = parser.add_mutually_exclusive_group()

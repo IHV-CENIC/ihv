@@ -15,6 +15,7 @@ from dashboard.influxdb.influxdb_variable_markdown import (
     render_variables_markdown as _render_variables_markdown,
 )
 from scripts.json_helpers import write_json
+from dashboard.influxdb.influxdb_common import INFLUXDB_CREDENTIALS_PATH
 
 
 def main() -> int:
@@ -22,7 +23,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--config",
-        default="dashboard/influxdb-credentials.secret.yaml",
+        default=INFLUXDB_CREDENTIALS_PATH,
         type=Path,
     )
     parser.add_argument("--bucket", default="ihv")

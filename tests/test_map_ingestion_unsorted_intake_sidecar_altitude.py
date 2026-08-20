@@ -41,6 +41,25 @@ def test_parse_sidecar_altitude_samples_prefers_relative_height() -> None:
     ) == [AltitudeSample(59.125, tag="HMSL", reference="msl")]
 
 
+def test_labeled_sidecar_parsing_keeps_per_format_label_and_value_order() -> None:
+    """The shared line parser reads each format's own label and value positions."""
+
+    assert parse_sidecar_altitude_samples_text(
+        "1\t601829.9\t[2401]\t60.683,Ellh\t50,Q\n2\t601830.9\t[2402]\t61.5,Alt\t50,Q\n",
+        ".mrk",
+    ) == [
+        AltitudeSample(60.683, tag="Ellh", reference="ellipsoid"),
+        AltitudeSample(61.5, tag="Alt", reference="unspecified"),
+    ]
+    assert parse_sidecar_altitude_samples_text(
+        "[abs_alt: 91.2 rel_alt: 32.4]\n[gps_alt: 88.1]\n",
+        ".srt",
+    ) == [
+        AltitudeSample(32.4, tag="rel_alt", reference="relative"),
+        AltitudeSample(88.1, tag="gps_alt", reference="gps"),
+    ]
+
+
 def test_sidecar_altitude_parser_does_not_restore_raw_value_wrapper() -> None:
     """The sample parser is the only public sidecar altitude contract."""
 

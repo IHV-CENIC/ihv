@@ -19,6 +19,9 @@ from scripts.config_placeholders import is_placeholder
 from scripts.service_urls import normalize_influxdb_base_url
 
 
+INFLUXDB_CREDENTIALS_PATH = Path("dashboard/influxdb-credentials.secret.yaml")
+
+
 @dataclass(frozen=True)
 class InfluxRequestContext:
     """Carry one authenticated InfluxDB request contract across a probe run.

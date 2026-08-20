@@ -23,8 +23,9 @@ from dashboard.thingsboard.thingsboard_auth import (
 )
 from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
 from scripts.json_helpers import write_json as _write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
-_DEFAULT_CONFIG_PATH = _Path("dashboard/thingsboard-credentials.secret.yaml")
+_DEFAULT_CONFIG_PATH = THINGSBOARD_CREDENTIALS_PATH
 _WidgetTypePayloadFactory = _Callable[[], _Mapping[str, _Any]]
 
 

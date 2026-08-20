@@ -24,6 +24,7 @@ from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 from scripts.json_helpers import load_json_object, write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def records_from_probe(
@@ -143,7 +144,7 @@ def main() -> int:
     parser.add_argument(
         "--thingsboard-config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--apply", action="store_true")

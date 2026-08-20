@@ -1,7 +1,5 @@
 # IHV - TODO Tasklist
 
-\***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
-
 \*\*\*\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\*
 
 \*\*\*\*SPLIT FILE EDITS INTO DISCRETE STEPS TO AVOID ERRORS\*\*
@@ -72,6 +70,12 @@
 
 ## Pending Tasks
 
+- [ ] configure chirpstack to also write to the existing ihv-cenic postgres database; backfill
+      the postgres database with the existing data in influxdb and thingsboard; this will allow
+      us to use the data in the ihv-cenic dashboard and notebooks without having to query
+      influxdb directly, and serve as a backup for the data in case of issues with influxdb or
+      thingsboard;
+
 - [x] thingsboard weather station dashboard: move the atmos solar line from 'weather
       conditions' to 'UV-A Irradiance' and update the labels to differentiate between the atmos
       and su-221 sensors; why are the readings so different between the two? they are mounted
@@ -105,6 +109,55 @@
       correct influxdb data sources
 
 ## Maintenance
+
+- [x] Give the ThingsBoard and InfluxDB credential file locations one owner each.
+  - `thingsboard_auth` and `influxdb_common` now declare the paths their loaders consume; 31
+    sites across GIS, ChirpStack, InfluxDB, PurpleAir, and ThingsBoard import them, and a
+    per-file guard fails if either filename is spelled out anywhere else.
+
+- [x] Give the local catalog one owner for its on-disk record layout.
+  - `LocalCatalogLayout` now declares every record, log, and history directory once; the query,
+    write, STAC, audit, and Dagster-reporting owners resolve through it, and a resurrection
+    guard fails if another module spells the layout out again.
+
+- [x] Consolidate the duplicated macOS backup-volume identity guard on one shared helper.
+  - `mirror_backup_volume.sh` and `run-ihv-upload-bisync.sh` now source one `volume_guards.sh`,
+    the installer ships it beside the LaunchAgent copy, and a branch-by-branch differential
+    check plus `make all` pass.
+
+- [ ] Delete two dead helpers found while scanning for unreferenced surfaces:
+      `GIS/scripts/enrich_sensor_sheet_blocks.py::nearest_block_suggestion` has no reference
+      anywhere in the repo, and
+      `scripts/ihv_sorter/gps_sidecar.py::has_sidecar_truncation_warning` is referenced only by
+      its own `__all__`. Remove both plus the `__all__` entry, and confirm no notebook or shell
+      caller depends on them first.
+
+- [x] Retire the duplicate ATMOS 41 device identity and public-assignment flow in the PurpleAir
+      provisioning package.
+  - The ATMOS 41 UUID now has one declaration on `gdd_daily_contract`, and PurpleAir
+    provisioning reuses `thingsboard_reference_device.ensure_device_public` instead of a
+    private copy; an absence guard and `make all` pass.
+
+- [ ] Give the unsorted-intake CLI the embedded-GPS sampling and cache options its report
+      contract already accepts. `UnsortedIntakeOptions` declares `embedded_gps_sample_every`,
+      `skip_embedded_gps_when_sidecar_points`, `embedded_gps_cache_root`, and
+      `set_report_cache_root`, and `dagster_asset_payloads.unsorted_intake_options` sets all
+      four from op config, but `cli_unsorted_intake_commands` registers no arguments for them,
+      so command-line runs are stuck on the defaults. The sorted-media CLI exposes the same
+      four. Add the missing arguments, then consolidate the shared media-inspection settings
+      block that is currently spelled out six times across `cli_sorted_media_commands`,
+      `cli_unsorted_intake_commands`, and `dagster_asset_payloads`.
+
+- [x] Collapse mirrored map-ingestion GPS summary and sidecar altitude variants onto
+      parameterized owners.
+  - Replaced the sidecar/embedded GPS summary pair with one typed evidence-kind owner and the
+    SRT/MRK altitude parser pair with one labeled-line owner; a differential check over 4000
+    randomized summary cases and 2639 sidecar parses plus `make all` pass.
+
+- [x] Consolidate local catalog audited JSON record writes on the shared audit owner.
+  - Moved previous-state capture and canonical JSON persistence onto `LocalCatalogAudit`,
+    collapsing seven duplicated dataset, review, asset, product, and STAC write sequences;
+    focused rewrite-audit coverage and `make all` pass.
 
 - [x] Replace the MCP single-chunk 13-argument builder with a typed field contract.
   - Migrated paper, code, image, and video adapters to `ChunkRecordFields`, retired the unused

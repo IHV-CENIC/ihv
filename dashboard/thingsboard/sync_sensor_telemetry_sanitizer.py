@@ -28,6 +28,7 @@ from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
     run_update_script_test as _run_update_script_test,
 )
 from scripts.json_helpers import write_json as _write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def test_sanitizer_script(
@@ -74,7 +75,7 @@ def main() -> None:
     parser.add_argument(
         "--config",
         type=_Path,
-        default=_Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
         help="ThingsBoard credentials file (default: %(default)s)",
     )
     parser.add_argument("--device-name", help="Device used with --test-message")

@@ -24,10 +24,11 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     select_devices_by_name,
 )
 from dashboard.thingsboard.thingsboard_device_queries import load_device_snapshot
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MAPPING_PATH = REPO_ROOT / "dashboard" / "device_block_map.json"
-DEFAULT_CONFIG_PATH = REPO_ROOT / "dashboard" / "thingsboard-credentials.secret.yaml"
+DEFAULT_CONFIG_PATH = REPO_ROOT / THINGSBOARD_CREDENTIALS_PATH
 
 
 def main() -> int:

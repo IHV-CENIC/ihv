@@ -6,6 +6,9 @@ import subprocess
 
 SCRIPT = Path(__file__).parents[1] / "storage/macos/run-ihv-upload-bisync.sh"
 PLIST = Path(__file__).parents[1] / "storage/macos/com.ihv.ihv-upload-bisync.plist.tpl"
+MIRROR = Path(__file__).parents[1] / "storage/macos/mirror_backup_volume.sh"
+GUARDS = Path(__file__).parents[1] / "storage/macos/volume_guards.sh"
+INSTALLER = Path(__file__).parents[1] / "storage/macos/install_macos_support.sh"
 
 
 def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None:
@@ -63,3 +66,23 @@ def test_bisync_launchagent_runs_on_a_bounded_interval() -> None:
     assert "com.ihv.ihv-upload-bisync" in plist
     assert "run-ihv-upload-bisync.sh" in plist
     assert "<integer>900</integer>" in plist
+
+
+def test_destructive_volume_workflows_share_one_installed_identity_guard() -> None:
+    """Both volume workflows source the guard, and the installed agent ships a copy of it."""
+
+    guards = GUARDS.read_text(encoding="utf-8")
+    installer = INSTALLER.read_text(encoding="utf-8")
+
+    assert "verify_volume() {" in guards
+    assert "diskutil info" in guards
+    for script_path in (SCRIPT, MIRROR):
+        script = script_path.read_text(encoding="utf-8")
+        assert 'source "${macos_volume_guards_dir}/volume_guards.sh"' in script
+        assert "verify_volume() {" not in script
+        assert "die() {" not in script
+
+    # launchd runs the installed copy from MACOS_INSTALL_SCRIPTS_DIR, so the sourced guard has
+    # to land beside it or the agent cannot start.
+    assert 'cp "${MACOS_INSTALL_SOURCE_DIR}/volume_guards.sh" "${guards}"' in installer
+    assert 'local guards="${MACOS_INSTALL_SCRIPTS_DIR}/volume_guards.sh"' in installer

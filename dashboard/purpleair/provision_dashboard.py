@@ -11,6 +11,7 @@ from urllib.error import HTTPError, URLError
 from dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from dashboard.purpleair.dashboard_provisioning import provision_public_dashboard
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 DEFAULT_TEMPLATE = Path("dashboard/thingsboard/weather_station.json")
@@ -25,7 +26,7 @@ def main() -> int:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)

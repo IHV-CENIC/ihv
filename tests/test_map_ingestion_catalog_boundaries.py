@@ -14,6 +14,7 @@ from map.ingestion import (
     catalog_audit,
     local_catalog_dataset_queries,
     local_catalog_dataset_writes,
+    local_catalog_layout,
     local_catalog_related_record_queries,
     local_catalog_related_record_writes,
     local_catalog_stac,
@@ -389,3 +390,47 @@ def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
     assert validation.__all__ == ["ValidationError", "utc_timestamp"]
     assert contract_validation.__all__ == ["validate_enum", "validate_timestamp"]
     assert not Path("map/ingestion/contracts.py").exists()
+
+
+def test_local_catalog_directory_layout_has_exactly_one_declaration() -> None:
+    """Keep the on-disk record layout in one owner so reads and writes cannot diverge."""
+
+    assert local_catalog_layout.__all__ == ["LocalCatalogLayout"]
+
+    layout = local_catalog_layout.LocalCatalogLayout(Path("/catalog-root"))
+    assert layout.datasets_dir == Path("/catalog-root/catalog/datasets")
+    assert layout.review_dir == Path("/catalog-root/review_queue")
+    assert layout.assets_dir == Path("/catalog-root/catalog/assets")
+    assert layout.products_dir == Path("/catalog-root/catalog/products")
+    assert layout.stac_collections_dir == Path("/catalog-root/catalog/stac/collections")
+    assert layout.stac_items_dir == Path("/catalog-root/catalog/stac/items")
+    assert layout.history_dir == Path("/catalog-root/catalog/history")
+    assert layout.event_log_path == Path("/catalog-root/logs/ingestion_events.jsonl")
+    assert layout.audit_log_path == Path("/catalog-root/logs/catalog_audit.jsonl")
+
+    # Any other module spelling these out again reintroduces the divergence this owner removed.
+    declaring_sources = sorted(
+        source.name
+        for source in Path("map/ingestion").glob("*.py")
+        if '"catalog" / "' in source.read_text(encoding="utf-8")
+        or '/ "review_queue"' in source.read_text(encoding="utf-8")
+        or '"logs" / "' in source.read_text(encoding="utf-8")
+    )
+    assert declaring_sources == ["local_catalog_layout.py"]
+
+
+def test_local_catalog_components_share_one_layout_instance() -> None:
+    """Every filesystem component resolves paths through the store's single layout."""
+
+    store = CatalogStore.from_path("/catalog-root")
+
+    assert store.layout == local_catalog_layout.LocalCatalogLayout(Path("/catalog-root"))
+    for component in (
+        store.audit,
+        store.dataset_queries,
+        store.dataset_writes,
+        store.related_record_queries,
+        store.related_record_writes,
+        store.stac,
+    ):
+        assert component.layout == store.layout

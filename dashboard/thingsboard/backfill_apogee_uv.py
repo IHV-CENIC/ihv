@@ -24,6 +24,7 @@ from dashboard.thingsboard.apogee_uv_replay_sources import (
 )
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from scripts.json_helpers import write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,7 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--start-ts", type=int)
     parser.add_argument("--end-ts", type=int)

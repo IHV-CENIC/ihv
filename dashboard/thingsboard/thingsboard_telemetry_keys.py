@@ -19,6 +19,7 @@ from scripts.json_helpers import write_json
 from dashboard.thingsboard.thingsboard_telemetry_inventory import (
     collect_telemetry_inventory as _collect_telemetry_inventory,
 )
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def print_summary(inventory: dict[str, Any]) -> None:
@@ -36,7 +37,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--config",
-        default="dashboard/thingsboard-credentials.secret.yaml",
+        default=THINGSBOARD_CREDENTIALS_PATH,
         type=Path,
     )
     parser.add_argument("--page-size", default=100, type=int)

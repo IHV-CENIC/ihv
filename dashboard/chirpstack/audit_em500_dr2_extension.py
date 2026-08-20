@@ -33,6 +33,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import write_json
 from scripts.time_helpers import parse_rfc3339_utc
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 EXTENSION_TARGETS = tuple(
@@ -136,7 +137,7 @@ def main() -> int:
     parser.add_argument(
         "--thingsboard-config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--not-before", type=parse_rfc3339_utc, required=True)
     parser.add_argument("--timeout-seconds", type=float, default=5)

@@ -30,22 +30,9 @@ readonly DESTINATION_VOLUME="/Volumes/ihv-studio-ext"
 readonly SOURCE_VOLUME_NAME="ihv-cenic-nvme"
 readonly DESTINATION_VOLUME_NAME="ihv-studio-ext"
 
-die() {
-    echo "ERROR: $*" >&2
-    exit 2
-}
-
-verify_volume() {
-    local volume_path="$1"
-    local expected_name="$2"
-    local volume_name
-
-    [[ -d "${volume_path}" ]] || die "Volume is not mounted: ${volume_path}"
-    command -v diskutil >/dev/null 2>&1 || die "diskutil is required on macOS"
-    volume_name="$(diskutil info "${volume_path}" 2>/dev/null | awk -F: '/Volume Name:/ { sub(/^[[:space:]]+/, "", $2); print $2; exit }')"
-    [[ "${volume_name}" == "${expected_name}" ]] || \
-        die "Unexpected volume at ${volume_path}: expected ${expected_name}, found ${volume_name:-none}"
-}
+macos_volume_guards_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./volume_guards.sh
+source "${macos_volume_guards_dir}/volume_guards.sh"
 
 verify_volume "${SOURCE_VOLUME}" "${SOURCE_VOLUME_NAME}"
 verify_volume "${DESTINATION_VOLUME}" "${DESTINATION_VOLUME_NAME}"

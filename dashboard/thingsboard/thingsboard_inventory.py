@@ -23,6 +23,7 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_all_dashboards as _fetch_all_dashboards,
 )
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
@@ -94,7 +95,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--config",
-        default="dashboard/thingsboard-credentials.secret.yaml",
+        default=THINGSBOARD_CREDENTIALS_PATH,
         type=Path,
     )
     parser.add_argument("--page-size", default=100, type=int)

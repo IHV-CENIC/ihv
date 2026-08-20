@@ -13,6 +13,7 @@ from dashboard.influxdb.influxdb_bucket_inventory import (
 )
 from dashboard.influxdb.influxdb_inventory_summary import print_summary as _print_summary
 from scripts.json_helpers import write_json
+from dashboard.influxdb.influxdb_common import INFLUXDB_CREDENTIALS_PATH
 
 
 def main() -> int:
@@ -20,7 +21,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--config",
-        default="dashboard/influxdb-credentials.secret.yaml",
+        default=INFLUXDB_CREDENTIALS_PATH,
         type=Path,
     )
     parser.add_argument("--range-start", default="-90d")

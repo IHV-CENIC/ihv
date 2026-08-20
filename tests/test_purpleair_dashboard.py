@@ -10,12 +10,12 @@ import pytest
 from dashboard.purpleair import dashboard_chart_specs as specs
 from dashboard.purpleair import dashboard_generation, dashboard_provisioning
 from dashboard.purpleair.dashboard_generation import build_public_dashboard
+from dashboard.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from scripts.json_helpers import load_json_object
 
 
 DEVICE_ID = "984f66e0-8f67-11f1-8f07-39f8212df08f"
-ATMOS41_DEVICE_ID = "a4302a80-afca-11f0-b774-495d95d2e440"
 
 
 def _session() -> ThingsBoardSession:
@@ -162,20 +162,12 @@ def test_environment_charts_add_estimates_and_the_proximal_atmos41_reference() -
     assert atmos_humidity["usePostProcessing"] is False
 
 
-def test_atmos41_public_assignment_is_idempotent(monkeypatch) -> None:
-    """Keep the public reference binding readable without repeating its mutation."""
+def test_atmos41_public_assignment_reuses_the_reference_device_owner() -> None:
+    """Keep one owner for ThingsBoard public-device assignment and ATMOS 41 identity."""
 
-    calls: list[tuple[str, str]] = []
-    monkeypatch.setattr(
-        dashboard_provisioning,
-        "session_request",
-        lambda _session, *, path, method, payload=None: (
-            calls.append((path, method)) or {"customerIsPublic": True}
-        ),
-    )
-
-    assert dashboard_provisioning.ensure_atmos41_public(_session()) is False
-    assert calls == [(f"/api/device/info/{ATMOS41_DEVICE_ID}", "GET")]
+    assert not hasattr(dashboard_provisioning, "ensure_atmos41_public")
+    assert "ATMOS41_DEVICE_ID" not in dashboard_provisioning.__all__
+    assert dashboard_provisioning.ATMOS41_DEVICE_ID is ATMOS41_DEVICE_ID
 
 
 def test_public_assignment_is_idempotent(monkeypatch) -> None:

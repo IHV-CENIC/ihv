@@ -31,22 +31,9 @@ readonly CONFLICT_MARKER=".ihv-conflict"
 readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"
 readonly CHECK_SYNC="${IHV_UPLOAD_BISYNC_CHECK_SYNC:-false}"
 
-die() {
-    echo "ERROR: $*" >&2
-    exit 2
-}
-
-verify_volume() {
-    local volume_path="$1"
-    local expected_name="$2"
-    local volume_name
-
-    [[ -d "${volume_path}" ]] || die "Volume is not mounted: ${volume_path}"
-    command -v diskutil >/dev/null 2>&1 || die "diskutil is required on macOS"
-    volume_name="$(diskutil info "${volume_path}" 2>/dev/null | awk -F: '/Volume Name:/ { sub(/^[[:space:]]+/, "", $2); print $2; exit }')"
-    [[ "${volume_name}" == "${expected_name}" ]] || \
-        die "Unexpected volume at ${volume_path}: expected ${expected_name}, found ${volume_name:-none}"
-}
+macos_volume_guards_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./volume_guards.sh
+source "${macos_volume_guards_dir}/volume_guards.sh"
 
 rclone_path_exists() {
     rclone lsjson "$1" --stat >/dev/null 2>&1

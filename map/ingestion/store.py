@@ -11,6 +11,7 @@ from pathlib import Path
 
 from map.ingestion.catalog_audit import LocalCatalogAudit
 from map.ingestion.local_catalog_dataset_queries import LocalDatasetQuery
+from map.ingestion.local_catalog_layout import LocalCatalogLayout
 from map.ingestion.local_catalog_dataset_writes import LocalDatasetWriter
 from map.ingestion.local_catalog_related_record_queries import LocalRelatedRecordQuery
 from map.ingestion.local_catalog_related_record_writes import LocalRelatedRecordWriter
@@ -45,6 +46,16 @@ class CatalogStore:
         return cls(Path(path))
 
     @property
+    def layout(self) -> LocalCatalogLayout:
+        """Bind the on-disk record layout to this root.
+
+        Returns:
+            Directory contract every component of this store resolves paths through.
+        """
+
+        return LocalCatalogLayout(self.root)
+
+    @property
     def audit(self) -> LocalCatalogAudit:
         """Bind the catalog event and audit owner to this root.
 
@@ -52,7 +63,7 @@ class CatalogStore:
             Filesystem audit component for the caller's immediate operation.
         """
 
-        return LocalCatalogAudit(self.root)
+        return LocalCatalogAudit(self.layout)
 
     @property
     def dataset_queries(self) -> LocalDatasetQuery:
@@ -62,7 +73,7 @@ class CatalogStore:
             Local dataset query component for the caller's immediate operation.
         """
 
-        return LocalDatasetQuery(self.root)
+        return LocalDatasetQuery(self.layout)
 
     @property
     def dataset_writes(self) -> LocalDatasetWriter:
@@ -72,7 +83,7 @@ class CatalogStore:
             Local dataset write component sharing this catalog's audit owner.
         """
 
-        return LocalDatasetWriter(self.root, self.audit)
+        return LocalDatasetWriter(self.layout, self.audit)
 
     @property
     def related_record_queries(self) -> LocalRelatedRecordQuery:
@@ -82,7 +93,7 @@ class CatalogStore:
             Local related-record query component for the caller's immediate operation.
         """
 
-        return LocalRelatedRecordQuery(self.root)
+        return LocalRelatedRecordQuery(self.layout)
 
     @property
     def related_record_writes(self) -> LocalRelatedRecordWriter:
@@ -92,7 +103,7 @@ class CatalogStore:
             Local related-record write component sharing this catalog's audit owner.
         """
 
-        return LocalRelatedRecordWriter(self.root, self.audit)
+        return LocalRelatedRecordWriter(self.layout, self.audit)
 
     @property
     def stac(self) -> LocalStacCatalog:
@@ -102,7 +113,7 @@ class CatalogStore:
             Local STAC component sharing this catalog's audit owner.
         """
 
-        return LocalStacCatalog(self.root, self.audit)
+        return LocalStacCatalog(self.layout, self.audit)
 
 
 __all__ = ["CatalogStore"]

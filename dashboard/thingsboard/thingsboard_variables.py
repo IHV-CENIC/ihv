@@ -25,6 +25,7 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 from dashboard.thingsboard.thingsboard_variable_markdown import render_markdown
 from dashboard.thingsboard.thingsboard_variable_inventory import collect_global_values
 from dashboard.thingsboard.thingsboard_variable_summary import summarize_dashboard
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
@@ -66,7 +67,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--config",
-        default="dashboard/thingsboard-credentials.secret.yaml",
+        default=THINGSBOARD_CREDENTIALS_PATH,
         type=Path,
     )
     parser.add_argument("--page-size", default=100, type=int)

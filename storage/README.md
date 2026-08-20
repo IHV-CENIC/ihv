@@ -373,6 +373,7 @@ local-volume S3 backup agent.
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                                         |
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; runs pre-upload reconcile, then `upload_ihv_data.sh`                 |
 | `run-ihv-upload-bisync.sh`         | Backup-Mac-only two-way `IHV-UPLOAD` sync between the external staging volume and NVMe                         |
+| `volume_guards.sh`                 | Shared `diskutil` identity check both destructive volume workflows source before touching a disk               |
 
 The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contract, and failure
 modes inline so operators can debug LaunchAgent issues from the script headers without chasing

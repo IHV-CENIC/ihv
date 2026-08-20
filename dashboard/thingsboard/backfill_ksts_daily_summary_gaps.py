@@ -31,9 +31,10 @@ from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
-DEFAULT_CONFIG = Path("dashboard/thingsboard-credentials.secret.yaml")
+DEFAULT_CONFIG = THINGSBOARD_CREDENTIALS_PATH
 
 
 def _readback_mismatches(

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
+from map.ingestion.local_catalog_layout import LocalCatalogLayout
 from scripts.json_helpers import load_json_records
 
 
@@ -14,22 +14,10 @@ class LocalRelatedRecordQuery:
     """Load per-dataset related records under one local root.
 
     Attributes:
-        root: Filesystem catalog root.
+        layout: Directory contract locating the asset and product records.
     """
 
-    root: Path
-
-    @property
-    def assets_dir(self) -> Path:
-        """Return the local per-dataset asset metadata directory."""
-
-        return self.root / "catalog" / "assets"
-
-    @property
-    def products_dir(self) -> Path:
-        """Return the local processed-product metadata directory."""
-
-        return self.root / "catalog" / "products"
+    layout: LocalCatalogLayout
 
     def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load every asset associated with one dataset.
@@ -41,7 +29,7 @@ class LocalRelatedRecordQuery:
             Asset payloads in stable filename order.
         """
 
-        return load_json_records(self.assets_dir / dataset_id)
+        return load_json_records(self.layout.assets_dir / dataset_id)
 
     def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load every processed product associated with one dataset.
@@ -53,7 +41,7 @@ class LocalRelatedRecordQuery:
             Product payloads in stable filename order.
         """
 
-        return load_json_records(self.products_dir / dataset_id)
+        return load_json_records(self.layout.products_dir / dataset_id)
 
 
 __all__ = ["LocalRelatedRecordQuery"]

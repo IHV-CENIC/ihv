@@ -13,7 +13,9 @@ from pathlib import Path
 import re
 from typing import Any, Mapping
 
+from map.ingestion.local_catalog_layout import LocalCatalogLayout
 from map.ingestion.validation import utc_timestamp
+from scripts.json_helpers import load_json_object_if_exists, write_json
 
 
 def catalog_change_source() -> str:
@@ -31,28 +33,77 @@ class LocalCatalogAudit:
     """Append local catalog events and previous-state-aware audit history.
 
     Attributes:
-        root: Filesystem catalog root containing the shared logs and record history.
+        layout: Directory contract locating the shared logs and record history.
     """
 
-    root: Path
+    layout: LocalCatalogLayout
 
-    @property
-    def event_log_path(self) -> Path:
-        """Return the ingestion JSONL event log path."""
+    def write_event_json(
+        self,
+        path: Path,
+        payload: Mapping[str, Any],
+        *,
+        event_type: str,
+        dataset_id: str,
+        record_type: str,
+        record_id: str | None = None,
+    ) -> Path:
+        """Replace one catalog JSON record and append its ingestion event.
 
-        return self.root / "logs" / "ingestion_events.jsonl"
+        Args:
+            path: Destination catalog JSON document.
+            payload: New JSON-compatible record state.
+            event_type: Stable mutation action name.
+            dataset_id: Dataset associated with the event.
+            record_type: Logical catalog record category.
+            record_id: Optional record identity distinct from ``dataset_id``.
 
-    @property
-    def audit_log_path(self) -> Path:
-        """Return the catalog-wide audit JSONL path."""
+        Returns:
+            The path that now holds the persisted record.
+        """
 
-        return self.root / "logs" / "catalog_audit.jsonl"
+        previous = _replace_catalog_json(path, payload)
+        self.write_event(
+            event_type,
+            dataset_id,
+            payload,
+            previous_state=previous,
+            record_type=record_type,
+            record_id=record_id,
+        )
+        return path
 
-    @property
-    def history_dir(self) -> Path:
-        """Return the per-record catalog history directory."""
+    def write_record_json(
+        self,
+        path: Path,
+        payload: Mapping[str, Any],
+        *,
+        record_type: str,
+        record_id: str,
+        action: str,
+    ) -> Path:
+        """Replace one catalog JSON record and append only its audit history.
 
-        return self.root / "catalog" / "history"
+        Args:
+            path: Destination catalog JSON document.
+            payload: New JSON-compatible record state.
+            record_type: Logical catalog record category.
+            record_id: Stable record identity within the category.
+            action: Mutation action recorded for the change.
+
+        Returns:
+            The path that now holds the persisted record.
+        """
+
+        previous = _replace_catalog_json(path, payload)
+        self.write_record(
+            record_type,
+            record_id,
+            action,
+            payload,
+            previous_state=previous,
+        )
+        return path
 
     def write_event(
         self,
@@ -88,7 +139,7 @@ class LocalCatalogAudit:
             "created_at": created_at,
             "updated_at": created_at,
         }
-        _append_jsonl_record(self.event_log_path, event)
+        _append_jsonl_record(self.layout.event_log_path, event)
         self.write_record(
             record_type,
             resolved_record_id,
@@ -130,9 +181,25 @@ class LocalCatalogAudit:
             "source": catalog_change_source(),
             "updated_at": timestamp,
         }
-        _append_jsonl_record(self.audit_log_path, audit_event)
+        _append_jsonl_record(self.layout.audit_log_path, audit_event)
         history_name = f"{_safe_history_name(record_id)}.jsonl"
-        _append_jsonl_record(self.history_dir / record_type / history_name, audit_event)
+        _append_jsonl_record(self.layout.history_dir / record_type / history_name, audit_event)
+
+
+def _replace_catalog_json(path: Path, payload: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Overwrite one catalog JSON document and return the state it replaced.
+
+    Args:
+        path: Destination catalog JSON document.
+        payload: New JSON-compatible record state.
+
+    Returns:
+        The previously persisted object, or ``None`` when the record is new.
+    """
+
+    previous = load_json_object_if_exists(path)
+    write_json(path, dict(payload), create_parents=True, sort_keys=True)
+    return previous
 
 
 def _safe_history_name(record_id: str) -> str:

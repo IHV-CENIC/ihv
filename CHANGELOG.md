@@ -2,6 +2,39 @@
 
 ## 2026-08-19
 
+- Gave the ThingsBoard and InfluxDB credential file locations one owner each. The two paths
+  were previously written out at 31 command-line and module-constant sites in three
+  inconsistent forms, so moving or renaming a credentials file meant editing every caller. The
+  modules that already load those credentials now declare the paths, and repo-root anchored
+  callers compose the same shared value.
+
+- Gave the local map catalog a single owner for its on-disk record layout. Dataset,
+  review-queue, asset, product, STAC, history, and log directories were previously spelled out
+  across six modules, so a layout change had to be repeated in each one and a missed edit would
+  leave reads and writes pointing at different directories. Every filesystem component now
+  resolves paths through `LocalCatalogLayout`.
+
+- Consolidated the macOS backup-volume identity guard used before destructive whole-tree
+  operations. The external-mirror and IHV-UPLOAD bisync workflows now source one
+  `storage/macos/volume_guards.sh` instead of carrying separate copies that could drift, and
+  the installer places that guard beside the installed bisync LaunchAgent script.
+
+- Retired the PurpleAir package's private ATMOS 41 device identity and public-assignment copy.
+  The device UUID now has a single declaration on the canonical GDD daily contract, and
+  dashboard provisioning publishes the comparison device through the shared ThingsBoard
+  reference-device owner it already used for the PurpleAir device.
+
+- Collapsed mirrored map-ingestion GPS and altitude variants onto parameterized owners. Sidecar
+  and embedded set-level GPS summaries now share one aggregator driven by a typed evidence-kind
+  describing each source's metadata key and summary key names, and the DJI SRT and MRK altitude
+  parsers share one labeled-line owner after the MRK expression adopted the same named label
+  and value groups.
+
+- Consolidated local map-catalog record persistence on the shared `LocalCatalogAudit` owner.
+  Dataset registration and update, review-queue rows, dataset assets, processed products, and
+  STAC collections and items now use one audited JSON write that captures the replaced state,
+  removing seven duplicated read-write-audit sequences.
+
 - Replaced the unused 13-argument MCP single-chunk builder and loose callback dictionaries with
   a frozen `ChunkRecordFields` contract. Paper, code, image, and video adapters now supply
   typed source-specific values directly to the canonical batch owner, and an absence guard

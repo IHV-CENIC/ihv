@@ -12,6 +12,7 @@ from dashboard.thingsboard import weather_gov_reference_device as _device_profil
 from dashboard.thingsboard import weather_gov_station as station_policy
 from dashboard.thingsboard import weather_gov_sync_deployment as sync_deployment
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 def main() -> int:
@@ -29,7 +30,7 @@ def main() -> int:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--namespace", default=sync_deployment.NAMESPACE)
     parser.add_argument("--apply", action="store_true")

@@ -19,10 +19,12 @@ from dashboard.purpleair.provisioning_runtime import (
 )
 from dashboard.purpleair.source import DEFAULT_SENSOR_URL
 from dashboard.purpleair import thingsboard_device as _device_profile
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
+from dashboard.influxdb.influxdb_common import INFLUXDB_CREDENTIALS_PATH
 
 
-DEFAULT_INFLUXDB_CONFIG = Path("dashboard/influxdb-credentials.secret.yaml")
-DEFAULT_THINGSBOARD_CONFIG = Path("dashboard/thingsboard-credentials.secret.yaml")
+DEFAULT_INFLUXDB_CONFIG = INFLUXDB_CREDENTIALS_PATH
+DEFAULT_THINGSBOARD_CONFIG = THINGSBOARD_CREDENTIALS_PATH
 DEFAULT_ENV_OUTPUT = Path("tmp/purpleair.env")
 DEFAULT_BUCKET_NAME = "ihv"
 DEFAULT_INFLUXDB_WRITE_URL = (

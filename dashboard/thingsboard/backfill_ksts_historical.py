@@ -20,6 +20,7 @@ from dashboard.thingsboard import thingsboard_reference_device as _reference_dev
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_telemetry import upload_telemetry
 from scripts.json_helpers import write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 DEFAULT_START_YEAR = FIRST_GDD_SEASON_YEAR
@@ -38,7 +39,7 @@ def main() -> int:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--report", type=Path)

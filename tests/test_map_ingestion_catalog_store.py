@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from map.ingestion.dataset_contracts import validate_dataset_record
 from map.ingestion.pipeline import load_metadata, register_dataset, search_datasets
 from map.ingestion.store import CatalogStore
 from map.ingestion.validation import ValidationError
@@ -115,6 +116,54 @@ def test_register_sensor_dataset_writes_stac_point_geometry(tmp_path: Path) -> N
         "type": "Point",
         "coordinates": [-122.894511299, 38.461896796],
     }
+
+
+def test_rewriting_catalog_records_audits_the_replaced_state(tmp_path: Path) -> None:
+    """Every local catalog owner records the payload its rewrite replaced."""
+
+    store = CatalogStore.from_path(tmp_path)
+    record = register_dataset(load_metadata(FIXTURES / "drone_rgb_p_20260318.json"), store)
+    dataset_id = record.dataset_id
+
+    store.dataset_writes.update(
+        validate_dataset_record({**record.to_dict(), "processing_state": "published"})
+    )
+    for role in ("raw", "derived"):
+        store.related_record_writes.save_asset(dataset_id, {"asset_id": "cog", "role": role})
+    for revision in (1, 2):
+        store.stac.save_item(
+            {
+                "id": "rewritten-item",
+                "collection": "ihv-drone-rgb-image",
+                "properties": {"revision": revision},
+            }
+        )
+
+    audit_rows = [
+        json.loads(line)
+        for line in (tmp_path / "logs" / "catalog_audit.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    replaced = {
+        row["action"]: row["previous_state"]
+        for row in audit_rows
+        if row["previous_state"] is not None
+    }
+
+    assert replaced["dataset_updated"]["processing_state"] == record.processing_state
+    assert replaced["asset_attached"]["role"] == "raw"
+    assert replaced["stac_item_saved"]["properties"] == {"revision": 1}
+    assert json.loads(
+        (
+            tmp_path
+            / "catalog"
+            / "stac"
+            / "items"
+            / "ihv-drone-rgb-image"
+            / "rewritten-item.json"
+        ).read_text(encoding="utf-8")
+    )["properties"] == {"revision": 2}
 
 
 def test_search_datasets_filters_by_space_time_and_modality(tmp_path: Path) -> None:

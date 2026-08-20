@@ -22,6 +22,9 @@ from scripts.config_placeholders import is_placeholder as _is_placeholder
 from scripts.service_urls import normalize_thingsboard_base_url as _normalize_base_url
 
 
+THINGSBOARD_CREDENTIALS_PATH = _Path("dashboard/thingsboard-credentials.secret.yaml")
+
+
 def fetch_current_user(session: _ThingsBoardSession) -> dict[str, _Any]:
     """Fetch the current authenticated ThingsBoard user payload.
 
@@ -134,4 +137,9 @@ def load_authenticated_session(config_path: _Path) -> _ThingsBoardSession:
     )
 
 
-__all__ = ["fetch_current_user", "load_authenticated_session", "login_headers"]
+__all__ = [
+    "THINGSBOARD_CREDENTIALS_PATH",
+    "fetch_current_user",
+    "load_authenticated_session",
+    "login_headers",
+]

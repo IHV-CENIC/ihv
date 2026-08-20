@@ -11,11 +11,12 @@ import time
 from dashboard.purpleair import thingsboard_device as _device_profile
 from dashboard.purpleair.atmos41_comparison import build_comparison_report
 from dashboard.purpleair.atmos41_comparison_series import timeseries_values
-from dashboard.purpleair.dashboard_provisioning import ATMOS41_DEVICE_ID
 from dashboard.thingsboard import thingsboard_reference_device as _reference_device
+from dashboard.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries
 from scripts.json_helpers import write_json
+from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 DEFAULT_INTERVAL_MS = 30 * 60 * 1000
@@ -36,7 +37,7 @@ def main() -> int:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("dashboard/thingsboard-credentials.secret.yaml"),
+        default=THINGSBOARD_CREDENTIALS_PATH,
     )
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--interval-ms", type=int, default=DEFAULT_INTERVAL_MS)
