@@ -13,6 +13,10 @@ from map.ingestion.metadata_report import (
 from map.ingestion.metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
+from map.ingestion.media_inspection_options import (
+    MediaInspectionOptions as _MediaInspectionOptions,
+    add_media_inspection_arguments as _add_media_inspection_arguments,
+)
 from map.ingestion.s3_scanner import scan_sorted_media as _scan_sorted_media
 from map.ingestion.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
@@ -46,18 +50,7 @@ def _add_metadata_report_parser(subcommands: _Subcommands) -> None:
     parser.add_argument("--max-sidecar-bytes", type=int, default=64_000)
     parser.add_argument("--no-sidecar-content", action="store_true")
     parser.add_argument("--block-kml-dir")
-    parser.add_argument("--parse-embedded-gps", action="store_true")
-    parser.add_argument("--max-embedded-gps-files-per-set", type=int, default=0)
-    parser.add_argument("--max-embedded-gps-sets", type=int, default=0)
-    parser.add_argument("--max-embedded-gps-media-bytes", type=int, default=0)
-    parser.add_argument("--embedded-gps-max-points", type=int, default=500)
-    parser.add_argument("--embedded-gps-sample-every", type=int, default=1)
-    parser.add_argument("--extract-embedded-gps-with-sidecars", action="store_true")
-    parser.add_argument("--embedded-gps-cache-root")
-    parser.add_argument("--set-report-cache-root")
-    parser.add_argument("--record-extractor-outputs", action="store_true")
-    parser.add_argument("--extractor-local-root")
-    parser.add_argument("--max-extractor-output-bytes", type=int, default=64_000)
+    _add_media_inspection_arguments(parser)
 
 
 def _run_scan_s3_command(args: _argparse.Namespace) -> dict[str, _Any]:
@@ -80,24 +73,14 @@ def _run_metadata_report_command(args: _argparse.Namespace) -> dict[str, _Any]:
 def _metadata_report_options(args: _argparse.Namespace) -> _MetadataReportOptions:
     """Build sorted metadata report options from parsed CLI arguments."""
 
+    media_inspection = _MediaInspectionOptions.from_cli_namespace(args)
     return _MetadataReportOptions(
         uri=args.s3_uri,
         endpoint_url=args.endpoint_url,
         max_sidecar_bytes=args.max_sidecar_bytes,
         parse_sidecar_content=not args.no_sidecar_content,
         block_kml_dir=args.block_kml_dir,
-        parse_embedded_gps_content=args.parse_embedded_gps,
-        max_embedded_gps_files_per_set=args.max_embedded_gps_files_per_set,
-        max_embedded_gps_sets=args.max_embedded_gps_sets,
-        max_embedded_gps_media_bytes=args.max_embedded_gps_media_bytes,
-        embedded_gps_max_points=args.embedded_gps_max_points,
-        embedded_gps_sample_every=args.embedded_gps_sample_every,
-        skip_embedded_gps_when_sidecar_points=(not args.extract_embedded_gps_with_sidecars),
-        embedded_gps_cache_root=args.embedded_gps_cache_root,
-        set_report_cache_root=args.set_report_cache_root,
-        record_extractor_outputs=args.record_extractor_outputs,
-        extractor_local_root=args.extractor_local_root,
-        max_extractor_output_bytes=args.max_extractor_output_bytes,
+        **media_inspection.as_kwargs(),
     )
 
 

@@ -43,6 +43,10 @@ def test_asset_payload_report_helpers_write_json(
     def fake_unsorted_report(options):
         seen["unsorted_max_sets"] = options.max_sets
         seen["unsorted_local_root"] = options.extractor_local_root
+        seen["unsorted_sample_every"] = options.embedded_gps_sample_every
+        seen["unsorted_skip_sidecar_embedded"] = options.skip_embedded_gps_when_sidecar_points
+        seen["unsorted_cache_root"] = options.embedded_gps_cache_root
+        seen["unsorted_set_cache_root"] = options.set_report_cache_root
         return {"summary": {"set_count": 2}, "sets": []}
 
     monkeypatch.setattr(
@@ -71,6 +75,10 @@ def test_asset_payload_report_helpers_write_json(
             "output_path": str(tmp_path / "unsorted.json"),
             "max_sets": 0,
             "extractor_local_root": "/mnt/ihv",
+            "embedded_gps_sample_every": 7,
+            "skip_embedded_gps_when_sidecar_points": False,
+            "embedded_gps_cache_root": "/tmp/unsorted-embedded-gps-cache",
+            "set_report_cache_root": "/tmp/unsorted-set-report-cache",
         }
     )
 
@@ -81,8 +89,12 @@ def test_asset_payload_report_helpers_write_json(
         "sorted_set_cache_root": "/tmp/sorted-set-report-cache",
         "sorted_skip_sidecar_embedded": False,
         "sorted_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/",
+        "unsorted_cache_root": "/tmp/unsorted-embedded-gps-cache",
         "unsorted_local_root": "/mnt/ihv",
         "unsorted_max_sets": None,
+        "unsorted_sample_every": 7,
+        "unsorted_set_cache_root": "/tmp/unsorted-set-report-cache",
+        "unsorted_skip_sidecar_embedded": False,
     }
     assert json.loads(sorted_path.read_text(encoding="utf-8")) == sorted_report
     assert json.loads(unsorted_path.read_text(encoding="utf-8")) == unsorted_report

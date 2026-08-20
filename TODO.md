@@ -138,7 +138,7 @@
     provisioning reuses `thingsboard_reference_device.ensure_device_public` instead of a
     private copy; an absence guard and `make all` pass.
 
-- [ ] Give the unsorted-intake CLI the embedded-GPS sampling and cache options its report
+- [x] Give the unsorted-intake CLI the embedded-GPS sampling and cache options its report
       contract already accepts. `UnsortedIntakeOptions` declares `embedded_gps_sample_every`,
       `skip_embedded_gps_when_sidecar_points`, `embedded_gps_cache_root`, and
       `set_report_cache_root`, and `dagster_asset_payloads.unsorted_intake_options` sets all
@@ -147,6 +147,9 @@
       four. Add the missing arguments, then consolidate the shared media-inspection settings
       block that is currently spelled out six times across `cli_sorted_media_commands`,
       `cli_unsorted_intake_commands`, and `dagster_asset_payloads`.
+  - `MediaInspectionOptions` now owns the shared immutable fields, CLI registration, namespace
+    translation, and Dagster mapping; both concrete report contracts inherit it, and the
+    unsorted CLI exposes all four previously unreachable controls.
 
 - [x] Collapse mirrored map-ingestion GPS summary and sidecar altitude variants onto
       parameterized owners.

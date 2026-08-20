@@ -229,6 +229,13 @@ def test_cli_unsorted_intake_writes_output(
                 str(output_path),
                 "--max-sets",
                 "3",
+                "--embedded-gps-sample-every",
+                "4",
+                "--extract-embedded-gps-with-sidecars",
+                "--embedded-gps-cache-root",
+                "s3://ihv-cenic/cache/embedded-gps",
+                "--set-report-cache-root",
+                "s3://ihv-cenic/cache/unsorted-set-reports",
             ]
         )
         == 0
@@ -238,3 +245,7 @@ def test_cli_unsorted_intake_writes_output(
     assert response["output"] == str(output_path)
     assert output_path.exists()
     assert seen_options[0].max_sets == 3
+    assert seen_options[0].embedded_gps_sample_every == 4
+    assert seen_options[0].skip_embedded_gps_when_sidecar_points is False
+    assert seen_options[0].embedded_gps_cache_root == "s3://ihv-cenic/cache/embedded-gps"
+    assert seen_options[0].set_report_cache_root == "s3://ihv-cenic/cache/unsorted-set-reports"

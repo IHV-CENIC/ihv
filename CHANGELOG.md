@@ -2,6 +2,11 @@
 
 ## 2026-08-19
 
+- Centralized the embedded-GPS, cache, and bounded-extractor settings shared by sorted metadata
+  and unsorted intake reports. Both CLI adapters and both Dagster factories now translate
+  through one typed owner, and `unsorted-intake` exposes the sampling, sidecar override, and
+  cache flags its report contract already accepted.
+
 - Gave the ThingsBoard and InfluxDB credential file locations one owner each. The two paths
   were previously written out at 31 command-line and module-constant sites in three
   inconsistent forms, so moving or renaming a credentials file meant editing every caller. The

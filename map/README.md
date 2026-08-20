@@ -792,6 +792,9 @@ python -m map.ingestion.cli unsorted-intake \
   --block-kml-dir /tmp/postgis-boundaries.kmz \
   --parse-embedded-gps \
   --max-embedded-gps-files-per-set 1 \
+  --embedded-gps-sample-every 5 \
+  --embedded-gps-cache-root s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/embedded-gps \
+  --set-report-cache-root s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/unsorted-set-reports \
   --output tmp/unsorted-media-intake-report.json
 ```
 
@@ -799,6 +802,11 @@ python -m map.ingestion.cli unsorted-intake \
 immutable extraction/cache settings shared by CLI, Dagster, spatial, and report consumers.
 `map.ingestion.unsorted_intake` uses that contract to orchestrate S3 discovery, per-set
 assembly, cache reads and writes, and report merging without re-exporting the options surface.
+`map.ingestion.media_inspection_options` owns the embedded-GPS, cache, and bounded-extractor
+settings inherited by both sorted and unsorted report contracts, including their shared CLI
+flags and Dagster mapping. Existing command invocations retain the same defaults; use
+`--extract-embedded-gps-with-sidecars` only when embedded tracks should be inspected even after
+sidecar GPS points are found.
 
 The matching standalone Dagster asset is `operator_review_unsorted_intake`; the matching
 production stage is `map_ingestion_01_unsorted_intake`. Their cluster output paths should live
