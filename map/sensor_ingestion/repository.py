@@ -14,6 +14,7 @@ from map.sensor_ingestion.settings import PostgresSettings
 
 
 _EVENT_NAMESPACE = UUID("53e223dd-67d2-474d-9de6-77492226b64f")
+_HISTORICAL_LIVE_MATCH_TOLERANCE_NS = 5_000_000_000
 
 
 @dataclass
@@ -150,18 +151,27 @@ class SensorRepository:
 
         self.write_uplinks([uplink])
 
-    def historical_window_stats(self, start: object, stop: object) -> tuple[int, int]:
+    def historical_window_stats(
+        self,
+        start: object,
+        stop: object,
+        *,
+        device_name: str | None = None,
+    ) -> tuple[int, int]:
         """Return historical row and decoded-payload counts for a half-open window."""
 
         def read(cursor: Any) -> tuple[int, int]:
+            device_clause = " and device_name = %s" if device_name else ""
+            params = (start, stop, device_name) if device_name else (start, stop)
             cursor.execute(
                 f"""
                 select count(*), count(*) filter (where object != '{{}}'::jsonb)
                 from {SCHEMA}.uplinks
                 where observed_at >= %s and observed_at < %s
                   and sources @> array['influxdb']::text[]
+                  {device_clause}
                 """,
-                (start, stop),
+                params,
             )
             count, payload_count = cursor.fetchone()
             return int(count), int(payload_count)
@@ -172,18 +182,23 @@ class SensorRepository:
         self,
         start: object,
         stop: object,
+        *,
+        device_name: str | None = None,
     ) -> tuple[int, object | None, object | None]:
         """Return device cardinality and time bounds for historical rows."""
 
         def read(cursor: Any) -> tuple[int, object | None, object | None]:
+            device_clause = " and device_name = %s" if device_name else ""
+            params = (start, stop, device_name) if device_name else (start, stop)
             cursor.execute(
                 f"""
                 select count(distinct dev_eui), min(observed_at), max(observed_at)
                 from {SCHEMA}.uplinks
                 where observed_at >= %s and observed_at < %s
                   and sources @> array['influxdb']::text[]
+                  {device_clause}
                 """,
-                (start, stop),
+                params,
             )
             distinct_devices, earliest, latest = cursor.fetchone()
             return int(distinct_devices), earliest, latest
@@ -367,33 +382,62 @@ def _reuse_existing_deduplication_ids(
     cursor: Any,
     uplinks: list[SensorUplink],
 ) -> list[SensorUplink]:
-    """Reuse live UUIDs when historical replay overlaps an existing natural identity."""
+    """Reuse stored UUIDs when replay overlaps an existing natural identity.
+
+    ChirpStack's HTTP event time and the timestamp written by its InfluxDB
+    integration describe the same uplink but normally differ by a fraction of a
+    second. Exact timestamps remain the strongest identity. When those differ,
+    one unambiguous stored row with the same device and frame counter inside a
+    five-second boundary is the same physical uplink. All stored sources are
+    considered so a rounded ThingsBoard repair also reuses a prior Influx
+    historical identity instead of creating a second historical row.
+    """
 
     observed_at_ns = [uplink.observed_at_ns for uplink in uplinks]
     cursor.execute(
         f"""
-        select dev_eui, observed_at_ns, deduplication_id
+        select dev_eui, observed_at_ns, f_cnt, deduplication_id
         from {SCHEMA}.uplinks
         where dev_eui = any(%s)
           and observed_at_ns between %s and %s
         """,
         (
             sorted({uplink.dev_eui for uplink in uplinks}),
-            min(observed_at_ns),
-            max(observed_at_ns),
+            min(observed_at_ns) - _HISTORICAL_LIVE_MATCH_TOLERANCE_NS,
+            max(observed_at_ns) + _HISTORICAL_LIVE_MATCH_TOLERANCE_NS,
         ),
     )
-    existing = {
+    rows = cursor.fetchall()
+    exact = {
         (dev_eui.strip(), timestamp_ns): deduplication_id
-        for dev_eui, timestamp_ns, deduplication_id in cursor.fetchall()
+        for dev_eui, timestamp_ns, _f_cnt, deduplication_id in rows
     }
+    by_frame_counter: dict[tuple[str, int], list[tuple[int, UUID]]] = {}
+    for dev_eui, timestamp_ns, f_cnt, deduplication_id in rows:
+        if f_cnt is not None:
+            by_frame_counter.setdefault((dev_eui.strip(), f_cnt), []).append(
+                (timestamp_ns, deduplication_id)
+            )
+
+    def existing_id(uplink: SensorUplink) -> UUID:
+        exact_id = exact.get((uplink.dev_eui, uplink.observed_at_ns))
+        if exact_id is not None:
+            return exact_id
+        if uplink.f_cnt is None or "influxdb" not in uplink.sources:
+            return uplink.deduplication_id
+        candidates = [
+            deduplication_id
+            for timestamp_ns, deduplication_id in by_frame_counter.get(
+                (uplink.dev_eui, uplink.f_cnt), []
+            )
+            if abs(timestamp_ns - uplink.observed_at_ns) <= _HISTORICAL_LIVE_MATCH_TOLERANCE_NS
+        ]
+        return candidates[0] if len(candidates) == 1 else uplink.deduplication_id
+
     return [
         replace(
             uplink,
-            deduplication_id=existing.get(
-                (uplink.dev_eui, uplink.observed_at_ns),
-                uplink.deduplication_id,
-            ),
+            deduplication_id=existing_id(uplink),
         )
         for uplink in uplinks
     ]

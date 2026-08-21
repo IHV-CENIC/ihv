@@ -1,0 +1,176 @@
+"""Apply narrow idempotent edits to the live ChirpStack and Mosquitto configs."""
+
+from __future__ import annotations
+
+import re
+
+
+ARCHIVE_DSN = (
+    "postgresql://chirpstack_integration:$LOCAL_ARCHIVE_POSTGRES_PASSWORD@"
+    "postgres/chirpstack_integration?sslmode=disable"
+)
+
+
+def patch_chirpstack_config(source: str) -> str:
+    """Enable native PostgreSQL plus durable QoS-1 local MQTT publication."""
+
+    result = _add_enabled_integration(source, "postgresql")
+    result = _set_section_key(result, "integration.mqtt", "qos", "1")
+    result = _set_section_key(result, "integration.mqtt", "clean_session", "false")
+    result = _set_section_key(
+        result,
+        "integration.mqtt",
+        "client_id",
+        '"ihv-chirpstack"',
+    )
+    result = _set_section_key(
+        result,
+        "integration.postgresql",
+        "dsn",
+        f'"{ARCHIVE_DSN}"',
+        create=True,
+    )
+    return result.rstrip() + "\n"
+
+
+def patch_gateway_bridge_config(source: str, *, client_id: str) -> str:
+    """Make one Gateway Bridge publisher durable with an explicit fixed identity."""
+
+    if not client_id or len(client_id) > 23:
+        raise ValueError("Gateway Bridge client ID must contain 1-23 characters")
+    result = _set_section_key(
+        source,
+        "integration.mqtt.auth.generic",
+        "qos",
+        "1",
+    )
+    result = _set_section_key(
+        result,
+        "integration.mqtt.auth.generic",
+        "clean_session",
+        "false",
+    )
+    result = _set_section_key(
+        result,
+        "integration.mqtt.auth.generic",
+        "client_id",
+        f'"{client_id}"',
+    )
+    return result.rstrip() + "\n"
+
+
+def patch_mosquitto_config(source: str) -> str:
+    """Enable persistence and bridge broker-received events into the archive."""
+
+    marker = re.search(r"(?m)^\s*# IHV durable local archive\s*$", source)
+    if marker is not None:
+        source = source[: marker.start()]
+    keys = {
+        "persistence": "true",
+        "persistence_location": "/mosquitto/data/",
+        "autosave_interval": "60",
+        "autosave_on_changes": "true",
+        "max_queued_messages": "1000000",
+        "max_queued_bytes": "1073741824",
+        "queue_qos0_messages": "true",
+        "upgrade_outgoing_qos": "true",
+    }
+    key_pattern = "|".join(re.escape(key) for key in keys)
+    cleaned = re.sub(
+        rf"(?m)^\s*(?:{key_pattern})\s+[^#\r\n]*(?:\r?\n|$)",
+        "",
+        source,
+    ).rstrip()
+    block = [
+        "",
+        "# IHV durable local archive",
+        *(f"{key} {value}" for key, value in keys.items()),
+        "",
+        "connection ihv-local-archive",
+        "address mosquitto-archive:1883",
+        "topic application/+/device/+/event/up out 1",
+        "topic +/gateway/+/event/up out 1",
+        "bridge_protocol_version mqttv311",
+        "cleansession false",
+        "clientid ihv-archive-bridge",
+        "local_clientid ihv-archive-local",
+        "notifications true",
+        "notifications_local_only true",
+        "start_type automatic",
+        "restart_timeout 1 10",
+    ]
+    return cleaned + "\n" + "\n".join(block) + "\n"
+
+
+def _add_enabled_integration(source: str, integration: str) -> str:
+    start, end = _section_span(source, "integration")
+    section = source[start:end]
+    match = re.search(
+        r"(?ms)^(?P<indent>[ \t]*)enabled\s*=\s*\[(?P<body>.*?)\]",
+        section,
+    )
+    if match is None:
+        insertion = f'\nenabled=[\n  "{integration}",\n]\n'
+        return source[:start] + section + insertion + source[end:]
+    values = re.findall(r'"([^"]+)"', match.group("body"))
+    if integration in values:
+        return source
+    values.append(integration)
+    indent = match.group("indent")
+    rendered = (
+        f"{indent}enabled=[\n"
+        + "".join(f'{indent}  "{value}",\n' for value in values)
+        + f"{indent}]"
+    )
+    updated = section[: match.start()] + rendered + section[match.end() :]
+    return source[:start] + updated + source[end:]
+
+
+def _set_section_key(
+    source: str,
+    section_name: str,
+    key: str,
+    value: str,
+    *,
+    create: bool = False,
+) -> str:
+    try:
+        start, end = _section_span(source, section_name)
+    except ValueError:
+        if not create:
+            raise
+        return source.rstrip() + f"\n\n[{section_name}]\n{key}={value}\n"
+    section = source[start:end]
+    pattern = re.compile(rf"(?m)^(?P<indent>[ \t]*){re.escape(key)}\s*=.*$")
+    match = pattern.search(section)
+    if match is None:
+        header_end = section.find("\n")
+        insertion = f"\n{key}={value}"
+        updated = section[:header_end] + insertion + section[header_end:]
+    else:
+        updated = (
+            section[: match.start()]
+            + f"{match.group('indent')}{key}={value}"
+            + section[match.end() :]
+        )
+    return source[:start] + updated + source[end:]
+
+
+def _section_span(source: str, section_name: str) -> tuple[int, int]:
+    match = re.search(
+        rf"(?m)^[ \t]*\[{re.escape(section_name)}\][ \t]*$",
+        source,
+    )
+    if match is None:
+        raise ValueError(f"TOML section [{section_name}] is absent")
+    following = re.search(r"(?m)^[ \t]*\[[^\n]+\][ \t]*$", source[match.end() :])
+    end = len(source) if following is None else match.end() + following.start()
+    return match.start(), end
+
+
+__all__ = [
+    "ARCHIVE_DSN",
+    "patch_chirpstack_config",
+    "patch_gateway_bridge_config",
+    "patch_mosquitto_config",
+]

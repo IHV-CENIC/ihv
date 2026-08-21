@@ -1,0 +1,184 @@
+{
+  "audited_at_utc": "2026-08-21T18:12:59.787742Z",
+  "namespace": "nrp-thingsboard",
+  "native_staging": {
+    "configured_ports": [
+      {
+        "name": "mqtt",
+        "port": 1883,
+        "protocol": "TCP",
+        "target_port": "mqtt"
+      },
+      {
+        "name": "edge",
+        "port": 7070,
+        "protocol": "TCP",
+        "target_port": "edge"
+      },
+      {
+        "name": "http",
+        "port": 8080,
+        "protocol": "TCP",
+        "target_port": "http"
+      },
+      {
+        "name": "coap",
+        "port": 5683,
+        "protocol": "UDP",
+        "target_port": "coap"
+      }
+    ],
+    "service": "thingsboard-native-staging"
+  },
+  "production": {
+    "assigned_device_transport_counts": {
+      "DEFAULT": 35
+    },
+    "configured_ports": [
+      {
+        "name": "mqtt",
+        "port": 1883,
+        "protocol": "TCP",
+        "target_port": 1883
+      },
+      {
+        "name": "rpc",
+        "port": 7070,
+        "protocol": "TCP",
+        "target_port": 7070
+      },
+      {
+        "name": "http",
+        "port": 8080,
+        "protocol": "TCP",
+        "target_port": 8080
+      },
+      {
+        "name": "mqtts",
+        "port": 8883,
+        "protocol": "TCP",
+        "target_port": 8883
+      },
+      {
+        "name": "coap",
+        "port": 5683,
+        "protocol": "UDP",
+        "target_port": 5683
+      },
+      {
+        "name": "coap-dtls",
+        "port": 5684,
+        "protocol": "UDP",
+        "target_port": 5684
+      },
+      {
+        "name": "coap-lwm2m",
+        "port": 5685,
+        "protocol": "UDP",
+        "target_port": 5685
+      },
+      {
+        "name": "coap-lwm2m-dtls",
+        "port": 5686,
+        "protocol": "UDP",
+        "target_port": 5686
+      },
+      {
+        "name": "coap-lwm2m-bootstrap",
+        "port": 5687,
+        "protocol": "UDP",
+        "target_port": 5687
+      },
+      {
+        "name": "coap-lwm2m-bootstrap-dtls",
+        "port": 5688,
+        "protocol": "UDP",
+        "target_port": 5688
+      }
+    ],
+    "device_credential_type_counts": {
+      "ACCESS_TOKEN": 35
+    },
+    "device_profile_transport_counts": {
+      "DEFAULT": 4
+    },
+    "external_ip": "67.58.49.53",
+    "listening_public_ports": {
+      "tcp": [1883, 7070, 8080],
+      "udp": [5683, 5685, 5686, 5687, 5688]
+    },
+    "mqtt_plaintext_connectable": true,
+    "mqtt_tls_connectable": false,
+    "mqtt_tls_or_lwm2m_log_matches": 0,
+    "recent_log_window_hours": 720,
+    "service": "thingsboard-dind-lb"
+  },
+  "resolved_contract": {
+    "lwm2m_required": false,
+    "mqtt_tls_required": false,
+    "omit_at_cutover": [
+      {
+        "name": "mqtts",
+        "port": 8883,
+        "protocol": "TCP",
+        "target_port": 8883
+      },
+      {
+        "name": "coap-dtls",
+        "port": 5684,
+        "protocol": "UDP",
+        "target_port": 5684
+      },
+      {
+        "name": "coap-lwm2m",
+        "port": 5685,
+        "protocol": "UDP",
+        "target_port": 5685
+      },
+      {
+        "name": "coap-lwm2m-dtls",
+        "port": 5686,
+        "protocol": "UDP",
+        "target_port": 5686
+      },
+      {
+        "name": "coap-lwm2m-bootstrap",
+        "port": 5687,
+        "protocol": "UDP",
+        "target_port": 5687
+      },
+      {
+        "name": "coap-lwm2m-bootstrap-dtls",
+        "port": 5688,
+        "protocol": "UDP",
+        "target_port": 5688
+      }
+    ],
+    "production_routing_mutated": false,
+    "recheck_before_cutover": true,
+    "resolved": true,
+    "retain": [
+      {
+        "name": "coap",
+        "port": 5683,
+        "protocol": "UDP"
+      },
+      {
+        "name": "edge",
+        "port": 7070,
+        "protocol": "TCP"
+      },
+      {
+        "name": "http",
+        "port": 8080,
+        "protocol": "TCP"
+      },
+      {
+        "name": "mqtt",
+        "port": 1883,
+        "protocol": "TCP"
+      }
+    ]
+  },
+  "schema_version": 1
+}

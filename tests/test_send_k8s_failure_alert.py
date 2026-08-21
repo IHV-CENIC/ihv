@@ -36,6 +36,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         "k8s_failure_alert_notification.py": "class AlertMessageContext:",
         "k8s_failure_alert_smtp.py": "class SmtpSettings:",
         "k8s_failure_alert_state_runtime.py": "def load_transition_state(",
+        "prometheus_alert_email_bridge.py": "def run_bridge(",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
         "k8s_failure_alert_state_kubernetes.py": (
             "from scripts.k8s_failure_alert_state import empty_state"
@@ -57,6 +58,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "  k8s_failure_alert_smtp.py: |" in configmap_manifest
     assert "  k8s_failure_alert_state_kubernetes.py: |" in configmap_manifest
     assert "  k8s_failure_alert_state_runtime.py: |" in configmap_manifest
+    assert "  prometheus_alert_email_bridge.py: |" in configmap_manifest
     assert "scripts.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest
@@ -308,6 +310,81 @@ def test_alert_helper_persists_transitions_through_kubernetes_annotation(
         ]
         * 4
     )
+
+
+def test_alert_helper_can_separate_alert_identity_from_annotation_owner(
+    monkeypatch,
+) -> None:
+    """Store many logical alerts on one stable CronJob annotation."""
+
+    class FakeStore:
+        """Retain one shared state document."""
+
+        def __init__(self) -> None:
+            self.state = k8s_failure_alert_state.empty_state()
+
+        def load(self) -> dict[str, object]:
+            return json.loads(json.dumps(self.state))
+
+        def write(self, state: dict[str, object]) -> None:
+            self.state = json.loads(json.dumps(state))
+
+    store = FakeStore()
+    store_requests: list[dict[str, str]] = []
+    sent_messages: list[EmailMessage] = []
+    _set_required_smtp_env(monkeypatch)
+    monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "kubernetes-annotation")
+
+    def from_environment(**identity: str) -> FakeStore:
+        store_requests.append(identity)
+        return store
+
+    monkeypatch.setattr(
+        k8s_failure_alert_state_runtime.KubernetesAnnotationStateStore,
+        "from_environment",
+        staticmethod(from_environment),
+    )
+    monkeypatch.setattr(
+        k8s_failure_alert_smtp,
+        "send_message",
+        lambda message, _: sent_messages.append(message),
+    )
+
+    owner_args = [
+        "--state-owner-namespace",
+        "nrp-thingsboard",
+        "--state-owner-resource-type",
+        "cronjob",
+        "--state-owner-resource-name",
+        "ihv-prometheus-alert-email",
+    ]
+    for alert_name in ("memory-warning[pod=a]", "query-errors[service=influx]"):
+        assert (
+            send_k8s_failure_alert.main(
+                [
+                    "prometheus-alert",
+                    alert_name,
+                    "nrp-thingsboard",
+                    *owner_args,
+                ]
+            )
+            == 0
+        )
+
+    assert len(sent_messages) == 2
+    assert len(store.state["resources"]) == 2
+    assert store_requests == [
+        {
+            "namespace": "nrp-thingsboard",
+            "resource_type": "cronjob",
+            "resource_name": "ihv-prometheus-alert-email",
+        },
+        {
+            "namespace": "nrp-thingsboard",
+            "resource_type": "cronjob",
+            "resource_name": "ihv-prometheus-alert-email",
+        },
+    ]
 
 
 def test_alert_helper_sends_recovery_when_enabled(

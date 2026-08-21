@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Reconcile the Prometheus scrape and alert rules for the nrp-thingsboard data services.
+
+set -euo pipefail
+
+readonly NAMESPACE="${NAMESPACE:-nrp-thingsboard}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+readonly REPO_ROOT
+readonly MANIFEST="${SCRIPT_DIR}/thingsboard-influxdb-alerts.yaml"
+readonly BRIDGE_MANIFEST="${SCRIPT_DIR}/prometheus-email-bridge.yaml"
+readonly SMTP_SOURCE_NAMESPACE="${SMTP_SOURCE_NAMESPACE:-ihv-cenic}"
+readonly SMTP_SOURCE_SECRET="${SMTP_SOURCE_SECRET:-jhub-hub-restart-email}"
+readonly SMTP_TARGET_SECRET="ihv-prometheus-email-smtp"
+readonly BRIDGE_CONFIGMAP="ihv-prometheus-alert-email-scripts"
+
+# shellcheck source=../../scripts/failure_logging_asset_paths.sh
+source "${REPO_ROOT}/scripts/failure_logging_asset_paths.sh"
+
+sync_smtp_secret() {
+    local key
+    local source_json
+    source_json="$(
+        kubectl -n "${SMTP_SOURCE_NAMESPACE}" get secret "${SMTP_SOURCE_SECRET}" -o json
+    )"
+    for key in \
+        SMTP_HOST SMTP_PORT SMTP_SECURITY SMTP_USERNAME SMTP_PASSWORD SMTP_FROM ALERT_EMAIL_TO; do
+        if ! jq -e --arg key "${key}" '.data[$key] != null' <<<"${source_json}" >/dev/null; then
+            echo "Source SMTP Secret is missing required key: ${key}" >&2
+            return 1
+        fi
+    done
+    jq \
+        --arg namespace "${NAMESPACE}" \
+        --arg name "${SMTP_TARGET_SECRET}" \
+        '{
+            apiVersion: "v1",
+            kind: "Secret",
+            metadata: {
+                name: $name,
+                namespace: $namespace,
+                labels: {
+                    "app.kubernetes.io/part-of": "ihv-observability",
+                    "app.kubernetes.io/managed-by": "ihv-monitoring-reconciler"
+                }
+            },
+            type: .type,
+            data: .data
+        }' <<<"${source_json}" | kubectl apply -f -
+}
+
+stage_alert_harness() {
+    local relative_path
+    local -a configmap_args=()
+    while IFS= read -r relative_path; do
+        configmap_args+=(
+            "--from-file=$(basename "${relative_path}")=${REPO_ROOT}/${relative_path}"
+        )
+    done < <(failure_alert_asset_paths)
+    kubectl -n "${NAMESPACE}" create configmap "${BRIDGE_CONFIGMAP}" \
+        "${configmap_args[@]}" \
+        --dry-run=client \
+        -o yaml | kubectl apply -f -
+    kubectl -n "${NAMESPACE}" label configmap "${BRIDGE_CONFIGMAP}" \
+        app.kubernetes.io/part-of=ihv-observability \
+        app.kubernetes.io/managed-by=ihv-monitoring-reconciler \
+        --overwrite >/dev/null
+}
+
+kubectl apply --dry-run=server -f "${MANIFEST}" >/dev/null
+kubectl apply --dry-run=client -f "${BRIDGE_MANIFEST}" >/dev/null
+sync_smtp_secret
+stage_alert_harness
+kubectl apply -f "${MANIFEST}"
+kubectl apply -f "${BRIDGE_MANIFEST}"
+kubectl apply --dry-run=server -f "${BRIDGE_MANIFEST}" >/dev/null
+kubectl -n "${NAMESPACE}" get \
+  service/ihv-influxdb-standby-metrics \
+  servicemonitor/ihv-influxdb-primary \
+  servicemonitor/ihv-influxdb-standby \
+  prometheusrule/ihv-thingsboard-influxdb-reliability \
+  configmap/ihv-prometheus-alert-email-scripts \
+  secret/ihv-prometheus-email-smtp \
+  cronjob/ihv-prometheus-alert-email

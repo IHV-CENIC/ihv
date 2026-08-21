@@ -95,8 +95,8 @@ def payload_presence(
 
     device_filter = f" and r.device_name == {json.dumps(device_name)}" if device_name else ""
     payload_filter = (
-        'strings.hasPrefix(v: r._measurement, prefix: "device_frmpayload_data_")'
-        + device_filter
+        '(strings.hasPrefix(v: r._measurement, prefix: "device_frmpayload_data_") or '
+        '(r._measurement == "device_uplink" and r._field == "f_cnt"))' + device_filter
     )
     payload_projection = (
         "{device_name: r.device_name, measurement: r._measurement, event_ns: int(v: r._time)}"
@@ -126,6 +126,8 @@ def write_points(
     bucket: str,
     points: Sequence[PlannedPoint],
     batch_lines: int,
+    *,
+    group_by_day: bool = True,
 ) -> list[int]:
     """Write bounded point batches using canonical field types.
 
@@ -139,6 +141,9 @@ def write_points(
         bucket: Destination bucket.
         points: Planned typed points to write.
         batch_lines: Maximum lines in one request.
+        group_by_day: Whether to isolate each measurement's writes by UTC day. Broad,
+            already-validated parity repairs may disable this to avoid thousands of tiny
+            requests while remaining bounded by measurement and batch size.
 
     Returns:
         HTTP status for every successful write batch.
@@ -156,7 +161,8 @@ def write_points(
     day_ns = 24 * 60 * 60 * 1_000_000_000
     groups: dict[tuple[str, int], list[PlannedPoint]] = defaultdict(list)
     for point in points:
-        groups[(point.measurement, point.timestamp_ns // day_ns)].append(point)
+        day_group = point.timestamp_ns // day_ns if group_by_day else 0
+        groups[(point.measurement, day_group)].append(point)
 
     for group_key in sorted(groups):
         group = groups[group_key]

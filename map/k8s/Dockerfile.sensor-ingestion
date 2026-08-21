@@ -11,10 +11,15 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       "uvicorn[standard]>=0.52.3,<1"
 
 WORKDIR /workspace
+COPY dashboard/influxdb/query_transport.py /workspace/dashboard/influxdb/query_transport.py
+COPY dashboard/influxdb/sensor_notebook.py /workspace/dashboard/influxdb/sensor_notebook.py
 COPY map/__init__.py /workspace/map/__init__.py
 COPY map/environment.py /workspace/map/environment.py
 COPY map/postgres_json.py /workspace/map/postgres_json.py
 COPY map/sensor_ingestion/ /workspace/map/sensor_ingestion/
+COPY scripts/__init__.py /workspace/scripts/__init__.py
+COPY scripts/json_helpers.py /workspace/scripts/json_helpers.py
+COPY scripts/time_helpers.py /workspace/scripts/time_helpers.py
 
 USER sensoringestion
 EXPOSE 8080

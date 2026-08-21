@@ -10,7 +10,9 @@ from dashboard.chirpstack.history_recovery import (
     HistoricalRecord,
     MilesightFamily,
     decode_milesight_history,
+    decode_se01_history,
     dragino_time_range_query,
+    dragino_uplink_interval_command,
     format_utc_timestamp_ms,
     milesight_time_point_query,
     milesight_time_range_query,
@@ -42,6 +44,15 @@ def test_dragino_query_uses_big_endian_timestamps_and_bounded_interval() -> None
     assert query.payload == bytes.fromhex("3168253b6e68253e2305")
     with pytest.raises(ValueError, match="between 5 and 255"):
         dragino_time_range_query(1, 2, uplink_interval=4)
+
+
+def test_dragino_interval_command_uses_documented_uint24_seconds() -> None:
+    """Encode the 30-second and five-minute fleet cadence commands exactly."""
+
+    assert dragino_uplink_interval_command(30).payload == bytes.fromhex("0100001e")
+    assert dragino_uplink_interval_command(300).payload == bytes.fromhex("0100012c")
+    with pytest.raises(ValueError, match="between 5 and 16777215"):
+        dragino_uplink_interval_command(4)
 
 
 def test_query_planning_rejects_ambiguous_or_invalid_timestamps() -> None:
@@ -97,6 +108,24 @@ def test_decodes_em500_pp_history_and_rejects_other_payload_shapes() -> None:
     ]
     with pytest.raises(ValueError, match="channel header"):
         decode_milesight_history(MilesightFamily.EM500_PP, bytes.fromhex("01750d755b630a00"))
+
+
+def test_decodes_se01_history_at_embedded_timestamp() -> None:
+    """Recover typed soil values from single- and multi-record FPort 3 payloads."""
+
+    assert decode_se01_history(bytes.fromhex("03fd0adc000e806a86fbac")) == [
+        HistoricalRecord(
+            timestamp_ms=1_787_231_148_000,
+            values={"water_SOIL": 10.21, "temp_SOIL": 27.8, "conduct_SOIL": 1.4},
+        )
+    ]
+    assert (
+        len(decode_se01_history(bytes.fromhex("05840a25002c806a86abff05840a1b002c806a86b0af")))
+        == 2
+    )
+    assert decode_se01_history(bytes(11)) == []
+    with pytest.raises(ValueError, match="Unsupported SE01 history mode"):
+        decode_se01_history(bytes.fromhex("03fd0adc000e848a86fbac"))
 
 
 def test_missing_plan_is_timestamp_idempotent_and_merges_duplicate_replays() -> None:

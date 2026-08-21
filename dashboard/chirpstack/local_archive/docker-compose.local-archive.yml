@@ -1,0 +1,72 @@
+services:
+  chirpstack:
+    env_file:
+      - .env.local-archive
+
+  mosquitto:
+    depends_on:
+      - mosquitto-archive
+    volumes:
+      - mosquittodata:/mosquitto/data
+
+  mosquitto-archive:
+    image: ihv/mosquitto-archive:1
+    build:
+      context: ./local-archive/repo/dashboard/chirpstack/local_archive
+      dockerfile: Dockerfile.mosquitto-archive
+    restart: unless-stopped
+    volumes:
+      - mosquittoarchivedata:/mosquitto/data
+
+  chirpstack-local-archive:
+    image: ihv/chirpstack-local-archive:1
+    build:
+      context: ./local-archive/repo
+      dockerfile: dashboard/chirpstack/local_archive/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.local-archive
+    command: ["python", "-m", "dashboard.chirpstack.local_archive.mqtt_archive"]
+    depends_on:
+      - mosquitto-archive
+      - postgres
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-m", "dashboard.chirpstack.local_archive.status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  chirpstack-local-replay:
+    image: ihv/chirpstack-local-archive:1
+    restart: unless-stopped
+    env_file:
+      - .env.local-archive
+    command: ["python", "-m", "dashboard.chirpstack.local_archive.replay"]
+    depends_on:
+      - chirpstack-local-archive
+      - postgres
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-m", "dashboard.chirpstack.local_archive.status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  mosquittodata:
+  mosquittoarchivedata:

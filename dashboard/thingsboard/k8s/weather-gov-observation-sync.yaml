@@ -8,13 +8,14 @@ metadata:
     app.kubernetes.io/component: telemetry-ingestion
 spec:
   schedule: "15 * * * *"
+  suspend: false
   timeZone: "America/Los_Angeles"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      activeDeadlineSeconds: 300
+      activeDeadlineSeconds: 600
       backoffLimit: 2
       ttlSecondsAfterFinished: 86400
       template:
@@ -43,7 +44,11 @@ spec:
                 - --station
                 - KSTS
                 - --lookback-days
-                - "8"
+                - "1"
+                - --write-batch-size
+                - "5"
+                - --write-batch-delay-seconds
+                - "2"
               env:
                 - name: THINGSBOARD_URL
                   value: http://thingsboard.nrp-nautilus.io:8080

@@ -8,6 +8,7 @@ remain with their direct ThingsBoard owners.
 from __future__ import annotations
 
 from collections.abc import Callable
+from time import sleep as _sleep
 from typing import Any
 from urllib.parse import quote
 
@@ -29,6 +30,7 @@ def upload_telemetry(
     records: list[dict[str, Any]],
     request: JsonRequester = _api_request,
     batch_size: int = 500,
+    batch_delay_seconds: float = 0,
 ) -> int:
     """Upload timestamped records through one device-scoped HTTP token.
 
@@ -38,6 +40,7 @@ def upload_telemetry(
         records: Timestamped telemetry records to write.
         request: Injectable shared JSON request transport.
         batch_size: Positive maximum records per request.
+        batch_delay_seconds: Nonnegative pause between successful batches.
 
     Returns:
         Number of records submitted after every batch succeeds.
@@ -50,6 +53,8 @@ def upload_telemetry(
         raise ValueError("ThingsBoard URL is required")
     if not access_token:
         raise ValueError("ThingsBoard device access token is required")
+    if batch_delay_seconds < 0:
+        raise ValueError("batch_delay_seconds must be non-negative")
     base_url = thingsboard_url.rstrip("/")
     path = f"/api/v1/{quote(access_token, safe='')}/telemetry"
     written = 0
@@ -67,6 +72,8 @@ def upload_telemetry(
             timeout_seconds=30,
         )
         written += len(batch)
+        if batch_delay_seconds and written < len(records):
+            _sleep(batch_delay_seconds)
     return written
 
 

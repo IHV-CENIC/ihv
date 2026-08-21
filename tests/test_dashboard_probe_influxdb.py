@@ -17,6 +17,14 @@ from dashboard.influxdb import (
     influxdb_variable_inventory,
     influxdb_variable_markdown,
     influxdb_variables,
+    rotate_operator_read_token,
+)
+from dashboard.influxdb.operator_read_token import (
+    AUTHORIZATION_DESCRIPTION,
+    authorization_payload,
+    config_with_read_token,
+    matching_authorization_ids,
+    write_private_config,
 )
 from scripts import config_loading
 
@@ -71,6 +79,194 @@ def test_influxdb_json_request_owns_get_and_post_transport(monkeypatch) -> None:
     assert json.loads(request.data or b"") == {"description": "collector"}
     assert observed["context"] is None
     assert result == {"token": "created"}
+
+
+def test_influxdb_empty_request_owns_authenticated_delete_transport(monkeypatch) -> None:
+    """Keep empty authorization deletion on the shared authenticated request owner."""
+
+    observed: dict[str, object] = {}
+
+    def urlopen(request: Request, *, context: object) -> _JsonResponse:
+        observed.update(request=request, context=context)
+        response = _JsonResponse(b"")
+        response.status = 204
+        return response
+
+    monkeypatch.setattr(influxdb_common, "urlopen", urlopen)
+    context = request_context()
+
+    status = influxdb_common.api_empty_request(
+        context,
+        "/api/v2/authorizations/auth-1",
+        method="DELETE",
+    )
+
+    request = observed["request"]
+    assert isinstance(request, Request)
+    assert request.full_url.endswith("/api/v2/authorizations/auth-1")
+    assert request.get_method() == "DELETE"
+    assert request.get_header("Authorization") == "Token fake"
+    assert observed["context"] is None
+    assert status == 204
+
+
+def test_operator_read_token_contract_is_exact_and_replaces_stale_session_auth(
+    tmp_path: Path,
+) -> None:
+    """Provision one bucket-read scope and keep the ignored config token-only and private."""
+
+    payload = authorization_payload(org_id="org-1", bucket_id="bucket-1")
+    assert payload == {
+        "description": AUTHORIZATION_DESCRIPTION,
+        "orgID": "org-1",
+        "permissions": [
+            {
+                "action": "read",
+                "resource": {"id": "bucket-1", "type": "buckets"},
+            }
+        ],
+    }
+    matches = matching_authorization_ids(
+        [
+            {
+                "description": AUTHORIZATION_DESCRIPTION,
+                "id": "auth-1",
+                "permissions": payload["permissions"],
+                "status": "active",
+            },
+            {
+                "description": "another token",
+                "id": "auth-2",
+                "permissions": payload["permissions"],
+                "status": "active",
+            },
+        ],
+        bucket_id="bucket-1",
+    )
+    assert matches == ["auth-1"]
+
+    original = {
+        "url": "https://influx.example.invalid",
+        "org_id": "org-1",
+        "auth": {
+            "username": "stale-user",
+            "password": "stale-password",
+            "token_write": "separate-write-token",
+        },
+    }
+    updated = config_with_read_token(original, "new-read-token")
+    assert original["auth"]["password"] == "stale-password"
+    assert updated["query_path"] == "/public/api/v2/query"
+    assert updated["auth"] == {
+        "token_write": "separate-write-token",
+        "token_read": "new-read-token",
+    }
+
+    config_path = tmp_path / "influx.secret.yaml"
+    write_private_config(config_path, updated)
+    assert influxdb_common.load_config(config_path) == updated
+    assert config_path.stat().st_mode & 0o077 == 0
+
+
+def test_operator_read_token_rejects_same_description_with_broader_scope() -> None:
+    """Fail closed instead of silently rotating an ambiguously scoped authorization."""
+
+    with pytest.raises(ValueError, match="unexpected permissions"):
+        matching_authorization_ids(
+            [
+                {
+                    "description": AUTHORIZATION_DESCRIPTION,
+                    "id": "auth-1",
+                    "permissions": [
+                        {
+                            "action": "read",
+                            "resource": {"id": "bucket-1", "type": "buckets"},
+                        },
+                        {
+                            "action": "write",
+                            "resource": {"id": "bucket-1", "type": "buckets"},
+                        },
+                    ],
+                    "status": "active",
+                }
+            ],
+            bucket_id="bucket-1",
+        )
+
+
+def test_operator_read_token_write_probe_uses_an_empty_exact_bucket_write(
+    monkeypatch,
+) -> None:
+    """Prove read-only scope without creating a measurement or sharing write credentials."""
+
+    observed: dict[str, object] = {}
+
+    def post_line_protocol(endpoint: str, **kwargs):
+        observed.update(endpoint=endpoint, **kwargs)
+        return type("Response", (), {"status": 401})()
+
+    monkeypatch.setattr(
+        rotate_operator_read_token,
+        "post_line_protocol",
+        post_line_protocol,
+    )
+
+    status = rotate_operator_read_token._write_probe_status(
+        request_context(),
+        token="read-token",
+        org_id="org-1",
+        bucket_name="ihv",
+    )
+
+    assert status == 401
+    assert observed == {
+        "endpoint": (
+            "https://influx.example.invalid/api/v2/write?org=org-1&bucket=ihv&precision=ns"
+        ),
+        "payload": b"",
+        "timeout": 20,
+        "token": "read-token",
+    }
+
+
+def test_influxdb_flux_query_supports_only_the_primary_read_token_path(monkeypatch) -> None:
+    """Route new read-only authorizations to primary without admitting arbitrary API paths."""
+
+    observed: dict[str, object] = {}
+
+    def urlopen(request: Request, *, context: object) -> _JsonResponse:
+        observed.update(request=request, context=context)
+        return _JsonResponse(b",result,table,_time\n,,0,2026-08-21T06:00:00Z\n")
+
+    monkeypatch.setattr(influxdb_common, "urlopen", urlopen)
+    context = request_context()
+    primary_context = influxdb_common.InfluxRequestContext(
+        base_url=context.base_url,
+        config={**context.config, "query_path": "/public/api/v2/query"},
+        headers=context.headers,
+        auth_mode=context.auth_mode,
+        ssl_context=context.ssl_context,
+    )
+
+    influxdb_common.api_flux_query(
+        primary_context,
+        'from(bucket: "ihv") |> range(start: -1h)',
+    )
+
+    request = observed["request"]
+    assert isinstance(request, Request)
+    assert "/public/api/v2/query?org=IHV" in request.full_url
+    with pytest.raises(ValueError, match="Unsupported InfluxDB query path"):
+        influxdb_common.api_flux_query(
+            influxdb_common.InfluxRequestContext(
+                base_url=context.base_url,
+                config={**context.config, "query_path": "/api/v2/authorizations"},
+                headers=context.headers,
+                auth_mode=context.auth_mode,
+                ssl_context=context.ssl_context,
+            ),
+            'from(bucket: "ihv") |> range(start: -1h)',
+        )
 
 
 def test_influxdb_auth_helpers_share_one_contract(tmp_path: Path) -> None:
@@ -397,3 +593,24 @@ def test_influxdb_bucket_owners_are_direct_without_command_forwarding() -> None:
     )
     assert "collect_inventory as _collect_inventory" in command_source
     assert "print_summary as _print_summary" in command_source
+
+
+def test_operator_read_token_rollout_proves_least_privilege_and_fresh_readback() -> None:
+    """Retain credential-free live proof for the installed operator authorization."""
+
+    report = json.loads(
+        (
+            Path(__file__).parents[1] / "dashboard/influxdb/operator-read-token-rollout.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    assert report["credentials_in_report"] is False
+    assert report["rotated"] is True
+    assert report["auth_mode"] == "token"
+    assert report["bucket_name"] == "ihv"
+    assert report["permission_actions"] == ["read"]
+    assert report["permission_resource_types"] == ["buckets"]
+    assert report["write_probe_http_status"] in {401, 403}
+    assert report["previous_authorizations"] == report["revoked_authorizations"]
+    assert report["freshest_device_uplink"].startswith("2026-")
+    assert not {"token", "password", "headers"}.intersection(report)

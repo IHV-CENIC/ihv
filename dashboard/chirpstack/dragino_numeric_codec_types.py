@@ -13,6 +13,8 @@ _SE0X_FLAG_LOOP_END = "\t}\n\tvar value=bytes[2]<<8 | bytes[3];"
 _SE0X_NUMERIC_FLAG_LOOP_END = (
     "\t}\n\tdata.s_flag=Number(data.s_flag);\n\tvar value=bytes[2]<<8 | bytes[3];"
 )
+_SE01_DATALOG_DECLARATION_BOUNDARY = "\tvar value;\n\tvar mod;"
+_SE01_DATALOG_DECLARED_BOUNDARY = "\tvar data_sum;\n\tvar value;\n\tvar mod;"
 
 
 def normalize_dragino_numeric_types(profile_name: str, script: str) -> tuple[str, int]:
@@ -48,4 +50,23 @@ def normalize_dragino_numeric_types(profile_name: str, script: str) -> tuple[str
     return normalized, change_count
 
 
-__all__ = ["normalize_dragino_numeric_types"]
+def declare_se01_datalog_accumulator(script: str) -> tuple[str, bool]:
+    """Declare the vendor FPort 3 accumulator required by strict-mode ChirpStack."""
+
+    if _SE01_DATALOG_DECLARED_BOUNDARY in script:
+        return script, False
+    if "else if(fPort==3)" not in script:
+        raise ValueError("SE01 FPort 3 decoder branch is absent")
+    if _SE01_DATALOG_DECLARATION_BOUNDARY not in script:
+        raise ValueError("SE01 decoder declaration boundary changed")
+    return (
+        script.replace(
+            _SE01_DATALOG_DECLARATION_BOUNDARY,
+            _SE01_DATALOG_DECLARED_BOUNDARY,
+            1,
+        ),
+        True,
+    )
+
+
+__all__ = ["declare_se01_datalog_accumulator", "normalize_dragino_numeric_types"]

@@ -1,0 +1,196 @@
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).parents[1]
+MANIFEST_DIR = ROOT / "dashboard" / "thingsboard" / "k8s" / "native"
+
+
+def _documents():
+    for path in sorted(MANIFEST_DIR.glob("*.yaml")):
+        for document in yaml.safe_load_all(path.read_text()):
+            if document:
+                yield path, document
+
+
+def _pod_specs(document):
+    kind = document["kind"]
+    if kind in {"Deployment", "StatefulSet"}:
+        yield document["spec"]["template"]["spec"]
+    elif kind == "Job":
+        yield document["spec"]["template"]["spec"]
+    elif kind == "CronJob":
+        yield document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    elif kind == "Cluster":
+        yield {"containers": [{"resources": document["spec"]["resources"]}]}
+
+
+def test_images_are_pinned_and_nested_docker_is_gone():
+    for path, document in _documents():
+        for pod_spec in _pod_specs(document):
+            for container in pod_spec.get("containers", []):
+                image = container.get("image")
+                if image:
+                    assert "@sha256:" in image, (path, image)
+                assert not container.get("securityContext", {}).get("privileged", False)
+                assert "dind" not in container.get("name", "").lower()
+
+
+def test_critical_pods_have_guaranteed_qos_resources():
+    for path, document in _documents():
+        for pod_spec in _pod_specs(document):
+            for container in pod_spec.get("containers", []):
+                resources = container.get("resources")
+                assert resources, (path, document["kind"], container.get("name"))
+                requests = resources.get("requests", {})
+                limits = resources.get("limits", {})
+                assert requests.get("cpu") == limits.get("cpu"), (path, container.get("name"))
+                assert requests.get("memory") == limits.get("memory"), (
+                    path,
+                    container.get("name"),
+                )
+                assert requests.get("ephemeral-storage"), (
+                    path,
+                    container.get("name"),
+                )
+                assert limits.get("ephemeral-storage"), (
+                    path,
+                    container.get("name"),
+                )
+
+
+def test_databases_and_kafka_are_not_hpa_targets():
+    targets = {
+        document["spec"]["scaleTargetRef"]["name"]
+        for _, document in _documents()
+        if document["kind"] == "HorizontalPodAutoscaler"
+    }
+    assert "thingsboard-native-postgres" not in targets
+    assert "thingsboard-native-kafka" not in targets
+    assert {
+        "thingsboard-native-core",
+        "thingsboard-native-rule-engine",
+        "thingsboard-native-js",
+        "thingsboard-native-http",
+        "thingsboard-native-mqtt",
+        "thingsboard-native-coap",
+    } <= targets
+
+
+def test_stateful_reliability_contracts():
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+    postgres = documents[("Cluster", "thingsboard-native-postgres")]["spec"]
+    assert postgres["instances"] == 3
+    assert postgres["minSyncReplicas"] == postgres["maxSyncReplicas"] == 1
+    assert postgres["enablePDB"] is True
+    assert postgres["resources"]["requests"] == {
+        "cpu": "1500m",
+        "memory": "8Gi",
+        "ephemeral-storage": "1Gi",
+    }
+    assert postgres["resources"]["limits"] == {
+        "cpu": "1500m",
+        "memory": "8Gi",
+        "ephemeral-storage": "4Gi",
+    }
+
+    kafka = documents[("StatefulSet", "thingsboard-native-kafka")]["spec"]
+    assert kafka["replicas"] == 3
+    kafka_env = {
+        entry["name"]: entry.get("value")
+        for entry in kafka["template"]["spec"]["containers"][0]["env"]
+    }
+    assert kafka_env["KAFKA_CFG_MIN_INSYNC_REPLICAS"] == "2"
+    assert kafka_env["KAFKA_CFG_DEFAULT_REPLICATION_FACTOR"] == "3"
+    kafka_container = kafka["template"]["spec"]["containers"][0]
+    assert kafka_container["startupProbe"]["tcpSocket"]["port"] == "client"
+    assert kafka_container["startupProbe"]["failureThreshold"] == 90
+
+
+def test_java_services_mount_complete_runtime_logging_config():
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+    jvm_config = documents[("ConfigMap", "thingsboard-native-jvm")]["data"]
+    assert {"thingsboard.conf", "logback.xml"} <= jvm_config.keys()
+
+    for service in ("core", "rule-engine", "http", "mqtt", "coap"):
+        deployment = documents[("Deployment", f"thingsboard-native-{service}")]
+        mounts = deployment["spec"]["template"]["spec"]["containers"][0].get(
+            "volumeMounts", []
+        )
+        assert any(mount["mountPath"] == "/config/logback.xml" for mount in mounts)
+
+
+def test_js_executor_uses_bounded_single_result_kafka_writes():
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+    deployment = documents[("Deployment", "thingsboard-native-js")]
+    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    env = {entry["name"]: entry.get("value") for entry in container["env"]}
+    assert env["TB_KAFKA_ACKS"] == "-1"
+    assert env["TB_KAFKA_BATCH_SIZE"] == "1"
+    assert env["TB_QUEUE_KAFKA_REQUEST_TIMEOUT_MS"] == "120000"
+
+
+def test_disruption_budgets_allow_guarded_rolling_updates():
+    rolling_deployments = {
+        "thingsboard-native-core",
+        "thingsboard-native-rule-engine",
+        "thingsboard-native-gateway",
+        "thingsboard-native-http",
+        "thingsboard-native-mqtt",
+        "thingsboard-native-web-ui",
+    }
+    for _, document in _documents():
+        if (
+            document["kind"] != "PodDisruptionBudget"
+            or document["metadata"]["name"] not in rolling_deployments
+        ):
+            continue
+        assert document["spec"].get("maxUnavailable") == 1
+        assert "minAvailable" not in document["spec"]
+
+
+def test_logical_backup_uses_primary_and_cleans_partial_files():
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+    cronjob = documents[("CronJob", "thingsboard-native-postgres-backup")]
+    container = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    env = {entry["name"]: entry.get("value") for entry in container["env"]}
+    command = "\n".join(container["command"])
+    assert env["PGHOST"] == "thingsboard-native-postgres-rw"
+    assert "trap 'rm -f \"$partial\"' EXIT" in command
+
+
+def test_production_routing_is_not_part_of_staging_manifests():
+    forbidden_names = {
+        "thingsboard-dind",
+        "thingsboard-dind-lb",
+        "tb-ingress",
+        "thingsboard-ingress",
+    }
+    for path, document in _documents():
+        assert document["metadata"]["name"] not in forbidden_names, path
+
+
+def test_stage_restore_is_in_cluster_and_checksum_guarded():
+    script = (MANIFEST_DIR / "stage_from_backup.sh").read_text()
+    assert "claimName: thingsboard-dind-docker-backup" in script
+    assert "claimName: thingsboard-native-backups" in script
+    assert "requiredDuringSchedulingIgnoredDuringExecution" in script
+    assert "remote_dump_sha" in script
+    assert "synchronous_commit=off" in script
+    assert "pg_restore" in script
+    assert "port-forward service/thingsboard-native-postgres-rw" not in script
+    assert "host.docker.internal" not in script
+    assert "docker run" not in script

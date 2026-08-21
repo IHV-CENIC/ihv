@@ -64,6 +64,23 @@ def test_build_packets_preserves_typed_payload_and_correlation_fields() -> None:
     assert stats == {"source_packets": 1, "source_payload_points": 1}
 
 
+def test_build_packets_maps_raw_sum_alias_to_canonical_measurement() -> None:
+    """Reuse the established Influx measurement when ThingsBoard calls it ``data_sum``."""
+
+    packet_timestamp = 1_786_000_000_020
+    packets, stats = build_packets(
+        TARGET,
+        [
+            ("data_sum", packet_timestamp, None, None, "raw payload", None),
+            ("f_cnt", packet_timestamp, None, 42, None, None),
+            ("f_port", packet_timestamp, 2.0, None, None, None),
+        ],
+    )
+
+    assert packets[0].fields == {"data_data_sum": SourceValue("raw payload", "string")}
+    assert stats == {"source_packets": 1, "source_payload_points": 1}
+
+
 def test_match_sources_prefers_deveui_then_falls_back_to_names() -> None:
     """Match canonical targets without allowing a name collision to override DevEUI."""
 
@@ -111,7 +128,12 @@ def test_missing_packet_uses_thingsboard_timestamp_without_delta() -> None:
     assert {point.timestamp_ns for point in planned} == {1_786_000_000_020_000_000}
     assert all(point.whole_packet_missing for point in planned)
     assert stats["missing_packets"] == 1
-    assert stats["planned_points"] == 2
+    assert stats["planned_points"] == 3
+    frame_point = next(point for point in planned if point.measurement == "device_uplink")
+    assert line_protocol(frame_point).startswith(
+        "device_uplink,application_name=soil-app,dev_eui=a840410000000001,"
+        "device_name=soil-1,f_port=2 f_cnt=42i "
+    )
 
 
 def test_line_protocol_uses_numeric_s_flag_schema() -> None:

@@ -62,6 +62,15 @@ def execute_fleet_backfill(
     )
     try:
         targets = discover_chirpstack_targets(load_settings(settings.chirpstack_env))
+        if settings.device_names:
+            requested = set(settings.device_names)
+            targets = [target for target in targets if target.device_name in requested]
+            selected = {target.device_name for target in targets}
+            if selected != requested:
+                raise ValueError(
+                    "ChirpStack inventory has no selected devices: "
+                    f"{sorted(requested - selected)}"
+                )
         source_matches, missing_sources = match_sources(
             targets,
             read_thingsboard_devices(connection),
@@ -102,6 +111,7 @@ def execute_fleet_backfill(
             settings.bucket,
             points,
             settings.batch_lines,
+            group_by_day=settings.group_writes_by_day,
         )
         post_write_presence = _fleet_reconciliation.read_fleet_payload_presence(
             settings,

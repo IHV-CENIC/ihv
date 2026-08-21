@@ -37,6 +37,13 @@ NUMERIC_CANONICAL_KEYS = frozenset(
 def _field_value(source_key: str, source: _SourceValue) -> str:
     """Render a typed ThingsBoard value using the primary Influx field contract."""
 
+    if source_key == "f_cnt":
+        if source.kind not in {"float", "integer"}:
+            raise ValueError(f"frame counter used {source.kind} storage: {source.value!r}")
+        number = float(source.value)
+        if not number.is_integer():
+            raise ValueError(f"frame counter is not an integer: {source.value!r}")
+        return render_field_value(int(number))
     if source_key in NUMERIC_CANONICAL_KEYS:
         if source.kind not in {"float", "integer"}:
             raise ValueError(
@@ -79,9 +86,14 @@ def line_protocol(point: PlannedPoint) -> str:
         "device_name": point.target.device_name,
         "f_port": point.f_port,
     }
+    field = (
+        f"f_cnt={_field_value(point.source_key, point.source_value)}"
+        if point.measurement == "device_uplink"
+        else f"value={_field_value(point.source_key, point.source_value)}"
+    )
     return (
         f"{escape_measurement(point.measurement)},{render_tags(tags)} "
-        f"value={_field_value(point.source_key, point.source_value)} {point.timestamp_ns}"
+        f"{field} {point.timestamp_ns}"
     )
 
 

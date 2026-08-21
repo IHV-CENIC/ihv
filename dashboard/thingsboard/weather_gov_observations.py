@@ -104,6 +104,12 @@ def fetch_station_observations(
 
     if max_pages < 1:
         raise ValueError("max_pages must be positive")
+    if start.tzinfo is None or end.tzinfo is None:
+        raise ValueError("Observation query timestamps must be timezone-aware")
+    start_utc = start.astimezone(timezone.utc)
+    end_utc = end.astimezone(timezone.utc)
+    if start_utc > end_utc:
+        raise ValueError("Observation query start must not be after end")
     url: str | None = station_observations_url(station_id, start=start, end=end)
     seen_urls: set[str] = set()
     observations_by_timestamp: dict[str, dict[str, Any]] = {}
@@ -123,7 +129,15 @@ def fetch_station_observations(
         )
         page = _decode_observation_page(payload)
         for properties in page.observations:
-            observations_by_timestamp[properties["timestamp"]] = properties
+            timestamp = properties["timestamp"]
+            try:
+                observed_at = datetime.fromisoformat(timestamp)
+            except ValueError:
+                continue
+            if observed_at.tzinfo is None:
+                continue
+            if start_utc <= observed_at.astimezone(timezone.utc) <= end_utc:
+                observations_by_timestamp[timestamp] = properties
         url = page.next_url
     if url is not None:
         raise ValueError(f"Weather.gov observations exceeded {max_pages} pages")

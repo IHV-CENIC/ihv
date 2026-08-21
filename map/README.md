@@ -207,9 +207,21 @@ The command defaults to the checked-in read-only Influx route, persists a creden
 reconciliation report, and labels rows `thingsboard_reconciled` because the retained
 ThingsBoard fleet was replayed into Influx and identity-verified before this export. Repeating
 any completed window is safe: a non-empty window is reused only after an independent Influx
-identity count exactly matches Postgres. Long date ranges may be run as contiguous parts, then
-combined with `python -m map.sensor_ingestion.merge_backfill_reports <part>...`; the merger
-validates every part and rereads the full persisted range before writing the canonical report.
+identity count exactly matches Postgres. The sensor image includes this CLI's exact Influx
+transport and report helpers so large recovery ranges can run as a one-shot Kubernetes Job with
+`--postgres-host map-postgis --postgres-port 5432`, avoiding a workstation port-forward. Long
+date ranges may be run as contiguous parts, then combined with
+`python -m map.sensor_ingestion.merge_backfill_reports <part>...`; the merger validates every
+part and rereads the full persisted range before writing the canonical report.
+
+Live HTTP delivery and Influx history use different timestamps for the same radio frame, so
+historical overlap is not defined by timestamp equality alone. Exact device/timestamp identity
+is still preferred; otherwise one and only one existing HTTP row with the same DevEUI and frame
+counter within five seconds is reused. Ambiguous matches fail closed. The merge retains the
+richer HTTP raw event and decoded values, unions the source labels, and prevents a second
+Postgres uplink for the same physical transmission. The backfill report separately records rows
+with and without decoded payload objects; an empty object is source evidence, not proof that
+the Postgres write was lost.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser

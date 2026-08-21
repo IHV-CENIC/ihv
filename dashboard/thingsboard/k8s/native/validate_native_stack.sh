@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Validate the isolated native ThingsBoard stack without changing production routing.
+set -euo pipefail
+
+namespace="nrp-thingsboard"
+cluster_json=$(kubectl -n "$namespace" get cluster.postgresql.cnpg.io thingsboard-native-postgres -o json)
+jq -e '.status.phase == "Cluster in healthy state" and .status.readyInstances == 3' <<<"$cluster_json" >/dev/null
+
+primary_pod=$(
+  kubectl -n "$namespace" get pods -l cnpg.io/cluster=thingsboard-native-postgres -o json |
+    jq -r '.items[] | select(.metadata.labels.role == "primary" or .metadata.labels["cnpg.io/instanceRole"] == "primary") | .metadata.name' |
+    head -n 1
+)
+sync_replicas=$(kubectl -n "$namespace" exec "$primary_pod" -c postgres -- \
+  psql -X -U postgres -d postgres -At -c "SELECT count(*) FROM pg_stat_replication WHERE sync_state IN ('sync', 'quorum');")
+if [[ "$sync_replicas" -lt 1 ]]; then
+  echo "PostgreSQL has no synchronous replica" >&2
+  exit 1
+fi
+
+for statefulset in thingsboard-native-kafka thingsboard-native-zookeeper thingsboard-native-valkey; do
+  kubectl -n "$namespace" rollout status "statefulset/$statefulset" --timeout=2m
+done
+for deployment in core rule-engine js http mqtt coap web-ui gateway; do
+  kubectl -n "$namespace" rollout status "deployment/thingsboard-native-$deployment" --timeout=2m
+done
+
+quorum_status=$(kubectl -n "$namespace" exec thingsboard-native-kafka-0 -- \
+  /opt/bitnami/kafka/bin/kafka-metadata-quorum.sh --bootstrap-server 127.0.0.1:9092 describe --status)
+printf '%s\n' "$quorum_status"
+grep -q 'LeaderId:' <<<"$quorum_status"
+for voter_id in 0 1 2; do
+  grep -q "\"id\": $voter_id" <<<"$quorum_status"
+done
+
+gateway_pod=$(kubectl -n "$namespace" get pods -l app=thingsboard-native-gateway -o jsonpath='{.items[0].metadata.name}')
+kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO- http://127.0.0.1:8080/gateway-health | grep -qx ok
+kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO /dev/null http://127.0.0.1:8080/
+
+pod_json=$(kubectl -n "$namespace" get pods -l app.kubernetes.io/part-of=thingsboard-native -o json)
+jq -e 'all(.items[]; .status.qosClass == "Guaranteed")' <<<"$pod_json" >/dev/null
+jq -e 'all(.items[].status.containerStatuses[]?; .restartCount == 0 and (.lastState.terminated.reason // "") != "OOMKilled")' <<<"$pod_json" >/dev/null
+
+printf 'native ThingsBoard validation passed: postgres_ready=3 synchronous_replicas=%s qos=Guaranteed gateway=healthy\n' "$sync_replicas"

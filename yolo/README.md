@@ -244,11 +244,16 @@ it only for an intentional native-function rollout.
 Idle capacity is deliberately bounded: the server and the chunk/export workers use at most 1
 CPU and 2 GiB. The server's backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits
 itself to 1.2 CPU/2.4 GiB; the sidecar holds only the namespace-minimum 1m CPU/5 MiB request.
-The singular import worker reserves 4 CPU/8 GiB because CVAT builds two 36-frame chunks at
-once; this is needed for large 3840x3840 I360 source videos. Its post-Helm, import-only
+The singular import worker uses 4 CPU/8 GiB because CVAT builds two 36-frame chunks at once;
+this is needed for large 3840x3840 I360 source videos. It is parked at zero replicas while both
+the Redis import queue and RQ active-job registry are empty. The minute queue controller starts
+one worker when an import is accepted and keeps it alive until the active registry is empty, so
+a dequeued long-running import is never mistaken for idle work. Its post-Helm, import-only
 liveness patch allows a 60-second check and five failures, so an actively decoding worker is
-not restarted merely because the short health subprocess is CPU-starved. SAM3 is on demand
-rather than holding a GPU and its 4-CPU/24-GiB model process while idle. Run
+not restarted merely because the short health subprocess is CPU-starved. The controller uses a
+pinned slim Python image and speaks Redis RESP directly, so its 50-millicore/64-MiB check does
+not pull or start the multi-gigabyte CVAT runtime image. SAM3 is on demand rather than holding
+a GPU and its 4-CPU/24-GiB model process while idle. Run
 `SAM3_SHIM_REQUIRED=1 yolo/scripts/check_cvat.sh` only while SAM3 is deliberately scaled up.
 
 YOLO JupyterHub Profile

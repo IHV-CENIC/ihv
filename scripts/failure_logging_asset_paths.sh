@@ -5,6 +5,20 @@
 # Output: Writes one repository-relative path per line.
 # Side effects: None.
 
+failure_alert_asset_paths() {
+	cat <<'EOF'
+scripts/__init__.py
+scripts/k8s_service_account.py
+scripts/k8s_failure_alert_state.py
+scripts/k8s_failure_alert_state_kubernetes.py
+scripts/k8s_failure_alert_state_runtime.py
+scripts/k8s_failure_alert_smtp.py
+scripts/k8s_failure_alert_notification.py
+scripts/send_k8s_failure_alert.py
+scripts/prometheus_alert_email_bridge.py
+EOF
+}
+
 failure_logging_asset_paths() {
 	cat <<'EOF'
 scripts/__init__.py
@@ -22,12 +36,9 @@ scripts/k8s_failure_capture_client.py
 scripts/k8s_failure_bundle_artifacts.py
 scripts/k8s_failure_capture.py
 scripts/persist_k8s_failure_logs.py
-scripts/k8s_failure_alert_state.py
-scripts/k8s_failure_alert_state_kubernetes.py
-scripts/k8s_failure_alert_state_runtime.py
-scripts/k8s_failure_alert_smtp.py
-scripts/k8s_failure_alert_notification.py
-scripts/send_k8s_failure_alert.py
+EOF
+	failure_alert_asset_paths | sed '/scripts\/__init__.py/d'
+	cat <<'EOF'
 scripts/job_failure_logging_common.sh
 scripts/run_kubectl_with_retry.sh
 scripts/wrap_k8s_job_with_logging.sh

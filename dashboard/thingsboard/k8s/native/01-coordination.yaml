@@ -1,0 +1,262 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: thingsboard-native-zookeeper
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+data:
+  start-node.sh: |
+    #!/bin/sh
+    set -eu
+    ordinal="${HOSTNAME##*-}"
+    printf '%s\n' "$((ordinal + 1))" > /data/myid
+    exec zkServer.sh start-foreground /conf/zoo.cfg
+  zoo.cfg: |
+    dataDir=/data
+    dataLogDir=/datalog
+    tickTime=2000
+    initLimit=10
+    syncLimit=5
+    maxClientCnxns=200
+    autopurge.snapRetainCount=3
+    autopurge.purgeInterval=1
+    standaloneEnabled=false
+    4lw.commands.whitelist=ruok,mntr,srvr
+    server.1=thingsboard-native-zookeeper-0.thingsboard-native-zookeeper-headless.nrp-thingsboard.svc.cluster.local:2888:3888;2181
+    server.2=thingsboard-native-zookeeper-1.thingsboard-native-zookeeper-headless.nrp-thingsboard.svc.cluster.local:2888:3888;2181
+    server.3=thingsboard-native-zookeeper-2.thingsboard-native-zookeeper-headless.nrp-thingsboard.svc.cluster.local:2888:3888;2181
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-zookeeper-headless
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-zookeeper
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: thingsboard-native-zookeeper
+  ports:
+    - name: client
+      port: 2181
+    - name: server
+      port: 2888
+    - name: election
+      port: 3888
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-zookeeper
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-zookeeper
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  selector:
+    app: thingsboard-native-zookeeper
+  ports:
+    - name: client
+      port: 2181
+      targetPort: client
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: thingsboard-native-zookeeper
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 3
+  serviceName: thingsboard-native-zookeeper-headless
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: thingsboard-native-zookeeper
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-zookeeper
+        app.kubernetes.io/part-of: thingsboard-native
+    spec:
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: thingsboard-native-zookeeper
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: zookeeper
+          image: zookeeper:3.9.4@sha256:dfa9ba46d14bd52bcb3c1dac3ba91f179cf4cebf7ee576e1c2df09c68fc1d30d
+          imagePullPolicy: IfNotPresent
+          command: [/conf/start-node.sh]
+          env:
+            - name: JVMFLAGS
+              value: -Xms256m -Xmx256m -XX:+ExitOnOutOfMemoryError
+          ports:
+            - name: client
+              containerPort: 2181
+            - name: server
+              containerPort: 2888
+            - name: election
+              containerPort: 3888
+          startupProbe:
+            tcpSocket:
+              port: client
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: [sh, -c, "printf ruok | nc -w 2 127.0.0.1 2181 | grep -q imok"]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: [sh, -c, "printf ruok | nc -w 2 127.0.0.1 2181 | grep -q imok"]
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 300m
+              memory: 512Mi
+              ephemeral-storage: 256Mi
+            limits:
+              cpu: 300m
+              memory: 512Mi
+              ephemeral-storage: 1Gi
+          volumeMounts:
+            - name: config
+              mountPath: /conf
+            - name: data
+              mountPath: /data
+            - name: datalog
+              mountPath: /datalog
+      volumes:
+        - name: config
+          configMap:
+            name: thingsboard-native-zookeeper
+            defaultMode: 0755
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: rook-ceph-block
+        resources:
+          requests:
+            storage: 1Gi
+    - metadata:
+        name: datalog
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: rook-ceph-block
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: thingsboard-native-zookeeper
+  namespace: nrp-thingsboard
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: thingsboard-native-zookeeper
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-valkey
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-valkey
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  selector:
+    app: thingsboard-native-valkey
+  ports:
+    - name: valkey
+      port: 6379
+      targetPort: valkey
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: thingsboard-native-valkey
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 1
+  serviceName: thingsboard-native-valkey
+  selector:
+    matchLabels:
+      app: thingsboard-native-valkey
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-valkey
+        app.kubernetes.io/part-of: thingsboard-native
+    spec:
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 0
+        fsGroup: 1001
+        runAsNonRoot: true
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: valkey
+          image: bitnamilegacy/valkey:8.0@sha256:209708ed5acf40c7745ad79d7649f78833506fdd59faed0e49bf105dd6883806
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ALLOW_EMPTY_PASSWORD
+              value: "yes"
+            - name: VALKEY_EXTRA_FLAGS
+              value: --maxmemory 384mb --maxmemory-policy allkeys-lru --appendonly yes
+          ports:
+            - name: valkey
+              containerPort: 6379
+          startupProbe:
+            tcpSocket:
+              port: valkey
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: valkey
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: valkey
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+              ephemeral-storage: 256Mi
+            limits:
+              cpu: 250m
+              memory: 512Mi
+              ephemeral-storage: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/valkey/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: rook-ceph-block
+        resources:
+          requests:
+            storage: 2Gi

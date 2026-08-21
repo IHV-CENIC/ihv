@@ -102,10 +102,18 @@ if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
 elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
+    mkdir -p "${tmpdir}/context/dashboard/influxdb" "${tmpdir}/context/scripts"
+    cp "${root}/dashboard/influxdb/query_transport.py" \
+        "${tmpdir}/context/dashboard/influxdb/query_transport.py"
+    cp "${root}/dashboard/influxdb/sensor_notebook.py" \
+        "${tmpdir}/context/dashboard/influxdb/sensor_notebook.py"
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
     cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
     cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
     cp -R "${root}/map/sensor_ingestion" "${tmpdir}/context/map/sensor_ingestion"
+    cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
+    cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
+    cp "${root}/scripts/time_helpers.py" "${tmpdir}/context/scripts/time_helpers.py"
 else
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
     cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"

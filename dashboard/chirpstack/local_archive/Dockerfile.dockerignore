@@ -1,0 +1,8 @@
+**
+!dashboard/
+!dashboard/chirpstack/
+!dashboard/chirpstack/__init__.py
+!dashboard/chirpstack/local_archive/
+!dashboard/chirpstack/local_archive/**
+!dashboard/influxdb/
+!dashboard/influxdb/line_protocol.py

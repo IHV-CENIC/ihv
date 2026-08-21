@@ -33,12 +33,14 @@ SHELL_TESTS = tests/test_macos_install_summary.sh \
 	tests/test_macos_s3_mount_recovery.sh
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m scripts.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
+THINGSBOARD_BACKUP_DIR ?=
 .DEFAULT_GOAL := help
 
 .PHONY: help all format lint build test test-dagster map-typecheck map-build s3-mount s3-unmount \
-	coder-deploy coder-deploy-wildcard coder-status \
+	coder-deploy coder-deploy-wildcard coder-stop coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
-	thingsboard-upgrade-backup
+	thingsboard-upgrade-backup thingsboard-native-stage thingsboard-native-validate \
+	thingsboard-influxdb-monitoring-reconcile thingsboard-influxdb-monitoring-email-test
 
 
 help:
@@ -57,11 +59,16 @@ help:
 		"  s3-unmount  Unmount the configured S3 bucket." \
 		"  coder-deploy  Reconcile the path-based NRP Coder deployment." \
 		"  coder-deploy-wildcard  Enable wildcard apps after NRP grants the exception." \
+		"  coder-stop  Remove the warning-triggering Deployment while retaining PostgreSQL." \
 		"  coder-status  Show the live Coder and PostgreSQL resources." \
 		"  coder-verify  Verify public health, owner login, and role." \
 		"  k8s-resource-ratio  Fail on request/limit ratio violations in maintained manifests." \
 		"  k8s-resource-ratio-advisory  Report all current ratio violations without failing." \
 		"  thingsboard-upgrade-backup  Back up ThingsBoard and migrate a restored clone." \
+		"  thingsboard-native-stage  Restore THINGSBOARD_BACKUP_DIR into isolated native staging." \
+		"  thingsboard-native-validate  Validate native PostgreSQL, Kafka, and ThingsBoard." \
+		"  thingsboard-influxdb-monitoring-reconcile  Reconcile shared reliability alerts." \
+		"  thingsboard-influxdb-monitoring-email-test  Send an intentional alert/recovery pair." \
 		"  install-git-hooks  Enable the staged-manifest resource-ratio guard for this clone." \
 		"" \
 		"Variables:" \
@@ -145,6 +152,9 @@ coder-deploy:
 coder-deploy-wildcard:
 	./coder/scripts/deploy.sh --wildcard
 
+coder-stop:
+	./coder/scripts/stop.sh
+
 coder-status:
 	kubectl get postgresql,deploy,statefulset,pods,service,ingress,pvc,job \
 		-n ihv-cenic-coder -o wide
@@ -164,3 +174,17 @@ install-git-hooks:
 thingsboard-upgrade-backup:
 	PYTHONPATH=. $(PYTHON) -m dashboard.thingsboard.backup_thingsboard_upgrade \
 		--upgrade-drill --target-version $(THINGSBOARD_TARGET_VERSION)
+
+thingsboard-native-stage:
+	@test -n "$(THINGSBOARD_BACKUP_DIR)" || \
+		(echo "THINGSBOARD_BACKUP_DIR is required" >&2; exit 2)
+	./dashboard/thingsboard/k8s/native/stage_from_backup.sh "$(THINGSBOARD_BACKUP_DIR)"
+
+thingsboard-native-validate:
+	./dashboard/thingsboard/k8s/native/validate_native_stack.sh
+
+thingsboard-influxdb-monitoring-reconcile:
+	./dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.sh
+
+thingsboard-influxdb-monitoring-email-test:
+	./dashboard/monitoring/validate_prometheus_email_delivery.sh

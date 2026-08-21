@@ -20,6 +20,7 @@ from scripts.service_urls import normalize_influxdb_base_url
 
 
 INFLUXDB_CREDENTIALS_PATH = Path("dashboard/influxdb-credentials.secret.yaml")
+INFLUXDB_QUERY_PATHS = ("/api/v2/query", "/public/api/v2/query")
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,15 @@ def organization_query_params(config: dict[str, Any]) -> dict[str, str]:
     raise ValueError("InfluxDB config requires org_id or org for query inspection")
 
 
+def query_path(config: dict[str, Any]) -> str:
+    """Return the configured allowlisted Flux query endpoint."""
+
+    path = config.get("query_path", INFLUXDB_QUERY_PATHS[0])
+    if path not in INFLUXDB_QUERY_PATHS:
+        raise ValueError(f"Unsupported InfluxDB query path: {path!r}")
+    return str(path)
+
+
 def api_json_request(
     request_context: InfluxRequestContext,
     path: str,
@@ -183,6 +193,23 @@ def api_get_json(request_context: InfluxRequestContext, path: str) -> dict[str, 
     return api_json_request(request_context, path, method="GET")
 
 
+def api_empty_request(
+    request_context: InfluxRequestContext,
+    path: str,
+    *,
+    method: str,
+) -> int:
+    """Issue an authenticated request whose successful response has no JSON body."""
+
+    request = Request(
+        f"{request_context.base_url}{path}",
+        headers=request_context.headers,
+        method=method,
+    )
+    with urlopen(request, context=request_context.ssl_context) as response:
+        return response.status
+
+
 def api_flux_query(
     request_context: InfluxRequestContext,
     query: str,
@@ -202,7 +229,7 @@ def api_flux_query(
     params = organization_query_params(request_context.config)
 
     request = Request(
-        f"{request_context.base_url}/api/v2/query?{urlencode(params)}",
+        f"{request_context.base_url}{query_path(request_context.config)}?{urlencode(params)}",
         data=query.encode("utf-8"),
         headers={
             **request_context.headers,

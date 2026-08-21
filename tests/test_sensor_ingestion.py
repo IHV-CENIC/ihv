@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timezone
 from pathlib import Path
 from typing import Any, cast
@@ -172,6 +173,7 @@ def test_schema_owns_exact_time_and_query_indexes() -> None:
 
 def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     manifest = (REPO_ROOT / "map/k8s/sensor-ingestion.yaml").read_text()
+    dockerfile = (REPO_ROOT / "map/k8s/Dockerfile.sensor-ingestion").read_text()
     build_script = (REPO_ROOT / "map/scripts/build_field_capture_image_in_k8s.sh").read_text()
     deploy_script = (REPO_ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
@@ -181,6 +183,14 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     assert "path: /chirpstack-integration" in manifest
     assert "${FIELD_CAPTURE_COMPONENT:=api}" in build_script
     assert "sensor)" in build_script
+    for dependency in (
+        "dashboard/influxdb/query_transport.py",
+        "dashboard/influxdb/sensor_notebook.py",
+        "scripts/json_helpers.py",
+        "scripts/time_helpers.py",
+    ):
+        assert dependency in dockerfile
+        assert dependency in build_script
     assert "MAP_SENSOR_INGESTION_IMAGE" in deploy_script
     assert "sensor-ingestion.yaml" in deploy_script
 
@@ -209,6 +219,7 @@ def test_influx_window_merges_typed_payload_with_metadata(
                     **common,
                     "dr": "3",
                     "frequency": "902500000",
+                    "f_port": "2",
                     "field": field,
                     "value": value,
                 }
@@ -241,6 +252,55 @@ def test_influx_window_merges_typed_payload_with_metadata(
     assert uplinks[0].f_port == 2
     assert uplinks[0].rx_info == ({"rssi": -91, "snr": 8.5},)
     assert uplinks[0].sources == ("influxdb", "thingsboard_reconciled")
+
+
+def test_influx_window_preserves_fport_without_decoded_payload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep packet metadata actionable when the historical codec object is empty."""
+
+    def fake_rows(
+        _base_url: str,
+        _token: str,
+        _org: str,
+        query: str,
+        *,
+        timeout: int,
+    ) -> Any:
+        assert timeout == 300
+        if 'r._measurement == "device_uplink"' not in query:
+            return
+        assert "f_port: r.f_port" in query
+        yield {
+            "time": "2026-08-20T08:00:44.630216Z",
+            "application_name": "SE01-LS-2",
+            "device_name": "SE01-LS-2",
+            "dev_eui": "a84041d4915dcaab",
+            "dr": "3",
+            "frequency": "902500000",
+            "f_port": "3",
+            "field": "f_cnt",
+            "value": "39339",
+        }
+
+    monkeypatch.setattr(
+        "map.sensor_ingestion.influx_history.stream_flux_csv_rows",
+        fake_rows,
+    )
+
+    uplinks = read_influx_window(
+        base_url="https://influx.example",
+        token="secret",
+        org="IHV",
+        bucket="ihv",
+        start="2026-08-20T08:00:00Z",
+        stop="2026-08-20T09:00:00Z",
+    )
+
+    assert len(uplinks) == 1
+    assert uplinks[0].f_cnt == 39339
+    assert uplinks[0].f_port == 3
+    assert uplinks[0].object == {}
 
 
 def test_influx_count_uses_one_grouped_source_value(
@@ -279,6 +339,14 @@ def test_influx_count_uses_one_grouped_source_value(
         )
         == 42
     )
+
+
+def test_existing_backfill_windows_can_be_forced_through_metadata_refresh() -> None:
+    """Count parity must not hide newly reconciled payload fields or FPort tags."""
+
+    assert sensor_backfill._reuse_existing_window(42, 42, refresh_existing=False) is True
+    assert sensor_backfill._reuse_existing_window(42, 42, refresh_existing=True) is False
+    assert sensor_backfill._reuse_existing_window(41, 42, refresh_existing=False) is False
 
 
 class _StatsCursor:
@@ -389,28 +457,32 @@ def test_repository_retries_one_complete_transaction_after_disconnect() -> None:
 
 
 class _ExistingIdentityCursor:
-    def __init__(self, row: tuple[str, int, UUID]) -> None:
-        self.row = row
+    def __init__(self, rows: list[tuple[str, int, int | None, UUID]]) -> None:
+        self.rows = rows
         self.query = ""
 
     def execute(self, query: str, _parameters: object) -> None:
         self.query = query
 
-    def fetchall(self) -> list[tuple[str, int, UUID]]:
-        return [self.row]
+    def fetchall(self) -> list[tuple[str, int, int | None, UUID]]:
+        return self.rows
 
 
-def test_historical_overlap_reuses_live_identity_and_preserves_live_fields(
+def test_historical_overlap_reuses_stored_identity_and_preserves_live_fields(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     uplink = uplink_from_http_event(_payload())
     live_id = UUID("c9473544-0dc9-4d3d-b23a-6fc868eab1c7")
-    cursor = _ExistingIdentityCursor((uplink.dev_eui, uplink.observed_at_ns, live_id))
+    historical = replace(uplink, sources=("influxdb", "thingsboard_reconciled"))
+    cursor = _ExistingIdentityCursor(
+        [(uplink.dev_eui, uplink.observed_at_ns + 112_000_000, uplink.f_cnt, live_id)]
+    )
 
-    resolved = _reuse_existing_deduplication_ids(cast(Any, cursor), [uplink])
+    resolved = _reuse_existing_deduplication_ids(cast(Any, cursor), [historical])
 
     assert resolved[0].deduplication_id == live_id
     assert "observed_at_ns between %s and %s" in cursor.query
+    assert "sources" not in cursor.query
 
     queries: list[str] = []
 
@@ -431,6 +503,33 @@ def test_historical_overlap_reuses_live_identity_and_preserves_live_fields(
     assert "'chirpstack_http' = any(excluded.sources)" in queries[0]
     assert "tenant_id = coalesce(excluded.tenant_id" in queries[1]
     assert "rx_info = case" in queries[1]
+
+
+def test_historical_overlap_does_not_guess_between_ambiguous_live_frames() -> None:
+    uplink = replace(
+        uplink_from_http_event(_payload()),
+        sources=("influxdb", "thingsboard_reconciled"),
+    )
+    cursor = _ExistingIdentityCursor(
+        [
+            (
+                uplink.dev_eui,
+                uplink.observed_at_ns - 100_000_000,
+                uplink.f_cnt,
+                UUID("c9473544-0dc9-4d3d-b23a-6fc868eab1c7"),
+            ),
+            (
+                uplink.dev_eui,
+                uplink.observed_at_ns + 100_000_000,
+                uplink.f_cnt,
+                UUID("3d440495-2c01-4815-936e-27410c5830d6"),
+            ),
+        ]
+    )
+
+    resolved = _reuse_existing_deduplication_ids(cast(Any, cursor), [uplink])
+
+    assert resolved[0].deduplication_id == uplink.deduplication_id
 
 
 def test_influx_retry_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -472,6 +571,7 @@ def test_backfill_report_merge_requires_contiguous_verified_parts() -> None:
 
     assert report["uplink_count"] == 100
     assert report["uplinks_with_payload_count"] == 98
+    assert report["uplinks_without_decoded_payload_count"] == 2
     assert report["merged_part_count"] == 2
     assert report["credentials_in_report"] is False
 

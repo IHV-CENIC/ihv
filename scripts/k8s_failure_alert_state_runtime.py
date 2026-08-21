@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Union
 
 from scripts.k8s_failure_alert_state import (
     load_state,
@@ -16,7 +16,7 @@ from scripts.k8s_failure_alert_state_kubernetes import (
 )
 
 
-_StateOwner = Path | KubernetesAnnotationStateStore
+_StateOwner = Union[Path, KubernetesAnnotationStateStore]
 
 
 def load_transition_state(
@@ -26,6 +26,9 @@ def load_transition_state(
     resource_type: str,
     resource_name: str,
     explicit_file_path: str,
+    state_owner_namespace: str = "",
+    state_owner_resource_type: str = "",
+    state_owner_resource_name: str = "",
 ) -> tuple[dict[str, Any], _StateOwner]:
     """Load transition state through the selected persistence backend.
 
@@ -35,6 +38,9 @@ def load_transition_state(
         resource_type: Stable workload kind used for annotation persistence.
         resource_name: Stable workload name used for annotation persistence.
         explicit_file_path: Optional caller-selected JSON state path.
+        state_owner_namespace: Optional namespace containing the annotation owner.
+        state_owner_resource_type: Optional Kubernetes kind owning the annotation.
+        state_owner_resource_name: Optional stable Kubernetes object owning the annotation.
 
     Returns:
         Mutable state and the direct owner that must persist it.
@@ -48,9 +54,9 @@ def load_transition_state(
     selected_backend = backend.strip()
     if selected_backend == KUBERNETES_ANNOTATION_BACKEND:
         store = KubernetesAnnotationStateStore.from_environment(
-            namespace=namespace,
-            resource_type=resource_type,
-            resource_name=resource_name,
+            namespace=state_owner_namespace or namespace,
+            resource_type=state_owner_resource_type or resource_type,
+            resource_name=state_owner_resource_name or resource_name,
         )
         return store.load(), store
     if selected_backend not in {"", "file"}:

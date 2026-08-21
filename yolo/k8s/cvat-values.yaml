@@ -125,13 +125,16 @@ cvat:
             cpu: "1"
             memory: 2Gi
       import:
-        replicas: 1
+        # The queue-aware controller in cvat-import-worker-autoscaler.yaml owns
+        # the live replica count. Start parked so an idle CVAT release does not
+        # reserve the exceptional I360 import budget.
+        replicas: 0
         # CVAT creates two video chunks concurrently. A 3840x3840 HEVC I360
         # source uses roughly 1.6 GiB for one decoded 36-frame chunk before
         # the media cache and JPEG/ZIP encoding overhead, so the former 2 GiB
-        # limit OOM-killed the task-creation worker. Keep the worker singular
-        # and give this active import path enough CPU headroom to decode video
-        # without starving its worker health check.
+        # limit OOM-killed the task-creation worker. Keep each active worker
+        # singular and give it enough CPU headroom to decode video without
+        # starving its worker health check.
         resources:
           requests:
             cpu: "4"

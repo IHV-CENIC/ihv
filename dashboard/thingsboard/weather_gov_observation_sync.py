@@ -36,6 +36,8 @@ from dashboard.thingsboard.weather_gov_telemetry import (
 
 
 DEFAULT_LOOKBACK_DAYS = 8
+DEFAULT_WRITE_BATCH_SIZE = 5
+DEFAULT_WRITE_BATCH_DELAY_SECONDS = 2.0
 
 
 def _parse_timestamp(value: str) -> datetime:
@@ -70,6 +72,12 @@ def main() -> int:
     parser.add_argument("--start", type=_parse_timestamp)
     parser.add_argument("--end", type=_parse_timestamp)
     parser.add_argument("--lookback-days", type=int, default=DEFAULT_LOOKBACK_DAYS)
+    parser.add_argument("--write-batch-size", type=int, default=DEFAULT_WRITE_BATCH_SIZE)
+    parser.add_argument(
+        "--write-batch-delay-seconds",
+        type=float,
+        default=DEFAULT_WRITE_BATCH_DELAY_SECONDS,
+    )
     parser.add_argument(
         "--thingsboard-url",
         default=os.environ.get("THINGSBOARD_URL", ""),
@@ -83,6 +91,10 @@ def main() -> int:
     args = parser.parse_args()
     if args.lookback_days < 1:
         parser.error("--lookback-days must be positive")
+    if args.write_batch_size < 1:
+        parser.error("--write-batch-size must be positive")
+    if args.write_batch_delay_seconds < 0:
+        parser.error("--write-batch-delay-seconds must be non-negative")
 
     end = args.end or datetime.now(timezone.utc)
     start = args.start or end - timedelta(days=args.lookback_days)
@@ -98,6 +110,8 @@ def main() -> int:
             thingsboard_url=args.thingsboard_url,
             access_token=args.access_token,
             records=records,
+            batch_size=args.write_batch_size,
+            batch_delay_seconds=args.write_batch_delay_seconds,
         )
     report = {
         "stationId": args.station,
@@ -117,6 +131,8 @@ def main() -> int:
             else None
         ),
         "written": written,
+        "writeBatchSize": args.write_batch_size,
+        "writeBatchDelaySeconds": args.write_batch_delay_seconds,
         "dryRun": args.dry_run,
     }
     print(json.dumps(report, indent=2))

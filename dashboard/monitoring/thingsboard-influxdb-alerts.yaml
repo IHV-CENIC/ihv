@@ -1,0 +1,238 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-influxdb-primary
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+    prometheus: k8s
+spec:
+  namespaceSelector:
+    matchNames:
+      - nrp-thingsboard
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: nrp-thingsboard-influxdb
+      app.kubernetes.io/name: influxdb2
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - sourceLabels:
+            - __name__
+          regex: http_api_requests_total|storage_compactions_queued
+          action: keep
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ihv-influxdb-standby-metrics
+  namespace: nrp-thingsboard
+  labels:
+    monitoring.ihv-center.org/influxdb: standby
+spec:
+  selector:
+    app: influxdb-standby
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8086
+      protocol: TCP
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-influxdb-standby
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+    prometheus: k8s
+spec:
+  namespaceSelector:
+    matchNames:
+      - nrp-thingsboard
+  selector:
+    matchLabels:
+      monitoring.ihv-center.org/influxdb: standby
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - sourceLabels:
+            - __name__
+          regex: http_api_requests_total|storage_compactions_queued
+          action: keep
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-thingsboard-influxdb-reliability
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: ihv-thingsboard-influxdb.resources
+      interval: 30s
+      rules:
+        - record: ihv_nrp_thingsboard:container_memory_limit_utilization:ratio
+          expr: >-
+            max by (namespace, pod, container)
+            (container_memory_working_set_bytes{namespace="nrp-thingsboard", container!="", image!="", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"})
+            /
+            max by (namespace, pod, container)
+            (kube_pod_container_resource_limits{namespace="nrp-thingsboard", resource="memory", unit="byte", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"} > 0)
+        - alert: IHVWorkloadMemoryWarning
+          expr: >-
+            ihv_nrp_thingsboard:container_memory_limit_utilization:ratio >= 0.70
+            and
+            ihv_nrp_thingsboard:container_memory_limit_utilization:ratio < 0.85
+          for: 5m
+          labels:
+            namespace: nrp-thingsboard
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV workload memory is above 70%
+            description: >-
+              {{ $labels.pod }}/{{ $labels.container }} has used {{ humanizePercentage $value }}
+              of its memory limit for five minutes.
+        - alert: IHVWorkloadMemoryCritical
+          expr: ihv_nrp_thingsboard:container_memory_limit_utilization:ratio >= 0.85
+          for: 2m
+          labels:
+            namespace: nrp-thingsboard
+            severity: critical
+            team: ihv
+          annotations:
+            summary: IHV workload memory is above 85%
+            description: >-
+              {{ $labels.pod }}/{{ $labels.container }} has used {{ humanizePercentage $value }}
+              of its memory limit for two minutes. Investigate before an OOM kill.
+        - alert: IHVWorkloadOOMKilled
+          expr: >-
+            max_over_time(kube_pod_container_status_last_terminated_reason{namespace="nrp-thingsboard", reason="OOMKilled", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
+          labels:
+            namespace: nrp-thingsboard
+            severity: critical
+            team: ihv
+          annotations:
+            summary: IHV workload was OOM-killed
+            description: >-
+              {{ $labels.pod }}/{{ $labels.container }} reported OOMKilled during the last 15 minutes.
+        - alert: IHVWorkloadEvicted
+          expr: >-
+            max_over_time(kube_pod_status_reason{namespace="nrp-thingsboard", reason="Evicted", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
+          labels:
+            namespace: nrp-thingsboard
+            severity: critical
+            team: ihv
+          annotations:
+            summary: IHV workload was evicted
+            description: "{{ $labels.pod }} reported an eviction during the last 15 minutes."
+        - alert: IHVWorkloadRestarted
+          expr: >-
+            increase(kube_pod_container_status_restarts_total{namespace="nrp-thingsboard", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[10m]) > 0
+          labels:
+            namespace: nrp-thingsboard
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV workload container restarted
+            description: >-
+              {{ $labels.pod }}/{{ $labels.container }} restarted during the last 10 minutes.
+    - name: ihv-influxdb.reliability
+      interval: 30s
+      rules:
+        - record: ihv_nrp_thingsboard:influxdb_query_5xx:increase5m
+          expr: >-
+            sum by (namespace, pod, service)
+            (increase(http_api_requests_total{namespace="nrp-thingsboard", path="/api/v2/query", status="5XX"}[5m]))
+            or
+            0 * max by (namespace, pod, service)
+            (up{namespace="nrp-thingsboard", service=~"(nrp-thingsboard-influxdb-influxdb2|ihv-influxdb-standby-metrics)"})
+        - record: ihv_nrp_thingsboard:influxdb_compactions_queued:sum
+          expr: >-
+            sum by (namespace, pod, service)
+            (storage_compactions_queued{namespace="nrp-thingsboard"})
+        - alert: IHVInfluxDBMetricsMissing
+          expr: >-
+            absent(up{namespace="nrp-thingsboard", service=~"(nrp-thingsboard-influxdb-influxdb2|ihv-influxdb-standby-metrics)"})
+          for: 5m
+          labels:
+            namespace: nrp-thingsboard
+            severity: critical
+            team: ihv
+          annotations:
+            summary: InfluxDB metrics targets are missing
+            description: >-
+              Prometheus has no primary or standby InfluxDB target. Check ServiceMonitor discovery.
+        - alert: IHVInfluxDBMetricsScrapeDown
+          expr: >-
+            up{namespace="nrp-thingsboard", service=~"(nrp-thingsboard-influxdb-influxdb2|ihv-influxdb-standby-metrics)"} == 0
+          for: 2m
+          labels:
+            namespace: nrp-thingsboard
+            severity: critical
+            team: ihv
+          annotations:
+            summary: InfluxDB metrics scrape is down
+            description: "Prometheus cannot scrape {{ $labels.service }} pod {{ $labels.pod }}."
+        - alert: IHVInfluxDBQueryErrorsWarning
+          expr: >-
+            ihv_nrp_thingsboard:influxdb_query_5xx:increase5m > 0
+            and
+            ihv_nrp_thingsboard:influxdb_query_5xx:increase5m < 3
+          for: 1m
+          labels:
+            namespace: nrp-thingsboard
+            severity: warning
+            team: ihv
+          annotations:
+            summary: InfluxDB query returned an HTTP 5xx
+            description: >-
+              {{ $labels.service }} returned {{ printf "%.0f" $value }} query HTTP 5xx responses
+              during the last five minutes.
+        - alert: IHVInfluxDBQueryErrorsCritical
+          expr: ihv_nrp_thingsboard:influxdb_query_5xx:increase5m >= 3
+          for: 1m
+          labels:
+            namespace: nrp-thingsboard
+            severity: critical
+            team: ihv
+          annotations:
+            summary: InfluxDB query HTTP 5xx responses are recurring
+            description: >-
+              {{ $labels.service }} returned {{ printf "%.0f" $value }} query HTTP 5xx responses
+              during the last five minutes.
+        - alert: IHVInfluxDBCompactionQueueBacklogged
+          expr: >-
+            ihv_nrp_thingsboard:influxdb_compactions_queued:sum > 0
+            and
+            ihv_nrp_thingsboard:influxdb_compactions_queued:sum < 20
+          for: 15m
+          labels:
+            namespace: nrp-thingsboard
+            severity: warning
+            team: ihv
+          annotations:
+            summary: InfluxDB compaction queue is not draining
+            description: >-
+              {{ $labels.service }} has {{ printf "%.0f" $value }} queued compactions for 15 minutes.
+        - alert: IHVInfluxDBCompactionQueueCritical
+          expr: ihv_nrp_thingsboard:influxdb_compactions_queued:sum >= 20
+          for: 5m
+          labels:
+            namespace: nrp-thingsboard
+            severity: critical
+            team: ihv
+          annotations:
+            summary: InfluxDB compaction queue is critically backlogged
+            description: >-
+              {{ $labels.service }} has {{ printf "%.0f" $value }} queued compactions for five minutes.

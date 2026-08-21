@@ -43,11 +43,12 @@ def read_influx_window(
     start: str,
     stop: str,
     timeout: int = 300,
+    device_name: str | None = None,
 ) -> list[SensorUplink]:
     """Read one half-open Influx window into memory-safe canonical uplinks."""
 
     records: dict[tuple[str, int], _HistoricalUplink] = {}
-    metadata_query = _metadata_query(bucket, start, stop)
+    metadata_query = _metadata_query(bucket, start, stop, device_name=device_name)
     for row in stream_flux_csv_rows(base_url, token, org, metadata_query, timeout=timeout):
         if row.get("time") == "time":
             continue
@@ -60,7 +61,7 @@ def read_influx_window(
         elif field_name == "snr":
             record.snr = _float(row.get("value"), "snr")
 
-    payload_query = _payload_query(bucket, start, stop)
+    payload_query = _payload_query(bucket, start, stop, device_name=device_name)
     for row in stream_flux_csv_rows(base_url, token, org, payload_query, timeout=timeout):
         if row.get("time") == "time":
             continue
@@ -91,19 +92,22 @@ def count_influx_uplinks(
     start: str,
     stop: str,
     timeout: int = 300,
+    device_name: str | None = None,
 ) -> int:
     """Return the independent source count for one half-open uplink window."""
 
+    device_filter = f" and r.device_name == {_json(device_name)}" if device_name else ""
     query = f"""
 import "strings"
 
 from(bucket: {json.dumps(bucket)})
   |> range(start: time(v: {json.dumps(start)}), stop: time(v: {json.dumps(stop)}))
   |> filter(fn: (r) =>
-    (r._measurement == "device_uplink" and
+    ((r._measurement == "device_uplink" and
       contains(value: r._field, set: ["f_cnt", "rssi", "snr"])) or
     (strings.hasPrefix(v: r._measurement, prefix: {_json(_PAYLOAD_PREFIX)}) and
-      r._field == "value")
+      r._field == "value"))
+    {device_filter}
   )
   |> map(fn: (r) => ({{identity: r.dev_eui + ":" + string(v: r._time)}}))
   |> group()
@@ -136,6 +140,7 @@ def _record_for_row(
             dev_eui=dev_eui,
             dr=_optional_integer(row.get("dr"), "dr"),
             frequency=_optional_integer(row.get("frequency"), "frequency"),
+            f_port=_optional_integer(row.get("f_port"), "f_port"),
         )
         records[identity] = record
     return record
@@ -179,7 +184,14 @@ def _canonical_uplink(record: _HistoricalUplink) -> SensorUplink:
     )
 
 
-def _metadata_query(bucket: str, start: str, stop: str) -> str:
+def _metadata_query(
+    bucket: str,
+    start: str,
+    stop: str,
+    *,
+    device_name: str | None = None,
+) -> str:
+    device_filter = f" and r.device_name == {_json(device_name)}" if device_name else ""
     return f"""
 import "types"
 
@@ -188,6 +200,7 @@ from(bucket: {json.dumps(bucket)})
   |> filter(fn: (r) =>
     r._measurement == "device_uplink" and
     contains(value: r._field, set: ["f_cnt", "rssi", "snr"])
+    {device_filter}
   )
   |> map(fn: (r) => ({{
     time: string(v: r._time),
@@ -196,6 +209,7 @@ from(bucket: {json.dumps(bucket)})
     dev_eui: r.dev_eui,
     dr: r.dr,
     frequency: r.frequency,
+    f_port: r.f_port,
     field: r._field,
     value: string(v: r._value),
     value_type: if types.isType(v: r._value, type: "int") then "int"
@@ -207,7 +221,14 @@ from(bucket: {json.dumps(bucket)})
 """.strip()
 
 
-def _payload_query(bucket: str, start: str, stop: str) -> str:
+def _payload_query(
+    bucket: str,
+    start: str,
+    stop: str,
+    *,
+    device_name: str | None = None,
+) -> str:
+    device_filter = f" and r.device_name == {_json(device_name)}" if device_name else ""
     return f"""
 import "strings"
 import "types"
@@ -217,6 +238,7 @@ from(bucket: {json.dumps(bucket)})
   |> filter(fn: (r) =>
     strings.hasPrefix(v: r._measurement, prefix: {_json(_PAYLOAD_PREFIX)}) and
     r._field == "value"
+    {device_filter}
   )
   |> map(fn: (r) => ({{
     time: string(v: r._time),

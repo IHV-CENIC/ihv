@@ -1,6 +1,121 @@
 # Changelog
 
+## 2026-08-21
+
+- Added and live-installed a minute-level Mac Studio watchdog for the durable ChirpStack
+  archive. The LaunchAgent independently transition-alerts on both broker processes, the
+  persistent bridge, archive/replay processes, application and gateway receipt freshness,
+  post-rollout QoS, delivery backlog count/age and blocked rows, restart-count increases, and
+  host plus broker/Postgres disk use. It reuses the existing SMTP failure/recovery sender with
+  owner-only local credential and state files. Two consecutive live runs passed with no service
+  restarts; an actual startup failure followed by a corrected-run recovery proved the email
+  path and persistent deduplication.
+
+- Cut production ThingsBoard over from the paused, unchanged 4.2.1 Docker-in-Docker application
+  to the digest-pinned native 4.3.1.3 stack. The final in-cluster restore preserved tenant
+  entities and custom widget types, both Ingresses and the four audited public transports now
+  select the native gateway, and direct login/API inventory, a live WebSocket, HTTPS plus MQTT
+  QoS-1 ingestion, rule-chain processing, and PostgreSQL persistence passed on the production
+  route. Authentik remains intentionally unimplemented. Corrected the JavaScript executor's
+  Kafka ACK value to numeric `-1`, then proved remote-JS offsets advanced with zero active
+  consumer lag. Resumed the durable ChirpStack replay through all three idempotent sinks and
+  both scheduled reference writers. The Weather.gov collector now enforces its requested time
+  window across pagination and uses bounded, paced batches instead of replaying the source's
+  leaked eight-day default on every hourly run. The complete legacy application and its data
+  remain intact for rollback.
+
+- Aligned the Prometheus alert email bridge with the repository-standard, digest-pinned Python
+  3.14 slim runtime, tightened its manifest regression contract, reconciled the live CronJob,
+  proved a generation-2 Job completed on the reviewed digest, and restored a fully passing
+  aggregate validation gate.
+
+- Added a fail-closed, read-only audit of the production ThingsBoard listeners, device-profile
+  transports, exact protocol log signatures, external MQTT ports, and native gateway. Its live
+  evidence resolves the cutover contract to HTTP, edge, plaintext MQTT, and CoAP while leaving
+  production routing unchanged until a named maintenance window.
+
 ## 2026-08-20
+
+- Replaced the repository's stale InfluxDB password fallback with a dedicated token carrying
+  one read permission on the `ihv` bucket. Added dry-run-first, rollback-safe rotation that
+  queries a fresh device timestamp, rejects write access, atomically maintains the ignored
+  mode-`0600` credential, routes newly created tokens to primary-backed queries, and revokes
+  the superseded authorization without changing the archive write token.
+
+- Connected the ThingsBoard/InfluxDB Prometheus rules to the existing transition-aware SMTP
+  harness. A minute CronJob now gives every firing alert series independent persistent dedupe,
+  sends recovery mail, reports Prometheus API failures without clearing last-known alerts, and
+  reuses the established Gmail-backed recipient configuration through a namespace-scoped
+  Secret. Added an explicit live delivery-validation target.
+
+- Added live central Prometheus monitoring for the production and staged ThingsBoard/InfluxDB
+  workloads. The rules warn at 70% memory, become critical at 85%, detect OOM kills, evictions,
+  and restarts, and monitor Influx query HTTP 5xx responses, compaction backlog, and scrape
+  loss. Both Influx replicas are now scraped through dedicated ServiceMonitors, all 11 alert
+  rules evaluate successfully, and healthy steady state has no firing alerts.
+
+- Upgraded the primary and standby InfluxDB workloads from 2.7.4 to digest-pinned 2.7.12 while
+  preserving their memory limits and raising requests to limits for Guaranteed QoS. Routed the
+  minute ThingsBoard bridge query through the standby-first read proxy, capped per-query and
+  total query memory after an upgrade-window OOM, and serialized storage compactions. Colocated
+  metadata snapshots with the watchdog's single-node backup volume, verified the formerly
+  panicking mixed-field aggregate directly on both replicas, and passed the full eight-check
+  replication, snapshot, and ingest watchdog after rollout.
+
+- Added and live-staged a native Kubernetes replacement for the nested ThingsBoard stack. A
+  verified production dump was restored into three synchronous CloudNativePG instances and
+  migrated from 4.2.1 to 4.3.1.3; Kafka now has three KRaft voters, while core, rule engine,
+  JavaScript execution, HTTP, MQTT, and CoAP are separately accounted and independently
+  autoscaled. All staged Pods have Guaranteed QoS, current application Pods have zero restarts,
+  authenticated browser checks rendered all 15 dashboards and an active telemetry WebSocket,
+  and a temporary device proved HTTP plus MQTT QoS-1 ingestion through persistence before being
+  removed. The independent primary-backed logical backup passed archive and SHA-256
+  verification. Raised each PostgreSQL replica from 6 GiB to 8 GiB after the restored database
+  warmed about 6.4 GB of shared/file cache, retaining headroom for connection and query-memory
+  spikes. Production routing remains on the intact Docker-in-Docker stack pending the
+  documented maintenance, public-port, final-backup, and rollback gates.
+
+- Added a Mac-local ChirpStack PostgreSQL/MQTT archive for exact application envelopes and
+  gateway-level RF frames, plus a durable three-sink delivery ledger and timestamp-safe replay
+  worker with locally snapshotted sink configuration. Traced gateway QoS 0 to the Kona's direct
+  MQTT Forwarder, which bypasses both local Gateway Bridge services, and added a disk-backed
+  QoS-1 handoff from the primary broker to a private archive broker. The live rollout proved
+  fresh application and gateway rows, recovery across archive-subscriber and private-broker
+  restarts, native PostgreSQL ingestion, preserved direct integrations, and zero replay
+  attempts before cutover. Froze and reconciled all 335 post-rollout receipts across
+  ThingsBoard, both Influx replicas, and external Postgres; repaired the six HTTP-only misses,
+  backed up and removed all 33 direct integrations, enabled archive-owned replay, and proved a
+  decoded FPort 3 event end to end.
+
+- Removed the zero-replica Coder Deployment because Nautilus's age-based cleanup monitor still
+  warns on the object itself. Added an idempotent `make coder-stop` path that preserves the
+  three-instance PostgreSQL cluster and its bound volumes; `make coder-deploy` recreates the
+  control plane when it is needed again.
+
+- Removed two large idle reservations without weakening their active-work budgets. CVAT's
+  singular 4-CPU/8-GiB import worker now scales from zero on queued work and remains present
+  while RQ reports an active import. The MCP search API now performs its one-query embeddings
+  on CPU, while the existing nightly batch indexer remains the only MCP GPU consumer. The
+  InfluxDB primary and read standby remain always-on but return their completed recovery
+  headroom; backup, reconciliation, metadata, restore-drill, and watchdog work stays isolated
+  in the existing scheduled Jobs. ThingsBoard remains unchanged after nested Docker metrics
+  showed that its application, PostgreSQL, and Kafka actively use about 17.8 GiB behind the
+  deceptively small outer-container readings. Colocated the light MCP API with Qdrant after
+  live retrieval timed out from two cross-site nodes while a control Pod reached Qdrant in 0.25
+  seconds from another site, and added the missing Qdrant keyword indexes used by hierarchical
+  retrieval and document replacement. Reduced the API's full-corpus BM25 refresh cadence from
+  five minutes to six hours to match its nightly source updates.
+
+- Added the token-authenticated ChirpStack HTTP sink to all 11 applications and backfilled the
+  existing Postgres database from the verified Influx/ThingsBoard history. Exact reread found
+  3,960,740 uplinks across 26 devices; 3,960,417 have decoded payload objects. Reconciled 992
+  HTTP/Influx timestamp-offset overlaps by DevEUI and frame counter, and deployed the ingestion
+  service by immutable image digest with authenticated HTTP 204 and database health proof.
+
+- Replaced the Dragino fleet's 1,200-second reporting policy with a live-verified 30-second
+  interval for ATMOS 41 and 300-second intervals for the soil-moisture, matric-potential, and
+  Apogee UV nodes. Repaired the SE01 FPort 3 vendor codec for ChirpStack strict mode and added
+  typed, embedded-timestamp history decoding for guarded replay.
 
 - Resolved the reported Dagster, JupyterHub, and Qdrant maintenance alerts after the Python
   3.14 rollout. Dagster health checks now treat kubelet `context canceled` image pulls as

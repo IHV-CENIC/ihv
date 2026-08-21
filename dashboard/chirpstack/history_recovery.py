@@ -109,6 +109,18 @@ def dragino_time_range_query(
     )
 
 
+def dragino_uplink_interval_command(seconds: int) -> DownlinkQuery:
+    """Build the documented Dragino ``0x01`` transmit-interval command."""
+
+    if not 5 <= seconds <= 0xFFFFFF:
+        raise ValueError("Dragino uplink interval must be between 5 and 16777215 seconds")
+    return DownlinkQuery(
+        f_port=2,
+        payload=b"\x01" + seconds.to_bytes(3, "big"),
+        maximum_records=None,
+    )
+
+
 def decode_milesight_history(
     family: MilesightFamily,
     payload: bytes,
@@ -134,6 +146,36 @@ def decode_milesight_history(
         else:
             values = {"data_pressure": int.from_bytes(record[6:8], "little", signed=True)}
         records.append(HistoricalRecord(timestamp_ms=timestamp_ms, values=values))
+    return records
+
+
+def decode_se01_history(payload: bytes) -> list[HistoricalRecord]:
+    """Decode SE01 FPort 3 records at their embedded observation timestamps."""
+
+    record_size = 11
+    if not payload or len(payload) % record_size:
+        raise ValueError(f"Invalid SE01 history payload length: {len(payload)}")
+    records: list[HistoricalRecord] = []
+    for offset in range(0, len(payload), record_size):
+        record = payload[offset : offset + record_size]
+        if not any(record):
+            continue
+        mode = (record[6] & 0x7C) >> 2
+        if mode != 0:
+            raise ValueError(f"Unsupported SE01 history mode: {mode}")
+        timestamp = int.from_bytes(record[7:11], "big")
+        if timestamp == 0:
+            raise ValueError("SE01 history timestamp is zero")
+        records.append(
+            HistoricalRecord(
+                timestamp_ms=timestamp * 1_000,
+                values={
+                    "water_SOIL": int.from_bytes(record[0:2], "big", signed=True) / 100,
+                    "temp_SOIL": int.from_bytes(record[2:4], "big", signed=True) / 100,
+                    "conduct_SOIL": (int.from_bytes(record[4:6], "big") & 0x0FFF) / 10,
+                },
+            )
+        )
     return records
 
 
@@ -190,7 +232,9 @@ __all__ = [
     "HistoricalRecord",
     "MilesightFamily",
     "decode_milesight_history",
+    "decode_se01_history",
     "dragino_time_range_query",
+    "dragino_uplink_interval_command",
     "format_utc_timestamp_ms",
     "milesight_time_point_query",
     "milesight_time_range_query",

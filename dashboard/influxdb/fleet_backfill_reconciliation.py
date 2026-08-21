@@ -35,14 +35,24 @@ def read_fleet_frame_times(
         Counter-reset-aware frame timestamps keyed by device and frame counter.
     """
 
-    frames = frame_times(
-        settings.influx_url,
-        token,
-        settings.org,
-        settings.bucket,
-        start_ms,
-        end_ms,
-    )
+    frames: dict[tuple[str, int], list[int]] = {}
+    selected_devices = settings.device_names or (None,)
+    for device_name in selected_devices:
+        selected_start_ms = 0 if device_name in FULL_HISTORY_DEVICES else start_ms
+        merge_frame_times(
+            frames,
+            frame_times(
+                settings.influx_url,
+                token,
+                settings.org,
+                settings.bucket,
+                selected_start_ms,
+                end_ms,
+                device_name=device_name,
+            ),
+        )
+    if settings.device_names:
+        return frames
     for device_name in FULL_HISTORY_DEVICES:
         merge_frame_times(
             frames,
@@ -78,14 +88,23 @@ def read_fleet_payload_presence(
         Existing device, measurement, and nanosecond timestamp identities.
     """
 
-    presence = payload_presence(
-        settings.influx_url,
-        token,
-        settings.org,
-        settings.bucket,
-        start_ms,
-        end_ms,
-    )
+    presence: set[tuple[str, str, int]] = set()
+    selected_devices = settings.device_names or (None,)
+    for device_name in selected_devices:
+        selected_start_ms = 0 if device_name in FULL_HISTORY_DEVICES else start_ms
+        presence.update(
+            payload_presence(
+                settings.influx_url,
+                token,
+                settings.org,
+                settings.bucket,
+                selected_start_ms,
+                end_ms,
+                device_name=device_name,
+            )
+        )
+    if settings.device_names:
+        return presence
     for device_name in FULL_HISTORY_DEVICES:
         presence.update(
             payload_presence(

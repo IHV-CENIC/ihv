@@ -1,0 +1,8 @@
+spec:
+  template:
+    spec:
+      containers:
+        - name: bridge
+          env:
+            - name: INFLUXDB_URL
+              value: http://influxdb-proxy:80

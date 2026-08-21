@@ -1,8 +1,9 @@
 # ThingsBoard Upgrade Runbook
 
-This runbook plans the active `nrp-thingsboard` deployment's move from ThingsBoard CE 4.2.1 to
-4.3.1.3. Planning and a cloned-database rehearsal are complete; production has **not** been
-upgraded. Do not turn these steps into an unattended rollout.
+This runbook records the `nrp-thingsboard` deployment's move from ThingsBoard CE 4.2.1 to
+4.3.1.3. The earlier cloned-database rehearsal did not upgrade production; the production
+cutover completed on 2026-08-21. The unchanged 4.2.1 application remains paused with its
+PostgreSQL and Kafka data intact for the operator-controlled rollback window.
 
 The target and transition follow the official
 [ThingsBoard Docker 4.3.x instructions](https://thingsboard.io/docs/installation/upgrade-instructions/docker/v4-3-x/).
@@ -10,7 +11,7 @@ Those instructions permit a direct 4.2.1.x to 4.3.1.3 upgrade and require one ru
 `UPGRADE_TB=true`. They also warn that 4.3.1 moves from Angular 18 to Angular 20, so custom
 widgets and CSS need staging validation.
 
-## Verified Live Topology
+## Verified Pre-Cutover Topology
 
 Evidence captured on 2026-08-05 shows that the active path is not the scaled-to-zero native
 Kubernetes stack:
@@ -26,6 +27,27 @@ Kubernetes stack:
 
 The dormant `tb-core1`, transport, Kafka, Redis, ZooKeeper, and legacy PostgreSQL Kubernetes
 objects are scaled to zero. Changing their 4.2.0 image tags would not upgrade production.
+
+Kubernetes container metrics do not describe the active workload accurately here because the
+`dind` container runs three nested Compose services. A 2026-08-20 `docker stats` sample
+measured about 9.0 GiB for ThingsBoard, 6.9 GiB for PostgreSQL, and 1.9 GiB for Kafka (about
+17.8 GiB in total), with all three consuming CPU. Keep the current Pod memory reservation until
+production is migrated out of Docker-in-Docker. Its three data PVCs are `ReadWriteOnce`, and
+moving only a child or the raw-file backup into another Pod would add same-node attachment
+coupling without creating a transaction-consistent database backup. Resource changes to this
+Deployment also restart the production application, so apply them only through the maintenance
+gates below.
+
+## Current Production State
+
+Both HTTP Ingresses and the public HTTP, edge, MQTT, and CoAP Service ports now select the
+native gateway. The production application is the digest-pinned 4.3.1.3 native stack with three
+CloudNativePG instances, three Kafka voters, separately scalable services, and the final
+verified bundle at `/backup/docker/thingsboard-upgrade/20260821T193928Z`. Direct credential
+login, tenant inventory, dashboard definitions, a live telemetry WebSocket, HTTPS ingestion,
+MQTT QoS-1 acknowledgement, rule-chain processing, and direct PostgreSQL persistence passed
+after routing changed. Authentik is not deployed and is intentionally outside this acceptance
+contract.
 
 ## Backup Contract
 
@@ -98,54 +120,138 @@ Do not start the production maintenance until all of the following are true:
 
 The database-only rehearsal does not satisfy the Angular 20 browser gate.
 
-## Production Cutover
+## Public Transport Contract
 
-Use the exact Compose file mounted at `/workspace/docker-compose.yml`; do not touch the dormant
-native Kubernetes stack. Run all nested Docker commands through the ready manager container.
+The read-only 2026-08-21 audit resolved the public transport gate without changing production
+routing. The legacy LoadBalancer advertises ten ports, but MQTT TLS `8883` has no live TCP
+listener and refuses connections. The database has four `DEFAULT` device profiles assigned to
+all 35 devices, no `LWM2M` profile, and only access-token device credentials. Exact MQTT
+TLS/SSL and LwM2M signatures were absent from the preceding 720 hours of application logs.
 
-1. Capture the live API inventory and current telemetry timestamps. Run a fresh verified
-   backup. Confirm production still serves HTTP 200.
-2. Back up the current ConfigMap independently, then change exactly one Compose image value
-   from `thingsboard/tb-node:4.2.1` to `thingsboard/tb-node:4.3.1.3`. Confirm the mounted file
-   changed and every other Compose value is byte-equivalent.
-3. Pull 4.3.1.3 before the outage. Record its repository digest. Do not prune 4.2.1.
-4. Stop only `thingsboard-ce`. Keep PostgreSQL and Kafka running.
-5. Run the one-time migration once:
+The native cutover therefore retains HTTP `8080/TCP`, edge `7070/TCP`, MQTT `1883/TCP`, and
+CoAP `5683/UDP`. It omits the unused MQTT TLS `8883/TCP`, CoAP DTLS `5684/UDP`, and LwM2M
+`5685-5688/UDP` bindings instead of routing them to incompatible native protocols. The
+credential-free evidence is in `reconciliation/thingsboard-public-transport-audit.json`.
 
-   ```bash
-   docker compose run --rm -e UPGRADE_TB=true thingsboard-ce
-   ```
+Re-run the fail-closed audit immediately before cutover. Any new listener, LwM2M-assigned
+profile, exact protocol log evidence, TLS acceptance, or native port mismatch reopens this
+gate:
 
-6. Require the foreground migration to end with `Upgrade finished successfully!`, then start
-   `thingsboard-ce` and wait for authenticated health. Never rerun the migration after it has
-   succeeded.
-7. Verify login, all 14 dashboards, both tenant widget types, current telemetry, WebSocket
-   updates, MQTT/HTTP ingestion, rule-chain processing, and empty error logs. Compare the
-   tenant entity counts with the pre-upgrade bundle.
+```bash
+.venv/bin/python -m dashboard.thingsboard.audit_public_transport_contract
+```
 
-Keep the validation window short. If the application does not become healthy or a tenant
-dashboard/widget fails, stop it and begin rollback instead of making ad hoc database changes.
+## Native Kubernetes Replacement
 
-## Rollback
+The replacement manifests live in `dashboard/thingsboard/k8s/native`. They use new names and
+new volumes; they do not reuse the undersized, scaled-to-zero 2025 Kubernetes objects. Applying
+the staging manifests does not change either production Ingress or the public LoadBalancer.
 
-Changing only the image tag is safe **before** the database migration runs. After a successful
-migration starts, 4.2.1 must not be pointed at the 4.3.1.3 schema.
+| Component           | Minimum topology           | Resource and availability contract                                                                  |
+| ------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
+| PostgreSQL 16       | 3 CloudNativePG instances  | 1 synchronous standby, managed PDB, separate data/WAL volumes, 1.5 CPU and 8 GiB per Guaranteed Pod |
+| Kafka 4.0           | 3 KRaft broker/controllers | replication factor 3, minimum in-sync replicas 2, PDB 2, 1 CPU and 2 GiB per Guaranteed Pod         |
+| ZooKeeper           | 3 instances                | cross-node anti-affinity, PDB 2, persistent state                                                   |
+| Valkey              | 1 instance                 | persistent append-only cache; database truth remains in PostgreSQL                                  |
+| Core                | 2-4 Pods                   | 5 GiB and 1.5 CPU per Pod, slow scale-down, PDB 1                                                   |
+| Rule engine         | 2-4 Pods                   | separate 5 GiB and 1.5 CPU workers, slow scale-down, PDB 1                                          |
+| HTTP and MQTT       | 2-5 Pods each              | independent CPU autoscaling with a two-Pod availability floor                                       |
+| CoAP and JavaScript | 1-3 and 1-4 Pods           | independent CPU autoscaling from a low idle floor                                                   |
+| Web UI and gateway  | 2 Pods each                | redundant stateless frontend path; gateway has PDB 1                                                |
 
-1. Stop `thingsboard-ce` and stop external writers. Do not delete the failed target container
-   or logs until they are captured.
-2. Restore the backed-up ConfigMap/Compose file so it references 4.2.1, and verify the recorded
-   4.2.1 digest is still local.
-3. Terminate remaining sessions to `thingsboard`, drop and recreate that database, then stream
-   `thingsboard.dump` through PostgreSQL 16 `pg_restore` with `--exit-on-error`, `--no-owner`,
-   and `--no-privileges`. PostgreSQL roles already exist; retain the compressed globals dump
-   for full-cluster reconstruction.
-4. Start only the 4.2.1 Compose service. Verify authenticated health and compare tenant entity
-   counts with `entity-counts.tsv` before reopening writers.
-5. Reconcile telemetry timestamps around the maintenance window. If 4.3.1.3 processed queued
-   messages before rollback, audit Kafka offsets and ThingsBoard timestamps before declaring
-   recovery complete; do not assume a database restore also rewinds Kafka.
+Every maintained container image is digest-pinned. CPU and memory requests equal limits, so the
+Pods receive Guaranteed QoS rather than depending on unused node capacity. Only stateless
+ThingsBoard components have HPAs; PostgreSQL, Kafka, ZooKeeper, and Valkey remain continuously
+running. The PostgreSQL Pods retain 8 GiB each because the restored 13.3 GB database warmed
+about 6.4 GB of combined shared buffers and file cache per replica. Although the file cache is
+reclaimable, the larger limit preserves headroom for active connections and `work_mem` spikes.
 
-If exact database-and-Kafka point-in-time rollback is required, stop both services and take a
-quiesced, versioned Kafka copy plus the logical database dump immediately before cutover. The
-online bundle protects all committed database data at its snapshot time but does not capture
-later Kafka offset changes.
+The Java services use `TB_KAFKA_ACKS=all`, while `tb-js-executor` 4.3.1.3 converts that setting
+with JavaScript `Number(...)` and therefore requires the equivalent numeric value `-1`. Keep
+the JS-only override together with its one-result batch and bounded request timeout; passing
+the Java spelling to the Node process produces repeated response-write timeouts.
+
+The hourly Weather.gov reference writer must enforce its requested time window after decoding
+every source page. Weather.gov's first observations page honors `start` and `end`, while the
+returned cursor URL can omit both bounds and expose the source's default eight-day history.
+Keep the collector's explicit window filter, one-day overlap, small write batches, inter-batch
+delay, and `Forbid` concurrency together so an hourly refresh cannot flood the global
+rule-chain JavaScript filters.
+
+The shared rules in `dashboard/monitoring/thingsboard-influxdb-alerts.yaml` cover both the
+current Docker-in-Docker Pod and every long-running native component. They warn after five
+minutes at 70% of a container memory limit, become critical after two minutes at 85%, and
+detect OOM kills, evictions, and restarts. Keep these rules live before, during, and after the
+production cutover.
+
+Create or refresh isolated staging from a verified bundle:
+
+```bash
+make thingsboard-native-stage \
+  THINGSBOARD_BACKUP_DIR=/backup/docker/thingsboard-upgrade/YYYYMMDDTHHMMSSZ
+make thingsboard-native-validate
+kubectl -n nrp-thingsboard port-forward service/thingsboard-native-staging 18080:8080
+```
+
+The staging helper verifies the bundle and dump SHA-256, then creates a bounded restore Pod on
+the legacy backup PVC's node. A short root init container copies the root-only dump directly
+from that read-only PVC to the native backup PVC; the non-root PostgreSQL 16 client verifies
+the copied byte count and SHA-256 before running `pg_restore` inside the cluster. The restore
+never uses a workstation port-forward or Docker network path. It compares tenant entity counts
+before and after the one-time 4.3.1.3 migration. Two bounded workers use session-only
+asynchronous commit during the reproducible load; ordinary synchronous production settings are
+unchanged. The helper then starts the independently scalable services and runs the live
+validation. It refuses a nonempty target unless `--replace` is supplied explicitly.
+
+The daily logical backup connects to the CloudNativePG read-write Service deliberately. A long
+`pg_dump` through a hot standby can be canceled when recovery removes row versions required by
+its snapshot. Each backup writes a private partial file, validates its archive list, atomically
+renames it, records SHA-256, and removes the partial on failure.
+
+## Native Production Cutover
+
+Do not combine this procedure with ordinary staging. It requires the No-Go Gates above, a named
+maintenance window, and a rollback owner.
+
+1. Validate the staging login, every tenant dashboard and widget, WebSocket updates, HTTP and
+   MQTT test ingestion, and rule-chain output. Re-run the public transport audit and require
+   the checked-in retained/omitted port contract to remain resolved.
+2. Capture the live API inventory, latest telemetry timestamps, current Ingresses, both public
+   Services, and the nested Compose container state. Confirm the old 4.2.1 application and its
+   PostgreSQL/Kafka data remain available for rollback.
+3. Pause external writers or confirm their bounded retry behavior. Stop only the nested
+   `thingsboard-ce` container. Keep the outer Pod and its PostgreSQL and Kafka containers
+   running; this preserves the rollback system without schema changes.
+4. Run `make thingsboard-upgrade-backup` while the old application is quiesced. Record the new
+   bundle path and require all backup and migration status checks to pass.
+5. Refresh the native database from that final bundle with
+   `stage_from_backup.sh <bundle> --replace`. Require exact tenant entity-count parity,
+   `Upgrade finished successfully!`, three healthy PostgreSQL instances, a three-voter Kafka
+   quorum, and zero OOM/restart evidence.
+6. Point the two HTTP Ingresses at `service/thingsboard-native-staging:8080`. Move only HTTP
+   `8080/TCP`, edge `7070/TCP`, MQTT `1883/TCP`, and CoAP `5683/UDP` on the public Service to
+   the native gateway. Remove the audited-unused TLS, DTLS, and LwM2M ports; never route them
+   to a different protocol.
+7. Verify authenticated login, all current dashboards, both tenant widget types, current
+   telemetry, WebSockets, HTTP/MQTT ingestion, rule-chain output, consumer lag, PostgreSQL
+   replication, and error logs. Keep the nested 4.2.1 system stopped but intact through the
+   rollback window.
+8. After the rollback window closes, remove the Docker-in-Docker Deployment and retain its
+   volumes as a dated recovery boundary until the normal backup-retention policy permits their
+   deletion.
+
+## Native Rollback
+
+The old PostgreSQL schema is never migrated in place, so rollback does not point ThingsBoard
+4.2.1 at a 4.3.1.3 schema.
+
+1. Stop external writers and the native ThingsBoard Deployments. Preserve their logs and Kafka
+   state for reconciliation.
+2. Restore both HTTP Ingress backends and the public Service selector to the captured
+   Docker-in-Docker values.
+3. Start the nested `thingsboard-ce` 4.2.1 container against its unchanged PostgreSQL and Kafka
+   volumes. Verify authenticated health and the pre-cutover entity counts before reopening
+   writers.
+4. Reconcile telemetry timestamps and Kafka offsets across the cutover interval. Writes
+   accepted by 4.3.1.3 after routing changed are not present in the old database and must be
+   replayed deliberately.

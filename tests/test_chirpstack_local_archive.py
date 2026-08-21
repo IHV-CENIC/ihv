@@ -1,0 +1,620 @@
+"""Validate durable local ChirpStack archive and replay contracts."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import tomllib
+from typing import Any, Mapping, cast
+from uuid import UUID
+
+import pytest
+
+from dashboard.chirpstack.local_archive.config_edit import (
+    patch_chirpstack_config,
+    patch_gateway_bridge_config,
+    patch_mosquitto_config,
+)
+from dashboard.chirpstack.local_archive.cutover import (
+    parse_cutoff,
+    set_replay_enabled,
+    validate_integration_rows,
+)
+from dashboard.chirpstack.local_archive.contracts import (
+    application_event,
+    gateway_event,
+)
+from dashboard.chirpstack.local_archive.mqtt_archive import (
+    MqttArchiveSettings,
+    archive_message,
+)
+from dashboard.chirpstack.local_archive import replay
+from dashboard.chirpstack.local_archive.install import (
+    CORE_GRANTS_SQL,
+    environment_text,
+    postgres_role_sql,
+)
+from dashboard.chirpstack.local_archive.payloads import (
+    influx_line_protocol,
+    thingsboard_attributes,
+    thingsboard_telemetry,
+)
+from dashboard.chirpstack.local_archive.replay import HttpResult, ReplaySettings
+from dashboard.chirpstack.local_archive.repository import DeviceIntegrations, ReplayItem
+from dashboard.chirpstack.local_archive.schema import initialize_archive_schema
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+EVENT_ID = UUID("30270303-19fc-49fc-99a0-0d0d09374a1c")
+APPLICATION_ID = UUID("a511c18f-3f42-448d-894e-ebd34ded80de")
+
+
+def _event_payload() -> dict[str, Any]:
+    return {
+        "deduplicationId": str(EVENT_ID),
+        "time": "2026-08-20T06:01:02.123456789Z",
+        "deviceInfo": {
+            "tenantId": "7161e400-2e8f-4b5f-9b04-9481f09ddcbb",
+            "tenantName": "IHV",
+            "applicationId": str(APPLICATION_ID),
+            "applicationName": "SDI-12-LS",
+            "deviceProfileId": "c5618790-7705-475f-a5ea-5e87816e90ee",
+            "deviceProfileName": "SDI-12",
+            "deviceName": "SDI-12-LS-US915-1",
+            "devEui": "A8404111F05C5EF9",
+            "tags": {"block": "Block 1"},
+        },
+        "devAddr": "01a2b3c4",
+        "adr": True,
+        "dr": 3,
+        "fCnt": 9921,
+        "fPort": 2,
+        "confirmed": False,
+        "data": "AQID",
+        "object": {
+            "BatV": 3.42,
+            "flags": [True, "ok"],
+            "location": {"latitude": 38.5, "longitude": -122.9},
+        },
+        "rxInfo": [{"rssi": -91, "snr": 8.5}, {"rssi": -96, "snr": 9.0}],
+        "txInfo": {"frequency": 902500000},
+    }
+
+
+def _replay_item() -> ReplayItem:
+    payload = _event_payload()
+    info = payload["deviceInfo"]
+    return ReplayItem(
+        deduplication_id=EVENT_ID,
+        sink="influxdb",
+        attempt_id=7,
+        attempt_count=1,
+        event_time=datetime(2026, 8, 20, 6, 1, 2, 123456, tzinfo=timezone.utc),
+        event_time_ns=1_787_205_662_123_456_789,
+        tenant_id=UUID(info["tenantId"]),
+        tenant_name=info["tenantName"],
+        application_id=APPLICATION_ID,
+        application_name=info["applicationName"],
+        device_profile_id=UUID(info["deviceProfileId"]),
+        device_profile_name=info["deviceProfileName"],
+        device_name=info["deviceName"],
+        dev_eui=info["devEui"].lower(),
+        tags=info["tags"],
+        dev_addr=payload["devAddr"],
+        adr=payload["adr"],
+        dr=payload["dr"],
+        f_cnt=payload["fCnt"],
+        f_port=payload["fPort"],
+        confirmed=payload["confirmed"],
+        data=b"\x01\x02\x03",
+        object=payload["object"],
+        rx_info=tuple(payload["rxInfo"]),
+        tx_info=payload["txInfo"],
+        exact_payload=payload,
+    )
+
+
+def test_application_archive_preserves_exact_event_and_nanosecond_identity() -> None:
+    raw = json.dumps(_event_payload(), separators=(",", ":")).encode()
+    topic = f"application/{APPLICATION_ID}/device/a8404111f05c5ef9/event/up"
+
+    event = application_event(topic, raw)
+
+    assert event is not None
+    assert event.deduplication_id == EVENT_ID
+    assert event.event_time_ns == 1_787_205_662_123_456_789
+    assert event.raw_payload == raw
+    assert len(event.payload_sha256) == 64
+
+
+def test_application_archive_rejects_topic_payload_identity_disagreement() -> None:
+    raw = json.dumps(_event_payload()).encode()
+    topic = f"application/{APPLICATION_ID}/device/0000000000000000/event/up"
+
+    with pytest.raises(ValueError, match="DevEUI differs"):
+        application_event(topic, raw)
+
+
+def test_gateway_archive_keeps_protobuf_opaque() -> None:
+    raw = b"\x0a\x03\x01\x02\x03"
+
+    event = gateway_event("us915_0/gateway/aabbccddeeff0011/event/up", raw)
+
+    assert event is not None
+    assert event.gateway_id == "aabbccddeeff0011"
+    assert event.raw_payload == raw
+
+
+class _ArchiveRecorder:
+    def __init__(self) -> None:
+        self.application: list[object] = []
+        self.gateway: list[object] = []
+
+    def record_application_event(self, event: object, **metadata: object) -> None:
+        self.application.append((event, metadata))
+
+    def record_gateway_event(self, event: object, **metadata: object) -> None:
+        self.gateway.append((event, metadata))
+
+
+def test_mqtt_archive_dispatches_both_receipt_levels() -> None:
+    recorder = _ArchiveRecorder()
+    raw = json.dumps(_event_payload()).encode()
+    topic = f"application/{APPLICATION_ID}/device/a8404111f05c5ef9/event/up"
+
+    assert (
+        archive_message(
+            cast(Any, recorder),
+            topic=topic,
+            payload=raw,
+            message_id=12,
+            qos=1,
+            retain=False,
+            duplicate=False,
+        )
+        == "application_up"
+    )
+    assert (
+        archive_message(
+            cast(Any, recorder),
+            topic="us915_0/gateway/aabbccddeeff0011/event/up",
+            payload=b"protobuf",
+            message_id=13,
+            qos=1,
+            retain=False,
+            duplicate=False,
+        )
+        == "gateway_event"
+    )
+    assert len(recorder.application) == len(recorder.gateway) == 1
+    gateway_metadata = cast(tuple[object, dict[str, object]], recorder.gateway[0])[1]
+    assert gateway_metadata["message_id"] == 13
+
+
+class _SchemaCursor:
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+
+    def execute(self, query: str) -> None:
+        self.queries.append(query)
+
+
+def test_schema_owns_exact_mqtt_payloads_gateway_frames_and_delivery_attempts() -> None:
+    cursor = _SchemaCursor()
+
+    initialize_archive_schema(cursor)
+    source = "\n".join(cursor.queries).lower()
+
+    assert "create table if not exists ihv_archive.application_events" in source
+    assert "event_time_ns bigint not null" in source
+    assert "raw_payload bytea not null" in source
+    assert "create table if not exists ihv_archive.gateway_frames" in source
+    assert "mqtt_message_id integer not null" in source
+    assert "unique (mqtt_topic, payload_sha256)" not in source
+    assert "create table if not exists ihv_archive.deliveries" in source
+    assert "create table if not exists ihv_archive.sink_configurations" in source
+    assert "create table if not exists ihv_archive.delivery_attempts" in source
+    assert "create table if not exists ihv_archive.integration_cutover_backups" in source
+    assert "delivery_mode text" in source
+    assert "verified_at timestamptz" in source
+    assert "after insert on public.event_up" in source
+    for sink in ("thingsboard", "influxdb", "postgres_http"):
+        assert sink in source
+
+
+def test_replay_payloads_use_original_timestamp_and_native_field_names() -> None:
+    item = _replay_item()
+
+    assert thingsboard_attributes(item)["block"] == "Block 1"
+    telemetry = thingsboard_telemetry(item)
+    assert telemetry == [
+        {
+            "ts": 1_787_205_662_123,
+            "values": {
+                "data_BatV": 3.42,
+                "data_flags_0": True,
+                "data_flags_1": "ok",
+                "data_location_latitude": 38.5,
+                "data_location_longitude": -122.9,
+                "f_port": 2,
+                "f_cnt": 9921,
+                "dr": 3,
+                "rssi": -91,
+                "snr": 9.0,
+            },
+        }
+    ]
+    lines = influx_line_protocol(item).decode().splitlines()
+    assert all(line.endswith(" 1787205662123456789") for line in lines)
+    assert any(line.startswith("device_uplink,") and "f_cnt=9921i" in line for line in lines)
+    assert any(line.startswith("device_frmpayload_data_BatV,") for line in lines)
+    assert any(
+        line.startswith("device_frmpayload_data_location_location,")
+        and 'geohash="9qbe52dyy2jv"' in line
+        for line in lines
+    )
+
+
+def test_replay_omits_unavailable_radio_metadata_without_dropping_payload() -> None:
+    item = replace(_replay_item(), rx_info=({},), tx_info={})
+
+    telemetry = thingsboard_telemetry(item)[0]["values"]
+    assert "rssi" not in telemetry
+    assert "snr" not in telemetry
+    assert telemetry["f_cnt"] == 9921
+    lines = influx_line_protocol(item).decode().splitlines()
+    uplink = next(line for line in lines if line.startswith("device_uplink,"))
+    assert "frequency=" not in uplink
+    assert "rssi=" not in uplink
+    assert "snr=" not in uplink
+    assert "f_cnt=9921i" in uplink
+
+
+def test_config_edits_are_idempotent_and_keep_replay_disabled_by_default() -> None:
+    source = """
+[integration]
+  enabled=[
+    "mqtt",
+  ]
+
+  [integration.mqtt]
+    qos=0
+    clean_session=true
+    client_id=""
+    server="tcp://mosquitto:1883/"
+""".lstrip()
+
+    patched = patch_chirpstack_config(source)
+
+    assert patch_chirpstack_config(patched) == patched
+    parsed = tomllib.loads(patched.replace("$LOCAL_ARCHIVE_POSTGRES_PASSWORD", "secret"))
+    assert parsed["integration"]["enabled"] == ["mqtt", "postgresql"]
+    assert parsed["integration"]["mqtt"]["qos"] == 1
+    assert parsed["integration"]["mqtt"]["clean_session"] is False
+    assert parsed["integration"]["postgresql"]["dsn"].endswith(
+        "/chirpstack_integration?sslmode=disable"
+    )
+    settings = ReplaySettings.from_env(
+        {
+            "ARCHIVE_POSTGRES_DSN": "postgresql://archive",
+            "CHIRPSTACK_CORE_POSTGRES_DSN": "postgresql://core",
+        }
+    )
+    assert settings.enabled is False
+
+
+def test_mosquitto_config_enables_one_persistent_queue_contract() -> None:
+    source = "listener 1883\nallow_anonymous true\npersistence false\n"
+
+    patched = patch_mosquitto_config(source)
+
+    assert patch_mosquitto_config(patched) == patched
+    assert patched.count("persistence true") == 1
+    assert patched.count("persistence_location /mosquitto/data/") == 1
+    assert "max_queued_messages 1000000" in patched
+    assert "queue_qos0_messages true" in patched
+    assert "upgrade_outgoing_qos true" in patched
+    assert patched.count("connection ihv-local-archive") == 1
+    assert "address mosquitto-archive:1883" in patched
+    assert "topic application/+/device/+/event/up out 1" in patched
+    assert "topic +/gateway/+/event/up out 1" in patched
+    assert "cleansession false" in patched
+
+
+def test_gateway_bridge_config_explicitly_owns_qos_and_persistent_identity() -> None:
+    source = """
+[integration.mqtt.auth.generic]
+servers=["tcp://mosquitto:1883"]
+""".lstrip()
+
+    patched = patch_gateway_bridge_config(source, client_id="ihv-gateway-udp")
+
+    assert patch_gateway_bridge_config(patched, client_id="ihv-gateway-udp") == patched
+    generic = tomllib.loads(patched)["integration"]["mqtt"]["auth"]["generic"]
+    assert generic["qos"] == 1
+    assert generic["clean_session"] is False
+    assert generic["client_id"] == "ihv-gateway-udp"
+    with pytest.raises(ValueError, match="1-23"):
+        patch_gateway_bridge_config(source, client_id="x" * 24)
+
+
+def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
+    root = REPO_ROOT / "dashboard/chirpstack/local_archive"
+    requirements = (root / "requirements.txt").read_text()
+    compose = (root / "docker-compose.local-archive.yml").read_text()
+    dockerfile = (root / "Dockerfile").read_text()
+    broker_dockerfile = (root / "Dockerfile.mosquitto-archive").read_text()
+    archive_broker = (root / "mosquitto-archive.conf").read_text()
+
+    assert "paho-mqtt==2.1.0" in requirements
+    assert "psycopg2-binary==2.9.12" in requirements
+    assert "chirpstack-local-archive:" in compose
+    assert "chirpstack-local-replay:" in compose
+    assert "mosquitto-archive:" in compose
+    assert "INTEGRATION__MQTT__AUTH__GENERIC__QOS" not in compose
+    assert "mosquittodata:/mosquitto/data" in compose
+    assert "mosquittoarchivedata:/mosquitto/data" in compose
+    assert "Dockerfile.mosquitto-archive" in compose
+    assert "mosquitto-archive.conf:/mosquitto/config/mosquitto.conf" not in compose
+    assert "eclipse-mosquitto:2@sha256:" in broker_dockerfile
+    assert "COPY --chown=mosquitto:mosquitto mosquitto-archive.conf" in broker_dockerfile
+    assert "persistence true" in archive_broker
+    assert "queue_qos0_messages true" in archive_broker
+    assert "listener 1883" in archive_broker
+    assert "read_only: true" in compose
+    assert "USER archiveworker" in dockerfile
+
+
+def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
+    rendered = environment_text("abc123")
+    role_sql = postgres_role_sql("abc123")
+
+    assert "postgres/chirpstack_integration?sslmode=disable" in rendered
+    assert "postgres/chirpstack?sslmode=disable" in rendered
+    assert "ARCHIVE_REPLAY_ENABLED=false" in rendered
+    assert "ARCHIVE_REPLAY_ENABLED=true" in environment_text("abc123", replay_enabled=True)
+    assert "MQTT_HOST=mosquitto-archive" in rendered
+    assert "create database chirpstack_integration" in role_sql
+    assert "grant connect on database chirpstack" in role_sql
+    assert "grant select (dev_eui, application_id, variables)" in CORE_GRANTS_SQL
+    assert "created_at, updated_at, configuration" in CORE_GRANTS_SQL
+    assert "device_keys" not in CORE_GRANTS_SQL
+
+
+def test_cutover_requires_complete_integrations_and_owner_only_replay_switch(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        (f"application-{index}", kind, object(), object(), {})
+        for kind in ("Http", "InfluxDb", "ThingsBoard")
+        for index in range(2)
+    ]
+    assert validate_integration_rows(rows, expected_per_kind=2) == rows
+    with pytest.raises(ValueError, match="inventory changed"):
+        validate_integration_rows(rows[:-1], expected_per_kind=2)
+
+    environment = tmp_path / ".env.local-archive"
+    environment.write_text("ARCHIVE_REPLAY_ENABLED=false\nOTHER=value\n")
+    environment.chmod(0o600)
+    set_replay_enabled(environment, enabled=True)
+    assert environment.read_text() == "ARCHIVE_REPLAY_ENABLED=true\nOTHER=value\n"
+    assert environment.stat().st_mode & 0o077 == 0
+    assert parse_cutoff("2026-08-21T05:48:57Z").tzinfo is not None
+    with pytest.raises(ValueError, match="timezone"):
+        parse_cutoff("2026-08-21T05:48:57")
+
+
+def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> None:
+    deployer = (REPO_ROOT / "dashboard/chirpstack/deploy_local_archive.sh").read_text()
+
+    assert "ihv-mac-studio.local}" in deployer
+    assert "remote_path=/opt/homebrew/bin:/usr/local/bin:" in deployer
+    assert "IHV_ARCHIVE_REPLAY_ENABLED" in deployer
+
+
+def test_installer_stops_old_publishers_and_uses_a_receipt_baseline() -> None:
+    installer = (REPO_ROOT / "dashboard/chirpstack/local_archive/install.py").read_text()
+
+    stop_position = installer.index('"stop",\n                "chirpstack",')
+    subscription_position = installer.index("_wait_for_mqtt_subscription")
+    publisher_start_position = installer.index(
+        '"--force-recreate",\n                "chirpstack",',
+        subscription_position,
+    )
+    assert stop_position < subscription_position < publisher_start_position
+    assert "baseline = _status(paths)" in installer
+    assert "_wait_for_mqtt_bridge(paths, timeout_seconds=30)" in installer
+    archive_broker_position = installer.index('"--force-recreate", "mosquitto-archive"')
+    primary_broker_position = installer.index(
+        '"--force-recreate", "mosquitto"', archive_broker_position
+    )
+    assert archive_broker_position < subscription_position < primary_broker_position
+    assert 'last.get("application_qos0", 0) > baseline.get' in installer
+    assert installer.count("patch_gateway_bridge_config(") == 2
+    assert installer.count("_verify_gateway_qos_config(") == 3
+    assert (
+        '_run((*compose, "config"), cwd=paths.compose_dir, capture_output=True)' in installer
+    )
+
+
+def test_live_rollout_report_retains_durability_and_verified_cutover_proof() -> None:
+    report = json.loads(
+        (
+            REPO_ROOT / "dashboard/chirpstack/reconciliation/local-archive-rollout.json"
+        ).read_text()
+    )
+
+    assert report["credentials_in_report"] is False
+    assert report["replay_enabled"] is True
+    assert report["external_sink_requests_during_install"] == 0
+    assert report["broker_archive_bridge_qos"] == 1
+    verification = report["post_deploy_verification"]
+    assert verification["delivery_attempts"] == 0
+    assert verification["broker_startup_warnings"] == 0
+    for proof_name in ("archive_subscriber_restart", "archive_broker_restart"):
+        proof = verification[proof_name]
+        assert proof["gateway_frames_after"] > proof["gateway_frames_before"]
+        assert proof["newest_qos"] == 1
+    cutover = report["delivery_cutover"]
+    assert cutover["verified_events"] == 335
+    assert cutover["verified_deliveries"] == 1005
+    assert cutover["direct_integrations_backed_up"] == 33
+    assert cutover["direct_integrations_remaining"] == 0
+
+
+def test_live_sink_parity_report_proves_frozen_and_post_cutover_delivery() -> None:
+    report = json.loads(
+        (
+            REPO_ROOT / "dashboard/chirpstack/reconciliation/local-archive-sink-parity.json"
+        ).read_text()
+    )
+
+    assert report["credentials_in_report"] is False
+    assert report["frozen_audit"]["local_archive_events"] == 335
+    for sink in ("thingsboard", "influx_primary", "influx_standby"):
+        assert report["frozen_audit"][sink]["missing_packet_identities"] == 0
+        assert report["frozen_audit"][sink]["decoded_payload_conflicts"] == 0
+    assert report["frozen_audit"]["postgres_http"]["missing_packet_identities"] == 0
+    assert report["post_cutover_live_proof"]["f_port"] == 3
+    assert report["post_cutover_live_proof"]["external_postgres_exact_match"] is True
+    fleet = report["post_cutover_fleet_proof"]
+    assert fleet["active_devices"] == 25
+    assert fleet["archive_events"] * 3 == fleet["delivery_rows"]
+    assert fleet["non_delivered_rows"] == 0
+    assert set(fleet["last_device_to_report"]["sink_http_status"]) == {
+        "influxdb",
+        "postgres_http",
+        "thingsboard",
+    }
+
+
+def test_replay_uses_existing_sink_configuration_and_exact_event(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requests: list[tuple[str, str, object, dict[str, str]]] = []
+
+    def fake_json(
+        url: str,
+        payload: object,
+        *,
+        headers: Mapping[str, str] | None = None,
+    ) -> HttpResult:
+        requests.append(("json", url, payload, dict(headers or {})))
+        return HttpResult(204, b"")
+
+    def fake_bytes(
+        url: str,
+        payload: bytes,
+        *,
+        content_type: str,
+        headers: Mapping[str, str] | None = None,
+    ) -> HttpResult:
+        requests.append(
+            ("bytes", url, payload.decode(), {"Content-Type": content_type, **(headers or {})})
+        )
+        return HttpResult(204, b"")
+
+    monkeypatch.setattr(replay, "_post_json", fake_json)
+    monkeypatch.setattr(replay, "_post_bytes", fake_bytes)
+    integrations = DeviceIntegrations(
+        variables={"ThingsBoardAccessToken": "device-token"},
+        configurations={
+            "THINGS_BOARD": {"server": "https://thingsboard.example"},
+            "INFLUX_DB": {
+                "endpoint": "https://influx.example/api/v2/write",
+                "token": "influx-token",
+                "organization": "IHV",
+                "bucket": "ihv",
+            },
+            "HTTP": {
+                "event_endpoint_url": "https://map.example/chirpstack-integration",
+                "headers": {"Authorization": "Bearer sensor-token"},
+            },
+        },
+    )
+
+    assert (
+        replay.deliver(
+            replace(_replay_item(), sink="thingsboard"),
+            integrations,
+            postgres_http_path_suffix="/chirpstack-integration",
+        )
+        == 204
+    )
+    assert requests[1][2] == thingsboard_telemetry(_replay_item())
+    assert (
+        replay.deliver(
+            replace(_replay_item(), sink="influxdb"),
+            integrations,
+            postgres_http_path_suffix="/chirpstack-integration",
+        )
+        == 204
+    )
+    assert "precision=ns" in requests[2][1]
+    assert requests[2][2].endswith(" 1787205662123456789\n")
+    assert (
+        replay.deliver(
+            replace(_replay_item(), sink="postgres_http"),
+            integrations,
+            postgres_http_path_suffix="/chirpstack-integration",
+        )
+        == 204
+    )
+    assert requests[3][2] == _event_payload()
+    assert requests[3][3] == {"Authorization": "Bearer sensor-token"}
+
+
+class _DisabledReplayRepository:
+    def __init__(self) -> None:
+        self.initialized = False
+        self.snapshotted = False
+
+    def initialize(self) -> None:
+        self.initialized = True
+
+    def snapshot_integrations(self) -> int:
+        self.snapshotted = True
+        return 27
+
+    def summary(self) -> dict[str, int]:
+        return {"configuration_snapshots": 27}
+
+
+def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery() -> None:
+    settings = ReplaySettings.from_env(
+        {
+            "ARCHIVE_POSTGRES_DSN": "postgresql://archive",
+            "CHIRPSTACK_CORE_POSTGRES_DSN": "postgresql://core",
+        }
+    )
+    repository = _DisabledReplayRepository()
+
+    result = replay.run_once(settings, cast(Any, repository))
+
+    assert repository.initialized is True
+    assert repository.snapshotted is True
+    assert result == {
+        "enabled": False,
+        "claimed": 0,
+        "configuration_snapshots_refreshed": 27,
+        "configuration_snapshots": 27,
+    }
+
+
+def test_mqtt_settings_require_durable_fixed_client_identity() -> None:
+    settings = MqttArchiveSettings.from_env({"ARCHIVE_POSTGRES_DSN": "postgresql://archive"})
+
+    assert settings.client_id == "ihv-local-archive"
+    assert settings.topics == (
+        "application/+/device/+/event/up",
+        "+/gateway/+/event/up",
+    )
+    with pytest.raises(ValueError, match="1-23"):
+        MqttArchiveSettings.from_env(
+            {
+                "ARCHIVE_POSTGRES_DSN": "postgresql://archive",
+                "MQTT_ARCHIVE_CLIENT_ID": "x" * 24,
+            }
+        )

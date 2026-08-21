@@ -66,6 +66,7 @@ def build_fleet_backfill_report(
         "recorded_at": utc_now_iso(),
         "apply": settings.apply,
         "replay_existing": settings.replay_existing,
+        "group_writes_by_day": settings.group_writes_by_day,
         "bucket": settings.bucket,
         "window_start": flux_timestamp(start_ms),
         "window_end": flux_timestamp(end_ms),

@@ -66,6 +66,17 @@ def main() -> int:
         help="rewrite all source points idempotently so direct replication can reseed standby",
     )
     parser.add_argument(
+        "--device",
+        action="append",
+        default=[],
+        help="Backfill only this exact device name; repeat for multiple devices",
+    )
+    parser.add_argument(
+        "--no-group-writes-by-day",
+        action="store_true",
+        help="batch by measurement only after a reviewed broad repair plan",
+    )
+    parser.add_argument(
         "--report",
         type=Path,
         default=Path(
@@ -96,6 +107,8 @@ def main() -> int:
                 batch_lines=args.batch_lines,
                 apply=args.apply,
                 replay_existing=args.replay_existing,
+                device_names=tuple(args.device),
+                group_writes_by_day=not args.no_group_writes_by_day,
             ),
             token,
             tb_password,

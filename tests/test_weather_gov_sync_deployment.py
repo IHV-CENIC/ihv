@@ -22,8 +22,10 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
 
     assert manifest["kind"] == "CronJob"
     assert manifest["metadata"]["name"] == "ihv-weather-gov-observation-sync"
+    assert manifest["spec"]["suspend"] is False
     assert manifest["spec"]["schedule"] == "15 * * * *"
     assert manifest["spec"]["concurrencyPolicy"] == "Forbid"
+    assert manifest["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 600
     pod_spec = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert pod_spec["securityContext"]["runAsNonRoot"] is True
     container = pod_spec["containers"][0]
@@ -37,7 +39,16 @@ def test_hourly_sync_manifest_mounts_package_sources_and_secret_read_only() -> N
         "-m",
         "dashboard.thingsboard.weather_gov_observation_sync",
     ]
-    assert container["args"] == ["--station", "KSTS", "--lookback-days", "8"]
+    assert container["args"] == [
+        "--station",
+        "KSTS",
+        "--lookback-days",
+        "1",
+        "--write-batch-size",
+        "5",
+        "--write-batch-delay-seconds",
+        "2",
+    ]
     assert container["securityContext"]["readOnlyRootFilesystem"] is True
     token_env = next(
         item for item in container["env"] if item["name"] == "THINGSBOARD_DEVICE_TOKEN"
@@ -189,3 +200,5 @@ def test_staged_collector_sources_import_as_a_namespace_package(tmp_path: Path) 
     )
 
     assert "--lookback-days" in result.stdout
+    assert "--write-batch-size" in result.stdout
+    assert "--write-batch-delay-seconds" in result.stdout

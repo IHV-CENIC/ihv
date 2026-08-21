@@ -1,0 +1,768 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-core
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-core
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  selector:
+    app: thingsboard-native-core
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: edge
+      port: 7070
+      targetPort: edge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-core
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-core
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-core
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: core
+    spec:
+      terminationGracePeriodSeconds: 90
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: thingsboard-native-core
+      containers:
+        - name: core
+          image: thingsboard/tb-node:4.3.1.3@sha256:398ea445740dccc40f34a3618ba845f56c63ee7a594d3b850fce2149b40a6bb3
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: thingsboard-native-database
+            - configMapRef:
+                name: thingsboard-native-runtime
+          env:
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-native-postgres-app
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-native-postgres-app
+                  key: password
+            - name: TB_SERVICE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: TB_SERVICE_TYPE
+              value: tb-core
+            - name: JAVA_HEAP_OPTS
+              value: -Xms2g -Xmx3g
+            - name: HTTP_ENABLED
+              value: "false"
+            - name: MQTT_ENABLED
+              value: "false"
+            - name: COAP_ENABLED
+              value: "false"
+            - name: LWM2M_ENABLED
+              value: "false"
+            - name: SNMP_ENABLED
+              value: "false"
+            - name: TB_SERVER_ADDR
+              value: tb.nrp-nautilus.io
+            - name: TB_SERVER_PORT
+              value: "443"
+            - name: TB_SERVER_URL
+              value: https://tb.nrp-nautilus.io
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: edge
+              containerPort: 7070
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "1500m"
+              memory: 5Gi
+              ephemeral-storage: 512Mi
+            limits:
+              cpu: "1500m"
+              memory: 5Gi
+              ephemeral-storage: 2Gi
+          volumeMounts:
+            - name: jvm-config
+              mountPath: /config/thingsboard.conf
+              subPath: thingsboard.conf
+            - name: jvm-config
+              mountPath: /config/logback.xml
+              subPath: logback.xml
+            - name: logs
+              mountPath: /var/log/thingsboard
+      volumes:
+        - name: jvm-config
+          configMap:
+            name: thingsboard-native-jvm
+        - name: logs
+          emptyDir:
+            sizeLimit: 3Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-rule-engine
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-rule-engine
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-rule-engine
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: rule-engine
+    spec:
+      terminationGracePeriodSeconds: 90
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: thingsboard-native-rule-engine
+      containers:
+        - name: rule-engine
+          image: thingsboard/tb-node:4.3.1.3@sha256:398ea445740dccc40f34a3618ba845f56c63ee7a594d3b850fce2149b40a6bb3
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: thingsboard-native-database
+            - configMapRef:
+                name: thingsboard-native-runtime
+          env:
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-native-postgres-app
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-native-postgres-app
+                  key: password
+            - name: TB_SERVICE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: TB_SERVICE_TYPE
+              value: tb-rule-engine
+            - name: JAVA_HEAP_OPTS
+              value: -Xms2g -Xmx3g
+          readinessProbe:
+            exec:
+              command: [sh, -c, "test -r /proc/1/status"]
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "1500m"
+              memory: 5Gi
+              ephemeral-storage: 512Mi
+            limits:
+              cpu: "1500m"
+              memory: 5Gi
+              ephemeral-storage: 2Gi
+          volumeMounts:
+            - name: jvm-config
+              mountPath: /config/thingsboard.conf
+              subPath: thingsboard.conf
+            - name: jvm-config
+              mountPath: /config/logback.xml
+              subPath: logback.xml
+            - name: logs
+              mountPath: /var/log/thingsboard
+      volumes:
+        - name: jvm-config
+          configMap:
+            name: thingsboard-native-jvm
+        - name: logs
+          emptyDir:
+            sizeLimit: 3Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-js
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: thingsboard-native-js
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-js
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: js-executor
+    spec:
+      containers:
+        - name: js-executor
+          image: thingsboard/tb-js-executor:4.3.1.3@sha256:20a5fe626da1516340b174e8f3b44d7ef40ab9471538919996008d2c2c101f43
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: thingsboard-native-runtime
+          env:
+            - name: REMOTE_JS_EVAL_REQUEST_TOPIC
+              value: js_eval.requests
+            # tb-js-executor converts this value with Number(); use the numeric
+            # KafkaJS spelling while Java services keep the shared "all" value.
+            - name: TB_KAFKA_ACKS
+              value: "-1"
+            - name: TB_KAFKA_BATCH_SIZE
+              value: "1"
+            - name: TB_QUEUE_KAFKA_REQUEST_TIMEOUT_MS
+              value: "120000"
+            - name: DOCKER_MODE
+              value: "true"
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=768
+            - name: LOGGER_LEVEL
+              value: info
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+              ephemeral-storage: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+              ephemeral-storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-http
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-http
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  selector:
+    app: thingsboard-native-http
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-http
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: thingsboard-native-http
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-http
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: transport
+    spec:
+      containers:
+        - name: http-transport
+          image: thingsboard/tb-http-transport:4.3.1.3@sha256:a2f49126c320e9a062059f09d8ad8765a1d1381d48a452b1cf535c043c1a6867
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: thingsboard-native-runtime
+          env:
+            - name: TB_SERVICE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: HTTP_BIND_ADDRESS
+              value: 0.0.0.0
+            - name: HTTP_BIND_PORT
+              value: "8080"
+            - name: JAVA_TOOL_OPTIONS
+              value: -Xms512m -Xmx1g -XX:+ExitOnOutOfMemoryError
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 750m
+              memory: 1536Mi
+              ephemeral-storage: 256Mi
+            limits:
+              cpu: 750m
+              memory: 1536Mi
+              ephemeral-storage: 1Gi
+          volumeMounts:
+            - name: jvm-config
+              mountPath: /config/logback.xml
+              subPath: logback.xml
+      volumes:
+        - name: jvm-config
+          configMap:
+            name: thingsboard-native-jvm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-mqtt
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-mqtt
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  selector:
+    app: thingsboard-native-mqtt
+  ports:
+    - name: mqtt
+      port: 1883
+      targetPort: mqtt
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-mqtt
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: thingsboard-native-mqtt
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-mqtt
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: transport
+    spec:
+      containers:
+        - name: mqtt-transport
+          image: thingsboard/tb-mqtt-transport:4.3.1.3@sha256:01726b03f3964aae3e9d8e34526e32ed499869e1c39d77826750509303ce6533
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: thingsboard-native-runtime
+          env:
+            - name: TB_SERVICE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: MQTT_BIND_ADDRESS
+              value: 0.0.0.0
+            - name: MQTT_BIND_PORT
+              value: "1883"
+            - name: JAVA_TOOL_OPTIONS
+              value: -Xms512m -Xmx1g -XX:+ExitOnOutOfMemoryError
+          ports:
+            - name: mqtt
+              containerPort: 1883
+          startupProbe:
+            tcpSocket:
+              port: mqtt
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: mqtt
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mqtt
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 750m
+              memory: 1536Mi
+              ephemeral-storage: 256Mi
+            limits:
+              cpu: 750m
+              memory: 1536Mi
+              ephemeral-storage: 1Gi
+          volumeMounts:
+            - name: jvm-config
+              mountPath: /config/logback.xml
+              subPath: logback.xml
+      volumes:
+        - name: jvm-config
+          configMap:
+            name: thingsboard-native-jvm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-coap
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-coap
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  selector:
+    app: thingsboard-native-coap
+  ports:
+    - name: coap
+      port: 5683
+      protocol: UDP
+      targetPort: coap
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-coap
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-coap
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-coap
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: transport
+    spec:
+      containers:
+        - name: coap-transport
+          image: thingsboard/tb-coap-transport:4.3.1.3@sha256:64dbc2ec09f7647fa6c907d12903f60fa62327c79536e78afffba752b0b20b90
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: thingsboard-native-runtime
+          env:
+            - name: TB_SERVICE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: COAP_BIND_ADDRESS
+              value: 0.0.0.0
+            - name: COAP_BIND_PORT
+              value: "5683"
+            - name: JAVA_TOOL_OPTIONS
+              value: -Xms512m -Xmx1g -XX:+ExitOnOutOfMemoryError
+          ports:
+            - name: coap
+              containerPort: 5683
+              protocol: UDP
+          resources:
+            requests:
+              cpu: 750m
+              memory: 1536Mi
+              ephemeral-storage: 256Mi
+            limits:
+              cpu: 750m
+              memory: 1536Mi
+              ephemeral-storage: 1Gi
+          volumeMounts:
+            - name: jvm-config
+              mountPath: /config/logback.xml
+              subPath: logback.xml
+      volumes:
+        - name: jvm-config
+          configMap:
+            name: thingsboard-native-jvm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-web-ui
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-web-ui
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  selector:
+    app: thingsboard-native-web-ui
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-web-ui
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: thingsboard-native-web-ui
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-web-ui
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: web-ui
+    spec:
+      containers:
+        - name: web-ui
+          image: thingsboard/tb-web-ui:4.3.1.3@sha256:c92531b863048a848939d98fd962e00f7b3fcf8816fac9445236ab1212286333
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: HTTP_BIND_ADDRESS
+              value: 0.0.0.0
+            - name: HTTP_BIND_PORT
+              value: "8080"
+            - name: TB_ENABLE_PROXY
+              value: "false"
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=384
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /index.html
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /index.html
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /index.html
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+              ephemeral-storage: 128Mi
+            limits:
+              cpu: 250m
+              memory: 512Mi
+              ephemeral-storage: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-staging
+  namespace: nrp-thingsboard
+  labels:
+    app: thingsboard-native-gateway
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  selector:
+    app: thingsboard-native-gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: mqtt
+      port: 1883
+      targetPort: mqtt
+    - name: edge
+      port: 7070
+      targetPort: edge
+    - name: coap
+      port: 5683
+      targetPort: coap
+      protocol: UDP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thingsboard-native-gateway
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: thingsboard-native-gateway
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-gateway
+        app.kubernetes.io/part-of: thingsboard-native
+        thingsboard.io/role: gateway
+    spec:
+      containers:
+        - name: gateway
+          image: nginx:1.28.0-alpine@sha256:30f1c0d78e0ad60901648be663a710bdadf19e4c10ac6782c235200619158284
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: mqtt
+              containerPort: 1883
+            - name: edge
+              containerPort: 7070
+            - name: coap
+              containerPort: 5683
+              protocol: UDP
+          startupProbe:
+            httpGet:
+              path: /gateway-health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /gateway-health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /gateway-health
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+              ephemeral-storage: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+              ephemeral-storage: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+      volumes:
+        - name: config
+          configMap:
+            name: thingsboard-native-gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: thingsboard-native-core
+  namespace: nrp-thingsboard
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-core
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: thingsboard-native-rule-engine
+  namespace: nrp-thingsboard
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-rule-engine
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: thingsboard-native-gateway
+  namespace: nrp-thingsboard
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: thingsboard-native-http
+  namespace: nrp-thingsboard
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: thingsboard-native-mqtt
+  namespace: nrp-thingsboard
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-mqtt
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: thingsboard-native-web-ui
+  namespace: nrp-thingsboard
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: thingsboard-native-web-ui

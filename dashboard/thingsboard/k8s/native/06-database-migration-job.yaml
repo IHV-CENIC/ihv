@@ -1,0 +1,73 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: thingsboard-native-database-migration
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: thingsboard-native-database-migration
+        app.kubernetes.io/part-of: thingsboard-native
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: thingsboard/tb-node:4.3.1.3@sha256:398ea445740dccc40f34a3618ba845f56c63ee7a594d3b850fce2149b40a6bb3
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -ec
+            - |
+              export UPGRADE_TB=true
+              export FROM_VERSION=4.2.1
+              exec start-tb-node.sh
+          envFrom:
+            - configMapRef:
+                name: thingsboard-native-database
+            - configMapRef:
+                name: thingsboard-native-runtime
+          env:
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-native-postgres-app
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-native-postgres-app
+                  key: password
+            - name: TB_SERVICE_ID
+              value: thingsboard-native-database-migration
+            - name: TB_SERVICE_TYPE
+              value: monolith
+            - name: JAVA_HEAP_OPTS
+              value: -Xms2g -Xmx3g
+          resources:
+            requests:
+              cpu: "1500m"
+              memory: 5Gi
+              ephemeral-storage: 512Mi
+            limits:
+              cpu: "1500m"
+              memory: 5Gi
+              ephemeral-storage: 2Gi
+          volumeMounts:
+            - name: jvm-config
+              mountPath: /config/thingsboard.conf
+              subPath: thingsboard.conf
+            - name: logs
+              mountPath: /var/log/thingsboard
+      volumes:
+        - name: jvm-config
+          configMap:
+            name: thingsboard-native-jvm
+        - name: logs
+          emptyDir:
+            sizeLimit: 3Gi

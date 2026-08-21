@@ -73,6 +73,7 @@ def merge_report_parts(parts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         ),
         "uplink_count": total,
         "uplinks_with_payload_count": payload_total,
+        "uplinks_without_decoded_payload_count": total - payload_total,
         "windows": windows,
         "merged_part_count": len(ordered),
         "credentials_in_report": False,

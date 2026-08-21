@@ -42,12 +42,24 @@ def main() -> int:
     parser.add_argument("--start", default=_DEFAULT_START)
     parser.add_argument("--end", default=utc_now_iso())
     parser.add_argument("--window-hours", type=int, default=24)
+    parser.add_argument(
+        "--device",
+        help="Refresh only this exact Influx device name",
+    )
     parser.add_argument("--postgres-host", default="127.0.0.1")
     parser.add_argument("--postgres-port", type=int, default=15433)
     parser.add_argument("--postgres-db", default="ihv-cenic")
     parser.add_argument("--postgres-user", default="ihv-cenic")
     parser.add_argument("--postgres-password-env", default="POSTGRES_PASSWORD")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument(
+        "--refresh-existing",
+        action="store_true",
+        help=(
+            "reread and idempotently merge every window even when its row count already "
+            "matches, so newly reconciled fields and metadata reach Postgres"
+        ),
+    )
     parser.add_argument(
         "--report",
         type=Path,
@@ -92,7 +104,7 @@ def main() -> int:
             reused_existing_rows = False
             if repository is not None:
                 persisted_before, payload_count = repository.historical_window_stats(
-                    cursor, stop
+                    cursor, stop, device_name=args.device
                 )
                 # Window writes are atomic. Only a non-empty prior window needs the
                 # independent source count before it can be reused safely.
@@ -105,10 +117,15 @@ def main() -> int:
                             bucket=args.bucket,
                             start=window_start,
                             stop=window_stop,
+                            device_name=args.device,
                         ),
                         f"count {window_start} through {window_stop}",
                     )
-                    reused_existing_rows = persisted_before == source_count
+                    reused_existing_rows = _reuse_existing_window(
+                        persisted_before,
+                        source_count,
+                        refresh_existing=args.refresh_existing,
+                    )
             if not reused_existing_rows:
                 uplinks = _with_retry(
                     lambda: read_influx_window(
@@ -118,6 +135,7 @@ def main() -> int:
                         bucket=args.bucket,
                         start=window_start,
                         stop=window_stop,
+                        device_name=args.device,
                     ),
                     f"read {window_start} through {window_stop}",
                 )
@@ -130,7 +148,7 @@ def main() -> int:
                 if repository is not None:
                     repository.write_uplinks(uplinks)
                     persisted_window, payload_count = repository.historical_window_stats(
-                        cursor, stop
+                        cursor, stop, device_name=args.device
                     )
                     if persisted_window != source_count:
                         raise ValueError(
@@ -148,7 +166,9 @@ def main() -> int:
                 "stop": window_stop,
                 "uplinks": source_count,
                 "uplinks_with_payload": payload_count,
+                "uplinks_without_decoded_payload": source_count - payload_count,
                 "reused_existing_rows": reused_existing_rows,
+                "refreshed_existing_rows": bool(args.refresh_existing and persisted_before),
             }
             window_reports.append(window_report)
             print(json.dumps(window_report, sort_keys=True), flush=True)
@@ -159,9 +179,11 @@ def main() -> int:
         earliest = None
         latest = None
         if repository is not None:
-            persisted, _payload_count = repository.historical_window_stats(start, end)
+            persisted, _payload_count = repository.historical_window_stats(
+                start, end, device_name=args.device
+            )
             distinct_devices, earliest, latest = repository.historical_range_metadata(
-                start, end
+                start, end, device_name=args.device
             )
             if persisted != total:
                 raise ValueError(
@@ -171,14 +193,17 @@ def main() -> int:
             "schema_version": 1,
             "recorded_at": utc_now_iso(),
             "apply": args.apply,
+            "refresh_existing": args.refresh_existing,
             "window_start": _rfc3339(start),
             "window_end": _rfc3339(end),
             "source": "InfluxDB after verified ThingsBoard-to-Influx reconciliation",
+            "device_name": args.device,
             "thingsboard_reconciliation_report": (
                 "dashboard/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json"
             ),
             "uplink_count": total,
             "uplinks_with_payload_count": payload_uplinks,
+            "uplinks_without_decoded_payload_count": total - payload_uplinks,
             "persisted_uplink_count": persisted,
             "distinct_device_count": distinct_devices,
             "persisted_earliest": earliest.isoformat() if earliest else None,
@@ -202,6 +227,17 @@ def _timestamp(value: str) -> datetime:
     if parsed.tzinfo is None:
         raise ValueError("timestamps must include a timezone")
     return parsed.astimezone(timezone.utc)
+
+
+def _reuse_existing_window(
+    persisted_count: int,
+    source_count: int,
+    *,
+    refresh_existing: bool,
+) -> bool:
+    """Reuse a count-matched window unless an explicit metadata refresh was requested."""
+
+    return not refresh_existing and persisted_count == source_count
 
 
 def _rfc3339(value: datetime) -> str:

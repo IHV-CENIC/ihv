@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: thingsboard-native-backups
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 100Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: thingsboard-native-postgres-backup
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels:
+            app: thingsboard-native-postgres-backup
+            app.kubernetes.io/part-of: thingsboard-native
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: postgres:16.9@sha256:ddfe3e8713e3ee5b8f286082cb12512488dfbf3f5a1ecb0b74a42e6055af0a5f
+              imagePullPolicy: IfNotPresent
+              command:
+                - sh
+                - -ec
+                - |
+                  umask 077
+                  timestamp=$(date -u +%Y%m%dT%H%M%SZ)
+                  partial="/backup/.thingsboard-${timestamp}.dump.partial"
+                  final="/backup/thingsboard-${timestamp}.dump"
+                  trap 'rm -f "$partial"' EXIT
+                  find /backup -maxdepth 1 -type f -name '.thingsboard-*.dump.partial' -mtime +1 -delete
+                  pg_dump --format=custom --compress=9 --file="$partial"
+                  pg_restore --list "$partial" >/dev/null
+                  mv "$partial" "$final"
+                  sha256sum "$final" >"${final}.sha256"
+                  find /backup -maxdepth 1 -type f -name 'thingsboard-*.dump' -mtime +14 -delete
+                  find /backup -maxdepth 1 -type f -name 'thingsboard-*.dump.sha256' -mtime +14 -delete
+                  printf 'backup=%s bytes=%s\n' "$final" "$(wc -c <"$final")"
+              env:
+                - name: PGHOST
+                  value: thingsboard-native-postgres-rw
+                - name: PGPORT
+                  value: "5432"
+                - name: PGDATABASE
+                  value: thingsboard
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: thingsboard-native-postgres-app
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: thingsboard-native-postgres-app
+                      key: password
+              resources:
+                requests:
+                  cpu: "1000m"
+                  memory: 2Gi
+                  ephemeral-storage: 512Mi
+                limits:
+                  cpu: "1000m"
+                  memory: 2Gi
+                  ephemeral-storage: 2Gi
+              volumeMounts:
+                - name: backups
+                  mountPath: /backup
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: thingsboard-native-backups

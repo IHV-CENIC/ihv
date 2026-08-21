@@ -144,7 +144,17 @@ def build_packets(
 
     packets: list[SourcePacket] = []
     for timestamp_ms, values in sorted(grouped.items()):
-        fields = {key: value for key, value in values.items() if key.startswith("data_")}
+        fields: dict[str, SourceValue] = {}
+        for key, value in values.items():
+            if not key.startswith("data_"):
+                continue
+            canonical_key = "data_data_sum" if key == "data_sum" else key
+            existing = fields.get(canonical_key)
+            if existing is not None and existing != value:
+                raise ValueError(
+                    f"conflicting ThingsBoard aliases for {canonical_key} at {timestamp_ms}"
+                )
+            fields[canonical_key] = value
         if not fields:
             continue
         if "f_cnt" not in values:

@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cvat-import-worker-autoscaler
+  namespace: ihv-cenic
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cvat-import-worker-autoscaler
+  namespace: ihv-cenic
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    resourceNames: ["cvat-backend-worker-import"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cvat-import-worker-autoscaler
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: cvat-import-worker-autoscaler
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cvat-import-worker-autoscaler
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cvat-import-worker-autoscaler
+  namespace: ihv-cenic
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 30
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      # Allow a cold node time to pull the shared CVAT image. ConcurrencyPolicy
+      # still prevents overlapping minute reconciliations.
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 300
+      template:
+        metadata:
+          labels:
+            app: cvat-import-worker-autoscaler
+        spec:
+          serviceAccountName: cvat-import-worker-autoscaler
+          restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: autoscaler
+              image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+              imagePullPolicy: IfNotPresent
+              command: ["python", "/opt/ihv/autoscaler.py"]
+              env:
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: CVAT_REDIS_INMEM_HOST
+                  value: cvat-redis-master
+                - name: CVAT_REDIS_INMEM_PORT
+                  value: "6379"
+                - name: CVAT_REDIS_INMEM_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: cvat-redis-secret
+                      key: password
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 1000
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+              volumeMounts:
+                - name: autoscaler
+                  mountPath: /opt/ihv
+                  readOnly: true
+          volumes:
+            - name: autoscaler
+              configMap:
+                name: cvat-import-worker-autoscaler

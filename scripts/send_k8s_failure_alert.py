@@ -59,6 +59,9 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=STATUS_FAILING,
     )
     parser.add_argument("--state-file", default="")
+    parser.add_argument("--state-owner-namespace", default="")
+    parser.add_argument("--state-owner-resource-type", default="")
+    parser.add_argument("--state-owner-resource-name", default="")
     return parser.parse_args(argv)
 
 
@@ -109,6 +112,9 @@ def main(argv: list[str] | None = None) -> int:
         resource_type=args.resource_type,
         resource_name=args.resource_name,
         explicit_file_path=args.state_file,
+        state_owner_namespace=args.state_owner_namespace,
+        state_owner_resource_type=args.state_owner_resource_type,
+        state_owner_resource_name=args.state_owner_resource_name,
     )
     previous = previous_status(
         state,

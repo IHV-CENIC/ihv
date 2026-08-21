@@ -26,6 +26,8 @@ class FleetBackfillSettings:
         batch_lines: Maximum line-protocol points written per request.
         apply: Whether planned points may be written.
         replay_existing: Whether to plan every source point for idempotent replica reseeding.
+        device_names: Optional exact device-name subset for bounded recovery.
+        group_writes_by_day: Whether write batches are isolated by measurement and UTC day.
     """
 
     chirpstack_env: Path
@@ -41,6 +43,8 @@ class FleetBackfillSettings:
     batch_lines: int
     apply: bool
     replay_existing: bool
+    device_names: tuple[str, ...] = ()
+    group_writes_by_day: bool = True
 
 
 def validated_backfill_window(settings: FleetBackfillSettings) -> tuple[int, int]:

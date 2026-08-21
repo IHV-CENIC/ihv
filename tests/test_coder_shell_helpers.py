@@ -14,6 +14,7 @@ CODER_SCRIPTS = REPO_ROOT / "coder" / "scripts"
 CODER_RUNTIME = CODER_SCRIPTS / "coder_runtime.sh"
 CODER_READINESS = CODER_SCRIPTS / "coder_deploy_readiness.sh"
 CODER_DEPLOY = CODER_SCRIPTS / "deploy.sh"
+CODER_STOP = CODER_SCRIPTS / "stop.sh"
 CODER_VERIFY = CODER_SCRIPTS / "verify.sh"
 
 
@@ -67,6 +68,17 @@ def test_coder_deploy_uses_the_stable_release_and_native_first_user_api() -> Non
     assert "200) ;;" in deploy_source
     assert "404)" in deploy_source
     assert not (REPO_ROOT / "coder/k8s/bootstrap-admin.job.yaml").exists()
+
+
+def test_coder_stop_removes_only_the_warning_triggering_deployment() -> None:
+    """Keep database owners and persistent storage outside the stop operation."""
+
+    source = CODER_STOP.read_text(encoding="utf-8")
+
+    assert "delete deployment coder --ignore-not-found --wait=true" in source
+    assert "get statefulset coder-postgres" in source
+    assert "delete statefulset" not in source
+    assert "delete pvc" not in source
 
 
 def test_coder_runtime_reads_exact_keys_and_atomically_writes_mode_600(

@@ -78,6 +78,12 @@ def test_observations_paginate_deduplicate_and_keep_finite_temperatures() -> Non
             "features": [
                 {
                     "properties": {
+                        "timestamp": "2026-07-21T23:59:00+00:00",
+                        "temperature": {"value": 19.0},
+                    }
+                },
+                {
+                    "properties": {
                         "timestamp": "2026-07-22T17:00:00+00:00",
                         "temperature": {"value": 21.5},
                     }
@@ -171,6 +177,14 @@ def test_observation_windows_require_timezone_aware_bounds() -> None:
             "KSTS",
             start=datetime(2026, 7, 22),
             end=datetime(2026, 7, 23, tzinfo=timezone.utc),
+        )
+
+    with pytest.raises(ValueError, match="start must not be after end"):
+        observations.fetch_station_observations(
+            "KSTS",
+            start=datetime(2026, 7, 24, tzinfo=timezone.utc),
+            end=datetime(2026, 7, 23, tzinfo=timezone.utc),
+            fetch_json=lambda _url: {},
         )
 
 

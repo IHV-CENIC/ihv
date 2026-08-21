@@ -482,26 +482,43 @@ def test_superseded_helper_image_versions_are_absent() -> None:
 
 
 def test_make_discovers_every_nested_dockerfile() -> None:
-    """Ensure the Hadolint pathspec reaches real nested Dockerfiles, not empty stdin."""
+    """Ensure the Hadolint pathspec equals the independently discovered tracked files."""
 
-    result = subprocess.run(
+    make_result = subprocess.run(
+        ["make", "--no-print-directory", "--silent", "-f", "-", "print-dockerfiles"],
+        cwd=REPOSITORY_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        input=(
+            "include Makefile\n"
+            ".PHONY: print-dockerfiles\n"
+            "print-dockerfiles:\n"
+            "\t@git ls-files -- $(DOCKERFILE_PATHS)\n"
+        ),
+    )
+    tracked_result = subprocess.run(
         [
             "git",
             "ls-files",
-            "--",
-            ":(glob)**/Dockerfile*",
-            ":(exclude,glob)**/*.dockerignore",
-            ":(exclude,glob)**/Dockerfile*.patch",
         ],
         cwd=REPOSITORY_ROOT,
         check=True,
         capture_output=True,
         text=True,
     )
-    paths = set(result.stdout.splitlines())
+    paths = set(make_result.stdout.splitlines())
+    expected = {
+        relative_path
+        for relative_path in tracked_result.stdout.splitlines()
+        if Path(relative_path).name.startswith("Dockerfile")
+        and not relative_path.endswith(".dockerignore")
+        and not relative_path.endswith(".patch")
+    }
 
-    assert len(paths) == 20
+    assert paths == expected
     assert "mcp/Dockerfile" in paths
     assert "notebooks/Dockerfile.yolo-jupyterhub" in paths
+    assert "map/k8s/Dockerfile.sensor-ingestion" in paths
     assert "map/k8s/Dockerfile.frontend.dockerignore" not in paths
     assert "splat/images/splat-trainer/Dockerfile.patch" not in paths

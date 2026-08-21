@@ -16,6 +16,16 @@ make coder-verify
 make coder-status
 ```
 
+When Coder will not be used, remove the Deployment object rather than merely scaling it to
+zero; the Nautilus cleanup monitor warns based on the object's age even with no replicas:
+
+```bash
+make coder-stop
+```
+
+This leaves the PostgreSQL cluster and its bound persistent volumes intact. Run
+`make coder-deploy` to recreate the Coder Deployment later.
+
 The deployment is idempotent. It performs these operations in order:
 
 1. creates or reconciles a three-instance PostgreSQL 14 cluster on 10 GiB `linstor-igrok`
@@ -70,6 +80,7 @@ the live control plane.
 - `scripts/coder_runtime.sh` owns shared command and ignored-environment-file mechanics.
 - `scripts/coder_deploy_readiness.sh` owns bounded admission and readiness checks.
 - `scripts/deploy.sh` reconciles the complete deployment and secrets.
+- `scripts/stop.sh` removes only the warning-triggering Coder Deployment.
 - `scripts/verify.sh` proves health and owner authentication through the public endpoint.
 
 When changing the Coder version, update `CHART_VERSION` in `scripts/deploy.sh`, render the Helm

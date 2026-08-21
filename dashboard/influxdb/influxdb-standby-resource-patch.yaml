@@ -1,0 +1,26 @@
+spec:
+  template:
+    spec:
+      containers:
+        - name: influxdb2
+          image: influxdb:2.7.12@sha256:b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2
+          env:
+            - name: INFLUXD_STORAGE_MAX_CONCURRENT_COMPACTIONS
+              value: "1"
+            - name: INFLUXD_QUERY_CONCURRENCY
+              value: "4"
+            - name: INFLUXD_QUERY_QUEUE_SIZE
+              value: "64"
+            - name: INFLUXD_QUERY_INITIAL_MEMORY_BYTES
+              value: "16777216"
+            - name: INFLUXD_QUERY_MEMORY_BYTES
+              value: "268435456"
+            - name: INFLUXD_QUERY_MAX_MEMORY_BYTES
+              value: "536870912"
+          resources:
+            requests:
+              cpu: 600m
+              memory: 2400Mi
+            limits:
+              cpu: 600m
+              memory: 2400Mi

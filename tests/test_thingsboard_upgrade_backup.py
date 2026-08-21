@@ -311,8 +311,8 @@ def test_remote_helpers_never_stop_or_replace_the_live_compose_service() -> None
     assert "system_widget_catalog_migration_expected=true" in drill
 
 
-def test_upgrade_readiness_evidence_requires_ui_gate_before_production() -> None:
-    """A successful database drill must not imply production rollout approval."""
+def test_upgrade_readiness_evidence_requires_cutover_gates_before_production() -> None:
+    """Successful native staging must not imply production cutover approval."""
 
     evidence_path = Path(
         "dashboard/thingsboard/reconciliation/thingsboard-upgrade-readiness.json"
@@ -321,11 +321,33 @@ def test_upgrade_readiness_evidence_requires_ui_gate_before_production() -> None
 
     assert evidence["production"]["production_mutated"] is False
     assert evidence["backup"]["archive_list_verified"] is True
-    assert evidence["restore_and_migration_drill"]["full_restore_verified"] is True
-    assert (
-        evidence["restore_and_migration_drill"]["target_database_migration_verified"] is True
-    )
-    assert evidence["restore_and_migration_drill"]["tenant_widget_types_before"] == 2
-    assert evidence["restore_and_migration_drill"]["tenant_widget_types_after"] == 2
+    assert evidence["backup"]["isolated_restore_verified"] is True
+    assert evidence["backup"]["isolated_migration_verified"] is True
+    staging = evidence["native_staging"]
+    assert staging["tenant_widget_types_before"] == 2
+    assert staging["tenant_widget_types_after"] == 2
+    assert staging["application"]["browser_dashboard_rows_loaded"] == 15
+    assert staging["application"]["browser_console_errors"] == 0
+    assert staging["application"]["transport_probe"]["http_and_mqtt_values_persisted"]
+    monitoring = evidence["monitoring"]
+    assert monitoring["active_influxdb_targets"] == 2
+    assert monitoring["healthy_alert_rules"] == 11
+    assert monitoring["current_firing_alerts"] == 0
+    assert monitoring["memory_warning_ratio"] == 0.7
+    assert monitoring["memory_critical_ratio"] == 0.85
+    assert monitoring["detects_oom_eviction_restart"] is True
+    assert monitoring["detects_influx_query_5xx_and_compaction_backlog"] is True
+    assert monitoring["smtp_email_bridge"] == "ihv-prometheus-alert-email"
+    assert monitoring["smtp_email_bridge_schedule"] == "* * * * *"
+    assert monitoring["smtp_email_bridge_guaranteed_qos"] is True
+    assert monitoring["smtp_email_bridge_last_run_succeeded"] is True
+    assert monitoring["smtp_failure_and_recovery_delivery_validated"] is True
+    transport = evidence["public_transport_contract"]
+    assert transport["resolved"] is True
+    assert transport["production_routing_mutated"] is False
+    assert transport["recheck_before_cutover"] is True
     assert evidence["decision"]["production_upgrade_approved"] is False
-    assert evidence["decision"]["remaining_gates"]
+    assert evidence["decision"]["remaining_gates"] == [
+        "Name the maintenance window and rollback operator",
+        "Quiesce writers and create a final verified bundle immediately before cutover",
+    ]

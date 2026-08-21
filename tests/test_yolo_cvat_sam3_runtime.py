@@ -8,6 +8,11 @@ from typing import Any
 
 import yaml
 
+from yolo.scripts.cvat_import_worker_autoscaler import (
+    desired_replicas,
+    replica_count_from_scale,
+)
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,6 +52,16 @@ def _import_worker_liveness_patch() -> dict[str, Any]:
     return yaml.safe_load(manifest.read_text())
 
 
+def _import_worker_autoscaler() -> dict[tuple[str, str], dict[str, Any]]:
+    """Load the queue-aware import autoscaler resources by kind and name."""
+    manifest = REPO_ROOT / "yolo" / "k8s" / "cvat-import-worker-autoscaler.yaml"
+    return {
+        (document["kind"], document["metadata"]["name"]): document
+        for document in yaml.safe_load_all(manifest.read_text())
+        if document is not None
+    }
+
+
 def _i360_fisheye_frame_sampler() -> dict[str, Any]:
     """Load the standalone raw-fisheye frame extraction Job."""
     manifest = REPO_ROOT / "yolo" / "k8s" / "i360-fisheye-frame-sampler.yaml"
@@ -82,7 +97,7 @@ def test_cvat_serverless_gateway_preserves_sam3_and_stages_yolo_detectors() -> N
 
 
 def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
-    """Keep idle CVAT bounded while reserving resilient I360 import capacity."""
+    """Park idle imports while retaining resilient active I360 capacity."""
     backend = _cvat_values()["cvat"]["backend"]
     baseline_resources = {
         "requests": {"cpu": "1", "memory": "2Gi"},
@@ -100,7 +115,7 @@ def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
         assert worker["replicas"] == 1
         assert worker["resources"] == baseline_resources
     assert workers["import"] == {
-        "replicas": 1,
+        "replicas": 0,
         "resources": {
             "requests": {"cpu": "4", "memory": "8Gi"},
             "limits": {"cpu": "4", "memory": "8Gi"},
@@ -134,6 +149,46 @@ def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
     assert '"              cpu: 200m\\n",' in deploy_script
     assert '"              memory: \\"429496730\\"\\n",' in deploy_script
     assert "cvat-import-worker-liveness-patch.yaml" in deploy_script
+    assert "cvat_import_worker_autoscaler.py" in deploy_script
+    assert "cvat-import-worker-autoscaler.yaml" in deploy_script
+
+
+def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
+    """Scale the singular import worker without terminating an active RQ job."""
+    resources = _import_worker_autoscaler()
+    role = resources[("Role", "cvat-import-worker-autoscaler")]
+    cronjob = resources[("CronJob", "cvat-import-worker-autoscaler")]
+    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    container = pod_spec["containers"][0]
+    source = (REPO_ROOT / "yolo" / "scripts" / "cvat_import_worker_autoscaler.py").read_text()
+
+    assert role["rules"] == [
+        {
+            "apiGroups": ["apps"],
+            "resources": ["deployments/scale"],
+            "resourceNames": ["cvat-backend-worker-import"],
+            "verbs": ["get", "patch"],
+        }
+    ]
+    assert cronjob["spec"]["schedule"] == "* * * * *"
+    assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
+    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 300
+    assert pod_spec["serviceAccountName"] == "cvat-import-worker-autoscaler"
+    assert container["resources"] == {
+        "requests": {"cpu": "50m", "memory": "64Mi"},
+        "limits": {"cpu": "50m", "memory": "64Mi"},
+    }
+    assert container["image"].startswith("python:3.14.7-slim-trixie@sha256:")
+    assert '"rq:queue:import"' in source
+    assert '"rq:wip:import"' in source
+    assert "time.sleep" in source
+    assert "context.verify_flags &= ~strict_flag" in source
+
+    assert desired_replicas(queued=0, active=0) == 0
+    assert desired_replicas(queued=1, active=0) == 1
+    assert desired_replicas(queued=0, active=1) == 1
+    assert replica_count_from_scale({"spec": {}}) == 0
+    assert replica_count_from_scale({"spec": {"replicas": 1}}) == 1
 
 
 def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:

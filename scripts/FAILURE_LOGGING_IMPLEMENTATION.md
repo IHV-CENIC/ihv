@@ -184,6 +184,11 @@ Jobs that should send SMTP alerts also mount `jhub-hub-restart-email` with `opti
 That Secret supplies `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`,
 `SMTP_PASSWORD`, `SMTP_FROM`, and `ALERT_EMAIL_TO`.
 
+The ThingsBoard/InfluxDB Prometheus bridge stages the alert-only subset of this package in
+`nrp-thingsboard` and mirrors those SMTP values into `ihv-prometheus-email-smtp`. Its logical
+`prometheus-alert` identities use `--state-owner-*` arguments so each alert series retains
+independent transition state on the single `ihv-prometheus-alert-email` CronJob annotation.
+
 Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key directly to
 `LOG_S3_ENDPOINT_URL`; they do not inherit the generic S3 endpoint setting as a fallback.
 

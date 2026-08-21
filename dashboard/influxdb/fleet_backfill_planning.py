@@ -46,6 +46,8 @@ class PlannedPoint:
     def measurement(self) -> str:
         """Return the canonical ChirpStack Influx measurement name."""
 
+        if self.source_key == "f_cnt":
+            return "device_uplink"
         return f"device_frmpayload_{self.source_key}"
 
 
@@ -156,6 +158,22 @@ def plan_missing_points(
                 if whole_packet_missing
                 else "field_only_missing_points"
             ] += 1
+        if whole_packet_missing:
+            metadata_identity = (packet.target.device_name, "device_uplink", canonical_ns)
+            if metadata_identity in payload_presence:
+                stats["already_present_points"] += 1
+            else:
+                planned.append(
+                    PlannedPoint(
+                        target=packet.target,
+                        timestamp_ns=canonical_ns,
+                        f_port=packet.f_port,
+                        source_key="f_cnt",
+                        source_value=_SourceValue(packet.frame_counter, "integer"),
+                        whole_packet_missing=True,
+                    )
+                )
+                stats["whole_packet_missing_points"] += 1
     stats["planned_points"] = len(planned)
     return planned, dict(stats)
 

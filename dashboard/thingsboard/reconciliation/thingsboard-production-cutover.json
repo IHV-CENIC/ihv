@@ -1,0 +1,230 @@
+{
+  "schema_version": 2,
+  "cutover_id": "20260821T181043Z",
+  "maintenance_window": {
+    "authorized_by": "Joseph Ording",
+    "execution_operator": "Codex",
+    "rollback_owner": "Joseph Ording",
+    "start_utc": "2026-08-21T18:10:43Z",
+    "start_local": "2026-08-21T11:10:43-07:00",
+    "expected_end_utc": "2026-08-21T20:10:43Z",
+    "timezone": "America/Los_Angeles"
+  },
+  "status": "production_validated_rollback_retained",
+  "completed_at_utc": "2026-08-21T22:30:04Z",
+  "preflight": {
+    "transport_contract_rechecked_at_utc": "2026-08-21T18:12:59.787742Z",
+    "transport_contract_resolved": true,
+    "backup_free_bytes": 313317359616,
+    "source_database_pvc_bytes": 42949672960,
+    "backup_two_times_source_gate": true,
+    "rollback_image": "thingsboard/tb-node:4.2.1",
+    "rollback_image_digest": "sha256:eb8e5b98c7ed84573ea1011ff34d62d71111f930c584ee6674dab39a2316c6ef",
+    "rollback_image_present": true,
+    "native_serving_pods_guaranteed": true,
+    "native_serving_pod_restart_count": 0,
+    "native_ephemeral_storage_reserved": true,
+    "native_validation_passed_at_utc": "2026-08-21T19:30:00Z",
+    "native_kafka_follower_lag": 0,
+    "prometheus_firing_ihv_alerts": 0,
+    "classified_terminal_pod": {
+      "name": "thingsboard-native-http-55cd49dd84-v74jh",
+      "failed_at_utc": "2026-08-21T17:48:50Z",
+      "reason": "Evicted",
+      "node": "k8s-haosu-03.sdsc.optiputer.net",
+      "node_condition": "ephemeral-storage below eviction threshold",
+      "container_ephemeral_storage_bytes": 172032,
+      "application_crash": false,
+      "oom_killed": false,
+      "replacement_ready": true
+    }
+  },
+  "production_snapshot": {
+    "captured_at_utc": "2026-08-21T18:16:00Z",
+    "deployment": "thingsboard-dind-auto",
+    "deployment_generation": 52,
+    "deployment_ready_replicas": 1,
+    "nested_containers": {
+      "thingsboard": "workspace-thingsboard-ce-1:thingsboard/tb-node:4.2.1",
+      "postgres": "workspace-postgres-1:postgres:16",
+      "kafka": "workspace-kafka-1:bitnamilegacy/kafka:4.0"
+    },
+    "entity_counts": {
+      "asset": 1,
+      "customer": 3,
+      "dashboard": 17,
+      "device": 35,
+      "rule_chain": 7,
+      "tenant": 3,
+      "widget_type": 682
+    },
+    "database_size_bytes": 13930303971,
+    "latest_telemetry_ms": 1787336159083,
+    "http_ingresses": {
+      "tb-ingress": "thingsboard-dind:8080",
+      "thingsboard-ingress": "thingsboard-dind:8080"
+    },
+    "cluster_service": {
+      "name": "thingsboard-dind",
+      "selector": {
+        "app": "thingsboard-dind-auto"
+      },
+      "ports": ["8080/TCP", "1883/TCP", "7070/TCP"]
+    },
+    "public_service": {
+      "name": "thingsboard-dind-lb",
+      "external_ip": "67.58.49.53",
+      "selector": {
+        "app": "thingsboard-dind-auto"
+      },
+      "ports": [
+        "8080/TCP",
+        "7070/TCP",
+        "1883/TCP",
+        "8883/TCP",
+        "5683/UDP",
+        "5684/UDP",
+        "5685/UDP",
+        "5686/UDP",
+        "5687/UDP",
+        "5688/UDP"
+      ]
+    }
+  },
+  "production_routing_mutated": true,
+  "writers_quiesced": false,
+  "writer_boundary": {
+    "weather_gov_cronjob_suspended": false,
+    "purpleair_cronjob_suspended": false,
+    "chirpstack_replay_running_healthy": true,
+    "chirpstack_running": true,
+    "local_archive_running_healthy": true,
+    "legacy_application_state": "paused",
+    "legacy_application_restart_policy": "no",
+    "legacy_postgres_running": true,
+    "legacy_kafka_running": true
+  },
+  "final_bundle": {
+    "path": "/backup/docker/thingsboard-upgrade/20260821T193928Z",
+    "created_at_utc": "2026-08-21T19:51:36Z",
+    "drill_completed_at_utc": "2026-08-21T20:02:45Z",
+    "dump_bytes": 602055605,
+    "dump_sha256": "0d6141adb74b78e175785364ebe7c12fdf190ad99d73c349e41b3ec42d586e2b",
+    "database_size_bytes": 13932122595,
+    "archive_list_verified": true,
+    "full_restore_verified": true,
+    "entity_counts_verified": true,
+    "tenant_widget_counts_verified": true,
+    "target_database_migration_verified": true
+  },
+  "production_route": {
+    "canonical_url": "https://tb.nrp-nautilus.io",
+    "canonical_http_status": 200,
+    "ingress_backends": {
+      "tb-ingress": "thingsboard-native-staging:8080",
+      "thingsboard-ingress": "thingsboard-native-staging:8080"
+    },
+    "public_service": {
+      "name": "thingsboard-dind-lb",
+      "external_ip": "67.58.49.53",
+      "selector": {
+        "app": "thingsboard-native-gateway"
+      },
+      "ports": ["8080/TCP", "7070/TCP", "1883/TCP", "5683/UDP"]
+    }
+  },
+  "production_validation": {
+    "thingsboard_version": "4.3.1.3",
+    "images_digest_pinned": true,
+    "authentik": {
+      "deployed": false,
+      "acceptance_required": false
+    },
+    "authenticated_application": {
+      "auth_mode": "jwt-login",
+      "dashboard_rows": 15,
+      "dashboard_widgets": 89,
+      "tenant_device_rows": 29,
+      "websocket_connected": true,
+      "websocket_data_keys": 23
+    },
+    "disposable_ingestion_probe": {
+      "https_accepted": true,
+      "mqtt_connack": 0,
+      "mqtt_qos1_puback": true,
+      "authenticated_telemetry_keys": 2,
+      "native_postgres_rows": 2,
+      "probe_deleted": true
+    },
+    "javascript_executor": {
+      "kafka_acks": -1,
+      "followup_requests": 4,
+      "request_offsets_before": 200,
+      "request_offsets_after": 204,
+      "active_consumer_groups": 33,
+      "aggregate_active_lag": 0
+    },
+    "native_stack": {
+      "postgres_ready_instances": 3,
+      "postgres_synchronous_replicas": 2,
+      "kafka_voters": 3,
+      "kafka_max_follower_lag": 0,
+      "qos_class": "Guaranteed",
+      "serving_container_restarts": 0,
+      "gateway_health": "ok",
+      "firing_ihv_prometheus_alerts": 0
+    },
+    "archive_replay_zero_pending_boundary": {
+      "observed_at_utc": "2026-08-21T22:30:04Z",
+      "application_events": 5662,
+      "expected_deliveries": 16986,
+      "delivered": 16986,
+      "pending": 0,
+      "in_progress": 0,
+      "blocked": 0,
+      "gateway_frames": 6265
+    },
+    "scheduled_writers": {
+      "purpleair": {
+        "suspended": false,
+        "report_timestamp_ms": 1787349264000,
+        "thingsboard_written": 1,
+        "influxdb_written": 1,
+        "native_postgres_timestamp_verified": true
+      },
+      "weather_gov": {
+        "suspended": false,
+        "requested_lookback_days": 1,
+        "pagination_window_enforced": true,
+        "validation_job": "ihv-weather-lowburst-postcutover-20260821-222254",
+        "submitted_records": 309,
+        "latest_source_timestamp_ms": 1787349900000,
+        "native_timeseries_keys_verified": ["airTemperature", "relativeHumidity"],
+        "persisted_records_per_key": 309,
+        "missing_timestamps_per_key": 0,
+        "extra_timestamps_per_key": 0,
+        "latest_native_timestamp_ms": 1787349900000,
+        "write_batch_size": 5,
+        "write_batch_delay_seconds": 2,
+        "post_run_rule_engine_timeout_matches": 0
+      }
+    },
+    "known_observability_exception": {
+      "pod": "thingsboard-native-js-564599cdd4-fvshp",
+      "condition": "intermittent NRP kubelet log endpoint unavailable",
+      "pod_ready": true,
+      "pod_restarts": 0,
+      "application_consumer_lag": 0
+    }
+  },
+  "rollback_required": false,
+  "rollback_state": {
+    "legacy_application_version": "4.2.1",
+    "legacy_application_running": true,
+    "legacy_application_paused": true,
+    "legacy_application_restart_policy": "no",
+    "legacy_postgres_running": true,
+    "legacy_kafka_running": true,
+    "legacy_data_intact": true
+  }
+}

@@ -26,7 +26,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_live_catalog_owners.py`               | aggregate, dataset, and pgSTAC public surfaces       |
 | `test_map_ingestion_live_catalog_store.py`                | live persistence and SQL integration behavior        |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries     |
-| `test_dashboard_probe_influxdb.py`                        | shared Influx request, inventory, and report owners  |
+| `test_dashboard_probe_influxdb.py`                        | Influx auth, read rotation, inventory, report owners |
 | `test_influx_query_transport.py`                          | cross-workflow Flux request and CSV stream ownership |
 | `test_influx_write_transport.py`                          | shared Influx mutation POST ownership                |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |
@@ -37,6 +37,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_environmental_source_http.py`             | environmental GET and response decoding transport    |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing          |
 | `test_chirpstack_history_recovery.py`                     | history query, decode, and replay safety contracts   |
+| `test_chirpstack_archive_watchdog.py`                     | Mac archive health and LaunchAgent alert contracts   |
 | `test_chirpstack_influx_token_sync.py`                    | Influx integration token mutation and rollback       |
 | `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts      |
 | `test_chirpstack_milesight_reliability.py`                | feature payload and confirmed rollout contracts      |
@@ -61,7 +62,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_variable_inventory.py`                  | direct dashboard-variable aggregate owner            |
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_sensor_telemetry_sanitizer.py`                      | sanitizer transform and direct graph-plan owner      |
+| `test_thingsboard_influxdb_monitoring.py`                 | reliability scrape and alert thresholds              |
 | `test_thingsboard_upgrade_backup.py`                      | upgrade-backup policy, transport, and helper guards  |
+| `test_thingsboard_public_transport_contract.py`           | fail-closed native public-port cutover audit         |
 | `test_thingsboard_telemetry_reads.py`                     | direct snapshot and windowed read ownership          |
 | `test_weather_station_chart_specs.py`                     | immutable chart specification and owner boundaries   |
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |
@@ -111,6 +114,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_record_owners.py`                     | capture, Scout/media-job projection, record owners   |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership              |
 | `test_sensor_ingestion.py`                                | ChirpStack auth, history, and sync boundary          |
+| `test_chirpstack_local_archive.py`                        | archive, parity, cutover, replay, deploy guards      |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners   |
 | `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries       |
@@ -250,6 +254,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_send_k8s_failure_alert.py`                          | alert state, notification, and command boundaries    |
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract          |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner         |
+| `test_prometheus_alert_email_bridge.py`                   | Prometheus filtering, SMTP transitions, and manifest |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary   |
 | `test_python_maintainability.py`                          | duplicate, wrapper, and module fan-in audit          |
 | `test_audit_cluster.py`                                   | direct audit time and resource summary owners        |

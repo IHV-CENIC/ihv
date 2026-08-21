@@ -112,11 +112,13 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
             {"planned_points": 1 if packets == [TARGET] else 0},
         ),
     )
-    monkeypatch.setattr(
-        fleet_backfill_execution,
-        "write_points",
-        lambda *args, **kwargs: [204],
-    )
+    write_options: dict[str, object] = {}
+
+    def write_points(*args: object, **kwargs: object) -> list[int]:
+        write_options.update(kwargs)
+        return [204]
+
+    monkeypatch.setattr(fleet_backfill_execution, "write_points", write_points)
 
     report = execute_fleet_backfill(
         FleetBackfillSettings(
@@ -145,6 +147,8 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
     assert report["planned_point_count"] == 1
     assert report["written_point_count"] == 1
     assert report["write_http_statuses"] == [204]
+    assert report["group_writes_by_day"] is True
+    assert write_options == {"group_by_day": True}
     assert report["post_write_remaining_point_count"] == 0
     assert report["token_in_report"] is False
 

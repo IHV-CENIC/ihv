@@ -132,6 +132,9 @@ credentials.
 - `dashboard/thingsboard/backup_thingsboard_upgrade.py`: guarded backup sequencing, arguments,
   diagnostics, and output for the consistent PostgreSQL dump, full clone restore, and isolated
   target database migration rehearsal
+- `dashboard/thingsboard/audit_public_transport_contract.py`: read-only production listener,
+  device-profile, exact-log-signature, external-connectivity, and native-port reconciliation
+  for the public ThingsBoard cutover contract
 - `dashboard/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
   production cutover sequence, and database-aware rollback runbook
 - `dashboard/environmental_source_http.py`: shared GET execution plus JSON/text response
@@ -223,8 +226,15 @@ credentials.
 - `dashboard/chirpstack/`: direct ChirpStack device/profile management, guarded Milesight
   history probing and timestamp-preserving reconciliation, separate read-only DR2 planning,
   guarded DR2 execution, pure fleet/feature policy, authenticated device-feature rollout, thin
-  package commands, and current runtime audits; see the root
-  [ChirpStack runbook](../CHIRPSTACK.md)
+  package commands, durable local receipt/replay ownership, and current runtime audits; see the
+  root [ChirpStack runbook](../CHIRPSTACK.md)
+- `dashboard/chirpstack/local_archive/`: exact application and gateway MQTT persistence, native
+  PostgreSQL receipt storage, per-sink delivery/attempt ledgers, timestamp-safe payload
+  rendering, guarded direct-integration cutover/rollback, continuous replay ownership, and the
+  minute-level Mac Studio process/bridge/freshness/QoS/backlog/restart/disk watchdog
+- `dashboard/chirpstack/reconciliation/local-archive-rollout.json` and
+  `local-archive-sink-parity.json`: credential-free broker durability, exact frozen-boundary
+  parity, repair, cutover, and post-cutover live-delivery evidence
 - `dashboard/chirpstack/sync_postgres_http_integration.py`: preflighted, rollback-safe JSON
   HTTP integration synchronization across every application, with exact post-apply reread and
   no token material in reports
@@ -371,7 +381,12 @@ credentials.
 - `dashboard/thingsboard/thingsboard_inventory.py`: the redacted access/dashboard inventory CLI
   coordinator, which composes the direct client owners without re-exporting them
 - `dashboard/influxdb/influxdb_common.py`: authenticated InfluxDB request contexts, generic
-  object-shaped JSON request execution, and shared inventory Flux-query helpers
+  object-shaped JSON/empty-response request execution, allowlisted query routing, and shared
+  inventory Flux-query helpers
+- `dashboard/influxdb/operator_read_token.py` and `rotate_operator_read_token.py`: exact
+  bucket-read authorization policy plus dry-run-first, rollback-safe local credential rotation
+- `dashboard/influxdb/operator-read-token-rollout.json`: credential-free authorization scope,
+  token-only local installation, fresh-query, negative-write, and superseded-token evidence
 - `dashboard/influxdb/influxdb-oss-v2-api.yml`: the upstream InfluxDB OSS v2 API reference for
   bucket, query, auth, and dashboard endpoints
 - `dashboard/influxdb/influxdb_inventory.json`: the last redacted live bucket/measurement
@@ -440,32 +455,34 @@ If you want a local handoff file, copy `dashboard/influxdb-credentials.secret.ya
 `dashboard/influxdb-credentials.secret.yaml`, fill in the live values, and keep the populated
 `.secret.yaml` file out of git.
 
-If you only have a username and password, use them to create a session via
-`POST /api/v2/signin` with HTTP Basic auth. This live instance accepted that flow for read-only
-inspection; both InfluxDB probes use the shared request-context helper to bootstrap that
-session once when `token_read` is not present.
+If you only have a username and password, the shared request context can try
+`POST /api/v2/signin` with HTTP Basic auth. Prefer the dedicated bucket-read token below for
+this deployment; restored InfluxDB organizations can invalidate an older password or session.
 
 After an InfluxDB credential or restored-organization rotation, update both authentication
 consumers before treating ingestion as recovered:
 
-1. In the ignored `dashboard/influxdb-credentials.secret.yaml`, update `influxdb.auth.password`
-   and the live `influxdb.org_id`. Remove or refresh `influxdb.auth.token_read` if it contains
-   an obsolete real token; token auth takes precedence over username/password session
-   bootstrap.
-2. Update the token in every ChirpStack application's InfluxDB v2 integration. The local probe
-   credential and the ChirpStack write token are independent configuration surfaces. Use the
-   guarded `dashboard.chirpstack.sync_influxdb_integration_token` package command with the
-   dedicated `CHIRPSTACK_INFLUXDB_TOKEN` environment variable; it validates an empty-body write
-   against the exact endpoint before changing any application. Dashboard collectors and
-   recovery commands share `dashboard.influxdb.write_transport` for authenticated byte-payload
-   POSTs, with a narrow line-protocol adapter and the Dragino rebuild's JSON delete requests on
-   that owner; endpoint precision, batching, admission, and reporting remain with the calling
-   workflow. Fleet backfill, primary-replica replay, and PurpleAir exact-history verification
-   likewise share `dashboard.influxdb.query_transport` for token-authenticated JSON-dialect
-   Flux requests and streaming CSV decoding while retaining their own query windows and
-   recovery policy.
+1. Run `dashboard.influxdb.rotate_operator_read_token` first without `--apply`, passing the
+   primary owner token only through `INFLUXDB_ADMIN_TOKEN`. Apply mode creates one `read`
+   permission scoped to the exact `ihv` bucket, proves a fresh query, requires an empty write
+   to be rejected, atomically replaces stale session credentials in the ignored mode-`0600`
+   file, and then revokes the superseded dedicated authorization. It never prints or reports
+   either token.
+2. Keep the local probe credential and archive write token independent. The current archive
+   worker owns Influx delivery, so do not recreate or update per-application direct
+   integrations during an operator-read rotation. The guarded
+   `dashboard.chirpstack.sync_influxdb_integration_token` command is retained only for a
+   planned direct-integration rollback. Dashboard collectors and recovery commands share
+   `dashboard.influxdb.write_transport` for authenticated byte-payload POSTs, while fleet
+   backfill, primary-replica replay, and PurpleAir exact-history verification share
+   `dashboard.influxdb.query_transport` for token-authenticated JSON-dialect Flux requests.
 3. Verify both a successful inventory query and a new device timestamp in InfluxDB; a healthy
    `/health` response proves service availability, not authenticated ingestion.
+
+The live read proxy keeps ordinary `/api/v2/query` traffic standby-first. Newly created
+authorizations exist only in primary metadata, so the ignored operator configuration selects
+the allowlisted `/public/api/v2/query` route, which remains token-authenticated and targets the
+primary. Arbitrary query paths are rejected by the shared request context.
 
 Keep tokens out of git. Use environment variables, a password manager, or the team's secret
 store.
@@ -808,6 +825,20 @@ authorization records in the primary Bolt database are not replicated to the sta
 including block-I ATMOS device `SDI-12-LS-US915-3`, are centralized in
 `dashboard.influxdb.sensor_notebook` and the notebooks are generated deterministically by
 `dashboard.influxdb.generate_sensor_notebooks`.
+
+The two InfluxDB Pods stay online because the primary continuously accepts sensor writes and
+the standby is the first target for normal authenticated reads. Their periodic heavy work is
+already separated into the `influxdb-backup`, `influxdb-standby-reconcile`,
+`influxdb-metadata-snapshot`, `influxdb-restore-drill`, and `influxdb-watchdog` Jobs. Both
+replicas now run 2.7.12 with requests equal to limits for Guaranteed QoS: 1.2 CPU/4800 MiB on
+primary and 600 millicores/2400 MiB on standby. Query memory and compaction concurrency are
+bounded, and the bridge reads through the standby-first proxy. Run
+`dashboard/influxdb/reconcile_influxdb_resources.sh` to retain that contract.
+
+Run `make thingsboard-influxdb-monitoring-reconcile` to install the central Prometheus scrape
+and alert contract. It warns at 70% memory, becomes critical at 85%, detects OOM kills,
+evictions, and restarts, and monitors Influx query HTTP 5xx responses plus persistent
+compaction queues. See `dashboard/monitoring/README.md` for thresholds and live verification.
 
 The 2026-08-11 replica repair removed the Dragino float/string split rather than preserving it.
 SE01-LS and SE0X-LS now emit numeric fixed-point sensor values, matching ThingsBoard numeric
