@@ -1,0 +1,216 @@
+# Reconcile the two read-only PostgreSQL login roles used by QGIS and stac-fastapi. A scoped
+# init container creates missing credential data inside Kubernetes; no workstation process
+# generates or handles these passwords.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: map-postgis-readonly-roles
+  namespace: ihv-cenic
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: map-postgis-readonly-credentials
+  namespace: ihv-cenic
+type: Opaque
+data: {}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: map-pgstac-readonly-credentials
+  namespace: ihv-cenic
+type: Opaque
+data: {}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: map-postgis-readonly-secret-bootstrap
+  namespace: ihv-cenic
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - map-postgis-readonly-credentials
+      - map-pgstac-readonly-credentials
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: map-postgis-readonly-secret-bootstrap
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: map-postgis-readonly-roles
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: map-postgis-readonly-secret-bootstrap
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: map-postgis-readonly-roles
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: map-postgis-readonly-roles
+    spec:
+      serviceAccountName: map-postgis-readonly-roles
+      restartPolicy: Never
+      initContainers:
+        - name: credentials
+          image: alpine/k8s:1.34.9
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -ec
+            - |
+              umask 077
+              random_hex() {
+                od -An -N32 -tx1 /dev/urandom | tr -d ' \n'
+              }
+              qgis_secret=map-postgis-readonly-credentials
+              if [ -z "$(kubectl get secret "$qgis_secret" -o jsonpath='{.data.POSTGRES_PASSWORD}')" ]; then
+                qgis_user="$(printf %s ihv_map_readonly | base64)"
+                qgis_password="$(random_hex | base64)"
+                database="$(printf %s ihv-cenic | base64)"
+                printf '{"data":{"POSTGRES_USER":"%s","POSTGRES_PASSWORD":"%s","POSTGRES_DB":"%s"}}' \
+                  "$qgis_user" "$qgis_password" "$database" >/tmp/qgis-secret.json
+                kubectl patch secret "$qgis_secret" --type merge \
+                  --patch-file /tmp/qgis-secret.json >/dev/null
+              fi
+              pgstac_secret=map-pgstac-readonly-credentials
+              if [ -z "$(kubectl get secret "$pgstac_secret" -o jsonpath='{.data.PGPASSWORD}')" ]; then
+                pgstac_user="$(printf %s ihv_pgstac_readonly | base64)"
+                pgstac_password="$(random_hex | base64)"
+                database="$(printf %s ihv-cenic | base64)"
+                printf '{"data":{"PGUSER":"%s","PGPASSWORD":"%s","PGDATABASE":"%s"}}' \
+                  "$pgstac_user" "$pgstac_password" "$database" >/tmp/pgstac-secret.json
+                kubectl patch secret "$pgstac_secret" --type merge \
+                  --patch-file /tmp/pgstac-secret.json >/dev/null
+              fi
+              rm -f /tmp/qgis-secret.json /tmp/pgstac-secret.json
+              printf 'read-only credential Secrets are present\n'
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+      containers:
+        - name: reconcile
+          image: postgis/postgis:18-3.6-alpine
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: PGHOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+            - name: QGIS_READONLY_USER
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-readonly-credentials
+                  key: POSTGRES_USER
+            - name: QGIS_READONLY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-readonly-credentials
+                  key: POSTGRES_PASSWORD
+            - name: PGSTAC_READONLY_USER
+              valueFrom:
+                secretKeyRef:
+                  name: map-pgstac-readonly-credentials
+                  key: PGUSER
+            - name: PGSTAC_READONLY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: map-pgstac-readonly-credentials
+                  key: PGPASSWORD
+          command:
+            - sh
+            - -ceu
+            - |
+              psql -X -v ON_ERROR_STOP=1 \
+                -v qgis_user="${QGIS_READONLY_USER}" \
+                -v qgis_password="${QGIS_READONLY_PASSWORD}" \
+                -v pgstac_user="${PGSTAC_READONLY_USER}" \
+                -v pgstac_password="${PGSTAC_READONLY_PASSWORD}" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN', :'qgis_user')
+              WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'qgis_user') \gexec
+              SELECT format(
+                'ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
+                :'qgis_user', :'qgis_password'
+              ) \gexec
+              SELECT format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), :'qgis_user') \gexec
+              SELECT format('GRANT USAGE ON SCHEMA gis TO %I', :'qgis_user') \gexec
+              SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA gis TO %I', :'qgis_user') \gexec
+              SELECT format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA gis TO %I', :'qgis_user') \gexec
+              SELECT format(
+                'ALTER DEFAULT PRIVILEGES IN SCHEMA gis GRANT SELECT ON TABLES TO %I',
+                :'qgis_user'
+              ) \gexec
+              SELECT format('REVOKE CREATE ON SCHEMA public, gis FROM %I', :'qgis_user') \gexec
+              SELECT format('ALTER ROLE %I SET search_path TO gis, public', :'qgis_user') \gexec
+              SELECT format('ALTER ROLE %I SET default_transaction_read_only TO true', :'qgis_user') \gexec
+
+              SELECT format('CREATE ROLE %I LOGIN', :'pgstac_user')
+              WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'pgstac_user') \gexec
+              SELECT format(
+                'ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
+                :'pgstac_user', :'pgstac_password'
+              ) \gexec
+              SELECT format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), :'pgstac_user') \gexec
+              SELECT format('GRANT pgstac_read TO %I', :'pgstac_user') \gexec
+              SELECT format('REVOKE CREATE ON SCHEMA public FROM %I', :'pgstac_user') \gexec
+              SELECT format('ALTER ROLE %I SET search_path TO pgstac, public', :'pgstac_user') \gexec
+              SQL
+
+              PGUSER="${QGIS_READONLY_USER}" PGPASSWORD="${QGIS_READONLY_PASSWORD}" \
+                psql -X -v ON_ERROR_STOP=1 -At <<'SQL'
+              SELECT 'qgis_role=' || current_user;
+              SELECT 'qgis_transaction_read_only=' || current_setting('transaction_read_only');
+              SELECT 'qgis_gis_select=' || has_table_privilege(
+                current_user, 'gis.map_catalog_datasets', 'SELECT'
+              );
+              SELECT 'qgis_gis_insert=' || has_table_privilege(
+                current_user, 'gis.map_catalog_datasets', 'INSERT'
+              );
+              SQL
+
+              PGUSER="${PGSTAC_READONLY_USER}" PGPASSWORD="${PGSTAC_READONLY_PASSWORD}" \
+                psql -X -v ON_ERROR_STOP=1 -At <<'SQL'
+              SELECT 'pgstac_role=' || current_user;
+              SELECT 'pgstac_read_member=' || pg_has_role(current_user, 'pgstac_read', 'member');
+              SELECT 'pgstac_collections_select=' || has_table_privilege(
+                current_user, 'pgstac.collections', 'SELECT'
+              );
+              SELECT 'pgstac_collections_insert=' || has_table_privilege(
+                current_user, 'pgstac.collections', 'INSERT'
+              );
+              SQL
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi

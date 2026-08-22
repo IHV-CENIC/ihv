@@ -1,0 +1,102 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sensor-store-reconciliation
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: sensor-store-reconciliation
+    app.kubernetes.io/component: cross-store-audit
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 7200
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sensor-store-reconciliation
+        app.kubernetes.io/component: cross-store-audit
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: reconcile
+          image: __SENSOR_STORE_RECONCILIATION_IMAGE__
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: RECONCILIATION_ACTION
+              value: payload-mismatch-classification
+            - name: RECONCILIATION_APPLY
+              value: "false"
+            - name: RECONCILIATION_OUTPUT
+              value: /reports/reconciliation.json
+            - name: TB_PG_HOST
+              value: thingsboard-native-postgres-rw.nrp-thingsboard.svc.cluster.local
+            - name: TB_PG_PORT
+              value: "5432"
+            - name: TB_PG_DATABASE
+              value: thingsboard
+            - name: TB_PG_USER
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-reconciliation-postgres
+                  key: TB_PG_USER
+            - name: TB_PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-reconciliation-postgres
+                  key: TB_PG_PASSWORD
+            - name: POSTGRES_HOST
+              value: map-postgis.ihv-cenic.svc.cluster.local
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_DB
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "2000m"
+              memory: 4Gi
+              ephemeral-storage: 4Gi
+            limits:
+              cpu: "2000m"
+              memory: 4Gi
+              ephemeral-storage: 4Gi
+          volumeMounts:
+            - name: reports
+              mountPath: /reports
+            - name: thingsboard-api
+              mountPath: /var/run/secrets/ihv/thingsboard-api
+              readOnly: true
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      volumes:
+        - name: reports
+          emptyDir: {}
+        - name: thingsboard-api
+          secret:
+            secretName: thingsboard-reconciliation-api
+            optional: true

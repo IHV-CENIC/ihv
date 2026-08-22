@@ -1,0 +1,119 @@
+"""Regression coverage for the no-workstation-production-runtime policy."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import json
+
+import pytest
+import yaml
+
+from scripts.incluster_runtime import require_incluster_runtime
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _documents(path: str) -> list[dict[str, object]]:
+    return [
+        item
+        for item in yaml.safe_load_all((ROOT / path).read_text(encoding="utf-8"))
+        if isinstance(item, dict)
+    ]
+
+
+def test_incluster_guard_rejects_workstation_execution() -> None:
+    with pytest.raises(RuntimeError, match="submit its Kubernetes Job"):
+        require_incluster_runtime("test operation", {})
+
+
+def test_incluster_guard_accepts_pod_environment() -> None:
+    require_incluster_runtime(
+        "test operation",
+        {"KUBERNETES_SERVICE_HOST": "10.0.0.1", "KUBERNETES_SERVICE_PORT": "443"},
+    )
+
+
+def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
+    for relative_path in (
+        "dashboard/chirpstack/sensor_store_parity.py",
+        "dashboard/chirpstack/reconcile_sensor_store_parity.py",
+        "dashboard/chirpstack/reconcile_postgres_payload_fields.py",
+        "dashboard/chirpstack/reconcile_thingsboard_only_frames.py",
+    ):
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert 'if __name__ == "__main__":' not in source
+        assert "127.0.0.1" not in source
+
+
+def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
+    source = (ROOT / "dashboard/chirpstack/sensor_store_reconciliation_job.py").read_text(
+        encoding="utf-8"
+    )
+    manifest = _documents("dashboard/chirpstack/k8s/sensor-store-reconciliation.job.yaml")[0]
+
+    assert "require_incluster_runtime" in source
+    assert "RECONCILIATION_APPROVED_REPORT_SHA256" in source
+    assert "127.0.0.1" not in source
+    assert manifest["kind"] == "Job"
+    pod_spec = manifest["spec"]["template"]["spec"]
+    assert pod_spec["automountServiceAccountToken"] is False
+    assert pod_spec["restartPolicy"] == "Never"
+    container = pod_spec["containers"][0]
+    env = {item["name"]: item for item in container["env"]}
+    assert env["RECONCILIATION_ACTION"]["value"] == "payload-mismatch-classification"
+    assert env["RECONCILIATION_APPLY"]["value"] == "false"
+    assert env["TB_PG_HOST"]["value"].endswith(".svc.cluster.local")
+    assert env["POSTGRES_HOST"]["value"].endswith(".svc.cluster.local")
+    assert container["securityContext"]["readOnlyRootFilesystem"] is True
+
+
+def test_cross_namespace_secret_sync_is_exactly_scoped() -> None:
+    documents = _documents("dashboard/chirpstack/k8s/reconciliation-rbac.yaml")
+    roles = [item for item in documents if item["kind"] == "Role"]
+    assert len(roles) == 2
+    for role in roles:
+        rule = role["rules"][0]
+        assert rule["resources"] == ["secrets"]
+        assert len(rule["resourceNames"]) == 1
+    source_role = next(
+        item for item in roles if item["metadata"]["namespace"] == "nrp-thingsboard"
+    )
+    assert source_role["rules"][0]["verbs"] == ["get"]
+
+
+def test_retired_persistent_workstation_owners_stay_absent() -> None:
+    for relative_path in (
+        "map/macos/com.ihv.map-port-forwards.plist.tpl",
+        "map/macos/install.sh",
+        "map/macos/run-map-port-forwards.sh",
+        "mcp/scripts/install_launchagent.sh",
+        "mcp/scripts/macos_bootstrap.sh",
+        "mcp/scripts/ngrok_tunnel.sh",
+        "mcp/scripts/uninstall_launchagent.sh",
+    ):
+        assert not (ROOT / relative_path).exists()
+
+
+def test_local_runtime_audit_has_only_narrow_exceptions() -> None:
+    audit = json.loads(
+        (ROOT / "security/reconciliation/local-runtime-audit.json").read_text(encoding="utf-8")
+    )
+    assert audit["credentials_in_report"] is False
+    assert audit["installed_cleanup"]["remaining_ihv_map_port_forward_processes"] == 0
+    owners = {item["owner"] for item in audit["retained_local_exceptions"]}
+    assert owners == {
+        "dashboard/chirpstack/local_archive/ and "
+        "dashboard/chirpstack/deploy_local_archive_watchdog.sh",
+        "dashboard/thingsboard/UPGRADE.md",
+        "map/QGIS.md",
+        "map/docker-compose.yml and mcp/Dockerfile.combined",
+        "scripts/ihv_sorter/",
+        "splat/scripts/expose_nerfstudio_viewer.sh",
+        "storage/macos/",
+    }
+    assert audit["final_repository_scan"]["unreviewed_persistent_workstation_owners"] == 0
+    proof = audit["incluster_reconciliation_proof"]
+    assert proof["apply"] is False
+    assert proof["written_value_count"] == 0
+    assert proof["credentials_in_report"] is False

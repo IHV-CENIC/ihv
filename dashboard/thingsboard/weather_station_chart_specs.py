@@ -22,14 +22,6 @@ return isFinite(millimeters) ? millimeters / 25.4 : null;"""
 KILOMETERS_TO_MILES_POST_FUNC = """var kilometers = Number(value);
 return isFinite(kilometers) ? kilometers * 0.62137119223733 : null;"""
 
-SELECTED_WINDOW_CUMULATIVE_POST_FUNC = """var intervalMillimeters = Number(value);
-if (!isFinite(intervalMillimeters) || intervalMillimeters < 0) {
-  return prevValue == null ? 0 : prevValue;
-}
-var intervalInches = intervalMillimeters / 25.4;
-var previous = Number(prevValue);
-return isFinite(previous) ? previous + intervalInches : intervalInches;"""
-
 
 @dataclass(frozen=True)
 class LineSeriesSpec:
@@ -186,12 +178,12 @@ RAINFALL_SERIES_SPECS = (
         MILLIMETERS_TO_INCHES_POST_FUNC,
     ),
     LineSeriesSpec(
-        "atmos41Precipitation",
-        "Cumulative rainfall (selected window)",
+        "rainfall24h",
+        "Rolling rainfall (24 hours)",
         "in",
         3,
         "#1565c0",
-        SELECTED_WINDOW_CUMULATIVE_POST_FUNC,
+        MILLIMETERS_TO_INCHES_POST_FUNC,
     ),
 )
 
@@ -220,7 +212,7 @@ ORIENTATION_SERIES_SPECS = (
 
 RAINFALL_AXIS_SPECS = (
     AxisSpec("rainfallInterval", "Rainfall interval", "left", "in", 3),
-    AxisSpec("rainfallCumulative", "Cumulative rainfall", "right", "in", 3),
+    AxisSpec("rainfallRolling24h", "Rolling rainfall (24 hours)", "right", "in", 3),
 )
 LIGHTNING_AXIS_SPECS = (
     AxisSpec("strikes", "Strikes", "left", "count", 0),
@@ -250,7 +242,6 @@ __all__ = [
     "PRESSURE_HUMIDITY_SERIES_SPECS",
     "RAINFALL_AXIS_SPECS",
     "RAINFALL_SERIES_SPECS",
-    "SELECTED_WINDOW_CUMULATIVE_POST_FUNC",
     "UV_A_SERIES_SPECS",
     "WIND_COMPONENT_SERIES_SPECS",
 ]

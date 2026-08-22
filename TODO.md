@@ -185,13 +185,21 @@
     a time with a two-second gap. The final live run persisted exact 309/309 timestamp parity
     for both keys with zero missing or extra rows, zero new rule-engine timeouts, and zero
     final active Kafka consumer lag.
-  - Remaining time-gated cleanup: after the rollback owner closes the window, remove the paused
-    Docker-in-Docker application and retain its volumes only through normal backup retention.
+  - Remaining time-gated cleanup: the 2026-08-22 01:38 UTC live recheck still found
+    `deployment/thingsboard-dind-auto` ready at 1/1 with legacy Service endpoints and all six
+    data/backup PVCs bound. After the rollback owner closes the window, first complete a native
+    logical backup newer than the final production restore and remove the restore helper's
+    dependency on a live legacy Pod; then remove the Deployment and retain its volumes only
+    through normal backup retention.
   - [x] Aligned the Prometheus email bridge with the repository-standard, digest-pinned
         `python:3.14.7-slim-trixie` runtime and strengthened its focused manifest assertion.
         Reconciled CronJob generation 2, proved validation Job
         `ihv-prometheus-alert-email-runtime-073701` completed on the exact reviewed digest with
         exit code 0, and passed `make all` with 2,132 main plus 81 Dagster tests.
+  - [x] Raised the Prometheus email bridge's active deadline from 50 to 120 seconds after live
+        `DeadlineExceeded` Jobs proved that its 20-second API and 30-second SMTP limits left no
+        startup or state-update margin. Reconciled generation 3 and proved a fresh one-off Job
+        completed successfully from the deployed CronJob.
 
 - [x] Audit and right-size the named Kubernetes workloads; add safe demand scaling where
       possible and preserve continuously active services.
@@ -209,7 +217,7 @@
   - Kept ThingsBoard unchanged after nested Docker metrics showed about 18.2 GiB of active
     ThingsBoard, PostgreSQL, and Kafka use behind misleading outer-container metrics.
 
-- [ ] confirm that public write access is disabled project-wide to protect data/storage
+- [x] confirm that public write access is disabled project-wide to protect data/storage
       integrity; verify the project documentation includes only read-only scoped credentials
       for end-user services that support/require them for data access and that write-access
       credentials are not published publicly; confirm that deployed services that don't require
@@ -220,10 +228,32 @@
   - postgis
   - mcp
   - ihv-cenic s3 bucket
+  - Rechecked every named public route: unauthenticated or invalid writes returned `401`,
+    `403`, or a GET-only `405`, while the Influx query token and published COG remained
+    readable.
+  - Replaced QGIS and stac-fastapi's shared PostGIS owner login with dedicated read roles; live
+    privilege checks proved QGIS read-only transactions and no GIS insert privilege, and the
+    STAC API returned root and collection HTTP 200 after rollout.
+  - Split S3 read and read/write identities, moved TiTiler and MCP reference sync to the
+    write-denied Secret, and narrowed live anonymous access from the entire bucket to
+    `IHV/PUBLISHED/COG/`. The read identity remains bucket-wide read-only; prefix narrowing is
+    an optional further least-privilege improvement.
+  - Compared every live password/token/key value in both namespaces against tracked files with
+    zero matches and retained only credential-redacted evidence in the repository.
 
-- [ ] thingsboard weather station dashboard: now that we have upgraded the version of
+- [x] thingsboard weather station dashboard: now that we have upgraded the version of
       thingsboard, we should be able to replace the cumulative rainfall line with a
       parameterized rolling 24-hr rainfall line
+  - Added an idempotent ThingsBoard 4.3 Script calculated field with an explicit 24-hour
+    `TS_ROLLING` window, 4,000-point limit, live TBEL test, capacity preflight, and rollback
+    snapshot; raised the default tenant profile from 1,000 to 4,000 points after a seven-day
+    audit found a 2,849-point maximum in any 24 hours.
+  - Replaced the selected-dashboard-window accumulation with persisted `rainfall24h`, kept the
+    interval series, converted both from millimetres to inches, and reconciled the live public
+    dashboard without changing its saved layout.
+  - Live proof independently summed all 2,846 source intervals in the current 24-hour window to
+    `0.051 mm`, exactly matching the calculated field. The public ThingsBoard 4.3.1.3 UI
+    rendered `Rolling rainfall (24 hours)` at `0.002 in` with no browser warnings or errors.
 
 - [x] Investigate and fix the `ihv-cenic` failures in `cronjob/map-dagster-run-pod-health`,
       `deployment/hub`, and `statefulset/qdrant` (ImagePullBackOff/context cancellation,
@@ -241,6 +271,22 @@
     into `scripts.dev.audit_python_maintainability`; removed superseded one-off scripts,
     generated evidence, build contexts, dependency environments, credentials, and caches.
 
+- [x] remove workstation-run production operations and require in-cluster execution, retaining
+      only physically local backup, file-access, interactive UI, and development workflows
+      where a workstation process is intrinsic to the feature
+  - Removed the map and MCP workstation supervisors, persistent tunnels, and standalone
+    production reconciliation/backfill CLIs; the installed map LaunchAgent is unloaded and its
+    plist/runtime were moved to Trash.
+  - Added fail-closed Kubernetes runtime guards, scoped in-cluster credential synchronization,
+    immutable cluster-built reconciliation/backfill images, and documented only the narrow
+    physical-storage, off-cluster-backup, development, and attached-interactive exceptions.
+  - A live read-only Job on immutable digest
+    `sha256:4183afc1114b6f519fc492f3ac37e4d60b4c9300b1358130c64726d2a1b61f1c` completed across
+    10 devices with zero planned or written values; the final repository/process audit found no
+    unreviewed workstation supervisor or map port-forward owner.
+
+<!-- working-on: configure chirpstack to also write to the existing ihv-cenic postgres database -->
+
 - [/] configure chirpstack to also write to the existing ihv-cenic postgres database; backfill
   the postgres database with the existing data in influxdb and thingsboard; this will allow us
   to use the data in the ihv-cenic dashboard and notebooks without having to query influxdb
@@ -256,9 +302,15 @@
     counter match within five seconds, retaining the richer HTTP event and both source labels;
     no overlap duplicates remain. Repaired future SE01 FPort 3 decoding and retained a typed,
     timestamp-preserving decoder for the three recoverable historical frames.
-  - Working on: audit retained frame identities and decoded fields across ThingsBoard,
-    InfluxDB, and Postgres over the full history, then repair every discrepancy with surviving
-    source data.
+  - Classified all 31 retained decoded-payload digest mismatches against exact matched packet
+    occurrences in a read-only Kubernetes Job. Eleven now resolve exactly; 15 are
+    ThingsBoard-only scalar groups covering 120,225 matched frames and are candidates for a
+    PostgreSQL payload repair; three are real value conflicts across 67 frames; and two retain
+    43 PostgreSQL-only nested objects that do not map to ThingsBoard scalar telemetry. The
+    prior missing-ThingsBoard-scalar direction still has zero candidates.
+  - Working on: explain the 67 conflicting values, then admit only the 120,225 independently
+    paired ThingsBoard-only scalar values to a guarded in-cluster PostgreSQL repair and prove
+    post-write payload-digest parity.
 
 - [x] thingsboard weather station dashboard: move the atmos solar line from 'weather
       conditions' to 'UV-A Irradiance' and update the labels to differentiate between the atmos

@@ -18,6 +18,8 @@ spec:
           env:
             - name: S3_BUCKET
               value: "__S3_BUCKET__"
+            - name: S3_PUBLIC_READ_PREFIX
+              value: "__S3_PUBLIC_READ_PREFIX__"
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
           command: ["sh", "-c"]
@@ -28,6 +30,10 @@ spec:
                 echo "Missing S3_BUCKET" >&2
                 exit 2
               fi
+              if [ -z "${S3_PUBLIC_READ_PREFIX:-}" ]; then
+                echo "Missing S3_PUBLIC_READ_PREFIX" >&2
+                exit 2
+              fi
 
               if [ -n "${S3_ENDPOINT_URL:-}" ]; then
                 AWS_ENDPOINT_ARGS="--endpoint-url ${S3_ENDPOINT_URL}"
@@ -35,7 +41,7 @@ spec:
                 AWS_ENDPOINT_ARGS=""
               fi
 
-              echo "Setting public-read policy for bucket: ${S3_BUCKET}" >&2
+              echo "Setting public-read policy for bucket prefix: ${S3_BUCKET}/${S3_PUBLIC_READ_PREFIX}" >&2
 
               # Create the policy JSON
               cat > /tmp/policy.json <<'EOF'
@@ -47,14 +53,22 @@ spec:
                     "Effect": "Allow",
                     "Principal": "*",
                     "Action": ["s3:ListBucket"],
-                    "Resource": ["arn:aws:s3:::__S3_BUCKET__"]
+                    "Resource": ["arn:aws:s3:::__S3_BUCKET__"],
+                    "Condition": {
+                      "StringLike": {
+                        "s3:prefix": [
+                          "__S3_PUBLIC_READ_PREFIX__",
+                          "__S3_PUBLIC_READ_PREFIX__*"
+                        ]
+                      }
+                    }
                   },
                   {
                     "Sid": "PublicReadGetObject",
                     "Effect": "Allow",
                     "Principal": "*",
                     "Action": ["s3:GetObject"],
-                    "Resource": ["arn:aws:s3:::__S3_BUCKET__/*"]
+                    "Resource": ["arn:aws:s3:::__S3_BUCKET__/__S3_PUBLIC_READ_PREFIX__*"]
                   }
                 ]
               }
@@ -71,12 +85,12 @@ spec:
                 --bucket "${S3_BUCKET}" \
                 --policy file:///tmp/policy.json
 
-              echo "OK: public-read policy applied to bucket: ${S3_BUCKET}" >&2
-              echo "Objects in this bucket are now publicly readable at:" >&2
+              echo "OK: prefix-scoped public-read policy applied to bucket: ${S3_BUCKET}" >&2
+              echo "Matching objects are now publicly readable at:" >&2
               if [ -n "${S3_ENDPOINT_URL:-}" ]; then
-                echo "  ${S3_ENDPOINT_URL}/${S3_BUCKET}/<object-key>" >&2
+                echo "  ${S3_ENDPOINT_URL}/${S3_BUCKET}/${S3_PUBLIC_READ_PREFIX}<object-key>" >&2
               else
-                echo "  https://${S3_BUCKET}.s3.amazonaws.com/<object-key>" >&2
+                echo "  https://${S3_BUCKET}.s3.amazonaws.com/${S3_PUBLIC_READ_PREFIX}<object-key>" >&2
               fi
           resources:
             requests:

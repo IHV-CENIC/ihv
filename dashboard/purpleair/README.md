@@ -175,17 +175,9 @@ summaries. Download once to the ignored, credential-free cache, preview it by de
 replay it idempotently through the production adapters. `historical_replay.py` owns
 cache-to-record projection, bounded sink retries, batching, and the two-sink replay.
 `historical_live_tail.py` owns typed ThingsBoard readback and exact live-tail restoration to
-InfluxDB. `backfill_historical.py` retains only preview, download, apply, restore, and report
-command coordination:
-
-```bash
-./.venv/bin/python -m dashboard.purpleair.backfill_historical --download
-./.venv/bin/python -m dashboard.purpleair.backfill_historical
-kubectl port-forward -n nrp-thingsboard \
-  service/nrp-thingsboard-influxdb-influxdb2 18086:80
-./.venv/bin/python -m dashboard.purpleair.backfill_historical \
-  --apply --influxdb-url http://127.0.0.1:18086
-```
+InfluxDB. `backfill_historical.py` retains preview, download, apply, restore, and report
+coordination for bounded Kubernetes Jobs. Production replay must not run from a workstation or
+through a local InfluxDB tunnel.
 
 The completed 2026-08-03 replay deliberately retained every API-returned A/B value at its
 source timestamp. It wrote 12,983 unique observations to each sink with zero retries: 100
@@ -199,9 +191,5 @@ streaming JSON-dialect transport in `dashboard.influxdb.query_transport` rather 
 separate HTTP/CSV implementation. The completed report records exact parity for all 12,983
 historical observations in both sinks at `reconciliation/historical_backfill.json`.
 Verification needs a transient InfluxDB admin token in `INFLUXDB_ADMIN_TOKEN`; do not write
-that token to disk or the report.
-
-```bash
-./.venv/bin/python -m dashboard.purpleair.verify_historical \
-  --influxdb-url http://127.0.0.1:18086
-```
+that token to disk or the report. It runs in the same Kubernetes execution boundary with the
+cluster-internal InfluxDB service.

@@ -582,43 +582,15 @@ mixes transfer and GPU workspaces.
 
 ## Operator procedures
 
-### Local access to cluster services
+### Workstation runtime policy
 
-Install the per-user port-forward and report-mount LaunchAgent once with:
+Production map workloads, database scans, backfills, and health probes run in Kubernetes. The
+retired macOS LaunchAgent, multi-service port-forward supervisor, and local report-mount owner
+must remain absent. Use the public map and authenticated WebDAV endpoints for ordinary access.
 
-```bash
-map/macos/install.sh
-```
-
-The installer deliberately leaves it unloaded. Start it only when local access is needed:
-
-```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ihv.map-port-forwards.plist
-launchctl kickstart -k gui/$(id -u)/com.ihv.map-port-forwards
-```
-
-The agent supervises independent `kubectl port-forward` processes and mounts the Dagster
-reports PVC through the `map-dagster-pvc` rclone remote. Its configuration lives in
-`~/.config/ihv/map-port-forwards.env`; it selects the local STAC port, restart interval, and
-report-mount location. The normal local service endpoints are:
-
-| Service         | Local address                                 | Cluster service              |
-| --------------- | --------------------------------------------- | ---------------------------- |
-| Dagster         | `http://127.0.0.1:13000`                      | `map-dagster-webserver:3000` |
-| STAC API        | `http://127.0.0.1:${MAP_STAC_API_LOCAL_PORT}` | `map-stac-api:8080`          |
-| Frontend        | `http://127.0.0.1:4173`                       | `map-frontend:8080`          |
-| TiTiler         | `http://127.0.0.1:8000`                       | `map-titiler:8000`           |
-| PostGIS         | `postgresql://127.0.0.1:15432/ihv-cenic`      | `map-postgis:5432`           |
-| Dagster reports | `~/mnt/map-dagster-reports`                   | `ihv-dagster-webdav:8080`    |
-
-Stop the LaunchAgent when the access window ends:
-
-```bash
-launchctl bootout gui/$(id -u)/com.ihv.map-port-forwards
-```
-
-Use the managed access path rather than an ad hoc long-running port-forward. It keeps a Dagster
-pod restart from taking down unrelated access tunnels and preserves one documented report path.
+QGIS is the narrow exception because the desktop client must open a PostgreSQL socket. Its
+guide permits one foreground, read-only PostGIS port-forward for the duration of an interactive
+session; it must not be detached, supervised, or expanded to other services.
 
 ### Local development stack
 
@@ -658,7 +630,7 @@ Use the smallest read-only check that establishes the relevant layer of the syst
 | Question                          | Preferred evidence                                                                   |
 | --------------------------------- | ------------------------------------------------------------------------------------ |
 | Is the public map serving?        | `curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz` and a browser load.        |
-| Is catalog data queryable?        | A STAC search through the frontend proxy or local port-forward.                      |
+| Is catalog data queryable?        | A STAC search through the deployed frontend proxy.                                   |
 | Does a COG render?                | TiTiler `cog/info` and a bounded tile request against the registered public COG.     |
 | Did an intake make a decision?    | The named Dagster run plus its report/decision artifacts on the reports PVC.         |
 | Is a production copy safe to run? | An explicit approved manifest, source ETags, and dry-run/report evidence.            |
@@ -691,8 +663,8 @@ use the report/manifest for a data-processing claim.
   search.
 - A queue retry must retain ownership checks and the durable media status transition; do not
   re-upload media from an arbitrary local path to bypass the API.
-- If the local rclone report mount is unavailable, use the WebDAV service or restore the
-  managed mount; do not create a separate unsynchronized review sheet.
+- Use the authenticated WebDAV service for report access; do not create a separate
+  unsynchronized review sheet or restore the retired local supervisor.
 - If CILogon registration or SMTP delivery is not configured, native account flows should
   retain their verification/error state; do not weaken email verification or redirect handling.
 
@@ -708,7 +680,6 @@ use the report/manifest for a data-processing claim.
 | Ingestion and registration                    | `map/ingestion/`                                                                                                                                                                                                                                                                                                                                                                                                           | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions. |
 | Kubernetes stack                              | `map/k8s/`                                                                                                                                                                                                                                                                                                                                                                                                                 | Secrets, ServiceAccounts, immutable image policy, and namespace resources. |
 | Image/deployment helpers                      | `map/scripts/`                                                                                                                                                                                                                                                                                                                                                                                                             | In-cluster build and digest rollout contract.                              |
-| Local access                                  | `map/macos/`                                                                                                                                                                                                                                                                                                                                                                                                               | Per-user launchd configuration and rclone report mount.                    |
 
 Keep this guide synchronized whenever a public route, storage authority, Dagster trigger,
 component owner, secret boundary, or operator command changes. Keep implementation detail in

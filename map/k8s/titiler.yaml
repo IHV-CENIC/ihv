@@ -44,19 +44,19 @@ spec:
             - name: AWS_S3_ENDPOINT
               valueFrom:
                 secretKeyRef:
-                  name: s3-credentials
+                  name: s3-readonly-credentials
                   key: S3_ENDPOINT_URL
                   optional: true
             - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
-                  name: s3-credentials
+                  name: s3-readonly-credentials
                   key: AWS_ACCESS_KEY_ID
                   optional: true
             - name: AWS_SECRET_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: s3-credentials
+                  name: s3-readonly-credentials
                   key: AWS_SECRET_ACCESS_KEY
                   optional: true
             - name: GDAL_DISABLE_READDIR_ON_OPEN

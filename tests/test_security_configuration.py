@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 
@@ -55,7 +56,7 @@ def test_local_map_compose_ports_bind_to_loopback() -> None:
 
 
 def test_map_kubernetes_services_remain_cluster_internal() -> None:
-    """Keep map database, STAC, and Dagster access behind local port-forwards."""
+    """Keep map database, STAC, and Dagster off public database-style services."""
     for relative_path in (
         "map/k8s/postgis-pgstac.yaml",
         "map/k8s/dagster.yaml",
@@ -63,11 +64,64 @@ def test_map_kubernetes_services_remain_cluster_internal() -> None:
         contents = read_repo_file(relative_path)
         assert "type: LoadBalancer" not in contents
         assert "type: NodePort" not in contents
-    port_forward_script = read_repo_file("map/macos/run-map-port-forwards.sh")
-    assert (
-        'MAP_PORT_FORWARD_ADDRESS="${MAP_PORT_FORWARD_ADDRESS:-127.0.0.1}"'
-        in port_forward_script
+    assert not (ROOT / "map/macos/run-map-port-forwards.sh").exists()
+    assert not (ROOT / "map/macos/install.sh").exists()
+    assert not (ROOT / "map/macos/com.ihv.map-port-forwards.plist.tpl").exists()
+
+
+def test_map_read_consumers_use_dedicated_postgres_roles() -> None:
+    """Keep QGIS and stac-fastapi off the application owner credential."""
+    postgis_manifest = read_repo_file("map/k8s/postgis-pgstac.yaml")
+    role_job = read_repo_file("map/k8s/postgis-readonly-roles.job.yaml")
+    qgis_guide = read_repo_file("map/QGIS.md")
+
+    stac_deployment = postgis_manifest.split("name: map-stac-api", maxsplit=1)[1]
+    assert "name: map-pgstac-readonly-credentials" in stac_deployment
+    assert "name: map-postgis-credentials" not in stac_deployment
+    assert "GRANT pgstac_read" in role_job
+    assert "GRANT SELECT ON ALL TABLES IN SCHEMA gis" in role_job
+    assert "default_transaction_read_only TO true" in role_job
+    assert "map-postgis-readonly-credentials" in qgis_guide
+    assert "`map-postgis-credentials` Secret" not in qgis_guide
+
+
+def test_s3_read_consumers_do_not_receive_write_credentials() -> None:
+    """Keep TiTiler and the MCP reference sync on the dedicated read identity."""
+    for relative_path in (
+        "map/k8s/titiler.yaml",
+        "mcp/k8s/reference-ingest-cronjob.yaml",
+    ):
+        contents = read_repo_file(relative_path)
+        assert "name: s3-readonly-credentials" in contents
+        assert "name: s3-credentials" not in contents
+
+    sync_script = read_repo_file("storage/scripts/sync_s3_access_secrets.sh")
+    assert "\nsource " not in sync_script
+    assert "s3-readonly-credentials" in sync_script
+    assert "s3-readwrite-credentials" in sync_script
+
+
+def test_public_write_audit_is_credential_free_and_fail_closed() -> None:
+    """Retain redacted live proof for each named public data surface."""
+    audit = json.loads(
+        read_repo_file("security/reconciliation/public-write-access-audit.json")
     )
+
+    assert audit["credentials_in_report"] is False
+    assert audit["live_secret_value_scan"]["tracked_value_matches"] == 0
+    assert set(audit["services"]) == {
+        "chirpstack",
+        "influxdb",
+        "mcp",
+        "postgis",
+        "s3",
+        "thingsboard",
+    }
+    assert audit["services"]["influxdb"]["public_read_token_write_http_status"] == 403
+    assert audit["services"]["postgis"]["qgis_transaction_read_only"] is True
+    assert audit["services"]["s3"]["anonymous_root_list_http_status"] == 403
+    assert audit["services"]["s3"]["anonymous_public_get_http_status"] == 200
+    assert audit["services"]["s3"]["anonymous_public_write_http_status"] == 403
 
 
 def test_runtime_secret_manifests_are_not_tracked_again() -> None:

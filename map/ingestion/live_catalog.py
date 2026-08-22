@@ -26,6 +26,7 @@ from map.ingestion.live_catalog_spatial import (
     upsert_sensor as _upsert_sensor,
 )
 from map.ingestion.live_catalog_stac import LiveStacCatalog
+from scripts.incluster_runtime import require_incluster_runtime
 
 
 def _connect(**kwargs: Any) -> Any:
@@ -63,9 +64,12 @@ class LiveCatalogStore:
             Connected live catalog composition root.
         """
 
+        require_incluster_runtime("live map catalog persistence")
         return cls(
             _connect(
-                host=os.environ.get("POSTGRES_HOST", "localhost"),
+                host=os.environ.get(
+                    "POSTGRES_HOST", "map-postgis.ihv-cenic.svc.cluster.local"
+                ),
                 port=int(os.environ.get("POSTGRES_PORT", "5432")),
                 dbname=os.environ.get("POSTGRES_DB"),
                 user=os.environ.get("POSTGRES_USER"),

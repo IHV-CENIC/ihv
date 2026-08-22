@@ -35,7 +35,7 @@ def test_series_catalog_preserves_dashboard_groups_and_immutable_records() -> No
             "vaporPressure",
             "atmosphericPressure",
         ],
-        ["atmos41Precipitation", "atmos41Precipitation"],
+        ["atmos41Precipitation", "rainfall24h"],
         ["Strikes", "StrikeDistance"],
         ["xOrientation", "yOrientation"],
         ["Solar"],
@@ -56,7 +56,7 @@ def test_axis_catalog_assigns_only_declared_lightning_axes() -> None:
     assert set(specs.LIGHTNING_KEY_AXES.values()) <= lightning_axis_ids
     assert [axis.axis_id for axis in specs.RAINFALL_AXIS_SPECS] == [
         "rainfallInterval",
-        "rainfallCumulative",
+        "rainfallRolling24h",
     ]
 
 
@@ -69,7 +69,7 @@ def test_chart_policy_does_not_reexport_the_specification_catalog() -> None:
     assert set(policy.__all__) == {
         "build_line_data_keys",
         "configure_rainfall_legend",
-        "configure_selected_window_cumulative_rainfall",
+        "configure_rolling_rainfall",
         "configure_wind_speed_series",
         "configure_y_axes",
         "data_key_template",

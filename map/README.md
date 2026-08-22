@@ -8,48 +8,13 @@ readings, notes, and time-aware exploration.
 
 ## Quick Access
 
-Install the local access LaunchAgent plist once on this Mac:
+Use the deployed map at `https://map-ihv-cenic.nrp-nautilus.io`. Production database audits,
+backfills, and reconciliations run as bounded Kubernetes Jobs; the repository no longer owns a
+workstation LaunchAgent or persistent service tunnels.
 
-```bash
-map/macos/install.sh
-```
-
-The installer leaves the agent unloaded so local PostGIS/STAC/Dagster access only runs when
-started manually.
-
-| Service        | Local access                                                                     | Backing cluster service          | Notes                                 |
-| -------------- | -------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------- |
-| Dagster        | [http://127.0.0.1:13000](http://127.0.0.1:13000)                                 | `svc/map-dagster-webserver:3000` | Ingestion assets and materializations |
-| STAC API       | `MAP_STAC_API_LOCAL_PORT` (default `8080`; current `7979`)                       | `svc/map-stac-api:8080`          | stac-fastapi backed by pgSTAC         |
-| Map frontend   | [http://127.0.0.1:4173](http://127.0.0.1:4173)                                   | `svc/map-frontend:8080`          | MapLibre UI and same-origin API proxy |
-| TiTiler        | [http://127.0.0.1:8000](http://127.0.0.1:8000)                                   | `svc/map-titiler:8000`           | COG tile service; frontend-facing     |
-| PostGIS/pgSTAC | [postgresql://127.0.0.1:15432/ihv-cenic](postgresql://127.0.0.1:15432/ihv-cenic) | `svc/map-postgis:5432`           | Use database/user `ihv-cenic`         |
-| Reports PVC    | `~/mnt/map-dagster-reports`                                                      | `svc/ihv-dagster-webdav:8080`    | Dagster report files via rclone       |
-
-Local access is managed by `com.ihv.map-port-forwards`; edit
-`~/.config/ihv/map-port-forwards.env` to change local ports,
-`MAP_PORT_FORWARD_RESTART_SECONDS`, or the report mount path. The same agent mounts
-`map-dagster-pvc:map-ingestion/reports` with rclone. Start the agent only when you need map
-service tunnels or report access. Once started, each `kubectl port-forward` is supervised
-independently so a Dagster pod restart should reconnect the Dagster tunnel without dropping
-STAC, PostGIS, or the reports mount:
-
-For the complete desktop connection procedure, including QGIS authentication, see
-[QGIS.md](QGIS.md). The installer default for the STAC API is port `8080`; an existing per-user
-override may use another port (the current workstation uses `7979`), so read
-`MAP_STAC_API_LOCAL_PORT` before configuring QGIS.
-
-```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ihv.map-port-forwards.plist
-launchctl kickstart -k gui/$(id -u)/com.ihv.map-port-forwards
-tail -f ~/Library/Logs/ihv/ihv-map-port-forwards.log
-```
-
-Stop the local tunnels when finished:
-
-```bash
-launchctl bootout gui/$(id -u)/com.ihv.map-port-forwards
-```
+For the one intrinsic desktop exception, see [QGIS.md](QGIS.md). It uses a single foreground,
+read-only PostGIS tunnel only while QGIS is open. Dagster reports remain available from the
+authenticated WebDAV endpoint rather than through a workstation supervisor.
 
 The reports mount expects [k8s/dagster-pvc-webdav.yaml](k8s/dagster-pvc-webdav.yaml) to expose
 the Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`, and a local rclone remote
@@ -193,14 +158,12 @@ dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, an
 rendered manifest. The public path accepts only the configured Bearer token; `/healthz` remains
 ClusterIP-only.
 
-Historical backfill runs through a temporary `map-postgis` port-forward:
+Historical backfill runs with the in-cluster sensor reconciliation image and rejects
+workstation execution before opening either database:
 
 ```bash
-kubectl -n ihv-cenic port-forward service/map-postgis 15433:5432
-POSTGRES_PASSWORD='<map-postgis Secret value>' \
-  ./.venv/bin/python -m map.sensor_ingestion.backfill_influx \
-  --start 2026-01-22T00:00:00Z --end '<exclusive UTC bound>' \
-  --window-hours 24 --apply
+kubectl -n ihv-cenic apply \
+  -f dashboard/chirpstack/k8s/sensor-history-backfill.job.yaml
 ```
 
 The command defaults to the checked-in read-only Influx route, persists a credential-free
@@ -208,11 +171,9 @@ reconciliation report, and labels rows `thingsboard_reconciled` because the reta
 ThingsBoard fleet was replayed into Influx and identity-verified before this export. Repeating
 any completed window is safe: a non-empty window is reused only after an independent Influx
 identity count exactly matches Postgres. The sensor image includes this CLI's exact Influx
-transport and report helpers so large recovery ranges can run as a one-shot Kubernetes Job with
-`--postgres-host map-postgis --postgres-port 5432`, avoiding a workstation port-forward. Long
-date ranges may be run as contiguous parts, then combined with
-`python -m map.sensor_ingestion.merge_backfill_reports <part>...`; the merger validates every
-part and rereads the full persisted range before writing the canonical report.
+transport and report helpers so large recovery ranges run beside their cluster services. Long
+date ranges may be run as contiguous Jobs; the in-cluster-only merger validates every part and
+rereads the full persisted range before writing the canonical report.
 
 Live HTTP delivery and Influx history use different timestamps for the same radio frame, so
 historical overlap is not defined by timestamp equality alone. Exact device/timestamp identity
@@ -419,9 +380,9 @@ browser-persistence contract.
 ### Deploy the serving stack
 
 The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.2.1`. The deployment reads the
-existing `s3-credentials` Secret when it needs private S3 access, while published HTTPS COGs
-work without exposing credentials to the browser. Build and push the frontend, then roll out
-its immutable manifest digest with:
+dedicated `s3-readonly-credentials` Secret when it needs private S3 access, while published
+HTTPS COGs work without exposing credentials to the browser. Build and push the frontend, then
+roll out its immutable manifest digest with:
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture-auth bash \
@@ -716,10 +677,11 @@ Search returns a STAC FeatureCollection filtered by the same core fields planned
 stac-fastapi: block, bounding box, time range, modality, source, scale, asset class, and
 processing state.
 
-For a live catalog smoke run inside the cluster or through the local PostGIS port-forward, use
-the live backend. It reads only the canonical `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
-`POSTGRES_USER`, and `POSTGRES_PASSWORD` settings, initializes the `gis.map_catalog_*` tables,
-writes spatial geometry fields when present, and uses pgSTAC for collection/item upserts:
+For a live catalog smoke run, execute the live backend in a bounded Kubernetes Job. It reads
+only the canonical `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and
+`POSTGRES_PASSWORD` settings, initializes the `gis.map_catalog_*` tables, writes spatial
+geometry fields when present, and uses pgSTAC for collection/item upserts. Do not run this
+production backend from a workstation.
 
 ```bash
 python -m map.ingestion.cli --store-kind live register \
@@ -1139,8 +1101,8 @@ safe to launch from the Dagster UI because it only scans S3, writes JSON reports
 PVC, and writes sorted validation records to a report-local catalog. It does not copy, tag,
 move, or delete S3 media.
 
-1. Open Dagster from [Quick Access](#quick-access):
-   [http://127.0.0.1:13000](http://127.0.0.1:13000).
+1. Open the deployed Dagster control plane for `ihv-cenic`; no persistent workstation tunnel is
+   supported.
 2. In the left navigation, open **Jobs**.
 3. Select `standalone_validation_reports_job`.
 4. Click **Launchpad**.
@@ -1840,8 +1802,8 @@ important report and Dagster metadata paths were archived under
 `map-dagster-data-v5`. The live services use v6; retain v5 until a real post-cutover run and
 WebDAV report check have succeeded.
 
-Use the [Quick Access](#quick-access) LaunchAgent for local Dagster access instead of a manual
-long-running `kubectl port-forward`.
+Use in-cluster run status, logs, and report artifacts for production Dagster operations; do not
+restore a workstation supervisor or a detached port-forward.
 
 ## PostGIS and pgSTAC
 
@@ -1871,19 +1833,22 @@ docker compose down
 ```
 
 The live Kubernetes stack is [k8s/postgis-pgstac.yaml](k8s/postgis-pgstac.yaml). Create the
-`map-postgis-credentials` Secret from a password held outside the repository first; the
-manifest then creates the same database/user in the `ihv-cenic` namespace, stores PostGIS data
-on a `rook-ceph-block` PVC, runs the pgSTAC migration as a Job, and exposes the
-stac-fastapi/pgSTAC API through the `map-stac-api` ClusterIP Service.
+`map-postgis-credentials` owner Secret from a password held outside the repository first. Then
+run the read-role reconciler: it creates runtime-only QGIS and pgSTAC credentials when absent,
+keeps existing credentials unchanged, grants QGIS only `SELECT` on `gis`, and grants the API
+pgSTAC's built-in `pgstac_read` role. The manifest stores PostGIS data on a `rook-ceph-block`
+PVC, runs the pgSTAC migration as a Job, and exposes stac-fastapi through the `map-stac-api`
+ClusterIP Service using the dedicated pgSTAC read credential.
 
 ```bash
+kubectl -n ihv-cenic apply -f map/k8s/postgis-readonly-roles.job.yaml
 kubectl -n ihv-cenic apply -f map/k8s/postgis-pgstac.yaml
 kubectl -n ihv-cenic logs job/map-pgstac-migrate
 ```
 
-Use the [Quick Access](#quick-access) LaunchAgent for local STAC API and PostGIS access instead
-of manual long-running `kubectl port-forward` processes. See [QGIS.md](QGIS.md) for the
-PostgreSQL and native STAC connection settings.
+The role Job generates missing passwords and patches only the two named Secrets inside the
+cluster before reconciling the database roles. See [QGIS.md](QGIS.md) for the sole foreground
+desktop PostGIS exception and the public native STAC connection.
 
 The live `map-stac-api` service was reconfirmed on June 13, 2026: the service root,
 `/collections`, and the registered

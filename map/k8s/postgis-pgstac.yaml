@@ -14,6 +14,9 @@
 #     --from-literal=PGPASSWORD="$POSTGRES_PASSWORD"
 #   unset POSTGRES_PASSWORD
 #
+# Reconcile the runtime-only read credentials and their least-privilege roles separately:
+#   kubectl -n ihv-cenic apply -f map/k8s/postgis-readonly-roles.job.yaml
+#
 # ``PG*`` keys remain only for the third-party pgSTAC migration and stac-fastapi containers;
 # IHV-owned catalog and sorter code reads the canonical ``POSTGRES_*`` keys.
 #
@@ -182,7 +185,7 @@ spec:
               containerPort: 8080
           envFrom:
             - secretRef:
-                name: map-postgis-credentials
+                name: map-pgstac-readonly-credentials
           env:
             - name: PGHOST
               value: map-postgis

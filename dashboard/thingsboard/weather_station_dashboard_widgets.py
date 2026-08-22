@@ -15,7 +15,7 @@ from typing import Any
 from dashboard.thingsboard.weather_station_chart_policy import (
     build_line_data_keys as _build_line_data_keys,
     configure_rainfall_legend as _configure_rainfall_legend,
-    configure_selected_window_cumulative_rainfall as _configure_cumulative_rainfall,
+    configure_rolling_rainfall as _configure_rolling_rainfall,
     configure_wind_speed_series as _configure_wind_speed_series,
     configure_y_axes as _configure_y_axes,
     data_key_template as _data_key_template,
@@ -211,7 +211,7 @@ def build_weather_station_widgets(
     rainfall = line_widgets[RAINFALL_WIDGET_ID]
     _configure_rainfall_legend(rainfall)
     _configure_y_axes(rainfall, _RAINFALL_AXIS_SPECS, {})
-    _configure_cumulative_rainfall(rainfall)
+    _configure_rolling_rainfall(rainfall)
 
     lightning = line_widgets[RAIN_LIGHTNING_WIDGET_ID]
     _configure_y_axes(

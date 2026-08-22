@@ -1,7 +1,7 @@
 # Persistent rclone WebDAV server exposing the map Dagster PVC over HTTPS.
 #
-# This replaces the local-only map-dagster-pvc-webdav port-forward bridge. The macOS
-# LaunchAgent mounts this endpoint at ~/mnt/map-dagster-reports via rclone + macFUSE.
+# This replaces the retired local-only port-forward bridge. Operators can read this
+# authenticated endpoint directly; no workstation supervisor is required.
 #
 # Before applying, create credentials:
 #   kubectl -n ihv-cenic create secret generic ihv-dagster-webdav-credentials \

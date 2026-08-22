@@ -1,0 +1,244 @@
+"""In-cluster entrypoint for cross-store sensor audits and reviewed repairs."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+from typing import Any
+
+import psycopg2
+from psycopg2.extras import register_uuid
+
+from dashboard.chirpstack.classify_sensor_store_payload_mismatches import (
+    classify_sensor_store_payload_mismatches,
+)
+from dashboard.chirpstack.reconcile_postgres_payload_fields import (
+    reconcile_postgres_payload_fields,
+)
+from dashboard.chirpstack.reconcile_sensor_store_parity import (
+    reconcile_sensor_store_parity,
+)
+from dashboard.chirpstack.reconcile_thingsboard_only_frames import (
+    reconcile_thingsboard_only_frames,
+)
+from dashboard.chirpstack.sensor_store_parity import (
+    audit_sensor_store_parity,
+    parse_timestamp,
+)
+from dashboard.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
+from map.sensor_ingestion.repository import SensorRepository
+from scripts.incluster_runtime import require_incluster_runtime
+from scripts.json_helpers import load_json_object, write_json
+from scripts.time_helpers import utc_now_iso
+
+
+_DEFAULT_PARITY_REPORT = Path(
+    "/workspace/dashboard/chirpstack/reconciliation/sensor-store-parity.json"
+)
+_DEFAULT_THINGSBOARD_CONFIG = Path(
+    "/var/run/secrets/ihv/thingsboard-api/thingsboard-credentials.yaml"
+)
+_ACTIONS = frozenset(
+    {
+        "audit",
+        "payload-mismatch-classification",
+        "postgres-only-frames",
+        "postgres-payload-fields",
+        "thingsboard-only-frames",
+    }
+)
+
+
+def _required_environment(name: str) -> str:
+    value = os.getenv(name, "")
+    if not value:
+        raise ValueError(f"{name} is required")
+    return value
+
+
+def _secret_value(name: str) -> str:
+    value = os.getenv(name, "")
+    if value:
+        return value
+    path = os.getenv(f"{name}_FILE", "")
+    if not path:
+        raise ValueError(f"{name} or {name}_FILE is required")
+    value = Path(path).read_text(encoding="utf-8").strip()
+    if not value:
+        raise ValueError(f"{name}_FILE is empty")
+    return value
+
+
+def _enabled(name: str) -> bool:
+    value = os.getenv(name, "false").strip().lower()
+    if value not in {"true", "false"}:
+        raise ValueError(f"{name} must be true or false")
+    return value == "true"
+
+
+def _selected_devices() -> set[str] | None:
+    value = os.getenv("RECONCILIATION_DEVICES", "")
+    devices = {item.strip() for item in value.split(",") if item.strip()}
+    return devices or None
+
+
+def _require_reviewed_apply(report_path: Path, *, apply: bool) -> None:
+    if not apply:
+        return
+    expected = _required_environment("RECONCILIATION_APPROVED_REPORT_SHA256")
+    actual = hashlib.sha256(report_path.read_bytes()).hexdigest()
+    if expected != actual:
+        raise ValueError(
+            "RECONCILIATION_APPROVED_REPORT_SHA256 does not match the mounted parity report"
+        )
+
+
+def _connect_thingsboard() -> Any:
+    connection = psycopg2.connect(
+        host=os.getenv(
+            "TB_PG_HOST",
+            "thingsboard-native-postgres-rw.nrp-thingsboard.svc.cluster.local",
+        ),
+        port=int(os.getenv("TB_PG_PORT", "5432")),
+        dbname=os.getenv("TB_PG_DATABASE", "thingsboard"),
+        user=os.getenv("TB_PG_USER", "thingsboard"),
+        password=_secret_value("TB_PG_PASSWORD"),
+        connect_timeout=20,
+        application_name="ihv-sensor-store-reconciliation",
+    )
+    connection.set_session(readonly=True)
+    return connection
+
+
+def _connect_postgres(*, readonly: bool) -> Any:
+    connection = psycopg2.connect(
+        host=os.getenv(
+            "POSTGRES_HOST",
+            "map-postgis.ihv-cenic.svc.cluster.local",
+        ),
+        port=int(os.getenv("POSTGRES_PORT", "5432")),
+        dbname=os.getenv("POSTGRES_DB", "ihv-cenic"),
+        user=_required_environment("POSTGRES_USER"),
+        password=_secret_value("POSTGRES_PASSWORD"),
+        connect_timeout=20,
+        application_name="ihv-sensor-store-reconciliation",
+    )
+    connection.set_session(readonly=readonly)
+    return connection
+
+
+def run_reconciliation_job() -> tuple[dict[str, Any], int]:
+    """Run one environment-selected reconciliation action inside Kubernetes."""
+
+    require_incluster_runtime("sensor-store reconciliation")
+    action = os.getenv("RECONCILIATION_ACTION", "audit")
+    if action not in _ACTIONS:
+        raise ValueError(f"unsupported RECONCILIATION_ACTION: {action}")
+    apply = _enabled("RECONCILIATION_APPLY")
+    if apply and action in {"audit", "payload-mismatch-classification"}:
+        raise ValueError(f"RECONCILIATION_APPLY is unsupported for {action}")
+    parity_path = Path(os.getenv("PARITY_REPORT_PATH", str(_DEFAULT_PARITY_REPORT)))
+    if action != "audit":
+        _require_reviewed_apply(parity_path, apply=apply)
+    parity_report = load_json_object(parity_path) if action != "audit" else None
+    thingsboard_connection = _connect_thingsboard()
+    postgres_connection = _connect_postgres(
+        readonly=not (action == "thingsboard-only-frames" and apply)
+    )
+    repository: SensorRepository | None = None
+    try:
+        if action == "audit":
+            report = audit_sensor_store_parity(
+                thingsboard_connection,
+                postgres_connection,
+                start_ms=parse_timestamp(
+                    os.getenv("RECONCILIATION_START", "2026-01-22T00:00:00Z")
+                ),
+                end_ms=parse_timestamp(os.getenv("RECONCILIATION_END", utc_now_iso())),
+                device_names=_selected_devices(),
+            )
+            complete = (
+                report["all_counter_bearing_frames_match"]
+                and report["all_decoded_payload_digests_match"]
+            )
+            return report, 0 if complete else 2
+        if parity_report is None:
+            raise AssertionError("repair action has no parity report")
+        thingsboard_config = Path(
+            os.getenv("THINGSBOARD_CONFIG_PATH", str(_DEFAULT_THINGSBOARD_CONFIG))
+        )
+        if action == "payload-mismatch-classification":
+            report = classify_sensor_store_payload_mismatches(
+                parity_report=parity_report,
+                thingsboard_connection=thingsboard_connection,
+                postgres_connection=postgres_connection,
+                device_names=_selected_devices(),
+            )
+            return report, 0
+        if action == "postgres-only-frames":
+            report = reconcile_sensor_store_parity(
+                parity_report=parity_report,
+                postgres_connection=postgres_connection,
+                thingsboard_connection=thingsboard_connection,
+                thingsboard_config=thingsboard_config,
+                apply=apply,
+            )
+            return report, 1 if report["write_failure"] else 0
+        if action == "postgres-payload-fields":
+            report = reconcile_postgres_payload_fields(
+                parity_report=parity_report,
+                thingsboard_connection=thingsboard_connection,
+                postgres_connection=postgres_connection,
+                thingsboard_config=thingsboard_config,
+                apply=apply,
+            )
+            return report, 1 if report["write_failure"] else 0
+        if apply:
+            register_uuid(conn_or_curs=postgres_connection)
+            repository = SensorRepository(postgres_connection)
+        report = reconcile_thingsboard_only_frames(
+            parity_report=parity_report,
+            thingsboard_connection=thingsboard_connection,
+            repository=repository,
+            influx_url=os.getenv(
+                "INFLUXDB_URL",
+                "http://nrp-thingsboard-influxdb-influxdb2.nrp-thingsboard.svc.cluster.local",
+            ),
+            influx_token=(_secret_value("INFLUXDB_TOKEN") if apply else "dry-run"),
+            org=os.getenv("INFLUXDB_ORG", DEFAULT_ORG),
+            bucket=os.getenv("INFLUXDB_BUCKET", DEFAULT_BUCKET),
+            batch_lines=int(os.getenv("INFLUXDB_BATCH_LINES", "2500")),
+            apply=apply,
+            device_names=_selected_devices(),
+        )
+        return report, 0
+    finally:
+        if repository is not None:
+            repository.close()
+        else:
+            postgres_connection.close()
+        thingsboard_connection.close()
+
+
+def main() -> int:
+    """Run the in-cluster action and emit one credential-free JSON report."""
+
+    try:
+        report, exit_code = run_reconciliation_job()
+        output = Path(os.getenv("RECONCILIATION_OUTPUT", "/reports/reconciliation.json"))
+        write_json(output, report, create_parents=True, sort_keys=True)
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return exit_code
+    except (OSError, RuntimeError, ValueError, psycopg2.Error) as error:
+        print(f"Sensor-store reconciliation Job failed: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+__all__ = ["run_reconciliation_job"]

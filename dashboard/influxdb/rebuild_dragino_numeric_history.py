@@ -24,22 +24,39 @@ from dashboard.influxdb.dragino_numeric_mutation import (
 from dashboard.influxdb.dragino_numeric_planning import HISTORY_START
 from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from scripts.json_helpers import write_json
+from scripts.incluster_runtime import require_incluster_runtime
 
 
 def main() -> int:
     """Materialize by default or explicitly apply/replay a verified recovery artifact."""
 
+    require_incluster_runtime("Dragino numeric history rebuild")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--chirpstack-env", type=Path, default=Path(".env"))
-    parser.add_argument("--influx-url", default="http://127.0.0.1:18086")
-    parser.add_argument("--standby-url", default="http://127.0.0.1:18087")
+    parser.add_argument(
+        "--chirpstack-env",
+        type=Path,
+        default=Path("/var/run/secrets/ihv/chirpstack.env"),
+    )
+    parser.add_argument(
+        "--influx-url",
+        default=(
+            "http://nrp-thingsboard-influxdb-influxdb2.nrp-thingsboard.svc.cluster.local"
+        ),
+    )
+    parser.add_argument(
+        "--standby-url",
+        default="http://influxdb-standby.nrp-thingsboard.svc.cluster.local",
+    )
     parser.add_argument("--influx-token-env", default="INFLUXDB_TOKEN")
     parser.add_argument("--org", default=DEFAULT_ORG)
     parser.add_argument("--bucket", default=DEFAULT_BUCKET)
-    parser.add_argument("--tb-host", default="::1")
-    parser.add_argument("--tb-port", type=int, default=15432)
+    parser.add_argument(
+        "--tb-host",
+        default="thingsboard-native-postgres-r.nrp-thingsboard.svc.cluster.local",
+    )
+    parser.add_argument("--tb-port", type=int, default=5432)
     parser.add_argument("--tb-db", default="thingsboard")
-    parser.add_argument("--tb-user", default="postgres")
+    parser.add_argument("--tb-user", default="thingsboard")
     parser.add_argument("--tb-password-env", default="TB_PG_PASSWORD")
     parser.add_argument("--start", default=HISTORY_START)
     parser.add_argument("--end", required=True)

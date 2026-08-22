@@ -24,6 +24,7 @@ from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influ
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
 from scripts.json_helpers import write_json
+from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import utc_now_iso
 
 
@@ -33,6 +34,8 @@ _ResultT = TypeVar("_ResultT")
 
 def main() -> int:
     """Stream bounded historical windows into Postgres and record verification."""
+
+    require_incluster_runtime("sensor history backfill")
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--influx-url", default=DEFAULT_URL)
@@ -46,8 +49,11 @@ def main() -> int:
         "--device",
         help="Refresh only this exact Influx device name",
     )
-    parser.add_argument("--postgres-host", default="127.0.0.1")
-    parser.add_argument("--postgres-port", type=int, default=15433)
+    parser.add_argument(
+        "--postgres-host",
+        default="map-postgis.ihv-cenic.svc.cluster.local",
+    )
+    parser.add_argument("--postgres-port", type=int, default=5432)
     parser.add_argument("--postgres-db", default="ihv-cenic")
     parser.add_argument("--postgres-user", default="ihv-cenic")
     parser.add_argument("--postgres-password-env", default="POSTGRES_PASSWORD")

@@ -15,6 +15,7 @@ import psycopg2
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
 from scripts.json_helpers import write_json
+from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import parse_rfc3339_utc, utc_now_iso
 
 
@@ -83,10 +84,15 @@ def merge_report_parts(parts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 def main() -> int:
     """Merge report files and require exact persisted parity across their full range."""
 
+    require_incluster_runtime("sensor backfill report merge")
+
     parser = argparse.ArgumentParser()
     parser.add_argument("reports", type=Path, nargs="+")
-    parser.add_argument("--postgres-host", default="127.0.0.1")
-    parser.add_argument("--postgres-port", type=int, default=15433)
+    parser.add_argument(
+        "--postgres-host",
+        default="map-postgis.ihv-cenic.svc.cluster.local",
+    )
+    parser.add_argument("--postgres-port", type=int, default=5432)
     parser.add_argument("--postgres-db", default="ihv-cenic")
     parser.add_argument("--postgres-user", default="ihv-cenic")
     parser.add_argument("--postgres-password-env", default="POSTGRES_PASSWORD")

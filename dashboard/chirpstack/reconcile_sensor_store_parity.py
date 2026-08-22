@@ -3,24 +3,16 @@
 
 from __future__ import annotations
 
-import argparse
 from collections.abc import Mapping
-import json
-import os
 from pathlib import Path
-import sys
 from typing import Any
-
-import psycopg2
 
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from dashboard.thingsboard.thingsboard_auth import (
-    THINGSBOARD_CREDENTIALS_PATH,
     load_authenticated_session,
 )
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
-from scripts.json_helpers import load_json_object, write_json
 from scripts.time_helpers import utc_now_iso
 
 
@@ -191,77 +183,6 @@ def reconcile_sensor_store_parity(
             report["written_record_count"] += len(batch)
             report["written_value_count"] += sum(len(record["values"]) for record in batch)
     return report
-
-
-def _required_environment(name: str) -> str:
-    value = os.getenv(name, "")
-    if not value:
-        raise ValueError(f"{name} is required")
-    return value
-
-
-def main() -> int:
-    """Run the reconciliation from a previously reviewed parity report."""
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--parity-report", type=Path, required=True)
-    parser.add_argument("--postgres-host", default="127.0.0.1")
-    parser.add_argument("--postgres-port", type=int, default=15433)
-    parser.add_argument("--postgres-db", default="ihv-cenic")
-    parser.add_argument("--postgres-user", default="ihv-cenic")
-    parser.add_argument("--postgres-password-env", default="POSTGRES_PASSWORD")
-    parser.add_argument("--tb-host", default="127.0.0.1")
-    parser.add_argument("--tb-port", type=int, default=25432)
-    parser.add_argument("--tb-password-env", default="TB_PG_PASSWORD")
-    parser.add_argument(
-        "--thingsboard-config",
-        type=Path,
-        default=THINGSBOARD_CREDENTIALS_PATH,
-    )
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args()
-    postgres_connection = None
-    thingsboard_connection = None
-    try:
-        postgres_connection = psycopg2.connect(
-            host=args.postgres_host,
-            port=args.postgres_port,
-            dbname=args.postgres_db,
-            user=args.postgres_user,
-            password=_required_environment(args.postgres_password_env),
-            connect_timeout=20,
-        )
-        thingsboard_connection = psycopg2.connect(
-            host=args.tb_host,
-            port=args.tb_port,
-            dbname="thingsboard",
-            user="postgres",
-            password=_required_environment(args.tb_password_env),
-            connect_timeout=20,
-        )
-        report = reconcile_sensor_store_parity(
-            parity_report=load_json_object(args.parity_report),
-            postgres_connection=postgres_connection,
-            thingsboard_connection=thingsboard_connection,
-            thingsboard_config=args.thingsboard_config,
-            apply=args.apply,
-        )
-        write_json(args.output, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return 1 if report["write_failure"] else 0
-    except (OSError, ValueError, psycopg2.Error) as error:
-        print(f"Sensor parity reconciliation failed: {error}", file=sys.stderr)
-        return 1
-    finally:
-        if postgres_connection is not None:
-            postgres_connection.close()
-        if thingsboard_connection is not None:
-            thingsboard_connection.close()
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
 
 
 __all__ = [

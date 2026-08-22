@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-import json
-import subprocess
 from pathlib import Path
-
-import pytest
 
 from dashboard.thingsboard import (
     weather_station_dashboard_generation as weather_dashboard_generation,
@@ -21,7 +17,6 @@ from dashboard.thingsboard.weather_station_chart_specs import (
     KILOPASCALS_TO_INHG_POST_FUNC,
     METERS_PER_SECOND_TO_MPH_POST_FUNC,
     MILLIMETERS_TO_INCHES_POST_FUNC,
-    SELECTED_WINDOW_CUMULATIVE_POST_FUNC,
 )
 from dashboard.thingsboard.weather_station_dashboard_widgets import (
     APOGEE_UV_DEVICE_ID,
@@ -65,8 +60,8 @@ def dashboard_widget_by_title(payload: dict[str, object], title: str) -> dict[st
     raise AssertionError(f"Dashboard widget {title!r} was not found")
 
 
-def test_weather_station_dashboard_calculates_cumulative_rainfall_in_the_time_window() -> None:
-    """Keep interval rain distinct from the client-calculated selected-window total."""
+def test_weather_station_dashboard_uses_server_calculated_rolling_rainfall() -> None:
+    """Keep interval rain distinct from the server-calculated rolling 24-hour total."""
     payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
     widget = dashboard_widget_by_title(payload, "Rainfall")
     config = widget["config"]
@@ -77,25 +72,25 @@ def test_weather_station_dashboard_calculates_cumulative_rainfall_in_the_time_wi
     assert isinstance(datasource, dict)
     assert datasource["deviceId"] == WEATHER_STATION_DEVICE_ID
 
-    interval_key, cumulative_key = datasource["dataKeys"]
-    assert [interval_key["name"], cumulative_key["name"]] == [
+    interval_key, rolling_key = datasource["dataKeys"]
+    assert [interval_key["name"], rolling_key["name"]] == [
         "atmos41Precipitation",
-        "atmos41Precipitation",
+        "rainfall24h",
     ]
     assert interval_key["label"] == "Rainfall (interval)"
     assert interval_key["units"] == "in"
     assert interval_key["decimals"] == 3
     assert interval_key["settings"]["yAxisId"] == "rainfallInterval"
     assert interval_key["postFuncBody"] == MILLIMETERS_TO_INCHES_POST_FUNC
-    assert cumulative_key["label"] == "Cumulative rainfall (selected window)"
-    assert cumulative_key["units"] == "in"
-    assert cumulative_key["decimals"] == 3
-    assert cumulative_key["settings"]["yAxisId"] == "rainfallCumulative"
-    assert cumulative_key["usePostProcessing"] is True
-    assert cumulative_key["postFuncBody"] == SELECTED_WINDOW_CUMULATIVE_POST_FUNC
+    assert rolling_key["label"] == "Rolling rainfall (24 hours)"
+    assert rolling_key["units"] == "in"
+    assert rolling_key["decimals"] == 3
+    assert rolling_key["settings"]["yAxisId"] == "rainfallRolling24h"
+    assert rolling_key["usePostProcessing"] is True
+    assert rolling_key["postFuncBody"] == MILLIMETERS_TO_INCHES_POST_FUNC
     axes = config["settings"]["yAxes"]
     assert axes["rainfallInterval"]["position"] == "left"
-    assert axes["rainfallCumulative"]["position"] == "right"
+    assert axes["rainfallRolling24h"]["position"] == "right"
     assert all(axis["units"] == "in" for axis in axes.values())
     legend = config["settings"]["legendConfig"]
     assert legend["showMin"] is False
@@ -103,41 +98,6 @@ def test_weather_station_dashboard_calculates_cumulative_rainfall_in_the_time_wi
     assert legend["showAvg"] is False
     assert legend["showTotal"] is False
     assert legend["showLatest"] is True
-
-
-def test_selected_window_cumulative_rainfall_post_function_accumulates_in_order() -> None:
-    """Validate the data-key function's first-point, zero, and invalid-value behavior."""
-
-    runner = "\n".join(
-        (
-            "const values = JSON.parse(process.argv[1]);",
-            "const postProcess = new Function('time', 'value', 'prevValue', 'timePrev', "
-            "'prevOrigValue', process.argv[2]);",
-            "let previous = null;",
-            "const result = values.map((value, index) => {",
-            "  previous = postProcess(index, value, previous, index - 1, null);",
-            "  return previous;",
-            "});",
-            "console.log(JSON.stringify(result));",
-        )
-    )
-    result = subprocess.run(
-        [
-            "node",
-            "--input-type=commonjs",
-            "--eval",
-            runner,
-            json.dumps([0.017, 0.034, 0, -1, "not-a-number", 0.017]),
-            SELECTED_WINDOW_CUMULATIVE_POST_FUNC,
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-
-    assert json.loads(result.stdout) == pytest.approx(
-        [0.017 / 25.4, 0.051 / 25.4, 0.051 / 25.4, 0.051 / 25.4, 0.051 / 25.4, 0.068 / 25.4]
-    )
 
 
 def test_weather_station_dashboard_converts_metric_telemetry_to_imperial_units() -> None:
@@ -195,8 +155,8 @@ def test_weather_station_dashboard_converts_metric_telemetry_to_imperial_units()
     assert lightning_keys["StrikeDistance"]["postFuncBody"] == KILOMETERS_TO_MILES_POST_FUNC
 
 
-def test_weather_station_dashboard_surfaces_the_full_normalized_atmos41_set() -> None:
-    """Keep all dashboard-facing ATMOS fields sourced from the Gen2 normalizer."""
+def test_weather_station_dashboard_surfaces_normalized_and_derived_atmos41_fields() -> None:
+    """Keep source telemetry plus the declared rolling-rainfall derivative visible."""
     payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
     widgets = payload["configuration"]["widgets"]
     assert all(widget["id"] == widget_id for widget_id, widget in widgets.items())
@@ -227,7 +187,10 @@ def test_weather_station_dashboard_surfaces_the_full_normalized_atmos41_set() ->
         "vaporPressure",
         "atmosphericPressure",
     }
-    assert widget_keys[RAINFALL_WIDGET_ID] == {"atmos41Precipitation"}
+    assert widget_keys[RAINFALL_WIDGET_ID] == {
+        "atmos41Precipitation",
+        "rainfall24h",
+    }
     assert widget_keys[RAIN_LIGHTNING_WIDGET_ID] == {"Strikes", "StrikeDistance"}
     lightning_keys = {
         key["name"]: key
@@ -343,12 +306,11 @@ def test_weather_dashboard_generator_does_not_reexport_widget_owner_contract() -
 
     retired_generator_names = {
         "CELSIUS_TO_FAHRENHEIT_POST_FUNC",
-        "SELECTED_WINDOW_CUMULATIVE_POST_FUNC",
         "WEATHER_WIDGET_ID",
         "build_weather_station_widgets",
         "_configure_line_widget",
         "_configure_rainfall_legend",
-        "_configure_selected_window_cumulative_rainfall",
+        "_configure_rolling_rainfall",
         "_configure_y_axes",
         "_data_key_template",
         "_line_data_keys",

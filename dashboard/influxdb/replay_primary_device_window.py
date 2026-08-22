@@ -21,6 +21,7 @@ from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
 from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts.json_helpers import write_json
+from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import utc_now_iso
 
 
@@ -129,8 +130,14 @@ def _parse_time(value: str) -> datetime:
 
 
 def main() -> int:
+    require_incluster_runtime("Influx primary-device replay")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--influx-url", default="http://127.0.0.1:18086")
+    parser.add_argument(
+        "--influx-url",
+        default=(
+            "http://nrp-thingsboard-influxdb-influxdb2.nrp-thingsboard.svc.cluster.local"
+        ),
+    )
     parser.add_argument("--influx-token-env", default="INFLUXDB_TOKEN")
     parser.add_argument("--org", default=DEFAULT_ORG)
     parser.add_argument("--bucket", default=DEFAULT_BUCKET)

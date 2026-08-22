@@ -132,8 +132,8 @@ def test_configure_y_axes_clones_axis_policy_and_assigns_matching_series() -> No
     assert [key["settings"]["yAxisId"] for key in data_keys] == ["strikes", "distance"]
 
 
-def test_rainfall_policy_updates_axes_accumulation_and_legend() -> None:
-    """Keep interval and selected-window rainfall semantics in one direct owner."""
+def test_rainfall_policy_updates_rolling_axes_and_legend() -> None:
+    """Keep interval and rolling 24-hour rainfall semantics in one direct owner."""
     data_keys = policy.build_line_data_keys(
         _data_key_template(),
         specs.RAINFALL_SERIES_SPECS,
@@ -150,12 +150,13 @@ def test_rainfall_policy_updates_axes_accumulation_and_legend() -> None:
 
     policy.configure_rainfall_legend(rainfall)
     policy.configure_y_axes(rainfall, specs.RAINFALL_AXIS_SPECS, {})
-    policy.configure_selected_window_cumulative_rainfall(rainfall)
+    policy.configure_rolling_rainfall(rainfall)
 
-    interval, cumulative = data_keys
+    interval, rolling = data_keys
     assert interval["settings"]["yAxisId"] == "rainfallInterval"
-    assert cumulative["settings"]["yAxisId"] == "rainfallCumulative"
-    assert cumulative["postFuncBody"] == specs.SELECTED_WINDOW_CUMULATIVE_POST_FUNC
+    assert rolling["name"] == "rainfall24h"
+    assert rolling["settings"]["yAxisId"] == "rainfallRolling24h"
+    assert rolling["postFuncBody"] == specs.MILLIMETERS_TO_INCHES_POST_FUNC
     assert rainfall["config"]["settings"]["legendConfig"] == {
         "showMin": False,
         "showMax": True,
@@ -191,10 +192,10 @@ def test_widget_owner_consumes_direct_chart_owners_without_reexporting_them() ->
     assert "weather_station_chart_specs import" in source
     assert "_build_line_data_keys(" in source
     assert "_configure_y_axes(" in source
-    assert "_configure_cumulative_rainfall(" in source
+    assert "_configure_rolling_rainfall(" in source
     assert "LineSeriesSpec(" not in source
     assert "def _line_data_keys(" not in source
-    assert "_configure_selected_window_cumulative_rainfall" not in source
+    assert "configure_selected_window_cumulative_rainfall" not in source
     for policy_name in policy.__all__:
         assert policy_name not in widgets.__dict__
     for spec_name in specs.__all__:

@@ -139,7 +139,7 @@ def test_copy_s3_bucket_uses_shared_storage_job_helper(tmp_path: Path) -> None:
 
 
 def test_set_public_read_policy_waits_with_required_mode(tmp_path: Path) -> None:
-    """Use the blocking wait mode that the shared splat helper still supports."""
+    """Use the blocking wait mode and pass the explicit public prefix to the Job."""
     temp_repo, run_log = setup_storage_wrapper_repo(tmp_path, "set_public_read_policy.sh")
 
     env = default_env(run_log)
@@ -167,4 +167,43 @@ def test_set_public_read_policy_waits_with_required_mode(tmp_path: Path) -> None
         "demo-secret",
         "S3_BUCKET",
         "demo-bucket",
+        "S3_PUBLIC_READ_PREFIX",
+        "IHV/PUBLISHED/COG/",
     ]
+
+
+def test_public_read_policy_is_limited_to_the_published_cog_prefix() -> None:
+    """Prevent the maintenance Job from making the entire data bucket anonymous-read."""
+    manifest = (
+        REPO_ROOT / "splat" / "k8s" / "jobs" / "s3-public-read-policy.job.yaml"
+    ).read_text(encoding="utf-8")
+
+    assert 'value: "__S3_PUBLIC_READ_PREFIX__"' in manifest
+    assert '"s3:prefix": [' in manifest
+    assert '"__S3_PUBLIC_READ_PREFIX__*"' in manifest
+    assert '"arn:aws:s3:::__S3_BUCKET__/__S3_PUBLIC_READ_PREFIX__*"' in manifest
+    assert '"arn:aws:s3:::__S3_BUCKET__/*"' not in manifest
+
+
+def test_set_public_read_policy_rejects_unsafe_prefix(tmp_path: Path) -> None:
+    """Reject empty, absolute, and parent-traversing public object prefixes."""
+    temp_repo, run_log = setup_storage_wrapper_repo(tmp_path, "set_public_read_policy.sh")
+
+    for unsafe_prefix in ("/", "/public/", "IHV/../private/"):
+        env = default_env(run_log)
+        env["S3_PUBLIC_READ_PREFIX"] = unsafe_prefix
+        proc = subprocess.run(
+            [
+                "/bin/bash",
+                str(temp_repo / "storage" / "scripts" / "set_public_read_policy.sh"),
+            ],
+            input="y\n",
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=temp_repo,
+            env=env,
+        )
+
+        assert proc.returncode == 2
+        assert "must be a non-empty relative object prefix" in proc.stderr

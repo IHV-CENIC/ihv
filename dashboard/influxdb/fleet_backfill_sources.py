@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import grpc
-from chirpstack_api.api import application_pb2, application_pb2_grpc
-from chirpstack_api.api import device_pb2, device_pb2_grpc
-
-from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.influxdb.fleet_backfill_packets import ChirpStackTarget
+
+if TYPE_CHECKING:
+    from dashboard.chirpstack.client import ChirpStackSettings
 
 
 def discover_chirpstack_targets(settings: ChirpStackSettings) -> list[ChirpStackTarget]:
@@ -25,6 +23,10 @@ def discover_chirpstack_targets(settings: ChirpStackSettings) -> list[ChirpStack
     Raises:
         grpc.RpcError: If application or device discovery fails.
     """
+
+    import grpc
+    from chirpstack_api.api import application_pb2, application_pb2_grpc
+    from chirpstack_api.api import device_pb2, device_pb2_grpc
 
     channel = grpc.insecure_channel(settings.endpoint)
     applications = application_pb2_grpc.ApplicationServiceStub(channel)

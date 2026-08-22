@@ -16,7 +16,6 @@ from dashboard.thingsboard.weather_station_chart_specs import (
     AxisSpec as _AxisSpec,
     LineSeriesSpec as _LineSeriesSpec,
     METERS_PER_SECOND_TO_MPH_POST_FUNC as _METERS_PER_SECOND_TO_MPH_POST_FUNC,
-    SELECTED_WINDOW_CUMULATIVE_POST_FUNC as _SELECTED_WINDOW_CUMULATIVE_POST_FUNC,
 )
 
 
@@ -141,25 +140,28 @@ def configure_y_axes(
             key["settings"]["yAxisId"] = key_axes[name]
 
 
-def configure_selected_window_cumulative_rainfall(
+def configure_rolling_rainfall(
     rainfall: dict[str, Any],
 ) -> None:
-    """Assign rainfall series to axes and enforce selected-window accumulation.
+    """Assign interval and server-calculated rolling rainfall to separate axes.
 
     Args:
-        rainfall: Mutable rainfall widget with interval and cumulative data keys.
+        rainfall: Mutable rainfall widget with interval and rolling data keys.
 
     Raises:
         ValueError: If the rainfall widget does not contain exactly two data keys.
     """
     data_keys = rainfall["config"]["datasources"][0]["dataKeys"]
     if len(data_keys) != 2:
-        raise ValueError("Rainfall widget must contain exactly interval and cumulative keys")
-    interval_key, cumulative_key = data_keys
+        raise ValueError("Rainfall widget must contain exactly interval and rolling keys")
+    interval_key, rolling_key = data_keys
+    if [interval_key.get("name"), rolling_key.get("name")] != [
+        "atmos41Precipitation",
+        "rainfall24h",
+    ]:
+        raise ValueError("Rainfall widget keys must be interval rain followed by rainfall24h")
     interval_key["settings"]["yAxisId"] = "rainfallInterval"
-    cumulative_key["settings"]["yAxisId"] = "rainfallCumulative"
-    cumulative_key["usePostProcessing"] = True
-    cumulative_key["postFuncBody"] = _SELECTED_WINDOW_CUMULATIVE_POST_FUNC
+    rolling_key["settings"]["yAxisId"] = "rainfallRolling24h"
 
 
 def configure_wind_speed_series(widget: dict[str, Any]) -> None:
@@ -182,7 +184,7 @@ def configure_wind_speed_series(widget: dict[str, Any]) -> None:
 __all__ = [
     "build_line_data_keys",
     "configure_rainfall_legend",
-    "configure_selected_window_cumulative_rainfall",
+    "configure_rolling_rainfall",
     "configure_wind_speed_series",
     "configure_y_axes",
     "data_key_template",

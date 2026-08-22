@@ -13,12 +13,13 @@ work. The API must remain private because the upstream service does not provide 
 ## Paused ScaleODM state
 
 This project uses the existing ScaleODM 0.2.0 deployment in the `scaleodm` namespace. Do not
-target `ihv-cenic` for this workload. The service remains a ClusterIP; for a local operator
-check, use a loopback port-forward:
+target `ihv-cenic` for this workload. The service remains a ClusterIP; run its operator check
+inside Kubernetes:
 
 ```bash
-kubectl port-forward -n scaleodm svc/scaleodm 31100:31100
-curl http://127.0.0.1:31100/info
+kubectl -n scaleodm run scaleodm-info-check --rm -i --restart=Never \
+  --image=curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13 \
+  -- http://scaleodm:31100/info
 ```
 
 The upstream NRP deployment contract is tracked at

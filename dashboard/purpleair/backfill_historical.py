@@ -29,6 +29,7 @@ from dashboard.purpleair.historical_request_plan import (
 from dashboard.purpleair.historical_source import download_history
 from dashboard.purpleair.source import DEFAULT_SENSOR_INDEX
 from scripts.json_helpers import load_json_object, write_json_object_atomically
+from scripts.incluster_runtime import require_incluster_runtime
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -60,6 +61,7 @@ def main() -> int:
         Zero after the selected plan or operation completes successfully.
     """
 
+    require_incluster_runtime("PurpleAir historical replay")
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--download", action="store_true")

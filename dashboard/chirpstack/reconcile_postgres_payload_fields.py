@@ -3,32 +3,21 @@
 
 from __future__ import annotations
 
-import argparse
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import datetime
-import json
-import os
 from pathlib import Path
-import sys
 from typing import Any
-
-import psycopg2
 
 from dashboard.chirpstack.sensor_store_parity import (
     FrameIdentity,
-    _read_thingsboard_frames,
     match_frame_identities,
 )
 from dashboard.influxdb.fleet_backfill_packets import source_value_from_columns
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
-from dashboard.thingsboard.thingsboard_auth import (
-    THINGSBOARD_CREDENTIALS_PATH,
-    load_authenticated_session,
-)
+from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
-from scripts.json_helpers import load_json_object, write_json
 from scripts.time_helpers import utc_now_iso
 
 
@@ -117,11 +106,101 @@ def _timestamp_ms(value: str) -> int:
     return int(parsed.timestamp() * 1_000)
 
 
-def _required_environment(name: str) -> str:
-    value = os.getenv(name, "")
-    if not value:
-        raise ValueError(f"{name} is required")
-    return value
+def _read_missing_thingsboard_frames(
+    connection: Any,
+    *,
+    device_id: str,
+    frame_counter_key: int,
+    value_key: int | None,
+    start_ms: int,
+    end_ms: int,
+) -> list[FrameIdentity]:
+    """Read counter-bearing frames that do not already retain one payload key."""
+
+    with connection.cursor() as cursor:
+        if value_key is None:
+            cursor.execute(
+                """
+                SELECT ts, dbl_v, long_v, str_v, bool_v
+                FROM ts_kv
+                WHERE entity_id = %s AND key = %s AND ts >= %s AND ts < %s
+                ORDER BY ts
+                """,
+                (device_id, frame_counter_key, start_ms, end_ms),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT frame.ts, frame.dbl_v, frame.long_v, frame.str_v, frame.bool_v
+                FROM ts_kv frame
+                WHERE frame.entity_id = %s AND frame.key = %s
+                  AND frame.ts >= %s AND frame.ts < %s
+                  AND NOT EXISTS (
+                    SELECT 1
+                    FROM ts_kv value
+                    WHERE value.entity_id = frame.entity_id
+                      AND value.key = %s
+                      AND value.ts >= %s AND value.ts < %s
+                      AND value.ts = frame.ts
+                  )
+                ORDER BY frame.ts
+                """,
+                (
+                    device_id,
+                    frame_counter_key,
+                    start_ms,
+                    end_ms,
+                    value_key,
+                    start_ms,
+                    end_ms,
+                ),
+            )
+        rows = list(cursor)
+    frames: list[FrameIdentity] = []
+    for timestamp_ms, *columns in rows:
+        value = source_value_from_columns(columns)
+        if value is None:
+            continue
+        number = float(value.value)
+        if not number.is_integer():
+            raise ValueError(f"non-integer ThingsBoard f_cnt at {timestamp_ms}")
+        frames.append(FrameIdentity(int(timestamp_ms), int(number)))
+    return frames
+
+
+def _read_scalar_postgres_rows(
+    connection: Any,
+    *,
+    dev_eui: str,
+    object_key: str,
+    start_ms: int,
+    end_ms: int,
+) -> list[tuple[int, int, Mapping[str, Any]]]:
+    """Read only frames whose decoded object retains a repairable scalar key."""
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT observed_at_ns / 1000000, f_cnt, object -> %s
+            FROM chirpstack.uplinks
+            WHERE dev_eui = %s AND observed_at_ns >= %s AND observed_at_ns < %s
+              AND f_cnt IS NOT NULL
+              AND sources @> ARRAY['influxdb']::text[]
+              AND jsonb_typeof(object -> %s) IN ('boolean', 'number', 'string')
+            ORDER BY observed_at_ns
+            """,
+            (
+                object_key,
+                dev_eui,
+                start_ms * 1_000_000,
+                end_ms * 1_000_000,
+                object_key,
+            ),
+        )
+        return [
+            (int(timestamp_ms), int(frame_counter), {object_key: scalar_value})
+            for timestamp_ms, frame_counter, scalar_value in cursor
+        ]
 
 
 def reconcile_postgres_payload_fields(
@@ -134,6 +213,8 @@ def reconcile_postgres_payload_fields(
 ) -> dict[str, Any]:
     """Plan or write Postgres-authoritative scalar fields missing in ThingsBoard."""
 
+    if not parity_report.get("all_counter_bearing_frames_match"):
+        raise ValueError("packet parity must be complete before field repair")
     start_ms = _timestamp_ms(str(parity_report["window_start"]))
     end_ms = _timestamp_ms(str(parity_report["window_end"]))
     thingsboard_devices = read_thingsboard_devices(thingsboard_connection)
@@ -167,85 +248,73 @@ def reconcile_postgres_payload_fields(
         if source is None:
             raise ValueError(f"ThingsBoard source is missing for {device_name}")
 
-        thingsboard_frames = _read_thingsboard_frames(
-            thingsboard_connection,
-            device_id=source["id"],
-            frame_counter_key=frame_counter_key,
-            start_ms=start_ms,
-            end_ms=end_ms,
-        )
-        with postgres_connection.cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT observed_at_ns / 1000000, f_cnt, object
-                FROM chirpstack.uplinks
-                WHERE dev_eui = %s AND observed_at_ns >= %s AND observed_at_ns < %s
-                  AND f_cnt IS NOT NULL
-                  AND sources @> ARRAY['influxdb']::text[]
-                ORDER BY observed_at_ns
-                """,
-                (dev_eui, start_ms * 1_000_000, end_ms * 1_000_000),
-            )
-            postgres_rows = list(cursor)
-        postgres_frames = [
-            FrameIdentity(int(timestamp_ms), int(frame_counter))
-            for timestamp_ms, frame_counter, _object_payload in postgres_rows
-        ]
-        postgres_objects = {
-            int(timestamp_ms): object_payload
-            for timestamp_ms, _frame_counter, object_payload in postgres_rows
-        }
-        matches, missing_postgres, missing_thingsboard = match_frame_identities(
-            thingsboard_frames,
-            postgres_frames,
-        )
-        if missing_postgres or missing_thingsboard:
-            raise ValueError(
-                f"packet parity must be complete before field repair for {device_name}"
-            )
-
         with thingsboard_connection.cursor() as cursor:
             cursor.execute(
                 "SELECT key_id, key FROM key_dictionary WHERE key = ANY(%s)",
                 (keys,),
             )
             key_rows = [(int(key_id), str(key)) for key_id, key in cursor]
-        if {key for _key_id, key in key_rows} != set(keys):
-            raise ValueError(f"ThingsBoard key dictionary is incomplete for {device_name}")
-        with thingsboard_connection.cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT kd.key, t.ts, t.dbl_v, t.long_v, t.str_v, t.bool_v
-                FROM ts_kv t
-                JOIN key_dictionary kd ON kd.key_id = t.key
-                WHERE t.entity_id = %s AND t.key = ANY(%s)
-                  AND t.ts >= %s AND t.ts < %s
-                """,
-                (source["id"], [key_id for key_id, _key in key_rows], start_ms, end_ms),
+        key_ids = {key: key_id for key_id, key in key_rows}
+        records_by_timestamp: dict[int, dict[str, Any]] = defaultdict(dict)
+        repairable_keys: list[str] = []
+        skipped_non_scalar_keys: list[str] = []
+        for key in keys:
+            object_key = key.removeprefix("data_")
+            postgres_rows = _read_scalar_postgres_rows(
+                postgres_connection,
+                dev_eui=dev_eui,
+                object_key=object_key,
+                start_ms=start_ms,
+                end_ms=end_ms,
             )
-            value_rows = list(cursor)
-        thingsboard_values: dict[tuple[int, str], Any] = {}
-        for key, timestamp_ms, *columns in value_rows:
-            value = source_value_from_columns(columns)
-            if value is not None:
-                thingsboard_values[(int(timestamp_ms), str(key))] = value.value
-
-        records, conflicts = missing_thingsboard_values(
-            matches,
-            postgres_objects=postgres_objects,
-            thingsboard_values=thingsboard_values,
-            keys=keys,
-        )
-        if conflicts:
-            raise ValueError(
-                f"existing ThingsBoard payload conflicts for {device_name}: {conflicts[:3]}"
+            if not postgres_rows:
+                skipped_non_scalar_keys.append(key)
+                continue
+            repairable_keys.append(key)
+            thingsboard_frames = _read_missing_thingsboard_frames(
+                thingsboard_connection,
+                device_id=source["id"],
+                frame_counter_key=frame_counter_key,
+                value_key=key_ids.get(key),
+                start_ms=start_ms,
+                end_ms=end_ms,
             )
+            postgres_frames = [
+                FrameIdentity(timestamp_ms, frame_counter)
+                for timestamp_ms, frame_counter, _object_payload in postgres_rows
+            ]
+            postgres_objects = {
+                timestamp_ms: object_payload
+                for timestamp_ms, _frame_counter, object_payload in postgres_rows
+            }
+            matches, _missing_postgres, _missing_thingsboard = match_frame_identities(
+                thingsboard_frames,
+                postgres_frames,
+            )
+            key_records, conflicts = missing_thingsboard_values(
+                matches,
+                postgres_objects=postgres_objects,
+                thingsboard_values={},
+                keys=[key],
+            )
+            if conflicts:
+                raise ValueError(
+                    f"existing ThingsBoard payload conflicts for {device_name}: "
+                    f"{conflicts[:3]}"
+                )
+            for record in key_records:
+                records_by_timestamp[int(record["ts"])].update(record["values"])
+        records = [
+            {"ts": timestamp_ms, "values": records_by_timestamp[timestamp_ms]}
+            for timestamp_ms in sorted(records_by_timestamp)
+        ]
         writes[str(source["id"])] = records
         device_reports.append(
             {
                 "device_name": device_name,
                 "dev_eui": dev_eui,
-                "keys": keys,
+                "keys": repairable_keys,
+                "skipped_non_scalar_keys": skipped_non_scalar_keys,
                 "planned_record_count": len(records),
                 "planned_value_count": sum(len(record["values"]) for record in records),
             }
@@ -284,68 +353,6 @@ def reconcile_postgres_payload_fields(
             report["written_record_count"] += len(batch)
             report["written_value_count"] += sum(len(record["values"]) for record in batch)
     return report
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--parity-report", type=Path, required=True)
-    parser.add_argument("--tb-host", default="127.0.0.1")
-    parser.add_argument("--tb-port", type=int, default=25432)
-    parser.add_argument("--tb-password-env", default="TB_PG_PASSWORD")
-    parser.add_argument("--postgres-host", default="127.0.0.1")
-    parser.add_argument("--postgres-port", type=int, default=15433)
-    parser.add_argument("--postgres-db", default="ihv-cenic")
-    parser.add_argument("--postgres-user", default="ihv-cenic")
-    parser.add_argument("--postgres-password-env", default="POSTGRES_PASSWORD")
-    parser.add_argument(
-        "--thingsboard-config",
-        type=Path,
-        default=THINGSBOARD_CREDENTIALS_PATH,
-    )
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args()
-    thingsboard_connection = None
-    postgres_connection = None
-    try:
-        thingsboard_connection = psycopg2.connect(
-            host=args.tb_host,
-            port=args.tb_port,
-            dbname="thingsboard",
-            user="postgres",
-            password=_required_environment(args.tb_password_env),
-            connect_timeout=20,
-        )
-        postgres_connection = psycopg2.connect(
-            host=args.postgres_host,
-            port=args.postgres_port,
-            dbname=args.postgres_db,
-            user=args.postgres_user,
-            password=_required_environment(args.postgres_password_env),
-            connect_timeout=20,
-        )
-        report = reconcile_postgres_payload_fields(
-            parity_report=load_json_object(args.parity_report),
-            thingsboard_connection=thingsboard_connection,
-            postgres_connection=postgres_connection,
-            thingsboard_config=args.thingsboard_config,
-            apply=args.apply,
-        )
-        write_json(args.output, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return 1 if report["write_failure"] else 0
-    except (OSError, ValueError, psycopg2.Error) as error:
-        print(f"Postgres payload-field reconciliation failed: {error}", file=sys.stderr)
-        return 1
-    finally:
-        if postgres_connection is not None:
-            postgres_connection.close()
-        if thingsboard_connection is not None:
-            thingsboard_connection.close()
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
 
 
 __all__ = ["missing_thingsboard_values", "reconcile_postgres_payload_fields"]

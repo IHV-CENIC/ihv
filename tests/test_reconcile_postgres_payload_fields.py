@@ -1,9 +1,39 @@
 """Matched-packet decoded-field reconciliation regressions."""
 
 from dashboard.chirpstack.reconcile_postgres_payload_fields import (
+    _read_missing_thingsboard_frames,
+    _read_scalar_postgres_rows,
     missing_thingsboard_values,
 )
 from dashboard.chirpstack.sensor_store_parity import FrameIdentity
+
+
+class _Cursor:
+    def __init__(self, rows: list[tuple[object, ...]]) -> None:
+        self.rows = rows
+        self.query = ""
+        self.params: tuple[object, ...] = ()
+
+    def __enter__(self) -> "_Cursor":
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        return None
+
+    def execute(self, query: str, params: tuple[object, ...]) -> None:
+        self.query = query
+        self.params = params
+
+    def __iter__(self):  # type: ignore[no-untyped-def]
+        return iter(self.rows)
+
+
+class _Connection:
+    def __init__(self, rows: list[tuple[object, ...]]) -> None:
+        self.cursor_instance = _Cursor(rows)
+
+    def cursor(self) -> _Cursor:
+        return self.cursor_instance
 
 
 def test_missing_thingsboard_values_uses_matched_sink_timestamp() -> None:
@@ -41,3 +71,50 @@ def test_missing_thingsboard_values_rejects_existing_conflict() -> None:
             "thingsboard_value": 22.0,
         }
     ]
+
+
+def test_missing_frame_query_prunes_inner_timeseries_partitions() -> None:
+    connection = _Connection([])
+
+    frames = _read_missing_thingsboard_frames(
+        connection,
+        device_id="device-id",
+        frame_counter_key=74,
+        value_key=98,
+        start_ms=100,
+        end_ms=200,
+    )
+
+    assert frames == []
+    assert "value.ts >= %s AND value.ts < %s" in connection.cursor_instance.query
+    assert connection.cursor_instance.params == (
+        "device-id",
+        74,
+        100,
+        200,
+        98,
+        100,
+        200,
+    )
+
+
+def test_postgres_scalar_query_does_not_transfer_full_payload_objects() -> None:
+    connection = _Connection([(1_000, 42, 21.5)])
+
+    rows = _read_scalar_postgres_rows(
+        connection,
+        dev_eui="aabb",
+        object_key="temperature",
+        start_ms=100,
+        end_ms=200,
+    )
+
+    assert rows == [(1_000, 42, {"temperature": 21.5})]
+    assert "object -> %s" in connection.cursor_instance.query
+    assert connection.cursor_instance.params == (
+        "temperature",
+        "aabb",
+        100_000_000,
+        200_000_000,
+        "temperature",
+    )

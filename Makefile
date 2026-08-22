@@ -104,11 +104,12 @@ lint:
 	git ls-files -z -- $(POWERSHELL_PATHS) | \
 		xargs -0 pwsh -NoProfile -NonInteractive -File scripts/dev/check_powershell.ps1
 	git ls-files -z -- $(XML_PATHS) | xargs -0 xmllint --noout
-	git ls-files -z -- $(PLIST_TEMPLATE_PATHS) | xargs -0 -n1 plutil -lint
+	git ls-files -z -- $(PLIST_TEMPLATE_PATHS) | \
+		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || plutil -lint "$$path" || exit; done' sh
 	$(PYTHON) -m scripts.dev.check_ini_files mypy.ini setup.cfg mcp/supervisord.conf
 	PYTHONPATH=mcp/src $(PYTHON) -m scripts.dev.check_nginx_config map/frontend/nginx.conf
 	git ls-files -z -- $(SHELLCHECK_PATHS) | \
-		xargs -0 shellcheck -x -P SCRIPTDIR --severity=warning
+		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh
 	git diff --check
 
 build:

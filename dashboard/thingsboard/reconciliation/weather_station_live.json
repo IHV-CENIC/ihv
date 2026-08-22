@@ -1,8 +1,36 @@
 {
+  "id": {
+    "entityType": "DASHBOARD",
+    "id": "99da2ca0-bc60-11f0-a1a3-e14cbc7e2987"
+  },
+  "createdTime": 1762578353257,
+  "tenantId": {
+    "entityType": "TENANT",
+    "id": "dda91ad0-af5a-11f0-9290-07ec1ba25b56"
+  },
   "title": "Weather Station",
+  "name": "Weather Station",
   "image": null,
   "mobileHide": false,
   "mobileOrder": null,
+  "assignedCustomers": [
+    {
+      "customerId": {
+        "entityType": "CUSTOMER",
+        "id": "c6982310-afc6-11f0-b774-495d95d2e440"
+      },
+      "title": "Iron Horse Vineyards",
+      "public": false
+    },
+    {
+      "customerId": {
+        "entityType": "CUSTOMER",
+        "id": "de1e7540-2995-11f1-8f07-39f8212df08f"
+      },
+      "title": "Public",
+      "public": true
+    }
+  ],
   "configuration": {
     "description": "",
     "widgets": {
@@ -2238,12 +2266,12 @@
                   "postFuncBody": "var millimeters = Number(value);\nreturn isFinite(millimeters) ? millimeters / 25.4 : null;"
                 },
                 {
-                  "name": "atmos41Precipitation",
+                  "name": "rainfall24h",
                   "type": "timeseries",
-                  "label": "Cumulative rainfall (selected window)",
+                  "label": "Rolling rainfall (24 hours)",
                   "color": "#1565c0",
                   "settings": {
-                    "yAxisId": "rainfallCumulative",
+                    "yAxisId": "rainfallRolling24h",
                     "showInLegend": true,
                     "dataHiddenByDefault": false,
                     "type": "line",
@@ -2315,7 +2343,7 @@
                   "units": "in",
                   "decimals": 3,
                   "usePostProcessing": true,
-                  "postFuncBody": "var intervalMillimeters = Number(value);\nif (!isFinite(intervalMillimeters) || intervalMillimeters < 0) {\n  return prevValue == null ? 0 : prevValue;\n}\nvar intervalInches = intervalMillimeters / 25.4;\nvar previous = Number(prevValue);\nreturn isFinite(previous) ? previous + intervalInches : intervalInches;"
+                  "postFuncBody": "var millimeters = Number(value);\nreturn isFinite(millimeters) ? millimeters / 25.4 : null;"
                 }
               ],
               "alarmFilterConfig": {
@@ -2521,11 +2549,11 @@
                 "id": "rainfallInterval",
                 "order": 0
               },
-              "rainfallCumulative": {
+              "rainfallRolling24h": {
                 "units": "in",
                 "decimals": 3,
                 "show": true,
-                "label": "Cumulative rainfall",
+                "label": "Rolling rainfall (24 hours)",
                 "labelFont": {
                   "family": "Roboto",
                   "size": 12,
@@ -2553,7 +2581,7 @@
                 "lineColor": "rgba(0, 0, 0, 0.54)",
                 "showSplitLines": true,
                 "splitLinesColor": "rgba(0, 0, 0, 0.12)",
-                "id": "rainfallCumulative",
+                "id": "rainfallRolling24h",
                 "order": 0
               }
             },
@@ -4437,35 +4465,7 @@
       "toolbarAlwaysOpen": true
     }
   },
-  "name": "Weather Station",
   "resources": null,
-  "id": {
-    "entityType": "DASHBOARD",
-    "id": "99da2ca0-bc60-11f0-a1a3-e14cbc7e2987"
-  },
-  "createdTime": 1762578353257,
-  "tenantId": {
-    "entityType": "TENANT",
-    "id": "dda91ad0-af5a-11f0-9290-07ec1ba25b56"
-  },
-  "assignedCustomers": [
-    {
-      "customerId": {
-        "entityType": "CUSTOMER",
-        "id": "c6982310-afc6-11f0-b774-495d95d2e440"
-      },
-      "title": "Iron Horse Vineyards",
-      "public": false
-    },
-    {
-      "customerId": {
-        "entityType": "CUSTOMER",
-        "id": "de1e7540-2995-11f1-8f07-39f8212df08f"
-      },
-      "title": "Public",
-      "public": true
-    }
-  ],
-  "version": 54,
+  "version": 55,
   "externalId": null
 }

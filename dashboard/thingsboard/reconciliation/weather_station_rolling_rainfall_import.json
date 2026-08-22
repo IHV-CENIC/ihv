@@ -1,0 +1,8 @@
+[
+  {
+    "title": "Weather Station",
+    "dashboard_id": "99da2ca0-bc60-11f0-a1a3-e14cbc7e2987",
+    "action": "updated",
+    "source_file": "dashboard/thingsboard/weather_station.json"
+  }
+]

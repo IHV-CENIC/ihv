@@ -30,6 +30,7 @@ from dashboard.thingsboard import thingsboard_reference_device as _reference_dev
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from scripts.json_helpers import load_json_object
+from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import rfc3339_timestamp_ms
 
 
@@ -167,6 +168,7 @@ from(bucket: "{bucket}")
 def main() -> int:
     """Verify both sinks and append durable exact-parity evidence to the report."""
 
+    require_incluster_runtime("PurpleAir historical verification")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sensor-index", type=int, default=DEFAULT_SENSOR_INDEX)
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE_PATH)

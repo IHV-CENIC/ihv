@@ -181,6 +181,8 @@ def test_live_catalog_uses_only_canonical_postgres_settings(monkeypatch) -> None
     monkeypatch.setenv("PGDATABASE", "legacy-db")
     monkeypatch.setenv("PGUSER", "legacy-user")
     monkeypatch.setenv("PGPASSWORD", "legacy-password")
+    monkeypatch.setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
+    monkeypatch.setenv("KUBERNETES_SERVICE_PORT", "443")
 
     store = module.LiveCatalogStore.from_env()
 

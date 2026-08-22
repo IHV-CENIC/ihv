@@ -2,6 +2,36 @@
 
 ## 2026-08-21
 
+- Added a read-only in-cluster classifier for the 31 retained cross-store payload-digest
+  mismatches. Exact timestamp-plus-frame-counter pairing found 11 groups now equal, 15 groups
+  containing 120,225 ThingsBoard-only scalar values eligible for reviewed PostgreSQL repair,
+  three real value-conflict groups spanning 67 frames, and two PostgreSQL-only nested-object
+  groups spanning 43 frames; it found no missing ThingsBoard scalar candidate. The live Job ran
+  on immutable digest `sha256:ed8d944a375b45a90c8d7470fb8b58ff6287117d7e104ab1b769998d0d218a8f`
+  without database writes or raw values in its report.
+
+- Removed repository-owned workstation supervisors and production data-operation CLIs for map,
+  MCP, ChirpStack parity, sensor backfill, and PurpleAir history. Production scans, credential
+  synchronization, builds, and reconciliation now run as bounded Kubernetes Jobs with cluster
+  DNS, immutable images, non-root/read-only containers, fail-closed apply approval, and runtime
+  guards that reject workstation execution. The installed map LaunchAgent was unloaded and its
+  plist/runtime moved to Trash. A live read-only reconciliation Job on digest
+  `sha256:4183afc1114b6f519fc492f3ac37e4d60b4c9300b1358130c64726d2a1b61f1c` evaluated 10
+  devices and correctly planned/wrote zero values.
+
+- Replaced the Weather Station card's selected-window accumulation with a real ThingsBoard 4.3
+  rolling 24-hour calculated field. The checked-in owner preflights the tenant's 4,000-point
+  capacity, tests the TBEL sum, and reconciles `rainfall24h` with snapshot/report evidence. The
+  live value exactly matched an independent 2,846-point source sum, and the public dashboard
+  rendered the new rolling line in inches while preserving its saved layout.
+
+- Completed a credential-redacted public-write and least-privilege audit across ThingsBoard,
+  InfluxDB, ChirpStack, PostGIS, MCP, and the `ihv-cenic` S3 bucket. Live unauthenticated
+  writes remained denied, the published Influx token remained query-only, and no live
+  credential value matched a tracked file. Added dedicated QGIS and pgSTAC read roles, moved
+  TiTiler and MCP's reference sync to a write-denied S3 identity, and narrowed anonymous S3
+  list/get from the entire bucket to `IHV/PUBLISHED/COG/` without breaking public COG delivery.
+
 - Added and deployed an external dead-man for the Mac Studio ChirpStack archive watchdog. Each
   local minute run now posts a bounded Bearer-authenticated heartbeat to the sensor-ingestion
   service, which stores it in PostgreSQL and exposes server-clock receipt age. A separate
@@ -38,7 +68,9 @@
 - Aligned the Prometheus alert email bridge with the repository-standard, digest-pinned Python
   3.14 slim runtime, tightened its manifest regression contract, reconciled the live CronJob,
   proved a generation-2 Job completed on the reviewed digest, and restored a fully passing
-  aggregate validation gate.
+  aggregate validation gate. Raised its active deadline to 120 seconds after live failures
+  showed the prior limit had no margin beyond the bounded Prometheus and SMTP operations;
+  generation 3 and a fresh one-off Job completed successfully.
 
 - Added a fail-closed, read-only audit of the production ThingsBoard listeners, device-profile
   transports, exact protocol log signatures, external MQTT ports, and native gateway. Its live

@@ -7,22 +7,14 @@ mistaking separately recorded sink timestamps for different radio frames.
 
 from __future__ import annotations
 
-import argparse
 from bisect import bisect_left
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import json
-import os
-from pathlib import Path
-import sys
 from typing import Any, Sequence
-
-import psycopg2
 
 from dashboard.influxdb.fleet_backfill_packets import source_value_from_columns
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
-from scripts.json_helpers import write_json
 from scripts.time_helpers import utc_now_iso
 
 
@@ -150,14 +142,14 @@ def audit_sensor_store_parity(
                 }
             )
             continue
-        thingsboard_frames = _read_thingsboard_frames(
+        thingsboard_frames = read_thingsboard_frames(
             thingsboard_connection,
             device_id=source["id"],
             frame_counter_key=frame_counter_key,
             start_ms=start_ms,
             end_ms=end_ms,
         )
-        postgres_frames = _read_postgres_frames(
+        postgres_frames = read_postgres_frames(
             postgres_connection,
             dev_eui=dev_eui,
             start_ms=start_ms,
@@ -256,7 +248,7 @@ def audit_sensor_store_parity(
     }
 
 
-def _read_thingsboard_frames(
+def read_thingsboard_frames(
     connection: Any,
     *,
     device_id: str,
@@ -287,7 +279,7 @@ def _read_thingsboard_frames(
     return frames
 
 
-def _read_postgres_frames(
+def read_postgres_frames(
     connection: Any,
     *,
     dev_eui: str,
@@ -499,7 +491,9 @@ def _frame_record(frame: FrameIdentity) -> dict[str, Any]:
     }
 
 
-def _parse_timestamp(value: str) -> int:
+def parse_timestamp(value: str) -> int:
+    """Parse one timezone-qualified ISO timestamp into Unix milliseconds."""
+
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
         raise ValueError("timestamps must include a timezone")
@@ -514,90 +508,12 @@ def _format_timestamp(value: int) -> str:
     )
 
 
-def _required_environment(name: str) -> str:
-    value = os.getenv(name, "")
-    if not value:
-        raise ValueError(f"{name} is required")
-    return value
-
-
-def main() -> int:
-    """Run the read-only packet-identity audit and persist a credential-free report."""
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--start", default="2026-01-22T00:00:00Z")
-    parser.add_argument("--end", default=utc_now_iso())
-    parser.add_argument("--tb-host", default="127.0.0.1")
-    parser.add_argument("--tb-port", type=int, default=25432)
-    parser.add_argument("--tb-password-env", default="TB_PG_PASSWORD")
-    parser.add_argument("--postgres-host", default="127.0.0.1")
-    parser.add_argument("--postgres-port", type=int, default=15433)
-    parser.add_argument("--postgres-db", default="ihv-cenic")
-    parser.add_argument("--postgres-user", default="ihv-cenic")
-    parser.add_argument("--postgres-password-env", default="POSTGRES_PASSWORD")
-    parser.add_argument(
-        "--device",
-        action="append",
-        default=[],
-        help="Audit only this exact device name; repeat for multiple devices",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path("dashboard/chirpstack/reconciliation/sensor-store-parity.json"),
-    )
-    args = parser.parse_args()
-    thingsboard_connection = None
-    postgres_connection = None
-    try:
-        thingsboard_connection = psycopg2.connect(
-            host=args.tb_host,
-            port=args.tb_port,
-            dbname="thingsboard",
-            user="postgres",
-            password=_required_environment(args.tb_password_env),
-            connect_timeout=20,
-        )
-        postgres_connection = psycopg2.connect(
-            host=args.postgres_host,
-            port=args.postgres_port,
-            dbname=args.postgres_db,
-            user=args.postgres_user,
-            password=_required_environment(args.postgres_password_env),
-            connect_timeout=20,
-        )
-        report = audit_sensor_store_parity(
-            thingsboard_connection,
-            postgres_connection,
-            start_ms=_parse_timestamp(args.start),
-            end_ms=_parse_timestamp(args.end),
-            device_names=set(args.device) or None,
-        )
-        write_json(args.output, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return (
-            0
-            if report["all_counter_bearing_frames_match"]
-            and report["all_decoded_payload_digests_match"]
-            else 2
-        )
-    except (OSError, ValueError, psycopg2.Error) as error:
-        print(f"Sensor store parity audit failed: {error}", file=sys.stderr)
-        return 1
-    finally:
-        if thingsboard_connection is not None:
-            thingsboard_connection.close()
-        if postgres_connection is not None:
-            postgres_connection.close()
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
 __all__ = [
     "FrameIdentity",
     "MATCH_TOLERANCE_MS",
     "audit_sensor_store_parity",
     "match_frame_identities",
+    "parse_timestamp",
+    "read_postgres_frames",
+    "read_thingsboard_frames",
 ]

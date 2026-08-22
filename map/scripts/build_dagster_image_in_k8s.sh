@@ -169,6 +169,7 @@ cp "${root}/scripts/install_aws_cli.sh" "${tmpdir}/context/scripts/install_aws_c
 cp "${root}/scripts/install_exiftool.sh" "${tmpdir}/context/scripts/install_exiftool.sh"
 cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
 cp "${root}/scripts/k8s_service_account.py" "${tmpdir}/context/scripts/k8s_service_account.py"
+cp "${root}/scripts/incluster_runtime.py" "${tmpdir}/context/scripts/incluster_runtime.py"
 cp "${root}/scripts/s3_cli.py" "${tmpdir}/context/scripts/s3_cli.py"
 cp "${root}/scripts/s3_object_metadata.py" "${tmpdir}/context/scripts/s3_object_metadata.py"
 cp "${root}/scripts/s3_uri.py" "${tmpdir}/context/scripts/s3_uri.py"

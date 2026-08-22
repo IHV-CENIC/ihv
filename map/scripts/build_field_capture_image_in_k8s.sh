@@ -10,12 +10,15 @@ set -euo pipefail
 #   eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
 #   eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
 #   eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash map/scripts/build_field_capture_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=sensor-reconciliation TAG=20260821-reconciliation bash map/scripts/build_field_capture_image_in_k8s.sh)"
 #
 # Components:
 #   api (default)  map/k8s/Dockerfile.field-capture; also emits the worker image export.
 #   stt            map/k8s/Dockerfile.field-capture-stt.
 #   auth           map/k8s/Dockerfile.better-auth.
 #   sensor         map/k8s/Dockerfile.sensor-ingestion.
+#   sensor-reconciliation
+#                  dashboard/chirpstack/Dockerfile.reconciliation.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -42,37 +45,48 @@ source "${root}/scripts/k8s_image_build_common.sh"
 : "${IMAGE_PUBLISH_PARALLEL_COPIES:=1}"
 
 k8s_image_require_cmd kubectl
+k8s_image_require_cmd git
 k8s_image_require_cmd python3
 k8s_image_require_cmd tar
 
 case "${FIELD_CAPTURE_COMPONENT}" in
 api)
     dockerfile_name="Dockerfile.field-capture"
+    dockerfile_relative_path="map/k8s/${dockerfile_name}"
     image_name="ihv-map-field-capture"
     export_name="MAP_FIELD_CAPTURE_IMAGE"
     ;;
 stt)
     dockerfile_name="Dockerfile.field-capture-stt"
+    dockerfile_relative_path="map/k8s/${dockerfile_name}"
     image_name="ihv-map-field-capture-stt"
     export_name="MAP_FIELD_CAPTURE_STT_IMAGE"
     ;;
 auth)
     dockerfile_name="Dockerfile.better-auth"
+    dockerfile_relative_path="map/k8s/${dockerfile_name}"
     image_name="ihv-map-better-auth"
     export_name="MAP_BETTER_AUTH_IMAGE"
     ;;
 sensor)
     dockerfile_name="Dockerfile.sensor-ingestion"
+    dockerfile_relative_path="map/k8s/${dockerfile_name}"
     image_name="ihv-map-sensor-ingestion"
     export_name="MAP_SENSOR_INGESTION_IMAGE"
     ;;
+sensor-reconciliation)
+    dockerfile_name="Dockerfile.reconciliation"
+    dockerfile_relative_path="dashboard/chirpstack/${dockerfile_name}"
+    image_name="ihv-sensor-store-reconciliation"
+    export_name="SENSOR_STORE_RECONCILIATION_IMAGE"
+    ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, or sensor, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, auth, sensor, or sensor-reconciliation, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac
 
-dockerfile_path="${root}/map/k8s/${dockerfile_name}"
+dockerfile_path="${root}/${dockerfile_relative_path}"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 [[ -f "${dockerfile_path}" ]] || { echo "Missing ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing ${template_path}" >&2; exit 2; }
@@ -96,8 +110,9 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
-mkdir -p "${tmpdir}/context/map/k8s" "${tmpdir}/context/map"
-cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/${dockerfile_name}"
+mkdir -p "${tmpdir}/context/$(dirname "${dockerfile_relative_path}")" \
+    "${tmpdir}/context/map"
+cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
 if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
     cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
     rm -rf "${tmpdir}/context/map/better_auth/node_modules"
@@ -114,6 +129,28 @@ elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
     cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
     cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
     cp "${root}/scripts/time_helpers.py" "${tmpdir}/context/scripts/time_helpers.py"
+    cp "${root}/scripts/incluster_runtime.py" \
+        "${tmpdir}/context/scripts/incluster_runtime.py"
+elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor-reconciliation" ]]; then
+    for package in dashboard map scripts; do
+        while IFS= read -r source_relative_path; do
+            source_path="${root}/${source_relative_path}"
+            [[ -f "${source_path}" ]] || continue
+            relative_path="${source_relative_path}"
+            mkdir -p "${tmpdir}/context/$(dirname "${relative_path}")"
+            cp "${source_path}" "${tmpdir}/context/${relative_path}"
+        done < <(
+            git -C "${root}" ls-files -co --exclude-standard -- \
+                ":(glob)${package}/**/*.py"
+        )
+    done
+    mkdir -p "${tmpdir}/context/dashboard/chirpstack/reconciliation"
+    cp "${root}/dashboard/chirpstack/reconciliation/sensor-store-parity.json" \
+        "${tmpdir}/context/dashboard/chirpstack/reconciliation/sensor-store-parity.json"
+    # The private workstation copy is 0600. Normalize only the disposable build-context copy:
+    # Kaniko's tar snapshotter otherwise preserves the host UID/mode despite COPY --chown.
+    chmod 0644 \
+        "${tmpdir}/context/dashboard/chirpstack/reconciliation/sensor-store-parity.json"
 else
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
     cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
@@ -156,7 +193,7 @@ render_kaniko_job_template \
     "${template_path}" \
     "${job_name}" \
     "${destination_image}" \
-    "/workspace/map/k8s/${dockerfile_name}" >"${job_yaml}"
+    "/workspace/${dockerfile_relative_path}" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
 # CUDA images can spend more than the shared 20-minute default serializing and publishing their

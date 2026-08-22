@@ -334,11 +334,14 @@ credentials.
   removal
 - `dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py`: authenticated tenant test,
   root-chain readback, snapshot-protected apply, and CLI output orchestration
+- `dashboard/thingsboard/rolling_rainfall_calculated_field.py`: ThingsBoard 4.3 owner for the
+  ATMOS 41 rolling 24-hour rainfall argument, capacity preflight, live TBEL test, idempotent
+  reconciliation, and rollback/report evidence
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
   series, imperial conversion scripts, and stable chart-axis assignments
 - `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported chart
-  template validation, data-key cloning, axis mutation, legend settings, and rainfall
-  accumulation behavior
+  template validation, data-key cloning, axis mutation, legend settings, and interval/rolling
+  rainfall binding
 - `dashboard/thingsboard/weather_station_dashboard_widgets.py`: direct owner for ATMOS
   conditions, wind, pressure/humidity, rainfall/lightning, and orientation widget composition
   from the specification, chart-policy, and live-template contracts
@@ -862,6 +865,47 @@ and exact post-write identity comparison; `fleet_backfill_execution.py` retains 
 orchestration and guarded writes. Focused tests keep pure packet, source, time, point, and line
 policy separate from effectful execution, replay admission, and direct-owner source guards.
 
+### In-cluster sensor-store reconciliation
+
+Production parity scans and repairs have one executable owner:
+`dashboard.chirpstack.sensor_store_reconciliation_job`, deployed with
+`dashboard/chirpstack/k8s/sensor-store-reconciliation.job.yaml`. The underlying comparison
+modules are import-only libraries and cannot be launched as workstation CLIs. The Job uses
+cluster DNS, non-root/read-only filesystem controls, and read-only database transactions; an
+apply additionally requires both an approved report SHA-256 and the separately mounted
+ThingsBoard API Secret.
+
+The default `payload-mismatch-classification` action rechecks every mismatch from the frozen
+parity report against complete packet pairs. Value lookup is keyed by both timestamp and frame
+counter so distinct uplinks collapsed into the same millisecond cannot reuse one another's
+payload. Runtime reports contain only canonical-value fingerprints, lengths, and
+multiplicities; they contain neither source values nor credentials. The normalized live
+2026-08-22 evidence omits even those samples and is retained at
+`dashboard/chirpstack/reconciliation/sensor-store-payload-mismatch-classification.json`.
+
+Apply `dashboard/chirpstack/k8s/reconciliation-rbac.yaml`, then run the bounded
+`sync-thingsboard-postgres-secret.job.yaml` credential copy before submitting the Job. Build
+the image with `FIELD_CAPTURE_COMPONENT=sensor-reconciliation` through
+`map/scripts/build_field_capture_image_in_k8s.sh`; the Mac may package uncommitted source for
+submission, but Kaniko builds and publishes on a Kubernetes node. Do not restore the deleted
+local CLI, database port-forward, credential-copy helper, or persistent tunnel workflow.
+
+The 2026-08-22 dry run completed in `ihv-cenic` on immutable digest
+`sha256:4183afc1114b6f519fc492f3ac37e4d60b4c9300b1358130c64726d2a1b61f1c`. It evaluated 10
+devices, planned and wrote zero values, and skipped the two nested `data_messages` objects as
+non-scalars. The older payload digests therefore do not prove an exact-timestamp scalar gap
+that this repair can safely fill.
+
+The subsequent classifier on immutable digest
+`sha256:ed8d944a375b45a90c8d7470fb8b58ff6287117d7e104ab1b769998d0d218a8f` classified all 31
+reported mismatches across 11 devices without writing either store. Eleven mismatch groups now
+resolve exactly, 15 contain 120,225 ThingsBoard-only scalar values on matched packets, three
+contain 67 conflicting matched-frame values, and two contain 43 PostgreSQL-only nested
+`data_messages` objects that have no scalar ThingsBoard target. There are still zero
+PostgreSQL-only scalar candidates for a ThingsBoard write. PostgreSQL repair of the 120,225
+opposite-direction candidates requires a separate reviewed plan; the 67 conflicts require
+value-semantic review first.
+
 The Dragino rebuild command keeps read-only and destructive responsibilities separate.
 `dragino_numeric_planning.py` owns numeric schema and timestamp policy,
 `dragino_numeric_sources.py` owns bounded ThingsBoard cursors, and
@@ -1183,9 +1227,8 @@ exact for non-positive values: splitting only on `+` removed the signed temperat
 made `parts[8]` return vapor pressure. That tenant cleanup is complete, so the one-time
 calculated-field definitions, deletion owner, and destructive normalizer CLI flag are retired
 from the repository. The normalizer command now owns only tenant-side script testing and
-snapshot-protected root rule-chain installation. Its one-time remover for the already-retired
-persisted rolling-rainfall branch is gone as well; selected-window accumulation remains a
-dashboard-only display calculation.
+snapshot-protected root rule-chain installation. Rolling rainfall is a separate, current
+ThingsBoard 4.3 Script calculated field and is not part of the packet decoder.
 
 `atmos41_normalizer_rule_chain.py` directly owns the checked-in transform, fail-closed device
 filter, consolidated node reconciliation, and required graph connections. The sync command
@@ -1271,15 +1314,35 @@ retired; the pre-correction snapshot, applied report with inverse records, and p
 verification remain tracked as durable historical evidence.
 
 The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
-silently averaged into a fractional interval. The dedicated `Rainfall` widget fetches the clean
-normalizer-owned interval value twice: the left-axis line is the raw interval and the
-right-axis line uses a ThingsBoard data-key post-processing function to convert and
-cumulatively add those intervals in inches. It runs again for every active global time-window
-subscription, so its first point starts at the selected window and its `Latest` is that
-window's rainfall total. It is not persisted telemetry and needs no backfill. The cross-series
-legend deliberately suppresses `Total` because summing the already cumulative line is not
-meaningful. Lightning has separate count and distance axes rather than sharing the rainfall
-scale.
+silently averaged into a fractional interval. The dedicated `Rainfall` widget plots the clean
+normalizer-owned interval value on its left axis and persisted `rainfall24h` on its right axis.
+The `ATMOS 41 rolling 24-hour rainfall` ThingsBoard 4.3 Script calculated field parameterizes a
+`TS_ROLLING` `atmos41Precipitation` argument with an 86,400,000-ms window and sums its interval
+millimetres into `rainfall24h`; the dashboard converts both series to inches. The 4,000-point
+argument limit is deliberately above the observed 2,849-point daily maximum, and the sync
+command refuses to create or update the field unless the tenant profile exposes the same
+capacity. `Latest` is therefore independent of the selected dashboard time window. The legend
+suppresses `Total` because summing an already rolling line is not meaningful. Lightning has
+separate count and distance axes rather than sharing the rainfall scale.
+
+Reconcile the calculated field before regenerating and importing the dashboard:
+
+```bash
+python -m dashboard.thingsboard.rolling_rainfall_calculated_field \
+  --apply \
+  --snapshot dashboard/thingsboard/reconciliation/rolling_rainfall_calculated_field_before.json \
+  --report dashboard/thingsboard/reconciliation/rolling_rainfall_calculated_field_live.json
+python -m dashboard.thingsboard.weather_station_dashboard_generation \
+  --source dashboard/thingsboard/weather_station.json \
+  --output dashboard/thingsboard/weather_station.json
+python -m dashboard.thingsboard.thingsboard_import_dashboard \
+  --dashboard dashboard/thingsboard/weather_station.json \
+  --replace-existing
+```
+
+The live default tenant profile has `maxDataPointsPerRollingArg=4000`. That setting is owned by
+the ThingsBoard system tenant profile, not by the calculated-field API; restore the recorded
+prior value of 1,000 only when also removing or reducing the rolling field's point limit.
 
 Widget layout is user-owned. Before revising this dashboard, export the live `Weather Station`
 definition into `weather_station.json`; the generator preserves its saved main-layout

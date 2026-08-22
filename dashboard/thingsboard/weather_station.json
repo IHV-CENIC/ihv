@@ -2238,12 +2238,12 @@
                   "postFuncBody": "var millimeters = Number(value);\nreturn isFinite(millimeters) ? millimeters / 25.4 : null;"
                 },
                 {
-                  "name": "atmos41Precipitation",
+                  "name": "rainfall24h",
                   "type": "timeseries",
-                  "label": "Cumulative rainfall (selected window)",
+                  "label": "Rolling rainfall (24 hours)",
                   "color": "#1565c0",
                   "settings": {
-                    "yAxisId": "rainfallCumulative",
+                    "yAxisId": "rainfallRolling24h",
                     "showInLegend": true,
                     "dataHiddenByDefault": false,
                     "type": "line",
@@ -2315,7 +2315,7 @@
                   "units": "in",
                   "decimals": 3,
                   "usePostProcessing": true,
-                  "postFuncBody": "var intervalMillimeters = Number(value);\nif (!isFinite(intervalMillimeters) || intervalMillimeters < 0) {\n  return prevValue == null ? 0 : prevValue;\n}\nvar intervalInches = intervalMillimeters / 25.4;\nvar previous = Number(prevValue);\nreturn isFinite(previous) ? previous + intervalInches : intervalInches;"
+                  "postFuncBody": "var millimeters = Number(value);\nreturn isFinite(millimeters) ? millimeters / 25.4 : null;"
                 }
               ],
               "alarmFilterConfig": {
@@ -2521,11 +2521,11 @@
                 "id": "rainfallInterval",
                 "order": 0
               },
-              "rainfallCumulative": {
+              "rainfallRolling24h": {
                 "units": "in",
                 "decimals": 3,
                 "show": true,
-                "label": "Cumulative rainfall",
+                "label": "Rolling rainfall (24 hours)",
                 "labelFont": {
                   "family": "Roboto",
                   "size": 12,
@@ -2553,7 +2553,7 @@
                 "lineColor": "rgba(0, 0, 0, 0.54)",
                 "showSplitLines": true,
                 "splitLinesColor": "rgba(0, 0, 0, 0.12)",
-                "id": "rainfallCumulative",
+                "id": "rainfallRolling24h",
                 "order": 0
               }
             },

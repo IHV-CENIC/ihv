@@ -187,3 +187,49 @@ def test_chirpstack_upgrade_proof_has_no_old_account_runtime_dependency() -> Non
     assert proof["post_upgrade"]["custom_adr_algorithm"]["registered"] is True
     assert proof["host"]["automatic_login_user"] == "ihv"
     assert proof["host"]["automatic_login_reboot_verified"] is False
+
+
+def test_payload_mismatch_classification_proof_is_complete_and_credential_free() -> None:
+    """Protect the classified repair directions and hashed-only samples."""
+
+    proof = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/"
+            "sensor-store-payload-mismatch-classification.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    assert proof["device_count"] == 11
+    assert proof["mismatch_count"] == 31
+    assert proof["classification_counts"] == {
+        "matched_frame_value_conflict": 3,
+        "postgres_non_scalar_not_timeseries_repairable": 2,
+        "resolved_since_source_report": 11,
+        "thingsboard_only_value_on_matched_frame": 15,
+    }
+    assert proof["thingsboard_repair_candidate_frame_count"] == 0
+    assert proof["postgres_repair_candidate_frame_count"] == 120_225
+    assert proof["conflicting_value_frame_count"] == 67
+    assert proof["all_mismatches_classified"] is True
+    assert proof["credentials_in_report"] is False
+
+    mismatches = [mismatch for device in proof["devices"] for mismatch in device["mismatches"]]
+    assert len(mismatches) == 31
+    assert sum(item["postgres_only_scalar_frame_count"] for item in mismatches) == 0
+    assert {
+        decision: sum(item["repair_decision"] == decision for item in mismatches)
+        for decision in {
+            "manual_value_review_required",
+            "no_scalar_timeseries_repair",
+            "no_write_needed",
+            "review_missing_postgres_scalar_repair",
+        }
+    } == {
+        "manual_value_review_required": 3,
+        "no_scalar_timeseries_repair": 2,
+        "no_write_needed": 11,
+        "review_missing_postgres_scalar_repair": 15,
+    }
+    assert all("samples" not in item for item in mismatches)
+    assert "thingsboard_values" not in json.dumps(proof)
+    assert "influx_postgres_values" not in json.dumps(proof)

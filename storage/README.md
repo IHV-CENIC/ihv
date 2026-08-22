@@ -150,6 +150,17 @@ instead of pointing the command at a private binary path.
 
 ### S3 bucket management
 
+Keep the operator identities in the ignored repository-root `.env` as
+`S3_READ_{USERNAME,ACCESS_KEY,SECRET_KEY}` and `S3_READWRITE_{USERNAME,ACCESS_KEY,SECRET_KEY}`.
+Synchronize them into distinct runtime-only Secrets without sourcing the dotenv file:
+
+```bash
+./storage/scripts/sync_s3_access_secrets.sh
+```
+
+Read consumers use `s3-readonly-credentials`; writer workloads retain a write-capable Secret.
+Neither credential belongs in a tracked manifest or end-user document.
+
 ```bash
 # Create a new bucket
 ./storage/scripts/create_s3_bucket.sh <bucket-name>
@@ -157,9 +168,13 @@ instead of pointing the command at a private binary path.
 # Copy between buckets (via K8s job)
 ./storage/scripts/copy_s3_bucket.sh <src> <dst>
 
-# Set a public-read policy on a bucket
+# Set a public-read policy on the IHV/PUBLISHED/COG/ prefix
 ./storage/scripts/set_public_read_policy.sh <bucket-name>
 ```
+
+`set_public_read_policy.sh` defaults to `IHV/PUBLISHED/COG/` and grants anonymous list/get only
+for that prefix. Override `S3_PUBLIC_READ_PREFIX` only for another explicitly published data
+product; the wrapper rejects empty, absolute, and parent-traversing prefixes.
 
 ### Publish a COG for HTTP clients
 
@@ -172,7 +187,7 @@ export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 export AWS_ACCESS_KEY_ID='...'
 export AWS_SECRET_ACCESS_KEY='...'
 ./storage/scripts/publish_cog.sh \
-  https://s3-west.nrp-nautilus.io/ihv-cenic/IHV_UPLOAD/GIS/input.tif \
+  /path/to/input.tif \
   IHV/PUBLISHED/COG/GIS/input.cog.tif
 ```
 

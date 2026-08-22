@@ -3,18 +3,10 @@
 
 from __future__ import annotations
 
-import argparse
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
-import json
-import os
-from pathlib import Path
-import sys
 from typing import Any
-
-import psycopg2
-from psycopg2.extras import register_uuid
 
 from dashboard.influxdb.fleet_backfill_influx import write_points
 from dashboard.influxdb.fleet_backfill_packets import (
@@ -27,13 +19,11 @@ from dashboard.influxdb.fleet_backfill_packets import (
 )
 from dashboard.influxdb.fleet_backfill_planning import plan_missing_points
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
-from dashboard.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
 from map.sensor_ingestion.contracts import (
     SensorUplink,
     historical_deduplication_id,
 )
 from map.sensor_ingestion.repository import SensorRepository
-from scripts.json_helpers import load_json_object, write_json
 from scripts.time_helpers import utc_now_iso
 
 
@@ -257,92 +247,6 @@ def reconcile_thingsboard_only_frames(
         "devices": device_reports,
         "credentials_in_report": False,
     }
-
-
-def _required_environment(name: str) -> str:
-    value = os.getenv(name, "")
-    if not value:
-        raise ValueError(f"{name} is required")
-    return value
-
-
-def main() -> int:
-    """Run the ThingsBoard-only half of the reviewed parity repair."""
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--parity-report", type=Path, required=True)
-    parser.add_argument("--tb-host", default="127.0.0.1")
-    parser.add_argument("--tb-port", type=int, default=25432)
-    parser.add_argument("--tb-password-env", default="TB_PG_PASSWORD")
-    parser.add_argument("--postgres-host", default="127.0.0.1")
-    parser.add_argument("--postgres-port", type=int, default=15433)
-    parser.add_argument("--postgres-db", default="ihv-cenic")
-    parser.add_argument("--postgres-user", default="ihv-cenic")
-    parser.add_argument("--postgres-password-env", default="POSTGRES_PASSWORD")
-    parser.add_argument("--influx-url", default="http://127.0.0.1:18086")
-    parser.add_argument("--influx-token-env", default="INFLUXDB_TOKEN")
-    parser.add_argument("--org", default=DEFAULT_ORG)
-    parser.add_argument("--bucket", default=DEFAULT_BUCKET)
-    parser.add_argument("--batch-lines", type=int, default=2_500)
-    parser.add_argument(
-        "--device",
-        action="append",
-        default=[],
-        help="Repair only this exact device name; repeat for multiple devices",
-    )
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args()
-    thingsboard_connection = None
-    repository = None
-    try:
-        thingsboard_connection = psycopg2.connect(
-            host=args.tb_host,
-            port=args.tb_port,
-            dbname="thingsboard",
-            user="postgres",
-            password=_required_environment(args.tb_password_env),
-            connect_timeout=20,
-        )
-        token = _required_environment(args.influx_token_env) if args.apply else "dry-run"
-        if args.apply:
-            postgres_connection = psycopg2.connect(
-                host=args.postgres_host,
-                port=args.postgres_port,
-                dbname=args.postgres_db,
-                user=args.postgres_user,
-                password=_required_environment(args.postgres_password_env),
-                connect_timeout=20,
-            )
-            register_uuid(conn_or_curs=postgres_connection)
-            repository = SensorRepository(postgres_connection)
-        report = reconcile_thingsboard_only_frames(
-            parity_report=load_json_object(args.parity_report),
-            thingsboard_connection=thingsboard_connection,
-            repository=repository,
-            influx_url=args.influx_url,
-            influx_token=token,
-            org=args.org,
-            bucket=args.bucket,
-            batch_lines=args.batch_lines,
-            apply=args.apply,
-            device_names=set(args.device) or None,
-        )
-        write_json(args.output, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return 0
-    except (OSError, ValueError, psycopg2.Error) as error:
-        print(f"ThingsBoard-only frame reconciliation failed: {error}", file=sys.stderr)
-        return 1
-    finally:
-        if repository is not None:
-            repository.close()
-        if thingsboard_connection is not None:
-            thingsboard_connection.close()
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
 
 
 __all__ = [

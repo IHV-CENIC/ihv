@@ -53,7 +53,7 @@ def test_reference_cronjob_syncs_s3_then_runs_incremental_indexing() -> None:
     sync_env = {item["name"]: item for item in sync["env"]}
     assert sync_env["REFERENCE_S3_PREFIX"]["value"] == "IHV_UPLOAD/_reference"
     for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "S3_ENDPOINT_URL"):
-        assert sync_env[name]["valueFrom"]["secretKeyRef"]["name"] == "s3-credentials"
+        assert sync_env[name]["valueFrom"]["secretKeyRef"]["name"] == "s3-readonly-credentials"
 
     indexer = pod["containers"][0]
     index_command = indexer["args"][0]

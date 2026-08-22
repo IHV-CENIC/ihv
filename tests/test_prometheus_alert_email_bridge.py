@@ -166,7 +166,8 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     role = next(document for document in documents if document["kind"] == "Role")
     cronjob = next(document for document in documents if document["kind"] == "CronJob")
     rule = role["rules"][0]
-    container = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    job_spec = cronjob["spec"]["jobTemplate"]["spec"]
+    container = job_spec["template"]["spec"]["containers"][0]
     environment = {entry["name"]: entry for entry in container["env"]}
 
     assert rule == {
@@ -177,6 +178,11 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     }
     assert cronjob["spec"]["schedule"] == "* * * * *"
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
+    bounded_network_seconds = sum(
+        int(environment[name]["value"])
+        for name in ("PROMETHEUS_ALERT_TIMEOUT_SECONDS", "SMTP_TIMEOUT_SECONDS")
+    )
+    assert job_spec["activeDeadlineSeconds"] >= bounded_network_seconds + 60
     assert container["image"] == (
         "python:3.14.7-slim-trixie@"
         "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"

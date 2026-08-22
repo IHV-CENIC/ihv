@@ -29,6 +29,7 @@ from dashboard.influxdb.fleet_backfill_influx import (
     DEFAULT_ORG as _DEFAULT_ORG,
 )
 from scripts.json_helpers import write_json as _write_json
+from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import utc_now_iso
 
 
@@ -42,16 +43,29 @@ def main() -> int:
         ``0`` after a successful dry-run or apply, otherwise ``1`` after a concise diagnostic.
     """
 
+    require_incluster_runtime("ThingsBoard-to-Influx fleet backfill")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--chirpstack-env", type=Path, default=Path(".env"))
-    parser.add_argument("--influx-url", default="http://127.0.0.1:18086")
+    parser.add_argument(
+        "--chirpstack-env",
+        type=Path,
+        default=Path("/var/run/secrets/ihv/chirpstack.env"),
+    )
+    parser.add_argument(
+        "--influx-url",
+        default=(
+            "http://nrp-thingsboard-influxdb-influxdb2.nrp-thingsboard.svc.cluster.local"
+        ),
+    )
     parser.add_argument("--influx-token-env", default="INFLUXDB_TOKEN")
     parser.add_argument("--org", default=_DEFAULT_ORG)
     parser.add_argument("--bucket", default=_DEFAULT_BUCKET)
-    parser.add_argument("--tb-host", default="127.0.0.1")
-    parser.add_argument("--tb-port", type=int, default=15432)
+    parser.add_argument(
+        "--tb-host",
+        default="thingsboard-native-postgres-r.nrp-thingsboard.svc.cluster.local",
+    )
+    parser.add_argument("--tb-port", type=int, default=5432)
     parser.add_argument("--tb-db", default="thingsboard")
-    parser.add_argument("--tb-user", default="postgres")
+    parser.add_argument("--tb-user", default="thingsboard")
     parser.add_argument("--tb-password-env", default="TB_PG_PASSWORD")
     parser.add_argument("--start", default=_DEFAULT_START)
     parser.add_argument(
