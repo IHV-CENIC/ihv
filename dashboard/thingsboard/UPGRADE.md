@@ -2,8 +2,10 @@
 
 This runbook records the `nrp-thingsboard` deployment's move from ThingsBoard CE 4.2.1 to
 4.3.1.3. The earlier cloned-database rehearsal did not upgrade production; the production
-cutover completed on 2026-08-21. The unchanged 4.2.1 application remains paused with its
-PostgreSQL and Kafka data intact for the operator-controlled rollback window.
+cutover completed on 2026-08-21. The unchanged 4.2.1 application was paused with its PostgreSQL
+and Kafka data intact for the operator-controlled rollback window. After that window closed,
+the legacy Deployment was retired; its dated backup and data PVCs remain bound only for the
+normal backup-retention period.
 
 The target and transition follow the official
 [ThingsBoard Docker 4.3.x instructions](https://thingsboard.io/docs/installation/upgrade-instructions/docker/v4-3-x/).
@@ -47,7 +49,8 @@ verified bundle at `/backup/docker/thingsboard-upgrade/20260821T193928Z`. Direct
 login, tenant inventory, dashboard definitions, a live telemetry WebSocket, HTTPS ingestion,
 MQTT QoS-1 acknowledgement, rule-chain processing, and direct PostgreSQL persistence passed
 after routing changed. Authentik is not deployed and is intentionally outside this acceptance
-contract.
+contract. The retired Docker-in-Docker Deployment no longer reserves production resources or
+provides Service endpoints.
 
 ## Backup Contract
 
@@ -178,11 +181,10 @@ Keep the collector's explicit window filter, one-day overlap, small write batche
 delay, and `Forbid` concurrency together so an hourly refresh cannot flood the global
 rule-chain JavaScript filters.
 
-The shared rules in `dashboard/monitoring/thingsboard-influxdb-alerts.yaml` cover both the
-current Docker-in-Docker Pod and every long-running native component. They warn after five
-minutes at 70% of a container memory limit, become critical after two minutes at 85%, and
-detect OOM kills, evictions, and restarts. Keep these rules live before, during, and after the
-production cutover.
+The shared rules in `dashboard/monitoring/thingsboard-influxdb-alerts.yaml` cover every
+long-running native component. They warn after five minutes at 70% of a container memory limit,
+become critical after two minutes at 85%, and detect OOM kills, evictions, and restarts. The
+retired Docker-in-Docker selector was removed after its rollback window closed.
 
 Create or refresh isolated staging from a verified bundle:
 
@@ -193,20 +195,24 @@ make thingsboard-native-validate
 kubectl -n nrp-thingsboard port-forward service/thingsboard-native-staging 18080:8080
 ```
 
-The staging helper verifies the bundle and dump SHA-256, then creates a bounded restore Pod on
-the legacy backup PVC's node. A short root init container copies the root-only dump directly
-from that read-only PVC to the native backup PVC; the non-root PostgreSQL 16 client verifies
-the copied byte count and SHA-256 before running `pg_restore` inside the cluster. The restore
-never uses a workstation port-forward or Docker network path. It compares tenant entity counts
-before and after the one-time 4.3.1.3 migration. Two bounded workers use session-only
+The staging helper verifies the bundle and dump SHA-256, then creates a bounded restore Pod
+that mounts the legacy backup PVC directly. A short root init container copies the root-only
+dump from that read-only PVC to the native backup PVC; the non-root PostgreSQL 16 client
+verifies the copied byte count and SHA-256 before running `pg_restore` inside the cluster. It
+does not discover, execute in, or share node affinity with a live legacy runtime Pod. The
+restore never uses a workstation port-forward or Docker network path. It compares tenant entity
+counts before and after the one-time 4.3.1.3 migration. Two bounded workers use session-only
 asynchronous commit during the reproducible load; ordinary synchronous production settings are
 unchanged. The helper then starts the independently scalable services and runs the live
-validation. It refuses a nonempty target unless `--replace` is supplied explicitly.
+validation. It refuses a nonempty target unless `--replace` is supplied explicitly. Use
+`stage_from_backup.sh <bundle> --verify-only` to mount and validate a retained source bundle
+without restoring or migrating the current database.
 
 The daily logical backup connects to the CloudNativePG read-write Service deliberately. A long
 `pg_dump` through a hot standby can be canceled when recovery removes row versions required by
-its snapshot. Each backup writes a private partial file, validates its archive list, atomically
-renames it, records SHA-256, and removes the partial on failure.
+its snapshot. Each backup uses low-level zstd compression so the telemetry-heavy database
+finishes inside its two-hour deadline, writes a private partial file, validates its archive
+list, atomically renames it, records SHA-256, and removes the partial on failure.
 
 ## Native Production Cutover
 
@@ -236,14 +242,16 @@ maintenance window, and a rollback owner.
    telemetry, WebSockets, HTTP/MQTT ingestion, rule-chain output, consumer lag, PostgreSQL
    replication, and error logs. Keep the nested 4.2.1 system stopped but intact through the
    rollback window.
-8. After the rollback window closes, remove the Docker-in-Docker Deployment and retain its
-   volumes as a dated recovery boundary until the normal backup-retention policy permits their
-   deletion.
+8. After the rollback window closes, require a verified native logical backup newer than the
+   final restore, remove the Docker-in-Docker Deployment, and retain its volumes as a dated
+   recovery boundary until the normal backup-retention policy permits their deletion. This was
+   completed on 2026-08-22.
 
 ## Native Rollback
 
-The old PostgreSQL schema is never migrated in place, so rollback does not point ThingsBoard
-4.2.1 at a 4.3.1.3 schema.
+The old PostgreSQL schema was never migrated in place, so recovery does not point ThingsBoard
+4.2.1 at a 4.3.1.3 schema. After retirement of the legacy Deployment, recovery first requires
+reconstructing that Deployment from the final bundle's Kubernetes snapshot and retained PVCs.
 
 1. Stop external writers and the native ThingsBoard Deployments. Preserve their logs and Kafka
    state for reconciliation.

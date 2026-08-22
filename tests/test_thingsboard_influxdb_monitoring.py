@@ -63,6 +63,7 @@ def test_memory_alerts_use_limits_and_exact_warning_and_critical_thresholds() ->
     assert "kube_pod_container_resource_limits" in recording
     assert 'resource="memory"' in recording
     assert "thingsboard-native-" in recording
+    assert "thingsboard-dind-auto" not in recording
     assert "nrp-thingsboard-influxdb-influxdb2-0" in recording
     assert rules["IHVWorkloadMemoryWarning"]["for"] == "5m"
     assert ">= 0.70" in str(rules["IHVWorkloadMemoryWarning"]["expr"])
@@ -77,6 +78,9 @@ def test_lifecycle_alerts_detect_oom_eviction_and_any_restart() -> None:
     assert 'reason="OOMKilled"' in str(rules["IHVWorkloadOOMKilled"]["expr"])
     assert 'reason="Evicted"' in str(rules["IHVWorkloadEvicted"]["expr"])
     restart_expression = str(rules["IHVWorkloadRestarted"]["expr"])
+    for alert_name in ("IHVWorkloadOOMKilled", "IHVWorkloadEvicted"):
+        assert "thingsboard-dind-auto" not in str(rules[alert_name]["expr"])
+    assert "thingsboard-dind-auto" not in restart_expression
     assert "kube_pod_container_status_restarts_total" in restart_expression
     assert "increase(" in restart_expression
     assert "[10m]" in restart_expression

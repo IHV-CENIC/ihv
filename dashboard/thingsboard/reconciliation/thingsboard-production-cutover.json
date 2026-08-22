@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "cutover_id": "20260821T181043Z",
   "maintenance_window": {
     "authorized_by": "Joseph Ording",
@@ -10,7 +10,7 @@
     "expected_end_utc": "2026-08-21T20:10:43Z",
     "timezone": "America/Los_Angeles"
   },
-  "status": "production_validated_rollback_retained",
+  "status": "production_validated_legacy_runtime_retired",
   "completed_at_utc": "2026-08-21T22:30:04Z",
   "preflight": {
     "transport_contract_rechecked_at_utc": "2026-08-21T18:12:59.787742Z",
@@ -217,14 +217,73 @@
       "application_consumer_lag": 0
     }
   },
+  "legacy_retirement": {
+    "verified_at_utc": "2026-08-22T14:45:00Z",
+    "native_backup": {
+      "prior_failed_job": "thingsboard-native-postgres-backup-29789430",
+      "prior_failure": "DeadlineExceeded",
+      "job": "thingsboard-native-postgres-backup-manual-142039",
+      "started_at_utc": "2026-08-22T14:20:40Z",
+      "completed_at_utc": "2026-08-22T14:35:30Z",
+      "path": "/backup/thingsboard-20260822T142104Z.dump",
+      "bytes": 487787593,
+      "sha256": "59fe4eca6c59f13be14b317152ed2abc8fc85a3aa1f0acee324e503972dc67f7",
+      "archive_entries": 1353,
+      "archive_list_verified": true,
+      "sha256_reread_verified": true,
+      "newer_than_final_restore": true,
+      "compression": "zstd:1",
+      "qos_class": "Guaranteed",
+      "container_restarts": 0
+    },
+    "restore_helper": {
+      "source_bundle": "/backup/docker/thingsboard-upgrade/20260821T193928Z",
+      "mode": "--verify-only",
+      "legacy_runtime_pod_required": false,
+      "source_pvc_mounted_read_only": true,
+      "bundle_checksums_verified": true,
+      "copied_dump_bytes_and_sha256_verified": true,
+      "database_restore_performed": false,
+      "database_migration_performed": false
+    },
+    "legacy_deployment": {
+      "name": "thingsboard-dind-auto",
+      "uid": "b8b1e410-d2cc-4bf6-888a-c9163b554630",
+      "last_generation": 52,
+      "last_ready_replicas": 1,
+      "removed": true,
+      "remaining_pods": 0,
+      "legacy_service_endpoints": 0
+    },
+    "retained_pvcs": [
+      "thingsboard-dind-docker",
+      "thingsboard-dind-docker-backup",
+      "thingsboard-dind-kafka",
+      "thingsboard-dind-kafka-backup",
+      "thingsboard-dind-postgres",
+      "thingsboard-dind-postgres-backup"
+    ],
+    "production_after_retirement": {
+      "canonical_http_status": 200,
+      "postgres_ready_instances": 3,
+      "postgres_synchronous_replicas": 2,
+      "kafka_voters": 3,
+      "kafka_max_follower_lag": 0,
+      "qos_class": "Guaranteed",
+      "gateway_health": "ok",
+      "legacy_monitoring_selector_removed": true
+    }
+  },
   "rollback_required": false,
   "rollback_state": {
     "legacy_application_version": "4.2.1",
-    "legacy_application_running": true,
-    "legacy_application_paused": true,
+    "legacy_application_running": false,
+    "legacy_application_paused": false,
     "legacy_application_restart_policy": "no",
-    "legacy_postgres_running": true,
-    "legacy_kafka_running": true,
-    "legacy_data_intact": true
+    "legacy_postgres_running": false,
+    "legacy_kafka_running": false,
+    "legacy_data_intact": true,
+    "legacy_deployment_present": false,
+    "recovery_requires_deployment_reconstruction": true
   }
 }

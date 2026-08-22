@@ -84,10 +84,10 @@ spec:
         - record: ihv_nrp_thingsboard:container_memory_limit_utilization:ratio
           expr: >-
             max by (namespace, pod, container)
-            (container_memory_working_set_bytes{namespace="nrp-thingsboard", container!="", image!="", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"})
+            (container_memory_working_set_bytes{namespace="nrp-thingsboard", container!="", image!="", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"})
             /
             max by (namespace, pod, container)
-            (kube_pod_container_resource_limits{namespace="nrp-thingsboard", resource="memory", unit="byte", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"} > 0)
+            (kube_pod_container_resource_limits{namespace="nrp-thingsboard", resource="memory", unit="byte", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"} > 0)
         - alert: IHVWorkloadMemoryWarning
           expr: >-
             ihv_nrp_thingsboard:container_memory_limit_utilization:ratio >= 0.70
@@ -117,7 +117,7 @@ spec:
               of its memory limit for two minutes. Investigate before an OOM kill.
         - alert: IHVWorkloadOOMKilled
           expr: >-
-            max_over_time(kube_pod_container_status_last_terminated_reason{namespace="nrp-thingsboard", reason="OOMKilled", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
+            max_over_time(kube_pod_container_status_last_terminated_reason{namespace="nrp-thingsboard", reason="OOMKilled", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
           labels:
             namespace: nrp-thingsboard
             severity: critical
@@ -128,7 +128,7 @@ spec:
               {{ $labels.pod }}/{{ $labels.container }} reported OOMKilled during the last 15 minutes.
         - alert: IHVWorkloadEvicted
           expr: >-
-            max_over_time(kube_pod_status_reason{namespace="nrp-thingsboard", reason="Evicted", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
+            max_over_time(kube_pod_status_reason{namespace="nrp-thingsboard", reason="Evicted", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
           labels:
             namespace: nrp-thingsboard
             severity: critical
@@ -138,7 +138,7 @@ spec:
             description: "{{ $labels.pod }} reported an eviction during the last 15 minutes."
         - alert: IHVWorkloadRestarted
           expr: >-
-            increase(kube_pod_container_status_restarts_total{namespace="nrp-thingsboard", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-dind-auto-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[10m]) > 0
+            increase(kube_pod_container_status_restarts_total{namespace="nrp-thingsboard", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[10m]) > 0
           labels:
             namespace: nrp-thingsboard
             severity: warning

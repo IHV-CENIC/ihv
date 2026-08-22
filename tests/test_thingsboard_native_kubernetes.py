@@ -169,6 +169,8 @@ def test_logical_backup_uses_primary_and_cleans_partial_files():
     env = {entry["name"]: entry.get("value") for entry in container["env"]}
     command = "\n".join(container["command"])
     assert env["PGHOST"] == "thingsboard-native-postgres-rw"
+    assert "--compress=zstd:1" in command
+    assert "--compress=9" not in command
     assert "trap 'rm -f \"$partial\"' EXIT" in command
 
 
@@ -183,11 +185,16 @@ def test_production_routing_is_not_part_of_staging_manifests():
         assert document["metadata"]["name"] not in forbidden_names, path
 
 
-def test_stage_restore_is_in_cluster_and_checksum_guarded():
+def test_stage_restore_is_in_cluster_checksum_guarded_and_legacy_pod_independent():
     script = (MANIFEST_DIR / "stage_from_backup.sh").read_text()
     assert "claimName: thingsboard-dind-docker-backup" in script
     assert "claimName: thingsboard-native-backups" in script
-    assert "requiredDuringSchedulingIgnoredDuringExecution" in script
+    assert "app=thingsboard-dind-auto" not in script
+    assert "source_pod" not in script
+    assert "requiredDuringSchedulingIgnoredDuringExecution" not in script
+    assert "source-evidence" in script
+    assert "--verify-only" in script
+    assert "Verified source bundle without a legacy runtime Pod" in script
     assert "remote_dump_sha" in script
     assert "synchronous_commit=off" in script
     assert "pg_restore" in script

@@ -134,10 +134,10 @@
     monitored broker/Postgres filesystem. A real startup failure and corrected-run recovery
     were both accepted by the established SMTP path without restarting any archive service.
 
-- [/] Make InfluxDB and ThingsBoard production-resource-safe: upgrade InfluxDB past 2.7.4,
-  eliminate repeated Flux query panics, give primary/standby Guaranteed QoS, and migrate the
-  nested ThingsBoard/PostgreSQL/Kafka stack to separately accounted Kubernetes workloads with
-  only stateless workers eligible for scaling.
+- [x] Make InfluxDB and ThingsBoard production-resource-safe: upgrade InfluxDB past 2.7.4,
+      eliminate repeated Flux query panics, give primary/standby Guaranteed QoS, and migrate
+      the nested ThingsBoard/PostgreSQL/Kafka stack to separately accounted Kubernetes
+      workloads with only stateless workers eligible for scaling.
   - Upgraded both InfluxDB replicas to digest-pinned 2.7.12, preserved their memory limits,
     raised requests to limits for Guaranteed QoS, routed the minute bridge query through the
     standby-first proxy, bounded query memory after an upgrade-window OOM, serialized
@@ -185,12 +185,15 @@
     a time with a two-second gap. The final live run persisted exact 309/309 timestamp parity
     for both keys with zero missing or extra rows, zero new rule-engine timeouts, and zero
     final active Kafka consumer lag.
-  - Remaining time-gated cleanup: the 2026-08-22 01:38 UTC live recheck still found
-    `deployment/thingsboard-dind-auto` ready at 1/1 with legacy Service endpoints and all six
-    data/backup PVCs bound. After the rollback owner closes the window, first complete a native
-    logical backup newer than the final production restore and remove the restore helper's
-    dependency on a live legacy Pod; then remove the Deployment and retain its volumes only
-    through normal backup retention.
+  - Closed the rollback window after correcting a native backup that had exceeded its two-hour
+    deadline. The replacement zstd backup completed in 14m50s and independently passed
+    archive-list and SHA-256 rereads. The retained-bundle helper now mounts the source PVC
+    directly and verified the final cutover bundle without a legacy runtime Pod.
+  - Removed `deployment/thingsboard-dind-auto`, leaving its six data/backup PVCs bound through
+    normal retention. The legacy private Service has no endpoints; both production Ingresses
+    and the public Service remain on the native gateway. Post-retirement validation passed with
+    three ready PostgreSQL instances, two synchronous replicas, three Kafka voters at zero
+    follower lag, Guaranteed QoS, a healthy gateway, and canonical HTTPS 200.
   - [x] Aligned the Prometheus email bridge with the repository-standard, digest-pinned
         `python:3.14.7-slim-trixie` runtime and strengthened its focused manifest assertion.
         Reconciled CronJob generation 2, proved validation Job
@@ -455,8 +458,15 @@
 - [x] Upgrade maintained build, transfer, and validation helper images to current stable tags,
       and guard the repository against their superseded versions.
 
-- [ ] Apply the validated JupyterHub 4.4.1 chart after the NRP utilization admission policy
+- [x] Apply the validated JupyterHub 4.4.1 chart after the NRP utilization admission policy
       permits Deployment updates; the profile image values are already live.
+  - Live Helm revision 26 already has `jupyterhub-4.4.1` and JupyterHub 5.5.1 deployed. Its
+    complete user-supplied values exactly match `notebooks/config.yaml`, including the
+    immutable profile digests and corrected server-action schema overlay.
+  - A warning-free server-side admission dry-run passed against the deployed manifest. The Hub
+    health endpoint returned HTTP 200; Hub and proxy are both ready at 1/1, the Hub has zero
+    restarts, and the preceding 24 hours of Hub logs contain no server-action schema coercion
+    match. No redundant Helm revision or user restart was created.
 
 - [x] Upgrade embedded container dependencies and Jupyter profile images to reviewed stable
       releases, and make Hadolint discover every nested first-party Dockerfile.

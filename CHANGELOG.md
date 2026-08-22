@@ -2,6 +2,17 @@
 
 ## 2026-08-22
 
+- Closed the stale JupyterHub chart rollout gate after proving live Helm revision 26 already
+  runs chart 4.4.1/JupyterHub 5.5.1 with values exactly matching `notebooks/config.yaml`. A
+  warning-free server-side admission dry-run, Hub HTTP 200, ready Hub/proxy Deployments, zero
+  Hub restarts, and clean schema-coercion logs passed without creating a redundant revision.
+
+- Closed the ThingsBoard Docker-in-Docker rollback window after creating and independently
+  verifying a newer native PostgreSQL backup, removing the restore helper's dependency on a
+  live legacy Pod, and retiring the generation-52 legacy Deployment while retaining all six
+  PVCs. Reconciled monitoring to native workloads only and revalidated PostgreSQL replication,
+  Kafka quorum/lag, Guaranteed QoS, gateway health, and the canonical HTTPS route.
+
 - Added an explicit, no-overwrite ThingsBoard-to-PostgreSQL payload repair guarded by frozen
   report hash, exact typed candidate-plan hash, and approved value count. An immutable
   in-cluster UV-A-only run wrote 120,211 missing Apogee fields in one transaction; its
