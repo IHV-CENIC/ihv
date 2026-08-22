@@ -1,0 +1,307 @@
+"""ThingsBoard-to-PostgreSQL matched-payload repair regressions."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+import dashboard.chirpstack.reconcile_thingsboard_payload_fields as repair
+from dashboard.chirpstack.reconcile_thingsboard_payload_fields import (
+    PostgresPayloadRepairCandidate,
+    PostgresPayloadRow,
+    plan_postgres_payload_repairs,
+)
+from dashboard.chirpstack.sensor_store_parity import FrameIdentity
+
+
+def test_plan_adds_only_missing_postgres_scalar_on_exact_packet() -> None:
+    matches = [
+        (FrameIdentity(1_000, 41), FrameIdentity(980, 41)),
+        (FrameIdentity(2_000, 42), FrameIdentity(1_970, 42)),
+    ]
+    candidates, report = plan_postgres_payload_repairs(
+        matches,
+        device_name="UV-1",
+        dev_eui="a840410000000001",
+        object_key="uv_a_irradiance_w_m2",
+        thingsboard_values={
+            FrameIdentity(1_000, 41): 1.25,
+            FrameIdentity(2_000, 42): 2.5,
+        },
+        postgres_rows=[
+            PostgresPayloadRow(
+                identity=FrameIdentity(980, 41),
+                deduplication_id="00000000-0000-0000-0000-000000000041",
+                observed_at_ns=980_123_456,
+                has_value=False,
+                value=None,
+            ),
+            PostgresPayloadRow(
+                identity=FrameIdentity(1_970, 42),
+                deduplication_id="00000000-0000-0000-0000-000000000042",
+                observed_at_ns=1_970_123_456,
+                has_value=True,
+                value=2.5,
+            ),
+        ],
+    )
+
+    assert candidates == [
+        PostgresPayloadRepairCandidate(
+            device_name="UV-1",
+            dev_eui="a840410000000001",
+            thingsboard_timestamp_ms=1_000,
+            postgres_timestamp_ms=980,
+            observed_at_ns=980_123_456,
+            frame_counter=41,
+            deduplication_id="00000000-0000-0000-0000-000000000041",
+            object_key="uv_a_irradiance_w_m2",
+            value=1.25,
+        )
+    ]
+    assert report == {
+        "matched_frame_count": 2,
+        "thingsboard_value_count": 2,
+        "postgres_value_count": 1,
+        "equal_value_count": 1,
+        "planned_value_count": 1,
+        "conflicting_value_count": 0,
+        "conflict_frame_samples": [],
+    }
+
+
+def test_plan_reports_conflict_without_exposing_values() -> None:
+    candidates, report = plan_postgres_payload_repairs(
+        [(FrameIdentity(1_000, 42), FrameIdentity(980, 42))],
+        device_name="UV-1",
+        dev_eui="a840410000000001",
+        object_key="uv_a_irradiance_w_m2",
+        thingsboard_values={FrameIdentity(1_000, 42): 1.25},
+        postgres_rows=[
+            PostgresPayloadRow(
+                identity=FrameIdentity(980, 42),
+                deduplication_id="00000000-0000-0000-0000-000000000042",
+                observed_at_ns=980_123_456,
+                has_value=True,
+                value=9.5,
+            )
+        ],
+    )
+
+    assert candidates == []
+    assert report["conflicting_value_count"] == 1
+    assert report["conflict_frame_samples"] == [
+        {
+            "thingsboard_timestamp_ms": 1_000,
+            "postgres_timestamp_ms": 980,
+            "frame_counter": 42,
+        }
+    ]
+    assert "1.25" not in str(report)
+    assert "9.5" not in str(report)
+
+
+def test_plan_rejects_payload_rows_outside_current_packet_pairs() -> None:
+    with pytest.raises(ValueError, match="outside current packet pairs"):
+        plan_postgres_payload_repairs(
+            [(FrameIdentity(1_000, 42), FrameIdentity(980, 42))],
+            device_name="UV-1",
+            dev_eui="a840410000000001",
+            object_key="uv_a_irradiance_w_m2",
+            thingsboard_values={
+                FrameIdentity(1_000, 42): 1.25,
+                FrameIdentity(2_000, 43): 2.5,
+            },
+            postgres_rows=[
+                PostgresPayloadRow(
+                    identity=FrameIdentity(980, 42),
+                    deduplication_id="00000000-0000-0000-0000-000000000042",
+                    observed_at_ns=980_123_456,
+                    has_value=False,
+                    value=None,
+                )
+            ],
+        )
+
+
+def _candidate(value: float = 1.25) -> PostgresPayloadRepairCandidate:
+    return PostgresPayloadRepairCandidate(
+        device_name="UV-1",
+        dev_eui="a840410000000001",
+        thingsboard_timestamp_ms=1_000,
+        postgres_timestamp_ms=980,
+        observed_at_ns=980_123_456,
+        frame_counter=42,
+        deduplication_id="00000000-0000-0000-0000-000000000042",
+        object_key="uv_a_irradiance_w_m2",
+        value=value,
+    )
+
+
+def test_plan_digest_is_stable_and_value_sensitive() -> None:
+    assert repair._plan_sha256([_candidate()]) == repair._plan_sha256([_candidate()])
+    assert repair._plan_sha256([_candidate()]) != repair._plan_sha256([_candidate(2.5)])
+
+
+class _Cursor:
+    def __enter__(self) -> "_Cursor":
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        return None
+
+
+class _Connection:
+    def __init__(self) -> None:
+        self.cursor_instance = _Cursor()
+        self.exit_error: type[BaseException] | None = None
+
+    def __enter__(self) -> "_Connection":
+        return self
+
+    def __exit__(
+        self,
+        error_type: type[BaseException] | None,
+        _error: BaseException | None,
+        _traceback: object,
+    ) -> None:
+        self.exit_error = error_type
+
+    def cursor(self) -> _Cursor:
+        return self.cursor_instance
+
+
+def test_apply_uses_identity_guards_and_refuses_overwrites(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection = _Connection()
+    call: dict[str, Any] = {}
+
+    def fake_execute_values(
+        cursor: object,
+        query: str,
+        rows: list[tuple[object, ...]],
+        **kwargs: object,
+    ) -> list[tuple[str]]:
+        call.update(cursor=cursor, query=query, rows=rows, kwargs=kwargs)
+        return [("00000000-0000-0000-0000-000000000042",)]
+
+    monkeypatch.setattr(repair, "execute_values", fake_execute_values)
+
+    assert repair._apply_postgres_payload_repairs(connection, [_candidate()]) == 1
+    assert "uplink.deduplication_id = repairs.deduplication_id" in call["query"]
+    assert "uplink.observed_at_ns = repairs.observed_at_ns" in call["query"]
+    assert "uplink.f_cnt = repairs.frame_counter" in call["query"]
+    assert "NOT (uplink.object ? repairs.object_key)" in call["query"]
+    assert "thingsboard_reconciled" in call["query"]
+    assert call["kwargs"]["fetch"] is True
+    assert connection.exit_error is None
+
+
+def test_apply_rolls_back_when_any_approved_row_is_not_updated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection = _Connection()
+    monkeypatch.setattr(repair, "execute_values", lambda *_args, **_kwargs: [])
+
+    with pytest.raises(ValueError, match="expected 1 updates, wrote 0"):
+        repair._apply_postgres_payload_repairs(connection, [_candidate()])
+
+    assert connection.exit_error is ValueError
+
+
+def _plan_report(*, planned: int = 1, conflicts: int = 0) -> dict[str, object]:
+    return {
+        "device_name": "UV-1",
+        "dev_eui": "a840410000000001",
+        "key": "data_uv_a_irradiance_w_m2",
+        "matched_frame_count": 1,
+        "thingsboard_value_count": 1,
+        "postgres_value_count": 1 - planned,
+        "equal_value_count": 1 - planned,
+        "planned_value_count": planned,
+        "conflicting_value_count": conflicts,
+        "conflict_frame_samples": [],
+    }
+
+
+def test_reconcile_requires_exact_plan_hash_and_count_before_apply(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    candidate = _candidate()
+    monkeypatch.setattr(
+        repair,
+        "_plan_selected_repairs",
+        lambda **_kwargs: ([candidate], [_plan_report()]),
+    )
+
+    with pytest.raises(ValueError, match="APPROVED_PLAN_SHA256"):
+        repair.reconcile_thingsboard_payload_fields(
+            parity_report={
+                "all_counter_bearing_frames_match": True,
+                "window_start": "2026-01-01T00:00:00Z",
+                "window_end": "2026-01-02T00:00:00Z",
+            },
+            thingsboard_connection=object(),
+            postgres_connection=object(),
+            device_names={"UV-1"},
+            payload_keys={"data_uv_a_irradiance_w_m2"},
+            apply=True,
+            approved_plan_sha256="wrong",
+            approved_value_count=1,
+        )
+
+    with pytest.raises(ValueError, match="APPROVED_VALUE_COUNT"):
+        repair.reconcile_thingsboard_payload_fields(
+            parity_report={
+                "all_counter_bearing_frames_match": True,
+                "window_start": "2026-01-01T00:00:00Z",
+                "window_end": "2026-01-02T00:00:00Z",
+            },
+            thingsboard_connection=object(),
+            postgres_connection=object(),
+            device_names={"UV-1"},
+            payload_keys={"data_uv_a_irradiance_w_m2"},
+            apply=True,
+            approved_plan_sha256=repair._plan_sha256([candidate]),
+            approved_value_count=2,
+        )
+
+
+def test_reconcile_applies_and_replans_for_post_write_proof(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    candidate = _candidate()
+    plans = iter(
+        (
+            ([candidate], [_plan_report()]),
+            ([], [_plan_report(planned=0)]),
+        )
+    )
+    monkeypatch.setattr(repair, "_plan_selected_repairs", lambda **_kwargs: next(plans))
+    monkeypatch.setattr(
+        repair,
+        "_apply_postgres_payload_repairs",
+        lambda _connection, candidates: len(candidates),
+    )
+
+    report = repair.reconcile_thingsboard_payload_fields(
+        parity_report={
+            "all_counter_bearing_frames_match": True,
+            "window_start": "2026-01-01T00:00:00Z",
+            "window_end": "2026-01-02T00:00:00Z",
+        },
+        thingsboard_connection=object(),
+        postgres_connection=object(),
+        device_names={"UV-1"},
+        payload_keys={"data_uv_a_irradiance_w_m2"},
+        apply=True,
+        approved_plan_sha256=repair._plan_sha256([candidate]),
+        approved_value_count=1,
+    )
+
+    assert report["written_value_count"] == 1
+    assert report["remaining_candidate_value_count"] == 0
+    assert report["post_write_conflicting_value_count"] == 0
+    assert report["post_write_verified"] is True

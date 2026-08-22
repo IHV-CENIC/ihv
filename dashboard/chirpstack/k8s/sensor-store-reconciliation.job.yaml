@@ -31,9 +31,19 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - name: RECONCILIATION_ACTION
-              value: payload-mismatch-classification
+              value: thingsboard-payload-fields
             - name: RECONCILIATION_APPLY
               value: "false"
+            - name: RECONCILIATION_DEVICES
+              value: SDI-12-LS-US915-6
+            - name: RECONCILIATION_PAYLOAD_KEYS
+              value: data_uv_a_irradiance_w_m2
+            - name: RECONCILIATION_APPROVED_REPORT_SHA256
+              value: ""
+            - name: RECONCILIATION_APPROVED_PLAN_SHA256
+              value: ""
+            - name: RECONCILIATION_APPROVED_VALUE_COUNT
+              value: ""
             - name: RECONCILIATION_OUTPUT
               value: /reports/reconciliation.json
             - name: TB_PG_HOST

@@ -24,6 +24,9 @@ from dashboard.chirpstack.reconcile_sensor_store_parity import (
 from dashboard.chirpstack.reconcile_thingsboard_only_frames import (
     reconcile_thingsboard_only_frames,
 )
+from dashboard.chirpstack.reconcile_thingsboard_payload_fields import (
+    reconcile_thingsboard_payload_fields,
+)
 from dashboard.chirpstack.sensor_store_parity import (
     audit_sensor_store_parity,
     parse_timestamp,
@@ -48,6 +51,7 @@ _ACTIONS = frozenset(
         "postgres-only-frames",
         "postgres-payload-fields",
         "thingsboard-only-frames",
+        "thingsboard-payload-fields",
     }
 )
 
@@ -83,6 +87,19 @@ def _selected_devices() -> set[str] | None:
     value = os.getenv("RECONCILIATION_DEVICES", "")
     devices = {item.strip() for item in value.split(",") if item.strip()}
     return devices or None
+
+
+def _selected_payload_keys() -> set[str] | None:
+    value = os.getenv("RECONCILIATION_PAYLOAD_KEYS", "")
+    keys = {item.strip() for item in value.split(",") if item.strip()}
+    return keys or None
+
+
+def _required_positive_integer(name: str) -> int:
+    value = int(_required_environment(name))
+    if value <= 0:
+        raise ValueError(f"{name} must be positive")
+    return value
 
 
 def _require_reviewed_apply(report_path: Path, *, apply: bool) -> None:
@@ -146,7 +163,9 @@ def run_reconciliation_job() -> tuple[dict[str, Any], int]:
     parity_report = load_json_object(parity_path) if action != "audit" else None
     thingsboard_connection = _connect_thingsboard()
     postgres_connection = _connect_postgres(
-        readonly=not (action == "thingsboard-only-frames" and apply)
+        readonly=not (
+            action in {"thingsboard-only-frames", "thingsboard-payload-fields"} and apply
+        )
     )
     repository: SensorRepository | None = None
     try:
@@ -196,6 +215,26 @@ def run_reconciliation_job() -> tuple[dict[str, Any], int]:
                 apply=apply,
             )
             return report, 1 if report["write_failure"] else 0
+        if action == "thingsboard-payload-fields":
+            report = reconcile_thingsboard_payload_fields(
+                parity_report=parity_report,
+                thingsboard_connection=thingsboard_connection,
+                postgres_connection=postgres_connection,
+                device_names=_selected_devices(),
+                payload_keys=_selected_payload_keys(),
+                apply=apply,
+                approved_plan_sha256=(
+                    _required_environment("RECONCILIATION_APPROVED_PLAN_SHA256")
+                    if apply
+                    else None
+                ),
+                approved_value_count=(
+                    _required_positive_integer("RECONCILIATION_APPROVED_VALUE_COUNT")
+                    if apply
+                    else None
+                ),
+            )
+            return report, 0
         if apply:
             register_uuid(conn_or_curs=postgres_connection)
             repository = SensorRepository(postgres_connection)

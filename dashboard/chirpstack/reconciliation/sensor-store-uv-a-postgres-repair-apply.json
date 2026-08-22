@@ -1,0 +1,88 @@
+{
+  "apply": true,
+  "candidate_samples": [
+    {
+      "device_name": "SDI-12-LS-US915-6",
+      "frame_counter": 26244,
+      "key": "data_uv_a_irradiance_w_m2",
+      "postgres_timestamp_ms": 1780002529738,
+      "thingsboard_timestamp_ms": 1780002529769
+    },
+    {
+      "device_name": "SDI-12-LS-US915-6",
+      "frame_counter": 26245,
+      "key": "data_uv_a_irradiance_w_m2",
+      "postgres_timestamp_ms": 1780002559757,
+      "thingsboard_timestamp_ms": 1780002559785
+    },
+    {
+      "device_name": "SDI-12-LS-US915-6",
+      "frame_counter": 26246,
+      "key": "data_uv_a_irradiance_w_m2",
+      "postgres_timestamp_ms": 1780002589735,
+      "thingsboard_timestamp_ms": 1780002589763
+    },
+    {
+      "device_name": "SDI-12-LS-US915-6",
+      "frame_counter": 26247,
+      "key": "data_uv_a_irradiance_w_m2",
+      "postgres_timestamp_ms": 1780002619737,
+      "thingsboard_timestamp_ms": 1780002619766
+    },
+    {
+      "device_name": "SDI-12-LS-US915-6",
+      "frame_counter": 26248,
+      "key": "data_uv_a_irradiance_w_m2",
+      "postgres_timestamp_ms": 1780002649722,
+      "thingsboard_timestamp_ms": 1780002649750
+    }
+  ],
+  "conflicting_value_count": 0,
+  "credentials_in_report": false,
+  "devices": [
+    {
+      "conflict_frame_samples": [],
+      "conflicting_value_count": 0,
+      "dev_eui": "a8404117585fd05d",
+      "device_name": "SDI-12-LS-US915-6",
+      "equal_value_count": 31162,
+      "key": "data_uv_a_irradiance_w_m2",
+      "matched_frame_count": 302037,
+      "planned_value_count": 120211,
+      "postgres_value_count": 31162,
+      "thingsboard_value_count": 151373
+    }
+  ],
+  "eligible_for_apply": true,
+  "image_digest": "sha256:b1a40d97548c037bc2a206698d9d941202dbc3ec4d31228273a90cb40461a190",
+  "job_log_sha256": "5fdebfc1ecf2713fae7e1451e8e6ff6f79bcb8d6e1f6ef0771be8bd56d1754ef",
+  "parity_report_sha256": "20c7b0f0ceb432dbd6b93ac23536dcd3829046f602b841f2a8ebf378f791e11a",
+  "plan_sha256": "f54d2024359c7fd7ea4ee50ade25412a2fcd63ed01c7b914ba9ff3da0b603442",
+  "planned_value_count": 120211,
+  "post_write_conflicting_value_count": 0,
+  "post_write_devices": [
+    {
+      "conflict_frame_samples": [],
+      "conflicting_value_count": 0,
+      "dev_eui": "a8404117585fd05d",
+      "device_name": "SDI-12-LS-US915-6",
+      "equal_value_count": 151373,
+      "key": "data_uv_a_irradiance_w_m2",
+      "matched_frame_count": 302037,
+      "planned_value_count": 0,
+      "postgres_value_count": 151373,
+      "thingsboard_value_count": 151373
+    }
+  ],
+  "post_write_verified": true,
+  "raw_values_in_report": false,
+  "recorded_at": "2026-08-22T13:49:59.353365Z",
+  "remaining_candidate_value_count": 0,
+  "schema_version": 1,
+  "scope": "explicit ThingsBoard scalar additions to exact matched PostgreSQL packets",
+  "selected_devices": ["SDI-12-LS-US915-6"],
+  "selected_payload_keys": ["data_uv_a_irradiance_w_m2"],
+  "window_end": "2026-08-20T18:00:00.000Z",
+  "window_start": "2026-01-22T00:00:00.000Z",
+  "written_value_count": 120211
+}

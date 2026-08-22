@@ -872,8 +872,9 @@ Production parity scans and repairs have one executable owner:
 `dashboard/chirpstack/k8s/sensor-store-reconciliation.job.yaml`. The underlying comparison
 modules are import-only libraries and cannot be launched as workstation CLIs. The Job uses
 cluster DNS, non-root/read-only filesystem controls, and read-only database transactions; an
-apply additionally requires both an approved report SHA-256 and the separately mounted
-ThingsBoard API Secret.
+apply additionally requires an approved report SHA-256. ThingsBoard writes require the
+separately mounted API Secret. PostgreSQL payload additions instead require an explicit device
+and key plus the exact live candidate-plan SHA-256 and value count.
 
 The default `payload-mismatch-classification` action rechecks every mismatch from the frozen
 parity report against complete packet pairs. Value lookup is keyed by both timestamp and frame
@@ -902,9 +903,18 @@ reported mismatches across 11 devices without writing either store. Eleven misma
 resolve exactly, 15 contain 120,225 ThingsBoard-only scalar values on matched packets, three
 contain 67 conflicting matched-frame values, and two contain 43 PostgreSQL-only nested
 `data_messages` objects that have no scalar ThingsBoard target. There are still zero
-PostgreSQL-only scalar candidates for a ThingsBoard write. PostgreSQL repair of the 120,225
-opposite-direction candidates requires a separate reviewed plan; the 67 conflicts require
-value-semantic review first.
+PostgreSQL-only scalar candidates for a ThingsBoard write.
+
+The reviewed UV-A slice then selected only `SDI-12-LS-US915-6` and `data_uv_a_irradiance_w_m2`.
+A read-only plan found 120,211 missing PostgreSQL fields, 31,162 already-equal values, and zero
+conflicts. The apply locked both the frozen parity-report hash and exact typed plan hash, added
+all 120,211 fields in one transaction without overwriting an existing object key, and
+immediately replanned to zero candidates with all 151,373 values equal. An independent
+read-only classifier confirmed the UV-A mismatch resolved on immutable image digest
+`sha256:b1a40d97548c037bc2a206698d9d941202dbc3ec4d31228273a90cb40461a190`. The 14 small
+SE01/SE0X scalar gaps, 67 existing value conflicts, and 43 PostgreSQL-only nested objects were
+intentionally left unchanged. Credential-free plan, apply, and verification evidence is
+retained in `dashboard/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-*.json`.
 
 The Dragino rebuild command keeps read-only and destructive responsibilities separate.
 `dragino_numeric_planning.py` owns numeric schema and timestamp policy,

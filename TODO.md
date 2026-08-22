@@ -285,12 +285,11 @@
     10 devices with zero planned or written values; the final repository/process audit found no
     unreviewed workstation supervisor or map port-forward owner.
 
-<!-- working-on: configure chirpstack to also write to the existing ihv-cenic postgres database -->
-
-- [/] configure chirpstack to also write to the existing ihv-cenic postgres database; backfill
-  the postgres database with the existing data in influxdb and thingsboard; this will allow us
-  to use the data in the ihv-cenic dashboard and notebooks without having to query influxdb
-  directly, and serve as a backup for the data in case of issues with influxdb or thingsboard;
+- [x] configure chirpstack to also write to the existing ihv-cenic postgres database; backfill
+      the postgres database with the existing data in influxdb and thingsboard; this will allow
+      us to use the data in the ihv-cenic dashboard and notebooks without having to query
+      influxdb directly, and serve as a backup for the data in case of issues with influxdb or
+      thingsboard;
   - Deployed a Bearer-authenticated HTTP ingestion service and synchronized it across all 11
     ChirpStack applications without replacing the existing InfluxDB, ThingsBoard, or MQTT
     integrations. Live health, unauthenticated rejection, authenticated preflight, and exact
@@ -308,9 +307,12 @@
     PostgreSQL payload repair; three are real value conflicts across 67 frames; and two retain
     43 PostgreSQL-only nested objects that do not map to ThingsBoard scalar telemetry. The
     prior missing-ThingsBoard-scalar direction still has zero candidates.
-  - Working on: explain the 67 conflicting values, then admit only the 120,225 independently
-    paired ThingsBoard-only scalar values to a guarded in-cluster PostgreSQL repair and prove
-    post-write payload-digest parity.
+  - Added a no-overwrite, transaction-scoped ThingsBoard-to-PostgreSQL payload repair with
+    explicit device/key selection and exact report-hash, candidate-plan-hash, and value-count
+    approval. The reviewed UV-A-only apply wrote 120,211 fields; its immediate re-plan and an
+    independent read-only classifier both found all 151,373 UV-A values equal with zero
+    remaining candidates. Per review, the 14 small SE01/SE0X gaps, 67 existing conflicts, and
+    43 PostgreSQL-only nested objects remain unchanged and require no action.
 
 - [x] thingsboard weather station dashboard: move the atmos solar line from 'weather
       conditions' to 'UV-A Irradiance' and update the labels to differentiate between the atmos

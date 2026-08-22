@@ -39,6 +39,7 @@ def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
         "dashboard/chirpstack/sensor_store_parity.py",
         "dashboard/chirpstack/reconcile_sensor_store_parity.py",
         "dashboard/chirpstack/reconcile_postgres_payload_fields.py",
+        "dashboard/chirpstack/reconcile_thingsboard_payload_fields.py",
         "dashboard/chirpstack/reconcile_thingsboard_only_frames.py",
     ):
         source = (ROOT / relative_path).read_text(encoding="utf-8")
@@ -54,6 +55,8 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
 
     assert "require_incluster_runtime" in source
     assert "RECONCILIATION_APPROVED_REPORT_SHA256" in source
+    assert "RECONCILIATION_APPROVED_PLAN_SHA256" in source
+    assert "RECONCILIATION_APPROVED_VALUE_COUNT" in source
     assert "127.0.0.1" not in source
     assert manifest["kind"] == "Job"
     pod_spec = manifest["spec"]["template"]["spec"]
@@ -61,8 +64,10 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
     assert pod_spec["restartPolicy"] == "Never"
     container = pod_spec["containers"][0]
     env = {item["name"]: item for item in container["env"]}
-    assert env["RECONCILIATION_ACTION"]["value"] == "payload-mismatch-classification"
+    assert env["RECONCILIATION_ACTION"]["value"] == "thingsboard-payload-fields"
     assert env["RECONCILIATION_APPLY"]["value"] == "false"
+    assert env["RECONCILIATION_DEVICES"]["value"] == "SDI-12-LS-US915-6"
+    assert env["RECONCILIATION_PAYLOAD_KEYS"]["value"] == "data_uv_a_irradiance_w_m2"
     assert env["TB_PG_HOST"]["value"].endswith(".svc.cluster.local")
     assert env["POSTGRES_HOST"]["value"].endswith(".svc.cluster.local")
     assert container["securityContext"]["readOnlyRootFilesystem"] is True

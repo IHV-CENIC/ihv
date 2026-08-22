@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-08-22
+
+- Added an explicit, no-overwrite ThingsBoard-to-PostgreSQL payload repair guarded by frozen
+  report hash, exact typed candidate-plan hash, and approved value count. An immutable
+  in-cluster UV-A-only run wrote 120,211 missing Apogee fields in one transaction; its
+  immediate re-plan and an independent classifier found all 151,373 UV-A values equal with zero
+  remaining candidates or conflicts. The 14 small SE01/SE0X gaps, 67 existing conflicts, and 43
+  nested PostgreSQL-only objects were intentionally left unchanged.
+
 ## 2026-08-21
 
 - Added a read-only in-cluster classifier for the 31 retained cross-store payload-digest

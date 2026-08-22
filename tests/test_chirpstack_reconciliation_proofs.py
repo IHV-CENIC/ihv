@@ -233,3 +233,82 @@ def test_payload_mismatch_classification_proof_is_complete_and_credential_free()
     assert all("samples" not in item for item in mismatches)
     assert "thingsboard_values" not in json.dumps(proof)
     assert "influx_postgres_values" not in json.dumps(proof)
+
+
+def test_uv_a_postgres_repair_plan_is_exact_and_credential_free() -> None:
+    """Protect the reviewed single-field repair scope and exact approval contract."""
+
+    proof = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-plan.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    assert proof["apply"] is False
+    assert proof["selected_devices"] == ["SDI-12-LS-US915-6"]
+    assert proof["selected_payload_keys"] == ["data_uv_a_irradiance_w_m2"]
+    assert proof["planned_value_count"] == 120_211
+    assert proof["conflicting_value_count"] == 0
+    assert proof["eligible_for_apply"] is True
+    assert proof["credentials_in_report"] is False
+    assert proof["raw_values_in_report"] is False
+    assert len(proof["plan_sha256"]) == 64
+    assert len(proof["parity_report_sha256"]) == 64
+
+
+def test_uv_a_postgres_repair_apply_converged_without_conflicts() -> None:
+    """Protect the exact approved write count and immediate post-write parity proof."""
+
+    proof = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/sensor-store-uv-a-postgres-repair-apply.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    assert proof["apply"] is True
+    assert proof["written_value_count"] == 120_211
+    assert proof["remaining_candidate_value_count"] == 0
+    assert proof["post_write_conflicting_value_count"] == 0
+    assert proof["post_write_verified"] is True
+    assert proof["post_write_devices"] == [
+        {
+            "conflict_frame_samples": [],
+            "conflicting_value_count": 0,
+            "dev_eui": "a8404117585fd05d",
+            "device_name": "SDI-12-LS-US915-6",
+            "equal_value_count": 151_373,
+            "key": "data_uv_a_irradiance_w_m2",
+            "matched_frame_count": 302_037,
+            "planned_value_count": 0,
+            "postgres_value_count": 151_373,
+            "thingsboard_value_count": 151_373,
+        }
+    ]
+    assert proof["credentials_in_report"] is False
+    assert proof["raw_values_in_report"] is False
+
+
+def test_uv_a_postgres_repair_independent_verification_is_resolved() -> None:
+    """Keep the independent classifier proof separate from the apply report."""
+
+    proof = json.loads(
+        Path(
+            "dashboard/chirpstack/reconciliation/"
+            "sensor-store-uv-a-postgres-repair-verification.json"
+        ).read_text(encoding="utf-8")
+    )
+    mismatches = {item["key"]: item for item in proof["devices"][0]["mismatches"]}
+
+    uv_a = mismatches["data_uv_a_irradiance_w_m2"]
+    assert uv_a == {
+        "classification": "resolved_since_source_report",
+        "conflicting_value_frame_count": 0,
+        "equal_value_frame_count": 151_373,
+        "key": "data_uv_a_irradiance_w_m2",
+        "postgres_value_count": 151_373,
+        "repair_decision": "no_write_needed",
+        "thingsboard_value_count": 151_373,
+    }
+    assert proof["postgres_repair_candidate_frame_count"] == 0
+    assert proof["thingsboard_repair_candidate_frame_count"] == 0
+    assert proof["credentials_in_report"] is False
