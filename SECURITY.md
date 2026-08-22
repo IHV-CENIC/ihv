@@ -78,11 +78,11 @@ key matched a tracked repository file.
 | ChirpStack     | An unauthenticated integration-sink POST returned `401`.                                                                 | The archive/replay path is intentionally a writer and keeps its Bearer token plus sink credentials outside source control; it has no end-user data credential. Direct Mac-host inspection was unavailable during this repeat audit. |
 | PostGIS/pgSTAC | PostGIS and the STAC API remain `ClusterIP`; the public STAC proxy advertised `GET` only.                                | QGIS now uses `ihv_map_readonly` with read-only transactions and `SELECT` on `gis`; stac-fastapi uses a separate login granted pgSTAC's built-in `pgstac_read` role.                                                                |
 | MCP            | Unauthenticated search returned `401`; the authenticated API exposes search/fetch operations, not mutation routes.       | The API retains only its Secret-backed API key. Nightly reference sync now reads S3 with `s3-readonly-credentials`.                                                                                                                 |
-| `ihv-cenic` S3 | Anonymous root listing, private-object GET, and PUT returned `403`; listing/getting `IHV/PUBLISHED/COG/` returned `200`. | TiTiler and MCP reference sync use the write-denied read identity. The identity is currently bucket-wide read-only; the public bucket policy itself is limited to `IHV/PUBLISHED/COG/`.                                             |
+| `ihv-cenic` S3 | Anonymous root listing, private-object GET, and PUT returned `403`; listing/getting `IHV/PUBLISHED/` returned `200`.     | TiTiler and MCP reference sync use the write-denied read identity. The identity is currently bucket-wide read-only; the public bucket policy itself is limited to `IHV/PUBLISHED/`.                                                 |
 
 Credential-free evidence is retained in
 [`security/reconciliation/public-write-access-audit.json`](security/reconciliation/public-write-access-audit.json).
-The S3 policy helper now defaults to `IHV/PUBLISHED/COG/` and will not restore the prior
+The S3 policy helper now defaults to `IHV/PUBLISHED/` and will not restore the prior
 whole-bucket anonymous-read policy. If Ceph identity policy supports per-prefix restriction,
-further limit `s3-readonly-credentials` to `IHV_UPLOAD/_reference/` and `IHV/PUBLISHED/COG/`;
-its current bucket-wide scope is read-only but broader than those two consumers need.
+further limit `s3-readonly-credentials` to `IHV_UPLOAD/_reference/` and `IHV/PUBLISHED/`; its
+current bucket-wide scope is read-only but broader than those two consumers need.

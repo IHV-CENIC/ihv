@@ -2,6 +2,10 @@
 
 ## 2026-08-22
 
+- Expanded the `ihv-cenic` bucket's anonymous list/get boundary from `IHV/PUBLISHED/COG/` to
+  `IHV/PUBLISHED/` while retaining denied anonymous root listing, private-object reads, writes,
+  and deletes.
+
 - Closed the stale JupyterHub chart rollout gate after proving live Helm revision 26 already
   runs chart 4.4.1/JupyterHub 5.5.1 with values exactly matching `notebooks/config.yaml`. A
   warning-free server-side admission dry-run, Hub HTTP 200, ready Hub/proxy Deployments, zero

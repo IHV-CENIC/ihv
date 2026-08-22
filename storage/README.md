@@ -168,13 +168,14 @@ Neither credential belongs in a tracked manifest or end-user document.
 # Copy between buckets (via K8s job)
 ./storage/scripts/copy_s3_bucket.sh <src> <dst>
 
-# Set a public-read policy on the IHV/PUBLISHED/COG/ prefix
+# Set a public-read policy on the IHV/PUBLISHED/ prefix
 ./storage/scripts/set_public_read_policy.sh <bucket-name>
 ```
 
-`set_public_read_policy.sh` defaults to `IHV/PUBLISHED/COG/` and grants anonymous list/get only
-for that prefix. Override `S3_PUBLIC_READ_PREFIX` only for another explicitly published data
-product; the wrapper rejects empty, absolute, and parent-traversing prefixes.
+`set_public_read_policy.sh` defaults to `IHV/PUBLISHED/` and grants anonymous list/get only for
+that prefix. Override `S3_PUBLIC_READ_PREFIX` only for another explicitly published
+data-product boundary; the wrapper rejects empty, absolute, and parent-traversing prefixes.
+Anonymous PUT and delete remain denied.
 
 ### Publish a COG for HTTP clients
 

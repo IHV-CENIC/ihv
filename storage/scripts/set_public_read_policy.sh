@@ -18,7 +18,7 @@ set -euo pipefail
 #   export K8S_NAMESPACE=ihv-cenic
 #   export SECRET_SOURCE_NAMESPACE=$(kubectl config view --minify --output 'jsonpath={..namespace}')
 #   export S3_BUCKET=ihv-cenic
-#   export S3_PUBLIC_READ_PREFIX=IHV/PUBLISHED/COG/
+#   export S3_PUBLIC_READ_PREFIX=IHV/PUBLISHED/
 #   ./storage/scripts/set_public_read_policy.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +27,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common.sh
 source "${here}/common.sh"
 
-: "${S3_PUBLIC_READ_PREFIX:=IHV/PUBLISHED/COG/}"
+: "${S3_PUBLIC_READ_PREFIX:=IHV/PUBLISHED/}"
 if [[ -z "${S3_PUBLIC_READ_PREFIX}" || "${S3_PUBLIC_READ_PREFIX}" == /* || "${S3_PUBLIC_READ_PREFIX}" == *..* ]]; then
 	echo "S3_PUBLIC_READ_PREFIX must be a non-empty relative object prefix without '..'." >&2
 	exit 2

@@ -168,11 +168,11 @@ def test_set_public_read_policy_waits_with_required_mode(tmp_path: Path) -> None
         "S3_BUCKET",
         "demo-bucket",
         "S3_PUBLIC_READ_PREFIX",
-        "IHV/PUBLISHED/COG/",
+        "IHV/PUBLISHED/",
     ]
 
 
-def test_public_read_policy_is_limited_to_the_published_cog_prefix() -> None:
+def test_public_read_policy_is_limited_to_the_published_prefix() -> None:
     """Prevent the maintenance Job from making the entire data bucket anonymous-read."""
     manifest = (
         REPO_ROOT / "splat" / "k8s" / "jobs" / "s3-public-read-policy.job.yaml"
@@ -183,6 +183,8 @@ def test_public_read_policy_is_limited_to_the_published_cog_prefix() -> None:
     assert '"__S3_PUBLIC_READ_PREFIX__*"' in manifest
     assert '"arn:aws:s3:::__S3_BUCKET__/__S3_PUBLIC_READ_PREFIX__*"' in manifest
     assert '"arn:aws:s3:::__S3_BUCKET__/*"' not in manifest
+    assert '"s3:PutObject"' not in manifest
+    assert '"s3:DeleteObject"' not in manifest
 
 
 def test_set_public_read_policy_rejects_unsafe_prefix(tmp_path: Path) -> None:
