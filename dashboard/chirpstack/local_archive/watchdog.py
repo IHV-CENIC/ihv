@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 from typing import Any, Mapping, Sequence
+import urllib.request
 
 from scripts import k8s_failure_alert_smtp
 from scripts.send_k8s_failure_alert import main as send_failure_alert
@@ -19,6 +20,9 @@ from scripts.send_k8s_failure_alert import main as send_failure_alert
 
 DEFAULT_COMPOSE_DIRECTORY = "/Users/ihv/chirpstack-docker"
 DEFAULT_QOS_CUTOFF = "2026-08-21T05:12:20Z"
+DEFAULT_HEARTBEAT_URL = (
+    "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat"
+)
 MONITORED_SERVICES = (
     "mosquitto",
     "mosquitto-archive",
@@ -57,6 +61,9 @@ class WatchdogConfig:
     command_timeout_seconds: int
     observation_state_file: Path
     alert_state_file: Path
+    heartbeat_url: str
+    heartbeat_token: str
+    heartbeat_timeout_seconds: int
 
     @classmethod
     def from_environment(cls) -> "WatchdogConfig":
@@ -99,6 +106,13 @@ class WatchdogConfig:
             ),
             observation_state_file=state_directory / "chirpstack-watchdog-observations.json",
             alert_state_file=state_directory / "chirpstack-watchdog-alerts.json",
+            heartbeat_url=os.environ.get(
+                "IHV_ARCHIVE_HEARTBEAT_URL", DEFAULT_HEARTBEAT_URL
+            ).strip(),
+            heartbeat_token=_required_environment("IHV_ARCHIVE_HEARTBEAT_TOKEN"),
+            heartbeat_timeout_seconds=_positive_int(
+                "IHV_ARCHIVE_HEARTBEAT_TIMEOUT_SECONDS", 15
+            ),
         )
 
 
@@ -132,6 +146,13 @@ def _positive_float(name: str, default: float) -> float:
     value = float(os.environ.get(name, str(default)))
     if value <= 0:
         raise ValueError(f"{name} must be positive")
+    return value
+
+
+def _required_environment(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise ValueError(f"{name} is required")
     return value
 
 
@@ -472,6 +493,51 @@ def collect_checks(config: WatchdogConfig, runner: CommandRunner) -> list[CheckR
     return checks
 
 
+def _publish_heartbeat(config: WatchdogConfig, checks: Sequence[CheckResult]) -> CheckResult:
+    observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    failed_checks = [check.name for check in checks if not check.ok]
+    body = json.dumps(
+        {
+            "watchdogId": "chirpstack-archive",
+            "time": observed_at,
+            "healthy": not failed_checks,
+            "failedChecks": failed_checks,
+        },
+        separators=(",", ":"),
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        config.heartbeat_url,
+        data=body,
+        method="POST",
+        headers={
+            "Accept": "application/json",
+            "Authorization": f"Bearer {config.heartbeat_token}",
+            "Content-Type": "application/json",
+            "User-Agent": "ihv-chirpstack-archive-watchdog/1",
+        },
+    )
+    try:
+        with urllib.request.urlopen(
+            request, timeout=config.heartbeat_timeout_seconds
+        ) as response:
+            status_code = response.status
+        if status_code != 204:
+            raise RuntimeError(f"heartbeat endpoint returned HTTP {status_code}")
+        return CheckResult(
+            "external-heartbeat",
+            True,
+            "cluster heartbeat accepted with HTTP 204",
+            {"observed_at": observed_at, "status_code": status_code},
+        )
+    except Exception as exc:
+        return CheckResult(
+            "external-heartbeat",
+            False,
+            f"cluster heartbeat failed: {type(exc).__name__}: {exc}",
+            {"observed_at": observed_at, "error_type": type(exc).__name__},
+        )
+
+
 def _send_check(config: WatchdogConfig, check: CheckResult) -> None:
     with tempfile.NamedTemporaryFile("w", encoding="utf-8") as details:
         json.dump(asdict(check), details, indent=2, sort_keys=True)
@@ -581,6 +647,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     for check in checks:
         _send_check(config, check)
+    checks.append(_publish_heartbeat(config, checks))
     healthy = all(check.ok for check in checks)
     print(
         json.dumps(

@@ -71,9 +71,12 @@ records do not become STAC items.
 ChirpStack sensor delivery is isolated from browser traffic. Each application sends JSON events
 over HTTPS with a dedicated Bearer token to `/chirpstack-integration`. The
 `map-sensor-ingestion` service validates that token and persists raw events plus query-facing
-uplinks in the `chirpstack` schema. InfluxDB remains a live sink, while the Postgres copy is an
-independently queryable backup and notebook/dashboard source. Historical rows carry exact
-nanosecond identities and explicit `influxdb` plus `thingsboard_reconciled` provenance.
+uplinks in the `chirpstack` schema. The same machine boundary accepts bounded Mac Studio
+watchdog events at `/chirpstack-integration/watchdog-heartbeat` and returns the latest
+PostgreSQL receipt time and server-computed age to an external cluster dead-man. InfluxDB
+remains a live sink, while the Postgres copy is an independently queryable backup and
+notebook/dashboard source. Historical rows carry exact nanosecond identities and explicit
+`influxdb` plus `thingsboard_reconciled` provenance.
 
 Within `map/field_capture/`, the aggregate repository owns only connection recovery and schema
 composition. `api` owns configuration, authentication, middleware, and lifecycle assembly, then
@@ -306,19 +309,19 @@ operation. The retired mixed `review_action_copy_move` module is not a compatibi
 
 ## Serving components
 
-| Component          | Deployment and interface                                         | Responsibility                                                                                  | Administration notes                                                                                                                         |
-| ------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Map frontend       | `map-frontend`, public HTTPS Ingress                             | Vite-built React UI served by Nginx; same-origin proxy for public and private paths.            | Deploy only an immutable frontend image digest built by `build_frontend_image_in_k8s.sh`.                                                    |
-| STAC API           | `map-stac-api`, ClusterIP                                        | stac-fastapi search over pgSTAC.                                                                | The frontend issues cookie-free `POST /stac/search` requests.                                                                                |
-| TiTiler            | `map-titiler`, ClusterIP                                         | Raster tile and COG inspection service.                                                         | Reads S3 credentials only in-cluster when needed; a browser receives tiles, never S3 credentials.                                            |
-| NodeODM            | `nodeodm-service`, ClusterIP                                     | Standard NodeODM API for bounded, explicitly submitted small image sets.                        | One 512-image task at a time; `/info` is the health endpoint. Uses `nodeodm-results-pvc` at `/var/www/data`, not the raw source-archive PVC. |
-| PostGIS/pgSTAC     | `map-postgis`, ClusterIP and PVC                                 | Spatial tables, pgSTAC schema, catalog records, and private API tables.                         | Migrations run before dependent services accept traffic.                                                                                     |
-| Dagster            | Webserver, daemon, run pods, reports PVC                         | Asset graph, schedules, sensors, jobs, materializations, and reports.                           | The daemon receives narrow scale RBAC; run pods use a separate service account.                                                              |
-| Better Auth        | `map-better-auth`, ClusterIP                                     | Native account, verification/reset, and CILogon session broker.                                 | Owns the isolated `auth` schema and reads its secrets only at runtime.                                                                       |
-| Field-capture API  | `map-field-capture-api`, ClusterIP                               | Owner-scoped sessions, tracks, events, media presign/complete, playback, and visibility checks. | Public access is limited to health and visibility-gated Scout reads.                                                                         |
-| Sensor ingestion   | `map-sensor-ingestion`, public path-only Ingress                 | Authenticates ChirpStack JSON events and idempotently persists raw events and uplinks.          | Only `/chirpstack-integration` is public; its Bearer token is held in a dedicated runtime Secret.                                            |
-| Field media worker | `map-field-capture-media-worker`, normally scaled to zero        | Claims durable media jobs and updates processing status/transcripts.                            | The watcher scales it only when work is queued or running.                                                                                   |
-| Canary STT adapter | `map-field-capture-stt`, ClusterIP, GPU, normally scaled to zero | Converts audio/video and invokes `nvidia/canary-qwen-2.5b`.                                     | Starts only for audio/video work and returns to zero after idle time.                                                                        |
+| Component          | Deployment and interface                                         | Responsibility                                                                                          | Administration notes                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Map frontend       | `map-frontend`, public HTTPS Ingress                             | Vite-built React UI served by Nginx; same-origin proxy for public and private paths.                    | Deploy only an immutable frontend image digest built by `build_frontend_image_in_k8s.sh`.                                                    |
+| STAC API           | `map-stac-api`, ClusterIP                                        | stac-fastapi search over pgSTAC.                                                                        | The frontend issues cookie-free `POST /stac/search` requests.                                                                                |
+| TiTiler            | `map-titiler`, ClusterIP                                         | Raster tile and COG inspection service.                                                                 | Reads S3 credentials only in-cluster when needed; a browser receives tiles, never S3 credentials.                                            |
+| NodeODM            | `nodeodm-service`, ClusterIP                                     | Standard NodeODM API for bounded, explicitly submitted small image sets.                                | One 512-image task at a time; `/info` is the health endpoint. Uses `nodeodm-results-pvc` at `/var/www/data`, not the raw source-archive PVC. |
+| PostGIS/pgSTAC     | `map-postgis`, ClusterIP and PVC                                 | Spatial tables, pgSTAC schema, catalog records, and private API tables.                                 | Migrations run before dependent services accept traffic.                                                                                     |
+| Dagster            | Webserver, daemon, run pods, reports PVC                         | Asset graph, schedules, sensors, jobs, materializations, and reports.                                   | The daemon receives narrow scale RBAC; run pods use a separate service account.                                                              |
+| Better Auth        | `map-better-auth`, ClusterIP                                     | Native account, verification/reset, and CILogon session broker.                                         | Owns the isolated `auth` schema and reads its secrets only at runtime.                                                                       |
+| Field-capture API  | `map-field-capture-api`, ClusterIP                               | Owner-scoped sessions, tracks, events, media presign/complete, playback, and visibility checks.         | Public access is limited to health and visibility-gated Scout reads.                                                                         |
+| Sensor ingestion   | `map-sensor-ingestion`, public path-only Ingress                 | Authenticates ChirpStack JSON events and persists raw events, uplinks, and bounded watchdog heartbeats. | Only the `/chirpstack-integration` machine API is public; its Bearer token is held in a dedicated runtime Secret.                            |
+| Field media worker | `map-field-capture-media-worker`, normally scaled to zero        | Claims durable media jobs and updates processing status/transcripts.                                    | The watcher scales it only when work is queued or running.                                                                                   |
+| Canary STT adapter | `map-field-capture-stt`, ClusterIP, GPU, normally scaled to zero | Converts audio/video and invokes `nvidia/canary-qwen-2.5b`.                                             | Starts only for audio/video work and returns to zero after idle time.                                                                        |
 
 ### NodeODM boundary and operation
 
@@ -352,7 +355,8 @@ frontend and proxies:
 - `/titiler/` to TiTiler.
 - `/api/auth/` to Better Auth.
 - `/field-capture-api/` to the FastAPI field-capture service.
-- `/chirpstack-integration` directly to the token-authenticated sensor-ingestion service.
+- `/chirpstack-integration` and its watchdog-heartbeat child route directly to the
+  token-authenticated sensor-ingestion service.
 
 The public catalog, imagery, boundary, sensor, and public Scout requests omit browser
 credentials. Nginx removes cookies before forwarding public-source requests, so an expired
@@ -504,8 +508,8 @@ additional role limited to `deployments/scale` on exactly `map-field-capture-med
 
 The field-capture API, Better Auth, frontend, TiTiler, STT, and sensor-ingestion workloads are
 ClusterIP services. Browser traffic stays behind the frontend ingress boundary. The sole direct
-service path is the machine-to-machine `/chirpstack-integration` route, which validates its
-dedicated Bearer token; it is not a general API or browser-debugging ingress.
+service path is the machine-to-machine `/chirpstack-integration` route hierarchy, which
+validates its dedicated Bearer token; it is not a general API or browser-debugging ingress.
 
 ### Secrets and configuration
 

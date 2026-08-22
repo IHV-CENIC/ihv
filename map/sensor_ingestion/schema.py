@@ -99,6 +99,13 @@ def initialize_sensor_schema(cursor: Any) -> None:
         on {SCHEMA}.events (event_type, observed_at desc)
         """
     )
+    cursor.execute(
+        f"""
+        create index if not exists chirpstack_watchdog_heartbeat_received_idx
+        on {SCHEMA}.events ((payload ->> 'watchdogId'), received_at desc)
+        where event_type = 'watchdog_heartbeat'
+        """
+    )
 
 
 __all__ = ["SCHEMA", "initialize_sensor_schema"]

@@ -2,6 +2,17 @@
 
 ## 2026-08-21
 
+- Added and deployed an external dead-man for the Mac Studio ChirpStack archive watchdog. Each
+  local minute run now posts a bounded Bearer-authenticated heartbeat to the sensor-ingestion
+  service, which stores it in PostgreSQL and exposes server-clock receipt age. A separate
+  one-minute `nrp-thingsboard` CronJob owns token-only credentials, resource-scoped state RBAC,
+  and deduplicated failure/recovery email when the heartbeat is unreadable or older than 180
+  seconds. Live validation proved a controlled `failing` transition and scheduled recovery to
+  `ok`; its active deadline was increased to 120 seconds after cold-start proof showed that 50
+  seconds could expire after SMTP delivery. A partial PostgreSQL index keeps latest-heartbeat
+  reads bounded as history grows. The ingestion workload is live on immutable digest
+  `sha256:296913e25f26ed994e8c073d742f9af0a32f02b8071e4777dbe0c5507ffd9b85`.
+
 - Added and live-installed a minute-level Mac Studio watchdog for the durable ChirpStack
   archive. The LaunchAgent independently transition-alerts on both broker processes, the
   persistent bridge, archive/replay processes, application and gateway receipt freshness,

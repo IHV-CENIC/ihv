@@ -25,6 +25,9 @@ def _config(tmp_path: Path) -> watchdog.WatchdogConfig:
         command_timeout_seconds=15,
         observation_state_file=tmp_path / "observations.json",
         alert_state_file=tmp_path / "alerts.json",
+        heartbeat_url="https://heartbeat.example.test/watchdog",
+        heartbeat_token="heartbeat-secret",
+        heartbeat_timeout_seconds=15,
     )
 
 
@@ -185,10 +188,53 @@ def test_main_emits_every_check_to_transition_alert_path(
     )
     monkeypatch.setattr(watchdog, "collect_checks", lambda *_args: checks)
     monkeypatch.setattr(watchdog, "_send_check", lambda _config, check: sent.append(check))
+    monkeypatch.setattr(
+        watchdog,
+        "_publish_heartbeat",
+        lambda _config, _checks: watchdog.CheckResult(
+            "external-heartbeat", True, "accepted", {}
+        ),
+    )
 
     assert watchdog.main([]) == 0
     assert [check.name for check in sent] == ["watchdog-runtime", "mqtt-bridge"]
     assert all(check.ok for check in sent)
+
+
+def test_heartbeat_publishes_bounded_health_without_exposing_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _config(tmp_path)
+    requests: list[object] = []
+
+    class Response:
+        status = 204
+
+        def __enter__(self) -> "Response":
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+    def open_request(request: object, *, timeout: int) -> Response:
+        requests.append(request)
+        assert timeout == 15
+        return Response()
+
+    monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
+    result = watchdog._publish_heartbeat(
+        config,
+        [watchdog.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"})],
+    )
+
+    request = requests[0]
+    payload = __import__("json").loads(request.data)
+    assert result.ok
+    assert payload["watchdogId"] == "chirpstack-archive"
+    assert payload["healthy"] is False
+    assert payload["failedChecks"] == ["mqtt-bridge"]
+    assert b"heartbeat-secret" not in request.data
+    assert request.headers["Authorization"] == "Bearer heartbeat-secret"
 
 
 def test_launchagent_and_deployer_contract() -> None:
@@ -204,8 +250,11 @@ def test_launchagent_and_deployer_contract() -> None:
 
     assert "<integer>60</integer>" in plist
     assert "RunAtLoad" in plist
-    assert "ihv-mac-studio.local" in deployer
+    assert "IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio}" in deployer
+    assert "IHV_CHIRPSTACK_SSH_BIND_ADDRESS" in deployer
     assert "ihv-prometheus-email-smtp" in deployer
+    assert "map-sensor-ingestion-runtime" in deployer
+    assert "IHV_ARCHIVE_HEARTBEAT_TOKEN" in deployer
     assert "chmod 600" in deployer
     assert "failure_alert_asset_paths" in deployer
     assert "docker compose" not in deployer

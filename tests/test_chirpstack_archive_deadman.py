@@ -1,0 +1,120 @@
+"""Contracts for the external ChirpStack archive watchdog dead-man."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+from scripts import chirpstack_archive_deadman as deadman
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "dashboard/monitoring/chirpstack-archive-deadman.yaml"
+RECONCILER = ROOT / "dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
+
+
+def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
+    healthy, summary = deadman.evaluate_heartbeat(
+        {"watchdogId": "chirpstack-archive", "ageSeconds": 179.9},
+        180,
+    )
+    stale, stale_summary = deadman.evaluate_heartbeat(
+        {"watchdogId": "chirpstack-archive", "ageSeconds": 180.1},
+        180,
+    )
+
+    assert healthy
+    assert "179.9s old" in summary
+    assert not stale
+    assert "180.1s old" in stale_summary
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"watchdogId": "other", "ageSeconds": 1},
+        {"watchdogId": "chirpstack-archive"},
+        {"watchdogId": "chirpstack-archive", "ageSeconds": True},
+        {"watchdogId": "chirpstack-archive", "ageSeconds": -1},
+    ],
+)
+def test_heartbeat_evaluation_fails_closed(payload: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        deadman.evaluate_heartbeat(payload, 180)
+
+
+def test_deadman_sends_failure_and_recovery_through_shared_sender(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    transitions: list[dict[str, str]] = []
+    monkeypatch.setenv("DEADMAN_MAX_AGE_SECONDS", "180")
+    monkeypatch.setattr(
+        deadman,
+        "_send_transition",
+        lambda **values: transitions.append(values) or 0,
+    )
+    monkeypatch.setattr(
+        deadman,
+        "_fetch_heartbeat",
+        lambda: {
+            "watchdogId": "chirpstack-archive",
+            "ageSeconds": 181,
+            "observedAt": "2026-08-21T23:00:00Z",
+            "receivedAt": "2026-08-21T23:00:01Z",
+            "healthy": True,
+            "failedChecks": [],
+        },
+    )
+
+    assert deadman.run_deadman() == 1
+    monkeypatch.setattr(
+        deadman,
+        "_fetch_heartbeat",
+        lambda: {
+            "watchdogId": "chirpstack-archive",
+            "ageSeconds": 1,
+            "healthy": True,
+        },
+    )
+    assert deadman.run_deadman() == 0
+    assert [transition["status"] for transition in transitions] == ["failing", "ok"]
+    assert all(transition["details_file"] for transition in transitions)
+
+
+def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> None:
+    documents = [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
+    role = next(document for document in documents if document["kind"] == "Role")
+    cronjob = next(document for document in documents if document["kind"] == "CronJob")
+    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    container = pod_spec["containers"][0]
+    environment = {entry["name"]: entry for entry in container["env"]}
+
+    assert role["rules"] == [
+        {
+            "apiGroups": ["batch"],
+            "resources": ["cronjobs"],
+            "resourceNames": ["ihv-chirpstack-archive-deadman"],
+            "verbs": ["get", "patch"],
+        }
+    ]
+    assert cronjob["spec"]["schedule"] == "* * * * *"
+    assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
+    assert environment["DEADMAN_MAX_AGE_SECONDS"]["value"] == "180"
+    assert environment["FAILURE_ALERT_STATE_BACKEND"]["value"] == ("kubernetes-annotation")
+    assert container["resources"]["requests"] == container["resources"]["limits"]
+    assert container["envFrom"] == [
+        {"secretRef": {"name": "ihv-prometheus-email-smtp"}},
+        {"secretRef": {"name": "ihv-chirpstack-archive-deadman-token"}},
+    ]
+
+
+def test_reconciler_copies_only_heartbeat_token_and_stages_deadman() -> None:
+    source = RECONCILER.read_text(encoding="utf-8")
+
+    assert "chirpstack_archive_deadman.py" in source
+    assert "chirpstack-archive-deadman.yaml" in source
+    assert "map-sensor-ingestion-runtime" in source
+    assert "ihv-chirpstack-archive-deadman-token" in source
+    assert "SENSOR_INGESTION_TOKEN: .data.SENSOR_INGESTION_TOKEN" in source

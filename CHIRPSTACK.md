@@ -13,12 +13,14 @@ repository does not impose extra lower bounds on its generated-stub runtime depe
 
 ## Server Deployment
 
-The live server runs ChirpStack Docker Compose on the Mac Studio. Use the last-working SSH
-alias `ihv-mac-studio.local` on the local network rather than its non-resolving `.localdomain`
-hostname. On 2026-08-04, the main service was upgraded from ChirpStack 4.13.0 to 4.19.0 and its
-schema migration completed successfully. All seven containers, Docker Desktop, the Docker
-socket and disk, the Compose checkout, and every bind mount now run under the admin account
-`ihv`; none of the live container paths depend on `johngraham`. The main image is pinned to
+The live server runs ChirpStack Docker Compose on the Mac Studio. Both archive deployers
+default to the last-working UniFi VPN alias `ihv-mac-studio`; do not probe the stale
+`.localdomain` name. If another VPN owns the broad route while UniFi Teleport is connected, set
+`IHV_CHIRPSTACK_SSH_BIND_ADDRESS` to the local address on the UniFi tunnel. On 2026-08-04, the
+main service was upgraded from ChirpStack 4.13.0 to 4.19.0 and its schema migration completed
+successfully. All seven containers, Docker Desktop, the Docker socket and disk, the Compose
+checkout, and every bind mount now run under the admin account `ihv`; none of the live
+container paths depend on `johngraham`. The main image is pinned to
 `chirpstack/chirpstack:4.19.0`; related major-version image pins were left unchanged.
 
 Docker Desktop has `AutoStart=true`, the Compose services retain `unless-stopped`, and macOS
@@ -123,17 +125,46 @@ them from the existing `nrp-thingsboard/ihv-prometheus-email-smtp` Secret into t
 and owner-only. Output is credential-free JSON in
 `~/Library/Logs/ihv/chirpstack-archive-watchdog.log`.
 
+After those local transitions are evaluated, every run posts an authenticated heartbeat to
+`/chirpstack-integration/watchdog-heartbeat`. The sensor-ingestion service persists it as a
+`watchdog_heartbeat` raw event and returns the latest database receipt time and server-computed
+age. The local payload includes overall health and failed check names for diagnosis, but the
+external alarm evaluates receipt age only; the local sender continues to own individual check
+failures.
+
+The independent `nrp-thingsboard/ihv-chirpstack-archive-deadman` CronJob reads that status once
+a minute. It transition-alerts through the cluster SMTP path when the endpoint is unreadable or
+the latest database receipt is older than 180 seconds, suppresses repeat mail on the stable
+CronJob annotation, and sends recovery mail. Its ServiceAccount can read and patch only that
+CronJob, and its Secret contains only the sensor-ingestion token. This detects a stopped
+LaunchAgent, unreachable Mac, failed heartbeat publisher, and unavailable heartbeat API without
+relying on the Mac's process or local alert state.
+
 Deploy or refresh only the watchdog, without recreating any Compose service, with:
 
 ```bash
 dashboard/chirpstack/deploy_local_archive_watchdog.sh
+make thingsboard-influxdb-monitoring-reconcile
+```
+
+When UniFi and another VPN are both connected, source-bind SSH without changing either tunnel:
+
+```bash
+unifi_address="$(scutil --nc status 'UniFi Teleport' | \
+  awk '/Addresses : <array>/ {addresses=1; next} addresses && /0 :/ {print $3; exit}')"
+IHV_CHIRPSTACK_SSH_BIND_ADDRESS="$unifi_address" \
+  dashboard/chirpstack/deploy_local_archive_watchdog.sh
 ```
 
 Set `IHV_WATCHDOG_VALIDATE_EMAIL=true` for an explicit, isolated failure/recovery delivery
 pair. Normal deployment performs a healthy preflight before loading the LaunchAgent. On the
 2026-08-21 rollout, the first unattended minute exited 0 with bridge state 1, fresh application
 and gateway receipts, no post-cutoff QoS-0 rows, no blocked or old deliveries, no restart-count
-increase, 38% host utilization, and 1% use on each checked container filesystem.
+increase, 38% host utilization, 1% use on each checked container filesystem, and an accepted
+HTTP 204 heartbeat. The external evaluator then completed on its minute schedule; a controlled
+stale transition persisted `failing`, and the next normal scheduled evaluation sent recovery
+mail and restored `ok` from a 54.2-second heartbeat. Its active deadline is 120 seconds so a
+cold image pull plus SMTP delivery cannot consume the entire Job lifetime.
 
 The resumed 2026-08-20 rollout identified the apparent gateway QoS mismatch at its real source:
 the Kona's direct MQTT Forwarder connection, not either local Gateway Bridge. The local broker

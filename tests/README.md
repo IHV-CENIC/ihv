@@ -255,6 +255,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract          |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner         |
 | `test_prometheus_alert_email_bridge.py`                   | Prometheus filtering, SMTP transitions, and manifest |
+| `test_chirpstack_archive_deadman.py`                      | external heartbeat, SMTP state, and least privilege  |
 | `test_check_k8s_resource_ratio.py`                        | manifest policy owner and package command boundary   |
 | `test_python_maintainability.py`                          | duplicate, wrapper, and module fan-in audit          |
 | `test_audit_cluster.py`                                   | direct audit time and resource summary owners        |

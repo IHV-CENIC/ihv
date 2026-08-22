@@ -21,6 +21,7 @@ from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influ
 from map.sensor_ingestion.merge_backfill_reports import merge_report_parts
 from map.sensor_ingestion.repository import (
     SensorRepository,
+    WatchdogHeartbeatStatus,
     _reuse_existing_deduplication_ids,
     _write_events,
     _write_uplinks,
@@ -104,6 +105,7 @@ class _FakeRepository:
         self.events: list[tuple[str, dict[str, Any]]] = []
         self.pings = 0
         self.closed = False
+        self.heartbeat: WatchdogHeartbeatStatus | None = None
 
     def ping(self) -> None:
         self.pings += 1
@@ -111,9 +113,19 @@ class _FakeRepository:
     def write_uplink(self, uplink: object) -> None:
         self.uplinks.append(uplink)
 
-    def write_raw_event(self, event: str, payload: dict[str, Any]) -> UUID:
+    def write_raw_event(
+        self,
+        event: str,
+        payload: dict[str, Any],
+        *,
+        source: str = "chirpstack_http",
+    ) -> UUID:
         self.events.append((event, payload))
         return UUID("5ef64cc4-30de-4e1f-96c2-1abc333c61b3")
+
+    def latest_watchdog_heartbeat(self, watchdog_id: str) -> WatchdogHeartbeatStatus | None:
+        assert watchdog_id == "chirpstack-archive"
+        return self.heartbeat
 
     def close(self) -> None:
         self.closed = True
@@ -149,6 +161,95 @@ def test_http_endpoint_fails_closed_and_persists_uplink() -> None:
     assert repository.closed is True
 
 
+def test_watchdog_heartbeat_is_authenticated_persisted_and_read_by_server_age() -> None:
+    from datetime import datetime, timezone
+
+    repository = _FakeRepository()
+    payload = {
+        "watchdogId": "chirpstack-archive",
+        "time": "2026-08-21T23:06:45.955165Z",
+        "healthy": True,
+        "failedChecks": [],
+    }
+    repository.heartbeat = WatchdogHeartbeatStatus(
+        payload=payload,
+        received_at=datetime(2026, 8, 21, 23, 6, 46, tzinfo=timezone.utc),
+        age_seconds=12.5,
+    )
+    app = create_app(_settings(), cast(SensorRepository, repository))
+    headers = {"Authorization": "Bearer integration-secret"}
+
+    with TestClient(app) as client:
+        unauthorized = client.post("/chirpstack-integration/watchdog-heartbeat", json=payload)
+        accepted = client.post(
+            "/chirpstack-integration/watchdog-heartbeat",
+            headers=headers,
+            json=payload,
+        )
+        status_response = client.get(
+            "/chirpstack-integration/watchdog-heartbeat",
+            headers=headers,
+            params={"watchdog_id": "chirpstack-archive"},
+        )
+
+    assert unauthorized.status_code == 401
+    assert accepted.status_code == 204
+    assert repository.events == [("watchdog_heartbeat", payload)]
+    assert status_response.status_code == 200
+    assert status_response.json() == {
+        "watchdogId": "chirpstack-archive",
+        "observedAt": "2026-08-21T23:06:45.955165Z",
+        "receivedAt": "2026-08-21T23:06:46+00:00",
+        "ageSeconds": 12.5,
+        "healthy": True,
+        "failedChecks": [],
+    }
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {
+            "watchdogId": "BAD ID",
+            "time": "2026-08-21T23:06:45Z",
+            "healthy": True,
+            "failedChecks": [],
+        },
+        {
+            "watchdogId": "chirpstack-archive",
+            "time": "not-time",
+            "healthy": True,
+            "failedChecks": [],
+        },
+        {
+            "watchdogId": "chirpstack-archive",
+            "time": "2026-08-21T23:06:45Z",
+            "healthy": "yes",
+            "failedChecks": [],
+        },
+        {
+            "watchdogId": "chirpstack-archive",
+            "time": "2026-08-21T23:06:45Z",
+            "healthy": True,
+            "failedChecks": [""],
+        },
+    ],
+)
+def test_watchdog_heartbeat_rejects_invalid_contract(payload: dict[str, Any]) -> None:
+    repository = _FakeRepository()
+    app = create_app(_settings(), cast(SensorRepository, repository))
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/chirpstack-integration/watchdog-heartbeat",
+            headers={"Authorization": "Bearer integration-secret"},
+            json=payload,
+        )
+
+    assert response.status_code == 422
+    assert repository.events == []
+
+
 class _SchemaCursor:
     def __init__(self) -> None:
         self.queries: list[str] = []
@@ -167,6 +268,8 @@ def test_schema_owns_exact_time_and_query_indexes() -> None:
     assert "observed_at_ns bigint not null" in source
     assert "unique (dev_eui, observed_at_ns)" in source
     assert "chirpstack_uplinks_time_idx" in source
+    assert "chirpstack_watchdog_heartbeat_received_idx" in source
+    assert "where event_type = 'watchdog_heartbeat'" in source
     assert "using gin (sources)" in source
     assert "using gin (object jsonb_path_ops)" in source
 

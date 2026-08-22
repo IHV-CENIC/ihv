@@ -10,12 +10,16 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 readonly REPO_ROOT
 readonly MANIFEST="${SCRIPT_DIR}/thingsboard-influxdb-alerts.yaml"
 readonly BRIDGE_MANIFEST="${SCRIPT_DIR}/prometheus-email-bridge.yaml"
+readonly DEADMAN_MANIFEST="${SCRIPT_DIR}/chirpstack-archive-deadman.yaml"
 readonly SMTP_SOURCE_NAMESPACE="${SMTP_SOURCE_NAMESPACE:-ihv-cenic}"
 readonly SMTP_SOURCE_SECRET="${SMTP_SOURCE_SECRET:-jhub-hub-restart-email}"
 readonly SMTP_TARGET_SECRET="ihv-prometheus-email-smtp"
 readonly BRIDGE_CONFIGMAP="ihv-prometheus-alert-email-scripts"
+readonly DEADMAN_TOKEN_SOURCE_NAMESPACE="ihv-cenic"
+readonly DEADMAN_TOKEN_SOURCE_SECRET="map-sensor-ingestion-runtime"
+readonly DEADMAN_TOKEN_TARGET_SECRET="ihv-chirpstack-archive-deadman-token"
 
-# shellcheck source=../../scripts/failure_logging_asset_paths.sh
+# shellcheck disable=SC1091
 source "${REPO_ROOT}/scripts/failure_logging_asset_paths.sh"
 
 sync_smtp_secret() {
@@ -50,6 +54,38 @@ sync_smtp_secret() {
         }' <<<"${source_json}" | kubectl apply -f -
 }
 
+sync_deadman_token_secret() {
+    local source_json
+    source_json="$(
+        kubectl -n "${DEADMAN_TOKEN_SOURCE_NAMESPACE}" get secret \
+          "${DEADMAN_TOKEN_SOURCE_SECRET}" -o json
+    )"
+    if ! jq -e '.data.SENSOR_INGESTION_TOKEN != null' \
+      <<<"${source_json}" >/dev/null; then
+        echo "Dead-man source Secret is missing SENSOR_INGESTION_TOKEN" >&2
+        return 1
+    fi
+    jq \
+        --arg namespace "${NAMESPACE}" \
+        --arg name "${DEADMAN_TOKEN_TARGET_SECRET}" \
+        '{
+            apiVersion: "v1",
+            kind: "Secret",
+            metadata: {
+                name: $name,
+                namespace: $namespace,
+                labels: {
+                    "app.kubernetes.io/part-of": "ihv-observability",
+                    "app.kubernetes.io/managed-by": "ihv-monitoring-reconciler"
+                }
+            },
+            type: "Opaque",
+            data: {
+                SENSOR_INGESTION_TOKEN: .data.SENSOR_INGESTION_TOKEN
+            }
+        }' <<<"${source_json}" | kubectl apply -f -
+}
+
 stage_alert_harness() {
     local relative_path
     local -a configmap_args=()
@@ -58,6 +94,9 @@ stage_alert_harness() {
             "--from-file=$(basename "${relative_path}")=${REPO_ROOT}/${relative_path}"
         )
     done < <(failure_alert_asset_paths)
+    configmap_args+=(
+        "--from-file=chirpstack_archive_deadman.py=${REPO_ROOT}/scripts/chirpstack_archive_deadman.py"
+    )
     kubectl -n "${NAMESPACE}" create configmap "${BRIDGE_CONFIGMAP}" \
         "${configmap_args[@]}" \
         --dry-run=client \
@@ -70,11 +109,15 @@ stage_alert_harness() {
 
 kubectl apply --dry-run=server -f "${MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BRIDGE_MANIFEST}" >/dev/null
+kubectl apply --dry-run=client -f "${DEADMAN_MANIFEST}" >/dev/null
 sync_smtp_secret
+sync_deadman_token_secret
 stage_alert_harness
 kubectl apply -f "${MANIFEST}"
 kubectl apply -f "${BRIDGE_MANIFEST}"
+kubectl apply -f "${DEADMAN_MANIFEST}"
 kubectl apply --dry-run=server -f "${BRIDGE_MANIFEST}" >/dev/null
+kubectl apply --dry-run=server -f "${DEADMAN_MANIFEST}" >/dev/null
 kubectl -n "${NAMESPACE}" get \
   service/ihv-influxdb-standby-metrics \
   servicemonitor/ihv-influxdb-primary \
@@ -82,4 +125,6 @@ kubectl -n "${NAMESPACE}" get \
   prometheusrule/ihv-thingsboard-influxdb-reliability \
   configmap/ihv-prometheus-alert-email-scripts \
   secret/ihv-prometheus-email-smtp \
-  cronjob/ihv-prometheus-alert-email
+  cronjob/ihv-prometheus-alert-email \
+  secret/ihv-chirpstack-archive-deadman-token \
+  cronjob/ihv-chirpstack-archive-deadman

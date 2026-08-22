@@ -4,9 +4,10 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-remote_host=${IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio.local}
+remote_host=${IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio}
 remote_user=${IHV_CHIRPSTACK_SSH_USER:-ihv}
 identity=${IHV_CHIRPSTACK_SSH_IDENTITY:-/Users/josephording/.ssh/id_ed25519_ihv_backup}
+bind_address=${IHV_CHIRPSTACK_SSH_BIND_ADDRESS:-}
 remote_bundle=/Users/ihv/chirpstack-docker/local-archive/repo
 remote_report=/Users/ihv/chirpstack-docker/local-archive/rollout.json
 local_report=${1:-dashboard/chirpstack/reconciliation/local-archive-rollout.json}
@@ -16,6 +17,11 @@ ssh_options=(
   -o ConnectTimeout=10
   -o StrictHostKeyChecking=accept-new
 )
+rsync_ssh="ssh -i '$identity' -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new"
+if [[ -n "$bind_address" ]]; then
+  ssh_options+=(-o "BindAddress=$bind_address")
+  printf -v rsync_ssh '%s -o BindAddress=%q' "$rsync_ssh" "$bind_address"
+fi
 
 cd "$repo_root"
 
@@ -28,7 +34,7 @@ ssh "${ssh_options[@]}" "$remote_user@$remote_host" "$remote_prepare"
 rsync -aR \
   --exclude __pycache__ \
   --exclude '*.pyc' \
-  -e "ssh -i '$identity' -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new" \
+  -e "$rsync_ssh" \
   dashboard/chirpstack/__init__.py \
   dashboard/chirpstack/local_archive \
   dashboard/influxdb/line_protocol.py \

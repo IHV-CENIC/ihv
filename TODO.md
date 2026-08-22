@@ -72,6 +72,17 @@
 
 ## Pending Tasks
 
+- [x] Add an external dead-man check for the Mac Studio archive watchdog.
+  - The 60-second LaunchAgent now posts a Bearer-authenticated heartbeat after every local
+    observation. The sensor-ingestion service stores it in PostgreSQL and reports age from the
+    database receive clock, so client clock skew cannot make a stale Mac appear fresh.
+  - A separate one-minute `nrp-thingsboard/ihv-chirpstack-archive-deadman` CronJob fails closed
+    when that heartbeat is unreadable or older than 180 seconds. Its token-only Secret,
+    resource-name-scoped state RBAC, transition deduplication, and failure/recovery SMTP path
+    were reconciled live. A controlled stale transition reached `failing`; the next scheduled
+    healthy evaluation sent recovery mail and restored `ok`. The Job deadline was raised to 120
+    seconds after cold-image-pull validation proved 50 seconds too short for alert delivery.
+
 - [x] Enable ChirpStack's built-in PostgreSQL integration against a new, separate database in
       the existing local Postgres container; add a replay/reconciliation worker that tracks
       delivery from this local archive to ThingsBoard, InfluxDB, and the external Postgres

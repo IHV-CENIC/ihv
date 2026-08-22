@@ -409,7 +409,8 @@ def test_cutover_requires_complete_integrations_and_owner_only_replay_switch(
 def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> None:
     deployer = (REPO_ROOT / "dashboard/chirpstack/deploy_local_archive.sh").read_text()
 
-    assert "ihv-mac-studio.local}" in deployer
+    assert "IHV_CHIRPSTACK_SSH_HOST:-ihv-mac-studio}" in deployer
+    assert "IHV_CHIRPSTACK_SSH_BIND_ADDRESS" in deployer
     assert "remote_path=/opt/homebrew/bin:/usr/local/bin:" in deployer
     assert "IHV_ARCHIVE_REPLAY_ENABLED" in deployer
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from threading import Lock
 from typing import Any, Callable, Mapping
 from uuid import UUID, uuid5
@@ -15,6 +16,15 @@ from map.sensor_ingestion.settings import PostgresSettings
 
 _EVENT_NAMESPACE = UUID("53e223dd-67d2-474d-9de6-77492226b64f")
 _HISTORICAL_LIVE_MATCH_TOLERANCE_NS = 5_000_000_000
+
+
+@dataclass(frozen=True)
+class WatchdogHeartbeatStatus:
+    """Latest cluster-received heartbeat for one external watchdog."""
+
+    payload: Mapping[str, Any]
+    received_at: datetime
+    age_seconds: float
 
 
 @dataclass
@@ -150,6 +160,33 @@ class SensorRepository:
         """Persist one live uplink."""
 
         self.write_uplinks([uplink])
+
+    def latest_watchdog_heartbeat(self, watchdog_id: str) -> WatchdogHeartbeatStatus | None:
+        """Return the newest server-received heartbeat for one watchdog identity."""
+
+        def read(cursor: Any) -> WatchdogHeartbeatStatus | None:
+            cursor.execute(
+                f"""
+                select payload, received_at,
+                       extract(epoch from clock_timestamp() - received_at)
+                from {SCHEMA}.events
+                where event_type = 'watchdog_heartbeat'
+                  and payload ->> 'watchdogId' = %s
+                order by received_at desc
+                limit 1
+                """,
+                (watchdog_id,),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            return WatchdogHeartbeatStatus(
+                payload=dict(row[0]),
+                received_at=row[1],
+                age_seconds=float(row[2]),
+            )
+
+        return self._run_transaction(read)
 
     def historical_window_stats(
         self,
@@ -488,4 +525,4 @@ def _historical_payload(uplink: SensorUplink) -> dict[str, Any]:
     }
 
 
-__all__ = ["SensorRepository"]
+__all__ = ["SensorRepository", "WatchdogHeartbeatStatus"]
