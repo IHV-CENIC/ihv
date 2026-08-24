@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Added `map.postgres_runtime.initialize_repository` and migrated the Field Capture and
+  sensor-ingestion init containers to its initialize-and-always-close lifecycle. Their
+  settings, repository construction, additive schemas, failure propagation, and runtime
+  packaging remain service-specific and intact.
+
 - Added `thingsboard_inventory_command.run_inventory_cli` and routed both redacted ThingsBoard
   inventory commands through it. Credentials/page/output arguments, handled failure behavior,
   summary dispatch, and canonical JSON output are shared while each collector and summary

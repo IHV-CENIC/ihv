@@ -374,6 +374,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert '"uvicorn[standard]>=0.52.3,<1"' in dockerfile
     assert "COPY map/environment.py /workspace/map/environment.py" in dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in dockerfile
+    assert "COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py" in dockerfile
     assert "COPY map/s3_client.py /workspace/map/s3_client.py" in dockerfile
     assert 'app.post("/v1/media/presign"' in media_routes
     assert 'app.post("/v1/media/{media_id}/complete"' in media_routes
@@ -385,6 +386,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert "nemo_toolkit[asr]==3.0.0" in stt_dockerfile
     assert "COPY map/environment.py /workspace/map/environment.py" in stt_dockerfile
     assert "COPY map/postgres_json.py /workspace/map/postgres_json.py" in stt_dockerfile
+    assert "COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py" in stt_dockerfile
     assert "COPY map/s3_client.py /workspace/map/s3_client.py" in stt_dockerfile
     assert '"/v1/audio/transcriptions"' in stt_server
     assert "response_model=None" in stt_server
@@ -399,6 +401,7 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     )
     assert 'cp "${root}/map/environment.py"' in builder
     assert 'cp "${root}/map/postgres_json.py"' in builder
+    assert 'cp "${root}/map/postgres_runtime.py"' in builder
     assert 'cp "${root}/map/s3_client.py"' in builder
     assert 'IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")

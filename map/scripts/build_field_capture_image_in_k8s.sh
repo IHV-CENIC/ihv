@@ -125,6 +125,7 @@ elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
     cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
     cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
+    cp "${root}/map/postgres_runtime.py" "${tmpdir}/context/map/postgres_runtime.py"
     cp -R "${root}/map/sensor_ingestion" "${tmpdir}/context/map/sensor_ingestion"
     cp "${root}/scripts/__init__.py" "${tmpdir}/context/scripts/__init__.py"
     cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
@@ -155,6 +156,7 @@ else
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
     cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
     cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"
+    cp "${root}/map/postgres_runtime.py" "${tmpdir}/context/map/postgres_runtime.py"
     cp "${root}/map/s3_client.py" "${tmpdir}/context/map/s3_client.py"
     cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
 fi

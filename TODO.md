@@ -425,6 +425,11 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Share the map service repository initialization/closure lifecycle while preserving each
+      init container's settings, repository, schema, and failure propagation.
+  - `map.postgres_runtime.initialize_repository` now owns initialize-and-always-close behavior;
+    both runtime images package it while service-specific composition remains local.
+
 - [x] Centralize shared ThingsBoard inventory command parsing, failure handling, summary
       dispatch, and optional JSON output while preserving both inventory collectors.
   - `thingsboard_inventory_command.run_inventory_cli` now owns the common command contract;

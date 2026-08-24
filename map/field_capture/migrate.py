@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
+from map.postgres_runtime import initialize_repository
 
 
 def main() -> None:
@@ -11,10 +12,7 @@ def main() -> None:
 
     settings = FieldCaptureSettings.from_env()
     repository = FieldCaptureRepository.from_settings(settings.postgres)
-    try:
-        repository.initialize()
-    finally:
-        repository.close()
+    initialize_repository(repository)
 
 
 if __name__ == "__main__":

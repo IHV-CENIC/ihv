@@ -16,6 +16,7 @@ COPY dashboard/influxdb/sensor_notebook.py /workspace/dashboard/influxdb/sensor_
 COPY map/__init__.py /workspace/map/__init__.py
 COPY map/environment.py /workspace/map/environment.py
 COPY map/postgres_json.py /workspace/map/postgres_json.py
+COPY map/postgres_runtime.py /workspace/map/postgres_runtime.py
 COPY map/sensor_ingestion/ /workspace/map/sensor_ingestion/
 COPY scripts/__init__.py /workspace/scripts/__init__.py
 COPY scripts/json_helpers.py /workspace/scripts/json_helpers.py
