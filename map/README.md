@@ -152,7 +152,10 @@ and live-catalog writers. `map.s3_client` likewise owns typed botocore configura
 client construction; Field Capture retains explicit credential and presigning policy.
 
 `map.sensor_ingestion` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
-event/uplink writes, and bounded Influx history reconstruction. Build its immutable image with
+event/uplink writes, and bounded Influx history reconstruction. `event_records` owns searchable
+raw-event projection, reconstructed replay payloads, and historical/live identity
+reconciliation; `repository` retains connection recovery, transactions, SQL queries, and
+writes. Build its immutable image with
 `FIELD_CAPTURE_COMPONENT=sensor map/scripts/build_field_capture_image_in_k8s.sh`, create the
 dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the
 rendered manifest. The public path accepts only the configured Bearer token; `/healthz` remains

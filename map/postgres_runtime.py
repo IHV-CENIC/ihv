@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
 
 class InitializableRepository(Protocol):
@@ -18,11 +18,20 @@ class InitializableRepository(Protocol):
 class PostgresConnectionSettings(Protocol):
     """Structural connection settings shared by map services."""
 
-    host: str
-    port: int
-    database: str
-    user: str
-    password: str
+    @property
+    def host(self) -> str: ...
+
+    @property
+    def port(self) -> int: ...
+
+    @property
+    def database(self) -> str: ...
+
+    @property
+    def user(self) -> str: ...
+
+    @property
+    def password(self) -> str: ...
 
 
 def open_postgres_connection(
@@ -45,7 +54,7 @@ def open_postgres_connection(
     import psycopg2
     from psycopg2.extras import register_uuid
 
-    connection_kwargs: dict[str, object] = {
+    connection_kwargs: dict[str, Any] = {
         "host": settings.host,
         "port": settings.port,
         "dbname": settings.database,

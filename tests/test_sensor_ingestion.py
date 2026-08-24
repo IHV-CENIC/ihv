@@ -17,6 +17,11 @@ from map.sensor_ingestion.contracts import (
     historical_deduplication_id,
     uplink_from_http_event,
 )
+from map.sensor_ingestion.event_records import (
+    historical_event_payload,
+    project_event,
+    reconcile_uplink_identities,
+)
 from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influx_window
 from map.sensor_ingestion.merge_backfill_reports import merge_report_parts
 from map.sensor_ingestion.repository import (
@@ -101,6 +106,44 @@ def test_historical_identity_is_replay_stable() -> None:
 
     assert first == second
     assert first != historical_deduplication_id("a8404111f05c5ef9", 123456790)
+
+
+def test_raw_event_projection_is_stable_and_searchable() -> None:
+    payload = {
+        "time": "2026-08-20T06:01:02.123456789Z",
+        "queueItemId": "queue-item-42",
+        "deviceInfo": {
+            "applicationName": "SDI-12-LS",
+            "deviceName": "SDI-12-LS-US915-1",
+            "devEui": "a8404111f05c5ef9",
+        },
+    }
+
+    projection = project_event("ack", payload)
+
+    assert projection == project_event("ack", payload)
+    assert projection != project_event("ack", {**payload, "queueItemId": "queue-item-43"})
+    assert projection.observed_at_ns == 1_787_205_662_123_456_789
+    assert projection.dev_eui == "a8404111f05c5ef9"
+    assert projection.device_name == "SDI-12-LS-US915-1"
+    assert projection.application_name == "SDI-12-LS"
+
+
+def test_historical_event_projection_preserves_replay_fields() -> None:
+    uplink = replace(uplink_from_http_event(_payload()), raw_event=None)
+
+    assert historical_event_payload(uplink) == {
+        "time": "2026-08-20T06:01:02.123456Z",
+        "deviceInfo": {
+            "applicationName": "SDI-12-LS",
+            "deviceName": "SDI-12-LS-US915-1",
+            "devEui": "a8404111f05c5ef9",
+        },
+        "fCnt": 9921,
+        "fPort": 2,
+        "object": {"BatV": 3.42, "temperature": 19.4},
+        "historical": True,
+    }
 
 
 class _FakeRepository:
@@ -618,24 +661,22 @@ def test_historical_overlap_does_not_guess_between_ambiguous_live_frames() -> No
         uplink_from_http_event(_payload()),
         sources=("influxdb", "thingsboard_reconciled"),
     )
-    cursor = _ExistingIdentityCursor(
-        [
-            (
-                uplink.dev_eui,
-                uplink.observed_at_ns - 100_000_000,
-                uplink.f_cnt,
-                UUID("c9473544-0dc9-4d3d-b23a-6fc868eab1c7"),
-            ),
-            (
-                uplink.dev_eui,
-                uplink.observed_at_ns + 100_000_000,
-                uplink.f_cnt,
-                UUID("3d440495-2c01-4815-936e-27410c5830d6"),
-            ),
-        ]
-    )
+    stored_rows = [
+        (
+            uplink.dev_eui,
+            uplink.observed_at_ns - 100_000_000,
+            uplink.f_cnt,
+            UUID("c9473544-0dc9-4d3d-b23a-6fc868eab1c7"),
+        ),
+        (
+            uplink.dev_eui,
+            uplink.observed_at_ns + 100_000_000,
+            uplink.f_cnt,
+            UUID("3d440495-2c01-4815-936e-27410c5830d6"),
+        ),
+    ]
 
-    resolved = _reuse_existing_deduplication_ids(cast(Any, cursor), [uplink])
+    resolved = reconcile_uplink_identities([uplink], stored_rows)
 
     assert resolved[0].deduplication_id == uplink.deduplication_id
 

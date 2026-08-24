@@ -76,7 +76,10 @@ watchdog events at `/chirpstack-integration/watchdog-heartbeat` and returns the 
 PostgreSQL receipt time and server-computed age to an external cluster dead-man. InfluxDB
 remains a live sink, while the Postgres copy is an independently queryable backup and
 notebook/dashboard source. Historical rows carry exact nanosecond identities and explicit
-`influxdb` plus `thingsboard_reconciled` provenance.
+`influxdb` plus `thingsboard_reconciled` provenance. Within the service, `event_records` owns
+raw-event projection, replay payload reconstruction, identity lookup bounds, and pure
+historical/live identity reconciliation; `repository` owns connection recovery, transactions,
+SQL queries, and writes.
 
 Within `map/field_capture/`, the aggregate repository owns only connection recovery and schema
 composition. `api` owns configuration, authentication, middleware, and lifecycle assembly, then

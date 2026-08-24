@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `map.sensor_ingestion.event_records` as the direct owner for raw-event projection,
+  reconstructed historical payloads, identity lookup bounds, and pure historical/live ID
+  reconciliation. The sensor repository retains connection, transaction, heartbeat-read, query,
+  and write policy; the shared PostgreSQL settings protocol is explicitly read-only so both
+  frozen service settings satisfy its structural type contract.
+
 - Added `dashboard.chirpstack.local_archive.delivery_contracts` as the shared owner for leased
   replay items, device sink configuration, and pure PostgreSQL row normalization. Repository,
   replay, payload, and test consumers now import those contracts directly; `repository` retains

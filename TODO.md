@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Extract sensor-ingestion event projection and historical/live identity reconciliation
+      from the persistence repository while preserving raw-event IDs, replay merging, and SQL
+      behavior.
+  - `event_records` now owns searchable raw-event projection, reconstructed replay payloads,
+    identity query bounds, and pure stored-ID reconciliation; `repository` retains connection,
+    transaction, query, and write policy.
+
 - [x] Give the ThingsBoard and InfluxDB credential file locations one owner each.
   - `thingsboard_auth` and `influxdb_common` now declare the paths their loaders consume; 31
     sites across GIS, ChirpStack, InfluxDB, PurpleAir, and ThingsBoard import them, and a

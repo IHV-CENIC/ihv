@@ -2,22 +2,23 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import datetime
 from threading import Lock
 from typing import Any, Callable, Mapping
-from uuid import UUID, uuid5
+from uuid import UUID
 
 from map.postgres_json import json_adapter
 from map.postgres_runtime import open_postgres_connection
 from map.sensor_ingestion.contracts import SensorUplink
+from map.sensor_ingestion.event_records import (
+    historical_event_payload,
+    project_event,
+    reconcile_uplink_identities,
+    uplink_identity_window,
+)
 from map.sensor_ingestion.schema import SCHEMA, initialize_sensor_schema
 from map.sensor_ingestion.settings import PostgresSettings
-from scripts.time_helpers import parse_rfc3339_ns
-
-
-_EVENT_NAMESPACE = UUID("53e223dd-67d2-474d-9de6-77492226b64f")
-_HISTORICAL_LIVE_MATCH_TOLERANCE_NS = 5_000_000_000
 
 
 @dataclass(frozen=True)
@@ -113,27 +114,24 @@ class SensorRepository:
     ) -> UUID:
         """Persist a non-uplink event and return its stable event identity."""
 
-        event_id, observed_at, observed_at_ns, device_info = _event_identity(
-            event_type,
-            payload,
-        )
+        event = project_event(event_type, payload)
 
         def persist(cursor: Any) -> None:
             _write_event(
                 cursor,
-                event_id=event_id,
+                event_id=event.event_id,
                 event_type=event_type,
-                observed_at=observed_at,
-                observed_at_ns=observed_at_ns,
-                dev_eui=_optional_text(device_info.get("devEui")),
-                device_name=_optional_text(device_info.get("deviceName")),
-                application_name=_optional_text(device_info.get("applicationName")),
+                observed_at=event.observed_at,
+                observed_at_ns=event.observed_at_ns,
+                dev_eui=event.dev_eui,
+                device_name=event.device_name,
+                application_name=event.application_name,
                 payload=payload,
                 sources=(source,),
             )
 
         self._run_transaction(persist)
-        return event_id
+        return event.event_id
 
     def write_uplinks(self, uplinks: list[SensorUplink]) -> int:
         """Idempotently persist one bounded batch of canonical uplinks."""
@@ -294,7 +292,7 @@ def _write_events(cursor: Any, uplinks: list[SensorUplink]) -> None:
             uplink.dev_eui,
             uplink.device_name,
             uplink.application_name,
-            json_adapter(uplink.raw_event or _historical_payload(uplink)),
+            json_adapter(uplink.raw_event or historical_event_payload(uplink)),
             list(uplink.sources),
         )
         for uplink in uplinks
@@ -423,7 +421,7 @@ def _reuse_existing_deduplication_ids(
     historical identity instead of creating a second historical row.
     """
 
-    observed_at_ns = [uplink.observed_at_ns for uplink in uplinks]
+    dev_euis, first_observed_at_ns, last_observed_at_ns = uplink_identity_window(uplinks)
     cursor.execute(
         f"""
         select dev_eui, observed_at_ns, f_cnt, deduplication_id
@@ -432,90 +430,12 @@ def _reuse_existing_deduplication_ids(
           and observed_at_ns between %s and %s
         """,
         (
-            sorted({uplink.dev_eui for uplink in uplinks}),
-            min(observed_at_ns) - _HISTORICAL_LIVE_MATCH_TOLERANCE_NS,
-            max(observed_at_ns) + _HISTORICAL_LIVE_MATCH_TOLERANCE_NS,
+            dev_euis,
+            first_observed_at_ns,
+            last_observed_at_ns,
         ),
     )
-    rows = cursor.fetchall()
-    exact = {
-        (dev_eui.strip(), timestamp_ns): deduplication_id
-        for dev_eui, timestamp_ns, _f_cnt, deduplication_id in rows
-    }
-    by_frame_counter: dict[tuple[str, int], list[tuple[int, UUID]]] = {}
-    for dev_eui, timestamp_ns, f_cnt, deduplication_id in rows:
-        if f_cnt is not None:
-            by_frame_counter.setdefault((dev_eui.strip(), f_cnt), []).append(
-                (timestamp_ns, deduplication_id)
-            )
-
-    def existing_id(uplink: SensorUplink) -> UUID:
-        exact_id = exact.get((uplink.dev_eui, uplink.observed_at_ns))
-        if exact_id is not None:
-            return exact_id
-        if uplink.f_cnt is None or "influxdb" not in uplink.sources:
-            return uplink.deduplication_id
-        candidates = [
-            deduplication_id
-            for timestamp_ns, deduplication_id in by_frame_counter.get(
-                (uplink.dev_eui, uplink.f_cnt), []
-            )
-            if abs(timestamp_ns - uplink.observed_at_ns) <= _HISTORICAL_LIVE_MATCH_TOLERANCE_NS
-        ]
-        return candidates[0] if len(candidates) == 1 else uplink.deduplication_id
-
-    return [
-        replace(
-            uplink,
-            deduplication_id=existing_id(uplink),
-        )
-        for uplink in uplinks
-    ]
-
-
-def _event_identity(
-    event_type: str,
-    payload: Mapping[str, Any],
-) -> tuple[UUID, object | None, int | None, Mapping[str, Any]]:
-    deduplication_id = payload.get("deduplicationId")
-    observed_at = None
-    observed_at_ns = None
-    if isinstance(payload.get("time"), str):
-        observed_at, observed_at_ns = parse_rfc3339_ns(payload["time"])
-    device_info_value = payload.get("deviceInfo", {})
-    device_info = device_info_value if isinstance(device_info_value, Mapping) else {}
-    if isinstance(deduplication_id, str) and deduplication_id:
-        event_id = UUID(deduplication_id)
-    else:
-        identity = ":".join(
-            (
-                event_type,
-                str(device_info.get("devEui", "")),
-                str(observed_at_ns or ""),
-                str(payload.get("queueItemId", payload.get("downlinkId", ""))),
-            )
-        )
-        event_id = uuid5(_EVENT_NAMESPACE, identity)
-    return event_id, observed_at, observed_at_ns, device_info
-
-
-def _optional_text(value: object) -> str | None:
-    return value if isinstance(value, str) and value else None
-
-
-def _historical_payload(uplink: SensorUplink) -> dict[str, Any]:
-    return {
-        "time": uplink.observed_at.isoformat().replace("+00:00", "Z"),
-        "deviceInfo": {
-            "applicationName": uplink.application_name,
-            "deviceName": uplink.device_name,
-            "devEui": uplink.dev_eui,
-        },
-        "fCnt": uplink.f_cnt,
-        "fPort": uplink.f_port,
-        "object": dict(uplink.object),
-        "historical": True,
-    }
+    return reconcile_uplink_identities(uplinks, cursor.fetchall())
 
 
 __all__ = ["SensorRepository", "WatchdogHeartbeatStatus"]
