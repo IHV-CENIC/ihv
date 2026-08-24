@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Extract the shared sensor-store frame identity and matching contract from parity I/O
+      while preserving counter-reset disambiguation, timestamp tolerance, frame reports, and
+      all reconciliation consumers.
+  - `sensor_store_frame_identity` now owns ordered frame records, nearest unused matching,
+    tolerance policy, and report projection; parity, classification, and both repair directions
+    import it directly while `sensor_store_parity` retains store reads and audit assembly.
+
 - [x] Extract pure ThingsBoard-to-PostgreSQL payload-repair planning from SQL reconciliation
       while preserving explicit scope, conflict handling, approval hashes, no-overwrite writes,
       and post-write verification.

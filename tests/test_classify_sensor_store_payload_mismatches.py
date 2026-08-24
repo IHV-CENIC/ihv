@@ -3,7 +3,7 @@
 from dashboard.chirpstack.classify_sensor_store_payload_mismatches import (
     classify_matched_payload_values,
 )
-from dashboard.chirpstack.sensor_store_parity import FrameIdentity
+from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 def _pair() -> list[tuple[FrameIdentity, FrameIdentity]]:

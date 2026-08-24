@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.sensor_store_frame_identity` as the shared owner for ordered
+  frame identities, counter-reset-aware nearest matching, timestamp tolerance, and report
+  projection. Parity, classification, and both repair directions now import it directly; the
+  parity module retains ThingsBoard/PostgreSQL reads and audit assembly, and both frame readers
+  reuse the existing typed integer conversion owner.
+
 - Added `dashboard.chirpstack.thingsboard_payload_repair_plan` as the pure owner for exact
   repair records, explicit device/key selection, missing/equal/conflict classification,
   value-bound plan hashes, and redacted candidate samples. The effectful reconciler retains

@@ -7,83 +7,12 @@ mistaking separately recorded sink timestamps for different radio frames.
 
 from __future__ import annotations
 
-from bisect import bisect_left
-from collections import defaultdict
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Sequence
+from typing import Any
 
-from dashboard.influxdb.fleet_backfill_packets import source_value_from_columns
+from dashboard.chirpstack import sensor_store_frame_identity as frame_identity
+from dashboard.influxdb.fleet_backfill_packets import integer_value, source_value_from_columns
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from scripts.time_helpers import utc_now_iso
-
-
-MATCH_TOLERANCE_MS = 5 * 60 * 1_000
-
-
-@dataclass(frozen=True, order=True)
-class FrameIdentity:
-    """Identify one retained frame by sink timestamp and LoRaWAN frame counter."""
-
-    timestamp_ms: int
-    frame_counter: int
-
-
-def match_frame_identities(
-    thingsboard: Sequence[FrameIdentity],
-    postgres: Sequence[FrameIdentity],
-    *,
-    tolerance_ms: int = MATCH_TOLERANCE_MS,
-) -> tuple[
-    list[tuple[FrameIdentity, FrameIdentity]],
-    list[FrameIdentity],
-    list[FrameIdentity],
-]:
-    """Match same-counter frames within a bounded timestamp tolerance.
-
-    Frame counters may repeat after a device reset, so matches use the nearest unused
-    same-counter candidate rather than treating the counter as globally unique.
-    """
-
-    if tolerance_ms < 0:
-        raise ValueError("frame match tolerance must be non-negative")
-    by_counter: dict[int, list[tuple[int, int, FrameIdentity]]] = defaultdict(list)
-    for index, frame in enumerate(postgres):
-        by_counter[frame.frame_counter].append((frame.timestamp_ms, index, frame))
-    for candidates in by_counter.values():
-        candidates.sort()
-
-    used: set[int] = set()
-    matched: list[tuple[FrameIdentity, FrameIdentity]] = []
-    missing_postgres: list[FrameIdentity] = []
-    for source in sorted(thingsboard):
-        candidates = by_counter.get(source.frame_counter, [])
-        insertion = bisect_left(candidates, (source.timestamp_ms, -1, source))
-        nearest: tuple[int, int, FrameIdentity] | None = None
-        for offset in range(len(candidates)):
-            indexes = (insertion - 1 - offset, insertion + offset)
-            found_within_boundary = False
-            for candidate_index in indexes:
-                if candidate_index < 0 or candidate_index >= len(candidates):
-                    continue
-                timestamp_ms, global_index, candidate = candidates[candidate_index]
-                distance = abs(timestamp_ms - source.timestamp_ms)
-                if distance <= tolerance_ms:
-                    found_within_boundary = True
-                    if global_index not in used and (
-                        nearest is None or distance < abs(nearest[0] - source.timestamp_ms)
-                    ):
-                        nearest = (timestamp_ms, global_index, candidate)
-            if nearest is not None or not found_within_boundary:
-                break
-        if nearest is None:
-            missing_postgres.append(source)
-            continue
-        used.add(nearest[1])
-        matched.append((source, nearest[2]))
-
-    missing_thingsboard = [frame for index, frame in enumerate(postgres) if index not in used]
-    return matched, missing_postgres, missing_thingsboard
 
 
 def audit_sensor_store_parity(
@@ -155,7 +84,7 @@ def audit_sensor_store_parity(
             start_ms=start_ms,
             end_ms=end_ms,
         )
-        matched, missing_postgres, missing_thingsboard = match_frame_identities(
+        matched, missing_postgres, missing_thingsboard = frame_identity.match_frame_identities(
             thingsboard_frames,
             postgres_frames,
         )
@@ -201,9 +130,11 @@ def audit_sensor_store_parity(
                 "decoded_payload_mismatch_count": len(payload_mismatches),
                 "decoded_payload_digests_match": not payload_mismatches,
                 "decoded_payload_mismatches": payload_mismatches,
-                "thingsboard_only_frames": [_frame_record(item) for item in missing_postgres],
+                "thingsboard_only_frames": [
+                    frame_identity.frame_identity_record(item) for item in missing_postgres
+                ],
                 "influx_postgres_only_frames": [
-                    _frame_record(item) for item in missing_thingsboard
+                    frame_identity.frame_identity_record(item) for item in missing_thingsboard
                 ],
             }
         )
@@ -215,9 +146,9 @@ def audit_sensor_store_parity(
     return {
         "schema_version": 1,
         "recorded_at": utc_now_iso(),
-        "window_start": _format_timestamp(start_ms),
-        "window_end": _format_timestamp(end_ms),
-        "match_tolerance_ms": MATCH_TOLERANCE_MS,
+        "window_start": frame_identity.format_frame_timestamp(start_ms),
+        "window_end": frame_identity.format_frame_timestamp(end_ms),
+        "match_tolerance_ms": frame_identity.MATCH_TOLERANCE_MS,
         "scope": (
             "ThingsBoard f_cnt telemetry versus Influx-derived counter-bearing Postgres rows"
         ),
@@ -255,7 +186,7 @@ def read_thingsboard_frames(
     frame_counter_key: int,
     start_ms: int,
     end_ms: int,
-) -> list[FrameIdentity]:
+) -> list[frame_identity.FrameIdentity]:
     with connection.cursor() as cursor:
         cursor.execute(
             """
@@ -267,15 +198,16 @@ def read_thingsboard_frames(
             (device_id, frame_counter_key, start_ms, end_ms),
         )
         rows = list(cursor)
-    frames: list[FrameIdentity] = []
+    frames: list[frame_identity.FrameIdentity] = []
     for timestamp_ms, *columns in rows:
         value = source_value_from_columns(columns)
         if value is None:
             continue
-        number = float(value.value)
-        if not number.is_integer():
-            raise ValueError(f"non-integer ThingsBoard f_cnt at {timestamp_ms}")
-        frames.append(FrameIdentity(int(timestamp_ms), int(number)))
+        try:
+            frame_counter = integer_value(value)
+        except ValueError as error:
+            raise ValueError(f"non-integer ThingsBoard f_cnt at {timestamp_ms}") from error
+        frames.append(frame_identity.FrameIdentity(int(timestamp_ms), frame_counter))
     return frames
 
 
@@ -285,7 +217,7 @@ def read_postgres_frames(
     dev_eui: str,
     start_ms: int,
     end_ms: int,
-) -> list[FrameIdentity]:
+) -> list[frame_identity.FrameIdentity]:
     with connection.cursor() as cursor:
         cursor.execute(
             """
@@ -299,7 +231,8 @@ def read_postgres_frames(
             (dev_eui, start_ms * 1_000_000, end_ms * 1_000_000),
         )
         return [
-            FrameIdentity(int(timestamp_ms), int(counter)) for timestamp_ms, counter in cursor
+            frame_identity.FrameIdentity(int(timestamp_ms), int(counter))
+            for timestamp_ms, counter in cursor
         ]
 
 
@@ -483,27 +416,8 @@ def _read_postgres_payload_digests(
         }
 
 
-def _frame_record(frame: FrameIdentity) -> dict[str, Any]:
-    return {
-        "timestamp_ms": frame.timestamp_ms,
-        "observed_at": _format_timestamp(frame.timestamp_ms),
-        "frame_counter": frame.frame_counter,
-    }
-
-
-def _format_timestamp(value: int) -> str:
-    return (
-        datetime.fromtimestamp(value / 1_000, timezone.utc)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
-
-
 __all__ = [
-    "FrameIdentity",
-    "MATCH_TOLERANCE_MS",
     "audit_sensor_store_parity",
-    "match_frame_identities",
     "read_postgres_frames",
     "read_thingsboard_frames",
 ]

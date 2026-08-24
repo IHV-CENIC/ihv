@@ -884,6 +884,9 @@ cluster DNS, non-root/read-only filesystem controls, and read-only database tran
 apply additionally requires an approved report SHA-256. ThingsBoard writes require the
 separately mounted API Secret. PostgreSQL payload additions instead require an explicit device
 and key plus the exact live candidate-plan SHA-256 and value count.
+`sensor_store_frame_identity` owns ordered frame records, counter-reset-aware nearest matching,
+timestamp tolerance, and frame report projection for parity, classification, and both repair
+directions; `sensor_store_parity` retains database reads, payload digests, and audit assembly.
 `thingsboard_payload_repair_plan` owns pure repair records, selected report scope,
 missing/equal/conflict classification, value-bound hashing, and redacted samples;
 `reconcile_thingsboard_payload_fields` owns bounded reads, transactional no-overwrite writes,

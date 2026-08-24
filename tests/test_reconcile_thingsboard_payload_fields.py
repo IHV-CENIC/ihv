@@ -13,7 +13,7 @@ from dashboard.chirpstack.thingsboard_payload_repair_plan import (
     PostgresPayloadRow,
     plan_postgres_payload_repairs,
 )
-from dashboard.chirpstack.sensor_store_parity import FrameIdentity
+from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 def test_plan_adds_only_missing_postgres_scalar_on_exact_packet() -> None:

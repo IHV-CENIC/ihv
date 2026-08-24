@@ -9,7 +9,7 @@ import json
 from typing import Any
 
 from dashboard.chirpstack.payload_scalars import ScalarValue, scalar_values_equal
-from dashboard.chirpstack.sensor_store_parity import FrameIdentity
+from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 @dataclass(frozen=True)

@@ -3,7 +3,7 @@
 import pytest
 
 from dashboard.chirpstack import sensor_store_parity
-from dashboard.chirpstack.sensor_store_parity import (
+from dashboard.chirpstack.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
@@ -51,4 +51,6 @@ def test_frame_parity_does_not_reuse_one_candidate_or_cross_boundary() -> None:
     assert postgres_only == [FrameIdentity(2_000, 3)]
     with pytest.raises(ValueError, match="non-negative"):
         match_frame_identities([], [], tolerance_ms=-1)
+    assert not hasattr(sensor_store_parity, "FrameIdentity")
+    assert not hasattr(sensor_store_parity, "match_frame_identities")
     assert not hasattr(sensor_store_parity, "parse_timestamp")

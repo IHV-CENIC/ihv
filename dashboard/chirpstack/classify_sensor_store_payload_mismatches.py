@@ -7,9 +7,11 @@ from collections.abc import Mapping, Sequence
 import hashlib
 from typing import Any
 
-from dashboard.chirpstack.sensor_store_parity import (
+from dashboard.chirpstack.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
+)
+from dashboard.chirpstack.sensor_store_parity import (
     read_postgres_frames,
     read_thingsboard_frames,
 )

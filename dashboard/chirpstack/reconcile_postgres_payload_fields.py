@@ -9,11 +9,11 @@ from pathlib import Path
 from typing import Any
 
 from dashboard.chirpstack.payload_scalars import is_scalar_value, scalar_values_equal
-from dashboard.chirpstack.sensor_store_parity import (
+from dashboard.chirpstack.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
-from dashboard.influxdb.fleet_backfill_packets import source_value_from_columns
+from dashboard.influxdb.fleet_backfill_packets import integer_value, source_value_from_columns
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
@@ -144,10 +144,11 @@ def _read_missing_thingsboard_frames(
         value = source_value_from_columns(columns)
         if value is None:
             continue
-        number = float(value.value)
-        if not number.is_integer():
-            raise ValueError(f"non-integer ThingsBoard f_cnt at {timestamp_ms}")
-        frames.append(FrameIdentity(int(timestamp_ms), int(number)))
+        try:
+            frame_counter = integer_value(value)
+        except ValueError as error:
+            raise ValueError(f"non-integer ThingsBoard f_cnt at {timestamp_ms}") from error
+        frames.append(FrameIdentity(int(timestamp_ms), frame_counter))
     return frames
 
 

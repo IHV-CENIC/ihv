@@ -5,7 +5,7 @@ from dashboard.chirpstack.reconcile_postgres_payload_fields import (
     _read_scalar_postgres_rows,
     missing_thingsboard_values,
 )
-from dashboard.chirpstack.sensor_store_parity import FrameIdentity
+from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
 
 class _Cursor:
