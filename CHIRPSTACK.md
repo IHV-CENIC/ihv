@@ -716,8 +716,8 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 ## Code Map
 
 - `dashboard/chirpstack/client.py` owns authenticated gRPC channel and application-service
-  construction shared by integration clients, plus tenant, queue, downlink, and bounded live
-  event operations.
+  construction shared by integration, management, and audit clients, plus tenant, queue,
+  downlink, and bounded live event operations.
 - `dashboard/chirpstack/device_management.py` owns complete ChirpStack device/profile reads and
   writes atop the shared authenticated transport, including tenant identity, exact profile
   discovery, assignment inventory, and queue checks, without embedding fleet-specific target or

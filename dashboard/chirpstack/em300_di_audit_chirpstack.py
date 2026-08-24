@@ -6,7 +6,6 @@ from typing import Any
 
 from chirpstack_api.api import (
     application_pb2,
-    application_pb2_grpc,
     device_pb2,
     device_profile_pb2,
     device_profile_pb2_grpc,
@@ -87,7 +86,7 @@ class ChirpStackEm300Reader:
 
         self.settings = settings
         self.client = ChirpStackClient(settings)
-        self.applications = application_pb2_grpc.ApplicationServiceStub(self.client.channel)
+        self.applications = self.client.applications
         self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.client.channel)
         self.tenants = tenant_pb2_grpc.TenantServiceStub(self.client.channel)
 

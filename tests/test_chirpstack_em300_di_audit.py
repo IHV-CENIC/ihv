@@ -4,9 +4,51 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
+import pytest
+
+from dashboard.chirpstack import em300_di_audit_chirpstack as chirpstack_audit
+from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.em300_di_audit_contract import build_report
+
+
+def test_em300_reader_reuses_the_client_application_stub(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Do not construct a second application stub on the shared client channel."""
+
+    channel = object()
+    applications = object()
+    shared_client = SimpleNamespace(channel=channel, applications=applications)
+    profiles = object()
+    tenants = object()
+    client_factory = Mock(return_value=shared_client)
+    profile_stub = Mock(return_value=profiles)
+    tenant_stub = Mock(return_value=tenants)
+    monkeypatch.setattr(chirpstack_audit, "ChirpStackClient", client_factory)
+    monkeypatch.setattr(
+        chirpstack_audit.device_profile_pb2_grpc,
+        "DeviceProfileServiceStub",
+        profile_stub,
+    )
+    monkeypatch.setattr(
+        chirpstack_audit.tenant_pb2_grpc,
+        "TenantServiceStub",
+        tenant_stub,
+    )
+    settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
+
+    reader = chirpstack_audit.ChirpStackEm300Reader(settings)
+
+    assert reader.applications is applications
+    assert reader.profiles is profiles
+    assert reader.tenants is tenants
+    client_factory.assert_called_once_with(settings)
+    profile_stub.assert_called_once_with(channel)
+    tenant_stub.assert_called_once_with(channel)
 
 
 def _chirpstack_state() -> dict[str, Any]:

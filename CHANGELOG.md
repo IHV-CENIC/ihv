@@ -2,6 +2,10 @@
 
 ## 2026-08-23
 
+- Reused `ChirpStackClient.applications` in the read-only EM300-DI audit reader instead of
+  constructing a second application-service stub on the same channel. Its profile and tenant
+  reads, evidence shape, and secret-redaction contract remain unchanged.
+
 - Moved `ChirpStackDeviceManager` onto the shared `ChirpStackApplicationClient` transport.
   Device, profile, and tenant operations still preserve complete resources and caller-owned
   mutation policy, while authenticated channel and application-stub construction have one

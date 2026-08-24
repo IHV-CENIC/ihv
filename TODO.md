@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Reuse the shared ChirpStack application-service stub in the EM300-DI audit reader without
+      changing its read-only evidence collection or redaction contract.
+  - `ChirpStackEm300Reader` now consumes `ChirpStackClient.applications` instead of
+    constructing a second application stub on the same channel; profile and tenant access
+    remain local.
+
 - [x] Reuse the authenticated ChirpStack application client in device/profile management while
       preserving complete-resource reads, mutations, and caller-owned safety policy.
   - `ChirpStackDeviceManager` now extends `ChirpStackApplicationClient`; device, profile, and
