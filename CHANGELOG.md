@@ -2,6 +2,10 @@
 
 ## 2026-08-24
 
+- Routed primary-device Influx replay timestamps through the shared
+  `scripts.time_helpers.parse_rfc3339_ns` owner. Line-protocol output retains exact nanosecond
+  identity while the replay-local regex/parser and redundant datetime dependencies are gone.
+
 - Added `map.sensor_ingestion.backfill_reports` as the shared schema-v1 owner for bounded
   window reports, complete producer reports, PostgreSQL range metadata, and validated
   contiguous report merges. The producer and merger CLIs retain InfluxDB/PostgreSQL access,

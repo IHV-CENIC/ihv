@@ -5,12 +5,11 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 import json
 import math
 import os
 from pathlib import Path
-import re
 import sys
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -22,27 +21,10 @@ from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts.json_helpers import write_json
 from scripts.incluster_runtime import require_incluster_runtime
-from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso
+from scripts.time_helpers import parse_aware_rfc3339_utc, parse_rfc3339_ns, utc_now_iso
 
 
 TAG_KEYS = ("application_name", "dev_eui", "device_name", "dr", "f_port", "frequency")
-_RFC3339 = re.compile(
-    r"^(?P<seconds>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"
-    r"(?:\.(?P<fraction>\d{1,9}))?Z$"
-)
-
-
-def _timestamp_ns(value: str) -> int:
-    """Parse an RFC 3339 timestamp without losing nanosecond precision."""
-
-    match = _RFC3339.fullmatch(value)
-    if match is None:
-        raise ValueError(f"invalid RFC 3339 nanosecond timestamp: {value!r}")
-    seconds = datetime.strptime(match.group("seconds"), "%Y-%m-%dT%H:%M:%S").replace(
-        tzinfo=timezone.utc
-    )
-    fraction = (match.group("fraction") or "").ljust(9, "0")
-    return int(seconds.timestamp()) * 1_000_000_000 + int(fraction or "0")
 
 
 def _field_literal(kind: str, value: str) -> str:
@@ -77,7 +59,8 @@ def line_protocol(row: dict[str, str]) -> str:
     series = ",".join([measurement, *tags])
     field = escape_tag(row["field"])
     value = _field_literal(row["value_type"], row["value_text"])
-    return f"{series} {field}={value} {_timestamp_ns(row['timestamp'])}"
+    _observed_at, timestamp_ns = parse_rfc3339_ns(row["timestamp"])
+    return f"{series} {field}={value} {timestamp_ns}"
 
 
 def _flux_query(start: datetime, stop: datetime, bucket: str) -> str:

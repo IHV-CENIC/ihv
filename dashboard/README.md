@@ -871,8 +871,10 @@ pending bytes on the direct standby URL and the temporary normalization proxy is
 typed source-packet projection in `fleet_backfill_packets.py`, safe frame-counter correlation
 and missing-point selection in `fleet_backfill_planning.py`, shared strict RFC 3339 conversion
 in `scripts.time_helpers`, and shared repair-safe scalar semantics in `payload_scalars.py`.
-Matched ThingsBoard composition stays in `fleet_backfill_source_planning.py`; canonical Influx
-rendering stays in `fleet_backfill_serialization.py`. Primitive Influx transport stays in
+Primary-device line-protocol replay uses the same shared parser to retain full nanosecond
+identity without a second regex contract. Matched ThingsBoard composition stays in
+`fleet_backfill_source_planning.py`; canonical Influx rendering stays in
+`fleet_backfill_serialization.py`. Primitive Influx transport stays in
 `fleet_backfill_influx.py`, while `fleet_backfill_reconciliation.py` owns fleet-window reads
 and exact post-write identity comparison; `fleet_backfill_execution.py` retains ThingsBoard
 orchestration and guarded writes. Focused tests keep pure packet, source, time, point, and line

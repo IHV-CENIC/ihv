@@ -234,6 +234,11 @@
 
 ## Maintenance
 
+- [x] Route the remaining primary-device replay nanosecond timestamp parser through the shared
+      RFC 3339 owner.
+  - Primary-device line-protocol reconstruction now consumes `parse_rfc3339_ns` directly; its
+    private regex/parser and redundant datetime dependencies are removed without an alias.
+
 - [x] Extract the shared sensor-history backfill report contract from producer and merger CLI
       orchestration.
   - `backfill_reports` now owns window/report construction, PostgreSQL range projection, and
