@@ -1,122 +1,24 @@
-"""Persist local MQTT receipts and lease replay work from PostgreSQL."""
+"""Lease and settle local-archive replay deliveries in PostgreSQL."""
 
 from __future__ import annotations
 
 from datetime import datetime
 
 from dashboard.chirpstack.local_archive import postgres_connection
-from dashboard.chirpstack.local_archive.contracts import ApplicationEvent, GatewayEvent
 from dashboard.chirpstack.local_archive.delivery_contracts import (
     ReplayItem as _ReplayItem,
 )
 from dashboard.chirpstack.local_archive.delivery_contracts import (
     replay_item_from_row as _replay_item_from_row,
 )
-from dashboard.chirpstack.local_archive.schema import SCHEMA, SINKS, initialize_archive_schema
+from dashboard.chirpstack.local_archive.schema import SCHEMA, SINKS
 
 
-class ArchiveRepository:
-    """Open short local transactions so broker acknowledgements follow durable commits."""
+class ArchiveDeliveryRepository:
+    """Own replay leases, delivery outcomes, verified boundaries, and status reads."""
 
     def __init__(self, archive_dsn: str) -> None:
         self.archive_dsn = archive_dsn
-
-    def initialize(self) -> None:
-        """Apply the additive archive schema and native-event enqueue trigger."""
-
-        with (
-            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
-            connection.cursor() as cursor,
-        ):
-            initialize_archive_schema(cursor)
-
-    def record_application_event(
-        self,
-        event: ApplicationEvent,
-        *,
-        qos: int,
-        retain: bool,
-        duplicate: bool,
-    ) -> None:
-        """Store one exact application JSON envelope and enqueue every sink."""
-
-        from psycopg2.extras import Json
-
-        with (
-            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
-            connection.cursor() as cursor,
-        ):
-            cursor.execute(
-                f"""
-                insert into {SCHEMA}.application_events (
-                    deduplication_id, event_time, event_time_ns, mqtt_topic, payload,
-                    raw_payload, payload_sha256, mqtt_qos, mqtt_retain, mqtt_duplicate
-                ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                on conflict (deduplication_id) do update set
-                    broker_delivery_count =
-                        {SCHEMA}.application_events.broker_delivery_count + 1,
-                    last_captured_at = now(),
-                    mqtt_duplicate =
-                        {SCHEMA}.application_events.mqtt_duplicate or excluded.mqtt_duplicate
-                """,
-                (
-                    event.deduplication_id,
-                    event.event_time,
-                    event.event_time_ns,
-                    event.topic,
-                    Json(dict(event.payload)),
-                    event.raw_payload,
-                    event.payload_sha256,
-                    qos,
-                    retain,
-                    duplicate,
-                ),
-            )
-            cursor.execute(
-                f"""
-                insert into {SCHEMA}.deliveries (deduplication_id, sink)
-                select %s, sink from unnest(%s::text[]) as sink
-                on conflict (deduplication_id, sink) do nothing
-                """,
-                (event.deduplication_id, list(SINKS)),
-            )
-
-    def record_gateway_event(
-        self,
-        event: GatewayEvent,
-        *,
-        message_id: int,
-        qos: int,
-        retain: bool,
-        duplicate: bool,
-    ) -> None:
-        """Append one opaque gateway receipt, including MQTT retransmitted copies."""
-
-        with (
-            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
-            connection.cursor() as cursor,
-        ):
-            cursor.execute(
-                f"""
-                insert into {SCHEMA}.gateway_frames (
-                    mqtt_topic, topic_prefix, gateway_id, event_type, raw_payload,
-                    payload_sha256, mqtt_message_id, mqtt_qos, mqtt_retain,
-                    mqtt_duplicate
-                ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                """,
-                (
-                    event.topic,
-                    event.topic_prefix,
-                    event.gateway_id,
-                    event.event_type,
-                    event.raw_payload,
-                    event.payload_sha256,
-                    message_id,
-                    qos,
-                    retain,
-                    duplicate,
-                ),
-            )
 
     def claim_deliveries(
         self,
@@ -422,4 +324,4 @@ class ArchiveRepository:
         )
 
 
-__all__ = ["ArchiveRepository"]
+__all__ = ["ArchiveDeliveryRepository"]

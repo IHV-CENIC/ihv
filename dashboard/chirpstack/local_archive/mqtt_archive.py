@@ -7,8 +7,9 @@ import json
 import os
 from typing import Any, Mapping
 
+from dashboard.chirpstack.local_archive import schema as archive_schema
 from dashboard.chirpstack.local_archive.contracts import application_event, gateway_event
-from dashboard.chirpstack.local_archive.repository import ArchiveRepository
+from dashboard.chirpstack.local_archive.receipt_repository import ArchiveReceiptRepository
 
 
 DEFAULT_TOPICS = (
@@ -62,7 +63,7 @@ class MqttArchiveSettings:
 
 
 def archive_message(
-    repository: ArchiveRepository,
+    receipt_repository: ArchiveReceiptRepository,
     *,
     topic: str,
     payload: bytes,
@@ -75,7 +76,7 @@ def archive_message(
 
     application = application_event(topic, payload)
     if application is not None:
-        repository.record_application_event(
+        receipt_repository.record_application_event(
             application,
             qos=qos,
             retain=retain,
@@ -84,7 +85,7 @@ def archive_message(
         return "application_up"
     gateway = gateway_event(topic, payload)
     if gateway is not None:
-        repository.record_gateway_event(
+        receipt_repository.record_gateway_event(
             gateway,
             message_id=message_id,
             qos=qos,
@@ -98,11 +99,11 @@ def archive_message(
 def main() -> int:
     """Run the persistent-session MQTT archive subscriber."""
 
-    import paho.mqtt.client as mqtt
+    import paho.mqtt.client as mqtt  # pyright: ignore[reportMissingImports]
 
     settings = MqttArchiveSettings.from_env()
-    repository = ArchiveRepository(settings.postgres_dsn)
-    repository.initialize()
+    archive_schema.initialize_archive_database(settings.postgres_dsn)
+    receipt_repository = ArchiveReceiptRepository(settings.postgres_dsn)
     client = mqtt.Client(
         callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
         client_id=settings.client_id,
@@ -142,7 +143,7 @@ def main() -> int:
     def on_message(connected: Any, _userdata: object, message: Any) -> None:
         try:
             classification = archive_message(
-                repository,
+                receipt_repository,
                 topic=str(message.topic),
                 payload=bytes(message.payload),
                 message_id=int(message.mid),

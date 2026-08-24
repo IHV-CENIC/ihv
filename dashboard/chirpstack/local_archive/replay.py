@@ -22,10 +22,13 @@ from dashboard.chirpstack.local_archive.delivery_contracts import (
     DeviceIntegrations,
     ReplayItem,
 )
+from dashboard.chirpstack.local_archive.delivery_repository import (
+    ArchiveDeliveryRepository,
+)
 from dashboard.chirpstack.local_archive.integration_repository import (
     ArchiveIntegrationRepository,
 )
-from dashboard.chirpstack.local_archive.repository import ArchiveRepository
+from dashboard.chirpstack.local_archive import schema as archive_schema
 from dashboard.chirpstack.local_archive.schema import SINKS
 
 
@@ -108,21 +111,21 @@ def deliver(
 
 def run_once(
     settings: ReplaySettings,
-    repository: ArchiveRepository,
+    delivery_repository: ArchiveDeliveryRepository,
     integration_repository: ArchiveIntegrationRepository,
 ) -> dict[str, Any]:
     """Process one bounded delivery batch using separate ledger and integration owners."""
 
-    repository.initialize()
+    archive_schema.initialize_archive_database(settings.archive_dsn)
     refreshed = integration_repository.snapshot_integrations()
     if not settings.enabled:
         return {
             "enabled": False,
             "claimed": 0,
             "configuration_snapshots_refreshed": refreshed,
-            **repository.summary(),
+            **delivery_repository.summary(),
         }
-    items = repository.claim_deliveries(
+    items = delivery_repository.claim_deliveries(
         settings.batch_size,
         settings.lease_seconds,
         sinks=settings.sinks,
@@ -143,7 +146,7 @@ def run_once(
                 postgres_http_path_suffix=settings.postgres_http_path_suffix,
             )
         except MissingSinkConfiguration as error:
-            repository.mark_failed(
+            delivery_repository.mark_failed(
                 item,
                 str(error),
                 http_status=None,
@@ -152,14 +155,14 @@ def run_once(
             blocked_count += 1
         except Exception as error:  # noqa: BLE001 - retry ledger owns transport failures.
             status = getattr(error, "status", None)
-            repository.mark_failed(
+            delivery_repository.mark_failed(
                 item,
                 f"{type(error).__name__}: {error}",
                 http_status=status if isinstance(status, int) else None,
             )
             failed_count += 1
         else:
-            repository.mark_delivered(item, http_status=status)
+            delivery_repository.mark_delivered(item, http_status=status)
             delivered_count += 1
     return {
         "enabled": True,
@@ -168,7 +171,7 @@ def run_once(
         "failed": failed_count,
         "blocked": blocked_count,
         "configuration_snapshots_refreshed": refreshed,
-        **repository.summary(),
+        **delivery_repository.summary(),
     }
 
 
@@ -335,7 +338,7 @@ def main() -> int:
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
     settings = ReplaySettings.from_env()
-    repository = ArchiveRepository(settings.archive_dsn)
+    delivery_repository = ArchiveDeliveryRepository(settings.archive_dsn)
     integration_repository = ArchiveIntegrationRepository(
         settings.archive_dsn,
         settings.core_dsn,
@@ -351,7 +354,7 @@ def main() -> int:
     while not stopping:
         print(
             json.dumps(
-                run_once(settings, repository, integration_repository),
+                run_once(settings, delivery_repository, integration_repository),
                 sort_keys=True,
             ),
             flush=True,

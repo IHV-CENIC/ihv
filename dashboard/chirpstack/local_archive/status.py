@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import os
 
-from dashboard.chirpstack.local_archive.repository import ArchiveRepository
+from dashboard.chirpstack.local_archive.delivery_repository import (
+    ArchiveDeliveryRepository,
+)
+from dashboard.chirpstack.local_archive.schema import initialize_archive_database
 
 
 def main() -> int:
@@ -14,9 +17,9 @@ def main() -> int:
     dsn = os.getenv("ARCHIVE_POSTGRES_DSN", "")
     if not dsn:
         raise ValueError("ARCHIVE_POSTGRES_DSN is required")
-    repository = ArchiveRepository(dsn)
-    repository.initialize()
-    print(json.dumps(repository.summary(), sort_keys=True))
+    initialize_archive_database(dsn)
+    delivery_repository = ArchiveDeliveryRepository(dsn)
+    print(json.dumps(delivery_repository.summary(), sort_keys=True))
     return 0
 
 

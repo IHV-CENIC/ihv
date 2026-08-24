@@ -9,6 +9,22 @@ SCHEMA = "ihv_archive"
 SINKS = ("thingsboard", "influxdb", "postgres_http")
 
 
+def initialize_archive_database(archive_dsn: str) -> None:
+    """Apply the additive archive schema in one bounded transaction.
+
+    Args:
+        archive_dsn: Local archive PostgreSQL data-source name.
+    """
+
+    from dashboard.chirpstack.local_archive import postgres_connection
+
+    with (
+        postgres_connection.open_postgres_connection(archive_dsn) as connection,
+        connection.cursor() as cursor,
+    ):
+        initialize_archive_schema(cursor)
+
+
 def initialize_archive_schema(cursor: Any) -> None:
     """Create raw MQTT archives and the durable per-sink delivery ledger."""
 
@@ -243,4 +259,9 @@ def initialize_archive_schema(cursor: Any) -> None:
         cursor.execute(statement)
 
 
-__all__ = ["SCHEMA", "SINKS", "initialize_archive_schema"]
+__all__ = [
+    "SCHEMA",
+    "SINKS",
+    "initialize_archive_database",
+    "initialize_archive_schema",
+]

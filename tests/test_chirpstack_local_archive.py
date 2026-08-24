@@ -14,6 +14,7 @@ import pytest
 
 from dashboard.chirpstack.local_archive import contracts as archive_contracts
 from dashboard.chirpstack.local_archive import cutover as archive_cutover
+from dashboard.chirpstack.local_archive import delivery_repository
 from dashboard.chirpstack.local_archive.config_edit import (
     patch_chirpstack_config,
     patch_gateway_bridge_config,
@@ -57,7 +58,8 @@ from dashboard.chirpstack.local_archive.payloads import (
 )
 from dashboard.chirpstack.local_archive.replay import HttpResult, ReplaySettings
 from dashboard.chirpstack.local_archive import postgres_connection
-from dashboard.chirpstack.local_archive import repository as archive_repository
+from dashboard.chirpstack.local_archive import receipt_repository
+from dashboard.chirpstack.local_archive import schema as archive_schema
 from dashboard.chirpstack.local_archive.schema import initialize_archive_schema
 
 
@@ -217,14 +219,23 @@ def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> No
         "server": "https://thingsboard.example"
     }
     assert integrations.configurations["HTTP"] == {"endpoint": "https://map.example"}
-    assert archive_repository.__all__ == ["ArchiveRepository"]
-    assert not hasattr(archive_repository, "ReplayItem")
-    assert not hasattr(archive_repository, "DeviceIntegrations")
-    assert not hasattr(archive_repository.ArchiveRepository, "snapshot_integrations")
-    assert not hasattr(archive_repository.ArchiveRepository, "device_integrations")
-    assert not hasattr(archive_repository.ArchiveRepository, "_connect")
+    assert delivery_repository.__all__ == ["ArchiveDeliveryRepository"]
+    assert receipt_repository.__all__ == ["ArchiveReceiptRepository"]
+    assert not hasattr(
+        delivery_repository.ArchiveDeliveryRepository, "record_application_event"
+    )
+    assert not hasattr(delivery_repository.ArchiveDeliveryRepository, "record_gateway_event")
+    assert not hasattr(receipt_repository.ArchiveReceiptRepository, "claim_deliveries")
+    assert not hasattr(receipt_repository.ArchiveReceiptRepository, "mark_delivered")
+    assert not (REPO_ROOT / "dashboard/chirpstack/local_archive/repository.py").exists()
     assert integration_repository.__all__ == ["ArchiveIntegrationRepository"]
     assert postgres_connection.__all__ == ["open_postgres_connection"]
+    assert archive_schema.__all__ == [
+        "SCHEMA",
+        "SINKS",
+        "initialize_archive_database",
+        "initialize_archive_schema",
+    ]
     for retired_name in (
         "backup_integrations",
         "delete_integrations",
@@ -533,12 +544,10 @@ def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
     ]
 
 
-class _CutoverArchiveRepository:
+class _CutoverDeliveryRepository:
     def __init__(self, calls: list[str]) -> None:
         self.calls = calls
-
-    def initialize(self) -> None:
-        self.calls.append("initialize_archive")
+        self.archive_dsn = "archive-dsn"
 
     def mark_verified_through(self, *, cutoff: datetime, expected_events: int) -> int:
         assert cutoff == datetime(2026, 8, 21, 5, 48, 57, tzinfo=timezone.utc)
@@ -593,11 +602,18 @@ class _CutoverIntegrationRepository:
         return len(self.rows)
 
 
-def test_database_cutover_uses_separate_ledger_and_integration_owners() -> None:
+def test_database_cutover_uses_separate_ledger_and_integration_owners(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls: list[str] = []
-    repository = _CutoverArchiveRepository(calls)
+    repository = _CutoverDeliveryRepository(calls)
     integrations = _CutoverIntegrationRepository(calls)
     cutoff = datetime(2026, 8, 21, 5, 48, 57, tzinfo=timezone.utc)
+    monkeypatch.setattr(
+        archive_schema,
+        "initialize_archive_database",
+        lambda dsn: calls.append("initialize_archive") if dsn == "archive-dsn" else None,
+    )
 
     report = archive_cutover.apply_database_cutover(
         cast(Any, repository),
@@ -816,12 +832,6 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
 
 
 class _DisabledReplayRepository:
-    def __init__(self) -> None:
-        self.initialized = False
-
-    def initialize(self) -> None:
-        self.initialized = True
-
     def summary(self) -> dict[str, int]:
         return {"configuration_snapshots": 27}
 
@@ -835,7 +845,9 @@ class _DisabledIntegrationRepository:
         return 27
 
 
-def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery() -> None:
+def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     settings = ReplaySettings.from_env(
         {
             "ARCHIVE_POSTGRES_DSN": "postgresql://archive",
@@ -844,6 +856,12 @@ def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery() 
     )
     repository = _DisabledReplayRepository()
     integrations = _DisabledIntegrationRepository()
+    initialized: list[str] = []
+    monkeypatch.setattr(
+        archive_schema,
+        "initialize_archive_database",
+        initialized.append,
+    )
 
     result = replay.run_once(
         settings,
@@ -851,7 +869,7 @@ def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery() 
         cast(Any, integrations),
     )
 
-    assert repository.initialized is True
+    assert initialized == ["postgresql://archive"]
     assert integrations.snapshotted is True
     assert result == {
         "enabled": False,

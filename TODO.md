@@ -234,13 +234,21 @@
 
 ## Maintenance
 
+- [x] Split local-archive MQTT receipt persistence from replay delivery-ledger persistence
+      while preserving schema initialization, durable acknowledgement, lease, retry,
+      frozen-boundary verification, and credential-free status behavior.
+  - `receipt_repository` now owns exact application/gateway commits; `delivery_repository` owns
+    leases, attempts, outcomes, verified boundaries, and status reads; `schema` owns database
+    initialization. The aggregate `repository` module is removed, and the MQTT, replay,
+    cutover, and status commands compose only their direct owners.
+
 - [x] Split local-archive integration snapshots and cutover persistence from the event/delivery
       repository while preserving credential handling, frozen-boundary verification, rollback,
       replay configuration refresh, and transaction behavior.
   - `postgres_connection` now owns bounded UUID-aware connections; `integration_repository`
-    owns credential snapshots and guarded cutover/rollback persistence; `repository` retains
-    MQTT receipts and the delivery ledger. Replay and cutover compose the direct owners without
-    repository or CLI compatibility surfaces.
+    owns credential snapshots and guarded cutover/rollback persistence; `receipt_repository`
+    and `delivery_repository` own MQTT receipts and the delivery ledger. Replay and cutover
+    compose the direct owners without aggregate-repository or CLI compatibility surfaces.
 
 - [x] Extract pure PostgreSQL-to-ThingsBoard payload repair policy from its reconciler while
       preserving count-based key selection, raw-payload exclusions, scalar-only additions,

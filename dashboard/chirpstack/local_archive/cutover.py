@@ -16,10 +16,13 @@ from dashboard.chirpstack.local_archive.installation_config import (
     DEFAULT_COMPOSE_DIR,
     InstallationPaths,
 )
+from dashboard.chirpstack.local_archive.delivery_repository import (
+    ArchiveDeliveryRepository,
+)
 from dashboard.chirpstack.local_archive.integration_repository import (
     ArchiveIntegrationRepository,
 )
-from dashboard.chirpstack.local_archive.repository import ArchiveRepository
+from dashboard.chirpstack.local_archive import schema as archive_schema
 
 
 DIRECT_KINDS = ("Http", "InfluxDb", "ThingsBoard")
@@ -101,7 +104,7 @@ def require_chirpstack_stopped(paths: InstallationPaths) -> None:
 
 
 def apply_database_cutover(
-    repository: ArchiveRepository,
+    delivery_repository: ArchiveDeliveryRepository,
     integration_repository: ArchiveIntegrationRepository,
     *,
     cutoff: datetime,
@@ -110,7 +113,7 @@ def apply_database_cutover(
 ) -> dict[str, Any]:
     """Back up direct integrations and close the externally verified ledger."""
 
-    repository.initialize()
+    archive_schema.initialize_archive_database(delivery_repository.archive_dsn)
     snapshots = integration_repository.snapshot_integrations()
     rows = validate_integration_rows(
         integration_repository.read_direct_integrations(DIRECT_KINDS),
@@ -123,7 +126,7 @@ def apply_database_cutover(
     )
     if backup_count != len(rows):
         raise ValueError(f"integration backup is incomplete: {backup_count} of {len(rows)}")
-    verified_deliveries = repository.mark_verified_through(
+    verified_deliveries = delivery_repository.mark_verified_through(
         cutoff=cutoff,
         expected_events=expected_events,
     )
@@ -147,7 +150,7 @@ def apply_database_cutover(
 
 def apply_cutover(
     paths: InstallationPaths,
-    repository: ArchiveRepository,
+    delivery_repository: ArchiveDeliveryRepository,
     integration_repository: ArchiveIntegrationRepository,
     *,
     cutoff: datetime,
@@ -158,7 +161,7 @@ def apply_cutover(
 
     require_chirpstack_stopped(paths)
     report = apply_database_cutover(
-        repository,
+        delivery_repository,
         integration_repository,
         cutoff=cutoff,
         expected_events=expected_events,
@@ -249,7 +252,7 @@ def main() -> int:
         repo_root=(compose_dir / "local-archive/repo").resolve(),
         backup_root=(compose_dir / "local-archive/backups").resolve(),
     )
-    repository = ArchiveRepository(archive_dsn)
+    delivery_repository = ArchiveDeliveryRepository(archive_dsn)
     integration_repository = ArchiveIntegrationRepository(archive_dsn, core_dsn)
     if args.rollback is not None:
         if args.database_only:
@@ -273,14 +276,14 @@ def main() -> int:
         }
         if args.database_only:
             report = apply_database_cutover(
-                repository,
+                delivery_repository,
                 integration_repository,
                 **arguments,
             )
         else:
             report = apply_cutover(
                 paths,
-                repository,
+                delivery_repository,
                 integration_repository,
                 **arguments,
             )

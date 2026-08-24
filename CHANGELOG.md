@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Replaced the aggregate local-archive repository with direct receipt and delivery-ledger
+  persistence owners. Exact MQTT application/gateway commits now live in `receipt_repository`;
+  leases, attempts, outcomes, frozen-boundary verification, and credential-free status reads
+  live in `delivery_repository`; and `schema` owns database initialization. MQTT, replay,
+  cutover, and status compose those owners without a repository compatibility module.
+
 - Split local-archive persistence into direct PostgreSQL connection, integration, and
   receipt/delivery owners. Replay now composes the delivery ledger with credential snapshots;
   cutover composes frozen-boundary verification with guarded integration backup, deletion, and
