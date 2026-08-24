@@ -33,6 +33,7 @@ data:
   ZOOKEEPER_ENABLED: "true"
   ZOOKEEPER_URL: thingsboard-native-zookeeper:2181
   JS_EVALUATOR: remote
+  TBEL_MAX_TOTAL_ARGS_SIZE: "1300000"
   HTTP_LOG_CONTROLLER_ERROR_STACK_TRACE: "false"
 ---
 apiVersion: v1

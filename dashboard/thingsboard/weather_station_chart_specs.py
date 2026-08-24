@@ -178,11 +178,19 @@ RAINFALL_SERIES_SPECS = (
         MILLIMETERS_TO_INCHES_POST_FUNC,
     ),
     LineSeriesSpec(
-        "rainfall24h",
+        "rainfallRolling24h",
         "Rolling rainfall (24 hours)",
         "in",
         3,
         "#1565c0",
+        MILLIMETERS_TO_INCHES_POST_FUNC,
+    ),
+    LineSeriesSpec(
+        "rainfallRolling10d",
+        "Rolling rainfall (10 days)",
+        "in",
+        3,
+        "#0d47a1",
         MILLIMETERS_TO_INCHES_POST_FUNC,
     ),
 )
@@ -212,7 +220,7 @@ ORIENTATION_SERIES_SPECS = (
 
 RAINFALL_AXIS_SPECS = (
     AxisSpec("rainfallInterval", "Rainfall interval", "left", "in", 3),
-    AxisSpec("rainfallRolling24h", "Rolling rainfall (24 hours)", "right", "in", 3),
+    AxisSpec("rainfallRolling", "Rolling rainfall total", "right", "in", 3),
 )
 LIGHTNING_AXIS_SPECS = (
     AxisSpec("strikes", "Strikes", "left", "count", 0),

@@ -63,7 +63,7 @@ credentials.
   telemetry-key report assembly for the telemetry inventory command
 - `dashboard/thingsboard/weather_station.json`: the checked-in `Weather Station` dashboard
   export, bound to the ATMOS 41 and Apogee SU-221 UV telemetry devices and explicit about
-  interval rainfall and UV-A irradiance units
+  interval, rolling 24-hour, rolling 10-day, and UV-A irradiance units
 - `dashboard/thingsboard/growing_degree_days.json`: the checked-in `Growing Degree Days`
   dashboard, with synchronized in-card 2020–2026 year dropdowns, a January 1–September 30
   visible range, and two cumulative lines in 2026
@@ -335,8 +335,8 @@ credentials.
 - `dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py`: authenticated tenant test,
   root-chain readback, snapshot-protected apply, and CLI output orchestration
 - `dashboard/thingsboard/rolling_rainfall_calculated_field.py`: ThingsBoard 4.3 owner for the
-  ATMOS 41 rolling 24-hour rainfall argument, capacity preflight, live TBEL test, idempotent
-  reconciliation, and rollback/report evidence
+  ATMOS 41 rolling 24-hour and 10-day rainfall arguments, point/state/TBEL capacity contracts,
+  live TBEL tests, idempotent reconciliation, and guarded missing-only backfill evidence
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
   series, imperial conversion scripts, and stable chart-axis assignments
 - `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported chart
@@ -1325,23 +1325,42 @@ verification remain tracked as durable historical evidence.
 
 The shared dashboard time window defaults to unaggregated telemetry so rain-gauge tips are not
 silently averaged into a fractional interval. The dedicated `Rainfall` widget plots the clean
-normalizer-owned interval value on its left axis and persisted `rainfall24h` on its right axis.
-The `ATMOS 41 rolling 24-hour rainfall` ThingsBoard 4.3 Script calculated field parameterizes a
-`TS_ROLLING` `atmos41Precipitation` argument with an 86,400,000-ms window and sums its interval
-millimetres into `rainfall24h`; the dashboard converts both series to inches. The 4,000-point
-argument limit is deliberately above the observed 2,849-point daily maximum, and the sync
-command refuses to create or update the field unless the tenant profile exposes the same
-capacity. `Latest` is therefore independent of the selected dashboard time window. The legend
-suppresses `Total` because summing an already rolling line is not meaningful. Lightning has
-separate count and distance axes rather than sharing the rainfall scale.
+normalizer-owned interval value on its left axis and persisted `rainfallRolling24h` and
+`rainfallRolling10d` totals on its right axis. Two ThingsBoard 4.3 Script calculated fields
+parameterize `TS_ROLLING` `atmos41Precipitation` arguments with 86,400,000-ms and
+864,000,000-ms windows, sum the source intervals, and persist each result at `ctx.latestTs`.
+The dashboard converts all three millimetre series to inches with three decimals. `Latest` is
+independent of the selected dashboard time window, and the legend suppresses `Total` because
+summing an already rolling line is not meaningful. Lightning has separate count and distance
+axes rather than sharing the rainfall scale.
 
-Reconcile the calculated field before regenerating and importing the dashboard:
+The 4,000- and 40,000-point argument limits cover the observed 2,849-point daily maximum and a
+complete 10-day window. The owner refuses to create or update either field unless the tenant
+reports at least 40,000 rolling points. A complete 40,000-point TBEL argument consumes
+1,280,044 units under ThingsBoard's own accounting, so the native runtime manifest sets
+`TBEL_MAX_TOTAL_ARGS_SIZE=1300000`. The live default tenant profile also retains
+`maxDataPointsPerRollingArg=40000` and `maxStateSizeInKBytes=1024`; the latter two settings are
+system-tenant-profile data and cannot be reconciled by the tenant-admin calculated-field API.
+Reduce them only when also removing or shrinking the rolling fields.
+
+Reconcile the calculated fields before regenerating and importing the dashboard. For a
+historical repair, first freeze the source's latest timestamp and run without `--apply`;
+inspect the reported missing-only SHA-256 and value count, then repeat the exact boundary and
+approvals:
 
 ```bash
 python -m dashboard.thingsboard.rolling_rainfall_calculated_field \
+  --backfill-end-ts <frozen-source-latest-ts> \
+  --backfill-window-days 7 \
+  --report dashboard/thingsboard/reconciliation/rolling_rainfall_calculated_fields_10d_plan.json
+python -m dashboard.thingsboard.rolling_rainfall_calculated_field \
   --apply \
-  --snapshot dashboard/thingsboard/reconciliation/rolling_rainfall_calculated_field_before.json \
-  --report dashboard/thingsboard/reconciliation/rolling_rainfall_calculated_field_live.json
+  --snapshot dashboard/thingsboard/reconciliation/rolling_rainfall_calculated_fields_runtime_repair_before.json \
+  --report dashboard/thingsboard/reconciliation/rolling_rainfall_calculated_fields_10d_live.json \
+  --backfill-end-ts <same-frozen-source-latest-ts> \
+  --backfill-window-days 7 \
+  --approved-backfill-plan-sha256 <reviewed-sha256> \
+  --approved-backfill-value-count <reviewed-value-count>
 python -m dashboard.thingsboard.weather_station_dashboard_generation \
   --source dashboard/thingsboard/weather_station.json \
   --output dashboard/thingsboard/weather_station.json
@@ -1350,9 +1369,9 @@ python -m dashboard.thingsboard.thingsboard_import_dashboard \
   --replace-existing
 ```
 
-The live default tenant profile has `maxDataPointsPerRollingArg=4000`. That setting is owned by
-the ThingsBoard system tenant profile, not by the calculated-field API; restore the recorded
-prior value of 1,000 only when also removing or reducing the rolling field's point limit.
+The tracked plan, apply report, and same-boundary verification record the 2026-08-22 seven-day
+repair. The final verification found 12,920 matching values and zero planned values; subsequent
+live samples showed source, 24-hour, and 10-day series advancing at the same timestamp.
 
 Widget layout is user-owned. Before revising this dashboard, export the live `Weather Station`
 definition into `weather_station.json`; the generator preserves its saved main-layout

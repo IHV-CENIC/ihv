@@ -116,7 +116,7 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
     assert calls[1]["details_file"]
 
 
-def test_bridge_preserves_alert_state_when_prometheus_api_is_unreadable(
+def test_bridge_records_api_outage_without_failing_each_scheduled_job(
     monkeypatch,
 ) -> None:
     calls: list[dict[str, str]] = []
@@ -137,11 +137,27 @@ def test_bridge_preserves_alert_state_when_prometheus_api_is_unreadable(
         lambda **values: calls.append(values) or 0,
     )
 
-    assert bridge.run_bridge() == 1
+    assert bridge.run_bridge() == 0
     assert len(calls) == 1
     assert calls[0]["resource_type"] == bridge.BRIDGE_RESOURCE_TYPE
     assert calls[0]["status"] == "failing"
     assert "API could not be read" in calls[0]["reason"]
+
+
+def test_bridge_propagates_api_outage_transition_failure(monkeypatch) -> None:
+    class FakeStore:
+        def load(self) -> dict[str, object]:
+            return {"version": 1, "resources": {}}
+
+    monkeypatch.setattr(bridge, "_state_store", lambda: FakeStore())
+    monkeypatch.setattr(
+        bridge,
+        "_fetch_alerts",
+        lambda: (_ for _ in ()).throw(OSError("temporary network failure")),
+    )
+    monkeypatch.setattr(bridge, "_send_transition", lambda **values: 1)
+
+    assert bridge.run_bridge() == 1
 
 
 def test_delivery_validation_uses_shared_sender_for_failure_and_recovery(

@@ -35,7 +35,7 @@ def test_series_catalog_preserves_dashboard_groups_and_immutable_records() -> No
             "vaporPressure",
             "atmosphericPressure",
         ],
-        ["atmos41Precipitation", "rainfall24h"],
+        ["atmos41Precipitation", "rainfallRolling24h", "rainfallRolling10d"],
         ["Strikes", "StrikeDistance"],
         ["xOrientation", "yOrientation"],
         ["Solar"],
@@ -56,7 +56,7 @@ def test_axis_catalog_assigns_only_declared_lightning_axes() -> None:
     assert set(specs.LIGHTNING_KEY_AXES.values()) <= lightning_axis_ids
     assert [axis.axis_id for axis in specs.RAINFALL_AXIS_SPECS] == [
         "rainfallInterval",
-        "rainfallRolling24h",
+        "rainfallRolling",
     ]
 
 

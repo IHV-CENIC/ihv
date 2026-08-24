@@ -1,0 +1,45 @@
+{
+  "apply": false,
+  "deviceId": "a4302a80-afca-11f0-b774-495d95d2e440",
+  "sourceKey": "atmos41Precipitation",
+  "tenantRollingPointCapacity": 40000,
+  "requiredTenantRollingPointCapacity": 40000,
+  "calculatedFields": [
+    {
+      "action": "unchanged",
+      "calculatedFieldName": "ATMOS 41 rolling 24-hour rainfall",
+      "calculatedFieldId": "b38fc4c0-9dd3-11f1-81cd-337728f70efb",
+      "outputKey": "rainfallRolling24h",
+      "rollingWindowMs": 86400000,
+      "rollingPointLimit": 4000,
+      "expressionTest": "passed"
+    },
+    {
+      "action": "unchanged",
+      "calculatedFieldName": "ATMOS 41 rolling 10-day rainfall",
+      "calculatedFieldId": "46a8bd40-9e72-11f1-8cbd-fb06bcae8633",
+      "outputKey": "rainfallRolling10d",
+      "rollingWindowMs": 864000000,
+      "rollingPointLimit": 40000,
+      "expressionTest": "passed"
+    }
+  ],
+  "backfill": {
+    "outputStartTs": 1786831645951,
+    "outputEndTs": 1787436445950,
+    "outputWindowDays": 7,
+    "sourceStartTs": 1785967645951,
+    "sourceRows": 7170,
+    "candidateRecords": 6460,
+    "alreadyMatchingValues": 12841,
+    "plannedRecords": 65,
+    "plannedValues": 79,
+    "planSha256": "f81da565f683f49a0345ec1ec4e5553bffaa305d91349037d7c61192033dfe8e",
+    "writePolicy": "missing-only",
+    "apply": false,
+    "writtenRecords": 0,
+    "writtenValues": 0,
+    "writeRetries": 0,
+    "readbackMismatches": null
+  }
+}

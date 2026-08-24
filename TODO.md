@@ -72,6 +72,19 @@
 
 ## Pending Tasks
 
+- [x] lots of prometheus errors: investigate and fix
+  - Confirmed the alert flood combined genuine memory warnings with an upstream Prometheus API
+    outage: PostgreSQL reached 87% of its limit, two Kafka brokers crossed 70%, and the API
+    returned HTTP 503 for more than two hours.
+  - Raised native PostgreSQL memory to 12 GiB and Kafka memory to 3 GiB, then extended Kafka's
+    startup allowance to 60 minutes for its 422 Ceph-backed partitions. All six pods rolled out
+    healthy with PostgreSQL streaming at zero lag and Kafka quorum lag at zero.
+  - Changed the email bridge to treat a durably recorded API-outage transition as a successful
+    poll, stopping the minute-level failed-Job cascade while preserving failures for state or
+    mail-delivery errors. Post-rollout working-set samples were below 46% with zero pressure or
+    OOM events. After the external API recovered, Prometheus reported zero firing IHV alerts
+    and the bridge durably recorded every affected alert and the API itself as recovered.
+
 - [x] Expand anonymous read access from `IHV/PUBLISHED/COG/` to the entire `IHV/PUBLISHED/`
       prefix.
   - Changed the repository-owned policy default and live `ihv-cenic` bucket policy to anonymous
@@ -106,23 +119,27 @@
   - Compared every live password/token/key value in both namespaces against tracked files with
     zero matches and retained only credential-redacted evidence in the repository.
 
-- [/] thingsboard weather station dashboard: now that we have upgraded the version of
-  thingsboard, we should be able to replace the cumulative rainfall line with a parameterized
-  rolling 24-hr rainfall line
-  - [ ] this still isn't what i want: give me a line with the 24-hour rolling window total
+- [x] thingsboard weather station dashboard: now that we have upgraded the version of
+      thingsboard, we should be able to replace the cumulative rainfall line with a
+      parameterized rolling 24-hr rainfall line
+  - [x] this still isn't what i want: give me a line with the 24-hour rolling window total
         rainfall; what is there now just looks like the last 24 hrs; also add a 10-day rolling
         window line for comparison; make sure the units are correct and consistent with the
         other rainfall lines
-  - Added an idempotent ThingsBoard 4.3 Script calculated field with an explicit 24-hour
-    `TS_ROLLING` window, 4,000-point limit, live TBEL test, capacity preflight, and rollback
-    snapshot; raised the default tenant profile from 1,000 to 4,000 points after a seven-day
-    audit found a 2,849-point maximum in any 24 hours.
-  - Replaced the selected-dashboard-window accumulation with persisted `rainfall24h`, kept the
-    interval series, converted both from millimetres to inches, and reconciled the live public
-    dashboard without changing its saved layout.
-  - Live proof independently summed all 2,846 source intervals in the current 24-hour window to
-    `0.051 mm`, exactly matching the calculated field. The public ThingsBoard 4.3.1.3 UI
-    rendered `Rolling rainfall (24 hours)` at `0.002 in` with no browser warnings or errors.
+  - Reconciled source-timestamped ThingsBoard 4.3 Script fields for explicit 24-hour and 10-day
+    `TS_ROLLING` totals, with 4,000- and 40,000-point limits, live TBEL tests, and guarded
+    missing-only seven-day backfill.
+  - Raised the default tenant profile to 40,000 rolling points and 1,024 KiB of
+    calculated-field state, then set the native runtime TBEL argument limit to 1,300,000 after
+    failure-only debug events exposed the independent 32 KiB state and 100,000-unit
+    script-input ceilings.
+  - The live public dashboard now plots interval rainfall plus rolling 24-hour and 10-day
+    totals, converts all three millimetre sources to inches with consistent precision, and
+    preserves the user-owned saved layout.
+  - The approved final repair wrote 79 missing values across 65 timestamps with zero retries or
+    readback mismatches; its frozen re-plan found 12,920 matches and zero remaining writes.
+    Twenty subsequent live samples advanced all three series at the same newest timestamp, and
+    the public UI rendered both rolling lines without console warnings or errors.
 
 - [x] Investigate and fix the `ihv-cenic` failures in `cronjob/map-dagster-run-pod-health`,
       `deployment/hub`, and `statefulset/qdrant` (ImagePullBackOff/context cancellation,

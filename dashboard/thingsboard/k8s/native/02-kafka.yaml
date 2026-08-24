@@ -112,7 +112,8 @@ spec:
             tcpSocket:
               port: client
             periodSeconds: 10
-            failureThreshold: 90
+            # Ceph-backed recovery of hundreds of local partitions can exceed 15 minutes.
+            failureThreshold: 360
           readinessProbe:
             exec:
               command:
@@ -133,11 +134,12 @@ spec:
           resources:
             requests:
               cpu: "1000m"
-              memory: 2Gi
+              # Leave native and page-cache headroom above the fixed 1 GiB JVM heap.
+              memory: 3Gi
               ephemeral-storage: 512Mi
             limits:
               cpu: "1000m"
-              memory: 2Gi
+              memory: 3Gi
               ephemeral-storage: 2Gi
           volumeMounts:
             - name: data

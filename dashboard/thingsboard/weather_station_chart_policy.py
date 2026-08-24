@@ -146,22 +146,27 @@ def configure_rolling_rainfall(
     """Assign interval and server-calculated rolling rainfall to separate axes.
 
     Args:
-        rainfall: Mutable rainfall widget with interval and rolling data keys.
+        rainfall: Mutable rainfall widget with interval and both rolling data keys.
 
     Raises:
-        ValueError: If the rainfall widget does not contain exactly two data keys.
+        ValueError: If the rainfall widget does not contain exactly three data keys.
     """
     data_keys = rainfall["config"]["datasources"][0]["dataKeys"]
-    if len(data_keys) != 2:
-        raise ValueError("Rainfall widget must contain exactly interval and rolling keys")
-    interval_key, rolling_key = data_keys
-    if [interval_key.get("name"), rolling_key.get("name")] != [
+    if len(data_keys) != 3:
+        raise ValueError("Rainfall widget must contain interval, 24-hour, and 10-day keys")
+    interval_key, rolling_24h_key, rolling_10d_key = data_keys
+    if [key.get("name") for key in data_keys] != [
         "atmos41Precipitation",
-        "rainfall24h",
+        "rainfallRolling24h",
+        "rainfallRolling10d",
     ]:
-        raise ValueError("Rainfall widget keys must be interval rain followed by rainfall24h")
+        raise ValueError(
+            "Rainfall widget keys must be interval rain followed by the 24-hour and 10-day "
+            "rolling totals"
+        )
     interval_key["settings"]["yAxisId"] = "rainfallInterval"
-    rolling_key["settings"]["yAxisId"] = "rainfallRolling24h"
+    rolling_24h_key["settings"]["yAxisId"] = "rainfallRolling"
+    rolling_10d_key["settings"]["yAxisId"] = "rainfallRolling"
 
 
 def configure_wind_speed_series(widget: dict[str, Any]) -> None:

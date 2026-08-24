@@ -61,7 +61,7 @@ def dashboard_widget_by_title(payload: dict[str, object], title: str) -> dict[st
 
 
 def test_weather_station_dashboard_uses_server_calculated_rolling_rainfall() -> None:
-    """Keep interval rain distinct from the server-calculated rolling 24-hour total."""
+    """Keep interval rain distinct from both server-calculated rolling totals."""
     payload = load_json_object(Path("dashboard/thingsboard/weather_station.json"))
     widget = dashboard_widget_by_title(payload, "Rainfall")
     config = widget["config"]
@@ -72,25 +72,28 @@ def test_weather_station_dashboard_uses_server_calculated_rolling_rainfall() -> 
     assert isinstance(datasource, dict)
     assert datasource["deviceId"] == WEATHER_STATION_DEVICE_ID
 
-    interval_key, rolling_key = datasource["dataKeys"]
-    assert [interval_key["name"], rolling_key["name"]] == [
+    interval_key, rolling_24h_key, rolling_10d_key = datasource["dataKeys"]
+    assert [key["name"] for key in datasource["dataKeys"]] == [
         "atmos41Precipitation",
-        "rainfall24h",
+        "rainfallRolling24h",
+        "rainfallRolling10d",
     ]
     assert interval_key["label"] == "Rainfall (interval)"
     assert interval_key["units"] == "in"
     assert interval_key["decimals"] == 3
     assert interval_key["settings"]["yAxisId"] == "rainfallInterval"
     assert interval_key["postFuncBody"] == MILLIMETERS_TO_INCHES_POST_FUNC
-    assert rolling_key["label"] == "Rolling rainfall (24 hours)"
-    assert rolling_key["units"] == "in"
-    assert rolling_key["decimals"] == 3
-    assert rolling_key["settings"]["yAxisId"] == "rainfallRolling24h"
-    assert rolling_key["usePostProcessing"] is True
-    assert rolling_key["postFuncBody"] == MILLIMETERS_TO_INCHES_POST_FUNC
+    assert rolling_24h_key["label"] == "Rolling rainfall (24 hours)"
+    assert rolling_10d_key["label"] == "Rolling rainfall (10 days)"
+    for rolling_key in (rolling_24h_key, rolling_10d_key):
+        assert rolling_key["units"] == "in"
+        assert rolling_key["decimals"] == 3
+        assert rolling_key["settings"]["yAxisId"] == "rainfallRolling"
+        assert rolling_key["usePostProcessing"] is True
+        assert rolling_key["postFuncBody"] == MILLIMETERS_TO_INCHES_POST_FUNC
     axes = config["settings"]["yAxes"]
     assert axes["rainfallInterval"]["position"] == "left"
-    assert axes["rainfallRolling24h"]["position"] == "right"
+    assert axes["rainfallRolling"]["position"] == "right"
     assert all(axis["units"] == "in" for axis in axes.values())
     legend = config["settings"]["legendConfig"]
     assert legend["showMin"] is False
@@ -189,7 +192,8 @@ def test_weather_station_dashboard_surfaces_normalized_and_derived_atmos41_field
     }
     assert widget_keys[RAINFALL_WIDGET_ID] == {
         "atmos41Precipitation",
-        "rainfall24h",
+        "rainfallRolling24h",
+        "rainfallRolling10d",
     }
     assert widget_keys[RAIN_LIGHTNING_WIDGET_ID] == {"Strikes", "StrikeDistance"}
     lightning_keys = {

@@ -40,7 +40,9 @@ runtime. It selects firing `IHV*` alert series labeled for the `nrp-thingsboard`
 Each alert series gets independent transition state on the stable CronJob annotation, so
 repeated evaluations do not resend email and resolved series send recovery mail. A Prometheus
 API outage is itself sent through the same path without falsely resolving the last known
-alerts. Its 120-second active deadline leaves startup and state-update headroom beyond the
+alerts. After that outage transition is delivered and persisted, the poll completes rather than
+creating a failed Kubernetes Job every minute; sender or state-persistence errors still fail
+the Job. Its 120-second active deadline leaves startup and state-update headroom beyond the
 bounded 20-second Prometheus read and 30-second SMTP operation.
 
 The reconciler stages only the shared alert-harness Python modules and copies the existing

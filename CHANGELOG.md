@@ -1,6 +1,27 @@
 # Changelog
 
+## 2026-08-23
+
+- Resolved the local causes of the Prometheus alert flood. Native PostgreSQL now has 12 GiB per
+  pod, Kafka has 3 GiB per broker, and Kafka's startup allowance is 60 minutes for loading 422
+  Ceph-backed partitions. Live rolling preserved PostgreSQL streaming and Kafka quorum with
+  zero lag; adjusted working-set samples settled below 46% with no pressure or OOM events.
+  During a concurrent two-hour external API outage, the email bridge now treated a successfully
+  persisted outage transition as a successful poll, eliminating the redundant failed Kubernetes
+  Job and warning event created every minute while retaining real state and mail-delivery
+  failures. On recovery, Prometheus reported zero firing IHV alerts and the bridge durably
+  recorded every affected alert plus the API itself as recovered.
+
 ## 2026-08-22
+
+- Replaced the Weather Station rainfall card's selected-range behavior with explicit persisted
+  24-hour and 10-day rolling totals while retaining interval rainfall. Both calculated fields
+  use source timestamps, and all three series render in inches with consistent precision. The
+  live tenant now permits 40,000 rolling points and 1,024 KiB of calculated-field state, while
+  the native runtime permits the field's 1,280,044-unit TBEL argument. A hash/count-approved
+  seven-day missing-only repair completed with zero readback mismatches; its frozen re-plan
+  found zero remaining writes, current telemetry advances all three series together, and the
+  public dashboard renders both rolling lines without browser console errors.
 
 - Expanded the `ihv-cenic` bucket's anonymous list/get boundary from `IHV/PUBLISHED/COG/` to
   `IHV/PUBLISHED/` while retaining denied anonymous root listing, private-object reads, writes,

@@ -133,7 +133,7 @@ def test_configure_y_axes_clones_axis_policy_and_assigns_matching_series() -> No
 
 
 def test_rainfall_policy_updates_rolling_axes_and_legend() -> None:
-    """Keep interval and rolling 24-hour rainfall semantics in one direct owner."""
+    """Keep interval and both rolling-rainfall semantics in one direct owner."""
     data_keys = policy.build_line_data_keys(
         _data_key_template(),
         specs.RAINFALL_SERIES_SPECS,
@@ -152,11 +152,15 @@ def test_rainfall_policy_updates_rolling_axes_and_legend() -> None:
     policy.configure_y_axes(rainfall, specs.RAINFALL_AXIS_SPECS, {})
     policy.configure_rolling_rainfall(rainfall)
 
-    interval, rolling = data_keys
+    interval, rolling_24h, rolling_10d = data_keys
     assert interval["settings"]["yAxisId"] == "rainfallInterval"
-    assert rolling["name"] == "rainfall24h"
-    assert rolling["settings"]["yAxisId"] == "rainfallRolling24h"
-    assert rolling["postFuncBody"] == specs.MILLIMETERS_TO_INCHES_POST_FUNC
+    assert [rolling_24h["name"], rolling_10d["name"]] == [
+        "rainfallRolling24h",
+        "rainfallRolling10d",
+    ]
+    for rolling in (rolling_24h, rolling_10d):
+        assert rolling["settings"]["yAxisId"] == "rainfallRolling"
+        assert rolling["postFuncBody"] == specs.MILLIMETERS_TO_INCHES_POST_FUNC
     assert rainfall["config"]["settings"]["legendConfig"] == {
         "showMin": False,
         "showMax": True,

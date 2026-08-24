@@ -242,15 +242,18 @@ def run_bridge() -> int:
         with tempfile.TemporaryDirectory(prefix="ihv-prometheus-api-failure-") as temp_dir:
             details_path = Path(temp_dir) / "prometheus-api-error.txt"
             details_path.write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
-            _send_transition(
+            transition_exit_code = _send_transition(
                 resource_type=BRIDGE_RESOURCE_TYPE,
                 resource_name=BRIDGE_RESOURCE_NAME,
                 status=STATUS_FAILING,
                 reason="The Prometheus alerts API could not be read.",
                 details_file=str(details_path),
             )
-        print(f"Prometheus alert bridge failed: {exc}", file=sys.stderr)
-        return 1
+        print(f"Prometheus alerts API unavailable: {exc}", file=sys.stderr)
+        # The durable bridge state and transition email represent the upstream outage. Avoid
+        # manufacturing a failed Job on every poll, while still propagating sender and state
+        # errors.
+        return transition_exit_code
 
     if (
         previous_status(

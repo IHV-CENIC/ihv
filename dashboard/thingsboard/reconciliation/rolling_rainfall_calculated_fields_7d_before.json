@@ -1,0 +1,97 @@
+{
+  "deviceId": "a4302a80-afca-11f0-b774-495d95d2e440",
+  "calculatedFields": [
+    {
+      "id": {
+        "entityType": "CALCULATED_FIELD",
+        "id": "46a8bd40-9e72-11f1-8cbd-fb06bcae8633"
+      },
+      "createdTime": 1787434907412,
+      "tenantId": {
+        "entityType": "TENANT",
+        "id": "dda91ad0-af5a-11f0-9290-07ec1ba25b56"
+      },
+      "entityId": {
+        "entityType": "DEVICE",
+        "id": "a4302a80-afca-11f0-b774-495d95d2e440"
+      },
+      "type": "SCRIPT",
+      "name": "ATMOS 41 rolling 10-day rainfall",
+      "debugSettings": null,
+      "configurationVersion": 0,
+      "configuration": {
+        "type": "SCRIPT",
+        "arguments": {
+          "rainfall": {
+            "refEntityKey": {
+              "key": "atmos41Precipitation",
+              "type": "TS_ROLLING"
+            },
+            "limit": 40000,
+            "timeWindow": 864000000
+          }
+        },
+        "expression": "return {\"ts\": ctx.latestTs, \"values\": {\"rainfallRolling10d\": rainfall.sum()}};",
+        "output": {
+          "type": "TIME_SERIES",
+          "strategy": {
+            "type": "IMMEDIATE",
+            "ttl": 0,
+            "saveTimeSeries": true,
+            "saveLatest": true,
+            "sendWsUpdate": true,
+            "processCfs": true
+          }
+        }
+      },
+      "version": 1,
+      "additionalInfo": null
+    },
+    {
+      "id": {
+        "entityType": "CALCULATED_FIELD",
+        "id": "b38fc4c0-9dd3-11f1-81cd-337728f70efb"
+      },
+      "createdTime": 1787366800139,
+      "tenantId": {
+        "entityType": "TENANT",
+        "id": "dda91ad0-af5a-11f0-9290-07ec1ba25b56"
+      },
+      "entityId": {
+        "entityType": "DEVICE",
+        "id": "a4302a80-afca-11f0-b774-495d95d2e440"
+      },
+      "type": "SCRIPT",
+      "name": "ATMOS 41 rolling 24-hour rainfall",
+      "debugSettings": null,
+      "configurationVersion": 0,
+      "configuration": {
+        "type": "SCRIPT",
+        "arguments": {
+          "rainfall": {
+            "refEntityKey": {
+              "key": "atmos41Precipitation",
+              "type": "TS_ROLLING"
+            },
+            "limit": 4000,
+            "timeWindow": 86400000
+          }
+        },
+        "expression": "return {\"ts\": ctx.latestTs, \"values\": {\"rainfallRolling24h\": rainfall.sum()}};",
+        "output": {
+          "type": "TIME_SERIES",
+          "strategy": {
+            "type": "IMMEDIATE",
+            "ttl": 0,
+            "saveTimeSeries": true,
+            "saveLatest": true,
+            "sendWsUpdate": true,
+            "processCfs": true
+          }
+        }
+      },
+      "version": 2,
+      "additionalInfo": null
+    }
+  ]
+}

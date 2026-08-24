@@ -2,6 +2,10 @@ from pathlib import Path
 
 import yaml
 
+from dashboard.thingsboard.rolling_rainfall_calculated_field import (
+    REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE,
+)
+
 
 ROOT = Path(__file__).parents[1]
 MANIFEST_DIR = ROOT / "dashboard" / "thingsboard" / "k8s" / "native"
@@ -89,12 +93,12 @@ def test_stateful_reliability_contracts():
     assert postgres["enablePDB"] is True
     assert postgres["resources"]["requests"] == {
         "cpu": "1500m",
-        "memory": "8Gi",
+        "memory": "12Gi",
         "ephemeral-storage": "1Gi",
     }
     assert postgres["resources"]["limits"] == {
         "cpu": "1500m",
-        "memory": "8Gi",
+        "memory": "12Gi",
         "ephemeral-storage": "4Gi",
     }
 
@@ -107,8 +111,10 @@ def test_stateful_reliability_contracts():
     assert kafka_env["KAFKA_CFG_MIN_INSYNC_REPLICAS"] == "2"
     assert kafka_env["KAFKA_CFG_DEFAULT_REPLICATION_FACTOR"] == "3"
     kafka_container = kafka["template"]["spec"]["containers"][0]
+    assert kafka_container["resources"]["requests"]["memory"] == "3Gi"
+    assert kafka_container["resources"]["limits"]["memory"] == "3Gi"
     assert kafka_container["startupProbe"]["tcpSocket"]["port"] == "client"
-    assert kafka_container["startupProbe"]["failureThreshold"] == 90
+    assert kafka_container["startupProbe"]["failureThreshold"] == 360
 
 
 def test_java_services_mount_complete_runtime_logging_config():
@@ -125,6 +131,17 @@ def test_java_services_mount_complete_runtime_logging_config():
             "volumeMounts", []
         )
         assert any(mount["mountPath"] == "/config/logback.xml" for mount in mounts)
+
+
+def test_runtime_allows_the_complete_rolling_rainfall_argument() -> None:
+    """Keep TBEL's input ceiling above the 40,000-point rainfall contract."""
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+    runtime = documents[("ConfigMap", "thingsboard-native-runtime")]["data"]
+
+    assert int(runtime["TBEL_MAX_TOTAL_ARGS_SIZE"]) >= REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE
 
 
 def test_js_executor_uses_bounded_single_result_kafka_writes():
