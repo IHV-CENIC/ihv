@@ -1,22 +1,19 @@
-"""Reconcile the ATMOS 41 rolling rainfall calculated fields.
+"""Reconcile the ATMOS 41 rolling-rainfall calculated fields.
 
-The source telemetry stores millimetres accumulated since the prior sensor reading.
-ThingsBoard 4.3 rolling arguments retain those interval values by both age and point count;
-this owner keeps the 24-hour and 10-day durations, point-limit preflight, TBEL expressions,
-and immediate time-series outputs in one reviewable contract.
+ThingsBoard 4.3 rolling arguments retain interval rainfall values by both age and point count.
+This owner performs capacity/expression preflights and idempotent live-field reconciliation;
+the immutable payload contract and missing-only telemetry repair have direct owners.
 """
 
 from __future__ import annotations
 
 import argparse
-from collections import deque
-from dataclasses import dataclass
-import hashlib
 import json
-import math
 from pathlib import Path
 from typing import Any
 
+from dashboard.thingsboard import rolling_rainfall_backfill
+from dashboard.thingsboard import rolling_rainfall_contract as rainfall_contract
 from dashboard.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
 from dashboard.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH,
@@ -26,335 +23,7 @@ from dashboard.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
     session_request,
 )
-from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
-from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
-    fetch_timeseries_rows,
-    inclusive_time_ranges,
-)
-from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 from scripts.json_helpers import write_json
-
-
-SOURCE_KEY = "atmos41Precipitation"
-DAY_MS = 24 * 60 * 60 * 1000
-BACKFILL_WRITE_BATCH_SIZE = 500
-BACKFILL_TARGET_READ_LIMIT = 5_000
-TBEL_CF_CONTEXT_SIZE = 32
-TBEL_ROLLING_ARGUMENT_OVERHEAD = 12
-TBEL_ROLLING_POINT_SIZE = 32
-
-
-@dataclass(frozen=True)
-class RollingRainfallSpec:
-    """Declare one persisted rolling-rainfall total."""
-
-    calculated_field_name: str
-    output_key: str
-    rolling_window_ms: int
-    rolling_point_limit: int
-
-    @property
-    def expression(self) -> str:
-        """Return the source-timestamped TBEL sum expression for this output key."""
-
-        return (
-            'return {"ts": ctx.latestTs, "values": {'
-            f'"{self.output_key}": rainfall.sum()'
-            "}};"
-        )
-
-
-ROLLING_RAINFALL_SPECS = (
-    RollingRainfallSpec(
-        calculated_field_name="ATMOS 41 rolling 24-hour rainfall",
-        output_key="rainfallRolling24h",
-        rolling_window_ms=DAY_MS,
-        rolling_point_limit=4_000,
-    ),
-    RollingRainfallSpec(
-        calculated_field_name="ATMOS 41 rolling 10-day rainfall",
-        output_key="rainfallRolling10d",
-        rolling_window_ms=10 * DAY_MS,
-        rolling_point_limit=40_000,
-    ),
-)
-REQUIRED_TENANT_ROLLING_POINT_CAPACITY = max(
-    spec.rolling_point_limit for spec in ROLLING_RAINFALL_SPECS
-)
-REQUIRED_TENANT_STATE_SIZE_KB = 1_024
-REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE = (
-    TBEL_CF_CONTEXT_SIZE
-    + TBEL_ROLLING_ARGUMENT_OVERHEAD
-    + REQUIRED_TENANT_ROLLING_POINT_CAPACITY * TBEL_ROLLING_POINT_SIZE
-)
-
-
-def desired_calculated_field(spec: RollingRainfallSpec) -> dict[str, Any]:
-    """Return one canonical ThingsBoard 4.3 calculated-field payload."""
-
-    return {
-        "entityId": {"entityType": "DEVICE", "id": ATMOS41_DEVICE_ID},
-        "type": "SCRIPT",
-        "name": spec.calculated_field_name,
-        "configuration": {
-            "type": "SCRIPT",
-            "arguments": {
-                "rainfall": {
-                    "refEntityKey": {
-                        "key": SOURCE_KEY,
-                        "type": "TS_ROLLING",
-                    },
-                    "limit": spec.rolling_point_limit,
-                    "timeWindow": spec.rolling_window_ms,
-                }
-            },
-            "expression": spec.expression,
-            "output": {
-                "type": "TIME_SERIES",
-                "strategy": {
-                    "type": "IMMEDIATE",
-                    "ttl": 0,
-                    "saveTimeSeries": True,
-                    "saveLatest": True,
-                    "sendWsUpdate": True,
-                    "processCfs": True,
-                },
-            },
-        },
-    }
-
-
-def desired_calculated_fields() -> tuple[dict[str, Any], ...]:
-    """Return both canonical rolling-rainfall field payloads in duration order."""
-
-    return tuple(desired_calculated_field(spec) for spec in ROLLING_RAINFALL_SPECS)
-
-
-def build_rolling_backfill_records(
-    source_rows: list[dict[str, Any]],
-    *,
-    output_start_ts: int,
-    output_end_ts: int,
-) -> list[dict[str, Any]]:
-    """Calculate source-timestamped 24-hour and 10-day totals for one output range."""
-
-    points: list[tuple[int, float]] = []
-    seen_timestamps: set[int] = set()
-    for row in source_rows:
-        try:
-            ts = int(row["ts"])
-            value = float(row["value"])
-        except (KeyError, TypeError, ValueError) as error:
-            raise ValueError("Rainfall source telemetry contains a malformed row") from error
-        if not math.isfinite(value):
-            raise ValueError(f"Rainfall source telemetry is non-finite at {ts}")
-        if ts in seen_timestamps:
-            raise ValueError(f"Rainfall source telemetry repeats timestamp {ts}")
-        seen_timestamps.add(ts)
-        points.append((ts, value))
-    points.sort()
-
-    windows = {spec.output_key: deque() for spec in ROLLING_RAINFALL_SPECS}
-    totals = {spec.output_key: 0.0 for spec in ROLLING_RAINFALL_SPECS}
-    records: list[dict[str, Any]] = []
-    for ts, value in points:
-        values: dict[str, float] = {}
-        for spec in ROLLING_RAINFALL_SPECS:
-            window = windows[spec.output_key]
-            window.append((ts, value))
-            totals[spec.output_key] += value
-            cutoff = ts - spec.rolling_window_ms
-            while window and window[0][0] < cutoff:
-                _expired_ts, expired_value = window.popleft()
-                totals[spec.output_key] -= expired_value
-            values[spec.output_key] = totals[spec.output_key]
-        if output_start_ts <= ts <= output_end_ts:
-            records.append({"ts": ts, "values": values})
-    return records
-
-
-def _fetch_source_rows(
-    session: ThingsBoardSession,
-    *,
-    start_ts: int,
-    end_ts: int,
-) -> list[dict[str, Any]]:
-    """Fetch complete rainfall input in bounded, non-overlapping daily windows."""
-
-    rows: list[dict[str, Any]] = []
-    for window_start, window_end in inclusive_time_ranges(start_ts, end_ts, DAY_MS):
-        window_rows = fetch_timeseries_rows(
-            session,
-            device_id=ATMOS41_DEVICE_ID,
-            keys=(SOURCE_KEY,),
-            start_ts=window_start,
-            end_ts=window_end,
-            limit=BACKFILL_TARGET_READ_LIMIT,
-        ).get(SOURCE_KEY, [])
-        if len(window_rows) == BACKFILL_TARGET_READ_LIMIT:
-            raise ValueError(
-                "Rainfall source query reached its per-day limit; refusing partial backfill"
-            )
-        rows.extend(window_rows)
-    return rows
-
-
-def _target_values(
-    session: ThingsBoardSession,
-    *,
-    start_ts: int,
-    end_ts: int,
-) -> dict[tuple[int, str], float]:
-    """Return existing rolling values in the bounded output range."""
-
-    output_keys = tuple(spec.output_key for spec in ROLLING_RAINFALL_SPECS)
-    values: dict[tuple[int, str], float] = {}
-    for window_start, window_end in inclusive_time_ranges(start_ts, end_ts, DAY_MS):
-        rows_by_key = fetch_timeseries_rows(
-            session,
-            device_id=ATMOS41_DEVICE_ID,
-            keys=output_keys,
-            start_ts=window_start,
-            end_ts=window_end,
-            limit=BACKFILL_TARGET_READ_LIMIT,
-        )
-        for key in output_keys:
-            rows = rows_by_key.get(key, [])
-            if len(rows) == BACKFILL_TARGET_READ_LIMIT:
-                raise ValueError(
-                    f"Rolling-rainfall target query for {key} reached its daily limit"
-                )
-            for row in rows:
-                try:
-                    values[(int(row["ts"]), key)] = float(row["value"])
-                except (KeyError, TypeError, ValueError) as error:
-                    raise ValueError(
-                        f"Rolling-rainfall target telemetry for {key} is malformed"
-                    ) from error
-    return values
-
-
-def plan_rolling_backfill(
-    session: ThingsBoardSession,
-    *,
-    output_end_ts: int,
-    output_window_days: int = 7,
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Plan an exact, no-overwrite backfill for the saved dashboard range."""
-
-    if output_window_days < 1:
-        raise ValueError("Rolling-rainfall backfill window must be at least one day")
-    output_start_ts = output_end_ts - output_window_days * DAY_MS + 1
-    longest_window_ms = max(spec.rolling_window_ms for spec in ROLLING_RAINFALL_SPECS)
-    source_start_ts = output_start_ts - longest_window_ms
-    source_rows = _fetch_source_rows(
-        session,
-        start_ts=source_start_ts,
-        end_ts=output_end_ts,
-    )
-    candidates = build_rolling_backfill_records(
-        source_rows,
-        output_start_ts=output_start_ts,
-        output_end_ts=output_end_ts,
-    )
-    existing = _target_values(
-        session,
-        start_ts=output_start_ts,
-        end_ts=output_end_ts,
-    )
-
-    records: list[dict[str, Any]] = []
-    matching_values = 0
-    conflicts: list[dict[str, Any]] = []
-    for candidate in candidates:
-        missing_values: dict[str, float] = {}
-        for key, expected in candidate["values"].items():
-            current = existing.get((candidate["ts"], key))
-            if current is None:
-                missing_values[key] = expected
-            elif math.isclose(current, expected, rel_tol=0.0, abs_tol=1e-12):
-                matching_values += 1
-            else:
-                conflicts.append({"key": key, "ts": candidate["ts"]})
-        if missing_values:
-            records.append({"ts": candidate["ts"], "values": missing_values})
-    if conflicts:
-        raise ValueError(
-            f"Rolling-rainfall backfill found {len(conflicts)} existing value conflicts; "
-            f"first conflict is {conflicts[0]['key']} at {conflicts[0]['ts']}"
-        )
-
-    plan_bytes = json.dumps(
-        records,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    planned_values = sum(len(record["values"]) for record in records)
-    report = {
-        "outputStartTs": output_start_ts,
-        "outputEndTs": output_end_ts,
-        "outputWindowDays": output_window_days,
-        "sourceStartTs": source_start_ts,
-        "sourceRows": len(source_rows),
-        "candidateRecords": len(candidates),
-        "alreadyMatchingValues": matching_values,
-        "plannedRecords": len(records),
-        "plannedValues": planned_values,
-        "planSha256": hashlib.sha256(plan_bytes).hexdigest(),
-        "writePolicy": "missing-only",
-    }
-    return records, report
-
-
-def apply_rolling_backfill(
-    session: ThingsBoardSession,
-    *,
-    records: list[dict[str, Any]],
-    output_start_ts: int,
-    output_end_ts: int,
-) -> dict[str, int]:
-    """Write an approved plan in bounded batches and verify exact readback."""
-
-    retries = 0
-    path = f"/api/plugins/telemetry/DEVICE/{ATMOS41_DEVICE_ID}/timeseries/ANY"
-    for batch in iter_telemetry_batches(records, BACKFILL_WRITE_BATCH_SIZE):
-        batch_retries, failure = write_batch_with_retries(
-            session,
-            path=path,
-            batch=batch,
-            max_attempts=3,
-            retry_delay_seconds=1.0,
-        )
-        retries += batch_retries
-        if failure is not None:
-            raise RuntimeError(f"Rolling-rainfall backfill failed: {failure}")
-
-    actual = _target_values(
-        session,
-        start_ts=output_start_ts,
-        end_ts=output_end_ts,
-    )
-    mismatches = 0
-    for record in records:
-        for key, expected in record["values"].items():
-            current = actual.get((record["ts"], key))
-            if current is None or not math.isclose(
-                current,
-                expected,
-                rel_tol=0.0,
-                abs_tol=1e-12,
-            ):
-                mismatches += 1
-    if mismatches:
-        raise RuntimeError(
-            f"Rolling-rainfall backfill readback found {mismatches} mismatched values"
-        )
-    return {
-        "writtenRecords": len(records),
-        "writtenValues": sum(len(record["values"]) for record in records),
-        "writeRetries": retries,
-        "readbackMismatches": 0,
-    }
 
 
 def fetch_device_calculated_fields(session: ThingsBoardSession) -> list[dict[str, Any]]:
@@ -389,18 +58,18 @@ def validate_tenant_rolling_capacity(session: ThingsBoardSession) -> int:
     capacity = payload.get("maxDataPointsPerRollingArg")
     if not isinstance(capacity, int):
         raise ValueError("ThingsBoard did not report maxDataPointsPerRollingArg")
-    if capacity < REQUIRED_TENANT_ROLLING_POINT_CAPACITY:
+    if capacity < rainfall_contract.REQUIRED_TENANT_ROLLING_POINT_CAPACITY:
         raise ValueError(
             "Tenant rolling-argument capacity "
             f"{capacity} is below the required "
-            f"{REQUIRED_TENANT_ROLLING_POINT_CAPACITY} points"
+            f"{rainfall_contract.REQUIRED_TENANT_ROLLING_POINT_CAPACITY} points"
         )
     return capacity
 
 
 def test_expression(
     session: ThingsBoardSession,
-    spec: RollingRainfallSpec,
+    spec: rainfall_contract.RollingRainfallSpec,
 ) -> None:
     """Execute one checked-in rolling-sum expression in the live TBEL engine."""
 
@@ -471,13 +140,13 @@ def _matching_field(
 def _reconcile_one_field(
     session: ThingsBoardSession,
     *,
-    spec: RollingRainfallSpec,
+    spec: rainfall_contract.RollingRainfallSpec,
     fields: list[dict[str, Any]],
     apply: bool,
 ) -> dict[str, Any]:
     """Plan or apply one name-scoped calculated-field reconcile."""
 
-    desired = desired_calculated_field(spec)
+    desired = rainfall_contract.desired_calculated_field(spec)
     current = _matching_field(fields, name=spec.calculated_field_name)
     if current is not None and _contract(current) == desired:
         saved = current
@@ -529,7 +198,7 @@ def reconcile_calculated_fields(
     """
 
     capacity = validate_tenant_rolling_capacity(session)
-    for spec in ROLLING_RAINFALL_SPECS:
+    for spec in rainfall_contract.ROLLING_RAINFALL_SPECS:
         test_expression(session, spec)
     fields = fetch_device_calculated_fields(session)
     if apply and snapshot_path is not None:
@@ -545,16 +214,18 @@ def reconcile_calculated_fields(
             fields=fields,
             apply=apply,
         )
-        for spec in ROLLING_RAINFALL_SPECS
+        for spec in rainfall_contract.ROLLING_RAINFALL_SPECS
     ]
     report = {
         "apply": apply,
         "deviceId": ATMOS41_DEVICE_ID,
-        "sourceKey": SOURCE_KEY,
+        "sourceKey": rainfall_contract.SOURCE_KEY,
         "tenantRollingPointCapacity": capacity,
-        "requiredTenantRollingPointCapacity": REQUIRED_TENANT_ROLLING_POINT_CAPACITY,
-        "requiredTenantStateSizeKBytes": REQUIRED_TENANT_STATE_SIZE_KB,
-        "requiredTbelMaxTotalArgsSize": REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE,
+        "requiredTenantRollingPointCapacity": (
+            rainfall_contract.REQUIRED_TENANT_ROLLING_POINT_CAPACITY
+        ),
+        "requiredTenantStateSizeKBytes": rainfall_contract.REQUIRED_TENANT_STATE_SIZE_KB,
+        "requiredTbelMaxTotalArgsSize": rainfall_contract.REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE,
         "calculatedFields": reconciled,
     }
     return report, fields
@@ -589,7 +260,7 @@ def main() -> int:
     backfill_records: list[dict[str, Any]] = []
     backfill_report: dict[str, Any] | None = None
     if args.backfill_end_ts is not None:
-        backfill_records, backfill_report = plan_rolling_backfill(
+        backfill_records, backfill_report = rolling_rainfall_backfill.plan_rolling_backfill(
             session,
             output_end_ts=args.backfill_end_ts,
             output_window_days=args.backfill_window_days,
@@ -609,7 +280,7 @@ def main() -> int:
         backfill_report["apply"] = args.apply
         if args.apply:
             backfill_report.update(
-                apply_rolling_backfill(
+                rolling_rainfall_backfill.apply_rolling_backfill(
                     session,
                     records=backfill_records,
                     output_start_ts=backfill_report["outputStartTs"],
@@ -633,22 +304,8 @@ def main() -> int:
 
 
 __all__ = [
-    "DAY_MS",
-    "BACKFILL_TARGET_READ_LIMIT",
-    "BACKFILL_WRITE_BATCH_SIZE",
-    "REQUIRED_TENANT_ROLLING_POINT_CAPACITY",
-    "REQUIRED_TENANT_STATE_SIZE_KB",
-    "REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE",
-    "ROLLING_RAINFALL_SPECS",
-    "SOURCE_KEY",
-    "RollingRainfallSpec",
-    "apply_rolling_backfill",
-    "build_rolling_backfill_records",
-    "desired_calculated_field",
-    "desired_calculated_fields",
     "fetch_device_calculated_fields",
     "main",
-    "plan_rolling_backfill",
     "reconcile_calculated_fields",
     "test_expression",
     "validate_tenant_rolling_capacity",

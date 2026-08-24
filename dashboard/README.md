@@ -335,9 +335,13 @@ credentials.
   removal
 - `dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py`: authenticated tenant test,
   root-chain readback, snapshot-protected apply, and CLI output orchestration
-- `dashboard/thingsboard/rolling_rainfall_calculated_field.py`: ThingsBoard 4.3 owner for the
-  ATMOS 41 rolling 24-hour and 10-day rainfall arguments, point/state/TBEL capacity contracts,
-  live TBEL tests, idempotent reconciliation, and guarded missing-only backfill evidence
+- `dashboard/thingsboard/rolling_rainfall_contract.py`: immutable ThingsBoard 4.3 owner for the
+  ATMOS 41 rolling 24-hour and 10-day rainfall arguments, payloads, and point/state/TBEL
+  capacity contracts
+- `dashboard/thingsboard/rolling_rainfall_backfill.py`: direct owner for pure rolling totals,
+  missing-only planning, approval hashes, bounded writes, and exact readback verification
+- `dashboard/thingsboard/rolling_rainfall_calculated_field.py`: live capacity/expression
+  preflights, idempotent calculated-field reconciliation, evidence output, and CLI composition
 - `dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS telemetry
   series, imperial conversion scripts, and stable chart-axis assignments
 - `dashboard/thingsboard/weather_station_chart_policy.py`: direct owner for exported chart
@@ -1339,10 +1343,14 @@ normalizer-owned interval value on its left axis and persisted `rainfallRolling2
 `rainfallRolling10d` totals on its right axis. Two ThingsBoard 4.3 Script calculated fields
 parameterize `TS_ROLLING` `atmos41Precipitation` arguments with 86,400,000-ms and
 864,000,000-ms windows, sum the source intervals, and persist each result at `ctx.latestTs`.
-The dashboard converts all three millimetre series to inches with three decimals. `Latest` is
-independent of the selected dashboard time window, and the legend suppresses `Total` because
-summing an already rolling line is not meaningful. Lightning has separate count and distance
-axes rather than sharing the rainfall scale.
+The immutable field/capacity policy lives in `rolling_rainfall_contract`; reusable pure totals,
+missing-only plans, approved writes, and readback verification live in
+`rolling_rainfall_backfill`; `rolling_rainfall_calculated_field` composes them with live field
+preflights and reconciliation. No aggregate compatibility surface is retained. The dashboard
+converts all three millimetre series to inches with three decimals. `Latest` is independent of
+the selected dashboard time window, and the legend suppresses `Total` because summing an
+already rolling line is not meaningful. Lightning has separate count and distance axes rather
+than sharing the rainfall scale.
 
 The 4,000- and 40,000-point argument limits cover the observed 2,849-point daily maximum and a
 complete 10-day window. The owner refuses to create or update either field unless the tenant

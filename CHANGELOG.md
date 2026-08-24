@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Split the rolling-rainfall aggregate into direct contract, backfill, and calculated-field
+  reconciliation owners. Immutable ThingsBoard payload/capacity policy and missing-only
+  telemetry planning, approved writes, and readback verification are independently reusable;
+  the existing CLI still composes them without compatibility exports.
+
 - Added `map.sensor_ingestion.event_records` as the direct owner for raw-event projection,
   reconstructed historical payloads, identity lookup bounds, and pure historical/live ID
   reconciliation. The sensor repository retains connection, transaction, heartbeat-read, query,

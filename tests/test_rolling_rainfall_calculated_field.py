@@ -7,7 +7,10 @@ from typing import Any
 
 import pytest
 
+from dashboard.thingsboard import rolling_rainfall_backfill as backfill
 from dashboard.thingsboard import rolling_rainfall_calculated_field as rainfall
+from dashboard.thingsboard import rolling_rainfall_contract as rainfall_contract
+from dashboard.thingsboard.gdd_daily_contract import DAY_MS
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 
 
@@ -25,7 +28,7 @@ def _test_output(payload: dict[str, Any]) -> dict[str, str]:
     expression = payload["expression"]
     output_key = next(
         spec.output_key
-        for spec in rainfall.ROLLING_RAINFALL_SPECS
+        for spec in rainfall_contract.ROLLING_RAINFALL_SPECS
         if spec.output_key in expression
     )
     latest_ts = max(item["ts"] for item in payload["arguments"]["rainfall"]["values"])
@@ -37,15 +40,15 @@ def _test_output(payload: dict[str, Any]) -> dict[str, str]:
 
 def test_desired_fields_use_parameterized_24_hour_and_10_day_rolling_sums() -> None:
     """Keep duration, retention limit, expression, and output persistence explicit."""
-    payloads = rainfall.desired_calculated_fields()
+    payloads = rainfall_contract.desired_calculated_fields()
 
     assert [payload["name"] for payload in payloads] == [
         "ATMOS 41 rolling 24-hour rainfall",
         "ATMOS 41 rolling 10-day rainfall",
     ]
-    assert rainfall.REQUIRED_TENANT_ROLLING_POINT_CAPACITY == 40_000
-    assert rainfall.REQUIRED_TENANT_STATE_SIZE_KB == 1_024
-    assert rainfall.REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE == 1_280_044
+    assert rainfall_contract.REQUIRED_TENANT_ROLLING_POINT_CAPACITY == 40_000
+    assert rainfall_contract.REQUIRED_TENANT_STATE_SIZE_KB == 1_024
+    assert rainfall_contract.REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE == 1_280_044
     expected = (
         ("rainfallRolling24h", 86_400_000, 4_000),
         ("rainfallRolling10d", 864_000_000, 40_000),
@@ -81,16 +84,25 @@ def test_desired_fields_use_parameterized_24_hour_and_10_day_rolling_sums() -> N
         }
 
 
+def test_contract_and_backfill_owners_are_not_reexported_by_reconciler() -> None:
+    """Keep callers on the direct owners instead of rebuilding the former aggregate."""
+
+    assert not hasattr(rainfall, "desired_calculated_fields")
+    assert not hasattr(rainfall, "build_rolling_backfill_records")
+    assert not hasattr(rainfall, "plan_rolling_backfill")
+    assert not hasattr(rainfall, "apply_rolling_backfill")
+
+
 def test_backfill_records_are_source_timestamped_rolling_totals() -> None:
     """Calculate both windows at each source point in the requested output range."""
-    day_ms = rainfall.DAY_MS
+    day_ms = DAY_MS
     rows = [
         {"ts": 0, "value": "1.0"},
         {"ts": day_ms, "value": "2.0"},
         {"ts": day_ms + 1, "value": "4.0"},
     ]
 
-    assert rainfall.build_rolling_backfill_records(
+    assert backfill.build_rolling_backfill_records(
         rows,
         output_start_ts=day_ms,
         output_end_ts=day_ms + 1,
@@ -116,20 +128,20 @@ def test_backfill_plan_is_missing_only_and_hash_bound(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Skip equal target values and retain an immutable value-count approval seam."""
-    day_ms = rainfall.DAY_MS
+    day_ms = DAY_MS
     source = [
         {"ts": 0, "value": "1.0"},
         {"ts": day_ms, "value": "2.0"},
         {"ts": day_ms + 1, "value": "4.0"},
     ]
-    monkeypatch.setattr(rainfall, "_fetch_source_rows", lambda *_args, **_kwargs: source)
+    monkeypatch.setattr(backfill, "_fetch_source_rows", lambda *_args, **_kwargs: source)
     monkeypatch.setattr(
-        rainfall,
+        backfill,
         "_target_values",
         lambda *_args, **_kwargs: {(day_ms, "rainfallRolling24h"): 3.0},
     )
 
-    records, report = rainfall.plan_rolling_backfill(
+    records, report = backfill.plan_rolling_backfill(
         _session(),
         output_end_ts=day_ms + 1,
         output_window_days=1,
@@ -175,7 +187,7 @@ def test_reconcile_creates_only_after_capacity_and_expression_preflights(
             assert isinstance(payload, dict)
             output_key = next(
                 spec.output_key
-                for spec in rainfall.ROLLING_RAINFALL_SPECS
+                for spec in rainfall_contract.ROLLING_RAINFALL_SPECS
                 if spec.calculated_field_name == payload["name"]
             )
             return {**payload, "id": {"id": f"{output_key}-field-id"}}
@@ -224,7 +236,7 @@ def test_reconcile_is_unchanged_when_both_live_contracts_match(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep repeat execution idempotent without posting either identical field."""
-    desired = rainfall.desired_calculated_fields()
+    desired = rainfall_contract.desired_calculated_fields()
 
     def request(
         _session: ThingsBoardSession,

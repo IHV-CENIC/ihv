@@ -2,7 +2,7 @@ from pathlib import Path
 
 import yaml
 
-from dashboard.thingsboard.rolling_rainfall_calculated_field import (
+from dashboard.thingsboard.rolling_rainfall_contract import (
     REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE,
 )
 

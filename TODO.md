@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Split rolling-rainfall contracts and missing-only backfill from calculated-field
+      reconciliation while preserving field payloads, approval hashes, write safety, and the
+      existing CLI.
+  - `rolling_rainfall_contract` now owns immutable field/capacity policy and
+    `rolling_rainfall_backfill` owns pure totals plus guarded telemetry reads/writes;
+    `rolling_rainfall_calculated_field` retains live reconciliation and the unchanged CLI.
+
 - [x] Extract sensor-ingestion event projection and historical/live identity reconciliation
       from the persistence repository while preserving raw-event IDs, replay merging, and SQL
       behavior.
