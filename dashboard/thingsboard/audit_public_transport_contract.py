@@ -12,33 +12,17 @@ import sys
 from typing import Any
 
 from dashboard import kubectl_transport
+from dashboard.thingsboard import public_transport_contract
 from scripts.json_helpers import write_json
 
 
 DEFAULT_OUTPUT = Path(
     "dashboard/thingsboard/reconciliation/thingsboard-public-transport-audit.json"
 )
-PRODUCTION_SERVICE = "thingsboard-dind-lb"
-NATIVE_SERVICE = "thingsboard-native-staging"
 PRODUCTION_POD_SELECTOR = "app=thingsboard-dind-auto"
 DOCKER_CONTAINER = "docker-dind"
 THINGSBOARD_CONTAINER = "workspace-thingsboard-ce-1"
 POSTGRES_CONTAINER = "workspace-postgres-1"
-LOG_WINDOW_HOURS = 720
-RETAINED_PORTS = {
-    ("http", 8080, "TCP"),
-    ("edge", 7070, "TCP"),
-    ("mqtt", 1883, "TCP"),
-    ("coap", 5683, "UDP"),
-}
-OMITTED_PORT_NAMES = {
-    "mqtts",
-    "coap-dtls",
-    "coap-lwm2m",
-    "coap-lwm2m-dtls",
-    "coap-lwm2m-bootstrap",
-    "coap-lwm2m-bootstrap-dtls",
-}
 
 
 def _kubectl_json(namespace: str, *args: str) -> dict[str, Any]:
@@ -90,136 +74,6 @@ def _docker_exec(namespace: str, pod: str, container: str, *args: str) -> str:
     )
 
 
-def parse_proc_net_listeners(source: str) -> dict[str, list[int]]:
-    """Parse listening TCP and bound UDP ports from marked ``/proc/net`` tables."""
-
-    protocol: str | None = None
-    ports: dict[str, set[int]] = {"tcp": set(), "udp": set()}
-    for raw_line in source.splitlines():
-        line = raw_line.strip()
-        if line in {"__tcp__", "__tcp6__", "__udp__", "__udp6__"}:
-            protocol = "tcp" if line.startswith("__tcp") else "udp"
-            continue
-        fields = line.split()
-        if protocol is None or len(fields) < 4 or fields[0] == "sl":
-            continue
-        expected_state = "0A" if protocol == "tcp" else "07"
-        if fields[3] != expected_state or ":" not in fields[1]:
-            continue
-        ports[protocol].add(int(fields[1].rsplit(":", 1)[1], 16))
-    return {name: sorted(values) for name, values in ports.items()}
-
-
-def parse_count_rows(source: str) -> dict[str, dict[str, int]]:
-    """Parse categorized tab-separated count rows returned by PostgreSQL."""
-
-    counts: dict[str, dict[str, int]] = {}
-    for line in source.splitlines():
-        if not line.strip():
-            continue
-        category, name, count = line.split("\t")
-        counts.setdefault(category, {})[name] = int(count)
-    return counts
-
-
-def normalized_service_ports(service: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return the stable public contract fields from one Kubernetes Service."""
-
-    ports = service.get("spec", {}).get("ports")
-    if not isinstance(ports, list):
-        raise ValueError("Service response has no port list")
-    normalized = [
-        {
-            "name": port["name"],
-            "port": int(port["port"]),
-            "protocol": port.get("protocol", "TCP"),
-            "target_port": port.get("targetPort", port["port"]),
-        }
-        for port in ports
-    ]
-    return sorted(normalized, key=lambda port: (port["protocol"], port["port"]))
-
-
-def _port_set(ports: list[dict[str, Any]]) -> set[tuple[str, int, str]]:
-    """Return comparable name, port, and protocol tuples."""
-
-    return {(port["name"], port["port"], port["protocol"]) for port in ports}
-
-
-def build_report(
-    *,
-    namespace: str,
-    production_service: dict[str, Any],
-    native_service: dict[str, Any],
-    listeners: dict[str, list[int]],
-    counts: dict[str, dict[str, int]],
-    log_matches: int,
-    mqtt_connectable: bool,
-    mqtt_tls_connectable: bool,
-    audited_at: str,
-) -> dict[str, Any]:
-    """Build the credential-free transport contract and its fail-closed decision."""
-
-    production_ports = normalized_service_ports(production_service)
-    native_ports = normalized_service_ports(native_service)
-    assigned = counts.get("assigned_device_transport", {})
-    profile_counts = counts.get("device_profile_transport", {})
-    credential_counts = counts.get("device_credentials", {})
-    production_port_numbers = {port["port"] for port in production_ports}
-    production_listeners = {
-        protocol: sorted(production_port_numbers.intersection(ports))
-        for protocol, ports in listeners.items()
-    }
-    omitted = [port for port in production_ports if port["name"] in OMITTED_PORT_NAMES]
-    native_contract = _port_set(native_ports)
-    mqtt_tls_unused = 8883 not in production_listeners["tcp"] and not mqtt_tls_connectable
-    lwm2m_unused = assigned.get("LWM2M", 0) == 0 and log_matches == 0
-    resolved = (
-        RETAINED_PORTS <= native_contract
-        and mqtt_connectable
-        and mqtt_tls_unused
-        and lwm2m_unused
-        and {port["name"] for port in omitted} == OMITTED_PORT_NAMES
-    )
-    return {
-        "schema_version": 1,
-        "audited_at_utc": audited_at,
-        "namespace": namespace,
-        "production": {
-            "service": PRODUCTION_SERVICE,
-            "external_ip": production_service.get("status", {})
-            .get("loadBalancer", {})
-            .get("ingress", [{}])[0]
-            .get("ip"),
-            "configured_ports": production_ports,
-            "listening_public_ports": production_listeners,
-            "device_profile_transport_counts": profile_counts,
-            "assigned_device_transport_counts": assigned,
-            "device_credential_type_counts": credential_counts,
-            "recent_log_window_hours": LOG_WINDOW_HOURS,
-            "mqtt_tls_or_lwm2m_log_matches": log_matches,
-            "mqtt_plaintext_connectable": mqtt_connectable,
-            "mqtt_tls_connectable": mqtt_tls_connectable,
-        },
-        "native_staging": {
-            "service": NATIVE_SERVICE,
-            "configured_ports": native_ports,
-        },
-        "resolved_contract": {
-            "retain": [
-                {"name": name, "port": port, "protocol": protocol}
-                for name, port, protocol in sorted(RETAINED_PORTS)
-            ],
-            "omit_at_cutover": omitted,
-            "mqtt_tls_required": not mqtt_tls_unused,
-            "lwm2m_required": not lwm2m_unused,
-            "resolved": resolved,
-            "production_routing_mutated": False,
-            "recheck_before_cutover": True,
-        },
-    }
-
-
 def _port_connectable(host: str, port: int) -> bool:
     """Return whether one public TCP endpoint accepts a connection."""
 
@@ -233,8 +87,18 @@ def _port_connectable(host: str, port: int) -> bool:
 def collect_report(namespace: str) -> dict[str, Any]:
     """Collect current production and native transport evidence."""
 
-    production_service = _kubectl_json(namespace, "get", "service", PRODUCTION_SERVICE)
-    native_service = _kubectl_json(namespace, "get", "service", NATIVE_SERVICE)
+    production_service = _kubectl_json(
+        namespace,
+        "get",
+        "service",
+        public_transport_contract.PRODUCTION_SERVICE,
+    )
+    native_service = _kubectl_json(
+        namespace,
+        "get",
+        "service",
+        public_transport_contract.NATIVE_SERVICE,
+    )
     pod = _selected_pod(_kubectl_json(namespace, "get", "pods", "-l", PRODUCTION_POD_SELECTOR))
     proc_net = _docker_exec(
         namespace,
@@ -277,7 +141,9 @@ def collect_report(namespace: str) -> dict[str, Any]:
             "--",
             "sh",
             "-c",
-            f"docker logs --since {LOG_WINDOW_HOURS}h {THINGSBOARD_CONTAINER} 2>&1 | "
+            "docker logs --since "
+            f"{public_transport_contract.LOG_WINDOW_HOURS}h "
+            f"{THINGSBOARD_CONTAINER} 2>&1 | "
             "grep -Eic 'lwm2m|mqtt.*(ssl|tls)|(ssl|tls).*mqtt' || true",
         ]
     ).strip()
@@ -287,12 +153,12 @@ def collect_report(namespace: str) -> dict[str, Any]:
     host = ingress[0].get("ip") or ingress[0].get("hostname")
     if not isinstance(host, str) or not host:
         raise ValueError("production Service public address is missing")
-    return build_report(
+    return public_transport_contract.build_report(
         namespace=namespace,
         production_service=production_service,
         native_service=native_service,
-        listeners=parse_proc_net_listeners(proc_net),
-        counts=parse_count_rows(count_rows),
+        listeners=public_transport_contract.parse_proc_net_listeners(proc_net),
+        counts=public_transport_contract.parse_count_rows(count_rows),
         log_matches=int(log_matches_text),
         mqtt_connectable=_port_connectable(host, 1883),
         mqtt_tls_connectable=_port_connectable(host, 8883),
@@ -325,10 +191,6 @@ if __name__ == "__main__":
 
 
 __all__ = [
-    "build_report",
     "collect_report",
     "main",
-    "normalized_service_ports",
-    "parse_count_rows",
-    "parse_proc_net_listeners",
 ]

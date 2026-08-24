@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Extract pure ThingsBoard public-transport parsing and fail-closed cutover decisions from
+      live Kubernetes, Docker, socket, and CLI collection while preserving the checked-in
+      report, read-only audit command, transport policy, and failure behavior.
+  - `public_transport_contract` now owns procfs/PostgreSQL parsing, Service normalization, and
+    the credential-free cutover decision; the audit command retains live evidence collection,
+    socket probes, report persistence, and CLI failure policy without compatibility exports.
+
 - [x] Split local-archive Compose execution, PostgreSQL setup, effective-config checks, and
       live rollout waits from installer filesystem mutation, then reuse the runtime in cutover
       while preserving command order, rollback safety, receipt/QoS proof, and CLI behavior.

@@ -5,7 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dashboard.thingsboard.audit_public_transport_contract import (
+import pytest
+
+from dashboard.thingsboard import audit_public_transport_contract
+from dashboard.thingsboard import public_transport_contract
+from dashboard.thingsboard.public_transport_contract import (
     build_report,
     parse_count_rows,
     parse_proc_net_listeners,
@@ -103,6 +107,23 @@ sl local_address rem_address st
         )
         == _counts()
     )
+    assert public_transport_contract.__all__ == [
+        "LOG_WINDOW_HOURS",
+        "NATIVE_SERVICE",
+        "PRODUCTION_SERVICE",
+        "build_report",
+        "normalized_service_ports",
+        "parse_count_rows",
+        "parse_proc_net_listeners",
+    ]
+    assert audit_public_transport_contract.__all__ == ["collect_report", "main"]
+    for moved_name in (
+        "build_report",
+        "normalized_service_ports",
+        "parse_count_rows",
+        "parse_proc_net_listeners",
+    ):
+        assert not hasattr(audit_public_transport_contract, moved_name)
 
 
 def test_transport_contract_omits_unused_tls_and_lwm2m_ports() -> None:
@@ -158,6 +179,79 @@ def test_transport_contract_fails_closed_on_tls_or_lwm2m_evidence() -> None:
     assert report["resolved_contract"]["resolved"] is False
     assert report["resolved_contract"]["mqtt_tls_required"] is True
     assert report["resolved_contract"]["lwm2m_required"] is True
+
+
+def test_live_collector_composes_direct_transport_contract(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Route live read-only evidence through the pure contract owner."""
+
+    observations: list[tuple[object, ...]] = []
+
+    def kubectl_json(namespace: str, *arguments: str) -> dict:
+        observations.append(("kubectl-json", namespace, *arguments))
+        if arguments[-1] == public_transport_contract.PRODUCTION_SERVICE:
+            return _production_service()
+        if arguments[-1] == public_transport_contract.NATIVE_SERVICE:
+            return _native_service()
+        return {
+            "items": [
+                {
+                    "metadata": {"name": "thingsboard-pod"},
+                    "status": {
+                        "phase": "Running",
+                        "containerStatuses": [{"ready": True}],
+                    },
+                }
+            ]
+        }
+
+    def docker_exec(
+        namespace: str,
+        pod: str,
+        container: str,
+        *arguments: str,
+    ) -> str:
+        observations.append(("docker-exec", namespace, pod, container, *arguments))
+        if container == audit_public_transport_contract.THINGSBOARD_CONTAINER:
+            return "__tcp__\n0: 00000000:075B 00000000:0000 0A\n"
+        return (
+            "device_profile_transport\tDEFAULT\t4\n"
+            "assigned_device_transport\tDEFAULT\t35\n"
+            "device_credentials\tACCESS_TOKEN\t35\n"
+        )
+
+    def port_connectable(host: str, port: int) -> bool:
+        observations.append(("connect", host, port))
+        return port == 1883
+
+    monkeypatch.setattr(audit_public_transport_contract, "_kubectl_json", kubectl_json)
+    monkeypatch.setattr(audit_public_transport_contract, "_docker_exec", docker_exec)
+    monkeypatch.setattr(
+        audit_public_transport_contract,
+        "_port_connectable",
+        port_connectable,
+    )
+    monkeypatch.setattr(
+        audit_public_transport_contract.kubectl_transport,
+        "run",
+        lambda command: observations.append(("kubectl-log", *command)) or "0\n",
+    )
+
+    report = audit_public_transport_contract.collect_report("nrp-thingsboard")
+
+    assert report["resolved_contract"]["resolved"] is True
+    assert report["production"]["listening_public_ports"] == {
+        "tcp": [1883],
+        "udp": [],
+    }
+    assert ("connect", "192.0.2.10", 1883) in observations
+    assert ("connect", "192.0.2.10", 8883) in observations
+    assert any(
+        item[0] == "kubectl-log"
+        and f"--since {public_transport_contract.LOG_WINDOW_HOURS}h" in str(item)
+        for item in observations
+    )
 
 
 def test_checked_in_transport_audit_is_resolved_and_non_mutating() -> None:

@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `dashboard.thingsboard.public_transport_contract` as the pure owner for procfs listener
+  and PostgreSQL count parsing, Kubernetes Service normalization, and the fail-closed public
+  transport cutover decision. The existing audit command now retains only live
+  Kubernetes/Docker/socket collection, report persistence, and CLI failure policy without
+  re-exporting the contract surface.
+
 - Added `dashboard.chirpstack.local_archive.installation_runtime` as the direct owner for
   checked Compose and PostgreSQL execution, effective gateway MQTT configuration validation,
   credential-free status reads, and bounded live rollout waits. Installer filesystem

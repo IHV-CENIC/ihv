@@ -133,9 +133,11 @@ credentials.
 - `dashboard/thingsboard/backup_thingsboard_upgrade.py`: guarded backup sequencing, arguments,
   diagnostics, and output for the consistent PostgreSQL dump, full clone restore, and isolated
   target database migration rehearsal
-- `dashboard/thingsboard/audit_public_transport_contract.py`: read-only production listener,
-  device-profile, exact-log-signature, external-connectivity, and native-port reconciliation
-  for the public ThingsBoard cutover contract
+- `dashboard/thingsboard/public_transport_contract.py`: pure procfs/PostgreSQL parsing, Service
+  normalization, and fail-closed public ThingsBoard cutover decisions
+- `dashboard/thingsboard/audit_public_transport_contract.py`: read-only Kubernetes, Docker,
+  exact-log-signature, and external-connectivity collection plus report/CLI ownership for the
+  public transport contract
 - `dashboard/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
   production cutover sequence, and database-aware rollback runbook
 - `dashboard/environmental_source_http.py`: shared GET execution plus JSON/text response

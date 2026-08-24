@@ -135,6 +135,9 @@ The native cutover therefore retains HTTP `8080/TCP`, edge `7070/TCP`, MQTT `188
 CoAP `5683/UDP`. It omits the unused MQTT TLS `8883/TCP`, CoAP DTLS `5684/UDP`, and LwM2M
 `5685-5688/UDP` bindings instead of routing them to incompatible native protocols. The
 credential-free evidence is in `reconciliation/thingsboard-public-transport-audit.json`.
+`public_transport_contract.py` owns procfs/PostgreSQL parsing, Service normalization, and the
+fail-closed decision; `audit_public_transport_contract.py` retains live
+Kubernetes/Docker/socket collection, report persistence, and CLI failure policy.
 
 Re-run the fail-closed audit immediately before cutover. Any new listener, LwM2M-assigned
 profile, exact protocol log evidence, TLS acceptance, or native port mismatch reopens this
