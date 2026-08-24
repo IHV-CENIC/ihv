@@ -234,6 +234,14 @@
 
 ## Maintenance
 
+- [x] Extract pure Prometheus alert identity, owned-series selection, recovery-state decoding,
+      and operator reason composition from API, SMTP, Kubernetes-state, and CLI orchestration
+      while preserving filtering, deduplication, recovery delivery, and runtime packaging.
+  - `prometheus_alert_contract` now owns series identity, IHV namespace/team filtering, prior
+    firing-state reads, and operator reasons; the bridge retains API/SMTP/state orchestration,
+    outage handling, delivery validation, and CLI behavior, and both ConfigMap packaging paths
+    include the new direct owner without compatibility helpers.
+
 - [x] Extract pure ThingsBoard public-transport parsing and fail-closed cutover decisions from
       live Kubernetes, Docker, socket, and CLI collection while preserving the checked-in
       report, read-only audit command, transport policy, and failure behavior.

@@ -52,8 +52,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   `scripts.send_k8s_failure_alert`: persist transition-aware workload state, select its local
   or Kubernetes backend, compose notifications, run SMTP delivery, and orchestrate optional
   wrapper alerts through separate direct owners. The sender can keep a logical alert identity
-  distinct from the stable Kubernetes annotation owner, allowing
-  `scripts.prometheus_alert_email_bridge` to deduplicate each Prometheus series on one CronJob.
+  distinct from the stable Kubernetes annotation owner. `scripts.prometheus_alert_contract`
+  owns stable series identity, IHV namespace/team selection, prior firing-state reads, and
+  operator reasons; `scripts.prometheus_alert_email_bridge` retains API, SMTP, state, outage,
+  and CLI orchestration for per-series deduplication on one CronJob.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.

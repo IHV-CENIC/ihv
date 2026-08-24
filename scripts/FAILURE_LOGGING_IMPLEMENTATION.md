@@ -188,6 +188,9 @@ The ThingsBoard/InfluxDB Prometheus bridge stages the alert-only subset of this 
 `nrp-thingsboard` and mirrors those SMTP values into `ihv-prometheus-email-smtp`. Its logical
 `prometheus-alert` identities use `--state-owner-*` arguments so each alert series retains
 independent transition state on the single `ihv-prometheus-alert-email` CronJob annotation.
+`prometheus_alert_contract.py` owns pure series identity, filtering, prior-state selection, and
+operator reasons; `prometheus_alert_email_bridge.py` retains API, SMTP, state, outage, and CLI
+orchestration. Both the alert-only and full failure-logging ConfigMaps stage the contract.
 
 Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key directly to
 `LOG_S3_ENDPOINT_URL`; they do not inherit the generic S3 endpoint setting as a fallback.

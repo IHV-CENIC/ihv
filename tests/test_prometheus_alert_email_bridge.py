@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 from scripts.k8s_failure_alert_state import resource_key
+from scripts import prometheus_alert_contract
 from scripts import prometheus_alert_email_bridge as bridge
 
 
@@ -16,6 +17,7 @@ MANIFEST = ROOT / "dashboard" / "monitoring" / "prometheus-email-bridge.yaml"
 RECONCILER = ROOT / "dashboard" / "monitoring" / "reconcile_thingsboard_influxdb_alerts.sh"
 VALIDATOR = ROOT / "dashboard" / "monitoring" / "validate_prometheus_email_delivery.sh"
 MAKEFILE = ROOT / "Makefile"
+ASSET_OWNER = ROOT / "scripts" / "failure_logging_asset_paths.sh"
 
 
 def _documents() -> list[dict[str, object]]:
@@ -54,10 +56,32 @@ def test_bridge_selects_only_firing_owned_ihv_alert_series() -> None:
         _alert("IHVWrongTeam", team="other"),
     ]
 
-    selected = bridge._firing_alerts(alerts)
+    selected = prometheus_alert_contract.firing_alerts(
+        alerts,
+        namespace="nrp-thingsboard",
+        team="ihv",
+    )
 
     assert list(selected) == ["IHVWorkloadMemoryWarning[pod=influxdb-standby-0]"]
-    assert bridge._alert_reason(next(iter(selected.values()))) == "summary: description"
+    assert (
+        prometheus_alert_contract.alert_reason(next(iter(selected.values())))
+        == "summary: description"
+    )
+    assert prometheus_alert_contract.__all__ == [
+        "ALERT_RESOURCE_TYPE",
+        "alert_reason",
+        "alert_resource_name",
+        "firing_alerts",
+        "previous_firing_alerts",
+    ]
+    for moved_name in (
+        "_alert_reason",
+        "_alert_resource_name",
+        "_firing_alerts",
+        "_previous_firing_alerts",
+        "_string_mapping",
+    ):
+        assert not hasattr(bridge, moved_name)
 
 
 def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
@@ -67,9 +91,13 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
     state = {
         "version": 1,
         "resources": {
-            resource_key("nrp-thingsboard", bridge.ALERT_RESOURCE_TYPE, old_name): {
+            resource_key(
+                "nrp-thingsboard",
+                prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                old_name,
+            ): {
                 "namespace": "nrp-thingsboard",
-                "resource_type": bridge.ALERT_RESOURCE_TYPE,
+                "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
                 "resource_name": old_name,
                 "status": "failing",
             },
@@ -106,8 +134,8 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
     assert bridge.run_bridge() == 0
     assert [(call["resource_type"], call["status"]) for call in calls] == [
         (bridge.BRIDGE_RESOURCE_TYPE, "ok"),
-        (bridge.ALERT_RESOURCE_TYPE, "failing"),
-        (bridge.ALERT_RESOURCE_TYPE, "ok"),
+        (prometheus_alert_contract.ALERT_RESOURCE_TYPE, "failing"),
+        (prometheus_alert_contract.ALERT_RESOURCE_TYPE, "ok"),
     ]
     assert calls[1]["resource_name"] == (
         "IHVWorkloadMemoryCritical[pod=thingsboard-native-core-abc]"
@@ -214,8 +242,10 @@ def test_reconciler_stages_shared_alert_harness_and_copies_smtp_secret() -> None
     source = RECONCILER.read_text(encoding="utf-8")
     validator = VALIDATOR.read_text(encoding="utf-8")
     makefile = MAKEFILE.read_text(encoding="utf-8")
+    asset_owner = ASSET_OWNER.read_text(encoding="utf-8")
 
     assert "failure_alert_asset_paths" in source
+    assert "scripts/prometheus_alert_contract.py" in asset_owner
     assert "ihv-prometheus-alert-email-scripts" in source
     assert "jhub-hub-restart-email" in source
     assert "ihv-prometheus-email-smtp" in source

@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `scripts.prometheus_alert_contract` as the pure owner for stable alert-series identity,
+  IHV namespace/team filtering, prior firing-state selection, and operator reason composition.
+  The email bridge retains Prometheus API, SMTP, Kubernetes transition-state, outage, and CLI
+  orchestration without re-exporting policy helpers; shared asset inventory and the generated
+  failure-logging ConfigMap now package the direct contract.
+
 - Added `dashboard.thingsboard.public_transport_contract` as the pure owner for procfs listener
   and PostgreSQL count parsing, Kubernetes Service normalization, and the fail-closed public
   transport cutover decision. The existing audit command now retains only live

@@ -44,6 +44,9 @@ alerts. After that outage transition is delivered and persisted, the poll comple
 creating a failed Kubernetes Job every minute; sender or state-persistence errors still fail
 the Job. Its 120-second active deadline leaves startup and state-update headroom beyond the
 bounded 20-second Prometheus read and 30-second SMTP operation.
+`scripts.prometheus_alert_contract` owns pure series identity, filtering, prior-state
+selection, and operator reasons; the bridge retains API/SMTP/state orchestration and CLI
+behavior.
 
 The reconciler stages only the shared alert-harness Python modules and copies the existing
 `ihv-cenic/jhub-hub-restart-email` SMTP configuration into the namespace-scoped

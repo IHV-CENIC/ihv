@@ -18,6 +18,7 @@ from scripts.k8s_failure_alert_state import (
     previous_status,
 )
 from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationStateStore
+from scripts import prometheus_alert_contract
 from scripts import send_k8s_failure_alert
 
 
@@ -25,10 +26,8 @@ DEFAULT_PROMETHEUS_ALERTS_URL = "https://prometheus.nrp-nautilus.io/api/v1/alert
 DEFAULT_NAMESPACE = "nrp-thingsboard"
 DEFAULT_TEAM = "ihv"
 DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-email"
-ALERT_RESOURCE_TYPE = "prometheus-alert"
 BRIDGE_RESOURCE_TYPE = "prometheus-alert-bridge"
 BRIDGE_RESOURCE_NAME = "prometheus-api"
-_IDENTITY_EXCLUDED_LABELS = frozenset({"alertname", "namespace", "severity", "team"})
 
 
 def _setting(name: str, default: str) -> str:
@@ -79,77 +78,6 @@ def _fetch_alerts() -> list[dict[str, Any]]:
     if not isinstance(alerts, list):
         raise ValueError("Prometheus alerts API response did not contain an alerts list")
     return [alert for alert in alerts if isinstance(alert, dict)]
-
-
-def _string_mapping(value: object) -> dict[str, str]:
-    """Retain string keys and values from a Prometheus labels or annotations object."""
-
-    if not isinstance(value, dict):
-        return {}
-    return {
-        key: item
-        for key, item in value.items()
-        if isinstance(key, str) and isinstance(item, str)
-    }
-
-
-def _alert_resource_name(alert: dict[str, Any]) -> str:
-    """Return a readable, stable identity for one Prometheus alert series."""
-
-    labels = _string_mapping(alert.get("labels"))
-    alert_name = labels.get("alertname", "unknown-alert")
-    series_labels = [
-        f"{key}={value}"
-        for key, value in sorted(labels.items())
-        if key not in _IDENTITY_EXCLUDED_LABELS
-    ]
-    return f"{alert_name}[{','.join(series_labels)}]" if series_labels else alert_name
-
-
-def _firing_alerts(alerts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Select firing alerts owned by this namespace and team."""
-
-    selected: dict[str, dict[str, Any]] = {}
-    for alert in alerts:
-        labels = _string_mapping(alert.get("labels"))
-        if (
-            alert.get("state") == "firing"
-            and labels.get("namespace") == _namespace()
-            and labels.get("team") == _team()
-            and labels.get("alertname", "").startswith("IHV")
-        ):
-            selected[_alert_resource_name(alert)] = alert
-    return selected
-
-
-def _previous_firing_alerts(state: dict[str, Any]) -> set[str]:
-    """Return Prometheus alert identities that were firing on the previous run."""
-
-    resources = state.get("resources")
-    if not isinstance(resources, dict):
-        return set()
-    return {
-        record["resource_name"]
-        for record in resources.values()
-        if isinstance(record, dict)
-        and record.get("namespace") == _namespace()
-        and record.get("resource_type") == ALERT_RESOURCE_TYPE
-        and record.get("status") == STATUS_FAILING
-        and isinstance(record.get("resource_name"), str)
-    }
-
-
-def _alert_reason(alert: dict[str, Any]) -> str:
-    """Return the rule-authored operator context used in the email body."""
-
-    annotations = _string_mapping(alert.get("annotations"))
-    summary = annotations.get("summary", "").strip()
-    description = annotations.get("description", "").strip()
-    if summary and description and summary != description:
-        return f"{summary}: {description}"
-    if summary or description:
-        return summary or description
-    return f"Prometheus alert {_alert_resource_name(alert)} is firing."
 
 
 def _send_transition(
@@ -271,22 +199,30 @@ def run_bridge() -> int:
             reason="The Prometheus alerts API is readable again.",
         )
 
-    current = _firing_alerts(alerts)
-    previous = _previous_firing_alerts(state)
+    namespace = _namespace()
+    current = prometheus_alert_contract.firing_alerts(
+        alerts,
+        namespace=namespace,
+        team=_team(),
+    )
+    previous = prometheus_alert_contract.previous_firing_alerts(
+        state,
+        namespace=namespace,
+    )
     with tempfile.TemporaryDirectory(prefix="ihv-prometheus-alerts-") as temp_dir:
         for index, (resource_name, alert) in enumerate(sorted(current.items())):
             details_path = Path(temp_dir) / f"alert-{index}.json"
             _write_alert_details(details_path, alert)
             _send_transition(
-                resource_type=ALERT_RESOURCE_TYPE,
+                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
                 resource_name=resource_name,
                 status=STATUS_FAILING,
-                reason=_alert_reason(alert),
+                reason=prometheus_alert_contract.alert_reason(alert),
                 details_file=str(details_path),
             )
         for resource_name in sorted(previous - current.keys()):
             _send_transition(
-                resource_type=ALERT_RESOURCE_TYPE,
+                resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
                 resource_name=resource_name,
                 status=STATUS_OK,
                 reason="The Prometheus alert is no longer firing.",

@@ -37,6 +37,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         "k8s_failure_alert_smtp.py": "class SmtpSettings:",
         "k8s_failure_alert_state_runtime.py": "def load_transition_state(",
         "k8s_failure_alert_state.py": "from scripts.json_helpers import (",
+        "prometheus_alert_contract.py": "def firing_alerts(",
         "prometheus_alert_email_bridge.py": "def run_bridge(",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
         "k8s_failure_alert_state_kubernetes.py": (
@@ -61,6 +62,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
     assert "  k8s_failure_alert_state_kubernetes.py: |" in configmap_manifest
     assert "  k8s_failure_alert_state_runtime.py: |" in configmap_manifest
     assert "  prometheus_alert_email_bridge.py: |" in configmap_manifest
+    assert "  prometheus_alert_contract.py: |" in configmap_manifest
     assert "scripts.send_k8s_failure_alert" in configmap_manifest
     assert "from k8s_failure_alert_state import" not in configmap_manifest
     assert "from k8s_failure_capture import" not in configmap_manifest
