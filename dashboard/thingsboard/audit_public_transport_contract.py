@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 from pathlib import Path
 import socket
@@ -14,6 +13,7 @@ from typing import Any
 from dashboard import kubectl_transport
 from dashboard.thingsboard import public_transport_contract
 from scripts.json_helpers import write_json
+from scripts.time_helpers import utc_now_iso
 
 
 DEFAULT_OUTPUT = Path(
@@ -162,7 +162,7 @@ def collect_report(namespace: str) -> dict[str, Any]:
         log_matches=int(log_matches_text),
         mqtt_connectable=_port_connectable(host, 1883),
         mqtt_tls_connectable=_port_connectable(host, 8883),
-        audited_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        audited_at=utc_now_iso(),
     )
 
 

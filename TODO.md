@@ -234,6 +234,11 @@
 
 ## Maintenance
 
+- [x] Route remaining dashboard report and heartbeat UTC timestamps through the shared current
+      time owner.
+  - Influx token rotation, archive installation and heartbeat, and public-transport audit paths
+    now consume `utc_now_iso` directly instead of repeating its implementation.
+
 - [x] Route the remaining primary-device replay nanosecond timestamp parser through the shared
       RFC 3339 owner.
   - Primary-device line-protocol reconstruction now consumes `parse_rfc3339_ns` directly; its

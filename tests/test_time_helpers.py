@@ -1,10 +1,14 @@
 """Test shared UTC timestamp rendering and parsing."""
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
 from scripts import time_helpers
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_utc_now_iso_uses_aware_z_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -23,6 +27,22 @@ def test_utc_now_iso_uses_aware_z_timestamp(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(time_helpers, "datetime", FixedDateTime)
 
     assert time_helpers.utc_now_iso() == "2026-08-17T12:34:56.123456Z"
+
+
+def test_current_utc_report_rendering_has_one_shared_owner() -> None:
+    """Keep dashboard reports and heartbeats off private current-time expressions."""
+
+    duplicate = 'datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")'
+    consumers = (
+        "dashboard/influxdb/rotate_operator_read_token.py",
+        "dashboard/chirpstack/local_archive/install.py",
+        "dashboard/chirpstack/local_archive/watchdog.py",
+        "dashboard/thingsboard/audit_public_transport_contract.py",
+    )
+    for relative_path in consumers:
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert "utc_now_iso" in source
+        assert duplicate not in source
 
 
 def test_parse_rfc3339_utc_normalizes_offsets() -> None:

@@ -22,6 +22,7 @@ from dashboard.chirpstack.local_archive.watchdog_checks import (
 from scripts import k8s_failure_alert_smtp
 from scripts.environment import positive_float_env as _positive_float_env
 from scripts.send_k8s_failure_alert import main as send_failure_alert
+from scripts.time_helpers import utc_now_iso
 
 
 DEFAULT_COMPOSE_DIRECTORY = "/Users/ihv/chirpstack-docker"
@@ -205,7 +206,7 @@ def _publish_heartbeat(
     config: WatchdogConfig,
     checks: Sequence[_CheckResult],
 ) -> _CheckResult:
-    observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    observed_at = utc_now_iso()
     failed_checks = [check.name for check in checks if not check.ok]
     body = json.dumps(
         {

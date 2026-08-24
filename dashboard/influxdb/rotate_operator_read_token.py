@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -36,6 +35,7 @@ from dashboard.influxdb.write_transport import post_line_protocol
 from scripts import config_loading
 from scripts.json_helpers import write_json
 from scripts.service_urls import normalize_influxdb_base_url
+from scripts.time_helpers import utc_now_iso
 
 
 def _required_text(value: object, name: str) -> str:
@@ -163,7 +163,7 @@ def rotate(
         "permission_actions": ["read"],
         "permission_resource_types": ["buckets"],
         "previous_authorizations": len(previous_ids),
-        "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "recorded_at": utc_now_iso(),
         "rotated": False,
     }
     if not apply:

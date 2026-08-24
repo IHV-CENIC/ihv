@@ -2,6 +2,10 @@
 
 ## 2026-08-24
 
+- Routed the remaining identical dashboard current-UTC expressions through
+  `scripts.time_helpers.utc_now_iso`. Influx token rotation, local archive install/heartbeat,
+  and public-transport audit records retain their exact `Z`-suffixed timestamps with one owner.
+
 - Routed primary-device Influx replay timestamps through the shared
   `scripts.time_helpers.parse_rfc3339_ns` owner. Line-protocol output retains exact nanosecond
   identity while the replay-local regex/parser and redundant datetime dependencies are gone.

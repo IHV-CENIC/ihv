@@ -26,6 +26,7 @@ from dashboard.chirpstack.local_archive.installation_config import (
     postgres_role_sql as _postgres_role_sql,
 )
 from dashboard.chirpstack.local_archive import installation_runtime
+from scripts.time_helpers import utc_now_iso
 
 
 def install(paths: _InstallationPaths, *, replay_enabled: bool = False) -> dict[str, Any]:
@@ -146,7 +147,7 @@ def install(paths: _InstallationPaths, *, replay_enabled: bool = False) -> dict[
         raise
     return {
         "schema_version": 1,
-        "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "recorded_at": utc_now_iso(),
         "host": "ihv-mac-studio",
         "compose_dir": str(paths.compose_dir),
         "backup": str(backup),
