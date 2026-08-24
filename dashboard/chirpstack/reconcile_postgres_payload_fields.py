@@ -4,11 +4,11 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from dashboard.chirpstack.payload_scalars import is_scalar_value, scalar_values_equal
+from dashboard.chirpstack import postgres_payload_repair_plan as repair_plan
 from dashboard.chirpstack.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
@@ -19,74 +19,6 @@ from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
-
-
-_RAW_ALIAS_KEYS = frozenset({"data_data_sum", "data_datas_sum", "data_sum"})
-
-
-def missing_thingsboard_values(
-    matches: Sequence[tuple[FrameIdentity, FrameIdentity]],
-    *,
-    postgres_objects: Mapping[int, Mapping[str, Any]],
-    thingsboard_values: Mapping[tuple[int, str], Any],
-    keys: Sequence[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Plan missing scalar values at the matched ThingsBoard frame timestamp."""
-
-    records: dict[int, dict[str, Any]] = defaultdict(dict)
-    conflicts: list[dict[str, Any]] = []
-    for thingsboard_frame, postgres_frame in matches:
-        object_payload = postgres_objects.get(postgres_frame.timestamp_ms, {})
-        for key in keys:
-            object_key = key.removeprefix("data_")
-            if object_key not in object_payload:
-                continue
-            postgres_value = object_payload[object_key]
-            if not is_scalar_value(postgres_value):
-                continue
-            identity = (thingsboard_frame.timestamp_ms, key)
-            if identity not in thingsboard_values:
-                records[thingsboard_frame.timestamp_ms][key] = postgres_value
-                continue
-            thingsboard_value = thingsboard_values[identity]
-            if not scalar_values_equal(postgres_value, thingsboard_value):
-                conflicts.append(
-                    {
-                        "timestamp_ms": thingsboard_frame.timestamp_ms,
-                        "frame_counter": thingsboard_frame.frame_counter,
-                        "key": key,
-                        "postgres_value": postgres_value,
-                        "thingsboard_value": thingsboard_value,
-                    }
-                )
-    return (
-        [{"ts": timestamp, "values": records[timestamp]} for timestamp in sorted(records)],
-        conflicts,
-    )
-
-
-def _postgres_authoritative_keys(device_report: Mapping[str, Any]) -> list[str]:
-    mismatches = device_report.get("decoded_payload_mismatches", [])
-    if not isinstance(mismatches, list):
-        raise ValueError("device payload mismatches must be a list")
-    keys: list[str] = []
-    for mismatch in mismatches:
-        if not isinstance(mismatch, Mapping):
-            raise ValueError("payload mismatch must be an object")
-        key = str(mismatch.get("key", ""))
-        if key in _RAW_ALIAS_KEYS:
-            continue
-        postgres = mismatch.get("influx_postgres")
-        thingsboard = mismatch.get("thingsboard")
-        if not isinstance(postgres, Mapping):
-            continue
-        postgres_count = int(postgres.get("value_count", 0))
-        thingsboard_count = (
-            int(thingsboard.get("value_count", 0)) if isinstance(thingsboard, Mapping) else 0
-        )
-        if postgres_count > thingsboard_count:
-            keys.append(key)
-    return sorted(set(keys))
 
 
 def _read_missing_thingsboard_frames(
@@ -223,7 +155,7 @@ def reconcile_postgres_payload_fields(
     for device_report in devices:
         if not isinstance(device_report, Mapping):
             raise ValueError("parity device entry must be an object")
-        keys = _postgres_authoritative_keys(device_report)
+        keys = repair_plan.postgres_authoritative_keys(device_report)
         if not keys:
             continue
         device_name = str(device_report["device_name"])
@@ -275,7 +207,7 @@ def reconcile_postgres_payload_fields(
                 thingsboard_frames,
                 postgres_frames,
             )
-            key_records, conflicts = missing_thingsboard_values(
+            key_records, conflicts = repair_plan.missing_thingsboard_values(
                 matches,
                 postgres_objects=postgres_objects,
                 thingsboard_values={},
@@ -339,4 +271,4 @@ def reconcile_postgres_payload_fields(
     return report
 
 
-__all__ = ["missing_thingsboard_values", "reconcile_postgres_payload_fields"]
+__all__ = ["reconcile_postgres_payload_fields"]

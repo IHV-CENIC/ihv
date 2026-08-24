@@ -891,8 +891,11 @@ frame-keyed detailed values, cross-store key aliases, and typed canonical scalar
 `sensor_store_parity` retains frame reads and audit assembly. `thingsboard_payload_repair_plan`
 owns pure repair records, selected report scope, missing/equal/conflict classification,
 value-bound hashing, and redacted samples; `reconcile_thingsboard_payload_fields` owns bounded
-reads, transactional no-overwrite writes, approval checks, and post-write re-planning. The
-reconciler does not re-export the planning surface.
+reads, transactional no-overwrite writes, approval checks, and post-write re-planning.
+`postgres_payload_repair_plan` owns count-based authoritative-key selection and matched scalar
+additions in the reverse direction; `reconcile_postgres_payload_fields` retains source reads,
+batched ThingsBoard writes, and retry policy. Neither reconciler re-exports its planning
+surface.
 
 The default `payload-mismatch-classification` action rechecks every mismatch from the frozen
 parity report against complete packet pairs. Value lookup is keyed by both timestamp and frame

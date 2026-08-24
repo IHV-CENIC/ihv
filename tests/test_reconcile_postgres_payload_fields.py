@@ -1,9 +1,13 @@
 """Matched-packet decoded-field reconciliation regressions."""
 
+import pytest
+
+from dashboard.chirpstack import postgres_payload_repair_plan
+from dashboard.chirpstack import reconcile_postgres_payload_fields as reconciler
+from dashboard.chirpstack.postgres_payload_repair_plan import missing_thingsboard_values
 from dashboard.chirpstack.reconcile_postgres_payload_fields import (
     _read_missing_thingsboard_frames,
     _read_scalar_postgres_rows,
-    missing_thingsboard_values,
 )
 from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
 
@@ -73,6 +77,49 @@ def test_missing_thingsboard_values_rejects_existing_conflict() -> None:
     ]
 
 
+def test_postgres_authoritative_keys_require_a_strict_value_count_advantage() -> None:
+    report = {
+        "decoded_payload_mismatches": [
+            {
+                "key": "data_temperature",
+                "influx_postgres": {"value_count": 3},
+                "thingsboard": {"value_count": 2},
+            },
+            {
+                "key": "data_humidity",
+                "influx_postgres": {"value_count": 2},
+                "thingsboard": {"value_count": 2},
+            },
+            {
+                "key": "data_battery",
+                "influx_postgres": {"value_count": 1},
+            },
+            {
+                "key": "data_data_sum",
+                "influx_postgres": {"value_count": 5},
+                "thingsboard": {"value_count": 0},
+            },
+            {"key": "data_ignored", "thingsboard": {"value_count": 1}},
+        ]
+    }
+
+    assert postgres_payload_repair_plan.postgres_authoritative_keys(report) == [
+        "data_battery",
+        "data_temperature",
+    ]
+
+
+def test_postgres_authoritative_keys_reject_malformed_report_entries() -> None:
+    with pytest.raises(ValueError, match="must be a list"):
+        postgres_payload_repair_plan.postgres_authoritative_keys(
+            {"decoded_payload_mismatches": {}},
+        )
+    with pytest.raises(ValueError, match="must be an object"):
+        postgres_payload_repair_plan.postgres_authoritative_keys(
+            {"decoded_payload_mismatches": ["bad"]},
+        )
+
+
 def test_missing_frame_query_prunes_inner_timeseries_partitions() -> None:
     connection = _Connection([])
 
@@ -118,3 +165,5 @@ def test_postgres_scalar_query_does_not_transfer_full_payload_objects() -> None:
         200_000_000,
         "temperature",
     )
+    assert not hasattr(reconciler, "missing_thingsboard_values")
+    assert not hasattr(reconciler, "_postgres_authoritative_keys")

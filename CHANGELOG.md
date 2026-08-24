@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.postgres_payload_repair_plan` as the pure owner for
+  PostgreSQL-authoritative key selection and matched scalar additions to ThingsBoard. The
+  reconciler retains bounded reads, batched writes, retries, and its existing command surface
+  without re-exporting the planning API.
+
 - Added `dashboard.chirpstack.sensor_store_payload_reads` as the shared owner for
   ThingsBoard/PostgreSQL payload digests, frame-keyed detailed values, cross-store key aliases,
   and typed canonical scalar encoding. Parity now retains audit assembly while mismatch

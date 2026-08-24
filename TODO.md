@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Extract pure PostgreSQL-to-ThingsBoard payload repair policy from its reconciler while
+      preserving count-based key selection, raw-payload exclusions, scalar-only additions,
+      matched timestamps, and conflict reporting.
+  - `postgres_payload_repair_plan` now owns authoritative-key selection and missing-value
+    plans; `reconcile_postgres_payload_fields` retains bounded reads, batched writes, retries,
+    and the existing command surface without compatibility exports.
+
 - [x] Extract sensor-store payload reads and key canonicalization from parity and mismatch
       classification while preserving alias handling, typed canonical values, digest semantics,
       and frame-keyed comparison.
