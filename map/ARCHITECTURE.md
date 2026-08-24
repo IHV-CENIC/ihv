@@ -79,7 +79,9 @@ notebook/dashboard source. Historical rows carry exact nanosecond identities and
 `influxdb` plus `thingsboard_reconciled` provenance. Within the service, `event_records` owns
 raw-event projection, replay payload reconstruction, identity lookup bounds, and pure
 historical/live identity reconciliation; `repository` owns connection recovery, transactions,
-SQL queries, and writes.
+SQL queries, and writes. Its deployment excludes `bak-hpc2.csub.edu`, whose kubelet stalls
+caused repeated heartbeat API liveness failures; remove that quarantine only after independent
+node health verification.
 
 Within `map/field_capture/`, the aggregate repository owns only connection recovery and schema
 composition. `api` owns configuration, authentication, middleware, and lifecycle assembly, then

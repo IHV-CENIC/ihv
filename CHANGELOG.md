@@ -2,6 +2,15 @@
 
 ## 2026-08-24
 
+- Quarantined the failed `bak-hpc2.csub.edu` node from the ThingsBoard Valkey StatefulSet and
+  the map sensor-ingestion Deployment after sustained storage/runtime stalls made Valkey
+  unreachable and intermittently returned HTTP 503 from the Mac Studio dead-man heartbeat API.
+  The active Valkey generation uses a fresh single-writer RWO Ceph claim while the stuck
+  generation's claim remains an untouched rollback boundary; manifest tests preserve the
+  service-generation selector and both scheduling guards. The live rollout restored persisted
+  ThingsBoard telemetry, drained more than 2,300 durable archive deliveries without blocked
+  rows, and produced a settled healthy watchdog sample on the ordinary replay worker.
+
 - Added `map.sensor_ingestion.repository_writes` as the direct owner for raw-event and bulk
   uplink SQL persistence, source-aware conflict merging, and stored replay identity reuse. The
   repository now retains connection recovery, transactions, and read queries while composing

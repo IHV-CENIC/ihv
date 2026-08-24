@@ -29,6 +29,15 @@ spec:
         app: map-sensor-ingestion
     spec:
       automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - bak-hpc2.csub.edu
       securityContext:
         seccompProfile:
           type: RuntimeDefault

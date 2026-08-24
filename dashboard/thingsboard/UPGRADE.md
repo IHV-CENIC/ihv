@@ -158,7 +158,7 @@ the staging manifests does not change either production Ingress or the public Lo
 | PostgreSQL 16       | 3 CloudNativePG instances  | 1 synchronous standby, managed PDB, separate data/WAL volumes, 1.5 CPU and 8 GiB per Guaranteed Pod |
 | Kafka 4.0           | 3 KRaft broker/controllers | replication factor 3, minimum in-sync replicas 2, PDB 2, 1 CPU and 2 GiB per Guaranteed Pod         |
 | ZooKeeper           | 3 instances                | cross-node anti-affinity, PDB 2, persistent state                                                   |
-| Valkey              | 1 instance                 | persistent append-only cache; database truth remains in PostgreSQL                                  |
+| Valkey              | 1 instance                 | persistent append-only cache on an RWO Ceph volume; database truth remains in PostgreSQL            |
 | Core                | 2-4 Pods                   | 5 GiB and 1.5 CPU per Pod, slow scale-down, PDB 1                                                   |
 | Rule engine         | 2-4 Pods                   | separate 5 GiB and 1.5 CPU workers, slow scale-down, PDB 1                                          |
 | HTTP and MQTT       | 2-5 Pods each              | independent CPU autoscaling with a two-Pod availability floor                                       |
@@ -171,6 +171,13 @@ ThingsBoard components have HPAs; PostgreSQL, Kafka, ZooKeeper, and Valkey remai
 running. The PostgreSQL Pods retain 8 GiB each because the restored 13.3 GB database warmed
 about 6.4 GB of combined shared buffers and file cache per replica. Although the file cache is
 reclaimable, the larger limit preserves headroom for active connections and `work_mem` spikes.
+The active `thingsboard-native-valkey-v2` template excludes `bak-hpc2.csub.edu`, where
+sustained storage latency left the original cache process unreachable despite repeated kubelet
+liveness kills. Generation 2 uses a fresh RWO claim because the cluster identity cannot verify
+or detach the original node-level CSI attachment; the original claim remains untouched as the
+rollback boundary. The Service selects only generation 2, and PostgreSQL remains the database
+truth. Keep the node exclusion until storage and container-runtime health are independently
+cleared.
 
 The Java services use `TB_KAFKA_ACKS=all`, while `tb-js-executor` 4.3.1.3 converts that setting
 with JavaScript `Number(...)` and therefore requires the equivalent numeric value `-1`. Keep

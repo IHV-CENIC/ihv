@@ -18,7 +18,7 @@ if [[ "$sync_replicas" -lt 1 ]]; then
   exit 1
 fi
 
-for statefulset in thingsboard-native-kafka thingsboard-native-zookeeper thingsboard-native-valkey; do
+for statefulset in thingsboard-native-kafka thingsboard-native-zookeeper thingsboard-native-valkey-v2; do
   kubectl -n "$namespace" rollout status "statefulset/$statefulset" --timeout=2m
 done
 for deployment in core rule-engine js http mqtt coap web-ui gateway; do

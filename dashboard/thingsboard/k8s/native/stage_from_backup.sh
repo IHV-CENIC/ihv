@@ -70,7 +70,7 @@ if [[ "$verify_only" != true ]]; then
   kubectl -n "$namespace" wait --for=condition=Ready cluster.postgresql.cnpg.io/thingsboard-native-postgres --timeout=20m
   kubectl -n "$namespace" rollout status statefulset/thingsboard-native-kafka --timeout=10m
   kubectl -n "$namespace" rollout status statefulset/thingsboard-native-zookeeper --timeout=10m
-  kubectl -n "$namespace" rollout status statefulset/thingsboard-native-valkey --timeout=5m
+  kubectl -n "$namespace" rollout status statefulset/thingsboard-native-valkey-v2 --timeout=5m
 
   primary_pod=$(
     kubectl -n "$namespace" get pods -l cnpg.io/cluster=thingsboard-native-postgres -o json |

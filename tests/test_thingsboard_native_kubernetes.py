@@ -116,6 +116,20 @@ def test_stateful_reliability_contracts():
     assert kafka_container["startupProbe"]["tcpSocket"]["port"] == "client"
     assert kafka_container["startupProbe"]["failureThreshold"] == 360
 
+    valkey = documents[("StatefulSet", "thingsboard-native-valkey-v2")]["spec"]
+    assert valkey["selector"]["matchLabels"]["valkey-generation"] == "2"
+    valkey_service = documents[("Service", "thingsboard-native-valkey")]["spec"]
+    assert valkey_service["selector"]["valkey-generation"] == "2"
+    valkey_terms = valkey["template"]["spec"]["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    assert {
+        "key": "kubernetes.io/hostname",
+        "operator": "NotIn",
+        "values": ["bak-hpc2.csub.edu"],
+    } in valkey_terms[0]["matchExpressions"]
+    assert valkey["volumeClaimTemplates"][0]["spec"]["accessModes"] == ["ReadWriteOnce"]
+
 
 def test_java_services_mount_complete_runtime_logging_config():
     documents = {
@@ -218,3 +232,4 @@ def test_stage_restore_is_in_cluster_checksum_guarded_and_legacy_pod_independent
     assert "port-forward service/thingsboard-native-postgres-rw" not in script
     assert "host.docker.internal" not in script
     assert "docker run" not in script
+    assert "statefulset/thingsboard-native-valkey-v2" in script

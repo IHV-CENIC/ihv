@@ -8,6 +8,7 @@ from uuid import UUID
 
 from fastapi.testclient import TestClient
 import pytest
+import yaml
 
 from dashboard.chirpstack import sync_postgres_http_integration as integration_sync
 from map.sensor_ingestion import backfill_influx as sensor_backfill
@@ -338,6 +339,19 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     assert "name: map-sensor-ingestion-runtime" in manifest
     assert "name: map-postgis-credentials" in manifest
     assert "path: /chirpstack-integration" in manifest
+    deployment = next(
+        document
+        for document in yaml.safe_load_all(manifest)
+        if document and document["kind"] == "Deployment"
+    )
+    node_terms = deployment["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    assert {
+        "key": "kubernetes.io/hostname",
+        "operator": "NotIn",
+        "values": ["bak-hpc2.csub.edu"],
+    } in node_terms[0]["matchExpressions"]
     assert "${FIELD_CAPTURE_COMPONENT:=api}" in build_script
     assert "sensor)" in build_script
     for dependency in (
