@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Added `thingsboard_inventory_command.run_inventory_cli` and routed both redacted ThingsBoard
+  inventory commands through it. Credentials/page/output arguments, handled failure behavior,
+  summary dispatch, and canonical JSON output are shared while each collector and summary
+  policy remain independent.
+
 - Added `run_generated_dashboard_cli` to the ThingsBoard generated-export owner and migrated
   the Weather Station and GDD composition roots to it. Their `--source`/`--output` interface,
   object-shaped JSON validation, canonical output formatting, and dashboard policies remain

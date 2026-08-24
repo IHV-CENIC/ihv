@@ -14,6 +14,7 @@ from dashboard.thingsboard import (
     thingsboard_dashboards,
     thingsboard_entities,
     thingsboard_inventory,
+    thingsboard_inventory_command,
     thingsboard_transport,
     thingsboard_variables,
 )
@@ -36,6 +37,7 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
     ):
         assert name not in thingsboard_inventory.__dict__
     assert set(thingsboard_inventory.__all__) == {"collect_inventory", "print_summary"}
+    assert thingsboard_inventory_command.__all__ == ["run_inventory_cli"]
 
     assert find_spec("dashboard.thingsboard.thingsboard_api") is None
     for name in ("ThingsBoardSession", "api_request", "session_request"):
@@ -63,6 +65,57 @@ def test_thingsboard_clients_keep_direct_ownership_boundaries() -> None:
         "find_dashboard_id_by_title",
         "save_dashboard",
     }
+
+
+def test_inventory_command_owns_shared_success_and_failure_flow(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep common arguments, output, and handled errors out of inventory collectors."""
+
+    output = tmp_path / "inventory.json"
+    calls: list[tuple[Path, int]] = []
+    summaries: list[dict[str, object]] = []
+
+    def collect(config: Path, page_size: int) -> dict[str, object]:
+        calls.append((config, page_size))
+        return {"base_url": "https://thingsboard.example", "count": 2}
+
+    assert (
+        thingsboard_inventory_command.run_inventory_cli(
+            collect,
+            summaries.append,
+            failure_label="Test inventory probe",
+            argv=(
+                "--config",
+                "credentials.yaml",
+                "--page-size",
+                "25",
+                "--output",
+                str(output),
+            ),
+        )
+        == 0
+    )
+    assert calls == [(Path("credentials.yaml"), 25)]
+    assert summaries == [{"base_url": "https://thingsboard.example", "count": 2}]
+    assert output.read_text(encoding="utf-8") == (
+        '{\n  "base_url": "https://thingsboard.example",\n  "count": 2\n}\n'
+    )
+
+    def fail(_config: Path, _page_size: int) -> dict[str, object]:
+        raise ValueError("invalid credentials")
+
+    assert (
+        thingsboard_inventory_command.run_inventory_cli(
+            fail,
+            summaries.append,
+            failure_label="Test inventory probe",
+            argv=(),
+        )
+        == 1
+    )
+    assert "Test inventory probe failed: invalid credentials" in capsys.readouterr().err
 
 
 def test_thingsboard_entity_ids_accept_only_nonempty_flat_or_nested_ids() -> None:

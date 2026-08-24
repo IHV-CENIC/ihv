@@ -3,23 +3,20 @@
 
 Report assembly belongs to ``thingsboard_telemetry_inventory``; telemetry-key reads belong to
 ``thingsboard_telemetry_snapshot_reads`` and inventory reads to
-``thingsboard_device_queries``. This module is intentionally limited to command-line parsing,
-output formatting, and exit behavior.
+``thingsboard_device_queries``. This module is intentionally limited to summary formatting and
+delegating its collector to the shared inventory command owner.
 """
 
 from __future__ import annotations
 
-import argparse
-import sys
-from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
 
-from scripts.json_helpers import write_json
 from dashboard.thingsboard.thingsboard_telemetry_inventory import (
     collect_telemetry_inventory as _collect_telemetry_inventory,
 )
-from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
+from dashboard.thingsboard.thingsboard_inventory_command import (
+    run_inventory_cli as _run_inventory_cli,
+)
 
 
 def print_summary(inventory: dict[str, Any]) -> None:
@@ -34,26 +31,11 @@ def print_summary(inventory: dict[str, Any]) -> None:
 
 def main() -> int:
     """Parse CLI arguments, collect telemetry keys, and optionally write JSON output."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--config",
-        default=THINGSBOARD_CREDENTIALS_PATH,
-        type=Path,
+    return _run_inventory_cli(
+        _collect_telemetry_inventory,
+        print_summary,
+        failure_label="ThingsBoard telemetry key probe",
     )
-    parser.add_argument("--page-size", default=100, type=int)
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
-
-    try:
-        inventory = _collect_telemetry_inventory(args.config, args.page_size)
-    except (HTTPError, URLError, OSError, ValueError) as exc:
-        print(f"ThingsBoard telemetry key probe failed: {exc}", file=sys.stderr)
-        return 1
-
-    print_summary(inventory)
-    if args.output:
-        write_json(args.output, inventory)
-    return 0
 
 
 if __name__ == "__main__":

@@ -425,6 +425,11 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Centralize shared ThingsBoard inventory command parsing, failure handling, summary
+      dispatch, and optional JSON output while preserving both inventory collectors.
+  - `thingsboard_inventory_command.run_inventory_cli` now owns the common command contract;
+    dashboard-access and telemetry-key modules retain only collection and summary policy.
+
 - [x] Centralize generated ThingsBoard dashboard source/output CLI handling while preserving
       each dashboard builder, JSON validation, canonical formatting, and command interface.
   - `run_generated_dashboard_cli` now owns `--source`/`--output` parsing and shared JSON I/O;

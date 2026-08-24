@@ -3,13 +3,10 @@
 
 from __future__ import annotations
 
-import argparse
-import sys
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 
-from scripts.json_helpers import write_json
 from dashboard.thingsboard.thingsboard_entities import (
     entity_id_from_value as _entity_id_from_value,
 )
@@ -23,7 +20,9 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 from dashboard.thingsboard.thingsboard_dashboards import (
     fetch_all_dashboards as _fetch_all_dashboards,
 )
-from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
+from dashboard.thingsboard.thingsboard_inventory_command import (
+    run_inventory_cli as _run_inventory_cli,
+)
 
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
@@ -92,26 +91,11 @@ def print_summary(inventory: dict[str, Any]) -> None:
 
 def main() -> int:
     """Run the CLI inventory probe and return a process-style exit code."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--config",
-        default=THINGSBOARD_CREDENTIALS_PATH,
-        type=Path,
+    return _run_inventory_cli(
+        collect_inventory,
+        print_summary,
+        failure_label="ThingsBoard inventory probe",
     )
-    parser.add_argument("--page-size", default=100, type=int)
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
-
-    try:
-        inventory = collect_inventory(args.config, args.page_size)
-    except (HTTPError, URLError, OSError, ValueError) as exc:
-        print(f"ThingsBoard inventory probe failed: {exc}", file=sys.stderr)
-        return 1
-
-    print_summary(inventory)
-    if args.output:
-        write_json(args.output, inventory)
-    return 0
 
 
 __all__ = ["collect_inventory", "print_summary"]

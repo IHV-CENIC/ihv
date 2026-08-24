@@ -383,8 +383,11 @@ credentials.
   test-engine request and object-result validation used by both rule-chain synchronizers
 - `dashboard/thingsboard/thingsboard_dashboards.py`: direct dashboard endpoint operations for
   summary/definition reads, exact-title lookup, and create/update saves
-- `dashboard/thingsboard/thingsboard_inventory.py`: the redacted access/dashboard inventory CLI
-  coordinator, which composes the direct client owners without re-exporting them
+- `dashboard/thingsboard/thingsboard_inventory_command.py`: shared credentials/page/output CLI,
+  handled operational failures, summary dispatch, and canonical JSON writing for redacted
+  ThingsBoard inventory commands
+- `dashboard/thingsboard/thingsboard_inventory.py`: redacted access/dashboard collection and
+  summary policy, composed by the shared command owner without re-exporting client internals
 - `dashboard/influxdb/influxdb_common.py`: authenticated InfluxDB request contexts, generic
   object-shaped JSON/empty-response request execution, allowlisted query routing, and shared
   inventory Flux-query helpers
