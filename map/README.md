@@ -158,12 +158,14 @@ reconciliation; `influx_history_queries` owns the bounded metadata, decoded-payl
 independent source-count Flux contracts, while `influx_history` retains HTTP streaming, typed
 row merging, and canonical uplink materialization. `backfill_reports` owns schema-v1 window and
 report construction, persisted-range projection, and contiguous-part validation; the producer
-and merger CLIs retain database, filesystem, retry, and command orchestration. `repository`
-retains connection recovery, transactions, SQL queries, and writes. Build its immutable image
-with `FIELD_CAPTURE_COMPONENT=sensor map/scripts/build_field_capture_image_in_k8s.sh`, create
-the dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy
-the rendered manifest. The public path accepts only the configured Bearer token; `/healthz`
-remains ClusterIP-only.
+and merger CLIs retain database, filesystem, retry, and command orchestration.
+`repository_writes` owns raw-event and bulk-uplink SQL persistence, source-aware conflict
+merging, and stored-identity reuse; `repository` retains connection recovery, transactions, and
+read queries while composing that direct write owner. Build its immutable image with
+`FIELD_CAPTURE_COMPONENT=sensor map/scripts/build_field_capture_image_in_k8s.sh`, create the
+dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the
+rendered manifest. The public path accepts only the configured Bearer token; `/healthz` remains
+ClusterIP-only.
 
 Historical backfill runs with the in-cluster sensor reconciliation image and rejects
 workstation execution before opening either database:

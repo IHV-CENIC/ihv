@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Added `map.sensor_ingestion.repository_writes` as the direct owner for raw-event and bulk
+  uplink SQL persistence, source-aware conflict merging, and stored replay identity reuse. The
+  repository now retains connection recovery, transactions, and read queries while composing
+  the write owner without private compatibility exports.
+
 - Added `scripts.time_helpers.utc_now_compact` as the shared filename-safe UTC owner for
   failure-log bundles, map-alignment artifacts, local archive backups, ThingsBoard backups, and
   pre-upload reconciliation. Standalone failure-logging and macOS payloads now package the

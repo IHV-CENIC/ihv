@@ -234,6 +234,10 @@
 
 ## Maintenance
 
+- [x] Split sensor-ingestion SQL write mechanics from the connection and query repository.
+  - `repository_writes` now owns event/uplink persistence, source-aware conflict merging, and
+    replay identity reuse; `repository` retains connection recovery, transactions, and reads.
+
 - [x] Route compact UTC artifact and backup names through the shared time owner.
   - Failure-log bundles, map-alignment artifacts, local archive backups, ThingsBoard backups,
     and pre-upload reconciliation now consume `utc_now_compact`; standalone failure-logging

@@ -113,7 +113,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_field_capture_stt_audio.py`                         | direct STT admission and media preparation owner     |
 | `test_field_capture_record_owners.py`                     | capture, Scout/media-job projection, record owners   |
 | `test_map_postgres_json.py`                               | map-wide psycopg JSON adapter ownership              |
-| `test_sensor_ingestion.py`                                | ChirpStack auth, history, and sync boundary          |
+| `test_sensor_ingestion.py`                                | ChirpStack auth, history, repository/write owners    |
 | `test_chirpstack_local_archive.py`                        | archive, parity, cutover, replay, deploy guards      |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners   |
 | `test_map_frontend_catalog.py`                            | raster, GeoJSON-owner, and reference-layer behavior  |

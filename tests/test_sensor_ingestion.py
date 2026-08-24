@@ -15,6 +15,7 @@ from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion import contracts as sensor_contracts
 from map.sensor_ingestion import influx_history, influx_history_queries
 from map.sensor_ingestion import merge_backfill_reports
+from map.sensor_ingestion import repository as sensor_repository
 from map.sensor_ingestion.api import create_app
 from map.sensor_ingestion.contracts import (
     historical_deduplication_id,
@@ -30,9 +31,12 @@ from map.sensor_ingestion.backfill_reports import merge_report_parts
 from map.sensor_ingestion.repository import (
     SensorRepository,
     WatchdogHeartbeatStatus,
-    _reuse_existing_deduplication_ids,
-    _write_events,
-    _write_uplinks,
+)
+from map.sensor_ingestion.repository_writes import (
+    reuse_existing_deduplication_ids,
+    write_event,
+    write_events,
+    write_uplinks,
 )
 from map.sensor_ingestion.schema import initialize_sensor_schema
 from map.sensor_ingestion.settings import SensorIngestionSettings
@@ -685,6 +689,29 @@ class _ExistingIdentityCursor:
         return self.rows
 
 
+def test_raw_event_writer_preserves_live_source_conflict_policy() -> None:
+    payload = _payload()
+    event = project_event("ack", payload)
+    cursor = _ExistingIdentityCursor([])
+
+    write_event(
+        cast(Any, cursor),
+        event_id=event.event_id,
+        event_type="ack",
+        observed_at=event.observed_at,
+        observed_at_ns=event.observed_at_ns,
+        dev_eui=event.dev_eui,
+        device_name=event.device_name,
+        application_name=event.application_name,
+        payload=payload,
+        sources=("chirpstack_http",),
+    )
+
+    assert "insert into chirpstack.events" in cursor.query
+    assert "'chirpstack_http' = any(excluded.sources)" in cursor.query
+    assert "array_agg(distinct source order by source)" in cursor.query
+
+
 def test_historical_overlap_reuses_stored_identity_and_preserves_live_fields(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -695,7 +722,7 @@ def test_historical_overlap_reuses_stored_identity_and_preserves_live_fields(
         [(uplink.dev_eui, uplink.observed_at_ns + 112_000_000, uplink.f_cnt, live_id)]
     )
 
-    resolved = _reuse_existing_deduplication_ids(cast(Any, cursor), [historical])
+    resolved = reuse_existing_deduplication_ids(cast(Any, cursor), [historical])
 
     assert resolved[0].deduplication_id == live_id
     assert "observed_at_ns between %s and %s" in cursor.query
@@ -714,12 +741,15 @@ def test_historical_overlap_reuses_stored_identity_and_preserves_live_fields(
         queries.append(query)
 
     monkeypatch.setattr("psycopg2.extras.execute_values", capture_query)
-    _write_events(None, resolved)
-    _write_uplinks(None, resolved)
+    write_events(None, resolved)
+    write_uplinks(None, resolved)
 
     assert "'chirpstack_http' = any(excluded.sources)" in queries[0]
     assert "tenant_id = coalesce(excluded.tenant_id" in queries[1]
     assert "rx_info = case" in queries[1]
+    assert not hasattr(sensor_repository, "_reuse_existing_deduplication_ids")
+    assert not hasattr(sensor_repository, "_write_events")
+    assert not hasattr(sensor_repository, "_write_uplinks")
 
 
 def test_historical_overlap_does_not_guess_between_ambiguous_live_frames() -> None:
