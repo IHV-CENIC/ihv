@@ -19,6 +19,7 @@ from map.field_capture.scout_event_queries import ScoutEventQueryRepository
 from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
 from map.field_capture.scout_routes import ScoutRouteRepository
 from map.field_capture.settings import PostgresSettings
+from map.postgres_runtime import open_postgres_connection
 
 
 @dataclass
@@ -65,18 +66,7 @@ class FieldCaptureRepository:
             Open psycopg2 connection with UUID adaptation registered.
         """
 
-        import psycopg2
-        from psycopg2.extras import register_uuid
-
-        connection = psycopg2.connect(
-            host=settings.host,
-            port=settings.port,
-            dbname=settings.database,
-            user=settings.user,
-            password=settings.password,
-        )
-        register_uuid(conn_or_curs=connection)
-        return connection
+        return open_postgres_connection(settings)
 
     @property
     def connection(self) -> Any:

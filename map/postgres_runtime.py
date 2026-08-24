@@ -15,6 +15,52 @@ class InitializableRepository(Protocol):
         """Release the process-owned database connection."""
 
 
+class PostgresConnectionSettings(Protocol):
+    """Structural connection settings shared by map services."""
+
+    host: str
+    port: int
+    database: str
+    user: str
+    password: str
+
+
+def open_postgres_connection(
+    settings: PostgresConnectionSettings,
+    *,
+    application_name: str | None = None,
+    connect_timeout: int | None = None,
+) -> object:
+    """Open one UUID-enabled psycopg connection from structural settings.
+
+    Args:
+        settings: Validated host, port, database, user, and password values.
+        application_name: Optional PostgreSQL client label for runtime observability.
+        connect_timeout: Optional connection timeout in seconds.
+
+    Returns:
+        Open psycopg2 connection with UUID parameter/result adaptation registered.
+    """
+
+    import psycopg2
+    from psycopg2.extras import register_uuid
+
+    connection_kwargs: dict[str, object] = {
+        "host": settings.host,
+        "port": settings.port,
+        "dbname": settings.database,
+        "user": settings.user,
+        "password": settings.password,
+    }
+    if application_name is not None:
+        connection_kwargs["application_name"] = application_name
+    if connect_timeout is not None:
+        connection_kwargs["connect_timeout"] = connect_timeout
+    connection = psycopg2.connect(**connection_kwargs)
+    register_uuid(conn_or_curs=connection)
+    return connection
+
+
 def initialize_repository(repository: InitializableRepository) -> None:
     """Initialize one repository and always release its connection.
 
@@ -34,4 +80,4 @@ def initialize_repository(repository: InitializableRepository) -> None:
         repository.close()
 
 
-__all__ = ["initialize_repository"]
+__all__ = ["initialize_repository", "open_postgres_connection"]

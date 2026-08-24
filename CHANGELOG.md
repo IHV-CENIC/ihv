@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-08-24
+
+- Added `map.postgres_runtime.open_postgres_connection` and routed Field Capture plus sensor
+  ingestion through its structural settings and UUID-registration boundary. Field Capture keeps
+  its existing connection defaults, while sensor ingestion retains its application name,
+  20-second timeout, and independent reconnection/transaction policy.
+
 ## 2026-08-23
 
 - Added `map.postgres_runtime.initialize_repository` and migrated the Field Capture and

@@ -100,10 +100,11 @@ for atomic queue transitions. `media_job_projection` owns the immutable claimed-
 database-row conversion consumed directly by the queue repository and worker. `persistence`
 owns only the shared ownership predicates used by those direct persistence owners. The map-wide
 `postgres_json` owner supplies the required psycopg JSON adapter directly to Field Capture and
-live-catalog writers. `postgres_runtime` owns the initialize-and-always-close lifecycle shared
-by the Field Capture and sensor-ingestion schema init containers; their settings, repositories,
-and schema statements remain service-specific. The retired mixed `api_routes`,
-`api_media_routes`, `scout_events`, and `scout_records` modules are not compatibility surfaces.
+live-catalog writers. `postgres_runtime` owns UUID-enabled connection construction plus the
+initialize-and-always-close lifecycle shared by Field Capture and sensor ingestion; their
+runtime identity/timeout policy, settings, repositories, and schema statements remain
+service-specific. The retired mixed `api_routes`, `api_media_routes`, `scout_events`, and
+`scout_records` modules are not compatibility surfaces.
 
 ## Data domains and durable locations
 

@@ -9,6 +9,7 @@ from typing import Any, Callable, Mapping
 from uuid import UUID, uuid5
 
 from map.postgres_json import json_adapter
+from map.postgres_runtime import open_postgres_connection
 from map.sensor_ingestion.contracts import SensorUplink
 from map.sensor_ingestion.schema import SCHEMA, initialize_sensor_schema
 from map.sensor_ingestion.settings import PostgresSettings
@@ -47,20 +48,11 @@ class SensorRepository:
 
     @staticmethod
     def _open_connection(settings: PostgresSettings) -> Any:
-        import psycopg2
-        from psycopg2.extras import register_uuid
-
-        connection = psycopg2.connect(
-            host=settings.host,
-            port=settings.port,
-            dbname=settings.database,
-            user=settings.user,
-            password=settings.password,
+        return open_postgres_connection(
+            settings,
             application_name="ihv-sensor-ingestion",
             connect_timeout=20,
         )
-        register_uuid(conn_or_curs=connection)
-        return connection
 
     @property
     def connection(self) -> Any:

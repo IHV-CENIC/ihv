@@ -425,6 +425,11 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Centralize UUID-enabled map PostgreSQL connection construction while preserving the
+      sensor-ingestion application name/timeout and Field Capture's existing defaults.
+  - `map.postgres_runtime.open_postgres_connection` now owns structural settings adaptation and
+    UUID registration; each repository retains reconnection and service-specific options.
+
 - [x] Share the map service repository initialization/closure lifecycle while preserving each
       init container's settings, repository, schema, and failure propagation.
   - `map.postgres_runtime.initialize_repository` now owns initialize-and-always-close behavior;
