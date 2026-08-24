@@ -263,6 +263,7 @@ def test_cli_and_rebuild_consume_direct_owners() -> None:
     assert not hasattr(fleet_backfill_planning, "SourceValue")
     assert not hasattr(fleet_backfill_planning, "build_packets")
     assert not hasattr(fleet_backfill_planning, "line_protocol")
+    assert not hasattr(fleet_backfill_planning, "parse_timestamp")
     assert not hasattr(fleet_backfill_execution, "FleetBackfillSettings")
     assert fleet_backfill_contracts.__all__ == [
         "FleetBackfillSettings",

@@ -14,13 +14,12 @@ from psycopg2.extras import execute_values
 from dashboard.chirpstack.sensor_store_parity import (
     FrameIdentity,
     match_frame_identities,
-    parse_timestamp,
     read_thingsboard_frames,
 )
 from dashboard.influxdb.fleet_backfill_packets import source_value_from_columns
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from map.postgres_json import json_adapter
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 _WRITE_BATCH_SIZE = 2_000
@@ -389,8 +388,8 @@ def _plan_selected_repairs(
     device_names: set[str],
     payload_keys: set[str],
 ) -> tuple[list[PostgresPayloadRepairCandidate], list[dict[str, Any]]]:
-    start_ms = parse_timestamp(str(parity_report["window_start"]))
-    end_ms = parse_timestamp(str(parity_report["window_end"]))
+    start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
+    end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
     thingsboard_devices = read_thingsboard_devices(thingsboard_connection)
     by_eui = {
         str(item["dev_eui"]).lower(): item

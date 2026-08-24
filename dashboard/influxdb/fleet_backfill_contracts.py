@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from dashboard.influxdb.fleet_backfill_planning import parse_timestamp
+from scripts.time_helpers import rfc3339_timestamp_ms
 
 
 @dataclass(frozen=True)
@@ -60,8 +60,8 @@ def validated_backfill_window(settings: FleetBackfillSettings) -> tuple[int, int
         ValueError: If the end does not follow the start or replay mode is not applied.
     """
 
-    start_ms = parse_timestamp(settings.start)
-    end_ms = parse_timestamp(settings.end)
+    start_ms = rfc3339_timestamp_ms(settings.start)
+    end_ms = rfc3339_timestamp_ms(settings.end)
     if end_ms <= start_ms:
         raise ValueError("end must be after start")
     if settings.replay_existing and not settings.apply:

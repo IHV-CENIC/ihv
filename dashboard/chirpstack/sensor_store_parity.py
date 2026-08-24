@@ -491,15 +491,6 @@ def _frame_record(frame: FrameIdentity) -> dict[str, Any]:
     }
 
 
-def parse_timestamp(value: str) -> int:
-    """Parse one timezone-qualified ISO timestamp into Unix milliseconds."""
-
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("timestamps must include a timezone")
-    return int(parsed.timestamp() * 1_000)
-
-
 def _format_timestamp(value: int) -> str:
     return (
         datetime.fromtimestamp(value / 1_000, timezone.utc)
@@ -513,7 +504,6 @@ __all__ = [
     "MATCH_TOLERANCE_MS",
     "audit_sensor_store_parity",
     "match_frame_identities",
-    "parse_timestamp",
     "read_postgres_frames",
     "read_thingsboard_frames",
 ]

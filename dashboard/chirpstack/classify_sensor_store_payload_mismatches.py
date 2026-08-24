@@ -10,12 +10,11 @@ from typing import Any
 from dashboard.chirpstack.sensor_store_parity import (
     FrameIdentity,
     match_frame_identities,
-    parse_timestamp,
     read_postgres_frames,
     read_thingsboard_frames,
 )
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 FrameValueKey = tuple[int, int]
@@ -161,8 +160,8 @@ def classify_sensor_store_payload_mismatches(
 
     if not parity_report.get("all_counter_bearing_frames_match"):
         raise ValueError("packet parity must be complete before payload classification")
-    start_ms = parse_timestamp(str(parity_report["window_start"]))
-    end_ms = parse_timestamp(str(parity_report["window_end"]))
+    start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
+    end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
     thingsboard_devices = read_thingsboard_devices(thingsboard_connection)
     by_eui = {
         str(item["dev_eui"]).lower(): item

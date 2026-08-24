@@ -94,3 +94,10 @@ def test_rfc3339_timestamp_ms_normalizes_offsets() -> None:
     expected = 1_776_083_696_123
     assert time_helpers.rfc3339_timestamp_ms("2026-04-13T12:34:56.123456Z") == expected
     assert time_helpers.rfc3339_timestamp_ms("2026-04-13T05:34:56.123456-07:00") == expected
+
+
+def test_rfc3339_timestamp_ms_requires_timezone() -> None:
+    """Reject a local-time interpretation at strict millisecond boundaries."""
+
+    with pytest.raises(ValueError, match="timestamps must include a timezone"):
+        time_helpers.rfc3339_timestamp_ms("2026-04-13T12:34:56.123456")

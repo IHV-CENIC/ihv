@@ -22,14 +22,14 @@ import psycopg2
 from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb.dragino_numeric_artifact import assemble_numeric_artifact
 from dashboard.influxdb.fleet_backfill_influx import frame_times, merge_frame_times
-from dashboard.influxdb.fleet_backfill_planning import flux_timestamp, parse_timestamp
+from dashboard.influxdb.fleet_backfill_planning import flux_timestamp
 from dashboard.influxdb.fleet_backfill_sources import (
     discover_chirpstack_targets,
     match_sources,
     read_thingsboard_devices,
 )
 from dashboard.influxdb.dragino_numeric_sources import numeric_source_key_ids
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 @dataclass(frozen=True)
@@ -107,8 +107,8 @@ def materialize_numeric_history(
         OSError: If the artifact cannot be written or hashed.
     """
 
-    start_ms = parse_timestamp(settings.start)
-    end_ms = parse_timestamp(settings.end)
+    start_ms = rfc3339_timestamp_ms(settings.start)
+    end_ms = rfc3339_timestamp_ms(settings.end)
     targets = [
         target
         for target in discover_chirpstack_targets(load_settings(settings.chirpstack_env))

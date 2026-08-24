@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Removed three dashboard-local RFC 3339-to-millisecond parsers and routed sensor-store parity,
+  payload repair and classification, fleet-backfill admission, and Dragino materialization
+  through the strict `scripts.time_helpers.rfc3339_timestamp_ms` owner. Timezone-less
+  timestamps now fail closed while Flux and UTC rendering stay with their domain owners.
+
 - Centralized timezone-qualified RFC 3339 nanosecond parsing in `scripts.time_helpers` and
   migrated the ChirpStack local archive plus sensor-ingestion HTTP, history, and persistence
   paths to that shared owner. Both immutable runtime images package the helper explicitly,

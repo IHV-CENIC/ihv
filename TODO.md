@@ -427,3 +427,6 @@
 
 - [x] Centralize nanosecond RFC 3339 parsing for the local archive and sensor-ingestion
       contracts while preserving exact event identity and runtime image packaging.
+
+- [x] Route strict RFC 3339 millisecond conversion through `scripts.time_helpers` and remove
+      dashboard-local parser exports without changing timestamp correlation or rendering.

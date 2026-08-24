@@ -70,19 +70,22 @@ def parse_rfc3339_ns(value: str) -> tuple[datetime, int]:
 
 
 def rfc3339_timestamp_ms(value: str) -> int:
-    """Convert an ISO-8601/RFC3339 timestamp to Unix milliseconds.
+    """Convert a timezone-qualified RFC 3339 timestamp to Unix milliseconds.
 
     Args:
-        value: Timestamp text accepted by :func:`parse_rfc3339_utc`.
+        value: Timestamp text with a ``Z`` suffix or explicit numeric UTC offset.
 
     Returns:
         Unix timestamp in whole milliseconds.
 
     Raises:
-        ValueError: If the timestamp is invalid.
+        ValueError: If the timestamp is invalid or lacks timezone information.
     """
 
-    return int(parse_rfc3339_utc(value).timestamp() * 1_000)
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("timestamps must include a timezone")
+    return int(parsed.timestamp() * 1_000)
 
 
 __all__ = [

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +17,7 @@ from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 _RAW_ALIAS_KEYS = frozenset({"data_data_sum", "data_datas_sum", "data_sum"})
@@ -97,13 +96,6 @@ def _postgres_authoritative_keys(device_report: Mapping[str, Any]) -> list[str]:
         if postgres_count > thingsboard_count:
             keys.append(key)
     return sorted(set(keys))
-
-
-def _timestamp_ms(value: str) -> int:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("parity timestamps must include a timezone")
-    return int(parsed.timestamp() * 1_000)
 
 
 def _read_missing_thingsboard_frames(
@@ -215,8 +207,8 @@ def reconcile_postgres_payload_fields(
 
     if not parity_report.get("all_counter_bearing_frames_match"):
         raise ValueError("packet parity must be complete before field repair")
-    start_ms = _timestamp_ms(str(parity_report["window_start"]))
-    end_ms = _timestamp_ms(str(parity_report["window_end"]))
+    start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
+    end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
     thingsboard_devices = read_thingsboard_devices(thingsboard_connection)
     by_eui = {
         str(item["dev_eui"]).lower(): item

@@ -1,7 +1,7 @@
 """Plan timestamp-safe fleet payload restoration from ThingsBoard records.
 
 Typed source projection belongs to :mod:`fleet_backfill_packets`, and line rendering belongs to
-:mod:`fleet_backfill_serialization`. This module owns timestamp conversion, frame-counter
+:mod:`fleet_backfill_serialization`. This module owns Flux timestamp rendering, frame-counter
 correlation, and missing-point selection.
 """
 
@@ -49,25 +49,6 @@ class PlannedPoint:
         if self.source_key == "f_cnt":
             return "device_uplink"
         return f"device_frmpayload_{self.source_key}"
-
-
-def parse_timestamp(value: str) -> int:
-    """Parse a timezone-qualified RFC 3339 timestamp to Unix milliseconds.
-
-    Args:
-        value: RFC 3339 timestamp, with ``Z`` accepted for UTC.
-
-    Returns:
-        Unix timestamp in milliseconds.
-
-    Raises:
-        ValueError: If the timestamp is invalid or lacks timezone information.
-    """
-
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("timestamps must include a timezone")
-    return int(parsed.timestamp() * 1000)
 
 
 def flux_timestamp(timestamp_ms: int) -> str:
@@ -182,6 +163,5 @@ __all__ = [
     "PlannedPoint",
     "flux_timestamp",
     "nearest_frame_timestamp",
-    "parse_timestamp",
     "plan_missing_points",
 ]

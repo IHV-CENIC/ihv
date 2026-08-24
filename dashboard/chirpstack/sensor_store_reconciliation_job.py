@@ -27,15 +27,12 @@ from dashboard.chirpstack.reconcile_thingsboard_only_frames import (
 from dashboard.chirpstack.reconcile_thingsboard_payload_fields import (
     reconcile_thingsboard_payload_fields,
 )
-from dashboard.chirpstack.sensor_store_parity import (
-    audit_sensor_store_parity,
-    parse_timestamp,
-)
+from dashboard.chirpstack.sensor_store_parity import audit_sensor_store_parity
 from dashboard.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
 from map.sensor_ingestion.repository import SensorRepository
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.json_helpers import load_json_object, write_json
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 _DEFAULT_PARITY_REPORT = Path(
@@ -173,10 +170,10 @@ def run_reconciliation_job() -> tuple[dict[str, Any], int]:
             report = audit_sensor_store_parity(
                 thingsboard_connection,
                 postgres_connection,
-                start_ms=parse_timestamp(
+                start_ms=rfc3339_timestamp_ms(
                     os.getenv("RECONCILIATION_START", "2026-01-22T00:00:00Z")
                 ),
-                end_ms=parse_timestamp(os.getenv("RECONCILIATION_END", utc_now_iso())),
+                end_ms=rfc3339_timestamp_ms(os.getenv("RECONCILIATION_END", utc_now_iso())),
                 device_names=_selected_devices(),
             )
             complete = (
