@@ -436,3 +436,6 @@
 
 - [x] Route timezone-qualified replay and backfill windows through the shared aware-UTC parser
       without changing accepted offsets or naive-timestamp rejection.
+
+- [x] Route Field Capture and sensor-ingestion required text settings through `map.environment`
+      while retaining service-specific configuration exceptions.

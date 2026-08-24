@@ -120,10 +120,37 @@ def bounded_int(
     return value
 
 
+def required_text(
+    values: Mapping[str, str],
+    name: str,
+    *,
+    error_type: type[_ErrorT] = ValueError,
+) -> str:
+    """Read one required non-empty text setting from an environment-like mapping.
+
+    Args:
+        values: Environment-like mapping that supplies the raw setting.
+        name: Environment variable name used in errors.
+        error_type: Exception class raised when the setting is absent or blank.
+
+    Returns:
+        The stripped non-empty setting value.
+
+    Raises:
+        Exception: ``error_type`` when the setting is absent or blank.
+    """
+
+    value = values.get(name, "").strip()
+    if not value:
+        raise error_type(f"{name} is required")
+    return value
+
+
 __all__ = [
     "bool_env",
     "bounded_int",
     "int_env",
     "positive_int_env",
+    "required_text",
     "store_root_default",
 ]

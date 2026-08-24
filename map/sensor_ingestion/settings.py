@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from functools import partial
 from typing import Mapping
 
-from map.environment import bounded_int
+from map.environment import bounded_int, required_text
 
 
 class ConfigurationError(ValueError):
@@ -40,10 +41,11 @@ class SensorIngestionSettings:
         """Load the fail-closed service settings from environment variables."""
 
         values = os.environ if environ is None else environ
+        required = partial(required_text, values, error_type=ConfigurationError)
         return cls(
-            token=_required(values, "SENSOR_INGESTION_TOKEN"),
+            token=required("SENSOR_INGESTION_TOKEN"),
             postgres=PostgresSettings(
-                host=_required(values, "SENSOR_INGESTION_POSTGRES_HOST"),
+                host=required("SENSOR_INGESTION_POSTGRES_HOST"),
                 port=bounded_int(
                     values,
                     "SENSOR_INGESTION_POSTGRES_PORT",
@@ -52,9 +54,9 @@ class SensorIngestionSettings:
                     maximum=65535,
                     error_type=ConfigurationError,
                 ),
-                database=_required(values, "SENSOR_INGESTION_POSTGRES_DATABASE"),
-                user=_required(values, "SENSOR_INGESTION_POSTGRES_USER"),
-                password=_required(values, "SENSOR_INGESTION_POSTGRES_PASSWORD"),
+                database=required("SENSOR_INGESTION_POSTGRES_DATABASE"),
+                user=required("SENSOR_INGESTION_POSTGRES_USER"),
+                password=required("SENSOR_INGESTION_POSTGRES_PASSWORD"),
             ),
             max_event_bytes=bounded_int(
                 values,
@@ -65,13 +67,6 @@ class SensorIngestionSettings:
                 error_type=ConfigurationError,
             ),
         )
-
-
-def _required(values: Mapping[str, str], name: str) -> str:
-    value = values.get(name, "").strip()
-    if not value:
-        raise ConfigurationError(f"{name} is required")
-    return value
 
 
 __all__ = [

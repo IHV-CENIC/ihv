@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Added required environment-text normalization to the existing `map.environment` owner and
+  migrated Field Capture plus sensor-ingestion settings to it. Both services retain their
+  public configuration exception types and stripped-value behavior without private parser
+  copies.
+
 - Added the strict `scripts.time_helpers.parse_aware_rfc3339_utc` owner and routed
   primary-device replay, sensor-history backfill, and Unix-millisecond conversion through it.
   The two CLI-local window parsers are retired, timezone-less windows still fail closed, and

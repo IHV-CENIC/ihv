@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from functools import partial
 from typing import Mapping
 
-from map.environment import bounded_int
+from map.environment import bounded_int, required_text
 
 
 class ConfigurationError(ValueError):
@@ -75,17 +76,18 @@ class FieldCaptureSettings:
         """Load a fail-closed service configuration from environment variables."""
 
         values = os.environ if environ is None else environ
+        required = partial(required_text, values, error_type=ConfigurationError)
         better_auth = BetterAuthSettings(
-            issuer=_required(values, "FIELD_CAPTURE_BETTER_AUTH_ISSUER"),
-            jwks_url=_required(values, "FIELD_CAPTURE_BETTER_AUTH_JWKS_URL"),
-            audience=_required(values, "FIELD_CAPTURE_BETTER_AUTH_AUDIENCE"),
+            issuer=required("FIELD_CAPTURE_BETTER_AUTH_ISSUER"),
+            jwks_url=required("FIELD_CAPTURE_BETTER_AUTH_JWKS_URL"),
+            audience=required("FIELD_CAPTURE_BETTER_AUTH_AUDIENCE"),
         )
         s3 = S3Settings(
-            bucket=_required(values, "FIELD_CAPTURE_S3_BUCKET"),
+            bucket=required("FIELD_CAPTURE_S3_BUCKET"),
             endpoint_url=_optional(values, "FIELD_CAPTURE_S3_ENDPOINT_URL"),
             region=_optional(values, "FIELD_CAPTURE_S3_REGION") or "us-west-2",
-            access_key_id=_required(values, "FIELD_CAPTURE_S3_ACCESS_KEY_ID"),
-            secret_access_key=_required(values, "FIELD_CAPTURE_S3_SECRET_ACCESS_KEY"),
+            access_key_id=required("FIELD_CAPTURE_S3_ACCESS_KEY_ID"),
+            secret_access_key=required("FIELD_CAPTURE_S3_SECRET_ACCESS_KEY"),
             upload_prefix=_upload_prefix(
                 values.get("FIELD_CAPTURE_UPLOAD_PREFIX", "IHV/SCOUT")
             ),
@@ -107,7 +109,7 @@ class FieldCaptureSettings:
             ),
         )
         postgres = PostgresSettings(
-            host=_required(values, "FIELD_CAPTURE_POSTGRES_HOST"),
+            host=required("FIELD_CAPTURE_POSTGRES_HOST"),
             port=bounded_int(
                 values,
                 "FIELD_CAPTURE_POSTGRES_PORT",
@@ -116,14 +118,14 @@ class FieldCaptureSettings:
                 maximum=65535,
                 error_type=ConfigurationError,
             ),
-            database=_required(values, "FIELD_CAPTURE_POSTGRES_DATABASE"),
-            user=_required(values, "FIELD_CAPTURE_POSTGRES_USER"),
-            password=_required(values, "FIELD_CAPTURE_POSTGRES_PASSWORD"),
+            database=required("FIELD_CAPTURE_POSTGRES_DATABASE"),
+            user=required("FIELD_CAPTURE_POSTGRES_USER"),
+            password=required("FIELD_CAPTURE_POSTGRES_PASSWORD"),
         )
         stt = SttSettings(
-            url=_required(values, "FIELD_CAPTURE_STT_URL").rstrip("/"),
+            url=required("FIELD_CAPTURE_STT_URL").rstrip("/"),
             api_key=_optional(values, "FIELD_CAPTURE_STT_API_KEY"),
-            model=_required(values, "FIELD_CAPTURE_STT_MODEL"),
+            model=required("FIELD_CAPTURE_STT_MODEL"),
             timeout_seconds=bounded_int(
                 values,
                 "FIELD_CAPTURE_STT_TIMEOUT_SECONDS",
@@ -145,13 +147,6 @@ class FieldCaptureSettings:
             stt=stt,
             allowed_origins=origins,
         )
-
-
-def _required(values: Mapping[str, str], name: str) -> str:
-    value = values.get(name, "").strip()
-    if not value:
-        raise ConfigurationError(f"{name} is required")
-    return value
 
 
 def _optional(values: Mapping[str, str], name: str) -> str | None:

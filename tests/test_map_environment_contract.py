@@ -113,6 +113,18 @@ def test_bounded_int_preserves_runtime_specific_configuration_errors(tmp_path: P
         )
 
 
+def test_required_text_preserves_runtime_specific_configuration_errors() -> None:
+    """Share required text normalization without erasing public exception types."""
+
+    assert environment.required_text({"MAP_TEST_TEXT": " value "}, "MAP_TEST_TEXT") == "value"
+    with pytest.raises(ValueError, match="MAP_TEST_TEXT is required"):
+        environment.required_text({}, "MAP_TEST_TEXT")
+    with pytest.raises(ConfigurationError, match="FIELD_CAPTURE_STT_MODEL is required"):
+        FieldCaptureSettings.from_env(
+            {**field_capture_settings_values(), "FIELD_CAPTURE_STT_MODEL": " "}
+        )
+
+
 def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> None:
     """Keep environment parsing in one map-wide owner without local facades."""
 
@@ -124,6 +136,7 @@ def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> Non
         "bounded_int",
         "int_env",
         "positive_int_env",
+        "required_text",
         "store_root_default",
     }
     assert not (ingestion_root / "environment.py").exists()
@@ -136,6 +149,13 @@ def test_map_environment_owner_retires_mis_scoped_and_duplicate_helpers() -> Non
         "map.ingestion.environment" not in path.read_text(encoding="utf-8")
         for path in map_root.rglob("*.py")
     )
+    for relative_path in (
+        "map/field_capture/settings.py",
+        "map/sensor_ingestion/settings.py",
+    ):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "from map.environment import bounded_int, required_text" in source
+        assert "def _required" not in source
     for relative_path in (
         "map/field_capture/settings.py",
         "map/field_capture/stt_runtime.py",

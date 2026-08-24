@@ -137,10 +137,10 @@ independent sources of truth.
 configuration, standalone previews, guarded S3 clients, and Field Capture runtime settings.
 Boolean and general integer readers retain strict run-config behavior, while the
 positive-integer reader restores bounded defaults for malformed timeout, retry, and
-connection-pool overrides. The strict mapping reader enforces deployment-owned integer ranges
-while retaining each consumer's public configuration exception. Runtime consumers import that
-map-wide owner directly; there is no ingestion-specific environment facade, Dagster-specific
-facade, or per-runtime bounded parser copy.
+connection-pool overrides. Strict mapping readers enforce required text and deployment-owned
+integer ranges while retaining each consumer's public configuration exception. Runtime
+consumers import that map-wide owner directly; there is no ingestion-specific environment
+facade, Dagster-specific facade, or per-runtime required-value or bounded parser copy.
 
 `map.s3_client` is the direct boto3 construction owner shared by Field Capture, embedded-GPS
 cache transport, and review actions. Each consumer retains its own environment, credential,
