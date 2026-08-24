@@ -7,13 +7,17 @@ and replace widget/layout maps. Strict chart-template extraction remains in
 
 from __future__ import annotations
 
+import argparse
 import copy
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from dashboard.thingsboard.thingsboard_template_payloads import (
     required_mapping as _required_mapping,
 )
+from scripts.json_helpers import load_json_object, write_json
 
 
 _SERVER_ASSIGNED_DASHBOARD_FIELDS = {
@@ -54,6 +58,35 @@ class GeneratedDashboardExport:
     dashboard: dict[str, Any]
     configuration: dict[str, Any]
     layout_sections: DashboardLayoutSections
+
+
+def run_generated_dashboard_cli(
+    builder: Callable[[dict[str, Any]], dict[str, Any]],
+    *,
+    description: str | None,
+    argv: Sequence[str] | None = None,
+) -> None:
+    """Read, build, and write one generated ThingsBoard dashboard.
+
+    Args:
+        builder: Pure dashboard builder accepting one object-shaped source export.
+        description: Command description presented by ``argparse``.
+        argv: Optional command arguments. Process arguments are used when omitted.
+
+    Returns:
+        ``None``. The generated dashboard is written to ``--output``.
+
+    Raises:
+        ValueError: If ``--source`` does not contain object-shaped JSON or the builder rejects
+            its dashboard contract.
+    """
+
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    source = load_json_object(args.source)
+    write_json(args.output, builder(source))
 
 
 def _dashboard_layout_sections(
@@ -220,4 +253,5 @@ __all__ = [
     "GeneratedDashboardExport",
     "prepare_generated_dashboard_export",
     "replace_generated_dashboard_widgets",
+    "run_generated_dashboard_cli",
 ]

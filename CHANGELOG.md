@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Added `run_generated_dashboard_cli` to the ThingsBoard generated-export owner and migrated
+  the Weather Station and GDD composition roots to it. Their `--source`/`--output` interface,
+  object-shaped JSON validation, canonical output formatting, and dashboard policies remain
+  unchanged.
+
 - Reused `ChirpStackClient.applications` in the read-only EM300-DI audit reader instead of
   constructing a second application-service stub on the same channel. Its profile and tenant
   reads, evidence shape, and secret-redaction contract remain unchanged.

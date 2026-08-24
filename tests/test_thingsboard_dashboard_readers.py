@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from importlib.util import find_spec
+from pathlib import Path
 
 import pytest
 
@@ -46,6 +47,7 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "GeneratedDashboardExport",
         "prepare_generated_dashboard_export",
         "replace_generated_dashboard_widgets",
+        "run_generated_dashboard_cli",
     }
     for name in (*dashboard_templates.__all__, *template_payloads.__all__):
         assert name not in dashboard_readers.__dict__
@@ -57,6 +59,24 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
     for name in generated_exports.__all__:
         assert name not in dashboard_templates.__dict__
     assert find_spec("dashboard.thingsboard.thingsboard_generated_dashboard_helpers") is None
+
+
+def test_generated_dashboard_cli_owns_source_build_and_output_io(tmp_path: Path) -> None:
+    """Keep the common source/output interface at the generated-export owner."""
+
+    source = tmp_path / "source.json"
+    output = tmp_path / "output.json"
+    source.write_text('{"title": "Template"}\n', encoding="utf-8")
+
+    generated_exports.run_generated_dashboard_cli(
+        lambda payload: {"sourceTitle": payload["title"], "generated": True},
+        description="Build a test dashboard",
+        argv=("--source", str(source), "--output", str(output)),
+    )
+
+    assert output.read_text(encoding="utf-8") == (
+        '{\n  "sourceTitle": "Template",\n  "generated": true\n}\n'
+    )
 
 
 def test_generated_payload_builders_have_disjoint_public_surfaces() -> None:

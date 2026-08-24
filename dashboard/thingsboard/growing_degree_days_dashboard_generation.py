@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
-from pathlib import Path
 from typing import Any
 
 from dashboard.thingsboard.gdd_dashboard_layout import (
@@ -21,8 +19,8 @@ from dashboard.thingsboard.thingsboard_dashboard_templates import (
 from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
+    run_generated_dashboard_cli as _run_generated_dashboard_cli,
 )
-from scripts.json_helpers import load_json_object, write_json
 
 
 DASHBOARD_TITLE = "Growing Degree Days"
@@ -79,12 +77,10 @@ def main() -> None:
     deterministic JSON payload to ``--output``. Invalid or non-object JSON is reported as an
     exception and produces a nonzero process exit.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    source = load_json_object(args.source)
-    write_json(args.output, build_growing_degree_days_dashboard(source))
+    _run_generated_dashboard_cli(
+        build_growing_degree_days_dashboard,
+        description=__doc__,
+    )
 
 
 if __name__ == "__main__":

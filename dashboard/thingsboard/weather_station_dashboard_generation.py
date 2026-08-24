@@ -7,9 +7,7 @@ validation, the global time window, saved-layout preservation, and command-line 
 
 from __future__ import annotations
 
-import argparse
 import copy
-from pathlib import Path
 from typing import Any
 
 from dashboard.thingsboard.weather_station_dashboard_widgets import (
@@ -23,7 +21,9 @@ from dashboard.thingsboard.weather_station_dashboard_widgets import (
     WIND_WIDGET_ID as _WIND_WIDGET_ID,
     build_weather_station_widgets as _build_weather_station_widgets,
 )
-from scripts.json_helpers import load_json_object, write_json
+from dashboard.thingsboard.thingsboard_generated_dashboard_export import (
+    run_generated_dashboard_cli as _run_generated_dashboard_cli,
+)
 
 
 _DEFAULT_PLACEMENTS = {
@@ -203,12 +203,10 @@ def main() -> None:
     exception and produces a nonzero process exit.
     """
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    source = load_json_object(args.source)
-    write_json(args.output, build_weather_station_dashboard(source))
+    _run_generated_dashboard_cli(
+        build_weather_station_dashboard,
+        description=__doc__,
+    )
 
 
 if __name__ == "__main__":

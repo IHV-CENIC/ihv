@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Centralize generated ThingsBoard dashboard source/output CLI handling while preserving
+      each dashboard builder, JSON validation, canonical formatting, and command interface.
+  - `run_generated_dashboard_cli` now owns `--source`/`--output` parsing and shared JSON I/O;
+    Weather Station and GDD composition roots provide only their pure builders and
+    descriptions.
+
 - [x] Reuse the shared ChirpStack application-service stub in the EM300-DI audit reader without
       changing its read-only evidence collection or redaction contract.
   - `ChirpStackEm300Reader` now consumes `ChirpStackClient.applications` instead of

@@ -41,8 +41,9 @@ credentials.
 - `dashboard/thingsboard/thingsboard_dashboard_templates.py`: exact composite chart-template
   selection for builders that consume a widget, layout, datasource, and data key together
 - `dashboard/thingsboard/thingsboard_generated_dashboard_export.py`: canonical generated export
-  normalization, live-server field removal, shared metadata, and widget/layout replacement used
-  by the PurpleAir, device-health, GDD, soil, matric, and CO2 builders
+  normalization, live-server field removal, shared metadata, widget/layout replacement, and
+  source/output CLI handling used by the PurpleAir, device-health, GDD, soil, matric, and CO2
+  builders
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
 - `dashboard/thingsboard/thingsboard_device_queries.py`: authenticated device-info pagination,
@@ -346,8 +347,8 @@ credentials.
   conditions, wind, pressure/humidity, rainfall/lightning, and orientation widget composition
   from the specification, chart-policy, and live-template contracts
 - `dashboard/thingsboard/weather_station_dashboard_generation.py`: export-composition owner
-  that validates the live weather templates, applies the unaggregated global time window,
-  preserves the user-owned layout, and writes the generated dashboard through shared JSON I/O
+  that validates the live weather templates, applies the unaggregated global time window, and
+  preserves the user-owned layout before delegating shared source/output JSON I/O
 - `dashboard/thingsboard/thingsboard_inventory.json`: the last redacted live auth/dashboard
   inventory snapshot from the current ThingsBoard tenant
 - `dashboard/thingsboard/thingsboard_variables.json`: the last redacted live widget-key and
@@ -1418,10 +1419,11 @@ independently owns their matching main-layout cells. `gdd_daily_contract.py` is 
 owner for the tracked 2020–2026 season range, exact January-through-September bounds, vineyard
 timezone, and ATMOS/KSTS device identities consumed by the Python generators and embedded
 JavaScript assets. `growing_degree_days_dashboard_generation.py` remains the composition root
-for the selected-year timewindow and command-line JSON I/O. Strict chart selection belongs to
+for the selected-year timewindow. Strict chart selection belongs to
 `thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
-export metadata and server-assigned field cleanup. The generator consumes those owners and both
-direct widget/layout maps without re-exporting any lower-level construction surface.
+export metadata, server-assigned field cleanup, and the shared source/output CLI. The generator
+consumes those owners and both direct widget/layout maps without re-exporting any lower-level
+construction surface.
 
 Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
 `airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through August 4, all
