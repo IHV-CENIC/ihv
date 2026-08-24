@@ -32,8 +32,11 @@ from dashboard.chirpstack.local_archive.mqtt_archive import (
     archive_message,
 )
 from dashboard.chirpstack.local_archive import replay
-from dashboard.chirpstack.local_archive.install import (
+from dashboard.chirpstack.local_archive import install as archive_install
+from dashboard.chirpstack.local_archive import installation_config
+from dashboard.chirpstack.local_archive.installation_config import (
     CORE_GRANTS_SQL,
+    InstallationPaths,
     environment_text,
     postgres_role_sql,
 )
@@ -392,6 +395,21 @@ def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
     assert "grant select (dev_eui, application_id, variables)" in CORE_GRANTS_SQL
     assert "created_at, updated_at, configuration" in CORE_GRANTS_SQL
     assert "device_keys" not in CORE_GRANTS_SQL
+    assert archive_install.__all__ == ["install"]
+    assert not hasattr(archive_install, "InstallationPaths")
+    assert not hasattr(archive_install, "environment_text")
+    assert (
+        InstallationPaths.__module__
+        == "dashboard.chirpstack.local_archive.installation_config"
+    )
+    assert installation_config.__all__ == [
+        "CORE_GRANTS_SQL",
+        "DEFAULT_BACKUP_ROOT",
+        "DEFAULT_COMPOSE_DIR",
+        "InstallationPaths",
+        "environment_text",
+        "postgres_role_sql",
+    ]
 
 
 def test_cutover_requires_complete_integrations_and_owner_only_replay_switch(
@@ -424,6 +442,7 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> Non
     assert "IHV_CHIRPSTACK_SSH_BIND_ADDRESS" in deployer
     assert "remote_path=/opt/homebrew/bin:/usr/local/bin:" in deployer
     assert "IHV_ARCHIVE_REPLAY_ENABLED" in deployer
+    assert "dashboard/chirpstack/local_archive" in deployer
 
 
 def test_installer_stops_old_publishers_and_uses_a_receipt_baseline() -> None:
@@ -565,7 +584,7 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
         == 204
     )
     assert "precision=ns" in requests[2][1]
-    assert requests[2][2].endswith(" 1787205662123456789\n")
+    assert cast(str, requests[2][2]).endswith(" 1787205662123456789\n")
     assert (
         replay.deliver(
             replace(_replay_item(), sink="postgres_http"),

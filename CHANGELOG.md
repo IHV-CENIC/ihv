@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.local_archive.installation_config` as the shared owner for local
+  archive installation paths, environment rendering, and least-privilege PostgreSQL setup.
+  Installer orchestration and cutover now consume that contract directly without CLI-module
+  compatibility exports; the deployer continues to package the complete archive runtime.
+
 - Split the Mac archive watchdog health-check engine into
   `dashboard.chirpstack.local_archive.watchdog_checks`. Runtime evaluation and owner-only
   observation state now have one focused owner, while `watchdog` retains configuration, command

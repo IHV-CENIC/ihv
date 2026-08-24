@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
 import os
@@ -20,127 +19,17 @@ from dashboard.chirpstack.local_archive.config_edit import (
     patch_gateway_bridge_config,
     patch_mosquitto_config,
 )
+from dashboard.chirpstack.local_archive.installation_config import (
+    CORE_GRANTS_SQL as _CORE_GRANTS_SQL,
+    DEFAULT_BACKUP_ROOT as _DEFAULT_BACKUP_ROOT,
+    DEFAULT_COMPOSE_DIR as _DEFAULT_COMPOSE_DIR,
+    InstallationPaths as _InstallationPaths,
+    environment_text as _environment_text,
+    postgres_role_sql as _postgres_role_sql,
+)
 
 
-DEFAULT_COMPOSE_DIR = Path("/Users/ihv/chirpstack-docker")
-DEFAULT_BACKUP_ROOT = Path("/Users/ihv/chirpstack-backups")
-
-
-@dataclass(frozen=True)
-class InstallationPaths:
-    """Resolve every live and repository-owned installation path."""
-
-    compose_dir: Path
-    repo_root: Path
-    backup_root: Path
-
-    @property
-    def base_compose(self) -> Path:
-        return self.compose_dir / "docker-compose.yml"
-
-    @property
-    def overlay(self) -> Path:
-        return self.compose_dir / "docker-compose.local-archive.yml"
-
-    @property
-    def overlay_source(self) -> Path:
-        return (
-            self.repo_root
-            / "dashboard/chirpstack/local_archive/docker-compose.local-archive.yml"
-        )
-
-    @property
-    def chirpstack_config(self) -> Path:
-        return self.compose_dir / "configuration/chirpstack/chirpstack.toml"
-
-    @property
-    def mosquitto_config(self) -> Path:
-        return self.compose_dir / "configuration/mosquitto/config/mosquitto.conf"
-
-    @property
-    def gateway_bridge_config(self) -> Path:
-        return (
-            self.compose_dir
-            / "configuration/chirpstack-gateway-bridge/chirpstack-gateway-bridge.toml"
-        )
-
-    @property
-    def gateway_bridge_basicstation_config(self) -> Path:
-        return (
-            self.compose_dir / "configuration/chirpstack-gateway-bridge/"
-            "chirpstack-gateway-bridge-basicstation-us915_0.toml"
-        )
-
-    @property
-    def environment(self) -> Path:
-        return self.compose_dir / ".env.local-archive"
-
-    @property
-    def archive_broker_config(self) -> Path:
-        return self.repo_root / "dashboard/chirpstack/local_archive/mosquitto-archive.conf"
-
-
-def environment_text(password: str, *, replay_enabled: bool = False) -> str:
-    """Render owner-only local credentials with an explicit replay policy."""
-
-    archive_dsn = (
-        f"postgresql://chirpstack_integration:{password}@"
-        "postgres/chirpstack_integration?sslmode=disable"
-    )
-    core_dsn = (
-        f"postgresql://chirpstack_integration:{password}@postgres/chirpstack?sslmode=disable"
-    )
-    return "\n".join(
-        (
-            f"LOCAL_ARCHIVE_POSTGRES_PASSWORD={password}",
-            f"ARCHIVE_POSTGRES_DSN={archive_dsn}",
-            f"CHIRPSTACK_CORE_POSTGRES_DSN={core_dsn}",
-            f"ARCHIVE_REPLAY_ENABLED={str(replay_enabled).lower()}",
-            "ARCHIVE_REPLAY_SINKS=thingsboard,influxdb,postgres_http",
-            "ARCHIVE_REPLAY_BATCH_SIZE=100",
-            "ARCHIVE_REPLAY_LEASE_SECONDS=120",
-            "ARCHIVE_REPLAY_INTERVAL_SECONDS=30",
-            "MQTT_HOST=mosquitto-archive",
-            "MQTT_PORT=1883",
-            "MQTT_ARCHIVE_CLIENT_ID=ihv-local-archive",
-            "",
-        )
-    )
-
-
-def postgres_role_sql(password: str) -> str:
-    """Return idempotent role/database setup without broad core-schema access."""
-
-    if not password or not password.isalnum():
-        raise ValueError("generated archive password must be alphanumeric")
-    return f"""
-do $$
-begin
-    if not exists (select 1 from pg_roles where rolname = 'chirpstack_integration') then
-        create role chirpstack_integration login;
-    end if;
-end
-$$;
-alter role chirpstack_integration password '{password}';
-grant connect on database chirpstack to chirpstack_integration;
-select 'create database chirpstack_integration owner chirpstack_integration'
-where not exists (
-    select 1 from pg_database where datname = 'chirpstack_integration'
-)\\gexec
-grant connect on database chirpstack_integration to chirpstack_integration;
-""".lstrip()
-
-
-CORE_GRANTS_SQL = """
-grant usage on schema public to chirpstack_integration;
-grant select (dev_eui, application_id, variables)
-on public.device to chirpstack_integration;
-grant select (application_id, kind, created_at, updated_at, configuration)
-on public.application_integration to chirpstack_integration;
-""".lstrip()
-
-
-def install(paths: InstallationPaths, *, replay_enabled: bool = False) -> dict[str, Any]:
+def install(paths: _InstallationPaths, *, replay_enabled: bool = False) -> dict[str, Any]:
     """Apply the local-only storage stack and verify live MQTT receipts."""
 
     _validate_paths(paths)
@@ -161,10 +50,10 @@ def install(paths: InstallationPaths, *, replay_enabled: bool = False) -> dict[s
     password = _existing_password(paths.environment) or secrets.token_hex(24)
     _write_secure(
         paths.environment,
-        environment_text(password, replay_enabled=replay_enabled),
+        _environment_text(password, replay_enabled=replay_enabled),
     )
-    _run_psql(paths, "postgres", postgres_role_sql(password))
-    _run_psql(paths, "chirpstack", CORE_GRANTS_SQL)
+    _run_psql(paths, "postgres", _postgres_role_sql(password))
+    _run_psql(paths, "chirpstack", _CORE_GRANTS_SQL)
 
     paths.chirpstack_config.write_text(
         patch_chirpstack_config(paths.chirpstack_config.read_text())
@@ -275,7 +164,7 @@ def install(paths: InstallationPaths, *, replay_enabled: bool = False) -> dict[s
     }
 
 
-def _validate_paths(paths: InstallationPaths) -> None:
+def _validate_paths(paths: _InstallationPaths) -> None:
     for path in (
         paths.base_compose,
         paths.chirpstack_config,
@@ -310,7 +199,7 @@ def _write_secure(path: Path, content: str) -> None:
     os.chmod(path, 0o600)
 
 
-def _compose(paths: InstallationPaths) -> tuple[str, ...]:
+def _compose(paths: _InstallationPaths) -> tuple[str, ...]:
     return (
         "docker",
         "compose",
@@ -321,7 +210,7 @@ def _compose(paths: InstallationPaths) -> tuple[str, ...]:
     )
 
 
-def _run_psql(paths: InstallationPaths, database: str, sql: str) -> None:
+def _run_psql(paths: _InstallationPaths, database: str, sql: str) -> None:
     command = (
         "docker",
         "compose",
@@ -355,7 +244,7 @@ def _run(
 
 
 def _verify_gateway_qos_config(
-    paths: InstallationPaths,
+    paths: _InstallationPaths,
     *,
     service: str,
     config_path: str,
@@ -386,7 +275,7 @@ def _verify_gateway_qos_config(
         raise ValueError(f"{service} effective MQTT client_id is not {client_id}")
 
 
-def _status(paths: InstallationPaths) -> dict[str, int]:
+def _status(paths: _InstallationPaths) -> dict[str, int]:
     result = _run(
         (
             *_compose(paths),
@@ -409,7 +298,7 @@ def _status(paths: InstallationPaths) -> dict[str, int]:
 
 
 def _wait_for_live_receipts(
-    paths: InstallationPaths,
+    paths: _InstallationPaths,
     *,
     baseline: dict[str, int],
     timeout_seconds: int,
@@ -440,7 +329,7 @@ def _wait_for_live_receipts(
 
 
 def _wait_for_mqtt_subscription(
-    paths: InstallationPaths,
+    paths: _InstallationPaths,
     *,
     timeout_seconds: int,
 ) -> None:
@@ -465,7 +354,7 @@ def _wait_for_mqtt_subscription(
 
 
 def _wait_for_mqtt_bridge(
-    paths: InstallationPaths,
+    paths: _InstallationPaths,
     *,
     timeout_seconds: int,
 ) -> None:
@@ -500,7 +389,7 @@ def _wait_for_mqtt_bridge(
     raise TimeoutError("primary MQTT broker did not connect its QoS-1 archive bridge")
 
 
-def _restore_configs(paths: InstallationPaths, backup: Path) -> None:
+def _restore_configs(paths: _InstallationPaths, backup: Path) -> None:
     try:
         _run(
             (
@@ -548,14 +437,14 @@ def main() -> int:
     """Install only when mutation is explicitly requested."""
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--compose-dir", type=Path, default=DEFAULT_COMPOSE_DIR)
+    parser.add_argument("--compose-dir", type=Path, default=_DEFAULT_COMPOSE_DIR)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
-    parser.add_argument("--backup-root", type=Path, default=DEFAULT_BACKUP_ROOT)
+    parser.add_argument("--backup-root", type=Path, default=_DEFAULT_BACKUP_ROOT)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--enable-replay", action="store_true")
     args = parser.parse_args()
-    paths = InstallationPaths(
+    paths = _InstallationPaths(
         compose_dir=args.compose_dir.resolve(),
         repo_root=args.repo_root.resolve(),
         backup_root=args.backup_root.resolve(),
@@ -587,10 +476,4 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-__all__ = [
-    "CORE_GRANTS_SQL",
-    "InstallationPaths",
-    "environment_text",
-    "install",
-    "postgres_role_sql",
-]
+__all__ = ["install"]

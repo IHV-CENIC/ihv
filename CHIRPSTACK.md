@@ -104,6 +104,10 @@ separate database and least-privilege core-database grants, and the Compose over
 the old publishers before subscribing the archive, then requires a new QoS-1 application event
 and gateway frame within 60 seconds. A successful credential-free result is copied to
 `dashboard/chirpstack/reconciliation/local-archive-rollout.json`.
+`dashboard.chirpstack.local_archive.installation_config` owns the installation path contract,
+environment rendering, and least-privilege PostgreSQL setup shared by the installer and
+cutover; `install` retains validation, mutation, rollback, live receipt verification, and CLI
+reporting.
 
 ### Mac Studio Archive Watchdog
 
@@ -794,8 +798,8 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `dashboard/chirpstack/local_archive/` owns the native integration configuration patch, exact
   application MQTT envelopes, opaque gateway receipts, local archive schema, durable delivery
   ledger, timestamp-safe sink payloads, disabled-by-default installation, guarded
-  delivery-owner cutover and rollback, continuous replay service, hardened Compose overlay, and
-  rollback-capable Mac Studio installer.
+  delivery-owner cutover and rollback, continuous replay service, hardened Compose overlay,
+  shared installation configuration, and rollback-capable Mac Studio installer.
 - `dashboard/chirpstack/deploy_local_archive.sh` copies only the archive runtime bundle to the
   Mac Studio, runs the guarded installer, and retrieves its credential-free rollout report.
 - `map.sensor_ingestion` owns authenticated live event normalization and persistence, bounded

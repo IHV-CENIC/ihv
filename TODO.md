@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Extract reusable local archive installation paths and rendered configuration from the
+      installer CLI while preserving deployment, cutover, credentials, and database grants.
+  - `installation_config` now owns the path contract, environment content, and database setup;
+    installer orchestration and cutover consume it directly, and the full-directory deploy
+    bundle includes the new owner without a compatibility surface.
+
 - [x] Split the Mac archive watchdog health-check engine from alert/reporting orchestration
       while preserving thresholds, observation state, alerts, heartbeat, and runtime packaging.
   - `watchdog_checks` now owns runtime evaluation and owner-only restart observations;

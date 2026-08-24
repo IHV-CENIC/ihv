@@ -12,7 +12,7 @@ import subprocess
 from typing import Any, Iterable
 from uuid import UUID, uuid4
 
-from dashboard.chirpstack.local_archive.install import (
+from dashboard.chirpstack.local_archive.installation_config import (
     DEFAULT_COMPOSE_DIR,
     InstallationPaths,
 )
