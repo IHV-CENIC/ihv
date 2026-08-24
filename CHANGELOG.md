@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.local_archive.installation_runtime` as the direct owner for
+  checked Compose and PostgreSQL execution, effective gateway MQTT configuration validation,
+  credential-free status reads, and bounded live rollout waits. Installer filesystem
+  mutation/rollback and cutover now consume that runtime without duplicate command wrappers,
+  with behavior-level coverage preserving the safe publisher and receipt-baseline order.
+
 - Added `dashboard.chirpstack.local_archive.delivery_sinks` as the direct owner for
   ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration validation, payload delivery,
   bounded requests, and response evidence. Replay now retains queue/integration orchestration

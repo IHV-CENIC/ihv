@@ -106,14 +106,17 @@ and gateway frame within 60 seconds. A successful credential-free result is copi
 `dashboard/chirpstack/reconciliation/local-archive-rollout.json`.
 `dashboard.chirpstack.local_archive.installation_config` owns the installation path contract,
 environment rendering, and least-privilege PostgreSQL setup shared by the installer and
-cutover; `install` retains validation, mutation, rollback, live receipt verification, and CLI
-reporting. `dashboard.chirpstack.local_archive.delivery_contracts` owns leased replay items,
-device sink configuration, and pure database-row normalization shared by persistence, replay,
-and payload renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP
-configuration validation, payload delivery, bounded requests, and response evidence; `replay`
-retains settings, integration caching, lease outcomes, and loop timing. `postgres_connection`
-owns bounded UUID-aware connections for both local databases, while `schema` owns additive
-database initialization. `receipt_repository` owns exact application and gateway MQTT commits;
+cutover. `installation_runtime` owns checked Compose and PostgreSQL execution, effective
+gateway MQTT configuration validation, credential-free status reads, and bounded live rollout
+waits; installer and cutover consume it directly, while `install` retains filesystem
+validation, backup, mutation, rollback, reporting, and CLI ownership.
+`dashboard.chirpstack.local_archive.delivery_contracts` owns leased replay items, device sink
+configuration, and pure database-row normalization shared by persistence, replay, and payload
+renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration
+validation, payload delivery, bounded requests, and response evidence; `replay` retains
+settings, integration caching, lease outcomes, and loop timing. `postgres_connection` owns
+bounded UUID-aware connections for both local databases, while `schema` owns additive database
+initialization. `receipt_repository` owns exact application and gateway MQTT commits;
 `delivery_repository` owns replay leases, attempts, outcomes, frozen-boundary verification, and
 credential-free status reads; and `integration_repository` owns credential snapshots plus
 guarded direct-integration backup, deletion, and rollback. MQTT, replay, cutover, and status
@@ -811,8 +814,8 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   ledger, timestamp-safe sink payloads, disabled-by-default installation, guarded
   delivery-owner cutover and rollback, continuous replay service, hardened Compose overlay,
   separate receipt, delivery-ledger, and integration persistence repositories, direct external
-  sink adapters, shared schema, delivery, and installation contracts, and rollback-capable Mac
-  Studio installer.
+  sink adapters, shared schema, delivery and installation contracts, a reusable installation
+  runtime, and the rollback-capable Mac Studio installer.
 - `dashboard/chirpstack/deploy_local_archive.sh` copies only the archive runtime bundle to the
   Mac Studio, runs the guarded installer, and retrieves its credential-free rollout report.
 - `map.sensor_ingestion` owns authenticated live event normalization and persistence, bounded

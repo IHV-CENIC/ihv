@@ -232,7 +232,8 @@ credentials.
 - `dashboard/chirpstack/local_archive/`: exact application and gateway MQTT persistence, native
   PostgreSQL receipt storage, per-sink delivery/attempt ledgers, timestamp-safe payload
   rendering, direct receipt, delivery-ledger, integration, schema, and external-sink delivery
-  owners, guarded direct-integration cutover/rollback, continuous replay ownership, and the
+  owners, shared Compose/PostgreSQL installation execution and live rollout verification,
+  guarded direct-integration cutover/rollback, continuous replay ownership, and the
   minute-level Mac Studio process/bridge/freshness/QoS/backlog/restart/disk watchdog with an
   authenticated cluster heartbeat and independent external dead-man alert
 - `dashboard/chirpstack/reconciliation/local-archive-rollout.json` and

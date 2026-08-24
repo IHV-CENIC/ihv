@@ -8,10 +8,10 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
-import subprocess
 from typing import Any, Iterable
 from uuid import UUID, uuid4
 
+from dashboard.chirpstack.local_archive import installation_runtime
 from dashboard.chirpstack.local_archive.installation_config import (
     DEFAULT_COMPOSE_DIR,
     InstallationPaths,
@@ -70,34 +70,16 @@ def validate_integration_rows(
     return materialized
 
 
-def compose_command(paths: InstallationPaths) -> tuple[str, ...]:
-    """Return the base-plus-archive Compose command."""
-
-    return (
-        "docker",
-        "compose",
-        "--file",
-        str(paths.base_compose),
-        "--file",
-        str(paths.overlay),
-    )
-
-
-def run_compose(paths: InstallationPaths, *args: str) -> None:
-    """Run one checked Compose lifecycle command."""
-
-    subprocess.run((*compose_command(paths), *args), cwd=paths.compose_dir, check=True)
-
-
 def require_chirpstack_stopped(paths: InstallationPaths) -> None:
     """Reject a racing cutover while ChirpStack can still enqueue direct writes."""
 
-    result = subprocess.run(
-        (*compose_command(paths), "ps", "--status", "running", "--services"),
-        cwd=paths.compose_dir,
-        check=True,
+    result = installation_runtime.run_compose(
+        paths,
+        "ps",
+        "--status",
+        "running",
+        "--services",
         capture_output=True,
-        text=True,
     )
     if "chirpstack" in result.stdout.splitlines():
         raise ValueError("stop the ChirpStack service before applying a verified cutover")
@@ -170,7 +152,7 @@ def apply_cutover(
     cutover_id = UUID(str(report["cutover_id"]))
     try:
         set_replay_enabled(paths.environment, enabled=True)
-        run_compose(
+        installation_runtime.run_compose(
             paths,
             "up",
             "-d",
@@ -181,7 +163,7 @@ def apply_cutover(
     except Exception:
         integration_repository.restore_direct_integrations(cutover_id=cutover_id)
         set_replay_enabled(paths.environment, enabled=False)
-        run_compose(paths, "up", "-d", "--force-recreate", "chirpstack")
+        installation_runtime.run_compose(paths, "up", "-d", "--force-recreate", "chirpstack")
         raise
     return report
 
@@ -211,13 +193,13 @@ def rollback_cutover(
 ) -> dict[str, Any]:
     """Disable replay and restore one exact direct-integration backup."""
 
-    run_compose(paths, "stop", "chirpstack", "chirpstack-local-replay")
+    installation_runtime.run_compose(paths, "stop", "chirpstack", "chirpstack-local-replay")
     database_report = rollback_database_cutover(
         integration_repository,
         cutover_id=cutover_id,
     )
     set_replay_enabled(paths.environment, enabled=False)
-    run_compose(paths, "up", "-d", "--force-recreate", "chirpstack")
+    installation_runtime.run_compose(paths, "up", "-d", "--force-recreate", "chirpstack")
     return {
         "schema_version": 1,
         "cutover_id": str(cutover_id),

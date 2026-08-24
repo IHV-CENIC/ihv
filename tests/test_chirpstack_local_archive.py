@@ -46,6 +46,7 @@ from dashboard.chirpstack.local_archive.mqtt_archive import (
 from dashboard.chirpstack.local_archive import replay
 from dashboard.chirpstack.local_archive import install as archive_install
 from dashboard.chirpstack.local_archive import installation_config
+from dashboard.chirpstack.local_archive import installation_runtime
 from dashboard.chirpstack.local_archive.installation_config import (
     CORE_GRANTS_SQL,
     InstallationPaths,
@@ -553,6 +554,29 @@ def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
         "environment_text",
         "postgres_role_sql",
     ]
+    assert installation_runtime.__all__ == [
+        "compose_command",
+        "read_archive_status",
+        "run_compose",
+        "run_postgres_sql",
+        "verify_gateway_qos_config",
+        "wait_for_live_receipts",
+        "wait_for_mqtt_bridge",
+        "wait_for_mqtt_subscription",
+    ]
+    for name in (
+        "_compose",
+        "_run_psql",
+        "_run",
+        "_verify_gateway_qos_config",
+        "_status",
+        "_wait_for_live_receipts",
+        "_wait_for_mqtt_bridge",
+        "_wait_for_mqtt_subscription",
+    ):
+        assert not hasattr(archive_install, name)
+    assert not hasattr(archive_cutover, "compose_command")
+    assert not hasattr(archive_cutover, "run_compose")
 
 
 class _CutoverDeliveryRepository:
@@ -690,29 +714,193 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path() -> Non
     assert "dashboard/chirpstack/local_archive" in deployer
 
 
-def test_installer_stops_old_publishers_and_uses_a_receipt_baseline() -> None:
-    installer = (REPO_ROOT / "dashboard/chirpstack/local_archive/install.py").read_text()
+def test_installer_orders_runtime_cutover_around_a_receipt_baseline(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    paths = InstallationPaths(
+        compose_dir=tmp_path / "compose",
+        repo_root=tmp_path / "repo",
+        backup_root=tmp_path / "backups",
+    )
+    source_files = (
+        paths.base_compose,
+        paths.chirpstack_config,
+        paths.gateway_bridge_config,
+        paths.gateway_bridge_basicstation_config,
+        paths.mosquitto_config,
+        paths.archive_broker_config,
+        paths.overlay_source,
+    )
+    for path in source_files:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"source={path.name}\n")
+    paths.overlay.write_text("prior overlay\n")
 
-    stop_position = installer.index('"stop",\n                "chirpstack",')
-    subscription_position = installer.index("_wait_for_mqtt_subscription")
-    publisher_start_position = installer.index(
-        '"--force-recreate",\n                "chirpstack",',
-        subscription_position,
+    calls: list[tuple[str, ...]] = []
+    expected_baseline = {
+        "application_receipts": 4,
+        "gateway_frames": 5,
+        "application_qos0": 0,
+        "gateway_qos0": 0,
+    }
+    summary = {
+        **expected_baseline,
+        "application_receipts": 5,
+        "gateway_frames": 6,
+        "configuration_snapshots": 2,
+    }
+
+    def run_postgres_sql(
+        actual_paths: InstallationPaths,
+        database: str,
+        sql: str,
+    ) -> None:
+        assert actual_paths is paths
+        assert "chirpstack_integration" in sql
+        calls.append(("postgres", database))
+
+    def run_compose(
+        actual_paths: InstallationPaths,
+        *arguments: str,
+        **options: object,
+    ) -> None:
+        assert actual_paths is paths
+        calls.append(("compose", *arguments, repr(options)))
+
+    def verify_qos(
+        actual_paths: InstallationPaths,
+        *,
+        service: str,
+        config_path: str,
+        client_id: str,
+    ) -> None:
+        assert actual_paths is paths
+        assert config_path.endswith(".toml")
+        calls.append(("qos", service, client_id))
+
+    def wait_for_live_receipts(
+        actual_paths: InstallationPaths,
+        *,
+        baseline: dict[str, int],
+        timeout_seconds: int,
+    ) -> dict[str, int]:
+        assert actual_paths is paths
+        assert baseline == expected_baseline
+        calls.append(("live-receipts", str(timeout_seconds)))
+        return summary
+
+    monkeypatch.setattr(archive_install.secrets, "token_hex", lambda _length: "abc123")
+    monkeypatch.setattr(
+        archive_install,
+        "patch_chirpstack_config",
+        lambda text: text + "patched chirpstack\n",
     )
-    assert stop_position < subscription_position < publisher_start_position
-    assert "baseline = _status(paths)" in installer
-    assert "_wait_for_mqtt_bridge(paths, timeout_seconds=30)" in installer
-    archive_broker_position = installer.index('"--force-recreate", "mosquitto-archive"')
-    primary_broker_position = installer.index(
-        '"--force-recreate", "mosquitto"', archive_broker_position
+    monkeypatch.setattr(
+        archive_install,
+        "patch_gateway_bridge_config",
+        lambda text, *, client_id: text + f"patched {client_id}\n",
     )
-    assert archive_broker_position < subscription_position < primary_broker_position
-    assert 'last.get("application_qos0", 0) > baseline.get' in installer
-    assert installer.count("patch_gateway_bridge_config(") == 2
-    assert installer.count("_verify_gateway_qos_config(") == 3
-    assert (
-        '_run((*compose, "config"), cwd=paths.compose_dir, capture_output=True)' in installer
+    monkeypatch.setattr(
+        archive_install,
+        "patch_mosquitto_config",
+        lambda text: text + "patched mosquitto\n",
     )
+    monkeypatch.setattr(installation_runtime, "run_postgres_sql", run_postgres_sql)
+    monkeypatch.setattr(installation_runtime, "run_compose", run_compose)
+    monkeypatch.setattr(installation_runtime, "verify_gateway_qos_config", verify_qos)
+    monkeypatch.setattr(
+        installation_runtime,
+        "wait_for_mqtt_subscription",
+        lambda actual_paths, *, timeout_seconds: calls.append(
+            ("subscription", str(timeout_seconds))
+        ),
+    )
+    monkeypatch.setattr(
+        installation_runtime,
+        "wait_for_mqtt_bridge",
+        lambda actual_paths, *, timeout_seconds: calls.append(
+            ("bridge", str(timeout_seconds))
+        ),
+    )
+
+    def read_status(actual_paths: InstallationPaths) -> dict[str, int]:
+        assert actual_paths is paths
+        calls.append(("baseline",))
+        return expected_baseline
+
+    monkeypatch.setattr(installation_runtime, "read_archive_status", read_status)
+    monkeypatch.setattr(
+        installation_runtime,
+        "wait_for_live_receipts",
+        wait_for_live_receipts,
+    )
+
+    report = archive_install.install(paths)
+
+    assert calls == [
+        ("postgres", "postgres"),
+        ("postgres", "chirpstack"),
+        ("compose", "config", "{'capture_output': True}"),
+        ("qos", "chirpstack-gateway-bridge", "ihv-gateway-udp"),
+        (
+            "qos",
+            "chirpstack-gateway-bridge-basicstation",
+            "ihv-gateway-basic",
+        ),
+        (
+            "compose",
+            "build",
+            "chirpstack-local-archive",
+            "mosquitto-archive",
+            "{}",
+        ),
+        (
+            "compose",
+            "stop",
+            "chirpstack",
+            "chirpstack-gateway-bridge",
+            "chirpstack-gateway-bridge-basicstation",
+            "{}",
+        ),
+        (
+            "compose",
+            "up",
+            "-d",
+            "--force-recreate",
+            "mosquitto-archive",
+            "{}",
+        ),
+        (
+            "compose",
+            "up",
+            "-d",
+            "chirpstack-local-archive",
+            "chirpstack-local-replay",
+            "{}",
+        ),
+        ("subscription", "30"),
+        ("compose", "up", "-d", "--force-recreate", "mosquitto", "{}"),
+        ("bridge", "30"),
+        ("baseline",),
+        (
+            "compose",
+            "up",
+            "-d",
+            "--force-recreate",
+            "chirpstack",
+            "chirpstack-gateway-bridge",
+            "chirpstack-gateway-bridge-basicstation",
+            "{}",
+        ),
+        ("live-receipts", "60"),
+    ]
+    assert report["summary"] == summary
+    assert report["replay_enabled"] is False
+    assert report["credentials_in_report"] is False
+    assert paths.environment.stat().st_mode & 0o077 == 0
+    assert paths.overlay.read_text() == paths.overlay_source.read_text()
+    assert Path(report["backup"]).joinpath(paths.overlay.name).read_text() == "prior overlay\n"
 
 
 def test_live_rollout_report_retains_durability_and_verified_cutover_proof() -> None:

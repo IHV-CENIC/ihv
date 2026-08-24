@@ -234,6 +234,14 @@
 
 ## Maintenance
 
+- [x] Split local-archive Compose execution, PostgreSQL setup, effective-config checks, and
+      live rollout waits from installer filesystem mutation, then reuse the runtime in cutover
+      while preserving command order, rollback safety, receipt/QoS proof, and CLI behavior.
+  - `installation_runtime` now owns checked Compose and PostgreSQL execution, effective gateway
+    QoS validation, status reads, and live MQTT waits; installer and cutover consume it
+    directly without wrapper surfaces, while installer retains validation, backup, mutation,
+    rollback, report, and CLI ownership.
+
 - [x] Extract local-archive sink delivery adapters and bounded HTTP transport from replay queue
       orchestration while preserving payloads, configuration validation, retry classification,
       response evidence, and command behavior.
