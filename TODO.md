@@ -234,6 +234,12 @@
 
 ## Maintenance
 
+- [x] Centralize static-map GeoJSON collection bounds and canonical writes for the boundary and
+      sensor exporters.
+  - `frontend_geojson` now owns combined FeatureCollection bounds, compact JSON persistence,
+    and output-directory creation; both exporters retain their record projection and CLI
+    messages without private collection helpers.
+
 - [x] Route remaining dashboard report and heartbeat UTC timestamps through the shared current
       time owner.
   - Influx token rotation, archive installation and heartbeat, and public-transport audit paths

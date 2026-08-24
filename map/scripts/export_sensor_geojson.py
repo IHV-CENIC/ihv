@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +11,10 @@ from map.ingestion.sensors import (
     DEFAULT_INFLUX_DEVICE_SOURCE,
     DEFAULT_SENSOR_SOURCE,
     sensor_records_from_csv,
+)
+from map.scripts.frontend_geojson import (
+    build_feature_collection,
+    write_feature_collection,
 )
 
 
@@ -33,23 +36,6 @@ def _feature(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _collection(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Build a GeoJSON FeatureCollection with the complete sensor extent."""
-
-    features = [_feature(record) for record in records]
-    coordinates = [feature["geometry"]["coordinates"] for feature in features]
-    return {
-        "type": "FeatureCollection",
-        "bbox": [
-            min(coordinate[0] for coordinate in coordinates),
-            min(coordinate[1] for coordinate in coordinates),
-            max(coordinate[0] for coordinate in coordinates),
-            max(coordinate[1] for coordinate in coordinates),
-        ],
-        "features": features,
-    }
-
-
 def main() -> None:
     """Export sensor GeoJSON from the canonical GIS and Influx inventory sheets."""
 
@@ -67,11 +53,23 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    payload = _collection(
-        sensor_records_from_csv(args.source, influx_source=args.influx_device_source)
+    records = sensor_records_from_csv(
+        args.source,
+        influx_source=args.influx_device_source,
     )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
+    payload = build_feature_collection(
+        (
+            _feature(record),
+            (
+                record["geometry"]["coordinates"][0],
+                record["geometry"]["coordinates"][1],
+                record["geometry"]["coordinates"][0],
+                record["geometry"]["coordinates"][1],
+            ),
+        )
+        for record in records
+    )
+    write_feature_collection(args.output, payload)
     print(f"wrote {len(payload['features'])} sensors to {args.output}")
 
 

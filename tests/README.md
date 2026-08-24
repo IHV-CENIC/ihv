@@ -116,7 +116,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sensor_ingestion.py`                                | ChirpStack auth, history, and sync boundary          |
 | `test_chirpstack_local_archive.py`                        | archive, parity, cutover, replay, deploy guards      |
 | `test_map_frontend_interactions.py`                       | app-state, UI-state policy/storage, catalog owners   |
-| `test_map_frontend_catalog.py`                            | raster, boundary, and sensor map behavior            |
+| `test_map_frontend_catalog.py`                            | raster, GeoJSON-owner, and reference-layer behavior  |
 | `test_map_ingestion_catalog_boundaries.py`                | catalog composition and persistence boundaries       |
 | `test_map_ingestion_catalog_contracts.py`                 | dataset, note, and storage-prefix contracts          |
 | `test_map_ingestion_catalog_store.py`                     | composed local persistence, STAC, and search         |

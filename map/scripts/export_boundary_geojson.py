@@ -4,11 +4,14 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
 from map.ingestion.postgis_reference import load_postgis_boundary_records
+from map.scripts.frontend_geojson import (
+    build_feature_collection,
+    write_feature_collection,
+)
 
 
 def _feature(record: dict[str, Any]) -> dict[str, Any]:
@@ -27,23 +30,6 @@ def _feature(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _collection(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Build a GeoJSON FeatureCollection with a catalog-compatible overall bbox."""
-
-    features = [_feature(record) for record in records]
-    bboxes = [feature["bbox"] for feature in features]
-    return {
-        "type": "FeatureCollection",
-        "bbox": [
-            min(bbox[0] for bbox in bboxes),
-            min(bbox[1] for bbox in bboxes),
-            max(bbox[2] for bbox in bboxes),
-            max(bbox[3] for bbox in bboxes),
-        ],
-        "features": features,
-    }
-
-
 def main() -> None:
     """Export boundary GeoJSON from the canonical live PostGIS source."""
 
@@ -55,9 +41,10 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    payload = _collection(load_postgis_boundary_records())
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
+    payload = build_feature_collection(
+        (_feature(record), record["bbox"]) for record in load_postgis_boundary_records()
+    )
+    write_feature_collection(args.output, payload)
     print(f"wrote {len(payload['features'])} boundaries to {args.output}")
 
 

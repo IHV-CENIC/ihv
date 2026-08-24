@@ -2,6 +2,10 @@
 
 ## 2026-08-24
 
+- Added `map.scripts.frontend_geojson` as the shared owner for static FeatureCollection extent
+  aggregation and canonical writes. Boundary and sensor exporters retain their domain-specific
+  record projection and unchanged commands without private collection builders.
+
 - Routed the remaining identical dashboard current-UTC expressions through
   `scripts.time_helpers.utc_now_iso`. Influx token rotation, local archive install/heartbeat,
   and public-transport audit records retain their exact `Z`-suffixed timestamps with one owner.

@@ -6,10 +6,48 @@ import json
 from pathlib import Path
 import subprocess
 
+import pytest
+
 from map.ingestion.sensors import sensor_records_from_csv
+from map.scripts import export_boundary_geojson, export_sensor_geojson
+from map.scripts.frontend_geojson import (
+    build_feature_collection,
+    write_feature_collection,
+)
 
 
 ROOT = Path(__file__).parents[1]
+
+
+def test_static_geojson_exporters_share_collection_and_write_owners(tmp_path: Path) -> None:
+    """Keep extent aggregation and canonical JSON persistence on direct shared owners."""
+
+    first = {"type": "Feature", "id": "first"}
+    second = {"type": "Feature", "id": "second"}
+    payload = build_feature_collection(
+        [
+            (first, (-121.9, 38.4, -121.7, 38.6)),
+            (second, (-122.1, 38.3, -121.8, 38.7)),
+        ]
+    )
+    output = tmp_path / "nested" / "features.geojson"
+    write_feature_collection(output, payload)
+
+    assert payload == {
+        "type": "FeatureCollection",
+        "bbox": [-122.1, 38.3, -121.7, 38.7],
+        "features": [first, second],
+    }
+    assert output.read_text(encoding="utf-8") == (
+        '{"type":"FeatureCollection","bbox":[-122.1,38.3,-121.7,38.7],'
+        '"features":[{"type":"Feature","id":"first"},'
+        '{"type":"Feature","id":"second"}]}\n'
+    )
+    for exporter in (export_boundary_geojson, export_sensor_geojson):
+        assert not hasattr(exporter, "_collection")
+
+    with pytest.raises(ValueError):
+        build_feature_collection([])
 
 
 def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> None:
