@@ -234,6 +234,12 @@
 
 ## Maintenance
 
+- [x] Extract the shared sensor-history backfill report contract from producer and merger CLI
+      orchestration.
+  - `backfill_reports` now owns window/report construction, PostgreSQL range projection, and
+    contiguous-part validation; the producer and merger retain their database, filesystem,
+    retry, and command behavior without report compatibility exports.
+
 - [x] Extract bounded sensor-history Flux query construction from HTTP streaming and canonical
       uplink materialization.
   - `influx_history_queries` now owns exact metadata, decoded-payload, and independent count

@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Added `map.sensor_ingestion.backfill_reports` as the shared schema-v1 owner for bounded
+  window reports, complete producer reports, PostgreSQL range metadata, and validated
+  contiguous report merges. The producer and merger CLIs retain InfluxDB/PostgreSQL access,
+  file persistence, retry, and command orchestration without re-exporting report helpers.
+
 - Added `map.sensor_ingestion.influx_history_queries` as the pure owner for bounded metadata,
   decoded-payload, and independent source-count Flux contracts. Sensor history reconstruction
   retains HTTP streaming, typed row validation, record merging, and canonical uplink

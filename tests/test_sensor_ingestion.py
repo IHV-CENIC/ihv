@@ -11,8 +11,10 @@ import pytest
 
 from dashboard.chirpstack import sync_postgres_http_integration as integration_sync
 from map.sensor_ingestion import backfill_influx as sensor_backfill
+from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion import contracts as sensor_contracts
 from map.sensor_ingestion import influx_history, influx_history_queries
+from map.sensor_ingestion import merge_backfill_reports
 from map.sensor_ingestion.api import create_app
 from map.sensor_ingestion.contracts import (
     historical_deduplication_id,
@@ -24,7 +26,7 @@ from map.sensor_ingestion.event_records import (
     reconcile_uplink_identities,
 )
 from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influx_window
-from map.sensor_ingestion.merge_backfill_reports import merge_report_parts
+from map.sensor_ingestion.backfill_reports import merge_report_parts
 from map.sensor_ingestion.repository import (
     SensorRepository,
     WatchdogHeartbeatStatus,
@@ -527,6 +529,41 @@ def test_existing_backfill_windows_can_be_forced_through_metadata_refresh() -> N
     assert sensor_backfill._reuse_existing_window(42, 42, refresh_existing=False) is True
     assert sensor_backfill._reuse_existing_window(42, 42, refresh_existing=True) is False
     assert sensor_backfill._reuse_existing_window(41, 42, refresh_existing=False) is False
+
+
+def test_backfill_reports_have_one_shared_direct_owner() -> None:
+    """Keep producer and merger report construction out of their I/O CLIs."""
+    window = backfill_reports.build_window_report(
+        start="2026-01-01T00:00:00Z",
+        stop="2026-01-02T00:00:00Z",
+        uplink_count=4,
+        payload_count=3,
+        reused_existing_rows=False,
+        refreshed_existing_rows=True,
+    )
+    report = backfill_reports.build_backfill_report(
+        apply=False,
+        refresh_existing=True,
+        window_start="2026-01-01T00:00:00Z",
+        window_end="2026-01-02T00:00:00Z",
+        device_name="sensor-1",
+        uplink_count=4,
+        payload_count=3,
+        persisted_uplink_count=None,
+        distinct_device_count=None,
+        persisted_earliest=None,
+        persisted_latest=None,
+        windows=[window],
+    )
+
+    assert window["uplinks_without_decoded_payload"] == 1
+    assert window["refreshed_existing_rows"] is True
+    assert report["schema_version"] == 1
+    assert report["device_name"] == "sensor-1"
+    assert report["persisted_uplink_count"] is None
+    assert report["credentials_in_report"] is False
+    assert not hasattr(sensor_backfill, "build_backfill_report")
+    assert not hasattr(merge_backfill_reports, "merge_report_parts")
 
 
 class _StatsCursor:

@@ -20,6 +20,7 @@ from dashboard.influxdb.sensor_notebook import (
     DEFAULT_URL,
     PUBLIC_READ_TOKEN,
 )
+from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influx_window
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
@@ -167,15 +168,14 @@ def main() -> int:
                 raise AssertionError("window source count was not resolved")
             total += source_count
             payload_uplinks += payload_count
-            window_report = {
-                "start": window_start,
-                "stop": window_stop,
-                "uplinks": source_count,
-                "uplinks_with_payload": payload_count,
-                "uplinks_without_decoded_payload": source_count - payload_count,
-                "reused_existing_rows": reused_existing_rows,
-                "refreshed_existing_rows": bool(args.refresh_existing and persisted_before),
-            }
+            window_report = backfill_reports.build_window_report(
+                start=window_start,
+                stop=window_stop,
+                uplink_count=source_count,
+                payload_count=payload_count,
+                reused_existing_rows=reused_existing_rows,
+                refreshed_existing_rows=bool(args.refresh_existing and persisted_before),
+            )
             window_reports.append(window_report)
             print(json.dumps(window_report, sort_keys=True), flush=True)
             cursor = stop
@@ -195,28 +195,20 @@ def main() -> int:
                 raise ValueError(
                     f"post-write count mismatch: planned {total}, persisted {persisted}"
                 )
-        report = {
-            "schema_version": 1,
-            "recorded_at": utc_now_iso(),
-            "apply": args.apply,
-            "refresh_existing": args.refresh_existing,
-            "window_start": _rfc3339(start),
-            "window_end": _rfc3339(end),
-            "source": "InfluxDB after verified ThingsBoard-to-Influx reconciliation",
-            "device_name": args.device,
-            "thingsboard_reconciliation_report": (
-                "dashboard/chirpstack/reconciliation/thingsboard-fleet-influx-backfill.json"
-            ),
-            "uplink_count": total,
-            "uplinks_with_payload_count": payload_uplinks,
-            "uplinks_without_decoded_payload_count": total - payload_uplinks,
-            "persisted_uplink_count": persisted,
-            "distinct_device_count": distinct_devices,
-            "persisted_earliest": earliest.isoformat() if earliest else None,
-            "persisted_latest": latest.isoformat() if latest else None,
-            "windows": window_reports,
-            "credentials_in_report": False,
-        }
+        report = backfill_reports.build_backfill_report(
+            apply=args.apply,
+            refresh_existing=args.refresh_existing,
+            window_start=_rfc3339(start),
+            window_end=_rfc3339(end),
+            device_name=args.device,
+            uplink_count=total,
+            payload_count=payload_uplinks,
+            persisted_uplink_count=persisted,
+            distinct_device_count=distinct_devices,
+            persisted_earliest=earliest,
+            persisted_latest=latest,
+            windows=window_reports,
+        )
         write_json(args.report, report, create_parents=True, sort_keys=True)
         print(json.dumps(report, indent=2, sort_keys=True, default=str))
         return 0
