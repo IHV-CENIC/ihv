@@ -2,6 +2,10 @@
 
 ## 2026-08-24
 
+- Packaged `dashboard.influxdb.sensor_notebook_sources` in the isolated sensor-ingestion image
+  and its Kubernetes build context. The history-backfill CLI can now import the split notebook
+  runtime from the built image, and the existing dependency guard covers both packaging paths.
+
 - Added `dashboard.chirpstack.sensor_store_payload_classification` as the pure owner for
   packet-pair canonical-value comparison, mismatch counts, redacted samples, and repair
   decisions. The live classifier retains ThingsBoard/PostgreSQL discovery, bounded reads,

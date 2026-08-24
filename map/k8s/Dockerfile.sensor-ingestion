@@ -13,6 +13,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
 WORKDIR /workspace
 COPY dashboard/influxdb/query_transport.py /workspace/dashboard/influxdb/query_transport.py
 COPY dashboard/influxdb/sensor_notebook.py /workspace/dashboard/influxdb/sensor_notebook.py
+COPY dashboard/influxdb/sensor_notebook_sources.py /workspace/dashboard/influxdb/sensor_notebook_sources.py
 COPY map/__init__.py /workspace/map/__init__.py
 COPY map/environment.py /workspace/map/environment.py
 COPY map/postgres_json.py /workspace/map/postgres_json.py

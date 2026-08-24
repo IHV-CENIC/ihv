@@ -122,6 +122,8 @@ elif [[ "${FIELD_CAPTURE_COMPONENT}" == "sensor" ]]; then
         "${tmpdir}/context/dashboard/influxdb/query_transport.py"
     cp "${root}/dashboard/influxdb/sensor_notebook.py" \
         "${tmpdir}/context/dashboard/influxdb/sensor_notebook.py"
+    cp "${root}/dashboard/influxdb/sensor_notebook_sources.py" \
+        "${tmpdir}/context/dashboard/influxdb/sensor_notebook_sources.py"
     cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
     cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
     cp "${root}/map/postgres_json.py" "${tmpdir}/context/map/postgres_json.py"

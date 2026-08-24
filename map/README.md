@@ -174,9 +174,10 @@ reconciliation report, and labels rows `thingsboard_reconciled` because the reta
 ThingsBoard fleet was replayed into Influx and identity-verified before this export. Repeating
 any completed window is safe: a non-empty window is reused only after an independent Influx
 identity count exactly matches Postgres. The sensor image includes this CLI's exact Influx
-transport and report helpers so large recovery ranges run beside their cluster services. Long
-date ranges may be run as contiguous Jobs; the in-cluster-only merger validates every part and
-rereads the full persisted range before writing the canonical report.
+transport, notebook runtime and source-contract dependencies, and report helpers so large
+recovery ranges run beside their cluster services. Long date ranges may be run as contiguous
+Jobs; the in-cluster-only merger validates every part and rereads the full persisted range
+before writing the canonical report.
 
 Live HTTP delivery and Influx history use different timestamps for the same radio frame, so
 historical overlap is not defined by timestamp equality alone. Exact device/timestamp identity

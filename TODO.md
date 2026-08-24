@@ -234,6 +234,12 @@
 
 ## Maintenance
 
+- [x] Package the sensor notebook source-contract owner in the isolated sensor-ingestion image
+      and its Kubernetes build context.
+  - `Dockerfile.sensor-ingestion` and the in-cluster context builder now copy
+    `sensor_notebook_sources.py` beside the runtime that imports it; the packaging regression
+    guard covers both paths.
+
 - [x] Extract packet-pair payload classification, redacted samples, and repair decisions from
       live sensor-store reads and reconciliation report assembly.
   - `sensor_store_payload_classification` now owns canonical pair comparison, classification
