@@ -36,6 +36,7 @@ def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
         "k8s_failure_alert_notification.py": "class AlertMessageContext:",
         "k8s_failure_alert_smtp.py": "class SmtpSettings:",
         "k8s_failure_alert_state_runtime.py": "def load_transition_state(",
+        "k8s_failure_alert_state.py": "from scripts.json_helpers import (",
         "prometheus_alert_email_bridge.py": "def run_bridge(",
         "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
         "k8s_failure_alert_state_kubernetes.py": (
@@ -122,6 +123,32 @@ def test_state_runtime_is_direct_without_command_exports() -> None:
         assert state_dependency not in command_source
     for cli_dependency in ("argparse", "os.environ", "print("):
         assert cli_dependency not in runtime_source
+
+
+def test_file_state_write_keeps_shared_persistence_fail_soft(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
+) -> None:
+    """Do not mask a wrapped command when the shared atomic state write fails."""
+
+    def fail_write(_path: Path, _state: dict[str, object]) -> None:
+        """Simulate an unavailable state destination."""
+
+        raise OSError("read-only filesystem")
+
+    monkeypatch.setattr(
+        k8s_failure_alert_state,
+        "_write_json_object_atomically",
+        fail_write,
+    )
+
+    k8s_failure_alert_state.write_state(
+        tmp_path / "alerts.json",
+        k8s_failure_alert_state.empty_state(),
+    )
+
+    assert "could not write alert state" in capsys.readouterr().err
 
 
 def _set_required_smtp_env(monkeypatch) -> None:

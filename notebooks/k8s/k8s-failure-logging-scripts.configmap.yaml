@@ -113,18 +113,28 @@ data:
         )
 
 
-    def write_json_object_atomically(path: Path, payload: Mapping[str, Any]) -> None:
+    def write_json_object_atomically(
+        path: Path,
+        payload: Mapping[str, Any],
+        *,
+        parent_mode: int | None = None,
+        file_mode: int | None = None,
+    ) -> None:
         """Atomically replace an object-shaped JSON document with stable key ordering.
 
         Args:
             path: Destination JSON document location.
             payload: Object-shaped content to persist.
+            parent_mode: Optional permissions applied to the destination directory.
+            file_mode: Optional permissions applied before the temporary file becomes visible.
 
         Side Effects:
             Creates missing parent directories and replaces ``path`` through a unique temporary
             file in the same directory.
         """
         path.parent.mkdir(parents=True, exist_ok=True)
+        if parent_mode is not None:
+            path.parent.chmod(parent_mode)
         with NamedTemporaryFile(
             dir=path.parent,
             prefix=f".{path.name}.",
@@ -134,6 +144,8 @@ data:
             temporary = Path(temporary_file.name)
         try:
             write_json(temporary, payload, sort_keys=True)
+            if file_mode is not None:
+                temporary.chmod(file_mode)
             temporary.replace(path)
         finally:
             temporary.unlink(missing_ok=True)
@@ -1826,9 +1838,12 @@ data:
     import json
     import os
     import sys
-    import tempfile
     from pathlib import Path
     from typing import Any
+
+    from scripts.json_helpers import (
+        write_json_object_atomically as _write_json_object_atomically,
+    )
 
 
     DEFAULT_STATE_FILE = "/tmp/ihv-k8s-failure-alert-state.json"
@@ -1872,27 +1887,10 @@ data:
     def write_state(path: Path, state: dict[str, Any]) -> None:
         """Persist alert state atomically without masking the wrapped job result."""
 
-        tmp_path: Path | None = None
         try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(
-                "w",
-                encoding="utf-8",
-                dir=path.parent,
-                prefix=f".{path.name}.",
-                delete=False,
-            ) as handle:
-                json.dump(state, handle, indent=2, sort_keys=True)
-                handle.write("\n")
-                tmp_path = Path(handle.name)
-            os.replace(tmp_path, path)
+            _write_json_object_atomically(path, state)
         except OSError as exc:
             print(f"WARNING: could not write alert state {path}: {exc}", file=sys.stderr)
-            if tmp_path is not None:
-                try:
-                    tmp_path.unlink()
-                except OSError:
-                    pass
 
 
     def resource_key(namespace: str, resource_type: str, resource_name: str) -> str:

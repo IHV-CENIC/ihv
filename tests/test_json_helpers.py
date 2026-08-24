@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+from stat import S_IMODE
 from threading import Barrier, Thread
 from typing import Any
 
@@ -216,3 +217,20 @@ def test_write_json_object_atomically_uses_unique_temporary_files(
     assert errors == []
     assert json.loads(path.read_text(encoding="utf-8"))["writer"] in {"first", "second"}
     assert list(path.parent.glob(f".{path.name}.*.tmp")) == []
+
+
+def test_write_json_object_atomically_applies_explicit_private_modes(tmp_path: Path) -> None:
+    """Secure state directories and files before exposing the replacement path."""
+
+    path = tmp_path / "private-state" / "watchdog.json"
+
+    write_json_object_atomically(
+        path,
+        {"healthy": True},
+        parent_mode=0o700,
+        file_mode=0o600,
+    )
+
+    assert S_IMODE(path.parent.stat().st_mode) == 0o700
+    assert S_IMODE(path.stat().st_mode) == 0o600
+    assert load_json_object(path) == {"healthy": True}

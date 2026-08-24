@@ -11,11 +11,15 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Protocol, Sequence
 import urllib.request
 
 from scripts import k8s_failure_alert_smtp
 from scripts.environment import positive_float_env as _positive_float_env
+from scripts.json_helpers import load_json_object as _load_json_object_document
+from scripts.json_helpers import (
+    write_json_object_atomically as _write_json_object_atomically,
+)
 from scripts.send_k8s_failure_alert import main as send_failure_alert
 
 
@@ -143,6 +147,15 @@ class CommandRunner:
         return result.stdout.strip()
 
 
+class CommandExecutor(Protocol):
+    """Provide the bounded command interface consumed by watchdog checks."""
+
+    def run(self, command: Sequence[str]) -> str:
+        """Run one command and return its standard output."""
+
+        ...
+
+
 def _required_environment(name: str) -> str:
     value = os.environ.get(name, "").strip()
     if not value:
@@ -182,27 +195,13 @@ def _compose_command(config: WatchdogConfig, *arguments: str) -> list[str]:
 
 def _load_json_object(path: Path) -> dict[str, Any]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        return _load_json_object_document(path)
+    except (OSError, json.JSONDecodeError, ValueError):
         return {}
-    return value if isinstance(value, dict) else {}
-
-
-def _write_json_object(path: Path, value: Mapping[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.parent.chmod(0o700)
-    with tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", delete=False
-    ) as handle:
-        json.dump(value, handle, indent=2, sort_keys=True)
-        handle.write("\n")
-        temporary = Path(handle.name)
-    os.chmod(temporary, 0o600)
-    os.replace(temporary, path)
 
 
 def _inspect_services(
-    config: WatchdogConfig, runner: CommandRunner
+    config: WatchdogConfig, runner: CommandExecutor
 ) -> dict[str, Mapping[str, Any]]:
     ids = runner.run(_compose_command(config, "ps", "-q", *MONITORED_SERVICES)).splitlines()
     if not ids:
@@ -232,7 +231,7 @@ def _service_check(
     )
 
 
-def _bridge_check(config: WatchdogConfig, runner: CommandRunner) -> CheckResult:
+def _bridge_check(config: WatchdogConfig, runner: CommandExecutor) -> CheckResult:
     topic = "$SYS/broker/connection/ihv-archive-bridge/state"
     output = runner.run(
         _compose_command(
@@ -291,7 +290,7 @@ select json_build_object(
 
 
 def _database_snapshot(
-    config: WatchdogConfig, runner: CommandRunner
+    config: WatchdogConfig, runner: CommandExecutor
 ) -> dict[str, float | int]:
     sql = DATABASE_SNAPSHOT_SQL.replace("__QOS_CUTOFF__", config.qos_cutoff)
     output = runner.run(
@@ -434,7 +433,7 @@ def _parse_disk_percent(output: str) -> int:
     return int(percentages[-1][:-1])
 
 
-def _disk_check(config: WatchdogConfig, runner: CommandRunner) -> CheckResult:
+def _disk_check(config: WatchdogConfig, runner: CommandExecutor) -> CheckResult:
     usage = shutil.disk_usage(config.compose_directory)
     percentages = {"host": round(usage.used / usage.total * 100)}
     for service, path in DISK_PATHS.items():
@@ -455,7 +454,7 @@ def _disk_check(config: WatchdogConfig, runner: CommandRunner) -> CheckResult:
     )
 
 
-def collect_checks(config: WatchdogConfig, runner: CommandRunner) -> list[CheckResult]:
+def collect_checks(config: WatchdogConfig, runner: CommandExecutor) -> list[CheckResult]:
     """Collect every required runtime, receipt, delivery, restart, and disk check."""
 
     services = _inspect_services(config, runner)
@@ -475,7 +474,7 @@ def collect_checks(config: WatchdogConfig, runner: CommandRunner) -> list[CheckR
         restart_check,
         _disk_check(config, runner),
     ]
-    _write_json_object(
+    _write_json_object_atomically(
         config.observation_state_file,
         {
             "version": 1,
@@ -483,6 +482,8 @@ def collect_checks(config: WatchdogConfig, runner: CommandRunner) -> list[CheckR
             "restart_counts": restart_counts,
             "container_ids": container_ids,
         },
+        parent_mode=0o700,
+        file_mode=0o600,
     )
     return checks
 

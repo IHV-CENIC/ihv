@@ -9,6 +9,7 @@ failure_alert_asset_paths() {
 	cat <<'EOF'
 scripts/__init__.py
 scripts/environment.py
+scripts/json_helpers.py
 scripts/k8s_service_account.py
 scripts/k8s_failure_alert_state.py
 scripts/k8s_failure_alert_state_kubernetes.py
@@ -38,7 +39,7 @@ scripts/k8s_failure_bundle_artifacts.py
 scripts/k8s_failure_capture.py
 scripts/persist_k8s_failure_logs.py
 EOF
-	failure_alert_asset_paths | sed '/scripts\/__init__.py/d'
+	failure_alert_asset_paths | sed -e '/scripts\/__init__.py/d' -e '/scripts\/json_helpers.py/d'
 	cat <<'EOF'
 scripts/job_failure_logging_common.sh
 scripts/run_kubectl_with_retry.sh

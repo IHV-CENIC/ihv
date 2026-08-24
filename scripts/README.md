@@ -97,7 +97,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   its two-space, newline-terminated serializer, with optional readable Unicode and stable key
   ordering. The shared atomic object writer uses a unique same-directory temporary file, so
   concurrent direct-ODM lifecycle and PurpleAir cache/report writes cannot share a replace
-  target.
+  target. Optional directory and file modes let the Mac archive watchdog keep observation state
+  owner-only, while local failure-alert state reuses the same writer under its fail-soft
+  policy.
 - `scripts.time_helpers`: canonical current-UTC report rendering, timezone-qualified UTC window
   parsing, exact nanosecond event identity, and strict Unix-millisecond conversion shared by
   dashboard, ChirpStack, map-ingestion, and cluster-audit workflows. Precision-specific retry

@@ -6,9 +6,12 @@ from datetime import datetime, timezone
 import json
 import os
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
+
+from scripts.json_helpers import (
+    write_json_object_atomically as _write_json_object_atomically,
+)
 
 
 DEFAULT_STATE_FILE = "/tmp/ihv-k8s-failure-alert-state.json"
@@ -52,27 +55,10 @@ def load_state(path: Path) -> dict[str, Any]:
 def write_state(path: Path, state: dict[str, Any]) -> None:
     """Persist alert state atomically without masking the wrapped job result."""
 
-    tmp_path: Path | None = None
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            "w",
-            encoding="utf-8",
-            dir=path.parent,
-            prefix=f".{path.name}.",
-            delete=False,
-        ) as handle:
-            json.dump(state, handle, indent=2, sort_keys=True)
-            handle.write("\n")
-            tmp_path = Path(handle.name)
-        os.replace(tmp_path, path)
+        _write_json_object_atomically(path, state)
     except OSError as exc:
         print(f"WARNING: could not write alert state {path}: {exc}", file=sys.stderr)
-        if tmp_path is not None:
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
 
 
 def resource_key(namespace: str, resource_type: str, resource_name: str) -> str:

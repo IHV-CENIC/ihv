@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections import namedtuple
+from collections.abc import Sequence
 from pathlib import Path
+from urllib.request import Request
 
 import pytest
 
@@ -205,7 +207,7 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     config = _config(tmp_path)
-    requests: list[object] = []
+    requests: list[Request] = []
 
     class Response:
         status = 204
@@ -216,7 +218,7 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
         def __exit__(self, *_args: object) -> None:
             return None
 
-    def open_request(request: object, *, timeout: int) -> Response:
+    def open_request(request: Request, *, timeout: int) -> Response:
         requests.append(request)
         assert timeout == 15
         return Response()
@@ -228,6 +230,7 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
     )
 
     request = requests[0]
+    assert isinstance(request.data, bytes)
     payload = __import__("json").loads(request.data)
     assert result.ok
     assert payload["watchdogId"] == "chirpstack-archive"
@@ -259,10 +262,12 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "chmod 600" in deployer
     assert "failure_alert_asset_paths" in deployer
     assert "scripts/environment.py" in asset_owner
+    assert "scripts/json_helpers.py" in asset_owner
     assert "docker compose" not in deployer
     assert "PYTHONPATH" in runner
     assert 'source "$watchdog_env"' in runner
     assert not hasattr(watchdog, "_positive_float")
+    assert not hasattr(watchdog, "_write_json_object")
 
 
 class _StaticRunner:
@@ -270,6 +275,6 @@ class _StaticRunner:
         self.output = output
         self.commands: list[list[str]] = []
 
-    def run(self, command: list[str]) -> str:
-        self.commands.append(command)
+    def run(self, command: Sequence[str]) -> str:
+        self.commands.append(list(command))
         return self.output

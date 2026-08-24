@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Centralize secure atomic JSON state persistence across failure-alert and ChirpStack
+      watchdog paths while preserving fail-soft alerts and owner-only observation files.
+  - `write_json_object_atomically` now supports explicit directory/file modes; both state
+    owners reuse it, and the alert asset inventory plus generated ConfigMap include the
+    dependency.
+
 - [x] Centralize cross-service variable-inventory CLI output and failure handling while
       preserving the InfluxDB and ThingsBoard collectors, renderers, and domain arguments.
   - `dashboard.variable_inventory_command` now owns both output destinations, canonical JSON,

@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Extended the shared atomic JSON object writer with explicit directory/file modes, then
+  migrated local failure-alert state and the Mac archive watchdog off their private temporary
+  replacement flows. Alert persistence remains fail-soft, and watchdog state remains
+  owner-only.
+
 - Added `dashboard.variable_inventory_command` and migrated the InfluxDB and ThingsBoard
   variable probes to its common JSON/Markdown output and handled-failure lifecycle. Their
   credentials, domain arguments, collectors, payloads, and renderers remain service-specific.

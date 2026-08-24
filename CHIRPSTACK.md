@@ -122,7 +122,8 @@ Every check has independent state in
 transition-aware SMTP sender, including recovery mail. SMTP values are copied without logging
 them from the existing `nrp-thingsboard/ihv-prometheus-email-smtp` Secret into the owner-only
 `~/.config/ihv/chirpstack-watchdog.env`. Observation state used for restart deltas is separate
-and owner-only. Output is credential-free JSON in
+and is atomically persisted with owner-only directory and file modes through the shared JSON
+state writer. Output is credential-free JSON in
 `~/Library/Logs/ihv/chirpstack-archive-watchdog.log`.
 
 After those local transitions are evaluated, every run posts an authenticated heartbeat to

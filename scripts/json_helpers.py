@@ -91,18 +91,28 @@ def write_json(
     )
 
 
-def write_json_object_atomically(path: Path, payload: Mapping[str, Any]) -> None:
+def write_json_object_atomically(
+    path: Path,
+    payload: Mapping[str, Any],
+    *,
+    parent_mode: int | None = None,
+    file_mode: int | None = None,
+) -> None:
     """Atomically replace an object-shaped JSON document with stable key ordering.
 
     Args:
         path: Destination JSON document location.
         payload: Object-shaped content to persist.
+        parent_mode: Optional permissions applied to the destination directory.
+        file_mode: Optional permissions applied before the temporary file becomes visible.
 
     Side Effects:
         Creates missing parent directories and replaces ``path`` through a unique temporary
         file in the same directory.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
+    if parent_mode is not None:
+        path.parent.chmod(parent_mode)
     with NamedTemporaryFile(
         dir=path.parent,
         prefix=f".{path.name}.",
@@ -112,6 +122,8 @@ def write_json_object_atomically(path: Path, payload: Mapping[str, Any]) -> None
         temporary = Path(temporary_file.name)
     try:
         write_json(temporary, payload, sort_keys=True)
+        if file_mode is not None:
+            temporary.chmod(file_mode)
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
