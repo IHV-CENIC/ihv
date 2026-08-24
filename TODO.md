@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Split the Mac archive watchdog health-check engine from alert/reporting orchestration
+      while preserving thresholds, observation state, alerts, heartbeat, and runtime packaging.
+  - `watchdog_checks` now owns runtime evaluation and owner-only restart observations;
+    `watchdog` retains environment configuration, command execution, alerts, heartbeat, and the
+    CLI, and the deployer packages both direct owners.
+
 - [x] Centralize secure atomic JSON state persistence across failure-alert and ChirpStack
       watchdog paths while preserving fail-soft alerts and owner-only observation files.
   - `write_json_object_atomically` now supports explicit directory/file modes; both state

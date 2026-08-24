@@ -9,7 +9,7 @@ from urllib.request import Request
 
 import pytest
 
-from dashboard.chirpstack.local_archive import watchdog
+from dashboard.chirpstack.local_archive import watchdog, watchdog_checks
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,10 +54,10 @@ def test_receipt_qos_and_backlog_checks_accept_healthy_snapshot(tmp_path: Path) 
     snapshot = _snapshot()
 
     checks = (
-        watchdog._receipt_check(snapshot, "application", 180),
-        watchdog._receipt_check(snapshot, "gateway", 180),
-        watchdog._qos_check(snapshot, config.qos_cutoff),
-        watchdog._backlog_check(snapshot, config),
+        watchdog_checks._receipt_check(snapshot, "application", 180),
+        watchdog_checks._receipt_check(snapshot, "gateway", 180),
+        watchdog_checks._qos_check(snapshot, config.qos_cutoff),
+        watchdog_checks._backlog_check(snapshot, config),
     )
 
     assert all(check.ok for check in checks)
@@ -83,10 +83,10 @@ def test_data_checks_reject_stale_qos0_and_backlog(
 ) -> None:
     config = _config(tmp_path)
     checks = (
-        watchdog._receipt_check(snapshot, "application", 180),
-        watchdog._receipt_check(snapshot, "gateway", 180),
-        watchdog._qos_check(snapshot, config.qos_cutoff),
-        watchdog._backlog_check(snapshot, config),
+        watchdog_checks._receipt_check(snapshot, "application", 180),
+        watchdog_checks._receipt_check(snapshot, "gateway", 180),
+        watchdog_checks._qos_check(snapshot, config.qos_cutoff),
+        watchdog_checks._backlog_check(snapshot, config),
     )
 
     assert failed_name in {check.name for check in checks if not check.ok}
@@ -99,9 +99,11 @@ def test_service_and_bridge_checks_cover_both_brokers(tmp_path: Path) -> None:
         "mosquitto-archive": {"State": {"Running": False, "Status": "exited"}},
     }
 
-    primary = watchdog._service_check(services, "mosquitto", "primary-broker-process")
-    private = watchdog._service_check(services, "mosquitto-archive", "private-broker-process")
-    bridge = watchdog._bridge_check(config, _StaticRunner("1"))
+    primary = watchdog_checks._service_check(services, "mosquitto", "primary-broker-process")
+    private = watchdog_checks._service_check(
+        services, "mosquitto-archive", "private-broker-process"
+    )
+    bridge = watchdog_checks._bridge_check(config, _StaticRunner("1"))
 
     assert primary.ok
     assert not private.ok
@@ -113,7 +115,7 @@ def test_database_snapshot_embeds_only_validated_qos_cutoff(tmp_path: Path) -> N
     config = _config(tmp_path)
     runner = _StaticRunner('{"application_age_seconds": 1}')
 
-    assert watchdog._database_snapshot(config, runner) == {"application_age_seconds": 1}
+    assert watchdog_checks._database_snapshot(config, runner) == {"application_age_seconds": 1}
     command = runner.commands[0]
     assert "__QOS_CUTOFF__" not in command[-1]
     assert config.qos_cutoff in command[-1]
@@ -125,14 +127,14 @@ def test_restart_check_records_baseline_then_detects_only_increases() -> None:
         "mosquitto-archive": {"Id": "private-a", "RestartCount": 0},
     }
 
-    baseline, counts, container_ids = watchdog._restart_check(services, {})
+    baseline, counts, container_ids = watchdog_checks._restart_check(services, {})
     previous = {"restart_counts": counts, "container_ids": container_ids}
-    steady, _, _ = watchdog._restart_check(services, previous)
-    restarted, _, _ = watchdog._restart_check(
+    steady, _, _ = watchdog_checks._restart_check(services, previous)
+    restarted, _, _ = watchdog_checks._restart_check(
         {**services, "mosquitto": {"Id": "primary-a", "RestartCount": 3}},
         previous,
     )
-    replaced, _, _ = watchdog._restart_check(
+    replaced, _, _ = watchdog_checks._restart_check(
         {**services, "mosquitto": {"Id": "primary-b", "RestartCount": 0}},
         previous,
     )
@@ -156,12 +158,16 @@ def test_disk_check_covers_host_broker_and_postgres_storage(
 ) -> None:
     config = _config(tmp_path)
     DiskUsage = namedtuple("DiskUsage", "total used free")
-    monkeypatch.setattr(watchdog.shutil, "disk_usage", lambda _path: DiskUsage(100, 40, 60))
+    monkeypatch.setattr(
+        watchdog_checks.shutil,
+        "disk_usage",
+        lambda _path: DiskUsage(100, 40, 60),
+    )
     runner = _StaticRunner(
         "Filesystem 1024-blocks Used Available Capacity Mounted on\nvol 100 40 60 40% /data"
     )
 
-    check = watchdog._disk_check(config, runner)
+    check = watchdog_checks._disk_check(config, runner)
 
     assert check.ok
     assert check.details["percentages"] == {
@@ -176,8 +182,8 @@ def test_main_emits_every_check_to_transition_alert_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     config = _config(tmp_path)
-    checks = [watchdog.CheckResult("mqtt-bridge", True, "connected", {})]
-    sent: list[watchdog.CheckResult] = []
+    checks = [watchdog_checks.CheckResult("mqtt-bridge", True, "connected", {})]
+    sent: list[watchdog_checks.CheckResult] = []
     monkeypatch.setattr(watchdog.WatchdogConfig, "from_environment", lambda: config)
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "test-value")
     monkeypatch.setenv("SEND_RECOVERY_ALERTS", "test-value")
@@ -188,12 +194,12 @@ def test_main_emits_every_check_to_transition_alert_path(
         "missing_required_environment",
         lambda: [],
     )
-    monkeypatch.setattr(watchdog, "collect_checks", lambda *_args: checks)
+    monkeypatch.setattr(watchdog, "_collect_checks", lambda *_args: checks)
     monkeypatch.setattr(watchdog, "_send_check", lambda _config, check: sent.append(check))
     monkeypatch.setattr(
         watchdog,
         "_publish_heartbeat",
-        lambda _config, _checks: watchdog.CheckResult(
+        lambda _config, _checks: watchdog_checks.CheckResult(
             "external-heartbeat", True, "accepted", {}
         ),
     )
@@ -226,7 +232,7 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
     result = watchdog._publish_heartbeat(
         config,
-        [watchdog.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"})],
+        [watchdog_checks.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"})],
     )
 
     request = requests[0]
@@ -259,6 +265,7 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "ihv-prometheus-email-smtp" in deployer
     assert "map-sensor-ingestion-runtime" in deployer
     assert "IHV_ARCHIVE_HEARTBEAT_TOKEN" in deployer
+    assert "dashboard/chirpstack/local_archive/watchdog_checks.py" in deployer
     assert "chmod 600" in deployer
     assert "failure_alert_asset_paths" in deployer
     assert "scripts/environment.py" in asset_owner
@@ -268,6 +275,9 @@ def test_launchagent_and_deployer_contract() -> None:
     assert 'source "$watchdog_env"' in runner
     assert not hasattr(watchdog, "_positive_float")
     assert not hasattr(watchdog, "_write_json_object")
+    assert not hasattr(watchdog, "CheckResult")
+    assert not hasattr(watchdog, "collect_checks")
+    assert watchdog_checks.__all__ == ["CheckResult", "collect_checks"]
 
 
 class _StaticRunner:

@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Split the Mac archive watchdog health-check engine into
+  `dashboard.chirpstack.local_archive.watchdog_checks`. Runtime evaluation and owner-only
+  observation state now have one focused owner, while `watchdog` retains configuration, command
+  execution, transition alerts, heartbeat publication, and CLI orchestration; the deployer
+  packages both modules.
+
 - Extended the shared atomic JSON object writer with explicit directory/file modes, then
   migrated local failure-alert state and the Mac archive watchdog off their private temporary
   replacement flows. Alert persistence remains fail-soft, and watchdog state remains

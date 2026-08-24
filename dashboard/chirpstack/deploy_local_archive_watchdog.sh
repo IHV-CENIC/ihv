@@ -124,6 +124,7 @@ rsync -aR \
   dashboard/chirpstack/__init__.py \
   dashboard/chirpstack/local_archive/__init__.py \
   dashboard/chirpstack/local_archive/watchdog.py \
+  dashboard/chirpstack/local_archive/watchdog_checks.py \
   dashboard/chirpstack/local_archive/run_watchdog.sh \
   dashboard/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
   "${alert_assets[@]}" \

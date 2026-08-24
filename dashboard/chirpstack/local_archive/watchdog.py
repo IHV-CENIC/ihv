@@ -1,4 +1,4 @@
-"""Monitor the Mac Studio ChirpStack archive and emit transition-based email alerts."""
+"""Configure the Mac archive watchdog and report transition-based health alerts."""
 
 from __future__ import annotations
 
@@ -8,18 +8,19 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Sequence
 import urllib.request
 
+from dashboard.chirpstack.local_archive.watchdog_checks import (
+    CheckResult as _CheckResult,
+)
+from dashboard.chirpstack.local_archive.watchdog_checks import (
+    collect_checks as _collect_checks,
+)
 from scripts import k8s_failure_alert_smtp
 from scripts.environment import positive_float_env as _positive_float_env
-from scripts.json_helpers import load_json_object as _load_json_object_document
-from scripts.json_helpers import (
-    write_json_object_atomically as _write_json_object_atomically,
-)
 from scripts.send_k8s_failure_alert import main as send_failure_alert
 
 
@@ -28,33 +29,27 @@ DEFAULT_QOS_CUTOFF = "2026-08-21T05:12:20Z"
 DEFAULT_HEARTBEAT_URL = (
     "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat"
 )
-MONITORED_SERVICES = (
-    "mosquitto",
-    "mosquitto-archive",
-    "chirpstack-local-archive",
-    "chirpstack-local-replay",
-    "postgres",
-)
-DISK_PATHS = {
-    "mosquitto": "/mosquitto/data",
-    "mosquitto-archive": "/mosquitto/data",
-    "postgres": "/var/lib/postgresql/data",
-}
-
-
-@dataclass(frozen=True)
-class CheckResult:
-    """One stable watchdog check and its current health."""
-
-    name: str
-    ok: bool
-    summary: str
-    details: Mapping[str, Any]
 
 
 @dataclass(frozen=True)
 class WatchdogConfig:
-    """Validated local paths and health thresholds."""
+    """Hold validated local paths, health thresholds, and reporting settings.
+
+    Attributes:
+        compose_directory: Local ChirpStack Compose project directory.
+        compose_files: Ordered Compose files defining the monitored stack.
+        qos_cutoff: Timezone-qualified start of the durable QoS contract.
+        receipt_max_age_seconds: Maximum age of application and gateway receipts.
+        backlog_max_age_seconds: Maximum age of outstanding delivery work.
+        backlog_max_count: Maximum count of outstanding deliveries.
+        disk_max_percent: Alert threshold for host and container data filesystems.
+        command_timeout_seconds: Deadline applied to each local inspection command.
+        observation_state_file: Owner-only restart observation state path.
+        alert_state_file: Transition-aware alert state path.
+        heartbeat_url: Authenticated external dead-man endpoint.
+        heartbeat_token: Bearer token for the external heartbeat.
+        heartbeat_timeout_seconds: External heartbeat request deadline.
+    """
 
     compose_directory: Path
     compose_files: tuple[Path, ...]
@@ -71,8 +66,15 @@ class WatchdogConfig:
     heartbeat_timeout_seconds: int
 
     @classmethod
-    def from_environment(cls) -> "WatchdogConfig":
-        """Build watchdog configuration from environment variables."""
+    def from_environment(cls) -> WatchdogConfig:
+        """Build watchdog configuration from process environment values.
+
+        Returns:
+            Validated local paths, thresholds, state destinations, and heartbeat settings.
+
+        Raises:
+            ValueError: If a required value is absent or a numeric/time value is invalid.
+        """
 
         compose_directory = Path(
             os.environ.get("IHV_ARCHIVE_COMPOSE_DIRECTORY", DEFAULT_COMPOSE_DIRECTORY)
@@ -122,14 +124,37 @@ class WatchdogConfig:
 
 
 class CommandRunner:
-    """Run bounded local commands and return their standard output."""
+    """Run bounded local commands from the configured Compose directory.
+
+    Attributes:
+        cwd: Working directory used for every command.
+        timeout_seconds: Deadline applied to each child process.
+    """
 
     def __init__(self, *, cwd: Path, timeout_seconds: int) -> None:
+        """Store the command working directory and deadline.
+
+        Args:
+            cwd: Working directory used for every command.
+            timeout_seconds: Positive child-process deadline.
+        """
+
         self.cwd = cwd
         self.timeout_seconds = timeout_seconds
 
     def run(self, command: Sequence[str]) -> str:
-        """Run one command or raise a credential-free failure."""
+        """Run one command and return stripped standard output.
+
+        Args:
+            command: Executable and arguments to invoke without a shell.
+
+        Returns:
+            Stripped standard output from a successful command.
+
+        Raises:
+            RuntimeError: If the command exits unsuccessfully.
+            subprocess.TimeoutExpired: If the configured deadline expires.
+        """
 
         result = subprocess.run(
             list(command),
@@ -145,15 +170,6 @@ class CommandRunner:
                 f"command {command[0]!r} exited {result.returncode}: {detail[-1000:]}"
             )
         return result.stdout.strip()
-
-
-class CommandExecutor(Protocol):
-    """Provide the bounded command interface consumed by watchdog checks."""
-
-    def run(self, command: Sequence[str]) -> str:
-        """Run one command and return its standard output."""
-
-        ...
 
 
 def _required_environment(name: str) -> str:
@@ -185,310 +201,10 @@ def _parse_timestamp(value: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def _compose_command(config: WatchdogConfig, *arguments: str) -> list[str]:
-    command = ["docker", "compose"]
-    for compose_file in config.compose_files:
-        command.extend(("-f", str(compose_file)))
-    command.extend(arguments)
-    return command
-
-
-def _load_json_object(path: Path) -> dict[str, Any]:
-    try:
-        return _load_json_object_document(path)
-    except (OSError, json.JSONDecodeError, ValueError):
-        return {}
-
-
-def _inspect_services(
-    config: WatchdogConfig, runner: CommandExecutor
-) -> dict[str, Mapping[str, Any]]:
-    ids = runner.run(_compose_command(config, "ps", "-q", *MONITORED_SERVICES)).splitlines()
-    if not ids:
-        raise RuntimeError("Docker Compose returned no monitored containers")
-    inspected = json.loads(runner.run(("docker", "inspect", *ids)))
-    services: dict[str, Mapping[str, Any]] = {}
-    for container in inspected:
-        labels = container.get("Config", {}).get("Labels", {})
-        service = labels.get("com.docker.compose.service")
-        if service in MONITORED_SERVICES:
-            services[str(service)] = container
-    return services
-
-
-def _service_check(
-    services: Mapping[str, Mapping[str, Any]], service: str, name: str
-) -> CheckResult:
-    container = services.get(service, {})
-    state = container.get("State", {}) if isinstance(container, Mapping) else {}
-    running = bool(state.get("Running"))
-    status = str(state.get("Status", "missing"))
-    return CheckResult(
-        name=name,
-        ok=running,
-        summary=f"{service} is {status}",
-        details={"service": service, "running": running, "status": status},
-    )
-
-
-def _bridge_check(config: WatchdogConfig, runner: CommandExecutor) -> CheckResult:
-    topic = "$SYS/broker/connection/ihv-archive-bridge/state"
-    output = runner.run(
-        _compose_command(
-            config,
-            "exec",
-            "-T",
-            "mosquitto",
-            "mosquitto_sub",
-            "-h",
-            "localhost",
-            "-t",
-            topic,
-            "-C",
-            "1",
-            "-W",
-            "5",
-        )
-    )
-    state = output.splitlines()[-1].strip() if output else ""
-    return CheckResult(
-        name="mqtt-bridge",
-        ok=state == "1",
-        summary=f"primary-to-private bridge state is {state or 'missing'}",
-        details={"topic": topic, "state": state or None},
-    )
-
-
-DATABASE_SNAPSHOT_SQL = """
-select json_build_object(
-  'application_age_seconds', coalesce(extract(epoch from now() - max(captured_at)), -1),
-  'gateway_age_seconds', coalesce((
-    select extract(epoch from now() - max(captured_at))
-    from ihv_archive.gateway_frames
-  ), -1),
-  'application_qos0_after_cutoff', count(*) filter (
-    where mqtt_qos = 0 and captured_at >= '__QOS_CUTOFF__'::timestamptz
-  ),
-  'gateway_qos0_after_cutoff', (
-    select count(*) from ihv_archive.gateway_frames
-    where mqtt_qos = 0 and captured_at >= '__QOS_CUTOFF__'::timestamptz
-  ),
-  'pending', (select count(*) from ihv_archive.deliveries where status = 'pending'),
-  'in_progress', (select count(*) from ihv_archive.deliveries where status = 'in_progress'),
-  'blocked', (select count(*) from ihv_archive.deliveries where status = 'blocked'),
-  'outstanding', (
-    select count(*) from ihv_archive.deliveries
-    where status in ('pending', 'in_progress', 'blocked')
-  ),
-  'oldest_outstanding_age_seconds', coalesce((
-    select extract(epoch from now() - min(created_at))
-    from ihv_archive.deliveries
-    where status in ('pending', 'in_progress', 'blocked')
-  ), 0)
-) from ihv_archive.application_events;
-""".strip()
-
-
-def _database_snapshot(
-    config: WatchdogConfig, runner: CommandExecutor
-) -> dict[str, float | int]:
-    sql = DATABASE_SNAPSHOT_SQL.replace("__QOS_CUTOFF__", config.qos_cutoff)
-    output = runner.run(
-        _compose_command(
-            config,
-            "exec",
-            "-T",
-            "postgres",
-            "sh",
-            "-c",
-            (
-                'psql -X -A -t --username "$POSTGRES_USER" '
-                '--dbname chirpstack_integration --command "$1"'
-            ),
-            "watchdog-psql",
-            sql,
-        )
-    )
-    value = json.loads(output)
-    if not isinstance(value, dict):
-        raise RuntimeError("archive database snapshot was not a JSON object")
-    return {str(key): number for key, number in value.items()}
-
-
-def _receipt_check(snapshot: Mapping[str, Any], kind: str, maximum: float) -> CheckResult:
-    age = float(snapshot[f"{kind}_age_seconds"])
-    ok = 0 <= age <= maximum
-    return CheckResult(
-        name=f"{kind}-receipt-freshness",
-        ok=ok,
-        summary=f"latest {kind} receipt is {age:.1f}s old (limit {maximum:.0f}s)",
-        details={"age_seconds": age, "maximum_age_seconds": maximum},
-    )
-
-
-def _qos_check(snapshot: Mapping[str, Any], cutoff: str) -> CheckResult:
-    application = int(snapshot["application_qos0_after_cutoff"])
-    gateway = int(snapshot["gateway_qos0_after_cutoff"])
-    return CheckResult(
-        name="post-rollout-qos",
-        ok=application == 0 and gateway == 0,
-        summary=(
-            f"QoS-0 receipts since {cutoff}: application={application}, gateway={gateway}"
-        ),
-        details={
-            "cutoff": cutoff,
-            "application_qos0": application,
-            "gateway_qos0": gateway,
-        },
-    )
-
-
-def _backlog_check(snapshot: Mapping[str, Any], config: WatchdogConfig) -> CheckResult:
-    pending = int(snapshot["pending"])
-    in_progress = int(snapshot["in_progress"])
-    blocked = int(snapshot["blocked"])
-    outstanding = int(snapshot["outstanding"])
-    oldest = float(snapshot["oldest_outstanding_age_seconds"])
-    ok = (
-        blocked == 0
-        and outstanding <= config.backlog_max_count
-        and oldest <= config.backlog_max_age_seconds
-    )
-    return CheckResult(
-        name="delivery-backlog",
-        ok=ok,
-        summary=(
-            f"deliveries pending={pending}, in_progress={in_progress}, blocked={blocked}, "
-            f"outstanding={outstanding}, oldest={oldest:.1f}s"
-        ),
-        details={
-            "pending": pending,
-            "in_progress": in_progress,
-            "blocked": blocked,
-            "outstanding": outstanding,
-            "oldest_age_seconds": oldest,
-            "maximum_count": config.backlog_max_count,
-            "maximum_age_seconds": config.backlog_max_age_seconds,
-        },
-    )
-
-
-def _restart_check(
-    services: Mapping[str, Mapping[str, Any]], previous: Mapping[str, Any]
-) -> tuple[CheckResult, dict[str, int], dict[str, str]]:
-    current = {
-        service: int(container.get("RestartCount", 0))
-        for service, container in services.items()
-    }
-    current_ids = {
-        service: str(container.get("Id", "")) for service, container in services.items()
-    }
-    previous_counts = previous.get("restart_counts", {})
-    previous_ids = previous.get("container_ids", {})
-    increases = {
-        service: {"previous": int(previous_counts[service]), "current": count}
-        for service, count in current.items()
-        if service in previous_counts and count > int(previous_counts[service])
-    }
-    replacements = {
-        service: {"previous": str(previous_ids[service]), "current": container_id}
-        for service, container_id in current_ids.items()
-        if previous_ids.get(service) and container_id != previous_ids[service]
-    }
-    baseline = not bool(previous_counts)
-    summary = (
-        "restart-count baseline recorded"
-        if baseline
-        else (
-            "no container restarts or replacements"
-            if not increases and not replacements
-            else (
-                f"restart increases={json.dumps(increases, sort_keys=True)}, "
-                f"replacements={json.dumps(replacements, sort_keys=True)}"
-            )
-        )
-    )
-    return (
-        CheckResult(
-            name="container-restarts",
-            ok=not increases and not replacements,
-            summary=summary,
-            details={
-                "current": current,
-                "increases": increases,
-                "replacements": replacements,
-                "baseline": baseline,
-            },
-        ),
-        current,
-        current_ids,
-    )
-
-
-def _parse_disk_percent(output: str) -> int:
-    fields = output.splitlines()[-1].split()
-    percentages = [field for field in fields if field.endswith("%")]
-    if not percentages:
-        raise RuntimeError(f"could not parse disk utilization from: {output[-500:]}")
-    return int(percentages[-1][:-1])
-
-
-def _disk_check(config: WatchdogConfig, runner: CommandExecutor) -> CheckResult:
-    usage = shutil.disk_usage(config.compose_directory)
-    percentages = {"host": round(usage.used / usage.total * 100)}
-    for service, path in DISK_PATHS.items():
-        percentages[service] = _parse_disk_percent(
-            runner.run(_compose_command(config, "exec", "-T", service, "df", "-Pk", path))
-        )
-    over = {
-        name: value for name, value in percentages.items() if value >= config.disk_max_percent
-    }
-    return CheckResult(
-        name="disk-utilization",
-        ok=not over,
-        summary=(
-            f"disk utilization {json.dumps(percentages, sort_keys=True)}; "
-            f"alert threshold {config.disk_max_percent}%"
-        ),
-        details={"percentages": percentages, "threshold_percent": config.disk_max_percent},
-    )
-
-
-def collect_checks(config: WatchdogConfig, runner: CommandExecutor) -> list[CheckResult]:
-    """Collect every required runtime, receipt, delivery, restart, and disk check."""
-
-    services = _inspect_services(config, runner)
-    previous = _load_json_object(config.observation_state_file)
-    snapshot = _database_snapshot(config, runner)
-    restart_check, restart_counts, container_ids = _restart_check(services, previous)
-    checks = [
-        _service_check(services, "mosquitto", "primary-broker-process"),
-        _service_check(services, "mosquitto-archive", "private-broker-process"),
-        _service_check(services, "chirpstack-local-archive", "archive-consumer-process"),
-        _service_check(services, "chirpstack-local-replay", "replay-worker-process"),
-        _bridge_check(config, runner),
-        _receipt_check(snapshot, "application", config.receipt_max_age_seconds),
-        _receipt_check(snapshot, "gateway", config.receipt_max_age_seconds),
-        _qos_check(snapshot, config.qos_cutoff),
-        _backlog_check(snapshot, config),
-        restart_check,
-        _disk_check(config, runner),
-    ]
-    _write_json_object_atomically(
-        config.observation_state_file,
-        {
-            "version": 1,
-            "observed_at": datetime.now(timezone.utc).isoformat(),
-            "restart_counts": restart_counts,
-            "container_ids": container_ids,
-        },
-        parent_mode=0o700,
-        file_mode=0o600,
-    )
-    return checks
-
-
-def _publish_heartbeat(config: WatchdogConfig, checks: Sequence[CheckResult]) -> CheckResult:
+def _publish_heartbeat(
+    config: WatchdogConfig,
+    checks: Sequence[_CheckResult],
+) -> _CheckResult:
     observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     failed_checks = [check.name for check in checks if not check.ok]
     body = json.dumps(
@@ -518,14 +234,14 @@ def _publish_heartbeat(config: WatchdogConfig, checks: Sequence[CheckResult]) ->
             status_code = response.status
         if status_code != 204:
             raise RuntimeError(f"heartbeat endpoint returned HTTP {status_code}")
-        return CheckResult(
+        return _CheckResult(
             "external-heartbeat",
             True,
             "cluster heartbeat accepted with HTTP 204",
             {"observed_at": observed_at, "status_code": status_code},
         )
     except Exception as exc:
-        return CheckResult(
+        return _CheckResult(
             "external-heartbeat",
             False,
             f"cluster heartbeat failed: {type(exc).__name__}: {exc}",
@@ -533,7 +249,7 @@ def _publish_heartbeat(config: WatchdogConfig, checks: Sequence[CheckResult]) ->
         )
 
 
-def _send_check(config: WatchdogConfig, check: CheckResult) -> None:
+def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
     with tempfile.NamedTemporaryFile("w", encoding="utf-8") as details:
         json.dump(asdict(check), details, indent=2, sort_keys=True)
         details.write("\n")
@@ -572,7 +288,7 @@ def _validate_alert_delivery(config: WatchdogConfig) -> int:
                 "alert_state_file": Path(state_directory) / "alerts.json",
             }
         )
-        failure = CheckResult(
+        failure = _CheckResult(
             "alert-delivery-validation",
             False,
             "intentional watchdog failure/recovery email-path validation",
@@ -581,7 +297,7 @@ def _validate_alert_delivery(config: WatchdogConfig) -> int:
         _send_check(validation_config, failure)
         _send_check(
             validation_config,
-            CheckResult(
+            _CheckResult(
                 failure.name,
                 True,
                 "intentional watchdog email-path validation recovered",
@@ -603,7 +319,18 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run one watchdog observation and update transition-aware alert state."""
+    """Run one observation and update transition-aware alert state.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
+
+    Returns:
+        Zero when every runtime and heartbeat check is healthy, otherwise one.
+
+    Raises:
+        RuntimeError: If required SMTP configuration is incomplete.
+        ValueError: If watchdog environment configuration is invalid.
+    """
 
     args = _parse_args(argv)
     config = WatchdogConfig.from_environment()
@@ -619,9 +346,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         timeout_seconds=config.command_timeout_seconds,
     )
     try:
-        checks = collect_checks(config, runner)
+        checks = _collect_checks(config, runner)
     except Exception as exc:
-        runtime = CheckResult(
+        runtime = _CheckResult(
             "watchdog-runtime",
             False,
             f"watchdog collection failed: {type(exc).__name__}: {exc}",
@@ -633,7 +360,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     _send_check(
         config,
-        CheckResult(
+        _CheckResult(
             "watchdog-runtime",
             True,
             "watchdog collection completed",
