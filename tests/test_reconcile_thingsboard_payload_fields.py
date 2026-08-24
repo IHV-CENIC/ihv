@@ -7,7 +7,8 @@ from typing import Any
 import pytest
 
 import dashboard.chirpstack.reconcile_thingsboard_payload_fields as repair
-from dashboard.chirpstack.reconcile_thingsboard_payload_fields import (
+import dashboard.chirpstack.thingsboard_payload_repair_plan as repair_plan
+from dashboard.chirpstack.thingsboard_payload_repair_plan import (
     PostgresPayloadRepairCandidate,
     PostgresPayloadRow,
     plan_postgres_payload_repairs,
@@ -140,8 +141,21 @@ def _candidate(value: float = 1.25) -> PostgresPayloadRepairCandidate:
 
 
 def test_plan_digest_is_stable_and_value_sensitive() -> None:
-    assert repair._plan_sha256([_candidate()]) == repair._plan_sha256([_candidate()])
-    assert repair._plan_sha256([_candidate()]) != repair._plan_sha256([_candidate(2.5)])
+    assert repair_plan.payload_repair_plan_sha256(
+        [_candidate()]
+    ) == repair_plan.payload_repair_plan_sha256([_candidate()])
+    assert repair_plan.payload_repair_plan_sha256(
+        [_candidate()]
+    ) != repair_plan.payload_repair_plan_sha256([_candidate(2.5)])
+
+
+def test_planning_contract_is_not_reexported_by_reconciler() -> None:
+    """Keep pure planning callers on the direct owner."""
+
+    assert not hasattr(repair, "PostgresPayloadRepairCandidate")
+    assert not hasattr(repair, "PostgresPayloadRow")
+    assert not hasattr(repair, "plan_postgres_payload_repairs")
+    assert not hasattr(repair, "_plan_sha256")
 
 
 class _Cursor:
@@ -264,7 +278,7 @@ def test_reconcile_requires_exact_plan_hash_and_count_before_apply(
             device_names={"UV-1"},
             payload_keys={"data_uv_a_irradiance_w_m2"},
             apply=True,
-            approved_plan_sha256=repair._plan_sha256([candidate]),
+            approved_plan_sha256=repair_plan.payload_repair_plan_sha256([candidate]),
             approved_value_count=2,
         )
 
@@ -297,7 +311,7 @@ def test_reconcile_applies_and_replans_for_post_write_proof(
         device_names={"UV-1"},
         payload_keys={"data_uv_a_irradiance_w_m2"},
         apply=True,
-        approved_plan_sha256=repair._plan_sha256([candidate]),
+        approved_plan_sha256=repair_plan.payload_repair_plan_sha256([candidate]),
         approved_value_count=1,
     )
 

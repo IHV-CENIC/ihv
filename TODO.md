@@ -234,6 +234,14 @@
 
 ## Maintenance
 
+- [x] Extract pure ThingsBoard-to-PostgreSQL payload-repair planning from SQL reconciliation
+      while preserving explicit scope, conflict handling, approval hashes, no-overwrite writes,
+      and post-write verification.
+  - `thingsboard_payload_repair_plan` now owns repair records, selected report scope,
+    missing/equal/conflict classification, value-bound hashes, and redacted samples;
+    `reconcile_thingsboard_payload_fields` retains reads, transactional writes, and
+    re-planning.
+
 - [x] Split rolling-rainfall contracts and missing-only backfill from calculated-field
       reconciliation while preserving field payloads, approval hashes, write safety, and the
       existing CLI.

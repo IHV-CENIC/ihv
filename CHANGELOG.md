@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.thingsboard_payload_repair_plan` as the pure owner for exact
+  repair records, explicit device/key selection, missing/equal/conflict classification,
+  value-bound plan hashes, and redacted candidate samples. The effectful reconciler retains
+  bounded reads, transactional no-overwrite writes, approval checks, and post-write re-plans
+  without re-exporting the planning surface.
+
 - Split the rolling-rainfall aggregate into direct contract, backfill, and calculated-field
   reconciliation owners. Immutable ThingsBoard payload/capacity policy and missing-only
   telemetry planning, approved writes, and readback verification are independently reusable;

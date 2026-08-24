@@ -884,6 +884,11 @@ cluster DNS, non-root/read-only filesystem controls, and read-only database tran
 apply additionally requires an approved report SHA-256. ThingsBoard writes require the
 separately mounted API Secret. PostgreSQL payload additions instead require an explicit device
 and key plus the exact live candidate-plan SHA-256 and value count.
+`thingsboard_payload_repair_plan` owns pure repair records, selected report scope,
+missing/equal/conflict classification, value-bound hashing, and redacted samples;
+`reconcile_thingsboard_payload_fields` owns bounded reads, transactional no-overwrite writes,
+approval checks, and post-write re-planning. The reconciler does not re-export the planning
+surface.
 
 The default `payload-mismatch-classification` action rechecks every mismatch from the frozen
 parity report against complete packet pairs. Value lookup is keyed by both timestamp and frame

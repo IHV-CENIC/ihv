@@ -3,9 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-import hashlib
-import json
 import math
 from typing import Any
 
@@ -14,13 +11,13 @@ from psycopg2.extras import execute_values
 from dashboard.chirpstack.payload_scalars import (
     ScalarValue,
     is_scalar_value,
-    scalar_values_equal,
 )
 from dashboard.chirpstack.sensor_store_parity import (
     FrameIdentity,
     match_frame_identities,
     read_thingsboard_frames,
 )
+from dashboard.chirpstack import thingsboard_payload_repair_plan as repair_plan
 from dashboard.influxdb.fleet_backfill_packets import source_value_from_columns
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from map.postgres_json import json_adapter
@@ -29,112 +26,6 @@ from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 _WRITE_BATCH_SIZE = 2_000
 _RECONCILIATION_SOURCE = "thingsboard_reconciled"
-
-
-@dataclass(frozen=True)
-class PostgresPayloadRow:
-    """Retain one exact PostgreSQL packet identity and selected payload-field state."""
-
-    identity: FrameIdentity
-    deduplication_id: str
-    observed_at_ns: int
-    has_value: bool
-    value: object
-
-
-@dataclass(frozen=True)
-class PostgresPayloadRepairCandidate:
-    """Describe one no-overwrite scalar addition to an existing PostgreSQL packet."""
-
-    device_name: str
-    dev_eui: str
-    thingsboard_timestamp_ms: int
-    postgres_timestamp_ms: int
-    observed_at_ns: int
-    frame_counter: int
-    deduplication_id: str
-    object_key: str
-    value: ScalarValue
-
-
-def plan_postgres_payload_repairs(
-    matches: Sequence[tuple[FrameIdentity, FrameIdentity]],
-    *,
-    device_name: str,
-    dev_eui: str,
-    object_key: str,
-    thingsboard_values: Mapping[FrameIdentity, ScalarValue],
-    postgres_rows: Sequence[PostgresPayloadRow],
-) -> tuple[list[PostgresPayloadRepairCandidate], dict[str, Any]]:
-    """Plan missing PostgreSQL scalar additions on already matched packets."""
-
-    postgres_by_identity: dict[FrameIdentity, PostgresPayloadRow] = {}
-    for row in postgres_rows:
-        if row.identity in postgres_by_identity:
-            raise ValueError(
-                f"duplicate PostgreSQL packet identity for {device_name}: {row.identity}"
-            )
-        postgres_by_identity[row.identity] = row
-
-    candidates: list[PostgresPayloadRepairCandidate] = []
-    equal_value_count = 0
-    conflict_frames: list[dict[str, int]] = []
-    matched_thingsboard: set[FrameIdentity] = set()
-    matched_postgres: set[FrameIdentity] = set()
-    for thingsboard_frame, postgres_frame in matches:
-        matched_thingsboard.add(thingsboard_frame)
-        matched_postgres.add(postgres_frame)
-        postgres_row = postgres_by_identity.get(postgres_frame)
-        if postgres_row is None:
-            raise ValueError(
-                f"matched PostgreSQL packet row disappeared for {device_name}: "
-                f"{postgres_frame}"
-            )
-        if thingsboard_frame not in thingsboard_values:
-            continue
-        thingsboard_value = thingsboard_values[thingsboard_frame]
-        if not postgres_row.has_value:
-            candidates.append(
-                PostgresPayloadRepairCandidate(
-                    device_name=device_name,
-                    dev_eui=dev_eui,
-                    thingsboard_timestamp_ms=thingsboard_frame.timestamp_ms,
-                    postgres_timestamp_ms=postgres_frame.timestamp_ms,
-                    observed_at_ns=postgres_row.observed_at_ns,
-                    frame_counter=postgres_frame.frame_counter,
-                    deduplication_id=postgres_row.deduplication_id,
-                    object_key=object_key,
-                    value=thingsboard_value,
-                )
-            )
-        elif scalar_values_equal(thingsboard_value, postgres_row.value):
-            equal_value_count += 1
-        else:
-            conflict_frames.append(
-                {
-                    "thingsboard_timestamp_ms": thingsboard_frame.timestamp_ms,
-                    "postgres_timestamp_ms": postgres_frame.timestamp_ms,
-                    "frame_counter": thingsboard_frame.frame_counter,
-                }
-            )
-
-    unmatched_thingsboard_values = sorted(set(thingsboard_values) - matched_thingsboard)
-    unmatched_postgres_rows = sorted(set(postgres_by_identity) - matched_postgres)
-    if unmatched_thingsboard_values or unmatched_postgres_rows:
-        raise ValueError(
-            f"selected payload rows are outside current packet pairs for {device_name}: "
-            f"thingsboard={len(unmatched_thingsboard_values)}, "
-            f"postgres={len(unmatched_postgres_rows)}"
-        )
-    return candidates, {
-        "matched_frame_count": len(matches),
-        "thingsboard_value_count": len(thingsboard_values),
-        "postgres_value_count": sum(row.has_value for row in postgres_rows),
-        "equal_value_count": equal_value_count,
-        "planned_value_count": len(candidates),
-        "conflicting_value_count": len(conflict_frames),
-        "conflict_frame_samples": conflict_frames[:5],
-    }
 
 
 def _validated_scalar(value: object, *, key: str, timestamp_ms: int) -> ScalarValue:
@@ -202,7 +93,7 @@ def _read_postgres_payload_rows(
     object_key: str,
     start_ms: int,
     end_ms: int,
-) -> list[PostgresPayloadRow]:
+) -> list[repair_plan.PostgresPayloadRow]:
     """Read exact packet identities and one selected PostgreSQL payload field."""
 
     with connection.cursor() as cursor:
@@ -225,7 +116,7 @@ def _read_postgres_payload_rows(
             ),
         )
         return [
-            PostgresPayloadRow(
+            repair_plan.PostgresPayloadRow(
                 identity=FrameIdentity(int(observed_at_ns) // 1_000_000, int(frame_counter)),
                 deduplication_id=str(deduplication_id),
                 observed_at_ns=int(observed_at_ns),
@@ -236,42 +127,9 @@ def _read_postgres_payload_rows(
         ]
 
 
-def _plan_sha256(candidates: Sequence[PostgresPayloadRepairCandidate]) -> str:
-    digest = hashlib.sha256()
-    for candidate in sorted(
-        candidates,
-        key=lambda item: (
-            item.dev_eui,
-            item.observed_at_ns,
-            item.frame_counter,
-            item.object_key,
-        ),
-    ):
-        record = {
-            "deduplication_id": candidate.deduplication_id,
-            "dev_eui": candidate.dev_eui,
-            "frame_counter": candidate.frame_counter,
-            "object_key": candidate.object_key,
-            "observed_at_ns": candidate.observed_at_ns,
-            "thingsboard_timestamp_ms": candidate.thingsboard_timestamp_ms,
-            "value": candidate.value,
-        }
-        digest.update(
-            json.dumps(
-                record,
-                allow_nan=False,
-                ensure_ascii=False,
-                separators=(",", ":"),
-                sort_keys=True,
-            ).encode("utf-8")
-        )
-        digest.update(b"\n")
-    return digest.hexdigest()
-
-
 def _apply_postgres_payload_repairs(
     connection: Any,
-    candidates: Sequence[PostgresPayloadRepairCandidate],
+    candidates: Sequence[repair_plan.PostgresPayloadRepairCandidate],
 ) -> int:
     """Atomically add every approved field while refusing existing-key overwrites."""
 
@@ -330,44 +188,6 @@ def _apply_postgres_payload_repairs(
     return written
 
 
-def _selected_device_reports(
-    parity_report: Mapping[str, Any],
-    *,
-    device_names: set[str],
-    payload_keys: set[str],
-) -> list[tuple[Mapping[str, Any], str]]:
-    devices = parity_report.get("devices")
-    if not isinstance(devices, list):
-        raise ValueError("parity report has no device list")
-    selected: list[tuple[Mapping[str, Any], str]] = []
-    found_devices: set[str] = set()
-    for device in devices:
-        if not isinstance(device, Mapping):
-            raise ValueError("parity device entry must be an object")
-        device_name = str(device.get("device_name", ""))
-        if device_name not in device_names:
-            continue
-        found_devices.add(device_name)
-        mismatches = device.get("decoded_payload_mismatches")
-        if not isinstance(mismatches, list):
-            raise ValueError(f"payload mismatches are malformed for {device_name}")
-        mismatch_keys = {
-            str(item.get("key", "")) for item in mismatches if isinstance(item, Mapping)
-        }
-        missing_keys = sorted(payload_keys - mismatch_keys)
-        if missing_keys:
-            raise ValueError(
-                f"parity report has no selected payload mismatches for {device_name}: "
-                f"{missing_keys}"
-            )
-        selected.extend((device, key) for key in sorted(payload_keys))
-    if found_devices != device_names:
-        raise ValueError(
-            f"parity report has no selected devices: {sorted(device_names - found_devices)}"
-        )
-    return selected
-
-
 def _plan_selected_repairs(
     *,
     parity_report: Mapping[str, Any],
@@ -375,7 +195,7 @@ def _plan_selected_repairs(
     postgres_connection: Any,
     device_names: set[str],
     payload_keys: set[str],
-) -> tuple[list[PostgresPayloadRepairCandidate], list[dict[str, Any]]]:
+) -> tuple[list[repair_plan.PostgresPayloadRepairCandidate], list[dict[str, Any]]]:
     start_ms = rfc3339_timestamp_ms(str(parity_report["window_start"]))
     end_ms = rfc3339_timestamp_ms(str(parity_report["window_end"]))
     thingsboard_devices = read_thingsboard_devices(thingsboard_connection)
@@ -392,9 +212,9 @@ def _plan_selected_repairs(
         raise ValueError("ThingsBoard has no f_cnt telemetry key")
     frame_counter_key = int(row[0])
 
-    candidates: list[PostgresPayloadRepairCandidate] = []
+    candidates: list[repair_plan.PostgresPayloadRepairCandidate] = []
     results: list[dict[str, Any]] = []
-    for device_report, key in _selected_device_reports(
+    for device_report, key in repair_plan.selected_device_reports(
         parity_report,
         device_names=device_names,
         payload_keys=payload_keys,
@@ -438,7 +258,7 @@ def _plan_selected_repairs(
             start_ms=start_ms,
             end_ms=end_ms,
         )
-        current_candidates, result = plan_postgres_payload_repairs(
+        current_candidates, result = repair_plan.plan_postgres_payload_repairs(
             matches,
             device_name=device_name,
             dev_eui=dev_eui,
@@ -488,7 +308,7 @@ def reconcile_thingsboard_payload_fields(
         payload_keys=payload_keys,
     )
     conflict_count = sum(item["conflicting_value_count"] for item in device_reports)
-    plan_sha256 = _plan_sha256(candidates)
+    plan_sha256 = repair_plan.payload_repair_plan_sha256(candidates)
     report: dict[str, Any] = {
         "schema_version": 1,
         "recorded_at": utc_now_iso(),
@@ -505,16 +325,7 @@ def reconcile_thingsboard_payload_fields(
         "written_value_count": 0,
         "remaining_candidate_value_count": len(candidates),
         "post_write_conflicting_value_count": conflict_count,
-        "candidate_samples": [
-            {
-                "device_name": item.device_name,
-                "thingsboard_timestamp_ms": item.thingsboard_timestamp_ms,
-                "postgres_timestamp_ms": item.postgres_timestamp_ms,
-                "frame_counter": item.frame_counter,
-                "key": f"data_{item.object_key}",
-            }
-            for item in candidates[:5]
-        ],
+        "candidate_samples": repair_plan.payload_repair_candidate_samples(candidates),
         "devices": device_reports,
         "credentials_in_report": False,
         "raw_values_in_report": False,
@@ -556,8 +367,5 @@ def reconcile_thingsboard_payload_fields(
 
 
 __all__ = [
-    "PostgresPayloadRepairCandidate",
-    "PostgresPayloadRow",
-    "plan_postgres_payload_repairs",
     "reconcile_thingsboard_payload_fields",
 ]
