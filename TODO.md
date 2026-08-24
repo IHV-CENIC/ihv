@@ -425,6 +425,11 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Reuse the authenticated ChirpStack application client in device/profile management while
+      preserving complete-resource reads, mutations, and caller-owned safety policy.
+  - `ChirpStackDeviceManager` now extends `ChirpStackApplicationClient`; device, profile, and
+    tenant stubs remain local while channel and application-stub construction have one owner.
+
 - [x] Give ChirpStack application-integration synchronizers one authenticated gRPC client base
       without changing their discovery, mutation, rollback, or reporting policies.
   - `ChirpStackApplicationClient` now owns shared settings, channel, and application-stub

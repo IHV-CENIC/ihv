@@ -718,9 +718,10 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `dashboard/chirpstack/client.py` owns authenticated gRPC channel and application-service
   construction shared by integration clients, plus tenant, queue, downlink, and bounded live
   event operations.
-- `dashboard/chirpstack/device_management.py` owns complete ChirpStack device/profile gRPC
-  reads and writes, including tenant identity, exact profile discovery, assignment inventory,
-  and queue checks, without embedding fleet-specific target or mutation policy.
+- `dashboard/chirpstack/device_management.py` owns complete ChirpStack device/profile reads and
+  writes atop the shared authenticated transport, including tenant identity, exact profile
+  discovery, assignment inventory, and queue checks, without embedding fleet-specific target or
+  mutation policy.
 - `dashboard/chirpstack/device_event_capture.py` owns object-shaped event parsing, fail-closed
   freshness checks, validated base64 decoding, and exact queue-item delivery correlation for
   every maintained live Milesight command.

@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Moved `ChirpStackDeviceManager` onto the shared `ChirpStackApplicationClient` transport.
+  Device, profile, and tenant operations still preserve complete resources and caller-owned
+  mutation policy, while authenticated channel and application-stub construction have one
+  direct owner.
+
 - Added `dashboard.chirpstack.client.ChirpStackApplicationClient` as the shared authenticated
   channel and application-service owner for the InfluxDB-token and PostgreSQL-HTTP integration
   synchronizers. Their discovery, mutation, rollback, verification, and reporting policies

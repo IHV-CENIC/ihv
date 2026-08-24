@@ -11,6 +11,7 @@ from chirpstack_api.api import device_profile_pb2
 import pytest
 
 from dashboard.chirpstack import (
+    client as chirpstack_client,
     device_management,
     milesight_profile_contracts,
     milesight_profile_decoder,
@@ -18,7 +19,7 @@ from dashboard.chirpstack import (
     sync_em300_di_profile,
     sync_em500_pp_profile,
 )
-from dashboard.chirpstack.client import ChirpStackSettings
+from dashboard.chirpstack.client import ChirpStackApplicationClient, ChirpStackSettings
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_profile_sync import run_profile_sync_cli
 
@@ -98,13 +99,9 @@ def test_chirpstack_manager_owns_shared_profile_operations(
     tenants.Get.return_value = SimpleNamespace(
         tenant=SimpleNamespace(id="tenant-id", name="Iron Horse Vineyards")
     )
+    monkeypatch.setattr(chirpstack_client.grpc, "insecure_channel", Mock(return_value=channel))
     monkeypatch.setattr(
-        device_management.grpc,
-        "insecure_channel",
-        Mock(return_value=channel),
-    )
-    monkeypatch.setattr(
-        device_management.application_pb2_grpc,
+        chirpstack_client.application_pb2_grpc,
         "ApplicationServiceStub",
         Mock(return_value=applications),
     )
@@ -131,6 +128,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
 
     manager = ChirpStackDeviceManager(settings)
 
+    assert issubclass(ChirpStackDeviceManager, ChirpStackApplicationClient)
     assert manager.channel is channel
     assert manager.tenant_identity() == {
         "id": "tenant-id",

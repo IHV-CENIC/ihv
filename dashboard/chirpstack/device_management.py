@@ -9,17 +9,16 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 
-import grpc
-from chirpstack_api.api import application_pb2, application_pb2_grpc
+from chirpstack_api.api import application_pb2
 from chirpstack_api.api import device_pb2, device_pb2_grpc
 from chirpstack_api.api import device_profile_pb2, device_profile_pb2_grpc
 from chirpstack_api.api import tenant_pb2, tenant_pb2_grpc
 from google.protobuf import empty_pb2
 
-from dashboard.chirpstack.client import ChirpStackSettings
+from dashboard.chirpstack.client import ChirpStackApplicationClient, ChirpStackSettings
 
 
-class ChirpStackDeviceManager:
+class ChirpStackDeviceManager(ChirpStackApplicationClient):
     """Read and mutate tenant devices and device profiles through ChirpStack gRPC.
 
     The manager preserves complete protobuf resources during updates. Callers own
@@ -30,9 +29,13 @@ class ChirpStackDeviceManager:
     """
 
     def __init__(self, settings: ChirpStackSettings) -> None:
-        self.settings = settings
-        self.channel = grpc.insecure_channel(settings.endpoint)
-        self.applications = application_pb2_grpc.ApplicationServiceStub(self.channel)
+        """Create device, profile, and tenant stubs on the shared transport.
+
+        Args:
+            settings: Authenticated ChirpStack endpoint and tenant configuration.
+        """
+
+        super().__init__(settings)
         self.devices = device_pb2_grpc.DeviceServiceStub(self.channel)
         self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.channel)
         self.tenants = tenant_pb2_grpc.TenantServiceStub(self.channel)
