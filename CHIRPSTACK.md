@@ -109,13 +109,16 @@ environment rendering, and least-privilege PostgreSQL setup shared by the instal
 cutover; `install` retains validation, mutation, rollback, live receipt verification, and CLI
 reporting. `dashboard.chirpstack.local_archive.delivery_contracts` owns leased replay items,
 device sink configuration, and pure database-row normalization shared by persistence, replay,
-and payload renderers. `postgres_connection` owns bounded UUID-aware connections for both local
-databases, while `schema` owns additive database initialization. `receipt_repository` owns
-exact application and gateway MQTT commits; `delivery_repository` owns replay leases, attempts,
-outcomes, frozen-boundary verification, and credential-free status reads; and
-`integration_repository` owns credential snapshots plus guarded direct-integration backup,
-deletion, and rollback. MQTT, replay, cutover, and status compose only their direct owners
-without an aggregate repository or command-module compatibility surface.
+and payload renderers. `delivery_sinks` owns ThingsBoard, InfluxDB, and PostgreSQL HTTP
+configuration validation, payload delivery, bounded requests, and response evidence; `replay`
+retains settings, integration caching, lease outcomes, and loop timing. `postgres_connection`
+owns bounded UUID-aware connections for both local databases, while `schema` owns additive
+database initialization. `receipt_repository` owns exact application and gateway MQTT commits;
+`delivery_repository` owns replay leases, attempts, outcomes, frozen-boundary verification, and
+credential-free status reads; and `integration_repository` owns credential snapshots plus
+guarded direct-integration backup, deletion, and rollback. MQTT, replay, cutover, and status
+compose only their direct owners without aggregate-repository or command-module compatibility
+surfaces.
 
 ### Mac Studio Archive Watchdog
 
@@ -807,8 +810,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   application MQTT envelopes, opaque gateway receipts, local archive schema, durable delivery
   ledger, timestamp-safe sink payloads, disabled-by-default installation, guarded
   delivery-owner cutover and rollback, continuous replay service, hardened Compose overlay,
-  separate receipt, delivery-ledger, and integration persistence repositories, shared schema,
-  delivery, and installation contracts, and rollback-capable Mac Studio installer.
+  separate receipt, delivery-ledger, and integration persistence repositories, direct external
+  sink adapters, shared schema, delivery, and installation contracts, and rollback-capable Mac
+  Studio installer.
 - `dashboard/chirpstack/deploy_local_archive.sh` copies only the archive runtime bundle to the
   Mac Studio, runs the guarded installer, and retrieves its credential-free rollout report.
 - `map.sensor_ingestion` owns authenticated live event normalization and persistence, bounded

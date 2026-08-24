@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.local_archive.delivery_sinks` as the direct owner for
+  ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration validation, payload delivery,
+  bounded requests, and response evidence. Replay now retains queue/integration orchestration
+  and loop policy; the prior delivery classes and function are no longer exported from the
+  replay module.
+
 - Replaced the aggregate local-archive repository with direct receipt and delivery-ledger
   persistence owners. Exact MQTT application/gateway commits now live in `receipt_repository`;
   leases, attempts, outcomes, frozen-boundary verification, and credential-free status reads

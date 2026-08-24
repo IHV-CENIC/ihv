@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Extract local-archive sink delivery adapters and bounded HTTP transport from replay queue
+      orchestration while preserving payloads, configuration validation, retry classification,
+      response evidence, and command behavior.
+  - `delivery_sinks` now owns ThingsBoard, InfluxDB, and PostgreSQL HTTP configuration plus
+    requests; `replay` retains settings, integration caching, lease outcomes, loop timing, and
+    its command surface without delivery compatibility exports.
+
 - [x] Split local-archive MQTT receipt persistence from replay delivery-ledger persistence
       while preserving schema initialization, durable acknowledgement, lease, retry,
       frozen-boundary verification, and credential-free status behavior.

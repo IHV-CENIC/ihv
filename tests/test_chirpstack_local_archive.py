@@ -14,6 +14,7 @@ import pytest
 
 from dashboard.chirpstack.local_archive import contracts as archive_contracts
 from dashboard.chirpstack.local_archive import cutover as archive_cutover
+from dashboard.chirpstack.local_archive import delivery_sinks
 from dashboard.chirpstack.local_archive import delivery_repository
 from dashboard.chirpstack.local_archive.config_edit import (
     patch_chirpstack_config,
@@ -56,7 +57,8 @@ from dashboard.chirpstack.local_archive.payloads import (
     thingsboard_attributes,
     thingsboard_telemetry,
 )
-from dashboard.chirpstack.local_archive.replay import HttpResult, ReplaySettings
+from dashboard.chirpstack.local_archive.delivery_sinks import HttpResult
+from dashboard.chirpstack.local_archive.replay import ReplaySettings
 from dashboard.chirpstack.local_archive import postgres_connection
 from dashboard.chirpstack.local_archive import receipt_repository
 from dashboard.chirpstack.local_archive import schema as archive_schema
@@ -220,6 +222,11 @@ def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> No
     }
     assert integrations.configurations["HTTP"] == {"endpoint": "https://map.example"}
     assert delivery_repository.__all__ == ["ArchiveDeliveryRepository"]
+    assert delivery_sinks.__all__ == [
+        "HttpResult",
+        "MissingSinkConfiguration",
+        "deliver",
+    ]
     assert receipt_repository.__all__ == ["ArchiveReceiptRepository"]
     assert not hasattr(
         delivery_repository.ArchiveDeliveryRepository, "record_application_event"
@@ -227,6 +234,10 @@ def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> No
     assert not hasattr(delivery_repository.ArchiveDeliveryRepository, "record_gateway_event")
     assert not hasattr(receipt_repository.ArchiveReceiptRepository, "claim_deliveries")
     assert not hasattr(receipt_repository.ArchiveReceiptRepository, "mark_delivered")
+    assert replay.__all__ == ["ReplaySettings", "run_once"]
+    assert not hasattr(replay, "HttpResult")
+    assert not hasattr(replay, "MissingSinkConfiguration")
+    assert not hasattr(replay, "deliver")
     assert not (REPO_ROOT / "dashboard/chirpstack/local_archive/repository.py").exists()
     assert integration_repository.__all__ == ["ArchiveIntegrationRepository"]
     assert postgres_connection.__all__ == ["open_postgres_connection"]
@@ -781,8 +792,8 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
         )
         return HttpResult(204, b"")
 
-    monkeypatch.setattr(replay, "_post_json", fake_json)
-    monkeypatch.setattr(replay, "_post_bytes", fake_bytes)
+    monkeypatch.setattr(delivery_sinks, "_post_json", fake_json)
+    monkeypatch.setattr(delivery_sinks, "_post_bytes", fake_bytes)
     integrations = DeviceIntegrations(
         variables={"ThingsBoardAccessToken": "device-token"},
         configurations={
@@ -801,7 +812,7 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
     )
 
     assert (
-        replay.deliver(
+        delivery_sinks.deliver(
             replace(_replay_item(), sink="thingsboard"),
             integrations,
             postgres_http_path_suffix="/chirpstack-integration",
@@ -810,7 +821,7 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
     )
     assert requests[1][2] == thingsboard_telemetry(_replay_item())
     assert (
-        replay.deliver(
+        delivery_sinks.deliver(
             replace(_replay_item(), sink="influxdb"),
             integrations,
             postgres_http_path_suffix="/chirpstack-integration",
@@ -820,7 +831,7 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
     assert "precision=ns" in requests[2][1]
     assert cast(str, requests[2][2]).endswith(" 1787205662123456789\n")
     assert (
-        replay.deliver(
+        delivery_sinks.deliver(
             replace(_replay_item(), sink="postgres_http"),
             integrations,
             postgres_http_path_suffix="/chirpstack-integration",
