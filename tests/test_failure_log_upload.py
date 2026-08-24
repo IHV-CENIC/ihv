@@ -72,6 +72,10 @@ def test_upload_settings_require_credentials(monkeypatch) -> None:
 def test_persistence_coordinator_builds_sigv4_transport_from_settings() -> None:
     """Keep settings-to-transport composition in the persistence coordinator."""
 
+    asset_owner = Path("scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
+    generated_config = Path(
+        "notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml"
+    ).read_text(encoding="utf-8")
     transport_source = Path("scripts/failure_log_upload.py").read_text(encoding="utf-8")
     persistence_source = Path("scripts/persist_k8s_failure_logs.py").read_text(
         encoding="utf-8"
@@ -80,6 +84,9 @@ def test_persistence_coordinator_builds_sigv4_transport_from_settings() -> None:
     assert "from scripts.failure_log_upload_settings import" not in transport_source
     assert "S3Uploader(" in persistence_source
     assert "endpoint_url=upload_settings.endpoint_url" in persistence_source
+    assert "from scripts.time_helpers import utc_now_compact" in persistence_source
+    assert "scripts/time_helpers.py" in asset_owner
+    assert "time_helpers.py: |" in generated_config
 
 
 def test_python_failure_log_consumers_import_direct_owners() -> None:

@@ -234,6 +234,11 @@
 
 ## Maintenance
 
+- [x] Route compact UTC artifact and backup names through the shared time owner.
+  - Failure-log bundles, map-alignment artifacts, local archive backups, ThingsBoard backups,
+    and pre-upload reconciliation now consume `utc_now_compact`; standalone failure-logging
+    and macOS nightly payloads package the owner explicitly.
+
 - [x] Centralize static-map GeoJSON collection bounds and canonical writes for the boundary and
       sensor exporters.
   - `frontend_geojson` now owns combined FeatureCollection bounds, compact JSON persistence,

@@ -26,6 +26,7 @@ failure_logging_asset_paths() {
 	cat <<'EOF'
 scripts/__init__.py
 scripts/json_helpers.py
+scripts/time_helpers.py
 scripts/failure_logging_path_common.sh
 scripts/k8s_failure_log_capture.sh
 scripts/failure_log_k8s_credentials.sh

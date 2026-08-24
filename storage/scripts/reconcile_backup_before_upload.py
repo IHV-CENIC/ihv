@@ -13,12 +13,12 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from collections.abc import Sequence
-from datetime import UTC, datetime
 import os
 from pathlib import Path
 import sys
 
 from scripts.json_helpers import write_json
+from scripts.time_helpers import utc_now_compact
 
 from . import preupload_reconcile_unsorted_execution as _unsorted_execution
 from . import preupload_reconcile_unsorted_report as _unsorted_report
@@ -141,7 +141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"ERROR: local upload root not found: {local_root}", file=sys.stderr)
         return 2
 
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    stamp = utc_now_compact()
     work_dir = Path(args.work_dir).expanduser()
     report_dir = work_dir / "reports" / stamp
     report_dir.mkdir(parents=True, exist_ok=True)

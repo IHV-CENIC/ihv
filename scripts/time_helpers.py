@@ -18,6 +18,12 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def utc_now_compact() -> str:
+    """Return the current UTC time in filename-safe ``YYYYMMDDTHHMMSSZ`` form."""
+
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
 def parse_rfc3339_utc(value: str) -> datetime:
     """Parse an ISO-8601/RFC3339 timestamp and normalize it to aware UTC.
 
@@ -109,5 +115,6 @@ __all__ = [
     "parse_rfc3339_ns",
     "parse_rfc3339_utc",
     "rfc3339_timestamp_ms",
+    "utc_now_compact",
     "utc_now_iso",
 ]

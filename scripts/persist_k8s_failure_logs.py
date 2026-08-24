@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import os
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 from scripts.failure_log_upload import S3Uploader
@@ -23,6 +22,7 @@ from scripts.k8s_failure_capture import (
     capture_pod_bundle,
 )
 from scripts.k8s_failure_capture_client import KubernetesClient
+from scripts.time_helpers import utc_now_compact
 
 
 def parse_args() -> argparse.Namespace:
@@ -67,7 +67,7 @@ def main() -> int:
         if args.include_dir
         else Path(tempfile.mkdtemp(prefix="ihv-k8s-failure-logs."))
     )
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = utc_now_compact()
     upload_settings = FailureLogUploadSettings.from_environment()
     _write_text(
         bundle_dir / "metadata.env",

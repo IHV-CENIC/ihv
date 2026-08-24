@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Added `scripts.time_helpers.utc_now_compact` as the shared filename-safe UTC owner for
+  failure-log bundles, map-alignment artifacts, local archive backups, ThingsBoard backups, and
+  pre-upload reconciliation. Standalone failure-logging and macOS payloads now package the
+  helper explicitly; SigV4 retains its single-instant dual-format timestamp policy.
+
 - Added `map.scripts.frontend_geojson` as the shared owner for static FeatureCollection extent
   aggregation and canonical writes. Boundary and sensor exporters retain their domain-specific
   record projection and unchanged commands without private collection builders.

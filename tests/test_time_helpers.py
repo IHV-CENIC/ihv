@@ -27,6 +27,7 @@ def test_utc_now_iso_uses_aware_z_timestamp(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(time_helpers, "datetime", FixedDateTime)
 
     assert time_helpers.utc_now_iso() == "2026-08-17T12:34:56.123456Z"
+    assert time_helpers.utc_now_compact() == "20260817T123456Z"
 
 
 def test_current_utc_report_rendering_has_one_shared_owner() -> None:
@@ -43,6 +44,22 @@ def test_current_utc_report_rendering_has_one_shared_owner() -> None:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert "utc_now_iso" in source
         assert duplicate not in source
+
+
+def test_compact_utc_artifact_rendering_has_one_shared_owner() -> None:
+    """Keep filename-safe current timestamps off workflow-local implementations."""
+
+    consumers = (
+        "scripts/persist_k8s_failure_logs.py",
+        "map/ingestion/review_action_alignment.py",
+        "dashboard/chirpstack/local_archive/install.py",
+        "dashboard/thingsboard/backup_thingsboard_upgrade.py",
+        "storage/scripts/reconcile_backup_before_upload.py",
+    )
+    for relative_path in consumers:
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        assert "utc_now_compact" in source
+        assert 'strftime("%Y%m%dT%H%M%SZ")' not in source
 
 
 def test_parse_rfc3339_utc_normalizes_offsets() -> None:

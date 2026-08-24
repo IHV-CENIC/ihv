@@ -99,6 +99,8 @@ def test_macos_launchagent_wrappers_require_installed_payloads() -> None:
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py"' in support
     assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/s3_cli.py"' in support
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py"' in support
+    assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/time_helpers.py"' in support
+    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py"' in support
 
 
 def test_cephfs_mount_wrapper_preserves_password_obscuring_failures() -> None:

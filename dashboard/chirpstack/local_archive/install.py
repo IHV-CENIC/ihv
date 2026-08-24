@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -26,14 +25,14 @@ from dashboard.chirpstack.local_archive.installation_config import (
     postgres_role_sql as _postgres_role_sql,
 )
 from dashboard.chirpstack.local_archive import installation_runtime
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import utc_now_compact, utc_now_iso
 
 
 def install(paths: _InstallationPaths, *, replay_enabled: bool = False) -> dict[str, Any]:
     """Apply the local-only storage stack and verify live MQTT receipts."""
 
     _validate_paths(paths)
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = utc_now_compact()
     backup = paths.backup_root / f"{timestamp}-local-archive"
     backup.mkdir(parents=True, mode=0o700)
     os.chmod(backup, 0o700)

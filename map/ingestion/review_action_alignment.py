@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -10,6 +9,7 @@ from map.ingestion.review_action_alignment_script import (
     write_alignment_shell_script as _write_alignment_shell_script,
 )
 from scripts.json_helpers import load_json_object, write_json
+from scripts.time_helpers import utc_now_compact
 
 IHV_ROOT_PREFIX = "IHV_UPLOAD/"
 UNSORTED_PREFIX = "IHV_UPLOAD/_unsorted/"
@@ -82,7 +82,7 @@ def _next_alignment_artifact_paths(
 def _alignment_artifact_timestamp() -> str:
     """Return a filename-safe UTC timestamp for local-alignment artifacts."""
 
-    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return utc_now_compact()
 
 
 def _next_alignment_artifact_sequence(artifact_dir: Path) -> int:

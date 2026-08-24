@@ -12,12 +12,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Sequence
 
 from dashboard.thingsboard import thingsboard_upgrade_backup_policy as _backup_policy
 from dashboard.thingsboard import thingsboard_upgrade_backup_kubernetes as _kubernetes
+from scripts.time_helpers import utc_now_compact
 
 _HELPER_DIR = Path(__file__).resolve().parent
 _BACKUP_HELPER = _HELPER_DIR / "thingsboard_upgrade_backup_remote.sh"
@@ -55,7 +55,7 @@ def _create_upgrade_backup(
         backup_dir = request.existing_backup
         summary = ""
     else:
-        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        stamp = utc_now_compact()
         backup_dir = f"{request.backup_root}/{stamp}"
         summary = _kubernetes.run_remote_helper(request, pod_name, _BACKUP_HELPER, backup_dir)
 

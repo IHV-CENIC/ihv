@@ -180,6 +180,8 @@ macos_install_nightly_payload() {
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_object_metadata.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/time_helpers.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py"
     for package_file in \
         __init__.py \
         scripts/__init__.py \
@@ -206,7 +208,8 @@ macos_install_nightly_payload() {
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_files.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py" ]]; then
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py" ]]; then
         echo "ERROR: nightly-upload payload was not installed completely." >&2
         return 1
     fi
