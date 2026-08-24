@@ -369,7 +369,11 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     assert "listener 1883" in archive_broker
     assert "read_only: true" in compose
     assert "USER archiveworker" in dockerfile
-    for dependency in ("scripts/json_helpers.py", "scripts/time_helpers.py"):
+    for dependency in (
+        "scripts/environment.py",
+        "scripts/json_helpers.py",
+        "scripts/time_helpers.py",
+    ):
         assert dependency in dockerfile
         assert f"!{dependency}" in dockerignore
 

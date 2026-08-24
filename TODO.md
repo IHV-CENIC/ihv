@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Centralize positive floating-point environment parsing for both ChirpStack archive
+      watchdogs while preserving default, conversion, and nonpositive failure behavior.
+  - `scripts.environment.positive_float_env` now owns the shared policy; the Mac watchdog,
+    cluster deadman, generated alert ConfigMap, and local-archive image all consume or package
+    the direct owner.
+
 - [x] Centralize required JSON text validation for the ChirpStack archive and sensor-ingestion
       contracts while preserving field errors and runtime image packaging.
   - `scripts.json_helpers.required_json_text` now owns strict string-type, whitespace, and

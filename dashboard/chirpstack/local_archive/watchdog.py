@@ -15,6 +15,7 @@ from typing import Any, Mapping, Sequence
 import urllib.request
 
 from scripts import k8s_failure_alert_smtp
+from scripts.environment import positive_float_env as _positive_float_env
 from scripts.send_k8s_failure_alert import main as send_failure_alert
 
 
@@ -93,10 +94,10 @@ class WatchdogConfig:
             compose_directory=compose_directory,
             compose_files=compose_files,
             qos_cutoff=qos_cutoff,
-            receipt_max_age_seconds=_positive_float(
+            receipt_max_age_seconds=_positive_float_env(
                 "IHV_ARCHIVE_RECEIPT_MAX_AGE_SECONDS", 180
             ),
-            backlog_max_age_seconds=_positive_float(
+            backlog_max_age_seconds=_positive_float_env(
                 "IHV_ARCHIVE_BACKLOG_MAX_AGE_SECONDS", 300
             ),
             backlog_max_count=_positive_int("IHV_ARCHIVE_BACKLOG_MAX_COUNT", 300),
@@ -140,13 +141,6 @@ class CommandRunner:
                 f"command {command[0]!r} exited {result.returncode}: {detail[-1000:]}"
             )
         return result.stdout.strip()
-
-
-def _positive_float(name: str, default: float) -> float:
-    value = float(os.environ.get(name, str(default)))
-    if value <= 0:
-        raise ValueError(f"{name} must be positive")
-    return value
 
 
 def _required_environment(name: str) -> str:

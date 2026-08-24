@@ -34,6 +34,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `failure_logging_asset_paths.sh`: owns the exact shared failure-logging package inventory
   used by ConfigMap generation and by service-image build contexts that execute those Python
   modules.
+- `scripts.environment`: parses shared process-environment values without duplicating default
+  and validation behavior across operational entrypoints.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

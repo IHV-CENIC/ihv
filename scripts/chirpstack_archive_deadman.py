@@ -11,6 +11,7 @@ import tempfile
 from typing import Any, Mapping
 import urllib.request
 
+from scripts.environment import positive_float_env as _positive_float_env
 from scripts.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
 from scripts import send_k8s_failure_alert
 
@@ -32,13 +33,6 @@ def _setting(name: str, default: str = "") -> str:
     return value
 
 
-def _positive_float(name: str, default: float) -> float:
-    value = float(os.environ.get(name, str(default)))
-    if value <= 0:
-        raise ValueError(f"{name} must be positive")
-    return value
-
-
 def _fetch_heartbeat() -> dict[str, Any]:
     request = urllib.request.Request(
         _setting("DEADMAN_HEARTBEAT_STATUS_URL", DEFAULT_STATUS_URL),
@@ -50,7 +44,7 @@ def _fetch_heartbeat() -> dict[str, Any]:
     )
     with urllib.request.urlopen(
         request,
-        timeout=_positive_float("DEADMAN_HTTP_TIMEOUT_SECONDS", 20),
+        timeout=_positive_float_env("DEADMAN_HTTP_TIMEOUT_SECONDS", 20),
     ) as response:
         if response.status != 200:
             raise RuntimeError(f"heartbeat endpoint returned HTTP {response.status}")
@@ -108,7 +102,7 @@ def _send_transition(*, status: str, reason: str, details_file: str = "") -> int
 def run_deadman() -> int:
     """Fetch, evaluate, and transition-alert on the external heartbeat."""
 
-    maximum_age_seconds = _positive_float("DEADMAN_MAX_AGE_SECONDS", 180)
+    maximum_age_seconds = _positive_float_env("DEADMAN_MAX_AGE_SECONDS", 180)
     try:
         payload = _fetch_heartbeat()
         healthy, reason = evaluate_heartbeat(payload, maximum_age_seconds)

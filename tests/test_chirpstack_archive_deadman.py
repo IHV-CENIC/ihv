@@ -112,9 +112,12 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
 
 def test_reconciler_copies_only_heartbeat_token_and_stages_deadman() -> None:
     source = RECONCILER.read_text(encoding="utf-8")
+    asset_owner = (ROOT / "scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
 
     assert "chirpstack_archive_deadman.py" in source
+    assert "scripts/environment.py" in asset_owner
     assert "chirpstack-archive-deadman.yaml" in source
     assert "map-sensor-ingestion-runtime" in source
     assert "ihv-chirpstack-archive-deadman-token" in source
     assert "SENSOR_INGESTION_TOKEN: .data.SENSOR_INGESTION_TOKEN" in source
+    assert not hasattr(deadman, "_positive_float")

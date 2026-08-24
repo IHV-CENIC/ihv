@@ -247,6 +247,7 @@ def test_launchagent_and_deployer_contract() -> None:
     runner = (ROOT / "dashboard/chirpstack/local_archive/run_watchdog.sh").read_text(
         encoding="utf-8"
     )
+    asset_owner = (ROOT / "scripts/failure_logging_asset_paths.sh").read_text(encoding="utf-8")
 
     assert "<integer>60</integer>" in plist
     assert "RunAtLoad" in plist
@@ -257,9 +258,11 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "IHV_ARCHIVE_HEARTBEAT_TOKEN" in deployer
     assert "chmod 600" in deployer
     assert "failure_alert_asset_paths" in deployer
+    assert "scripts/environment.py" in asset_owner
     assert "docker compose" not in deployer
     assert "PYTHONPATH" in runner
     assert 'source "$watchdog_env"' in runner
+    assert not hasattr(watchdog, "_positive_float")
 
 
 class _StaticRunner:

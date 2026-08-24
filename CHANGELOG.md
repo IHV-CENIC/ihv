@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Added the shared `scripts.environment.positive_float_env` parser and removed identical
+  private implementations from the Mac Studio archive watchdog and its in-cluster deadman.
+  Default selection, numeric conversion failures, positive bounds, deployment bundles, and the
+  generated failure-logging ConfigMap remain synchronized.
+
 - Centralized decoded-JSON required-text validation in `scripts.json_helpers` and migrated the
   ChirpStack local-archive plus sensor-ingestion contracts off their exact private copies.
   String typing, whitespace stripping, field-specific errors, and runtime image contents remain
