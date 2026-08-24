@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 import hashlib
 import json
 import re
 from typing import Any, Mapping
 from uuid import UUID
+
+from scripts.time_helpers import parse_rfc3339_ns as _parse_rfc3339_ns
 
 
 _APPLICATION_TOPIC = re.compile(
@@ -18,10 +20,6 @@ _APPLICATION_TOPIC = re.compile(
 _GATEWAY_TOPIC = re.compile(
     r"^(?P<prefix>[^/]+)/gateway/(?P<gateway_id>[0-9a-fA-F]{16})/"
     r"event/(?P<event_type>[a-z0-9_-]+)$"
-)
-_RFC3339_PATTERN = re.compile(
-    r"^(?P<prefix>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"
-    r"(?:\.(?P<fraction>\d{1,9}))?(?P<zone>Z|[+-]\d{2}:\d{2})$"
 )
 
 
@@ -53,20 +51,6 @@ class GatewayEvent:
     payload_sha256: str
 
 
-def parse_rfc3339_ns(value: str) -> tuple[datetime, int]:
-    """Parse a timezone-qualified RFC 3339 timestamp without losing nanoseconds."""
-
-    match = _RFC3339_PATTERN.fullmatch(value)
-    if match is None:
-        raise ValueError(f"invalid RFC 3339 timestamp: {value!r}")
-    fraction = (match.group("fraction") or "").ljust(9, "0")
-    zone = match.group("zone")
-    zone_text = "+00:00" if zone == "Z" else zone
-    parsed = datetime.fromisoformat(f"{match.group('prefix')}.{fraction[:6]}{zone_text}")
-    utc = parsed.astimezone(timezone.utc)
-    return utc, int(utc.timestamp()) * 1_000_000_000 + int(fraction)
-
-
 def application_event(topic: str, raw_payload: bytes) -> ApplicationEvent | None:
     """Return a validated application uplink, or ``None`` for another MQTT topic."""
 
@@ -92,7 +76,7 @@ def application_event(topic: str, raw_payload: bytes) -> ApplicationEvent | None
     topic_application_id = UUID(topic_match.group("application_id"))
     if payload_application_id != topic_application_id:
         raise ValueError("application uplink application ID differs from its MQTT topic")
-    event_time, event_time_ns = parse_rfc3339_ns(_required_text(payload.get("time"), "time"))
+    event_time, event_time_ns = _parse_rfc3339_ns(_required_text(payload.get("time"), "time"))
     return ApplicationEvent(
         deduplication_id=UUID(
             _required_text(payload.get("deduplicationId"), "deduplicationId")
@@ -136,5 +120,4 @@ __all__ = [
     "GatewayEvent",
     "application_event",
     "gateway_event",
-    "parse_rfc3339_ns",
 ]

@@ -3,6 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import re
+
+
+_RFC3339_NS_PATTERN = re.compile(
+    r"^(?P<prefix>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"
+    r"(?:\.(?P<fraction>\d{1,9}))?(?P<zone>Z|[+-]\d{2}:\d{2})$"
+)
 
 
 def utc_now_iso() -> str:
@@ -27,6 +34,41 @@ def parse_rfc3339_utc(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
+def parse_rfc3339_ns(value: str) -> tuple[datetime, int]:
+    """Parse a timezone-qualified RFC 3339 timestamp without losing nanoseconds.
+
+    The returned :class:`datetime` retains Python's microsecond precision while
+    the integer preserves the complete fractional identity used by event stores.
+
+    Args:
+        value: Timestamp with a ``Z`` suffix or explicit numeric UTC offset.
+
+    Returns:
+        A timezone-aware UTC datetime and its Unix timestamp in nanoseconds.
+
+    Raises:
+        ValueError: If the timestamp is not timezone-qualified RFC 3339 text or
+            contains more than nine fractional digits.
+
+    Examples:
+        >>> parsed, timestamp_ns = parse_rfc3339_ns(
+        ...     "2026-08-20T06:01:02.123456789Z"
+        ... )
+        >>> parsed.microsecond, timestamp_ns
+        (123456, 1787205662123456789)
+    """
+
+    match = _RFC3339_NS_PATTERN.fullmatch(value)
+    if match is None:
+        raise ValueError(f"invalid RFC 3339 timestamp: {value!r}")
+    fraction = (match.group("fraction") or "").ljust(9, "0")
+    zone = match.group("zone")
+    zone_text = "+00:00" if zone == "Z" else zone
+    parsed = datetime.fromisoformat(f"{match.group('prefix')}.{fraction[:6]}{zone_text}")
+    utc = parsed.astimezone(timezone.utc)
+    return utc, int(utc.timestamp()) * 1_000_000_000 + int(fraction)
+
+
 def rfc3339_timestamp_ms(value: str) -> int:
     """Convert an ISO-8601/RFC3339 timestamp to Unix milliseconds.
 
@@ -43,4 +85,9 @@ def rfc3339_timestamp_ms(value: str) -> int:
     return int(parse_rfc3339_utc(value).timestamp() * 1_000)
 
 
-__all__ = ["parse_rfc3339_utc", "rfc3339_timestamp_ms", "utc_now_iso"]
+__all__ = [
+    "parse_rfc3339_ns",
+    "parse_rfc3339_utc",
+    "rfc3339_timestamp_ms",
+    "utc_now_iso",
+]

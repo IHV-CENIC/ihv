@@ -4,17 +4,15 @@ from __future__ import annotations
 
 import base64
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 import re
 from typing import Any, Mapping
 from uuid import UUID, uuid5
 
+from scripts.time_helpers import parse_rfc3339_ns as _parse_rfc3339_ns
+
 
 _HISTORICAL_NAMESPACE = UUID("887ad433-b4da-43ae-b115-34c3bf1fd673")
-_RFC3339_PATTERN = re.compile(
-    r"^(?P<prefix>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"
-    r"(?:\.(?P<fraction>\d{1,9}))?(?P<zone>Z|[+-]\d{2}:\d{2})$"
-)
 _DEV_EUI_PATTERN = re.compile(r"^[0-9a-f]{16}$")
 
 
@@ -48,21 +46,6 @@ class SensorUplink:
     sources: tuple[str, ...]
 
 
-def parse_rfc3339_ns(value: str) -> tuple[datetime, int]:
-    """Parse an RFC 3339 timestamp while retaining its nanosecond identity."""
-
-    match = _RFC3339_PATTERN.fullmatch(value)
-    if match is None:
-        raise ValueError(f"invalid RFC 3339 timestamp: {value!r}")
-    fraction = (match.group("fraction") or "").ljust(9, "0")
-    zone = match.group("zone")
-    zone_text = "+00:00" if zone == "Z" else zone
-    parsed = datetime.fromisoformat(f"{match.group('prefix')}.{fraction[:6]}{zone_text}")
-    utc = parsed.astimezone(timezone.utc)
-    seconds = int(utc.timestamp())
-    return utc, seconds * 1_000_000_000 + int(fraction)
-
-
 def historical_deduplication_id(dev_eui: str, observed_at_ns: int) -> UUID:
     """Return the stable synthetic identity used by replayable history imports."""
 
@@ -74,7 +57,7 @@ def uplink_from_http_event(payload: Mapping[str, Any]) -> SensorUplink:
 
     device_info = _mapping(payload.get("deviceInfo"), "deviceInfo")
     dev_eui = _dev_eui(device_info.get("devEui"))
-    observed_at, observed_at_ns = parse_rfc3339_ns(_text(payload.get("time"), "time"))
+    observed_at, observed_at_ns = _parse_rfc3339_ns(_text(payload.get("time"), "time"))
     deduplication_id = UUID(_text(payload.get("deduplicationId"), "deduplicationId"))
     encoded_data = payload.get("data")
     data = None
@@ -198,6 +181,5 @@ def _optional_bool(value: object, name: str) -> bool | None:
 __all__ = [
     "SensorUplink",
     "historical_deduplication_id",
-    "parse_rfc3339_ns",
     "uplink_from_http_event",
 ]

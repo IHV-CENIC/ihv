@@ -97,9 +97,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   concurrent direct-ODM lifecycle and PurpleAir cache/report writes cannot share a replace
   target.
 - `scripts.time_helpers`: canonical current-UTC report rendering, aware-UTC RFC3339 parsing,
-  and Unix-millisecond conversion shared by dashboard, ChirpStack, map-ingestion, and cluster-
-  audit workflows. Precision-specific retry timestamps and domain validation remain with their
-  direct owners.
+  exact nanosecond event identity, and Unix-millisecond conversion shared by dashboard,
+  ChirpStack, map-ingestion, and cluster-audit workflows. Precision-specific retry timestamps
+  and domain validation remain with their direct owners.
 - `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
   command/JSON/paginated raw-listing transport, S3 URI classification/construction/parsing,
   ETag normalization, and Finder/repository-placeholder filtering shared by map ingestion, GIS,

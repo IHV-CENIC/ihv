@@ -6,3 +6,6 @@
 !dashboard/chirpstack/local_archive/**
 !dashboard/influxdb/
 !dashboard/influxdb/line_protocol.py
+!scripts/
+!scripts/__init__.py
+!scripts/time_helpers.py

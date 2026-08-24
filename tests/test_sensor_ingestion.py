@@ -11,10 +11,10 @@ import pytest
 
 from dashboard.chirpstack import sync_postgres_http_integration as integration_sync
 from map.sensor_ingestion import backfill_influx as sensor_backfill
+from map.sensor_ingestion import contracts as sensor_contracts
 from map.sensor_ingestion.api import create_app
 from map.sensor_ingestion.contracts import (
     historical_deduplication_id,
-    parse_rfc3339_ns,
     uplink_from_http_event,
 )
 from map.sensor_ingestion.influx_history import count_influx_uplinks, read_influx_window
@@ -28,6 +28,7 @@ from map.sensor_ingestion.repository import (
 )
 from map.sensor_ingestion.schema import initialize_sensor_schema
 from map.sensor_ingestion.settings import SensorIngestionSettings
+from scripts.time_helpers import parse_rfc3339_ns
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +80,7 @@ def test_rfc3339_parser_preserves_nanosecond_identity() -> None:
     assert observed_at.tzinfo == timezone.utc
     assert observed_at.microsecond == 123456
     assert observed_at_ns == 1_787_205_662_123_456_789
+    assert not hasattr(sensor_contracts, "parse_rfc3339_ns")
 
 
 def test_http_uplink_normalization_validates_identity_and_types() -> None:

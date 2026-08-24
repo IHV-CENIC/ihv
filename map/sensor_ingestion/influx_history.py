@@ -12,8 +12,8 @@ from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from map.sensor_ingestion.contracts import (
     SensorUplink,
     historical_deduplication_id,
-    parse_rfc3339_ns,
 )
+from scripts.time_helpers import parse_rfc3339_ns
 
 
 _PAYLOAD_PREFIX = "device_frmpayload_data_"

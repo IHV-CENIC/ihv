@@ -13,6 +13,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request, Response, st
 from map.sensor_ingestion.contracts import uplink_from_http_event
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import SensorIngestionSettings
+from scripts.time_helpers import parse_rfc3339_ns
 
 
 def create_app(
@@ -163,8 +164,6 @@ def _validate_watchdog_heartbeat(payload: dict[str, Any]) -> None:
     if not isinstance(observed_at, str):
         raise HTTPException(status_code=422, detail="time must be RFC 3339 text")
     try:
-        from map.sensor_ingestion.contracts import parse_rfc3339_ns
-
         parse_rfc3339_ns(observed_at)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

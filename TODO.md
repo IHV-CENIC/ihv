@@ -424,3 +424,6 @@
 - [x] Consolidate remaining map-ingestion mapping guards on shared normalization.
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
+
+- [x] Centralize nanosecond RFC 3339 parsing for the local archive and sensor-ingestion
+      contracts while preserving exact event identity and runtime image packaging.

@@ -9,9 +9,10 @@ from typing import Any, Callable, Mapping
 from uuid import UUID, uuid5
 
 from map.postgres_json import json_adapter
-from map.sensor_ingestion.contracts import SensorUplink, parse_rfc3339_ns
+from map.sensor_ingestion.contracts import SensorUplink
 from map.sensor_ingestion.schema import SCHEMA, initialize_sensor_schema
 from map.sensor_ingestion.settings import PostgresSettings
+from scripts.time_helpers import parse_rfc3339_ns
 
 
 _EVENT_NAMESPACE = UUID("53e223dd-67d2-474d-9de6-77492226b64f")

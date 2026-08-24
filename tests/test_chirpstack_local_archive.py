@@ -12,6 +12,7 @@ from uuid import UUID
 
 import pytest
 
+from dashboard.chirpstack.local_archive import contracts as archive_contracts
 from dashboard.chirpstack.local_archive.config_edit import (
     patch_chirpstack_config,
     patch_gateway_bridge_config,
@@ -127,6 +128,7 @@ def test_application_archive_preserves_exact_event_and_nanosecond_identity() -> 
     assert event.event_time_ns == 1_787_205_662_123_456_789
     assert event.raw_payload == raw
     assert len(event.payload_sha256) == 64
+    assert not hasattr(archive_contracts, "parse_rfc3339_ns")
 
 
 def test_application_archive_rejects_topic_payload_identity_disagreement() -> None:
@@ -365,6 +367,7 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     assert "listener 1883" in archive_broker
     assert "read_only: true" in compose
     assert "USER archiveworker" in dockerfile
+    assert "scripts/time_helpers.py" in dockerfile
 
 
 def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:

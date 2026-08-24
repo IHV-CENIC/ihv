@@ -33,6 +33,32 @@ def test_parse_rfc3339_utc_normalizes_offsets() -> None:
     assert time_helpers.parse_rfc3339_utc("2026-08-17T05:34:56-07:00") == expected
 
 
+def test_parse_rfc3339_ns_preserves_fraction_and_normalizes_offsets() -> None:
+    """Retain all nine fractional digits while normalizing the aware datetime."""
+
+    expected = datetime(2026, 8, 20, 6, 1, 2, 123456, tzinfo=timezone.utc)
+    utc, utc_ns = time_helpers.parse_rfc3339_ns("2026-08-20T06:01:02.123456789Z")
+    offset, offset_ns = time_helpers.parse_rfc3339_ns("2026-08-19T23:01:02.123456789-07:00")
+
+    assert utc == offset == expected
+    assert utc_ns == offset_ns == 1_787_205_662_123_456_789
+
+
+@pytest.mark.parametrize(
+    "value",
+    (
+        "2026-08-20T06:01:02",
+        "2026-08-20 06:01:02Z",
+        "2026-08-20T06:01:02.1234567890Z",
+    ),
+)
+def test_parse_rfc3339_ns_rejects_non_contract_timestamps(value: str) -> None:
+    """Reject missing zones, alternate separators, and excess precision."""
+
+    with pytest.raises(ValueError, match="invalid RFC 3339 timestamp"):
+        time_helpers.parse_rfc3339_ns(value)
+
+
 def test_parse_rfc3339_utc_preserves_current_naive_conversion_contract(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

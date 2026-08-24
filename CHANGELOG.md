@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Centralized timezone-qualified RFC 3339 nanosecond parsing in `scripts.time_helpers` and
+  migrated the ChirpStack local archive plus sensor-ingestion HTTP, history, and persistence
+  paths to that shared owner. Both immutable runtime images package the helper explicitly,
+  while focused ownership guards keep the retired contract-local parser exports absent.
+
 - Resolved the local causes of the Prometheus alert flood. Native PostgreSQL now has 12 GiB per
   pod, Kafka has 3 GiB per broker, and Kafka's startup allowance is 60 minutes for loading 422
   Ceph-backed partitions. Live rolling preserved PostgreSQL streaming and Kafka quorum with
