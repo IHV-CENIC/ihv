@@ -13,7 +13,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
 COPY dashboard/chirpstack/__init__.py /workspace/dashboard/chirpstack/__init__.py
 COPY dashboard/chirpstack/local_archive/ /workspace/dashboard/chirpstack/local_archive/
 COPY dashboard/influxdb/line_protocol.py /workspace/dashboard/influxdb/line_protocol.py
-COPY scripts/__init__.py scripts/time_helpers.py /workspace/scripts/
+COPY scripts/__init__.py scripts/json_helpers.py scripts/time_helpers.py /workspace/scripts/
 
 USER archiveworker
 CMD ["python", "-m", "dashboard.chirpstack.local_archive.mqtt_archive"]

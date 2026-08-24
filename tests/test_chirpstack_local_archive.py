@@ -129,6 +129,7 @@ def test_application_archive_preserves_exact_event_and_nanosecond_identity() -> 
     assert event.raw_payload == raw
     assert len(event.payload_sha256) == 64
     assert not hasattr(archive_contracts, "parse_rfc3339_ns")
+    assert not hasattr(archive_contracts, "_required_text")
 
 
 def test_application_archive_rejects_topic_payload_identity_disagreement() -> None:
@@ -347,6 +348,7 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     requirements = (root / "requirements.txt").read_text()
     compose = (root / "docker-compose.local-archive.yml").read_text()
     dockerfile = (root / "Dockerfile").read_text()
+    dockerignore = (root / "Dockerfile.dockerignore").read_text()
     broker_dockerfile = (root / "Dockerfile.mosquitto-archive").read_text()
     archive_broker = (root / "mosquitto-archive.conf").read_text()
 
@@ -367,7 +369,9 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     assert "listener 1883" in archive_broker
     assert "read_only: true" in compose
     assert "USER archiveworker" in dockerfile
-    assert "scripts/time_helpers.py" in dockerfile
+    for dependency in ("scripts/json_helpers.py", "scripts/time_helpers.py"):
+        assert dependency in dockerfile
+        assert f"!{dependency}" in dockerignore
 
 
 def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:

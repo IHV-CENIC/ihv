@@ -81,6 +81,7 @@ def test_rfc3339_parser_preserves_nanosecond_identity() -> None:
     assert observed_at.microsecond == 123456
     assert observed_at_ns == 1_787_205_662_123_456_789
     assert not hasattr(sensor_contracts, "parse_rfc3339_ns")
+    assert not hasattr(sensor_contracts, "_text")
     assert not hasattr(sensor_backfill, "_timestamp")
 
 

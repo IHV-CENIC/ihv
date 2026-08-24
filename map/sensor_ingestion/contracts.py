@@ -9,6 +9,7 @@ import re
 from typing import Any, Mapping
 from uuid import UUID, uuid5
 
+from scripts.json_helpers import required_json_text as _required_json_text
 from scripts.time_helpers import parse_rfc3339_ns as _parse_rfc3339_ns
 
 
@@ -57,13 +58,17 @@ def uplink_from_http_event(payload: Mapping[str, Any]) -> SensorUplink:
 
     device_info = _mapping(payload.get("deviceInfo"), "deviceInfo")
     dev_eui = _dev_eui(device_info.get("devEui"))
-    observed_at, observed_at_ns = _parse_rfc3339_ns(_text(payload.get("time"), "time"))
-    deduplication_id = UUID(_text(payload.get("deduplicationId"), "deduplicationId"))
+    observed_at, observed_at_ns = _parse_rfc3339_ns(
+        _required_json_text(payload.get("time"), "time")
+    )
+    deduplication_id = UUID(
+        _required_json_text(payload.get("deduplicationId"), "deduplicationId")
+    )
     encoded_data = payload.get("data")
     data = None
     if encoded_data not in (None, ""):
         try:
-            data = base64.b64decode(_text(encoded_data, "data"), validate=True)
+            data = base64.b64decode(_required_json_text(encoded_data, "data"), validate=True)
         except ValueError as exc:
             raise ValueError("data must be canonical base64") from exc
     rx_info_value = payload.get("rxInfo", [])
@@ -78,13 +83,15 @@ def uplink_from_http_event(payload: Mapping[str, Any]) -> SensorUplink:
         tenant_id=_optional_uuid(device_info.get("tenantId"), "tenantId"),
         tenant_name=_optional_text(device_info.get("tenantName")),
         application_id=_optional_uuid(device_info.get("applicationId"), "applicationId"),
-        application_name=_text(device_info.get("applicationName"), "applicationName"),
+        application_name=_required_json_text(
+            device_info.get("applicationName"), "applicationName"
+        ),
         device_profile_id=_optional_uuid(
             device_info.get("deviceProfileId"),
             "deviceProfileId",
         ),
         device_profile_name=_optional_text(device_info.get("deviceProfileName")),
-        device_name=_text(device_info.get("deviceName"), "deviceName"),
+        device_name=_required_json_text(device_info.get("deviceName"), "deviceName"),
         dev_eui=dev_eui,
         tags=_string_mapping(device_info.get("tags", {}), "tags"),
         dev_addr=_optional_hex(payload.get("devAddr"), 8, "devAddr"),
@@ -115,12 +122,6 @@ def _string_mapping(value: object, name: str) -> Mapping[str, str]:
     return {str(key): str(item) for key, item in record.items()}
 
 
-def _text(value: object, name: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{name} must be a non-empty string")
-    return value.strip()
-
-
 def _optional_text(value: object) -> str | None:
     if value in (None, ""):
         return None
@@ -133,13 +134,13 @@ def _optional_uuid(value: object, name: str) -> UUID | None:
     if value in (None, ""):
         return None
     try:
-        return UUID(_text(value, name))
+        return UUID(_required_json_text(value, name))
     except ValueError as exc:
         raise ValueError(f"{name} must be a UUID") from exc
 
 
 def _dev_eui(value: object) -> str:
-    normalized = _text(value, "devEui").lower()
+    normalized = _required_json_text(value, "devEui").lower()
     if _DEV_EUI_PATTERN.fullmatch(normalized) is None:
         raise ValueError("devEui must contain exactly 16 hexadecimal characters")
     return normalized
@@ -148,7 +149,7 @@ def _dev_eui(value: object) -> str:
 def _optional_hex(value: object, length: int, name: str) -> str | None:
     if value in (None, ""):
         return None
-    normalized = _text(value, name).lower()
+    normalized = _required_json_text(value, name).lower()
     if re.fullmatch(rf"[0-9a-f]{{{length}}}", normalized) is None:
         raise ValueError(f"{name} must contain exactly {length} hexadecimal characters")
     return normalized

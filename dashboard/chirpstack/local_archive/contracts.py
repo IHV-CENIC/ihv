@@ -10,6 +10,7 @@ import re
 from typing import Any, Mapping
 from uuid import UUID
 
+from scripts.json_helpers import required_json_text as _required_json_text
 from scripts.time_helpers import parse_rfc3339_ns as _parse_rfc3339_ns
 
 
@@ -66,20 +67,24 @@ def application_event(topic: str, raw_payload: bytes) -> ApplicationEvent | None
     device_info = payload.get("deviceInfo")
     if not isinstance(device_info, Mapping):
         raise ValueError("application uplink payload has no deviceInfo object")
-    payload_dev_eui = _required_text(device_info.get("devEui"), "deviceInfo.devEui").lower()
+    payload_dev_eui = _required_json_text(
+        device_info.get("devEui"), "deviceInfo.devEui"
+    ).lower()
     topic_dev_eui = topic_match.group("dev_eui").lower()
     if payload_dev_eui != topic_dev_eui:
         raise ValueError("application uplink DevEUI differs from its MQTT topic")
     payload_application_id = UUID(
-        _required_text(device_info.get("applicationId"), "deviceInfo.applicationId")
+        _required_json_text(device_info.get("applicationId"), "deviceInfo.applicationId")
     )
     topic_application_id = UUID(topic_match.group("application_id"))
     if payload_application_id != topic_application_id:
         raise ValueError("application uplink application ID differs from its MQTT topic")
-    event_time, event_time_ns = _parse_rfc3339_ns(_required_text(payload.get("time"), "time"))
+    event_time, event_time_ns = _parse_rfc3339_ns(
+        _required_json_text(payload.get("time"), "time")
+    )
     return ApplicationEvent(
         deduplication_id=UUID(
-            _required_text(payload.get("deduplicationId"), "deduplicationId")
+            _required_json_text(payload.get("deduplicationId"), "deduplicationId")
         ),
         event_time=event_time,
         event_time_ns=event_time_ns,
@@ -107,12 +112,6 @@ def gateway_event(topic: str, raw_payload: bytes) -> GatewayEvent | None:
         raw_payload=raw_payload,
         payload_sha256=hashlib.sha256(raw_payload).hexdigest(),
     )
-
-
-def _required_text(value: object, name: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{name} must be a non-empty string")
-    return value.strip()
 
 
 __all__ = [

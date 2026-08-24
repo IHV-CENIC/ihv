@@ -8,4 +8,5 @@
 !dashboard/influxdb/line_protocol.py
 !scripts/
 !scripts/__init__.py
+!scripts/json_helpers.py
 !scripts/time_helpers.py

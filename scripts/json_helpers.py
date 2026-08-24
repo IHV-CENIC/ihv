@@ -1,4 +1,4 @@
-"""Shared JSON document readers and writers for repo-level scripts."""
+"""Validate, read, and write JSON values for repo-level scripts."""
 
 from __future__ import annotations
 
@@ -7,6 +7,25 @@ from collections.abc import Mapping
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
+
+
+def required_json_text(value: object, name: str) -> str:
+    """Return one required non-empty string from a decoded JSON value.
+
+    Args:
+        value: Decoded value to validate.
+        name: JSON field name used in validation errors.
+
+    Returns:
+        The stripped non-empty string.
+
+    Raises:
+        ValueError: If ``value`` is not a string or contains only whitespace.
+    """
+
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a non-empty string")
+    return value.strip()
 
 
 def load_json_object(path: Path) -> dict[str, Any]:

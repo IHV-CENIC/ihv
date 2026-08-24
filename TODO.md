@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Centralize required JSON text validation for the ChirpStack archive and sensor-ingestion
+      contracts while preserving field errors and runtime image packaging.
+  - `scripts.json_helpers.required_json_text` now owns strict string-type, whitespace, and
+    error behavior; both contract modules import it directly, and both runtime images include
+    it.
+
 - [x] Centralize nanosecond RFC 3339 parsing for the local archive and sensor-ingestion
       contracts while preserving exact event identity and runtime image packaging.
 

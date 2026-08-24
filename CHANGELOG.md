@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Centralized decoded-JSON required-text validation in `scripts.json_helpers` and migrated the
+  ChirpStack local-archive plus sensor-ingestion contracts off their exact private copies.
+  String typing, whitespace stripping, field-specific errors, and runtime image contents remain
+  unchanged.
+
 - Added required environment-text normalization to the existing `map.environment` owner and
   migrated Field Capture plus sensor-ingestion settings to it. Both services retain their
   public configuration exception types and stripped-value behavior without private parser

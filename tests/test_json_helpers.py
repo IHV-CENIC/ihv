@@ -15,6 +15,7 @@ from scripts.json_helpers import (
     load_json_object,
     load_json_object_if_exists,
     load_json_records,
+    required_json_text,
     write_json,
     write_json_object_atomically,
 )
@@ -77,6 +78,15 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "storage/scripts/reconcile_backup_before_upload.py",
     "yolo/scripts/write_yolo26_cvat_provenance.py",
 )
+
+
+def test_required_json_text_strips_and_validates_decoded_values() -> None:
+    """Share one strict non-empty text contract across JSON consumers."""
+
+    assert required_json_text("  vineyard  ", "name") == "vineyard"
+    for value in (None, 3, "", " \t"):
+        with pytest.raises(ValueError, match="name must be a non-empty string"):
+            required_json_text(value, "name")
 
 
 def test_load_json_object_returns_object_payload(tmp_path: Path) -> None:
