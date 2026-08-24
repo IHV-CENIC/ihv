@@ -22,7 +22,7 @@ from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts.json_helpers import write_json
 from scripts.incluster_runtime import require_incluster_runtime
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso
 
 
 TAG_KEYS = ("application_name", "dev_eui", "device_name", "dr", "f_port", "frequency")
@@ -122,13 +122,6 @@ def _write(base_url: str, token: str, org: str, bucket: str, lines: list[str]) -
     return response.status
 
 
-def _parse_time(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("timestamps must include a timezone")
-    return parsed.astimezone(timezone.utc)
-
-
 def main() -> int:
     require_incluster_runtime("Influx primary-device replay")
     parser = argparse.ArgumentParser()
@@ -153,8 +146,8 @@ def main() -> int:
             raise ValueError(f"{args.influx_token_env} is required")
         if args.batch_lines < 1:
             raise ValueError("batch-lines must be positive")
-        start = _parse_time(args.start)
-        end = _parse_time(args.end)
+        start = parse_aware_rfc3339_utc(args.start)
+        end = parse_aware_rfc3339_utc(args.end)
         if end <= start:
             raise ValueError("end must be after start")
 

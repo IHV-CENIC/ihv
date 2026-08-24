@@ -2,6 +2,7 @@
 
 import pytest
 
+from dashboard.influxdb import replay_primary_device_window
 from dashboard.influxdb.replay_primary_device_window import (
     _field_literal,
     _timestamp_ns,
@@ -11,6 +12,7 @@ from dashboard.influxdb.replay_primary_device_window import (
 
 def test_timestamp_parser_preserves_nanoseconds() -> None:
     assert _timestamp_ns("2026-08-11T18:43:40.221548915Z") == 1_786_473_820_221_548_915
+    assert not hasattr(replay_primary_device_window, "_parse_time")
 
 
 def test_line_protocol_preserves_dynamic_device_tags_and_float_type() -> None:

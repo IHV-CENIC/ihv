@@ -88,6 +88,15 @@ def test_parse_rfc3339_utc_preserves_current_naive_conversion_contract(
     )
 
 
+def test_parse_aware_rfc3339_utc_requires_timezone_and_normalizes_offsets() -> None:
+    """Provide strict aware-UTC parsing for operational time windows."""
+
+    expected = datetime(2026, 8, 17, 12, 34, 56, tzinfo=timezone.utc)
+    assert time_helpers.parse_aware_rfc3339_utc("2026-08-17T05:34:56-07:00") == expected
+    with pytest.raises(ValueError, match="timestamps must include a timezone"):
+        time_helpers.parse_aware_rfc3339_utc("2026-08-17T12:34:56")
+
+
 def test_rfc3339_timestamp_ms_normalizes_offsets() -> None:
     """Return the same whole-millisecond epoch for equivalent RFC3339 values."""
 

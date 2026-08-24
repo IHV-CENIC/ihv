@@ -25,7 +25,7 @@ from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
 from scripts.json_helpers import write_json
 from scripts.incluster_runtime import require_incluster_runtime
-from scripts.time_helpers import utc_now_iso
+from scripts.time_helpers import parse_aware_rfc3339_utc, utc_now_iso
 
 
 _DEFAULT_START = "2026-01-22T00:00:00Z"
@@ -74,8 +74,8 @@ def main() -> int:
     args = parser.parse_args()
     repository: SensorRepository | None = None
     try:
-        start = _timestamp(args.start)
-        end = _timestamp(args.end)
+        start = parse_aware_rfc3339_utc(args.start)
+        end = parse_aware_rfc3339_utc(args.end)
         if end <= start:
             raise ValueError("end must be after start")
         if args.window_hours < 1 or args.window_hours > 24 * 31:
@@ -226,13 +226,6 @@ def main() -> int:
     finally:
         if repository is not None:
             repository.close()
-
-
-def _timestamp(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("timestamps must include a timezone")
-    return parsed.astimezone(timezone.utc)
 
 
 def _reuse_existing_window(

@@ -433,3 +433,6 @@
 
 - [x] Centralize sensor-store scalar classification and equality semantics without changing
       no-overwrite reconciliation plans or conflict detection.
+
+- [x] Route timezone-qualified replay and backfill windows through the shared aware-UTC parser
+      without changing accepted offsets or naive-timestamp rejection.

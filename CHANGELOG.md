@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Added the strict `scripts.time_helpers.parse_aware_rfc3339_utc` owner and routed
+  primary-device replay, sensor-history backfill, and Unix-millisecond conversion through it.
+  The two CLI-local window parsers are retired, timezone-less windows still fail closed, and
+  the legacy lenient UTC-normalization contract remains unchanged.
+
 - Centralized sensor-store scalar classification and equality in
   `dashboard.chirpstack.payload_scalars`, removing the duplicated private policies from both
   reconciliation directions. Boolean values remain distinct from numeric values, while integer
