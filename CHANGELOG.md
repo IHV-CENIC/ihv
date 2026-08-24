@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.sensor_store_payload_classification` as the pure owner for
+  packet-pair canonical-value comparison, mismatch counts, redacted samples, and repair
+  decisions. The live classifier retains ThingsBoard/PostgreSQL discovery, bounded reads,
+  parity-drift rejection, and report assembly without re-exporting pure policy; the existing
+  reconciliation image already packages the complete dashboard source tree.
+
 - Added `dashboard.influxdb.sensor_notebook_sources` as the direct owner for verified public
   sensor device/measurement contracts, display labels, and ATMOS 41 decoding and frame
   expansion. The generic notebook runtime retains public InfluxDB configuration, bounded Flux,

@@ -892,10 +892,13 @@ and key plus the exact live candidate-plan SHA-256 and value count.
 timestamp tolerance, and frame report projection for parity, classification, and both repair
 directions. `sensor_store_payload_reads` owns ThingsBoard/PostgreSQL payload digests,
 frame-keyed detailed values, cross-store key aliases, and typed canonical scalar encoding;
-`sensor_store_parity` retains frame reads and audit assembly. `thingsboard_payload_repair_plan`
-owns pure repair records, selected report scope, missing/equal/conflict classification,
-value-bound hashing, and redacted samples; `reconcile_thingsboard_payload_fields` owns bounded
-reads, transactional no-overwrite writes, approval checks, and post-write re-planning.
+`sensor_store_parity` retains frame reads and audit assembly.
+`sensor_store_payload_classification` owns packet-pair value classification, redacted samples,
+and repair decisions; `classify_sensor_store_payload_mismatches` retains live source discovery,
+reads, parity-drift rejection, and report assembly. `thingsboard_payload_repair_plan` owns pure
+repair records, selected report scope, missing/equal/conflict classification, value-bound
+hashing, and redacted samples; `reconcile_thingsboard_payload_fields` owns bounded reads,
+transactional no-overwrite writes, approval checks, and post-write re-planning.
 `postgres_payload_repair_plan` owns count-based authoritative-key selection and matched scalar
 additions in the reverse direction; `reconcile_postgres_payload_fields` retains source reads,
 batched ThingsBoard writes, and retry policy. Neither reconciler re-exports its planning
@@ -905,8 +908,9 @@ The default `payload-mismatch-classification` action rechecks every mismatch fro
 parity report against complete packet pairs. Value lookup is keyed by both timestamp and frame
 counter so distinct uplinks collapsed into the same millisecond cannot reuse one another's
 payload. Runtime reports contain only canonical-value fingerprints, lengths, and
-multiplicities; they contain neither source values nor credentials. The normalized live
-2026-08-22 evidence omits even those samples and is retained at
+multiplicities; the live owner imports that pure policy directly without re-exporting it, and
+reports contain neither source values nor credentials. The normalized live 2026-08-22 evidence
+omits even those samples and is retained at
 `dashboard/chirpstack/reconciliation/sensor-store-payload-mismatch-classification.json`.
 
 Apply `dashboard/chirpstack/k8s/reconciliation-rbac.yaml`, then run the bounded

@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Extract packet-pair payload classification, redacted samples, and repair decisions from
+      live sensor-store reads and reconciliation report assembly.
+  - `sensor_store_payload_classification` now owns canonical pair comparison, classification
+    counts, redacted fingerprints, and repair decisions; the live classifier retains device
+    discovery, bounded reads, parity-drift rejection, and report assembly without re-exporting
+    pure policy.
+
 - [x] Extract verified sensor source contracts and ATMOS normalization from generic InfluxDB
       query, DataFrame, and plotting behavior while preserving every generated notebook.
   - `sensor_notebook_sources` now owns exact device/measurement mappings, display labels, and

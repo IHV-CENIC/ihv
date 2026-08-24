@@ -3,6 +3,9 @@
 from dashboard.chirpstack import classify_sensor_store_payload_mismatches as classifier
 
 from dashboard.chirpstack.classify_sensor_store_payload_mismatches import (
+    classify_sensor_store_payload_mismatches,
+)
+from dashboard.chirpstack.sensor_store_payload_classification import (
     classify_matched_payload_values,
 )
 from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
@@ -95,3 +98,9 @@ def test_classifier_does_not_reuse_values_across_same_millisecond_counters() -> 
     assert report["thingsboard_only_scalar_frame_count"] == 1
     assert not hasattr(classifier, "_read_thingsboard_payload_values")
     assert not hasattr(classifier, "_read_postgres_payload_values")
+
+
+def test_live_classifier_does_not_reexport_pure_policy() -> None:
+    """Keep read orchestration from becoming a compatibility facade for pure policy."""
+    assert callable(classify_sensor_store_payload_mismatches)
+    assert not hasattr(classifier, "classify_matched_payload_values")
