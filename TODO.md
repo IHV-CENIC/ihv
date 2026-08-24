@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Extract sensor-store payload reads and key canonicalization from parity and mismatch
+      classification while preserving alias handling, typed canonical values, digest semantics,
+      and frame-keyed comparison.
+  - `sensor_store_payload_reads` now owns ThingsBoard/PostgreSQL digest and detailed-value
+    reads, cross-store key aliases, and canonical scalar encoding; parity retains audit
+    assembly while classification retains repair decisions and credential-free samples.
+
 - [x] Extract the shared sensor-store frame identity and matching contract from parity I/O
       while preserving counter-reset disambiguation, timestamp tolerance, frame reports, and
       all reconciliation consumers.

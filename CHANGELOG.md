@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.sensor_store_payload_reads` as the shared owner for
+  ThingsBoard/PostgreSQL payload digests, frame-keyed detailed values, cross-store key aliases,
+  and typed canonical scalar encoding. Parity now retains audit assembly while mismatch
+  classification retains repair decisions and credential-free samples.
+
 - Added `dashboard.chirpstack.sensor_store_frame_identity` as the shared owner for ordered
   frame identities, counter-reset-aware nearest matching, timestamp tolerance, and report
   projection. Parity, classification, and both repair directions now import it directly; the

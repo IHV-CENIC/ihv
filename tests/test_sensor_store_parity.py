@@ -53,4 +53,6 @@ def test_frame_parity_does_not_reuse_one_candidate_or_cross_boundary() -> None:
         match_frame_identities([], [], tolerance_ms=-1)
     assert not hasattr(sensor_store_parity, "FrameIdentity")
     assert not hasattr(sensor_store_parity, "match_frame_identities")
+    assert not hasattr(sensor_store_parity, "_read_thingsboard_payload_digests")
+    assert not hasattr(sensor_store_parity, "_read_postgres_payload_digests")
     assert not hasattr(sensor_store_parity, "parse_timestamp")

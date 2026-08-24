@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Mapping, Sequence
 import hashlib
 from typing import Any
@@ -11,6 +11,7 @@ from dashboard.chirpstack.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
+from dashboard.chirpstack import sensor_store_payload_reads as payload_reads
 from dashboard.chirpstack.sensor_store_parity import (
     read_postgres_frames,
     read_thingsboard_frames,
@@ -19,17 +20,14 @@ from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
-FrameValueKey = tuple[int, int]
-PayloadValues = Mapping[FrameValueKey, Sequence[str]]
-MutablePayloadValues = dict[str, dict[FrameValueKey, list[str]]]
 _SAMPLE_LIMIT = 5
 
 
 def classify_matched_payload_values(
     matches: Sequence[tuple[FrameIdentity, FrameIdentity]],
     *,
-    thingsboard_values: PayloadValues,
-    postgres_values: PayloadValues,
+    thingsboard_values: payload_reads.PayloadValues,
+    postgres_values: payload_reads.PayloadValues,
 ) -> dict[str, Any]:
     """Explain one digest mismatch against the complete packet-pair mapping."""
 
@@ -40,8 +38,8 @@ def classify_matched_payload_values(
     thingsboard_only_scalar_frames = 0
     thingsboard_only_non_scalar_frames = 0
     samples: list[dict[str, Any]] = []
-    matched_thingsboard_frames: set[FrameValueKey] = set()
-    matched_postgres_frames: set[FrameValueKey] = set()
+    matched_thingsboard_frames: set[payload_reads.FrameValueKey] = set()
+    matched_postgres_frames: set[payload_reads.FrameValueKey] = set()
 
     for thingsboard_frame, postgres_frame in matches:
         thingsboard_key = (
@@ -224,7 +222,7 @@ def classify_sensor_store_payload_mismatches(
                 f"thingsboard_only={len(thingsboard_only)}, "
                 f"postgres_only={len(postgres_only)}"
             )
-        thingsboard_values = _read_thingsboard_payload_values(
+        thingsboard_values = payload_reads.read_thingsboard_payload_values(
             thingsboard_connection,
             device_id=str(source["id"]),
             frame_counter_key=frame_counter_key,
@@ -232,7 +230,7 @@ def classify_sensor_store_payload_mismatches(
             start_ms=start_ms,
             end_ms=end_ms,
         )
-        postgres_values = _read_postgres_payload_values(
+        postgres_values = payload_reads.read_postgres_payload_values(
             postgres_connection,
             dev_eui=dev_eui,
             canonical_keys=mismatch_keys,
@@ -305,171 +303,6 @@ def _mismatch_keys(records: Sequence[object]) -> set[str]:
             raise ValueError("decoded payload mismatch must be an object")
         keys.add(str(record["key"]))
     return keys
-
-
-def _read_thingsboard_payload_values(
-    connection: Any,
-    *,
-    device_id: str,
-    frame_counter_key: int,
-    canonical_keys: set[str],
-    start_ms: int,
-    end_ms: int,
-) -> MutablePayloadValues:
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT key_id, key FROM key_dictionary WHERE key LIKE 'data_%%'")
-        key_rows = [
-            (int(key_id), str(key))
-            for key_id, key in cursor
-            if _canonical_thingsboard_key(str(key)) in canonical_keys
-        ]
-        if not key_rows:
-            return {}
-        cursor.execute(
-            """
-            SELECT t.ts, COALESCE(counter.long_v, counter.dbl_v::bigint), kd.key,
-                   CASE
-                     WHEN kd.key LIKE 'data_messages_0_%%Version'
-                       AND t.dbl_v IS NOT NULL THEN
-                       's:' || length(trim_scale(t.dbl_v::numeric)::text)::text || ':'
-                         || trim_scale(t.dbl_v::numeric)::text
-                     WHEN kd.key LIKE 'data_messages_0_%%Version'
-                       AND t.long_v IS NOT NULL THEN
-                       's:' || length(t.long_v::text)::text || ':' || t.long_v::text
-                     WHEN t.dbl_v IS NOT NULL
-                       THEN 'n:' || trim_scale(t.dbl_v::numeric)::text
-                     WHEN t.long_v IS NOT NULL
-                       THEN 'n:' || trim_scale(t.long_v::numeric)::text
-                     WHEN t.str_v IS NOT NULL AND kd.key IN (
-                       'data_sum', 'data_data_sum', 'data_datas_sum'
-                     ) THEN
-                       's:' || length(regexp_replace(
-                         t.str_v, '[[:space:]]', '', 'g'
-                       ))::text || ':' || regexp_replace(
-                         t.str_v, '[[:space:]]', '', 'g'
-                       )
-                     WHEN t.str_v IS NOT NULL AND kd.key = 'data_payload' THEN
-                       's:' || length(upper(trim(t.str_v)))::text || ':'
-                         || upper(trim(t.str_v))
-                     WHEN t.str_v IS NOT NULL
-                       THEN 's:' || length(t.str_v)::text || ':' || t.str_v
-                     WHEN t.bool_v IS NOT NULL
-                       THEN 'b:' || t.bool_v::text
-                     WHEN t.json_v IS NOT NULL
-                       THEN 'j:' || t.json_v::jsonb::text
-                   END AS canonical_value
-            FROM ts_kv t
-            JOIN key_dictionary kd ON kd.key_id = t.key
-            JOIN ts_kv counter
-              ON counter.entity_id = t.entity_id
-             AND counter.ts = t.ts
-             AND counter.key = %s
-            WHERE t.entity_id = %s AND t.ts >= %s AND t.ts < %s
-              AND t.key = ANY(%s)
-            ORDER BY t.ts, kd.key
-            """,
-            (
-                frame_counter_key,
-                device_id,
-                start_ms,
-                end_ms,
-                [item[0] for item in key_rows],
-            ),
-        )
-        values: MutablePayloadValues = defaultdict(lambda: defaultdict(list))
-        for timestamp_ms, frame_counter, raw_key, canonical_value in cursor:
-            if canonical_value is not None:
-                frame_key = (int(timestamp_ms), int(frame_counter))
-                values[_canonical_thingsboard_key(str(raw_key))][frame_key].append(
-                    str(canonical_value)
-                )
-        return {key: dict(by_timestamp) for key, by_timestamp in values.items()}
-
-
-def _read_postgres_payload_values(
-    connection: Any,
-    *,
-    dev_eui: str,
-    canonical_keys: set[str],
-    start_ms: int,
-    end_ms: int,
-) -> MutablePayloadValues:
-    raw_keys = sorted(
-        {
-            raw_key
-            for canonical_key in canonical_keys
-            for raw_key in _postgres_raw_keys(canonical_key)
-        }
-    )
-    if not raw_keys:
-        return {}
-    with connection.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT u.observed_at_ns / 1000000, u.f_cnt, field.key,
-                   CASE jsonb_typeof(field.value)
-                     WHEN 'number' THEN CASE
-                       WHEN field.key LIKE 'messages_0_%%Version' THEN
-                         's:' || length(trim_scale(
-                           (field.value #>> '{}')::numeric
-                         )::text)::text || ':' || trim_scale(
-                           (field.value #>> '{}')::numeric
-                         )::text
-                       ELSE 'n:' || trim_scale(
-                         (field.value #>> '{}')::numeric
-                       )::text
-                     END
-                     WHEN 'string' THEN CASE
-                       WHEN field.key IN ('sum', 'data_sum', 'datas_sum') THEN
-                         's:' || length(regexp_replace(
-                           field.value #>> '{}', '[[:space:]]', '', 'g'
-                         ))::text || ':' || regexp_replace(
-                           field.value #>> '{}', '[[:space:]]', '', 'g'
-                         )
-                       WHEN field.key = 'payload' THEN
-                         's:' || length(upper(trim(
-                           field.value #>> '{}'
-                         )))::text || ':' || upper(trim(field.value #>> '{}'))
-                       ELSE 's:' || length(field.value #>> '{}')::text || ':'
-                         || (field.value #>> '{}')
-                     END
-                     WHEN 'boolean' THEN 'b:' || (field.value #>> '{}')
-                     ELSE 'j:' || field.value::text
-                   END AS canonical_value
-            FROM chirpstack.uplinks u
-            CROSS JOIN LATERAL jsonb_each(u.object) AS field
-            WHERE u.dev_eui = %s
-              AND u.observed_at_ns >= %s AND u.observed_at_ns < %s
-              AND u.f_cnt IS NOT NULL
-              AND u.sources @> ARRAY['influxdb']::text[]
-              AND field.key = ANY(%s)
-            ORDER BY u.observed_at_ns, field.key
-            """,
-            (dev_eui, start_ms * 1_000_000, end_ms * 1_000_000, raw_keys),
-        )
-        values: MutablePayloadValues = defaultdict(lambda: defaultdict(list))
-        for timestamp_ms, frame_counter, raw_key, canonical_value in cursor:
-            frame_key = (int(timestamp_ms), int(frame_counter))
-            values[_canonical_postgres_key(str(raw_key))][frame_key].append(
-                str(canonical_value)
-            )
-        return {key: dict(by_timestamp) for key, by_timestamp in values.items()}
-
-
-def _canonical_thingsboard_key(key: str) -> str:
-    return "data_data_sum" if key == "data_sum" else key
-
-
-def _canonical_postgres_key(key: str) -> str:
-    return "data_data_sum" if key == "sum" else f"data_{key}"
-
-
-def _postgres_raw_keys(canonical_key: str) -> tuple[str, ...]:
-    if canonical_key == "data_data_sum":
-        return ("sum", "data_sum")
-    if not canonical_key.startswith("data_"):
-        raise ValueError(f"payload key is not canonical: {canonical_key}")
-    return (canonical_key.removeprefix("data_"),)
 
 
 def _sample_record(

@@ -886,12 +886,13 @@ separately mounted API Secret. PostgreSQL payload additions instead require an e
 and key plus the exact live candidate-plan SHA-256 and value count.
 `sensor_store_frame_identity` owns ordered frame records, counter-reset-aware nearest matching,
 timestamp tolerance, and frame report projection for parity, classification, and both repair
-directions; `sensor_store_parity` retains database reads, payload digests, and audit assembly.
-`thingsboard_payload_repair_plan` owns pure repair records, selected report scope,
-missing/equal/conflict classification, value-bound hashing, and redacted samples;
-`reconcile_thingsboard_payload_fields` owns bounded reads, transactional no-overwrite writes,
-approval checks, and post-write re-planning. The reconciler does not re-export the planning
-surface.
+directions. `sensor_store_payload_reads` owns ThingsBoard/PostgreSQL payload digests,
+frame-keyed detailed values, cross-store key aliases, and typed canonical scalar encoding;
+`sensor_store_parity` retains frame reads and audit assembly. `thingsboard_payload_repair_plan`
+owns pure repair records, selected report scope, missing/equal/conflict classification,
+value-bound hashing, and redacted samples; `reconcile_thingsboard_payload_fields` owns bounded
+reads, transactional no-overwrite writes, approval checks, and post-write re-planning. The
+reconciler does not re-export the planning surface.
 
 The default `payload-mismatch-classification` action rechecks every mismatch from the frozen
 parity report against complete packet pairs. Value lookup is keyed by both timestamp and frame
