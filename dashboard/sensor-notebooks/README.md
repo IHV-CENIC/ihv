@@ -4,13 +4,16 @@ These notebooks provide public, read-only exploration of the live `ihv` InfluxDB
 cover four EM500 CO2 devices, the block-I ATMOS 41, four SE01 soil devices, the first SE0X
 four-probe device, and two SenseCAP S2103 CO2 devices.
 
-The notebooks import `dashboard.influxdb.sensor_notebook`, which owns:
+The notebooks import two direct shared owners:
 
-- the public URL, organization, bucket, and deliberately public read-only token;
-- exact `device_name`, `_measurement`, and `_field == "value"` filters verified against live
-  InfluxDB;
-- display labels for the EM500, SE01, SE0X, and SenseCAP measurements; and
-- the ATMOS 41 Gen2 signed-value decoder aligned with the deployed ThingsBoard normalizer.
+- `dashboard.influxdb.sensor_notebook` owns the public URL, organization, bucket, deliberately
+  public read-only token, bounded Flux query, DataFrame loading, and plotting behavior; and
+- `dashboard.influxdb.sensor_notebook_sources` owns the exact `device_name` and `_measurement`
+  contracts, display labels for EM500, SE01, SE0X, and SenseCAP, and the ATMOS 41 Gen2
+  signed-value decoder aligned with the deployed ThingsBoard normalizer.
+
+The generic query owner always restricts reads to `_field == "value"`; generated notebooks
+import both modules directly rather than relying on a compatibility facade.
 
 The token is authorization `112c62375f994000` (`Public read-only IHV sensor notebooks`). It has
 one permission: read bucket `ihv` (`68146e83879c56c4`). The external proxy exposes only

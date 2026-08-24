@@ -7,19 +7,28 @@ from pathlib import Path
 
 import pytest
 
+from dashboard.influxdb import sensor_notebook
 from dashboard.influxdb.generate_sensor_notebooks import DEFINITIONS, render_notebook
 from dashboard.influxdb.sensor_notebook import (
+    PUBLIC_READ_TOKEN,
+    build_flux_query,
+)
+from dashboard.influxdb.sensor_notebook_sources import (
     ATMOS41_DEVICE,
     ATMOS41_RAW_MEASUREMENT,
-    PUBLIC_READ_TOKEN,
     atmos41_spec,
-    build_flux_query,
     decode_atmos41_response,
     em500_spec,
     se01_spec,
     se0x_spec,
     sensecap_spec,
 )
+
+
+def test_sensor_source_contracts_have_one_direct_owner() -> None:
+    """Prevent the generic notebook runtime from becoming a source-contract facade."""
+    assert not hasattr(sensor_notebook, "em500_spec")
+    assert not hasattr(sensor_notebook, "decode_atmos41_response")
 
 
 def test_flux_query_uses_exact_devices_measurements_and_value_field() -> None:

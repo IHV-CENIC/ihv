@@ -27,31 +27,31 @@ DEFINITIONS = (
         "influx-EM500-CO2-915M-1.ipynb",
         "EM500 CO2 sensor 1",
         "Inspect one week of CO2, humidity, pressure, and temperature data.",
-        'sensors.em500_spec("EM500-CO2-915M-1")',
+        'sources.em500_spec("EM500-CO2-915M-1")',
     ),
     NotebookDefinition(
         "influx-EM500-CO2-915M-2.ipynb",
         "EM500 CO2 sensor 2",
         "Inspect one week of CO2, humidity, pressure, and temperature data.",
-        'sensors.em500_spec("EM500-CO2-915M-2")',
+        'sources.em500_spec("EM500-CO2-915M-2")',
     ),
     NotebookDefinition(
         "influx-EM500-CO2-915M-3.ipynb",
         "EM500 CO2 sensor 3",
         "Inspect one week of CO2, humidity, pressure, and temperature data.",
-        'sensors.em500_spec("EM500-CO2-915M-3")',
+        'sources.em500_spec("EM500-CO2-915M-3")',
     ),
     NotebookDefinition(
         "influx-EM500-CO2-915M-4.ipynb",
         "EM500 CO2 sensor 4",
         "Inspect one week of CO2, humidity, pressure, and temperature data.",
-        'sensors.em500_spec("EM500-CO2-915M-4")',
+        'sources.em500_spec("EM500-CO2-915M-4")',
     ),
     NotebookDefinition(
         "influx-EM500-CO2-915M-ALL.ipynb",
         "EM500 CO2 sensors 1-4",
         "Compare one week of CO2, humidity, pressure, and temperature across four devices.",
-        "sensors.em500_spec(\n"
+        "sources.em500_spec(\n"
         '    "EM500-CO2-915M-1",\n'
         '    "EM500-CO2-915M-2",\n'
         '    "EM500-CO2-915M-3",\n'
@@ -62,51 +62,51 @@ DEFINITIONS = (
         "influx-SDI-12-LS-ATMOS-41.ipynb",
         "ATMOS 41 weather station",
         "Decode and inspect one week of raw ATMOS 41 Gen2 observations from block I.",
-        "sensors.atmos41_spec()",
+        "sources.atmos41_spec()",
         expand_atmos41=True,
     ),
     NotebookDefinition(
         "influx-SE01-LS-1.ipynb",
         "SE01 soil sensor 1",
         "Inspect one week of soil conductivity, temperature, and water content.",
-        'sensors.se01_spec("SE01-LS-1")',
+        'sources.se01_spec("SE01-LS-1")',
     ),
     NotebookDefinition(
         "influx-SE01-LS-2.ipynb",
         "SE01 soil sensor 2",
         "Inspect one week of soil conductivity, temperature, and water content.",
-        'sensors.se01_spec("SE01-LS-2")',
+        'sources.se01_spec("SE01-LS-2")',
     ),
     NotebookDefinition(
         "influx-SE01-LS-3.ipynb",
         "SE01 soil sensor 3",
         "Inspect one week of soil conductivity, temperature, and water content.",
-        'sensors.se01_spec("SE01-LS-3")',
+        'sources.se01_spec("SE01-LS-3")',
     ),
     NotebookDefinition(
         "influx-SE01-LS-4.ipynb",
         "SE01 soil sensor 4",
         "Inspect one week of soil conductivity, temperature, and water content.",
-        'sensors.se01_spec("SE01-LS-4")',
+        'sources.se01_spec("SE01-LS-4")',
     ),
     NotebookDefinition(
         "influx-SE0X-LS.ipynb",
         "SE0X four-probe soil sensor",
         "Inspect one week of conductivity, temperature, and water content "
         "for all four probes.",
-        'sensors.se0x_spec("SE0X-LS-1")',
+        'sources.se0x_spec("SE0X-LS-1")',
     ),
     NotebookDefinition(
         "influx-SenseCAP-S2103-CO2-1.ipynb",
         "SenseCAP S2103 CO2 sensor 1",
         "Inspect one week of temperature, humidity, and CO2 data.",
-        'sensors.sensecap_spec("SenseCAP-S2103-CO2-1")',
+        'sources.sensecap_spec("SenseCAP-S2103-CO2-1")',
     ),
     NotebookDefinition(
         "influx-SenseCAP-S2103-CO2-2.ipynb",
         "SenseCAP S2103 CO2 sensor 2",
         "Inspect one week of temperature, humidity, and CO2 data.",
-        'sensors.sensecap_spec("SenseCAP-S2103-CO2-2")',
+        'sources.sensecap_spec("SenseCAP-S2103-CO2-2")',
     ),
 )
 
@@ -146,19 +146,20 @@ repo_root = next(
 if str(repo_root) not in sys.path:
     sys.path.insert(0, str(repo_root))
 
-from dashboard.influxdb import sensor_notebook as sensors  # noqa: E402
+from dashboard.influxdb import sensor_notebook as runtime  # noqa: E402
+from dashboard.influxdb import sensor_notebook_sources as sources  # noqa: E402
 
 spec = {definition.spec_expression}
 range_start = "-1w"
-sensors.describe_source(spec)
+runtime.describe_source(spec)
 """
-    load_expression = "sensors.load_sensor_frame(spec, range_start=range_start)"
+    load_expression = "runtime.load_sensor_frame(spec, range_start=range_start)"
     if definition.expand_atmos41:
-        load_expression = f"sensors.expand_atmos41_frame({load_expression})"
+        load_expression = f"sources.expand_atmos41_frame({load_expression})"
     execution = f"""
 frame = {load_expression}
 display(frame.head(200))
-sensors.plot_sensor_frame(frame, title=spec.title)
+runtime.plot_sensor_frame(frame, title=spec.title)
 """
     return {
         "cells": [

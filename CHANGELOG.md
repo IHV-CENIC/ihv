@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `dashboard.influxdb.sensor_notebook_sources` as the direct owner for verified public
+  sensor device/measurement contracts, display labels, and ATMOS 41 decoding and frame
+  expansion. The generic notebook runtime retains public InfluxDB configuration, bounded Flux,
+  DataFrame loading, and plotting; all 13 generated notebooks now import both owners directly
+  without source-contract compatibility exports.
+
 - Added `scripts.prometheus_alert_contract` as the pure owner for stable alert-series identity,
   IHV namespace/team filtering, prior firing-state selection, and operator reason composition.
   The email bridge retains Prometheus API, SMTP, Kubernetes transition-state, outage, and CLI

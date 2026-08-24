@@ -234,6 +234,13 @@
 
 ## Maintenance
 
+- [x] Extract verified sensor source contracts and ATMOS normalization from generic InfluxDB
+      query, DataFrame, and plotting behavior while preserving every generated notebook.
+  - `sensor_notebook_sources` now owns exact device/measurement mappings, display labels, and
+    ATMOS 41 decoding/frame expansion; `sensor_notebook` retains public query configuration,
+    bounded Flux, DataFrame loading, and plotting, and all generated notebooks import both
+    direct owners without compatibility exports.
+
 - [x] Extract pure Prometheus alert identity, owned-series selection, recovery-state decoding,
       and operator reason composition from API, SMTP, Kubernetes-state, and CLI orchestration
       while preserving filtering, deduplication, recovery delivery, and runtime packaging.
