@@ -4,22 +4,31 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from pathlib import Path
-import sys
-from urllib.error import HTTPError, URLError
 
+from dashboard.variable_inventory_command import (
+    run_variable_inventory_cli as _run_variable_inventory_cli,
+)
 from dashboard.influxdb.influxdb_variable_inventory import (
     collect_inventory as _collect_inventory,
 )
 from dashboard.influxdb.influxdb_variable_markdown import (
     render_variables_markdown as _render_variables_markdown,
 )
-from scripts.json_helpers import write_json
 from dashboard.influxdb.influxdb_common import INFLUXDB_CREDENTIALS_PATH
 
 
-def main() -> int:
-    """Run the CLI variable probe and return a process-style exit code."""
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the InfluxDB variable probe through the shared command owner.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
+
+    Returns:
+        Zero after a successful probe, or one after a handled collection failure.
+    """
+
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--config",
@@ -28,24 +37,13 @@ def main() -> int:
     )
     parser.add_argument("--bucket", default="ihv")
     parser.add_argument("--range-start", default="-365d")
-    parser.add_argument("--json-output", type=Path)
-    parser.add_argument("--variables-output", type=Path)
-    args = parser.parse_args()
-
-    try:
-        inventory = _collect_inventory(args.config, args.bucket, args.range_start)
-    except (HTTPError, URLError, OSError, ValueError) as exc:
-        print(f"InfluxDB variable probe failed: {exc}", file=sys.stderr)
-        return 1
-
-    if args.json_output:
-        write_json(args.json_output, inventory)
-    rendered = _render_variables_markdown(inventory)
-    if args.variables_output:
-        args.variables_output.write_text(rendered, encoding="utf-8")
-    else:
-        print(rendered, end="")
-    return 0
+    return _run_variable_inventory_cli(
+        parser,
+        lambda args: _collect_inventory(args.config, args.bucket, args.range_start),
+        _render_variables_markdown,
+        failure_label="InfluxDB variable probe",
+        argv=argv,
+    )
 
 
 __all__ = ["main"]

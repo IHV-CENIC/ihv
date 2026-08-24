@@ -1050,7 +1050,9 @@ The last redacted live inventory reports are stored at
 The human-readable variable inventory checked into this repo is `dashboard/influxdb/VARIABLES`,
 refreshed by `dashboard/influxdb/influxdb_variables.py`. That package command composes
 `influxdb_variable_inventory` for live measurement/tag collection and
-`influxdb_variable_markdown` for report rendering without forwarding either API. Likewise,
+`influxdb_variable_markdown` for report rendering without forwarding either API. Its common
+JSON/Markdown output and handled-failure lifecycle is shared with the ThingsBoard variable
+probe through `dashboard.variable_inventory_command`. Likewise,
 `dashboard/influxdb/influxdb_inventory.py` composes `influxdb_bucket_inventory` for live
 bucket, measurement, and field collection with `influxdb_inventory_summary` for console output.
 
@@ -1183,8 +1185,11 @@ The full live-backed inventory is tracked in `dashboard/thingsboard/VARIABLES`, 
 `dashboard/thingsboard/thingsboard_variables.py`. Per-dashboard redaction belongs to
 `thingsboard_variable_summary.py`; the command passes those summaries to
 `thingsboard_variable_inventory.py` for fleet-wide alias and canonical data-key aggregation,
-then passes the collected payload to `thingsboard_variable_markdown.py` for review output.
-These direct owners are covered separately from authenticated client and transport behavior.
+then passes the collected payload to `thingsboard_variable_markdown.py` for review output. The
+InfluxDB and ThingsBoard variable probes share only their output arguments, expected-failure
+handling, canonical JSON, and Markdown destination behavior through
+`dashboard.variable_inventory_command`; their direct collection and rendering owners remain
+separate from authenticated client and transport behavior.
 
 ### Root Rule-Chain Health
 

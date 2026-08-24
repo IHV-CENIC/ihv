@@ -425,6 +425,11 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Centralize cross-service variable-inventory CLI output and failure handling while
+      preserving the InfluxDB and ThingsBoard collectors, renderers, and domain arguments.
+  - `dashboard.variable_inventory_command` now owns both output destinations, canonical JSON,
+    stdout rendering, and expected collection failures; each probe retains its service policy.
+
 - [x] Give ChirpStack recovery, device/profile management, and EM300 audit paths one shared
       application/device/tenant stub owner while preserving their specialized services.
   - `ChirpStackDeviceClient` now owns the three shared stubs; recovery adds its event service,

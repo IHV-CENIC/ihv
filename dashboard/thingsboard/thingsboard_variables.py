@@ -4,12 +4,13 @@
 from __future__ import annotations
 
 import argparse
-import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
 
-from scripts.json_helpers import write_json
+from dashboard.variable_inventory_command import (
+    run_variable_inventory_cli as _run_variable_inventory_cli,
+)
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
@@ -62,8 +63,16 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
     }
 
 
-def main() -> int:
-    """Run the CLI variable probe and return a process-style exit code."""
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the ThingsBoard variable probe through the shared command owner.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
+
+    Returns:
+        Zero after a successful probe, or one after a handled collection failure.
+    """
+
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--config",
@@ -71,24 +80,13 @@ def main() -> int:
         type=Path,
     )
     parser.add_argument("--page-size", default=100, type=int)
-    parser.add_argument("--json-output", type=Path)
-    parser.add_argument("--variables-output", type=Path)
-    args = parser.parse_args()
-
-    try:
-        inventory = collect_inventory(args.config, args.page_size)
-    except (HTTPError, URLError, OSError, ValueError) as exc:
-        print(f"ThingsBoard variable probe failed: {exc}", file=sys.stderr)
-        return 1
-
-    if args.json_output:
-        write_json(args.json_output, inventory)
-    rendered = render_markdown(inventory)
-    if args.variables_output:
-        args.variables_output.write_text(rendered, encoding="utf-8")
-    else:
-        print(rendered, end="")
-    return 0
+    return _run_variable_inventory_cli(
+        parser,
+        lambda args: collect_inventory(args.config, args.page_size),
+        render_markdown,
+        failure_label="ThingsBoard variable probe",
+        argv=argv,
+    )
 
 
 if __name__ == "__main__":

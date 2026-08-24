@@ -2,6 +2,10 @@
 
 ## 2026-08-24
 
+- Added `dashboard.variable_inventory_command` and migrated the InfluxDB and ThingsBoard
+  variable probes to its common JSON/Markdown output and handled-failure lifecycle. Their
+  credentials, domain arguments, collectors, payloads, and renderers remain service-specific.
+
 - Added `ChirpStackDeviceClient` as the shared application/device/tenant gRPC owner used by
   history recovery and profile management. The recovery client adds only its event service, the
   manager adds only its profile service, and the EM300-DI audit reuses the tenant stub.
