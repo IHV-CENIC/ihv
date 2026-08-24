@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Added `map.sensor_ingestion.influx_history_queries` as the pure owner for bounded metadata,
+  decoded-payload, and independent source-count Flux contracts. Sensor history reconstruction
+  retains HTTP streaming, typed row validation, record merging, and canonical uplink
+  materialization without re-exporting query builders; the isolated image already packages the
+  complete sensor-ingestion package.
+
 - Packaged `dashboard.influxdb.sensor_notebook_sources` in the isolated sensor-ingestion image
   and its Kubernetes build context. The history-backfill CLI can now import the split notebook
   runtime from the built image, and the existing dependency guard covers both packaging paths.

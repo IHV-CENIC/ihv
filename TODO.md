@@ -234,6 +234,12 @@
 
 ## Maintenance
 
+- [x] Extract bounded sensor-history Flux query construction from HTTP streaming and canonical
+      uplink materialization.
+  - `influx_history_queries` now owns exact metadata, decoded-payload, and independent count
+    Flux sources with safe device quoting; `influx_history` retains transport, typed row
+    validation, record merging, and canonical uplink projection without query-builder exports.
+
 - [x] Package the sensor notebook source-contract owner in the isolated sensor-ingestion image
       and its Kubernetes build context.
   - `Dockerfile.sensor-ingestion` and the in-cluster context builder now copy

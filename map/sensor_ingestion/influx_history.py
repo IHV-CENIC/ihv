@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-import json
 import math
 from typing import Any
 
@@ -13,10 +12,8 @@ from map.sensor_ingestion.contracts import (
     SensorUplink,
     historical_deduplication_id,
 )
+from map.sensor_ingestion import influx_history_queries as history_queries
 from scripts.time_helpers import parse_rfc3339_ns
-
-
-_PAYLOAD_PREFIX = "device_frmpayload_data_"
 
 
 @dataclass
@@ -48,7 +45,12 @@ def read_influx_window(
     """Read one half-open Influx window into memory-safe canonical uplinks."""
 
     records: dict[tuple[str, int], _HistoricalUplink] = {}
-    metadata_query = _metadata_query(bucket, start, stop, device_name=device_name)
+    metadata_query = history_queries.metadata_query(
+        bucket,
+        start,
+        stop,
+        device_name=device_name,
+    )
     for row in stream_flux_csv_rows(base_url, token, org, metadata_query, timeout=timeout):
         if row.get("time") == "time":
             continue
@@ -61,15 +63,20 @@ def read_influx_window(
         elif field_name == "snr":
             record.snr = _float(row.get("value"), "snr")
 
-    payload_query = _payload_query(bucket, start, stop, device_name=device_name)
+    payload_query = history_queries.payload_query(
+        bucket,
+        start,
+        stop,
+        device_name=device_name,
+    )
     for row in stream_flux_csv_rows(base_url, token, org, payload_query, timeout=timeout):
         if row.get("time") == "time":
             continue
         record = _record_for_row(records, row)
         measurement = row.get("measurement", "")
-        if not measurement.startswith(_PAYLOAD_PREFIX):
+        if not measurement.startswith(history_queries.PAYLOAD_MEASUREMENT_PREFIX):
             raise ValueError(f"unexpected payload measurement: {measurement!r}")
-        key = measurement.removeprefix(_PAYLOAD_PREFIX)
+        key = measurement.removeprefix(history_queries.PAYLOAD_MEASUREMENT_PREFIX)
         value = _typed_value(row.get("value"), row.get("value_type"))
         if key in record.object and record.object[key] != value:
             raise ValueError(
@@ -96,25 +103,12 @@ def count_influx_uplinks(
 ) -> int:
     """Return the independent source count for one half-open uplink window."""
 
-    device_filter = f" and r.device_name == {_json(device_name)}" if device_name else ""
-    query = f"""
-import "strings"
-
-from(bucket: {json.dumps(bucket)})
-  |> range(start: time(v: {json.dumps(start)}), stop: time(v: {json.dumps(stop)}))
-  |> filter(fn: (r) =>
-    ((r._measurement == "device_uplink" and
-      contains(value: r._field, set: ["f_cnt", "rssi", "snr"])) or
-    (strings.hasPrefix(v: r._measurement, prefix: {_json(_PAYLOAD_PREFIX)}) and
-      r._field == "value"))
-    {device_filter}
-  )
-  |> map(fn: (r) => ({{identity: r.dev_eui + ":" + string(v: r._time)}}))
-  |> group()
-  |> unique(column: "identity")
-  |> count(column: "identity")
-  |> map(fn: (r) => ({{count: string(v: r.identity)}}))
-""".strip()
+    query = history_queries.uplink_count_query(
+        bucket,
+        start,
+        stop,
+        device_name=device_name,
+    )
     rows = list(stream_flux_csv_rows(base_url, token, org, query, timeout=timeout))
     if not rows:
         return 0
@@ -182,84 +176,6 @@ def _canonical_uplink(record: _HistoricalUplink) -> SensorUplink:
         raw_event=None,
         sources=("influxdb", "thingsboard_reconciled"),
     )
-
-
-def _metadata_query(
-    bucket: str,
-    start: str,
-    stop: str,
-    *,
-    device_name: str | None = None,
-) -> str:
-    device_filter = f" and r.device_name == {_json(device_name)}" if device_name else ""
-    return f"""
-import "types"
-
-from(bucket: {json.dumps(bucket)})
-  |> range(start: time(v: {json.dumps(start)}), stop: time(v: {json.dumps(stop)}))
-  |> filter(fn: (r) =>
-    r._measurement == "device_uplink" and
-    contains(value: r._field, set: ["f_cnt", "rssi", "snr"])
-    {device_filter}
-  )
-  |> map(fn: (r) => ({{
-    time: string(v: r._time),
-    application_name: r.application_name,
-    device_name: r.device_name,
-    dev_eui: r.dev_eui,
-    dr: r.dr,
-    frequency: r.frequency,
-    f_port: r.f_port,
-    field: r._field,
-    value: string(v: r._value),
-    value_type: if types.isType(v: r._value, type: "int") then "int"
-      else if types.isType(v: r._value, type: "uint") then "uint"
-      else if types.isType(v: r._value, type: "float") then "float"
-      else "string"
-  }}))
-  |> group()
-""".strip()
-
-
-def _payload_query(
-    bucket: str,
-    start: str,
-    stop: str,
-    *,
-    device_name: str | None = None,
-) -> str:
-    device_filter = f" and r.device_name == {_json(device_name)}" if device_name else ""
-    return f"""
-import "strings"
-import "types"
-
-from(bucket: {json.dumps(bucket)})
-  |> range(start: time(v: {json.dumps(start)}), stop: time(v: {json.dumps(stop)}))
-  |> filter(fn: (r) =>
-    strings.hasPrefix(v: r._measurement, prefix: {_json(_PAYLOAD_PREFIX)}) and
-    r._field == "value"
-    {device_filter}
-  )
-  |> map(fn: (r) => ({{
-    time: string(v: r._time),
-    application_name: r.application_name,
-    device_name: r.device_name,
-    dev_eui: r.dev_eui,
-    f_port: r.f_port,
-    measurement: r._measurement,
-    value: string(v: r._value),
-    value_type: if types.isType(v: r._value, type: "int") then "int"
-      else if types.isType(v: r._value, type: "uint") then "uint"
-      else if types.isType(v: r._value, type: "float") then "float"
-      else if types.isType(v: r._value, type: "bool") then "bool"
-      else "string"
-  }}))
-  |> group()
-""".strip()
-
-
-def _json(value: object) -> str:
-    return json.dumps(value)
 
 
 def _required(row: Mapping[str, str], name: str) -> str:

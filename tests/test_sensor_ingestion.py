@@ -12,6 +12,7 @@ import pytest
 from dashboard.chirpstack import sync_postgres_http_integration as integration_sync
 from map.sensor_ingestion import backfill_influx as sensor_backfill
 from map.sensor_ingestion import contracts as sensor_contracts
+from map.sensor_ingestion import influx_history, influx_history_queries
 from map.sensor_ingestion.api import create_app
 from map.sensor_ingestion.contracts import (
     historical_deduplication_id,
@@ -404,6 +405,33 @@ def test_influx_window_merges_typed_payload_with_metadata(
     assert uplinks[0].f_port == 2
     assert uplinks[0].rx_info == ({"rssi": -91, "snr": 8.5},)
     assert uplinks[0].sources == ("influxdb", "thingsboard_reconciled")
+
+
+def test_influx_history_queries_have_one_direct_owner() -> None:
+    """Keep Flux source construction separate from transport and row materialization."""
+    metadata = influx_history_queries.metadata_query(
+        "ihv",
+        "2026-08-20T06:00:00Z",
+        "2026-08-20T07:00:00Z",
+        device_name='sensor "one"',
+    )
+    payload = influx_history_queries.payload_query(
+        "ihv",
+        "2026-08-20T06:00:00Z",
+        "2026-08-20T07:00:00Z",
+    )
+    count = influx_history_queries.uplink_count_query(
+        "ihv",
+        "2026-08-20T06:00:00Z",
+        "2026-08-20T07:00:00Z",
+    )
+
+    assert 'r.device_name == "sensor \\"one\\""' in metadata
+    assert "f_port: r.f_port" in metadata
+    assert influx_history_queries.PAYLOAD_MEASUREMENT_PREFIX in payload
+    assert '|> unique(column: "identity")' in count
+    assert not hasattr(influx_history, "_metadata_query")
+    assert not hasattr(influx_history, "_payload_query")
 
 
 def test_influx_window_preserves_fport_without_decoded_payload(

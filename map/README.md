@@ -154,8 +154,10 @@ client construction; Field Capture retains explicit credential and presigning po
 `map.sensor_ingestion` owns the separate ChirpStack HTTP boundary, additive schema, idempotent
 event/uplink writes, and bounded Influx history reconstruction. `event_records` owns searchable
 raw-event projection, reconstructed replay payloads, and historical/live identity
-reconciliation; `repository` retains connection recovery, transactions, SQL queries, and
-writes. Build its immutable image with
+reconciliation; `influx_history_queries` owns the bounded metadata, decoded-payload, and
+independent source-count Flux contracts, while `influx_history` retains HTTP streaming, typed
+row merging, and canonical uplink materialization. `repository` retains connection recovery,
+transactions, SQL queries, and writes. Build its immutable image with
 `FIELD_CAPTURE_COMPONENT=sensor map/scripts/build_field_capture_image_in_k8s.sh`, create the
 dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the
 rendered manifest. The public path accepts only the configured Bearer token; `/healthz` remains
