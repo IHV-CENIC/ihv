@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Centralized sensor-store scalar classification and equality in
+  `dashboard.chirpstack.payload_scalars`, removing the duplicated private policies from both
+  reconciliation directions. Boolean values remain distinct from numeric values, while integer
+  and floating-point representations retain parity for no-overwrite conflict detection.
+
 - Removed three dashboard-local RFC 3339-to-millisecond parsers and routed sensor-store parity,
   payload repair and classification, fleet-backfill admission, and Dragino materialization
   through the strict `scripts.time_helpers.rfc3339_timestamp_ms` owner. Timezone-less

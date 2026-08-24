@@ -8,6 +8,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from dashboard.chirpstack.payload_scalars import is_scalar_value, scalar_values_equal
 from dashboard.chirpstack.sensor_store_parity import (
     FrameIdentity,
     match_frame_identities,
@@ -41,16 +42,14 @@ def missing_thingsboard_values(
             if object_key not in object_payload:
                 continue
             postgres_value = object_payload[object_key]
-            if postgres_value is None or not isinstance(
-                postgres_value, (bool, int, float, str)
-            ):
+            if not is_scalar_value(postgres_value):
                 continue
             identity = (thingsboard_frame.timestamp_ms, key)
             if identity not in thingsboard_values:
                 records[thingsboard_frame.timestamp_ms][key] = postgres_value
                 continue
             thingsboard_value = thingsboard_values[identity]
-            if not _same_scalar(postgres_value, thingsboard_value):
+            if not scalar_values_equal(postgres_value, thingsboard_value):
                 conflicts.append(
                     {
                         "timestamp_ms": thingsboard_frame.timestamp_ms,
@@ -64,14 +63,6 @@ def missing_thingsboard_values(
         [{"ts": timestamp, "values": records[timestamp]} for timestamp in sorted(records)],
         conflicts,
     )
-
-
-def _same_scalar(left: Any, right: Any) -> bool:
-    if isinstance(left, bool) or isinstance(right, bool):
-        return isinstance(left, bool) and isinstance(right, bool) and left == right
-    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
-        return float(left) == float(right)
-    return type(left) is type(right) and left == right
 
 
 def _postgres_authoritative_keys(device_report: Mapping[str, Any]) -> list[str]:

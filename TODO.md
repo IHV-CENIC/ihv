@@ -430,3 +430,6 @@
 
 - [x] Route strict RFC 3339 millisecond conversion through `scripts.time_helpers` and remove
       dashboard-local parser exports without changing timestamp correlation or rendering.
+
+- [x] Centralize sensor-store scalar classification and equality semantics without changing
+      no-overwrite reconciliation plans or conflict detection.

@@ -11,6 +11,11 @@ from typing import Any
 
 from psycopg2.extras import execute_values
 
+from dashboard.chirpstack.payload_scalars import (
+    ScalarValue,
+    is_scalar_value,
+    scalar_values_equal,
+)
 from dashboard.chirpstack.sensor_store_parity import (
     FrameIdentity,
     match_frame_identities,
@@ -24,9 +29,6 @@ from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 _WRITE_BATCH_SIZE = 2_000
 _RECONCILIATION_SOURCE = "thingsboard_reconciled"
-
-
-ScalarValue = bool | int | float | str
 
 
 @dataclass(frozen=True)
@@ -105,7 +107,7 @@ def plan_postgres_payload_repairs(
                     value=thingsboard_value,
                 )
             )
-        elif _same_scalar(thingsboard_value, postgres_row.value):
+        elif scalar_values_equal(thingsboard_value, postgres_row.value):
             equal_value_count += 1
         else:
             conflict_frames.append(
@@ -135,24 +137,10 @@ def plan_postgres_payload_repairs(
     }
 
 
-def _same_scalar(left: object, right: object) -> bool:
-    if isinstance(left, bool) or isinstance(right, bool):
-        return isinstance(left, bool) and isinstance(right, bool) and left == right
-    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
-        return float(left) == float(right)
-    return type(left) is type(right) and left == right
-
-
 def _validated_scalar(value: object, *, key: str, timestamp_ms: int) -> ScalarValue:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise ValueError(f"non-finite ThingsBoard value for {key} at {timestamp_ms}")
-        return value
-    if isinstance(value, str):
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError(f"non-finite ThingsBoard value for {key} at {timestamp_ms}")
+    if is_scalar_value(value):
         return value
     raise ValueError(f"non-scalar ThingsBoard value for {key} at {timestamp_ms}")
 
