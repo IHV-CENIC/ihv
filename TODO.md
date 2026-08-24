@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Extract shared archive delivery/integration contracts and row normalization from the
+      PostgreSQL repository while preserving replay payloads, leases, and sink configuration.
+  - `delivery_contracts` now owns replay items, sink configuration, and pure row factories;
+    repository, replay, payload, and test consumers use it directly while `repository` retains
+    persistence and transaction policy.
+
 - [x] Extract reusable local archive installation paths and rendered configuration from the
       installer CLI while preserving deployment, cutover, credentials, and database grants.
   - `installation_config` now owns the path contract, environment content, and database setup;

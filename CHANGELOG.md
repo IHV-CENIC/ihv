@@ -2,6 +2,11 @@
 
 ## 2026-08-24
 
+- Added `dashboard.chirpstack.local_archive.delivery_contracts` as the shared owner for leased
+  replay items, device sink configuration, and pure PostgreSQL row normalization. Repository,
+  replay, payload, and test consumers now import those contracts directly; `repository` retains
+  only persistence and transaction policy.
+
 - Added `dashboard.chirpstack.local_archive.installation_config` as the shared owner for local
   archive installation paths, environment rendering, and least-privilege PostgreSQL setup.
   Installer orchestration and cutover now consume that contract directly without CLI-module

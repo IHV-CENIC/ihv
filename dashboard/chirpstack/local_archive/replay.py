@@ -18,11 +18,11 @@ from dashboard.chirpstack.local_archive.payloads import (
     thingsboard_attributes,
     thingsboard_telemetry,
 )
-from dashboard.chirpstack.local_archive.repository import (
-    ArchiveRepository,
+from dashboard.chirpstack.local_archive.delivery_contracts import (
     DeviceIntegrations,
     ReplayItem,
 )
+from dashboard.chirpstack.local_archive.repository import ArchiveRepository
 from dashboard.chirpstack.local_archive.schema import SINKS
 
 

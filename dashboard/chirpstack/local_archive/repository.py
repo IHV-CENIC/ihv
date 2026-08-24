@@ -2,86 +2,26 @@
 
 from __future__ import annotations
 
-import base64
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Mapping
-from uuid import UUID
+from datetime import datetime
+from typing import Any
 
 from dashboard.chirpstack.local_archive.contracts import ApplicationEvent, GatewayEvent
+from dashboard.chirpstack.local_archive.delivery_contracts import (
+    DeviceIntegrations as _DeviceIntegrations,
+)
+from dashboard.chirpstack.local_archive.delivery_contracts import (
+    ReplayItem as _ReplayItem,
+)
+from dashboard.chirpstack.local_archive.delivery_contracts import (
+    device_integrations_from_row as _device_integrations_from_row,
+)
+from dashboard.chirpstack.local_archive.delivery_contracts import (
+    integration_snapshots_from_rows as _integration_snapshots_from_rows,
+)
+from dashboard.chirpstack.local_archive.delivery_contracts import (
+    replay_item_from_row as _replay_item_from_row,
+)
 from dashboard.chirpstack.local_archive.schema import SCHEMA, SINKS, initialize_archive_schema
-
-
-@dataclass(frozen=True)
-class ReplayItem:
-    """One leased native PostgreSQL uplink and its preferred exact MQTT envelope."""
-
-    deduplication_id: UUID
-    sink: str
-    attempt_id: int
-    attempt_count: int
-    event_time: datetime
-    event_time_ns: int
-    tenant_id: UUID
-    tenant_name: str
-    application_id: UUID
-    application_name: str
-    device_profile_id: UUID
-    device_profile_name: str
-    device_name: str
-    dev_eui: str
-    tags: Mapping[str, str]
-    dev_addr: str
-    adr: bool
-    dr: int
-    f_cnt: int
-    f_port: int
-    confirmed: bool
-    data: bytes
-    object: Mapping[str, Any]
-    rx_info: tuple[Mapping[str, Any], ...]
-    tx_info: Mapping[str, Any]
-    exact_payload: Mapping[str, Any] | None
-
-    def event_payload(self) -> dict[str, Any]:
-        """Return the exact MQTT envelope when available, otherwise reconstruct it."""
-
-        if self.exact_payload is not None:
-            return dict(self.exact_payload)
-        timestamp = self.event_time.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-        return {
-            "deduplicationId": str(self.deduplication_id),
-            "time": timestamp,
-            "deviceInfo": {
-                "tenantId": str(self.tenant_id),
-                "tenantName": self.tenant_name,
-                "applicationId": str(self.application_id),
-                "applicationName": self.application_name,
-                "deviceProfileId": str(self.device_profile_id),
-                "deviceProfileName": self.device_profile_name,
-                "deviceName": self.device_name,
-                "devEui": self.dev_eui,
-                "tags": dict(self.tags),
-            },
-            "devAddr": self.dev_addr,
-            "adr": self.adr,
-            "dr": self.dr,
-            "fCnt": self.f_cnt,
-            "fPort": self.f_port,
-            "confirmed": self.confirmed,
-            "data": base64.b64encode(self.data).decode("ascii"),
-            "object": dict(self.object),
-            "rxInfo": [dict(item) for item in self.rx_info],
-            "txInfo": dict(self.tx_info),
-        }
-
-
-@dataclass(frozen=True)
-class DeviceIntegrations:
-    """Read-only ChirpStack device variables and application integrations."""
-
-    variables: Mapping[str, str]
-    configurations: Mapping[str, Mapping[str, Any]]
 
 
 class ArchiveRepository:
@@ -194,7 +134,7 @@ class ArchiveRepository:
         lease_seconds: int,
         *,
         sinks: tuple[str, ...] = SINKS,
-    ) -> list[ReplayItem]:
+    ) -> list[_ReplayItem]:
         """Lease ready rows and append immutable attempt records in one transaction."""
 
         if limit < 1:
@@ -253,7 +193,7 @@ class ArchiveRepository:
                 (list(sinks), limit),
             )
             rows = list(cursor)
-            items: list[ReplayItem] = []
+            items: list[_ReplayItem] = []
             for row in rows:
                 attempt_count = int(row[2]) + 1
                 cursor.execute(
@@ -277,51 +217,18 @@ class ArchiveRepository:
                     (row[0], row[1]),
                 )
                 attempt_id = int(cursor.fetchone()[0])
-                event_time = row[3]
-                exact_time_ns = row[23]
-                event_time_ns = (
-                    int(exact_time_ns)
-                    if exact_time_ns is not None
-                    else (
-                        int(event_time.timestamp()) * 1_000_000_000
-                        + event_time.microsecond * 1_000
-                    )
-                )
                 items.append(
-                    ReplayItem(
-                        deduplication_id=row[0],
-                        sink=str(row[1]),
+                    _replay_item_from_row(
+                        row,
                         attempt_id=attempt_id,
                         attempt_count=attempt_count,
-                        event_time=event_time,
-                        event_time_ns=event_time_ns,
-                        tenant_id=row[4],
-                        tenant_name=str(row[5]),
-                        application_id=row[6],
-                        application_name=str(row[7]),
-                        device_profile_id=row[8],
-                        device_profile_name=str(row[9]),
-                        device_name=str(row[10]),
-                        dev_eui=str(row[11]),
-                        tags=dict(row[12]),
-                        dev_addr=str(row[13]),
-                        adr=bool(row[14]),
-                        dr=int(row[15]),
-                        f_cnt=int(row[16]),
-                        f_port=int(row[17]),
-                        confirmed=bool(row[18]),
-                        data=bytes(row[19]),
-                        object=dict(row[20]),
-                        rx_info=tuple(dict(value) for value in row[21]),
-                        tx_info=dict(row[22]),
-                        exact_payload=dict(row[24]) if row[24] is not None else None,
                     )
                 )
             return items
 
     def mark_delivered(
         self,
-        item: ReplayItem,
+        item: _ReplayItem,
         *,
         http_status: int | None,
     ) -> None:
@@ -414,7 +321,7 @@ class ArchiveRepository:
 
     def mark_failed(
         self,
-        item: ReplayItem,
+        item: _ReplayItem,
         error: str,
         *,
         http_status: int | None,
@@ -458,7 +365,7 @@ class ArchiveRepository:
                 (http_status, safe_error, item.attempt_id),
             )
 
-    def device_integrations(self, dev_eui: str) -> DeviceIntegrations:
+    def device_integrations(self, dev_eui: str) -> _DeviceIntegrations:
         """Read one device's durable local sink-configuration snapshot."""
 
         integrations = self._local_device_integrations(dev_eui)
@@ -493,16 +400,7 @@ class ArchiveRepository:
                 (dev_eui, dev_eui),
             )
             rows = list(cursor)
-        snapshots: dict[str, tuple[Any, dict[str, str], dict[str, Mapping[str, Any]]]] = {}
-        for row_dev_eui, application_id, variables, kind, configuration in rows:
-            key = str(row_dev_eui).lower()
-            if key not in snapshots:
-                snapshots[key] = (
-                    application_id,
-                    {str(name): str(value) for name, value in dict(variables).items()},
-                    {},
-                )
-            snapshots[key][2][str(kind)] = _unwrap_configuration(configuration)
+        snapshots = _integration_snapshots_from_rows(rows)
         if not snapshots:
             return 0
 
@@ -532,7 +430,7 @@ class ArchiveRepository:
                 )
         return len(snapshots)
 
-    def _local_device_integrations(self, dev_eui: str) -> DeviceIntegrations | None:
+    def _local_device_integrations(self, dev_eui: str) -> _DeviceIntegrations | None:
         with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
             cursor.execute(
                 f"""
@@ -545,13 +443,7 @@ class ArchiveRepository:
             row = cursor.fetchone()
         if row is None:
             return None
-        return DeviceIntegrations(
-            {str(key): str(value) for key, value in dict(row[0]).items()},
-            {
-                str(kind): _unwrap_configuration(configuration)
-                for kind, configuration in dict(row[1]).items()
-            },
-        )
+        return _device_integrations_from_row(row)
 
     def summary(self) -> dict[str, int]:
         """Return credential-free archive and delivery counts for health reporting."""
@@ -605,18 +497,4 @@ class ArchiveRepository:
         )
 
 
-def _unwrap_configuration(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise ValueError("ChirpStack integration configuration must be a JSON object")
-    if len(value) == 1:
-        nested = next(iter(value.values()))
-        if isinstance(nested, Mapping):
-            return dict(nested)
-    return dict(value)
-
-
-__all__ = [
-    "ArchiveRepository",
-    "DeviceIntegrations",
-    "ReplayItem",
-]
+__all__ = ["ArchiveRepository"]

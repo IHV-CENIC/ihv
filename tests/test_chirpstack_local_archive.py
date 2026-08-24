@@ -27,6 +27,14 @@ from dashboard.chirpstack.local_archive.contracts import (
     application_event,
     gateway_event,
 )
+from dashboard.chirpstack.local_archive import delivery_contracts
+from dashboard.chirpstack.local_archive.delivery_contracts import (
+    DeviceIntegrations,
+    ReplayItem,
+    device_integrations_from_row,
+    integration_snapshots_from_rows,
+    replay_item_from_row,
+)
 from dashboard.chirpstack.local_archive.mqtt_archive import (
     MqttArchiveSettings,
     archive_message,
@@ -46,7 +54,7 @@ from dashboard.chirpstack.local_archive.payloads import (
     thingsboard_telemetry,
 )
 from dashboard.chirpstack.local_archive.replay import HttpResult, ReplaySettings
-from dashboard.chirpstack.local_archive.repository import DeviceIntegrations, ReplayItem
+from dashboard.chirpstack.local_archive import repository as archive_repository
 from dashboard.chirpstack.local_archive.schema import initialize_archive_schema
 
 
@@ -118,6 +126,104 @@ def _replay_item() -> ReplayItem:
         tx_info=payload["txInfo"],
         exact_payload=payload,
     )
+
+
+def _delivery_row(
+    *,
+    exact_payload: Mapping[str, Any] | None,
+    exact_time_ns: int | None,
+) -> tuple[Any, ...]:
+    item = _replay_item()
+    return (
+        item.deduplication_id,
+        item.sink,
+        0,
+        item.event_time,
+        item.tenant_id,
+        item.tenant_name,
+        item.application_id,
+        item.application_name,
+        item.device_profile_id,
+        item.device_profile_name,
+        item.device_name,
+        item.dev_eui,
+        item.tags,
+        item.dev_addr,
+        item.adr,
+        item.dr,
+        item.f_cnt,
+        item.f_port,
+        item.confirmed,
+        item.data,
+        item.object,
+        item.rx_info,
+        item.tx_info,
+        exact_time_ns,
+        exact_payload,
+    )
+
+
+def test_delivery_contract_factories_preserve_exact_and_fallback_payloads() -> None:
+    exact = replay_item_from_row(
+        _delivery_row(
+            exact_payload=_event_payload(),
+            exact_time_ns=1_787_205_662_123_456_789,
+        ),
+        attempt_id=7,
+        attempt_count=1,
+    )
+    fallback = replay_item_from_row(
+        _delivery_row(exact_payload=None, exact_time_ns=None),
+        attempt_id=8,
+        attempt_count=2,
+    )
+
+    assert exact == _replay_item()
+    assert exact.event_payload() == _event_payload()
+    assert fallback.attempt_id == 8
+    assert fallback.attempt_count == 2
+    assert fallback.event_time_ns == 1_787_205_662_123_456_000
+    assert fallback.event_payload()["data"] == "AQID"
+
+
+def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> None:
+    snapshots = integration_snapshots_from_rows(
+        (
+            (
+                "A8404111F05C5EF9",
+                APPLICATION_ID,
+                {"ThingsBoardAccessToken": 123},
+                "THINGS_BOARD",
+                {"configuration": {"server": "https://thingsboard.example"}},
+            ),
+            (
+                "A8404111F05C5EF9",
+                APPLICATION_ID,
+                {"ThingsBoardAccessToken": 123},
+                "HTTP",
+                {"endpoint": "https://map.example"},
+            ),
+        )
+    )
+    integrations = device_integrations_from_row(
+        (snapshots["a8404111f05c5ef9"][1], snapshots["a8404111f05c5ef9"][2])
+    )
+
+    assert integrations.variables == {"ThingsBoardAccessToken": "123"}
+    assert integrations.configurations["THINGS_BOARD"] == {
+        "server": "https://thingsboard.example"
+    }
+    assert integrations.configurations["HTTP"] == {"endpoint": "https://map.example"}
+    assert archive_repository.__all__ == ["ArchiveRepository"]
+    assert not hasattr(archive_repository, "ReplayItem")
+    assert not hasattr(archive_repository, "DeviceIntegrations")
+    assert delivery_contracts.__all__ == [
+        "DeviceIntegrations",
+        "ReplayItem",
+        "device_integrations_from_row",
+        "integration_snapshots_from_rows",
+        "replay_item_from_row",
+    ]
 
 
 def test_application_archive_preserves_exact_event_and_nanosecond_identity() -> None:

@@ -107,7 +107,9 @@ and gateway frame within 60 seconds. A successful credential-free result is copi
 `dashboard.chirpstack.local_archive.installation_config` owns the installation path contract,
 environment rendering, and least-privilege PostgreSQL setup shared by the installer and
 cutover; `install` retains validation, mutation, rollback, live receipt verification, and CLI
-reporting.
+reporting. `dashboard.chirpstack.local_archive.delivery_contracts` owns leased replay items,
+device sink configuration, and pure database-row normalization shared by the repository, replay
+loop, and payload renderers. `repository` is the focused PostgreSQL transaction owner.
 
 ### Mac Studio Archive Watchdog
 
@@ -799,7 +801,7 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   application MQTT envelopes, opaque gateway receipts, local archive schema, durable delivery
   ledger, timestamp-safe sink payloads, disabled-by-default installation, guarded
   delivery-owner cutover and rollback, continuous replay service, hardened Compose overlay,
-  shared installation configuration, and rollback-capable Mac Studio installer.
+  shared delivery and installation contracts, and rollback-capable Mac Studio installer.
 - `dashboard/chirpstack/deploy_local_archive.sh` copies only the archive runtime bundle to the
   Mac Studio, runs the guarded installer, and retrieves its credential-free rollout report.
 - `map.sensor_ingestion` owns authenticated live event normalization and persistence, bounded

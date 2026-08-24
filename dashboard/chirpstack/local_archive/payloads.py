@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 import math
-from typing import Any
+from typing import Any, TypeGuard
 
-from dashboard.chirpstack.local_archive.repository import ReplayItem
+from dashboard.chirpstack.local_archive.delivery_contracts import ReplayItem
 from dashboard.influxdb.line_protocol import (
     escape_measurement,
     render_field_value,
@@ -186,7 +186,7 @@ def _frequency(tx_info: Mapping[str, Any]) -> int | None:
     return int(value)
 
 
-def _finite_number(value: object) -> bool:
+def _finite_number(value: object) -> TypeGuard[int | float]:
     return (
         isinstance(value, int | float)
         and not isinstance(value, bool)
