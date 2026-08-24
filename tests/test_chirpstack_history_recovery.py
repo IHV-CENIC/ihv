@@ -9,6 +9,7 @@ import pytest
 from dashboard.chirpstack import client as chirpstack_client
 from dashboard.chirpstack.client import (
     ChirpStackApplicationClient,
+    ChirpStackDeviceClient,
     ChirpStackSettings,
     load_settings,
 )
@@ -52,6 +53,35 @@ def test_application_client_owns_authenticated_channel_and_stub(
     assert client.applications is applications
     insecure_channel.assert_called_once_with("chirpstack:8080")
     application_stub.assert_called_once_with(channel)
+
+
+def test_device_client_adds_device_and_tenant_stubs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Construct shared device and tenant services once at their direct owner."""
+
+    channel = object()
+    devices = object()
+    tenants = object()
+    monkeypatch.setattr(chirpstack_client.grpc, "insecure_channel", Mock(return_value=channel))
+    monkeypatch.setattr(
+        chirpstack_client.application_pb2_grpc,
+        "ApplicationServiceStub",
+        Mock(),
+    )
+    device_stub = Mock(return_value=devices)
+    tenant_stub = Mock(return_value=tenants)
+    monkeypatch.setattr(chirpstack_client.device_pb2_grpc, "DeviceServiceStub", device_stub)
+    monkeypatch.setattr(chirpstack_client.tenant_pb2_grpc, "TenantServiceStub", tenant_stub)
+
+    client = ChirpStackDeviceClient(
+        ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
+    )
+
+    assert client.devices is devices
+    assert client.tenants is tenants
+    device_stub.assert_called_once_with(channel)
+    tenant_stub.assert_called_once_with(channel)
 
 
 def test_milesight_queries_use_documented_little_endian_timestamps() -> None:

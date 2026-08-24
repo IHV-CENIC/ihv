@@ -2,6 +2,10 @@
 
 ## 2026-08-24
 
+- Added `ChirpStackDeviceClient` as the shared application/device/tenant gRPC owner used by
+  history recovery and profile management. The recovery client adds only its event service, the
+  manager adds only its profile service, and the EM300-DI audit reuses the tenant stub.
+
 - Added `map.postgres_runtime.open_postgres_connection` and routed Field Capture plus sensor
   ingestion through its structural settings and UUID-registration boundary. Field Capture keeps
   its existing connection defaults, while sensor ingestion retains its application name,

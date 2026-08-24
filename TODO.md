@@ -425,6 +425,11 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Give ChirpStack recovery, device/profile management, and EM300 audit paths one shared
+      application/device/tenant stub owner while preserving their specialized services.
+  - `ChirpStackDeviceClient` now owns the three shared stubs; recovery adds its event service,
+    management adds its profile service, and the EM300 audit reuses the shared tenant stub.
+
 - [x] Centralize UUID-enabled map PostgreSQL connection construction while preserving the
       sensor-ingestion application name/timeout and Field Capture's existing defaults.
   - `map.postgres_runtime.open_postgres_connection` now owns structural settings adaptation and

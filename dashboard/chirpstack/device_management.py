@@ -10,15 +10,15 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 
 from chirpstack_api.api import application_pb2
-from chirpstack_api.api import device_pb2, device_pb2_grpc
+from chirpstack_api.api import device_pb2
 from chirpstack_api.api import device_profile_pb2, device_profile_pb2_grpc
-from chirpstack_api.api import tenant_pb2, tenant_pb2_grpc
+from chirpstack_api.api import tenant_pb2
 from google.protobuf import empty_pb2
 
-from dashboard.chirpstack.client import ChirpStackApplicationClient, ChirpStackSettings
+from dashboard.chirpstack.client import ChirpStackDeviceClient, ChirpStackSettings
 
 
-class ChirpStackDeviceManager(ChirpStackApplicationClient):
+class ChirpStackDeviceManager(ChirpStackDeviceClient):
     """Read and mutate tenant devices and device profiles through ChirpStack gRPC.
 
     The manager preserves complete protobuf resources during updates. Callers own
@@ -29,16 +29,14 @@ class ChirpStackDeviceManager(ChirpStackApplicationClient):
     """
 
     def __init__(self, settings: ChirpStackSettings) -> None:
-        """Create device, profile, and tenant stubs on the shared transport.
+        """Add the profile service to the shared device transport.
 
         Args:
             settings: Authenticated ChirpStack endpoint and tenant configuration.
         """
 
         super().__init__(settings)
-        self.devices = device_pb2_grpc.DeviceServiceStub(self.channel)
         self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.channel)
-        self.tenants = tenant_pb2_grpc.TenantServiceStub(self.channel)
 
     def _listed_devices(self) -> Iterator[tuple[str, device_pb2.DeviceListItem]]:
         """Yield tenant application names and their listed devices in server order."""

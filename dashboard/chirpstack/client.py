@@ -90,11 +90,16 @@ class ChirpStackApplicationClient:
         self.applications = application_pb2_grpc.ApplicationServiceStub(self.channel)
 
 
-class ChirpStackClient(ChirpStackApplicationClient):
-    """Expose bounded tenant, queue, and live-event operations used for recovery."""
+class ChirpStackDeviceClient(ChirpStackApplicationClient):
+    """Own application, device, and tenant stubs on one authenticated channel.
+
+    Attributes:
+        devices: Device-service stub used for inventory and queue operations.
+        tenants: Tenant-service stub used for tenant identity operations.
+    """
 
     def __init__(self, settings: ChirpStackSettings) -> None:
-        """Create application, device, event, and tenant service stubs.
+        """Create the shared application, device, and tenant transport.
 
         Args:
             settings: Authenticated ChirpStack endpoint and tenant configuration.
@@ -102,8 +107,21 @@ class ChirpStackClient(ChirpStackApplicationClient):
 
         super().__init__(settings)
         self.devices = device_pb2_grpc.DeviceServiceStub(self.channel)
-        self.events = internal_pb2_grpc.InternalServiceStub(self.channel)
         self.tenants = tenant_pb2_grpc.TenantServiceStub(self.channel)
+
+
+class ChirpStackClient(ChirpStackDeviceClient):
+    """Expose bounded tenant, queue, and live-event operations used for recovery."""
+
+    def __init__(self, settings: ChirpStackSettings) -> None:
+        """Add the live-event service to the shared device transport.
+
+        Args:
+            settings: Authenticated ChirpStack endpoint and tenant configuration.
+        """
+
+        super().__init__(settings)
+        self.events = internal_pb2_grpc.InternalServiceStub(self.channel)
 
     def tenant_name(self) -> str:
         """Authenticate and return the configured tenant's display name."""
@@ -161,6 +179,7 @@ class ChirpStackClient(ChirpStackApplicationClient):
 __all__ = [
     "ChirpStackApplicationClient",
     "ChirpStackClient",
+    "ChirpStackDeviceClient",
     "ChirpStackSettings",
     "load_settings",
 ]

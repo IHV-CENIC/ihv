@@ -19,7 +19,7 @@ from dashboard.chirpstack import (
     sync_em300_di_profile,
     sync_em500_pp_profile,
 )
-from dashboard.chirpstack.client import ChirpStackApplicationClient, ChirpStackSettings
+from dashboard.chirpstack.client import ChirpStackDeviceClient, ChirpStackSettings
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_profile_sync import run_profile_sync_cli
 
@@ -106,7 +106,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         Mock(return_value=applications),
     )
     monkeypatch.setattr(
-        device_management.device_pb2_grpc,
+        chirpstack_client.device_pb2_grpc,
         "DeviceServiceStub",
         Mock(return_value=devices),
     )
@@ -116,7 +116,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
         Mock(return_value=profiles),
     )
     monkeypatch.setattr(
-        device_management.tenant_pb2_grpc,
+        chirpstack_client.tenant_pb2_grpc,
         "TenantServiceStub",
         Mock(return_value=tenants),
     )
@@ -128,7 +128,7 @@ def test_chirpstack_manager_owns_shared_profile_operations(
 
     manager = ChirpStackDeviceManager(settings)
 
-    assert issubclass(ChirpStackDeviceManager, ChirpStackApplicationClient)
+    assert issubclass(ChirpStackDeviceManager, ChirpStackDeviceClient)
     assert manager.channel is channel
     assert manager.tenant_identity() == {
         "id": "tenant-id",

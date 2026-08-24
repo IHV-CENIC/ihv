@@ -10,7 +10,6 @@ from chirpstack_api.api import (
     device_profile_pb2,
     device_profile_pb2_grpc,
     tenant_pb2,
-    tenant_pb2_grpc,
 )
 
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
@@ -88,7 +87,7 @@ class ChirpStackEm300Reader:
         self.client = ChirpStackClient(settings)
         self.applications = self.client.applications
         self.profiles = device_profile_pb2_grpc.DeviceProfileServiceStub(self.client.channel)
-        self.tenants = tenant_pb2_grpc.TenantServiceStub(self.client.channel)
+        self.tenants = self.client.tenants
 
     def _application_items(self) -> list[application_pb2.ApplicationListItem]:
         """Return all configured applications for the selected tenant."""
