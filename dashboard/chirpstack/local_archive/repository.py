@@ -3,20 +3,11 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
 
+from dashboard.chirpstack.local_archive import postgres_connection
 from dashboard.chirpstack.local_archive.contracts import ApplicationEvent, GatewayEvent
 from dashboard.chirpstack.local_archive.delivery_contracts import (
-    DeviceIntegrations as _DeviceIntegrations,
-)
-from dashboard.chirpstack.local_archive.delivery_contracts import (
     ReplayItem as _ReplayItem,
-)
-from dashboard.chirpstack.local_archive.delivery_contracts import (
-    device_integrations_from_row as _device_integrations_from_row,
-)
-from dashboard.chirpstack.local_archive.delivery_contracts import (
-    integration_snapshots_from_rows as _integration_snapshots_from_rows,
 )
 from dashboard.chirpstack.local_archive.delivery_contracts import (
     replay_item_from_row as _replay_item_from_row,
@@ -27,23 +18,16 @@ from dashboard.chirpstack.local_archive.schema import SCHEMA, SINKS, initialize_
 class ArchiveRepository:
     """Open short local transactions so broker acknowledgements follow durable commits."""
 
-    def __init__(self, archive_dsn: str, core_dsn: str | None = None) -> None:
+    def __init__(self, archive_dsn: str) -> None:
         self.archive_dsn = archive_dsn
-        self.core_dsn = core_dsn
-
-    @staticmethod
-    def _connect(dsn: str) -> Any:
-        import psycopg2
-        from psycopg2.extras import register_uuid
-
-        connection = psycopg2.connect(dsn, connect_timeout=10)
-        register_uuid(conn_or_curs=connection)
-        return connection
 
     def initialize(self) -> None:
         """Apply the additive archive schema and native-event enqueue trigger."""
 
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
+        with (
+            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
+            connection.cursor() as cursor,
+        ):
             initialize_archive_schema(cursor)
 
     def record_application_event(
@@ -58,7 +42,10 @@ class ArchiveRepository:
 
         from psycopg2.extras import Json
 
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
+        with (
+            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
+            connection.cursor() as cursor,
+        ):
             cursor.execute(
                 f"""
                 insert into {SCHEMA}.application_events (
@@ -105,7 +92,10 @@ class ArchiveRepository:
     ) -> None:
         """Append one opaque gateway receipt, including MQTT retransmitted copies."""
 
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
+        with (
+            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
+            connection.cursor() as cursor,
+        ):
             cursor.execute(
                 f"""
                 insert into {SCHEMA}.gateway_frames (
@@ -143,7 +133,10 @@ class ArchiveRepository:
             raise ValueError("lease seconds must be positive")
         if not sinks or not set(sinks).issubset(SINKS):
             raise ValueError("delivery sinks must be a non-empty supported subset")
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
+        with (
+            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
+            connection.cursor() as cursor,
+        ):
             cursor.execute(
                 f"""
                 select
@@ -234,7 +227,10 @@ class ArchiveRepository:
     ) -> None:
         """Commit one successful delivery and close its immutable attempt row."""
 
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
+        with (
+            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
+            connection.cursor() as cursor,
+        ):
             cursor.execute(
                 f"""
                 update {SCHEMA}.deliveries
@@ -266,7 +262,10 @@ class ArchiveRepository:
             raise ValueError("verified cutoff must include a timezone")
         if expected_events < 1:
             raise ValueError("expected verified event count must be positive")
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
+        with (
+            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
+            connection.cursor() as cursor,
+        ):
             cursor.execute(
                 f"""
                 select count(*)
@@ -331,7 +330,10 @@ class ArchiveRepository:
 
         safe_error = error.replace("\r", " ").replace("\n", " ")[:1_000]
         retry_delay = min(3_600, 2 ** min(item.attempt_count, 12))
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
+        with (
+            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
+            connection.cursor() as cursor,
+        ):
             cursor.execute(
                 f"""
                 update {SCHEMA}.deliveries
@@ -365,90 +367,13 @@ class ArchiveRepository:
                 (http_status, safe_error, item.attempt_id),
             )
 
-    def device_integrations(self, dev_eui: str) -> _DeviceIntegrations:
-        """Read one device's durable local sink-configuration snapshot."""
-
-        integrations = self._local_device_integrations(dev_eui)
-        if integrations is not None:
-            return integrations
-        self.snapshot_integrations(dev_eui=dev_eui)
-        integrations = self._local_device_integrations(dev_eui)
-        if integrations is None:
-            raise ValueError(f"no ChirpStack device or integrations for DevEUI {dev_eui}")
-        return integrations
-
-    def snapshot_integrations(self, *, dev_eui: str | None = None) -> int:
-        """Merge current ChirpStack sink credentials into the durable local archive."""
-
-        if self.core_dsn is None:
-            raise ValueError("core PostgreSQL DSN is required for replay")
-        with self._connect(self.core_dsn) as connection, connection.cursor() as cursor:
-            cursor.execute(
-                """
-                select
-                    encode(device.dev_eui, 'hex'),
-                    device.application_id,
-                    device.variables,
-                    integration.kind,
-                    integration.configuration
-                from public.device as device
-                join public.application_integration as integration
-                  on integration.application_id = device.application_id
-                where %s::text is null or device.dev_eui = decode(%s, 'hex')
-                order by device.dev_eui, integration.kind
-                """,
-                (dev_eui, dev_eui),
-            )
-            rows = list(cursor)
-        snapshots = _integration_snapshots_from_rows(rows)
-        if not snapshots:
-            return 0
-
-        from psycopg2.extras import Json
-
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
-            for row_dev_eui, (application_id, variables, configurations) in snapshots.items():
-                cursor.execute(
-                    f"""
-                    insert into {SCHEMA}.sink_configurations (
-                        dev_eui, application_id, variables, configurations
-                    ) values (%s, %s, %s, %s)
-                    on conflict (dev_eui) do update set
-                        application_id = excluded.application_id,
-                        variables = {SCHEMA}.sink_configurations.variables
-                            || excluded.variables,
-                        configurations = {SCHEMA}.sink_configurations.configurations
-                            || excluded.configurations,
-                        refreshed_at = now()
-                    """,
-                    (
-                        row_dev_eui,
-                        application_id,
-                        Json(variables),
-                        Json(configurations),
-                    ),
-                )
-        return len(snapshots)
-
-    def _local_device_integrations(self, dev_eui: str) -> _DeviceIntegrations | None:
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
-            cursor.execute(
-                f"""
-                select variables, configurations
-                from {SCHEMA}.sink_configurations
-                where dev_eui = %s
-                """,
-                (dev_eui.lower(),),
-            )
-            row = cursor.fetchone()
-        if row is None:
-            return None
-        return _device_integrations_from_row(row)
-
     def summary(self) -> dict[str, int]:
         """Return credential-free archive and delivery counts for health reporting."""
 
-        with self._connect(self.archive_dsn) as connection, connection.cursor() as cursor:
+        with (
+            postgres_connection.open_postgres_connection(self.archive_dsn) as connection,
+            connection.cursor() as cursor,
+        ):
             cursor.execute(
                 f"""
                 select

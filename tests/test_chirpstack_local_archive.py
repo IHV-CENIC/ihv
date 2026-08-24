@@ -13,6 +13,7 @@ from uuid import UUID
 import pytest
 
 from dashboard.chirpstack.local_archive import contracts as archive_contracts
+from dashboard.chirpstack.local_archive import cutover as archive_cutover
 from dashboard.chirpstack.local_archive.config_edit import (
     patch_chirpstack_config,
     patch_gateway_bridge_config,
@@ -28,6 +29,7 @@ from dashboard.chirpstack.local_archive.contracts import (
     gateway_event,
 )
 from dashboard.chirpstack.local_archive import delivery_contracts
+from dashboard.chirpstack.local_archive import integration_repository
 from dashboard.chirpstack.local_archive.delivery_contracts import (
     DeviceIntegrations,
     ReplayItem,
@@ -54,6 +56,7 @@ from dashboard.chirpstack.local_archive.payloads import (
     thingsboard_telemetry,
 )
 from dashboard.chirpstack.local_archive.replay import HttpResult, ReplaySettings
+from dashboard.chirpstack.local_archive import postgres_connection
 from dashboard.chirpstack.local_archive import repository as archive_repository
 from dashboard.chirpstack.local_archive.schema import initialize_archive_schema
 
@@ -217,6 +220,18 @@ def test_delivery_contract_factories_group_and_unwrap_sink_configuration() -> No
     assert archive_repository.__all__ == ["ArchiveRepository"]
     assert not hasattr(archive_repository, "ReplayItem")
     assert not hasattr(archive_repository, "DeviceIntegrations")
+    assert not hasattr(archive_repository.ArchiveRepository, "snapshot_integrations")
+    assert not hasattr(archive_repository.ArchiveRepository, "device_integrations")
+    assert not hasattr(archive_repository.ArchiveRepository, "_connect")
+    assert integration_repository.__all__ == ["ArchiveIntegrationRepository"]
+    assert postgres_connection.__all__ == ["open_postgres_connection"]
+    for retired_name in (
+        "backup_integrations",
+        "delete_integrations",
+        "read_integrations",
+        "restore_integrations",
+    ):
+        assert not hasattr(archive_cutover, retired_name)
     assert delivery_contracts.__all__ == [
         "DeviceIntegrations",
         "ReplayItem",
@@ -518,6 +533,103 @@ def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
     ]
 
 
+class _CutoverArchiveRepository:
+    def __init__(self, calls: list[str]) -> None:
+        self.calls = calls
+
+    def initialize(self) -> None:
+        self.calls.append("initialize_archive")
+
+    def mark_verified_through(self, *, cutoff: datetime, expected_events: int) -> int:
+        assert cutoff == datetime(2026, 8, 21, 5, 48, 57, tzinfo=timezone.utc)
+        assert expected_events == 2
+        self.calls.append("verify_delivery_boundary")
+        return 6
+
+
+class _CutoverIntegrationRepository:
+    def __init__(self, calls: list[str]) -> None:
+        self.calls = calls
+        self.rows = [
+            (f"application-{index}", kind, object(), object(), {})
+            for kind in ("Http", "InfluxDb", "ThingsBoard")
+            for index in range(2)
+        ]
+
+    def snapshot_integrations(self) -> int:
+        self.calls.append("snapshot_integrations")
+        return 2
+
+    def read_direct_integrations(self, kinds: tuple[str, ...]) -> list[tuple[Any, ...]]:
+        assert kinds == archive_cutover.DIRECT_KINDS
+        self.calls.append("read_direct_integrations")
+        return self.rows
+
+    def backup_direct_integrations(
+        self,
+        *,
+        cutover_id: UUID,
+        rows: list[tuple[Any, ...]],
+    ) -> int:
+        assert isinstance(cutover_id, UUID)
+        assert rows == self.rows
+        self.calls.append("backup_direct_integrations")
+        return len(rows)
+
+    def delete_direct_integrations(
+        self,
+        kinds: tuple[str, ...],
+        *,
+        expected_rows: int,
+    ) -> int:
+        assert kinds == archive_cutover.DIRECT_KINDS
+        assert expected_rows == len(self.rows)
+        self.calls.append("delete_direct_integrations")
+        return expected_rows
+
+    def restore_direct_integrations(self, *, cutover_id: UUID) -> int:
+        assert isinstance(cutover_id, UUID)
+        self.calls.append("restore_direct_integrations")
+        return len(self.rows)
+
+
+def test_database_cutover_uses_separate_ledger_and_integration_owners() -> None:
+    calls: list[str] = []
+    repository = _CutoverArchiveRepository(calls)
+    integrations = _CutoverIntegrationRepository(calls)
+    cutoff = datetime(2026, 8, 21, 5, 48, 57, tzinfo=timezone.utc)
+
+    report = archive_cutover.apply_database_cutover(
+        cast(Any, repository),
+        cast(Any, integrations),
+        cutoff=cutoff,
+        expected_events=2,
+        expected_per_kind=2,
+    )
+
+    assert calls == [
+        "initialize_archive",
+        "snapshot_integrations",
+        "read_direct_integrations",
+        "backup_direct_integrations",
+        "verify_delivery_boundary",
+        "delete_direct_integrations",
+    ]
+    assert report["verified_deliveries"] == 6
+    assert report["configuration_snapshots_refreshed"] == 2
+    assert report["direct_integrations_backed_up"] == 6
+    assert report["direct_integrations_removed"] == 6
+    assert report["credentials_in_report"] is False
+
+    cutover_id = UUID(str(report["cutover_id"]))
+    rollback = archive_cutover.rollback_database_cutover(
+        cast(Any, integrations),
+        cutover_id=cutover_id,
+    )
+    assert calls[-1] == "restore_direct_integrations"
+    assert rollback["direct_integrations_restored"] == 6
+
+
 def test_cutover_requires_complete_integrations_and_owner_only_replay_switch(
     tmp_path: Path,
 ) -> None:
@@ -706,17 +818,21 @@ def test_replay_uses_existing_sink_configuration_and_exact_event(
 class _DisabledReplayRepository:
     def __init__(self) -> None:
         self.initialized = False
-        self.snapshotted = False
 
     def initialize(self) -> None:
         self.initialized = True
 
+    def summary(self) -> dict[str, int]:
+        return {"configuration_snapshots": 27}
+
+
+class _DisabledIntegrationRepository:
+    def __init__(self) -> None:
+        self.snapshotted = False
+
     def snapshot_integrations(self) -> int:
         self.snapshotted = True
         return 27
-
-    def summary(self) -> dict[str, int]:
-        return {"configuration_snapshots": 27}
 
 
 def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery() -> None:
@@ -727,11 +843,16 @@ def test_disabled_replay_snapshots_configuration_without_claiming_or_delivery() 
         }
     )
     repository = _DisabledReplayRepository()
+    integrations = _DisabledIntegrationRepository()
 
-    result = replay.run_once(settings, cast(Any, repository))
+    result = replay.run_once(
+        settings,
+        cast(Any, repository),
+        cast(Any, integrations),
+    )
 
     assert repository.initialized is True
-    assert repository.snapshotted is True
+    assert integrations.snapshotted is True
     assert result == {
         "enabled": False,
         "claimed": 0,

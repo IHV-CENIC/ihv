@@ -16,8 +16,10 @@ from dashboard.chirpstack.local_archive.installation_config import (
     DEFAULT_COMPOSE_DIR,
     InstallationPaths,
 )
+from dashboard.chirpstack.local_archive.integration_repository import (
+    ArchiveIntegrationRepository,
+)
 from dashboard.chirpstack.local_archive.repository import ArchiveRepository
-from dashboard.chirpstack.local_archive.schema import SCHEMA
 
 
 DIRECT_KINDS = ("Http", "InfluxDb", "ThingsBoard")
@@ -65,147 +67,6 @@ def validate_integration_rows(
     return materialized
 
 
-def read_integrations(repository: ArchiveRepository) -> list[tuple[Any, ...]]:
-    """Read the exact direct integration rows that a cutover will remove."""
-
-    if repository.core_dsn is None:
-        raise ValueError("core PostgreSQL DSN is required for cutover")
-    with repository._connect(repository.core_dsn) as connection, connection.cursor() as cursor:
-        cursor.execute(
-            """
-            select application_id, kind, created_at, updated_at, configuration
-            from public.application_integration
-            where kind = any(%s::text[])
-            order by kind, application_id
-            """,
-            (list(DIRECT_KINDS),),
-        )
-        return list(cursor)
-
-
-def backup_integrations(
-    repository: ArchiveRepository,
-    *,
-    cutover_id: UUID,
-    rows: Iterable[tuple[Any, ...]],
-) -> int:
-    """Persist the exact credential-bearing rollback set only in the local database."""
-
-    from psycopg2.extras import Json
-
-    materialized = list(rows)
-    with (
-        repository._connect(repository.archive_dsn) as connection,
-        connection.cursor() as cursor,
-    ):
-        for application_id, kind, created_at, updated_at, configuration in materialized:
-            cursor.execute(
-                f"""
-                insert into {SCHEMA}.integration_cutover_backups (
-                    cutover_id, application_id, kind, created_at, updated_at, configuration
-                ) values (%s, %s, %s, %s, %s, %s)
-                on conflict (cutover_id, application_id, kind) do nothing
-                """,
-                (
-                    cutover_id,
-                    application_id,
-                    kind,
-                    created_at,
-                    updated_at,
-                    Json(dict(configuration)),
-                ),
-            )
-        cursor.execute(
-            f"""
-            select count(*)
-            from {SCHEMA}.integration_cutover_backups
-            where cutover_id = %s
-            """,
-            (cutover_id,),
-        )
-        return int(cursor.fetchone()[0])
-
-
-def delete_integrations(
-    repository: ArchiveRepository,
-    *,
-    expected_rows: int,
-) -> int:
-    """Delete only the backed-up direct sink kinds in one checked transaction."""
-
-    if repository.core_dsn is None:
-        raise ValueError("core PostgreSQL DSN is required for cutover")
-    with repository._connect(repository.core_dsn) as connection, connection.cursor() as cursor:
-        cursor.execute(
-            """
-            select count(*)
-            from public.application_integration
-            where kind = any(%s::text[])
-            """,
-            (list(DIRECT_KINDS),),
-        )
-        found = int(cursor.fetchone()[0])
-        if found != expected_rows:
-            raise ValueError(
-                "direct integration inventory changed: "
-                f"expected {expected_rows}, found {found}"
-            )
-        cursor.execute(
-            """
-            delete from public.application_integration
-            where kind = any(%s::text[])
-            """,
-            (list(DIRECT_KINDS),),
-        )
-        return int(cursor.rowcount)
-
-
-def restore_integrations(repository: ArchiveRepository, *, cutover_id: UUID) -> int:
-    """Restore one exact rollback set into ChirpStack's core database."""
-
-    if repository.core_dsn is None:
-        raise ValueError("core PostgreSQL DSN is required for rollback")
-    with (
-        repository._connect(repository.archive_dsn) as connection,
-        connection.cursor() as cursor,
-    ):
-        cursor.execute(
-            f"""
-            select application_id, kind, created_at, updated_at, configuration
-            from {SCHEMA}.integration_cutover_backups
-            where cutover_id = %s
-            order by kind, application_id
-            """,
-            (cutover_id,),
-        )
-        rows = list(cursor)
-    if not rows:
-        raise ValueError(f"no integration backup exists for cutover {cutover_id}")
-    from psycopg2.extras import Json
-
-    with repository._connect(repository.core_dsn) as connection, connection.cursor() as cursor:
-        for application_id, kind, created_at, updated_at, configuration in rows:
-            cursor.execute(
-                """
-                insert into public.application_integration (
-                    application_id, kind, created_at, updated_at, configuration
-                ) values (%s, %s, %s, %s, %s)
-                on conflict (application_id, kind) do update set
-                    created_at = excluded.created_at,
-                    updated_at = excluded.updated_at,
-                    configuration = excluded.configuration
-                """,
-                (
-                    application_id,
-                    kind,
-                    created_at,
-                    updated_at,
-                    Json(dict(configuration)),
-                ),
-            )
-        return len(rows)
-
-
 def compose_command(paths: InstallationPaths) -> tuple[str, ...]:
     """Return the base-plus-archive Compose command."""
 
@@ -241,6 +102,7 @@ def require_chirpstack_stopped(paths: InstallationPaths) -> None:
 
 def apply_database_cutover(
     repository: ArchiveRepository,
+    integration_repository: ArchiveIntegrationRepository,
     *,
     cutoff: datetime,
     expected_events: int,
@@ -249,20 +111,26 @@ def apply_database_cutover(
     """Back up direct integrations and close the externally verified ledger."""
 
     repository.initialize()
-    snapshots = repository.snapshot_integrations()
+    snapshots = integration_repository.snapshot_integrations()
     rows = validate_integration_rows(
-        read_integrations(repository),
+        integration_repository.read_direct_integrations(DIRECT_KINDS),
         expected_per_kind=expected_per_kind,
     )
     cutover_id = uuid4()
-    backup_count = backup_integrations(repository, cutover_id=cutover_id, rows=rows)
+    backup_count = integration_repository.backup_direct_integrations(
+        cutover_id=cutover_id,
+        rows=rows,
+    )
     if backup_count != len(rows):
         raise ValueError(f"integration backup is incomplete: {backup_count} of {len(rows)}")
     verified_deliveries = repository.mark_verified_through(
         cutoff=cutoff,
         expected_events=expected_events,
     )
-    removed = delete_integrations(repository, expected_rows=len(rows))
+    removed = integration_repository.delete_direct_integrations(
+        DIRECT_KINDS,
+        expected_rows=len(rows),
+    )
     return {
         "schema_version": 1,
         "cutover_id": str(cutover_id),
@@ -280,6 +148,7 @@ def apply_database_cutover(
 def apply_cutover(
     paths: InstallationPaths,
     repository: ArchiveRepository,
+    integration_repository: ArchiveIntegrationRepository,
     *,
     cutoff: datetime,
     expected_events: int,
@@ -290,6 +159,7 @@ def apply_cutover(
     require_chirpstack_stopped(paths)
     report = apply_database_cutover(
         repository,
+        integration_repository,
         cutoff=cutoff,
         expected_events=expected_events,
         expected_per_kind=expected_per_kind,
@@ -306,7 +176,7 @@ def apply_cutover(
             "chirpstack",
         )
     except Exception:
-        restore_integrations(repository, cutover_id=cutover_id)
+        integration_repository.restore_direct_integrations(cutover_id=cutover_id)
         set_replay_enabled(paths.environment, enabled=False)
         run_compose(paths, "up", "-d", "--force-recreate", "chirpstack")
         raise
@@ -314,7 +184,7 @@ def apply_cutover(
 
 
 def rollback_database_cutover(
-    repository: ArchiveRepository,
+    integration_repository: ArchiveIntegrationRepository,
     *,
     cutover_id: UUID,
 ) -> dict[str, Any]:
@@ -323,8 +193,7 @@ def rollback_database_cutover(
     return {
         "schema_version": 1,
         "cutover_id": str(cutover_id),
-        "direct_integrations_restored": restore_integrations(
-            repository,
+        "direct_integrations_restored": integration_repository.restore_direct_integrations(
             cutover_id=cutover_id,
         ),
         "credentials_in_report": False,
@@ -333,14 +202,17 @@ def rollback_database_cutover(
 
 def rollback_cutover(
     paths: InstallationPaths,
-    repository: ArchiveRepository,
+    integration_repository: ArchiveIntegrationRepository,
     *,
     cutover_id: UUID,
 ) -> dict[str, Any]:
     """Disable replay and restore one exact direct-integration backup."""
 
     run_compose(paths, "stop", "chirpstack", "chirpstack-local-replay")
-    database_report = rollback_database_cutover(repository, cutover_id=cutover_id)
+    database_report = rollback_database_cutover(
+        integration_repository,
+        cutover_id=cutover_id,
+    )
     set_replay_enabled(paths.environment, enabled=False)
     run_compose(paths, "up", "-d", "--force-recreate", "chirpstack")
     return {
@@ -377,15 +249,20 @@ def main() -> int:
         repo_root=(compose_dir / "local-archive/repo").resolve(),
         backup_root=(compose_dir / "local-archive/backups").resolve(),
     )
-    repository = ArchiveRepository(archive_dsn, core_dsn)
+    repository = ArchiveRepository(archive_dsn)
+    integration_repository = ArchiveIntegrationRepository(archive_dsn, core_dsn)
     if args.rollback is not None:
         if args.database_only:
             report = rollback_database_cutover(
-                repository,
+                integration_repository,
                 cutover_id=args.rollback,
             )
         else:
-            report = rollback_cutover(paths, repository, cutover_id=args.rollback)
+            report = rollback_cutover(
+                paths,
+                integration_repository,
+                cutover_id=args.rollback,
+            )
     else:
         if args.verified_through is None or args.expected_events is None:
             raise ValueError("cutover requires --verified-through and --expected-events")
@@ -395,9 +272,18 @@ def main() -> int:
             "expected_per_kind": args.expected_per_kind,
         }
         if args.database_only:
-            report = apply_database_cutover(repository, **arguments)
+            report = apply_database_cutover(
+                repository,
+                integration_repository,
+                **arguments,
+            )
         else:
-            report = apply_cutover(paths, repository, **arguments)
+            report = apply_cutover(
+                paths,
+                repository,
+                integration_repository,
+                **arguments,
+            )
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.report is not None:
         args.report.write_text(rendered)
@@ -413,10 +299,7 @@ __all__ = [
     "DIRECT_KINDS",
     "apply_cutover",
     "apply_database_cutover",
-    "backup_integrations",
-    "delete_integrations",
     "parse_cutoff",
-    "restore_integrations",
     "rollback_database_cutover",
     "set_replay_enabled",
     "validate_integration_rows",

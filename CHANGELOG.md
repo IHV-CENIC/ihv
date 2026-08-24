@@ -2,6 +2,12 @@
 
 ## 2026-08-24
 
+- Split local-archive persistence into direct PostgreSQL connection, integration, and
+  receipt/delivery owners. Replay now composes the delivery ledger with credential snapshots;
+  cutover composes frozen-boundary verification with guarded integration backup, deletion, and
+  rollback. The prior repository integration methods and cutover persistence functions are no
+  longer exported.
+
 - Added `dashboard.chirpstack.postgres_payload_repair_plan` as the pure owner for
   PostgreSQL-authoritative key selection and matched scalar additions to ThingsBoard. The
   reconciler retains bounded reads, batched writes, retries, and its existing command surface

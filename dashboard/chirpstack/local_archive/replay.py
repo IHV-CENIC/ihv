@@ -22,6 +22,9 @@ from dashboard.chirpstack.local_archive.delivery_contracts import (
     DeviceIntegrations,
     ReplayItem,
 )
+from dashboard.chirpstack.local_archive.integration_repository import (
+    ArchiveIntegrationRepository,
+)
 from dashboard.chirpstack.local_archive.repository import ArchiveRepository
 from dashboard.chirpstack.local_archive.schema import SINKS
 
@@ -103,11 +106,15 @@ def deliver(
     raise MissingSinkConfiguration(f"unsupported delivery sink: {item.sink}")
 
 
-def run_once(settings: ReplaySettings, repository: ArchiveRepository) -> dict[str, Any]:
-    """Process one bounded delivery batch, or report backlog while disabled."""
+def run_once(
+    settings: ReplaySettings,
+    repository: ArchiveRepository,
+    integration_repository: ArchiveIntegrationRepository,
+) -> dict[str, Any]:
+    """Process one bounded delivery batch using separate ledger and integration owners."""
 
     repository.initialize()
-    refreshed = repository.snapshot_integrations()
+    refreshed = integration_repository.snapshot_integrations()
     if not settings.enabled:
         return {
             "enabled": False,
@@ -128,7 +135,7 @@ def run_once(settings: ReplaySettings, repository: ArchiveRepository) -> dict[st
         try:
             integrations = integration_cache.get(item.dev_eui)
             if integrations is None:
-                integrations = repository.device_integrations(item.dev_eui)
+                integrations = integration_repository.device_integrations(item.dev_eui)
                 integration_cache[item.dev_eui] = integrations
             status = deliver(
                 item,
@@ -328,7 +335,11 @@ def main() -> int:
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
     settings = ReplaySettings.from_env()
-    repository = ArchiveRepository(settings.archive_dsn, settings.core_dsn)
+    repository = ArchiveRepository(settings.archive_dsn)
+    integration_repository = ArchiveIntegrationRepository(
+        settings.archive_dsn,
+        settings.core_dsn,
+    )
     stopping = False
 
     def stop(_signum: int, _frame: object) -> None:
@@ -338,7 +349,13 @@ def main() -> int:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     while not stopping:
-        print(json.dumps(run_once(settings, repository), sort_keys=True), flush=True)
+        print(
+            json.dumps(
+                run_once(settings, repository, integration_repository),
+                sort_keys=True,
+            ),
+            flush=True,
+        )
         if args.once:
             break
         deadline = time.monotonic() + settings.interval_seconds

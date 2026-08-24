@@ -234,6 +234,14 @@
 
 ## Maintenance
 
+- [x] Split local-archive integration snapshots and cutover persistence from the event/delivery
+      repository while preserving credential handling, frozen-boundary verification, rollback,
+      replay configuration refresh, and transaction behavior.
+  - `postgres_connection` now owns bounded UUID-aware connections; `integration_repository`
+    owns credential snapshots and guarded cutover/rollback persistence; `repository` retains
+    MQTT receipts and the delivery ledger. Replay and cutover compose the direct owners without
+    repository or CLI compatibility surfaces.
+
 - [x] Extract pure PostgreSQL-to-ThingsBoard payload repair policy from its reconciler while
       preserving count-based key selection, raw-payload exclusions, scalar-only additions,
       matched timestamps, and conflict reporting.

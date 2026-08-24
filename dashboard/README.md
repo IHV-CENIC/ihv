@@ -231,9 +231,10 @@ credentials.
   root [ChirpStack runbook](../CHIRPSTACK.md)
 - `dashboard/chirpstack/local_archive/`: exact application and gateway MQTT persistence, native
   PostgreSQL receipt storage, per-sink delivery/attempt ledgers, timestamp-safe payload
-  rendering, guarded direct-integration cutover/rollback, continuous replay ownership, and the
-  minute-level Mac Studio process/bridge/freshness/QoS/backlog/restart/disk watchdog with an
-  authenticated cluster heartbeat and independent external dead-man alert
+  rendering, separate receipt/delivery and integration persistence owners, guarded
+  direct-integration cutover/rollback, continuous replay ownership, and the minute-level Mac
+  Studio process/bridge/freshness/QoS/backlog/restart/disk watchdog with an authenticated
+  cluster heartbeat and independent external dead-man alert
 - `dashboard/chirpstack/reconciliation/local-archive-rollout.json` and
   `local-archive-sink-parity.json`: credential-free broker durability, exact frozen-boundary
   parity, repair, cutover, and post-cutover live-delivery evidence
