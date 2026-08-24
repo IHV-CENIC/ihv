@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import grpc
+from chirpstack_api.api import application_pb2_grpc
 from chirpstack_api.api import device_pb2, device_pb2_grpc
 from chirpstack_api.api import internal_pb2, internal_pb2_grpc
 from chirpstack_api.api import tenant_pb2, tenant_pb2_grpc
@@ -68,12 +69,38 @@ def load_settings(
     )
 
 
-class ChirpStackClient:
-    """Expose the bounded tenant, queue, and live-event operations used for recovery."""
+class ChirpStackApplicationClient:
+    """Own one authenticated channel and application-service stub.
+
+    Attributes:
+        settings: Secret-backed ChirpStack endpoint and tenant configuration.
+        channel: Shared insecure gRPC channel to the cluster-internal ChirpStack endpoint.
+        applications: Application-service stub authenticated through per-call metadata.
+    """
 
     def __init__(self, settings: ChirpStackSettings) -> None:
+        """Create the shared application-service transport.
+
+        Args:
+            settings: Authenticated ChirpStack endpoint and tenant configuration.
+        """
+
         self.settings = settings
         self.channel = grpc.insecure_channel(settings.endpoint)
+        self.applications = application_pb2_grpc.ApplicationServiceStub(self.channel)
+
+
+class ChirpStackClient(ChirpStackApplicationClient):
+    """Expose bounded tenant, queue, and live-event operations used for recovery."""
+
+    def __init__(self, settings: ChirpStackSettings) -> None:
+        """Create application, device, event, and tenant service stubs.
+
+        Args:
+            settings: Authenticated ChirpStack endpoint and tenant configuration.
+        """
+
+        super().__init__(settings)
         self.devices = device_pb2_grpc.DeviceServiceStub(self.channel)
         self.events = internal_pb2_grpc.InternalServiceStub(self.channel)
         self.tenants = tenant_pb2_grpc.TenantServiceStub(self.channel)
@@ -131,4 +158,9 @@ class ChirpStackClient:
         )
 
 
-__all__ = ["ChirpStackClient", "ChirpStackSettings", "load_settings"]
+__all__ = [
+    "ChirpStackApplicationClient",
+    "ChirpStackClient",
+    "ChirpStackSettings",
+    "load_settings",
+]

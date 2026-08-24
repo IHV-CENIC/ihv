@@ -425,6 +425,12 @@
 
 - [x] Consolidate EM500 report timestamp serialization in the history contract.
 
+- [x] Give ChirpStack application-integration synchronizers one authenticated gRPC client base
+      without changing their discovery, mutation, rollback, or reporting policies.
+  - `ChirpStackApplicationClient` now owns shared settings, channel, and application-stub
+    construction; the InfluxDB-token and PostgreSQL-HTTP synchronizers inherit that transport
+    while retaining their domain-specific policies.
+
 - [x] Centralize positive floating-point environment parsing for both ChirpStack archive
       watchdogs while preserving default, conversion, and nonpositive failure behavior.
   - `scripts.environment.positive_float_env` now owns the shared policy; the Mac watchdog,

@@ -8,7 +8,11 @@ from pathlib import Path
 import pytest
 from chirpstack_api.api import application_pb2
 
-from dashboard.chirpstack import sync_influxdb_integration_token as influx_sync
+from dashboard.chirpstack import (
+    sync_influxdb_integration_token as influx_sync,
+    sync_postgres_http_integration as http_sync,
+)
+from dashboard.chirpstack.client import ChirpStackApplicationClient
 
 
 class FakeInfluxIntegrationSynchronizer:
@@ -51,6 +55,17 @@ class FakeInfluxIntegrationSynchronizer:
         updated.CopyFrom(integration)
         updated.token = token
         self.current[name] = updated
+
+
+def test_integration_synchronizers_share_the_application_client_owner() -> None:
+    """Keep channel and application-stub construction out of policy owners."""
+
+    for synchronizer in (
+        influx_sync.InfluxIntegrationSynchronizer,
+        http_sync.HttpIntegrationSynchronizer,
+    ):
+        assert issubclass(synchronizer, ChirpStackApplicationClient)
+        assert "__init__" not in synchronizer.__dict__
 
 
 def test_influx_token_requires_a_dedicated_secret() -> None:

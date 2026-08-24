@@ -13,9 +13,9 @@ from urllib.error import URLError
 from urllib.parse import urlencode
 
 import grpc
-from chirpstack_api.api import application_pb2, application_pb2_grpc
+from chirpstack_api.api import application_pb2
 
-from dashboard.chirpstack.client import ChirpStackSettings, load_settings
+from dashboard.chirpstack.client import ChirpStackApplicationClient, load_settings
 from dashboard.influxdb.write_transport import post_line_protocol
 
 
@@ -57,13 +57,8 @@ def probe_v2_token(
         return 0
 
 
-class InfluxIntegrationSynchronizer:
+class InfluxIntegrationSynchronizer(ChirpStackApplicationClient):
     """Own ChirpStack integration discovery, mutation, verification, and rollback."""
-
-    def __init__(self, settings: ChirpStackSettings) -> None:
-        self.settings = settings
-        self.channel = grpc.insecure_channel(settings.endpoint)
-        self.applications = application_pb2_grpc.ApplicationServiceStub(self.channel)
 
     def integrations(
         self,

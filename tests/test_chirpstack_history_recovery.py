@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
-from dashboard.chirpstack.client import ChirpStackSettings, load_settings
+from dashboard.chirpstack import client as chirpstack_client
+from dashboard.chirpstack.client import (
+    ChirpStackApplicationClient,
+    ChirpStackSettings,
+    load_settings,
+)
 from dashboard.chirpstack.history_recovery import (
     HistoricalRecord,
     MilesightFamily,
@@ -20,6 +26,32 @@ from dashboard.chirpstack.history_recovery import (
     parse_utc_timestamp,
 )
 from dashboard.chirpstack.reconcile_milesight_history import records_from_probe
+
+
+def test_application_client_owns_authenticated_channel_and_stub(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Construct the application-service transport once at its shared owner."""
+
+    channel = object()
+    applications = object()
+    insecure_channel = Mock(return_value=channel)
+    application_stub = Mock(return_value=applications)
+    monkeypatch.setattr(chirpstack_client.grpc, "insecure_channel", insecure_channel)
+    monkeypatch.setattr(
+        chirpstack_client.application_pb2_grpc,
+        "ApplicationServiceStub",
+        application_stub,
+    )
+    settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
+
+    client = ChirpStackApplicationClient(settings)
+
+    assert client.settings is settings
+    assert client.channel is channel
+    assert client.applications is applications
+    insecure_channel.assert_called_once_with("chirpstack:8080")
+    application_stub.assert_called_once_with(channel)
 
 
 def test_milesight_queries_use_documented_little_endian_timestamps() -> None:

@@ -12,21 +12,16 @@ from typing import Any
 from urllib.request import Request, urlopen
 
 import grpc
-from chirpstack_api.api import application_pb2, application_pb2_grpc
+from chirpstack_api.api import application_pb2
 
-from dashboard.chirpstack.client import ChirpStackSettings, load_settings
+from dashboard.chirpstack.client import ChirpStackApplicationClient, load_settings
 
 
 DEFAULT_ENDPOINT = "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration"
 
 
-class HttpIntegrationSynchronizer:
+class HttpIntegrationSynchronizer(ChirpStackApplicationClient):
     """Own HTTP integration discovery, mutation, verification, and rollback."""
-
-    def __init__(self, settings: ChirpStackSettings) -> None:
-        self.settings = settings
-        self.channel = grpc.insecure_channel(settings.endpoint)
-        self.applications = application_pb2_grpc.ApplicationServiceStub(self.channel)
 
     def application_integrations(
         self,

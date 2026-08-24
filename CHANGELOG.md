@@ -2,6 +2,11 @@
 
 ## 2026-08-23
 
+- Added `dashboard.chirpstack.client.ChirpStackApplicationClient` as the shared authenticated
+  channel and application-service owner for the InfluxDB-token and PostgreSQL-HTTP integration
+  synchronizers. Their discovery, mutation, rollback, verification, and reporting policies
+  remain local and unchanged.
+
 - Added the shared `scripts.environment.positive_float_env` parser and removed identical
   private implementations from the Mac Studio archive watchdog and its in-cluster deadman.
   Default selection, numeric conversion failures, positive bounds, deployment bundles, and the
