@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 
 import pytest
 import yaml
@@ -43,6 +44,71 @@ def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
 def test_heartbeat_evaluation_fails_closed(payload: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         deadman.evaluate_heartbeat(payload, 180)
+
+
+def test_heartbeat_fetch_retries_one_transient_transport_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempts: list[int] = []
+    delays: list[float] = []
+
+    def fetch_once() -> dict[str, object]:
+        attempts.append(len(attempts) + 1)
+        if len(attempts) == 1:
+            raise URLError("TLS handshake timed out")
+        return {"watchdogId": "chirpstack-archive", "ageSeconds": 1}
+
+    monkeypatch.setattr(deadman, "_fetch_heartbeat_once", fetch_once)
+    monkeypatch.setattr(deadman.time, "sleep", delays.append)
+
+    assert deadman._fetch_heartbeat()["ageSeconds"] == 1
+    assert attempts == [1, 2]
+    assert delays == [deadman.HEARTBEAT_FETCH_RETRY_DELAY_SECONDS]
+
+
+def test_heartbeat_fetch_fails_after_bounded_transport_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempts: list[int] = []
+    delays: list[float] = []
+
+    def fetch_once() -> dict[str, object]:
+        attempts.append(len(attempts) + 1)
+        raise URLError("service unavailable")
+
+    monkeypatch.setattr(deadman, "_fetch_heartbeat_once", fetch_once)
+    monkeypatch.setattr(deadman.time, "sleep", delays.append)
+
+    with pytest.raises(URLError, match="service unavailable"):
+        deadman._fetch_heartbeat()
+
+    assert attempts == [1, 2, 3]
+    assert delays == [
+        deadman.HEARTBEAT_FETCH_RETRY_DELAY_SECONDS,
+        deadman.HEARTBEAT_FETCH_RETRY_DELAY_SECONDS,
+    ]
+
+
+def test_heartbeat_fetch_does_not_retry_a_missing_heartbeat(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    attempts: list[int] = []
+    delays: list[float] = []
+
+    def fetch_once() -> dict[str, object]:
+        attempts.append(len(attempts) + 1)
+        raise HTTPError("http://sensor", 404, "not found", {}, None)
+
+    monkeypatch.setattr(deadman, "_fetch_heartbeat_once", fetch_once)
+    monkeypatch.setattr(deadman.time, "sleep", delays.append)
+
+    with pytest.raises(HTTPError) as raised:
+        deadman._fetch_heartbeat()
+
+    assert raised.value.code == 404
+    raised.value.close()
+    assert attempts == [1]
+    assert delays == []
 
 
 def test_deadman_sends_failure_and_recovery_through_shared_sender(
@@ -101,7 +167,10 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
     ]
     assert cronjob["spec"]["schedule"] == "* * * * *"
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
+    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 120
+    assert environment["DEADMAN_HEARTBEAT_STATUS_URL"]["value"] == deadman.DEFAULT_STATUS_URL
     assert environment["DEADMAN_MAX_AGE_SECONDS"]["value"] == "180"
+    assert environment["DEADMAN_HTTP_TIMEOUT_SECONDS"]["value"] == "10"
     assert environment["FAILURE_ALERT_STATE_BACKEND"]["value"] == ("kubernetes-annotation")
     assert container["resources"]["requests"] == container["resources"]["limits"]
     assert container["envFrom"] == [

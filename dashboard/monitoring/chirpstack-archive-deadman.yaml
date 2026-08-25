@@ -92,11 +92,11 @@ spec:
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: DEADMAN_HEARTBEAT_STATUS_URL
-                  value: https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat?watchdog_id=chirpstack-archive
+                  value: http://map-sensor-ingestion.ihv-cenic.svc.cluster.local:8080/chirpstack-integration/watchdog-heartbeat?watchdog_id=chirpstack-archive
                 - name: DEADMAN_MAX_AGE_SECONDS
                   value: "180"
                 - name: DEADMAN_HTTP_TIMEOUT_SECONDS
-                  value: "20"
+                  value: "10"
                 - name: DEADMAN_NAMESPACE
                   value: nrp-thingsboard
                 - name: DEADMAN_STATE_OWNER

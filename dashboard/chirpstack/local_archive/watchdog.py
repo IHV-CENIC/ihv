@@ -47,6 +47,9 @@ class WatchdogConfig:
         command_timeout_seconds: Deadline applied to each local inspection command.
         observation_state_file: Owner-only restart observation state path.
         alert_state_file: Transition-aware alert state path.
+        nightly_upload_state_file: Internal-disk nightly-upload stage state path.
+        nightly_upload_reconcile_max_age_seconds: Reconcile-stage alert deadline.
+        nightly_upload_max_age_seconds: Maximum age of any other active upload stage.
         heartbeat_url: Authenticated external dead-man endpoint.
         heartbeat_token: Bearer token for the external heartbeat.
         heartbeat_timeout_seconds: External heartbeat request deadline.
@@ -62,6 +65,9 @@ class WatchdogConfig:
     command_timeout_seconds: int
     observation_state_file: Path
     alert_state_file: Path
+    nightly_upload_state_file: Path
+    nightly_upload_reconcile_max_age_seconds: float
+    nightly_upload_max_age_seconds: float
     heartbeat_url: str
     heartbeat_token: str
     heartbeat_timeout_seconds: int
@@ -114,6 +120,13 @@ class WatchdogConfig:
             ),
             observation_state_file=state_directory / "chirpstack-watchdog-observations.json",
             alert_state_file=state_directory / "chirpstack-watchdog-alerts.json",
+            nightly_upload_state_file=state_directory / "nightly-upload-state.json",
+            nightly_upload_reconcile_max_age_seconds=_positive_float_env(
+                "IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS", 900
+            ),
+            nightly_upload_max_age_seconds=_positive_float_env(
+                "IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS", 129_600
+            ),
             heartbeat_url=os.environ.get(
                 "IHV_ARCHIVE_HEARTBEAT_URL", DEFAULT_HEARTBEAT_URL
             ).strip(),

@@ -88,6 +88,8 @@ values.update(
         "IHV_ARCHIVE_BACKLOG_MAX_AGE_SECONDS": "300",
         "IHV_ARCHIVE_BACKLOG_MAX_COUNT": "300",
         "IHV_ARCHIVE_DISK_MAX_PERCENT": "85",
+        "IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS": "900",
+        "IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS": "129600",
         "IHV_ARCHIVE_HEARTBEAT_URL": (
             "https://map-ihv-cenic.nrp-nautilus.io/"
             "chirpstack-integration/watchdog-heartbeat"
@@ -127,6 +129,7 @@ rsync -aR \
   dashboard/chirpstack/local_archive/watchdog_checks.py \
   dashboard/chirpstack/local_archive/run_watchdog.sh \
   dashboard/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
+  scripts/time_helpers.py \
   "${alert_assets[@]}" \
   "$remote_user@$remote_host:$remote_bundle/"
 scp "${ssh_options[@]}" "$watchdog_env" "$remote_user@$remote_host:$remote_env.new"

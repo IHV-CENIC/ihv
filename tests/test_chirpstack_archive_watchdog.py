@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections import namedtuple
 from collections.abc import Sequence
+from datetime import datetime, timezone
+import json
 from pathlib import Path
 from urllib.request import Request
 
@@ -27,6 +29,9 @@ def _config(tmp_path: Path) -> watchdog.WatchdogConfig:
         command_timeout_seconds=15,
         observation_state_file=tmp_path / "observations.json",
         alert_state_file=tmp_path / "alerts.json",
+        nightly_upload_state_file=tmp_path / "nightly-upload-state.json",
+        nightly_upload_reconcile_max_age_seconds=900,
+        nightly_upload_max_age_seconds=129_600,
         heartbeat_url="https://heartbeat.example.test/watchdog",
         heartbeat_token="heartbeat-secret",
         heartbeat_timeout_seconds=15,
@@ -64,11 +69,21 @@ def test_receipt_qos_and_backlog_checks_accept_healthy_snapshot(tmp_path: Path) 
     assert checks[-1].details["in_progress"] == 14
 
 
+def test_receipt_freshness_uses_evaluation_clock_for_concurrent_inserts() -> None:
+    """A concurrently committed receipt cannot appear newer than the freshness clock."""
+
+    sql = watchdog_checks.DATABASE_SNAPSHOT_SQL
+
+    assert sql.count("clock_timestamp() - max(captured_at)") == 2
+    assert "now() - max(captured_at)" not in sql
+
+
 @pytest.mark.parametrize(
     ("snapshot", "failed_name"),
     [
         (_snapshot(application_age_seconds=181), "application-receipt-freshness"),
         (_snapshot(gateway_age_seconds=181), "gateway-receipt-freshness"),
+        (_snapshot(gateway_age_seconds=-1), "gateway-receipt-freshness"),
         (_snapshot(application_qos0_after_cutoff=1), "post-rollout-qos"),
         (_snapshot(gateway_qos0_after_cutoff=1), "post-rollout-qos"),
         (_snapshot(blocked=1), "delivery-backlog"),
@@ -178,6 +193,42 @@ def test_disk_check_covers_host_broker_and_postgres_storage(
     }
 
 
+def test_nightly_upload_check_alerts_on_failure_and_reconcile_deadline(
+    tmp_path: Path,
+) -> None:
+    """Bound stalled reconciliation while permitting active and completed uploads."""
+
+    config = _config(tmp_path)
+    now = datetime(2026, 8, 24, 10, 0, tzinfo=timezone.utc)
+
+    assert watchdog_checks._nightly_upload_check(config, now=now).ok
+    running = {
+        "status": "running",
+        "stage": "pre-upload-reconcile",
+        "stage_started_at": "2026-08-24T09:50:00Z",
+        "reason": "reconciling external storage",
+    }
+    config.nightly_upload_state_file.write_text(json.dumps(running), encoding="utf-8")
+    assert watchdog_checks._nightly_upload_check(config, now=now).ok
+
+    running["stage_started_at"] = "2026-08-24T09:44:59Z"
+    config.nightly_upload_state_file.write_text(json.dumps(running), encoding="utf-8")
+    overdue = watchdog_checks._nightly_upload_check(config, now=now)
+    assert not overdue.ok
+    assert overdue.name == "nightly-upload"
+    assert "limit 900s" in overdue.summary
+
+    running.update(status="failing", reason="external volume did not respond")
+    config.nightly_upload_state_file.write_text(json.dumps(running), encoding="utf-8")
+    failed = watchdog_checks._nightly_upload_check(config, now=now)
+    assert not failed.ok
+    assert "external volume did not respond" in failed.summary
+
+    running.update(status="ok", stage="complete", stage_started_at="2026-08-20T00:00:00Z")
+    config.nightly_upload_state_file.write_text(json.dumps(running), encoding="utf-8")
+    assert watchdog_checks._nightly_upload_check(config, now=now).ok
+
+
 def test_main_emits_every_check_to_transition_alert_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -265,7 +316,9 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "ihv-prometheus-email-smtp" in deployer
     assert "map-sensor-ingestion-runtime" in deployer
     assert "IHV_ARCHIVE_HEARTBEAT_TOKEN" in deployer
+    assert '"IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS": "900"' in deployer
     assert "dashboard/chirpstack/local_archive/watchdog_checks.py" in deployer
+    assert "scripts/time_helpers.py" in deployer
     assert "chmod 600" in deployer
     assert "failure_alert_asset_paths" in deployer
     assert "scripts/environment.py" in asset_owner

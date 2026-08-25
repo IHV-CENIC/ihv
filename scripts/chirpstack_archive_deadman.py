@@ -8,7 +8,9 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import time
 from typing import Any, Mapping
+import urllib.error
 import urllib.request
 
 from scripts.environment import positive_float_env as _positive_float_env
@@ -17,9 +19,11 @@ from scripts import send_k8s_failure_alert
 
 
 DEFAULT_STATUS_URL = (
-    "https://map-ihv-cenic.nrp-nautilus.io/"
+    "http://map-sensor-ingestion.ihv-cenic.svc.cluster.local:8080/"
     "chirpstack-integration/watchdog-heartbeat?watchdog_id=chirpstack-archive"
 )
+HEARTBEAT_FETCH_ATTEMPTS = 3
+HEARTBEAT_FETCH_RETRY_DELAY_SECONDS = 1.0
 RESOURCE_TYPE = "external-deadman"
 RESOURCE_NAME = "chirpstack-archive-watchdog"
 DEFAULT_NAMESPACE = "nrp-thingsboard"
@@ -33,7 +37,7 @@ def _setting(name: str, default: str = "") -> str:
     return value
 
 
-def _fetch_heartbeat() -> dict[str, Any]:
+def _fetch_heartbeat_once() -> dict[str, Any]:
     request = urllib.request.Request(
         _setting("DEADMAN_HEARTBEAT_STATUS_URL", DEFAULT_STATUS_URL),
         headers={
@@ -52,6 +56,30 @@ def _fetch_heartbeat() -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError("heartbeat endpoint did not return a JSON object")
     return payload
+
+
+def _retryable_fetch_error(exc: Exception) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        return 500 <= exc.code < 600
+    return isinstance(exc, (TimeoutError, urllib.error.URLError))
+
+
+def _fetch_heartbeat() -> dict[str, Any]:
+    """Read the heartbeat after a bounded retry of transient transport failures."""
+
+    last_error: Exception | None = None
+    for attempt in range(1, HEARTBEAT_FETCH_ATTEMPTS + 1):
+        try:
+            return _fetch_heartbeat_once()
+        except Exception as exc:
+            if not _retryable_fetch_error(exc):
+                raise
+            last_error = exc
+        if attempt < HEARTBEAT_FETCH_ATTEMPTS:
+            time.sleep(HEARTBEAT_FETCH_RETRY_DELAY_SECONDS)
+    if last_error is None:  # pragma: no cover - the loop always attempts a fetch
+        raise RuntimeError("heartbeat fetch did not run")
+    raise last_error
 
 
 def evaluate_heartbeat(

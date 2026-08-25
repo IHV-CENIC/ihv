@@ -157,13 +157,15 @@ age. The local payload includes overall health and failed check names for diagno
 external alarm evaluates receipt age only; the local sender continues to own individual check
 failures.
 
-The independent `nrp-thingsboard/ihv-chirpstack-archive-deadman` CronJob reads that status once
-a minute. It transition-alerts through the cluster SMTP path when the endpoint is unreadable or
-the latest database receipt is older than 180 seconds, suppresses repeat mail on the stable
-CronJob annotation, and sends recovery mail. Its ServiceAccount can read and patch only that
-CronJob, and its Secret contains only the sensor-ingestion token. This detects a stopped
-LaunchAgent, unreachable Mac, failed heartbeat publisher, and unavailable heartbeat API without
-relying on the Mac's process or local alert state.
+The independent `nrp-thingsboard/ihv-chirpstack-archive-deadman` CronJob reads that persisted
+status once a minute through the in-cluster sensor-ingestion Service. It retries transient
+transport failures three times, then transition-alerts through the cluster SMTP path when every
+read fails or the latest database receipt is older than 180 seconds. It suppresses repeat mail
+on the stable CronJob annotation and sends recovery mail. Its ServiceAccount can read and patch
+only that CronJob, and its Secret contains only the sensor-ingestion token. This detects a
+stopped LaunchAgent, unreachable Mac, failed heartbeat publisher, unavailable public heartbeat
+ingress, and unavailable heartbeat API without treating a single worker-to-public-ingress TLS
+failure as a Mac outage.
 
 Deploy or refresh only the watchdog, without recreating any Compose service, with:
 

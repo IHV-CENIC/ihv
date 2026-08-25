@@ -60,18 +60,20 @@ make thingsboard-influxdb-monitoring-reconcile
 ## Mac Studio archive dead-man
 
 `chirpstack-archive-deadman.yaml` adds an external liveness owner for the Mac Studio's
-minute-level archive watchdog. The Mac posts to the authenticated sensor-ingestion heartbeat
-endpoint after each local observation; the endpoint persists the event in PostgreSQL and
-reports its age using the database receive clock. The cluster CronJob reads that status every
-minute and fails closed when it is unreadable or older than 180 seconds.
+minute-level archive watchdog. The Mac posts through the public authenticated sensor-ingestion
+heartbeat endpoint after each local observation; the endpoint persists the event in PostgreSQL
+and reports its age using the database receive clock. The cluster CronJob reads that persisted
+status through the sensor-ingestion ClusterIP every minute, retries transient transport
+failures three times, and fails closed when all reads fail or the heartbeat is older than 180
+seconds.
 
 The dead-man uses the shared SMTP sender, recovery mail, and Kubernetes-annotation
 deduplication but has its own ServiceAccount and state Role, limited to `get` and `patch` on
 `ihv-chirpstack-archive-deadman`. Reconciliation copies only `SENSOR_INGESTION_TOKEN` from the
 source runtime Secret into `ihv-chirpstack-archive-deadman-token`; it does not duplicate the
 source Secret's unrelated values. `concurrencyPolicy: Forbid` prevents overlapping minute runs,
-and the 120-second active deadline accommodates a cold image pull plus the bounded HTTP and
-SMTP operations.
+and the 120-second active deadline accommodates a cold image pull, three 10-second HTTP
+attempts, and bounded SMTP operations.
 
 Healthy steady state is an unsuspended minute schedule, a recent successful Job, annotation
 state `ok`, and `ageSeconds <= 180`. An endpoint/API/database failure intentionally produces

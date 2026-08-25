@@ -74,6 +74,18 @@
 
 ## Maintenance
 
+- [x] Make the external ChirpStack archive deadman resilient to transient public-route/TLS
+  failures without masking stale or missing heartbeats.
+
+- [x] Use PostgreSQL `clock_timestamp()` for Mac Studio receipt freshness and cover concurrent
+      inserts.
+
+- [x] Restore the Mac Studio nightly reconciliation payload's complete Python dependency
+      closure and verify the deployed job.
+
+- [x] Harden the Mac Studio nightly upload against external-disk stalls with disk-idle
+      prevention, stage timestamps, bounded watchdogs, and post-sync APFS verification.
+
 - [x] Restore stable ThingsBoard telemetry and archive delivery after the Valkey node failure.
 
 - [ ] Retire the original ThingsBoard Valkey generation after a cluster administrator proves

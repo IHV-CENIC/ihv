@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
+import os
+import stat
 import subprocess
 import sys
 
 import pytest
 
 from storage.scripts import reconcile_backup_before_upload as reconcile_cli
+from storage.scripts import nightly_upload_state
 from storage.scripts.preupload_reconcile_rclone import relative_key_under_prefix, rclone_env
 
 
@@ -46,11 +50,17 @@ def test_nightly_wrapper_runs_reconcile_and_enables_versioned_delete() -> None:
     assert 'PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"' in script
     assert 'PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}"' in script
     assert "Python 3.11+ is required for the pre-upload reconcile" in script
+    assert '/usr/bin/caffeinate -m -w "$$" &' in script
+    assert "storage.scripts.nightly_upload_state" in script
+    assert 'begin_stage "pre-upload-reconcile"' in script
+    assert 'begin_stage "upload"' in script
+    assert 'write_stage_state "ok"' in script
     assert "export DELETE_REMOVED=1" in script
     assert "export DELETE_REMOVED=0" not in script
     assert 'upload_script="${here}/../scripts/upload_ihv_data.sh"' not in script
     assert 'payload_root="$(cd "${here}/../.." && pwd)"' not in script
-    assert script.index(reconcile_command) < script.index('exec "${upload_script}"')
+    assert 'exec "${upload_script}"' not in script
+    assert script.index(reconcile_command) < script.index('begin_stage "upload"')
 
 
 def test_nightly_installer_support_copies_the_reconcile_package() -> None:
@@ -70,11 +80,58 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
         "preupload_reconcile_sorted.py",
         "preupload_reconcile_local.py",
         "preupload_reconcile_rclone.py",
+        "align_local_sorted_to_s3_contracts.py",
+        "nightly_upload_state.py",
     ):
         assert helper in installer
+    assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/json_helpers.py"' in installer
+    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py"' in installer
     assert "preupload_reconcile_runtime.py" not in installer
     assert "scripts/preupload_reconcile_unsorted.py" not in installer
     assert "preupload_reconcile_actions.py" not in installer
+
+
+def test_installed_nightly_payload_imports_reconcile_cli(tmp_path: Path) -> None:
+    """The isolated installed payload includes the reconcile import closure."""
+
+    repo_root = Path(__file__).resolve().parents[1]
+    install_root = tmp_path / "installed"
+    install_script = """
+set -euo pipefail
+MACOS_INSTALL_REPO_ROOT="$1"
+MACOS_INSTALL_SOURCE_DIR="$1/storage/macos"
+MACOS_INSTALL_SCRIPTS_DIR="$2/scripts"
+MACOS_INSTALL_AGENT_DIR="$2/agents"
+MACOS_INSTALL_LOGS_DIR="$2/logs"
+mkdir -p "$MACOS_INSTALL_SCRIPTS_DIR" "$MACOS_INSTALL_AGENT_DIR" "$MACOS_INSTALL_LOGS_DIR"
+source "$1/storage/macos/install_macos_support.sh"
+macos_install_nightly_payload
+"""
+    install_proc = subprocess.run(
+        ["bash", "-c", install_script, "install-nightly", str(repo_root), str(install_root)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert install_proc.returncode == 0, install_proc.stderr
+    payload_root = install_root / "scripts"
+    env = {**os.environ, "PYTHONPATH": str(payload_root)}
+    import_proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "storage.scripts.reconcile_backup_before_upload",
+            "--help",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env=env,
+    )
+
+    assert import_proc.returncode == 0, import_proc.stderr
 
 
 def test_storage_reconcile_entrypoints_are_package_only() -> None:
@@ -99,6 +156,45 @@ def test_storage_reconcile_entrypoints_are_package_only() -> None:
 
         assert "sys.path.insert" not in source
         assert proc.returncode == 0, proc.stderr
+
+
+def test_nightly_upload_state_is_atomic_private_and_timestamped(tmp_path: Path) -> None:
+    """Publish the watchdog contract on the internal disk with owner-only permissions."""
+
+    state_file = tmp_path / "private" / "nightly-upload-state.json"
+    nightly_upload_state.write_state(
+        state_file,
+        status="running",
+        stage="pre-upload-reconcile",
+        run_started_at="2026-08-24T09:00:04Z",
+        stage_started_at="2026-08-24T09:00:05Z",
+        pid=1234,
+        reason="fetching reports and reconciling external storage",
+    )
+
+    payload = json.loads(state_file.read_text(encoding="utf-8"))
+    assert payload["version"] == 1
+    assert payload["status"] == "running"
+    assert payload["stage"] == "pre-upload-reconcile"
+    assert payload["pid"] == 1234
+    assert payload["updated_at"].endswith("Z")
+    assert stat.S_IMODE(state_file.stat().st_mode) == 0o600
+    assert stat.S_IMODE(state_file.parent.stat().st_mode) == 0o700
+
+
+def test_nightly_upload_state_rejects_invalid_contract(tmp_path: Path) -> None:
+    """Reject unknown states and timestamps before publishing watchdog input."""
+
+    with pytest.raises(ValueError, match="unsupported nightly-upload status"):
+        nightly_upload_state.write_state(
+            tmp_path / "state.json",
+            status="stalled",
+            stage="reconcile",
+            run_started_at="2026-08-24T09:00:04Z",
+            stage_started_at="2026-08-24T09:00:05Z",
+            pid=1234,
+            reason="test",
+        )
 
 
 def test_sorted_alignment_requirement_is_independent_of_copy_requirement(monkeypatch) -> None:
@@ -156,6 +252,7 @@ def test_required_reconcile_cannot_skip_sorted_alignment(monkeypatch) -> None:
 def test_main_passes_required_mode_to_both_report_fetches(
     monkeypatch,
     tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """A required run cannot silently skip the sorted-prefix report fetch."""
 
@@ -225,6 +322,9 @@ def test_main_passes_required_mode_to_both_report_fetches(
         execution_calls[0][1],
         reconcile_cli._unsorted_execution.ProcessedUnsortedExecutionContext,
     )
+    captured = capsys.readouterr()
+    assert "Pre-upload reconcile stage: report-directory started at " in captured.err
+    assert "Pre-upload reconcile stage: audit-write completed at " in captured.err
 
 
 def test_main_returns_report_failure_before_local_reconciliation(

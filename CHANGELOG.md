@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-08-25
+
+- Changed the external Mac Studio archive deadman to read the persisted heartbeat through the
+  in-cluster sensor-ingestion Service and retry transient transport failures three times. This
+  removes geographically variable worker-to-public-ingress TLS handshakes from the read path
+  while preserving failure for exhausted reads and missing or older-than-180-second heartbeats.
+  Three consecutive post-deployment Jobs succeeded across workers at UCSB, Great Plains, and
+  Purdue with the external state remaining healthy.
+
+- Changed Mac Studio application/gateway receipt freshness queries from PostgreSQL's
+  transaction-stable `now()` to evaluation-time `clock_timestamp()`. A receipt committed while
+  the watchdog statement starts can no longer appear fractionally newer than its comparison
+  clock and trigger a false failure; regression coverage preserves strict failure for the
+  missing-receipt sentinel. The watchdog was redeployed on the Mac Studio, where consecutive
+  scheduled gateway checks remained healthy with nonnegative receipt ages.
+
+- Fixed the Mac Studio nightly reconciliation payload to include
+  `align_local_sorted_to_s3_contracts.py`, whose omission stopped the installed CLI during
+  import before any upload began. Regression coverage now assembles the isolated installed
+  payload and imports its actual module entry point instead of checking filenames alone; the
+  missing owner was deployed, and the live make-up run completed reconciliation and started its
+  guarded S3 upload with rclone v1.75.0.
+
+- Hardened the Mac Studio nightly upload after an external APFS report-directory write remained
+  blocked for nearly 56 hours. The wrapper now prevents disk idle with `caffeinate -m`, emits
+  timestamped reconcile/upload stages, publishes owner-only state on the internal disk, and
+  feeds a 15-minute reconcile deadline into the existing transition-aware Mac watchdog. The
+  staged installer and watchdog deployer include the shared state, JSON, and time owners. The
+  delayed upload completed successfully, the idle-volume APFS verification finished with exit
+  code zero after macOS applied a deferred live repair for one compressed-file resource-fork
+  xattr, bisync was restored, and the recurring watchdog passed all checks with HTTP 204
+  heartbeat delivery.
+
 ## 2026-08-24
 
 - Quarantined the failed `bak-hpc2.csub.edu` node from the ThingsBoard Valkey StatefulSet and

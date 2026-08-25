@@ -13,6 +13,7 @@ from scripts.json_helpers import load_json_object as _load_json_object_document
 from scripts.json_helpers import (
     write_json_object_atomically as _write_json_object_atomically,
 )
+from scripts.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
 
 
 MONITORED_SERVICES = (
@@ -94,6 +95,24 @@ class _WatchdogCheckConfig(Protocol):
     @property
     def observation_state_file(self) -> Path:
         """Return the restart-observation state path."""
+
+        ...
+
+    @property
+    def nightly_upload_state_file(self) -> Path:
+        """Return the internal-disk nightly-upload stage state path."""
+
+        ...
+
+    @property
+    def nightly_upload_reconcile_max_age_seconds(self) -> float:
+        """Return the alert deadline for active pre-upload reconciliation."""
+
+        ...
+
+    @property
+    def nightly_upload_max_age_seconds(self) -> float:
+        """Return the alert deadline for every other active upload stage."""
 
         ...
 
@@ -189,9 +208,11 @@ def _bridge_check(
 
 DATABASE_SNAPSHOT_SQL = """
 select json_build_object(
-  'application_age_seconds', coalesce(extract(epoch from now() - max(captured_at)), -1),
+  'application_age_seconds', coalesce(
+    extract(epoch from clock_timestamp() - max(captured_at)), -1
+  ),
   'gateway_age_seconds', coalesce((
-    select extract(epoch from now() - max(captured_at))
+    select extract(epoch from clock_timestamp() - max(captured_at))
     from ihv_archive.gateway_frames
   ), -1),
   'application_qos0_after_cutoff', count(*) filter (
@@ -390,11 +411,80 @@ def _disk_check(
     )
 
 
+def _nightly_upload_check(
+    config: _WatchdogCheckConfig,
+    *,
+    now: datetime | None = None,
+) -> CheckResult:
+    """Report failed or over-deadline nightly-upload state from the internal disk."""
+
+    path = config.nightly_upload_state_file
+    if not path.exists():
+        return CheckResult(
+            name="nightly-upload",
+            ok=True,
+            summary="nightly upload has not published stage state yet",
+            details={"state_recorded": False},
+        )
+    payload = _load_json_object(path)
+    status = str(payload.get("status", ""))
+    stage = str(payload.get("stage", ""))
+    reason = str(payload.get("reason", ""))
+    started_at = str(payload.get("stage_started_at", ""))
+    try:
+        started = _parse_aware_rfc3339_utc(started_at)
+    except (TypeError, ValueError) as exc:
+        return CheckResult(
+            name="nightly-upload",
+            ok=False,
+            summary=f"nightly upload state has an invalid stage timestamp: {exc}",
+            details={"status": status, "stage": stage, "error_type": type(exc).__name__},
+        )
+    observed_at = now or datetime.now(timezone.utc)
+    age_seconds = max(0.0, (observed_at - started).total_seconds())
+    maximum_age = (
+        config.nightly_upload_reconcile_max_age_seconds
+        if stage == "pre-upload-reconcile"
+        else config.nightly_upload_max_age_seconds
+    )
+    valid_status = status in {"running", "ok", "failing"}
+    ok = (
+        valid_status and status != "failing" and (status == "ok" or age_seconds <= maximum_age)
+    )
+    if not valid_status:
+        summary = f"nightly upload state has unsupported status {status!r}"
+    elif status == "failing":
+        summary = f"nightly upload failed during {stage}: {reason or 'no reason recorded'}"
+    elif status == "running" and not ok:
+        summary = (
+            f"nightly upload stage {stage} has run {age_seconds:.1f}s "
+            f"(limit {maximum_age:.0f}s)"
+        )
+    else:
+        summary = (
+            f"nightly upload status={status}, stage={stage}, age={age_seconds:.1f}s, "
+            f"limit={maximum_age:.0f}s"
+        )
+    return CheckResult(
+        name="nightly-upload",
+        ok=ok,
+        summary=summary,
+        details={
+            "status": status,
+            "stage": stage,
+            "reason": reason,
+            "stage_started_at": started_at,
+            "age_seconds": age_seconds,
+            "maximum_age_seconds": maximum_age,
+        },
+    )
+
+
 def collect_checks(
     config: _WatchdogCheckConfig,
     runner: _CommandExecutor,
 ) -> list[CheckResult]:
-    """Collect runtime, receipt, delivery, restart, and disk checks.
+    """Collect archive runtime, delivery, disk, and nightly-upload checks.
 
     Args:
         config: Validated paths and thresholds required by the check engine.
@@ -423,6 +513,7 @@ def collect_checks(
         _backlog_check(snapshot, config),
         restart_check,
         _disk_check(config, runner),
+        _nightly_upload_check(config),
     ]
     _write_json_object_atomically(
         config.observation_state_file,

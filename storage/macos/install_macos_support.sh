@@ -180,12 +180,15 @@ macos_install_nightly_payload() {
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/s3_object_metadata.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/scripts/json_helpers.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/scripts/time_helpers.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/time_helpers.py"
     for package_file in \
         __init__.py \
         scripts/__init__.py \
         scripts/local_files.py \
+        scripts/nightly_upload_state.py \
         scripts/reconcile_backup_before_upload.py \
         scripts/preupload_reconcile_reports.py \
         scripts/preupload_reconcile_sorted.py \
@@ -194,6 +197,7 @@ macos_install_nightly_payload() {
         scripts/preupload_reconcile_unsorted_report.py \
         scripts/preupload_reconcile_local.py \
         scripts/preupload_reconcile_rclone.py \
+        scripts/align_local_sorted_to_s3_contracts.py \
         scripts/align_local_sorted_to_s3_inventory.py \
         scripts/align_local_sorted_to_s3_folder_structure.py \
         scripts/align_local_sorted_to_s3_matching.py \
@@ -205,7 +209,10 @@ macos_install_nightly_payload() {
     done
     if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/reconcile_backup_before_upload.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/nightly_upload_state.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_files.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/align_local_sorted_to_s3_contracts.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_cli.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_object_metadata.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/s3_uri.py" || \

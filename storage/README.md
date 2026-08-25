@@ -251,6 +251,20 @@ prevents successful report reads from emitting a warning. Set
 `RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS=true` only when the configured endpoint supports that
 AWS response-checksum behavior.
 
+The wrapper holds a macOS `caffeinate -m` assertion for its complete lifetime so the external
+backup disk does not enter idle sleep during reconciliation or upload. It logs UTC start and
+completion timestamps for the reconcile and upload stages; the reconcile CLI also timestamps
+report-directory creation, report fetches, unsorted processing, sorted alignment, and audit
+writes. Each wrapper transition is atomically published with owner-only permissions to
+`~/Library/Application Support/IHV/nightly-upload-state.json` on the internal disk. The
+existing minute-level Mac archive watchdog reads that state through the `nightly-upload` alert
+identity: an active reconcile older than 15 minutes or an explicitly failed stage sends a
+transition-aware email, and recovery sends the matching recovery email. Other active upload
+stages retain a 36-hour ceiling because checksum-first processing of large field-media trees is
+expected to run for hours. The watchdog reports overdue work but does not kill a process
+blocked in kernel disk I/O, avoiding an orphaned writer that could overlap a later LaunchAgent
+run.
+
 The processed-unsorted path keeps report interpretation separate from local mutation:
 `preupload_reconcile_unsorted_report.py` filters completed operations and validates source and
 destination paths into typed plans; `preupload_reconcile_unsorted_candidates.py` inventories
@@ -297,7 +311,26 @@ PREUPLOAD_RECONCILE_QUARANTINE_ROOT=...   # change historical/conflict quarantin
 SORTING_COPY_REPORT_URI=...               # override the copy/move report source
 SORTED_MISMATCH_REPORT_URI=...            # override the sorted-prefix correction report source
 PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1  # also require sorted alignment report
+NIGHTLY_UPLOAD_STATE_FILE=...             # internal watchdog-state override
 ```
+
+The archive-watchdog deployment accepts `IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS` (default
+`900`) and `IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS` (default `129600`) when site-specific runtime
+evidence requires different alert thresholds.
+
+After a long or externally interrupted run, wait until neither the wrapper nor rclone is using
+the volume before requesting APFS verification:
+
+```bash
+pgrep -af 'com.ihv.nightly-upload|upload_ihv_data|rclone.*ihv-cenic/IHV_UPLOAD'
+diskutil verifyVolume /Volumes/ihv-studio-ext
+```
+
+Do not run `verifyVolume` concurrently with the nightly upload. Although `diskutil` invokes a
+live APFS check with no-repair flags, macOS can still apply a deferred live repair and report
+`A repair action has been taken on your disk`; treat verification as potentially mutating and
+retain its complete output. Do not issue an explicit repair command without a separate
+maintenance window with the upload and bisync agents stopped.
 
 ### Align local sorted folders before upload
 
@@ -525,10 +558,11 @@ storage/macos/install.sh --only-nightly --install-rclone
 
 This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, the
 required `storage.scripts` package modules, and the shared `scripts.s3_cli`, `scripts.s3_uri`,
-and `scripts.s3_object_metadata` owners. The launcher invokes the package reconcile entrypoint
-directly, so report retrieval, processed-unsorted reconciliation, and sorted-prefix alignment
-keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if missing, but
-does not overwrite an existing env file.
+`scripts.s3_object_metadata`, `scripts.json_helpers`, and `scripts.time_helpers` owners. The
+launcher invokes the package reconcile and nightly-state entrypoints directly, so report
+retrieval, processed-unsorted reconciliation, sorted-prefix alignment, and watchdog state keep
+their explicit module dependencies. It creates `~/.config/ihv/upload.env` if missing, but does
+not overwrite an existing env file.
 
 Prerequisites:
 

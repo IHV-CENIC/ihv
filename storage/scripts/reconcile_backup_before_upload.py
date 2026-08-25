@@ -18,7 +18,7 @@ from pathlib import Path
 import sys
 
 from scripts.json_helpers import write_json
-from scripts.time_helpers import utc_now_compact
+from scripts.time_helpers import utc_now_compact, utc_now_iso
 
 from . import preupload_reconcile_unsorted_execution as _unsorted_execution
 from . import preupload_reconcile_unsorted_report as _unsorted_report
@@ -32,6 +32,16 @@ DEFAULT_LOCAL_ROOT = "/Volumes/ihv-studio-ext/IHV-UPLOAD"
 DEFAULT_BUCKET = "ihv-cenic"
 DEFAULT_PREFIX = "IHV_UPLOAD"
 REPORTS_SUFFIX = "_dagster_artifacts/map-ingestion/reports"
+
+
+def _log_stage(stage: str, status: str) -> None:
+    """Emit one immediately flushed reconcile stage timestamp."""
+
+    print(
+        f"Pre-upload reconcile stage: {stage} {status} at {utc_now_iso()}",
+        file=sys.stderr,
+        flush=True,
+    )
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -144,10 +154,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     stamp = utc_now_compact()
     work_dir = Path(args.work_dir).expanduser()
     report_dir = work_dir / "reports" / stamp
+    _log_stage("report-directory", "started")
     report_dir.mkdir(parents=True, exist_ok=True)
+    _log_stage("report-directory", "completed")
     quarantine_base = Path(args.quarantine_root).expanduser()
     quarantine_root = quarantine_base / stamp
 
+    _log_stage("report-fetch", "started")
     try:
         copy_report = fetch_report(
             args.copy_report_uri,
@@ -166,8 +179,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     except RuntimeError as exc:
         print(f"ERROR: pre-upload reconcile report unavailable: {exc}", file=sys.stderr)
         return 3
+    _log_stage("report-fetch", "completed")
 
     results: list[MoveResult] = []
+    _log_stage("processed-unsorted", "started")
     if copy_report is not None:
         processed_unsorted_plans = _unsorted_report.load_processed_unsorted_plans(
             copy_report,
@@ -188,9 +203,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     elif args.required:
         return 3
+    _log_stage("processed-unsorted", "completed")
 
     sorted_plan_counts: dict[str, int] = {}
     sorted_plan_csv = report_dir / "local-sorted-prefix-alignment-plan.csv"
+    _log_stage("sorted-alignment", "started")
     if mismatch_report is not None:
         sorted_results, sorted_plan_counts = reconcile_sorted_prefix_moves(
             mismatch_report,
@@ -202,6 +219,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             rclone_bin=args.rclone_bin,
         )
         results.extend(sorted_results)
+    _log_stage("sorted-alignment", "completed")
 
     summary = dict(Counter(row.action for row in results))
     audit = {
@@ -217,7 +235,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "moves": [row.to_dict() for row in results],
     }
     audit_path = report_dir / "preupload-reconcile-report.json"
+    _log_stage("audit-write", "started")
     write_json(audit_path, audit, sort_keys=True)
+    _log_stage("audit-write", "completed")
     print(f"Pre-upload reconcile report: {audit_path}")
     print("Summary: " + ", ".join(f"{k}={v}" for k, v in sorted(summary.items())))
     if args.dry_run:

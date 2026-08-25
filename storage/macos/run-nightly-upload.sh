@@ -29,6 +29,10 @@
 #   PREUPLOAD_RECONCILE_REQUIRED — set to 0 only to allow upload when the sorting-copy report
 #                                  is unavailable (default: 1 for this nightly wrapper)
 #   IHV_PYTHON               — Python interpreter for the reconcile module (must be Python 3.11+)
+#   NIGHTLY_UPLOAD_STATE_FILE — internal-disk state read by the minute-level Mac watchdog
+#                               (default: ~/Library/Application Support/IHV/nightly-upload-state.json)
+#   NIGHTLY_UPLOAD_DISABLE_CAFFEINATE — set to 1 only for isolated tests; normal runs prevent
+#                                       external-disk idle for the wrapper's complete lifetime
 #   DELETE_REMOVED           — forced to 1; the uploader requires bucket versioning before deletes
 
 set -euo pipefail
@@ -51,6 +55,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 upload_script="${here}/upload_ihv_data.sh"
 payload_root="${here}"
 reconcile_module_path="${payload_root}/storage/scripts/reconcile_backup_before_upload.py"
+state_module_path="${payload_root}/storage/scripts/nightly_upload_state.py"
 
 python_cmd=""
 for candidate in "${IHV_PYTHON:-}" /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
@@ -71,19 +76,86 @@ if [[ ! -x "${upload_script}" ]]; then
     echo "upload_ihv_data.sh not found or not executable: ${upload_script}" >&2
     exit 1
 fi
+if [[ ! -f "${state_module_path}" ]]; then
+    echo "nightly upload state module not found: ${state_module_path}" >&2
+    exit 1
+fi
 
-echo "=== IHV nightly upload: $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" >&2
+export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"
+state_file="${NIGHTLY_UPLOAD_STATE_FILE:-${HOME}/Library/Application Support/IHV/nightly-upload-state.json}"
+run_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+current_stage="startup"
+current_stage_started_at="${run_started_at}"
+final_state_written=0
+caffeinate_pid=""
+
+write_stage_state() {
+    local status="$1"
+    local stage="$2"
+    local reason="$3"
+
+    "${python_cmd}" -m storage.scripts.nightly_upload_state \
+        --state-file "${state_file}" \
+        --status "${status}" \
+        --stage "${stage}" \
+        --run-started-at "${run_started_at}" \
+        --stage-started-at "${current_stage_started_at}" \
+        --pid "$$" \
+        --reason "${reason}"
+}
+
+begin_stage() {
+    current_stage="$1"
+    current_stage_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "=== IHV nightly upload stage: ${current_stage} started at ${current_stage_started_at} ===" >&2
+    write_stage_state "running" "${current_stage}" "$2"
+}
+
+finish_stage() {
+    local finished_at
+    finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "=== IHV nightly upload stage: ${current_stage} completed at ${finished_at} ===" >&2
+}
+
+cleanup() {
+    local exit_code=$?
+
+    if [[ "${exit_code}" -ne 0 && "${final_state_written}" -eq 0 ]]; then
+        write_stage_state \
+            "failing" \
+            "${current_stage}" \
+            "nightly upload exited ${exit_code} during ${current_stage}" || true
+    fi
+    if [[ -n "${caffeinate_pid}" ]]; then
+        kill "${caffeinate_pid}" 2>/dev/null || true
+        wait "${caffeinate_pid}" 2>/dev/null || true
+    fi
+}
+trap cleanup EXIT
+
+echo "=== IHV nightly upload: ${run_started_at} ===" >&2
+if [[ "${NIGHTLY_UPLOAD_DISABLE_CAFFEINATE:-0}" != "1" && -x /usr/bin/caffeinate ]]; then
+    /usr/bin/caffeinate -m -w "$$" &
+    caffeinate_pid=$!
+    echo "External-disk idle prevention active for nightly upload (pid ${caffeinate_pid})." >&2
+fi
 if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
     if [[ ! -f "${reconcile_module_path}" ]]; then
         echo "storage reconcile module not found: ${reconcile_module_path}" >&2
         exit 1
     fi
+    begin_stage "pre-upload-reconcile" "fetching reports and reconciling external storage"
     PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}" \
-        PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}" \
         "${python_cmd}" -m storage.scripts.reconcile_backup_before_upload
+    finish_stage
 fi
 # Keep the current S3 view aligned with the reconciled local trees. The delegated uploader fails
 # closed unless live bucket versioning is enabled, so removals create recoverable delete markers.
 export DELETE_REMOVED=1
-# Hand off to the shared uploader so launchd tracks the real process exit status directly.
-exec "${upload_script}"
+begin_stage "upload" "syncing raw and sorted external-storage trees to S3"
+"${upload_script}"
+finish_stage
+current_stage="complete"
+current_stage_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+write_stage_state "ok" "${current_stage}" "nightly upload completed successfully"
+final_state_written=1
