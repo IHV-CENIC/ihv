@@ -140,9 +140,12 @@ credentials.
   public transport contract
 - `dashboard/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
   production cutover sequence, and database-aware rollback runbook
+- `dashboard/thingsboard/kafka_topic_durability_plan.py`: pure Kafka topic/config/quorum
+  parsing, fail-closed three-broker validation, and deterministic complete-inventory plan
+  hashing
 - `dashboard/thingsboard/kafka_topic_durability.py`: dry-run-first, plan-hash-gated Kafka topic
-  `min.insync.replicas` reconciliation with exact prior-override rollback state and independent
-  live replication, ISR, KRaft quorum, broker-default, and config-source readback
+  `min.insync.replicas` live capture and reconciliation with durable exact-override rollback
+  state and independent readback
 - `dashboard/environmental_source_http.py`: shared GET execution plus JSON/text response
   decoding for PurpleAir, Weather.gov, and NOAA sources; endpoint, header, timeout, credential,
   empty-body, and response-shape policy remain with each source owner

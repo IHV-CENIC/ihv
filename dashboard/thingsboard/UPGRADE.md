@@ -203,8 +203,10 @@ make thingsboard-kafka-topic-durability \
 The planner refuses an unexpected kubectl context, anything other than three current and Ready
 Kafka replicas, broker durability drift, a missing KRaft voter or leader, excessive metadata
 follower lag, replication factor other than 3, and any offline or under-replicated partition.
-The plan SHA-256 covers the complete topic inventory, not only the proposed changes. Apply only
-the current reviewed hash to a durable repository reconciliation report:
+`kafka_topic_durability_plan.py` owns those pure parsing, validation, and deterministic hashing
+contracts; `kafka_topic_durability.py` retains live capture, durable reports, mutations, and
+CLI sequencing. The plan SHA-256 covers the complete topic inventory, not only the proposed
+changes. Apply only the current reviewed hash to a durable repository reconciliation report:
 
 ```bash
 make thingsboard-kafka-topic-durability \

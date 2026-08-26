@@ -1,346 +1,37 @@
 #!/usr/bin/env python3
-"""Plan, apply, verify, and roll back ThingsBoard Kafka topic durability."""
+"""Plan, apply, verify, and roll back ThingsBoard Kafka topic durability.
+
+This command owns live Kubernetes/Kafka transport, durable reports, mutation sequencing, and
+CLI behavior. Pure parsing, cluster-policy validation, and deterministic plan construction live
+in :mod:`dashboard.thingsboard.kafka_topic_durability_plan`.
+"""
 
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-import hashlib
 import json
 from pathlib import Path
 import re
 from typing import Any
 
 from dashboard import kubectl_transport
+from dashboard.thingsboard import kafka_topic_durability_plan as durability_plan
 from scripts.json_helpers import load_json_object, write_json_object_atomically
 from scripts.time_helpers import utc_now_iso
 
 
-DEFAULT_CONTEXT = "nrp-ordingj"
 DEFAULT_NAMESPACE = "nrp-thingsboard"
 DEFAULT_BROKER_POD = "thingsboard-native-kafka-0"
-DEFAULT_DESIRED_MIN_ISR = 2
 KAFKA_BIN = "/opt/bitnami/kafka/bin"
-TOPIC_CONFIG_KEY = "min.insync.replicas"
 KAFKA_ADMIN_HEAP_OPTS = "-Xms64m -Xmx256m"
-MAX_KRAFT_FOLLOWER_LAG = 10
-MAX_KRAFT_FOLLOWER_LAG_TIME_MS = 5_000
 
-_TOPIC_HEADER = re.compile(
-    r"^Topic:\s+(?P<name>\S+)\s+TopicId:\s+\S+\s+"
-    r"PartitionCount:\s+(?P<partitions>\d+)\s+"
-    r"ReplicationFactor:\s+(?P<replication_factor>\d+)\s+Configs:\s*(?P<configs>.*)$"
-)
-_PARTITION = re.compile(
-    r"^\s*Topic:\s+(?P<name>\S+)\s+Partition:\s+(?P<partition>\d+)\s+"
-    r"Leader:\s+(?P<leader>-?\d+)\s+Replicas:\s*(?P<replicas>[0-9,]*)\s+"
-    r"Isr:\s*(?P<isr>[0-9,]*)"
-)
 _TOPIC_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
-@dataclass(frozen=True)
-class TopicState:
-    """One topic's durability-relevant configuration and partition state."""
-
-    name: str
-    partition_count: int
-    replication_factor: int
-    min_isr_override: int | None
-    partition_replica_counts: tuple[int, ...]
-    partition_isr_counts: tuple[int, ...]
-    offline_partition_count: int
-
-    def report(self) -> dict[str, Any]:
-        """Return the stable report representation used by plan hashing."""
-
-        return {
-            "min_isr_override": self.min_isr_override,
-            "name": self.name,
-            "offline_partition_count": self.offline_partition_count,
-            "partition_count": self.partition_count,
-            "partition_isr_counts": list(self.partition_isr_counts),
-            "partition_replica_counts": list(self.partition_replica_counts),
-            "replication_factor": self.replication_factor,
-        }
-
-
-def _comma_values(value: str) -> tuple[str, ...]:
-    return tuple(item for item in value.split(",") if item)
-
-
-def parse_topic_config_overrides(output: str) -> dict[str, int | None]:
-    """Return only dynamic topic-level min ISR overrides from Kafka config metadata."""
-
-    overrides: dict[str, int | None] = {}
-    topic: str | None = None
-    for line in output.splitlines():
-        header = re.match(r"^Dynamic configs for topic (\S+) are:$", line)
-        if header:
-            topic = header.group(1)
-            if topic in overrides:
-                raise ValueError(f"duplicate Kafka topic config header: {topic}")
-            overrides[topic] = None
-            continue
-        if topic is None or not line.startswith(f"  {TOPIC_CONFIG_KEY}="):
-            continue
-        dynamic = re.search(rf"DYNAMIC_TOPIC_CONFIG:{re.escape(TOPIC_CONFIG_KEY)}=(\d+)", line)
-        if dynamic:
-            overrides[topic] = int(dynamic.group(1))
-    if not overrides:
-        raise ValueError("Kafka topic config description returned no topic headers")
-    return overrides
-
-
-def parse_topic_descriptions(
-    output: str,
-    *,
-    min_isr_overrides: Mapping[str, int | None] | None = None,
-) -> list[TopicState]:
-    """Parse Kafka 4 topic descriptions into stable topic durability records."""
-
-    headers: dict[str, tuple[int, int, int | None]] = {}
-    partitions: dict[str, list[tuple[int, int, int]]] = {}
-    for line in output.splitlines():
-        header = _TOPIC_HEADER.match(line)
-        if header:
-            name = header.group("name")
-            if name in headers:
-                raise ValueError(f"duplicate Kafka topic header: {name}")
-            min_isr_match = re.search(
-                rf"(?:^|,){re.escape(TOPIC_CONFIG_KEY)}=(\d+)(?:,|$)",
-                header.group("configs"),
-            )
-            headers[name] = (
-                int(header.group("partitions")),
-                int(header.group("replication_factor")),
-                int(min_isr_match.group(1)) if min_isr_match else None,
-            )
-            continue
-        partition = _PARTITION.match(line)
-        if partition:
-            name = partition.group("name")
-            replicas = _comma_values(partition.group("replicas"))
-            isr = _comma_values(partition.group("isr"))
-            offline = int(partition.group("leader")) < 0
-            partitions.setdefault(name, []).append((len(replicas), len(isr), int(offline)))
-
-    if not headers:
-        raise ValueError("Kafka topic description returned no topic headers")
-    unknown_partition_topics = set(partitions) - set(headers)
-    if unknown_partition_topics:
-        raise ValueError(
-            "Kafka partition rows lacked topic headers: "
-            + ", ".join(sorted(unknown_partition_topics))
-        )
-    if min_isr_overrides is not None and set(min_isr_overrides) != set(headers):
-        raise ValueError("Kafka topic and config descriptions cover different topic sets")
-
-    topics: list[TopicState] = []
-    for name in sorted(headers):
-        partition_count, replication_factor, described_min_isr = headers[name]
-        min_isr_override = (
-            described_min_isr if min_isr_overrides is None else min_isr_overrides[name]
-        )
-        partition_rows = partitions.get(name, [])
-        if len(partition_rows) != partition_count:
-            raise ValueError(
-                f"Kafka topic {name} declared {partition_count} partitions but described "
-                f"{len(partition_rows)}"
-            )
-        topics.append(
-            TopicState(
-                name=name,
-                partition_count=partition_count,
-                replication_factor=replication_factor,
-                min_isr_override=min_isr_override,
-                partition_replica_counts=tuple(
-                    replica_count for replica_count, _isr_count, _offline in partition_rows
-                ),
-                partition_isr_counts=tuple(
-                    isr_count for _replica_count, isr_count, _offline in partition_rows
-                ),
-                offline_partition_count=sum(
-                    offline for _replica_count, _isr_count, offline in partition_rows
-                ),
-            )
-        )
-    return topics
-
-
-def parse_broker_properties(output: str) -> dict[str, int]:
-    """Parse the checked static broker durability properties."""
-
-    properties: dict[str, int] = {}
-    for line in output.splitlines():
-        if "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        properties[key] = int(value)
-    required = {
-        "default.replication.factor",
-        "min.insync.replicas",
-        "offsets.topic.replication.factor",
-        "transaction.state.log.min.isr",
-        "transaction.state.log.replication.factor",
-    }
-    missing = required - properties.keys()
-    if missing:
-        raise ValueError("Kafka broker properties are missing: " + ", ".join(sorted(missing)))
-    return properties
-
-
-def parse_quorum_status(output: str) -> dict[str, Any]:
-    """Parse the KRaft leader, voter, and bounded follower-lag state."""
-
-    fields = {
-        key.strip(): value.strip()
-        for line in output.splitlines()
-        if ":" in line
-        for key, value in [line.split(":", 1)]
-    }
-    return {
-        "cluster_id": fields.get("ClusterId", ""),
-        "current_voter_ids": sorted(
-            int(voter["id"]) for voter in json.loads(fields.get("CurrentVoters", "[]"))
-        ),
-        "leader_id": int(fields.get("LeaderId", "-1")),
-        "max_follower_lag": int(fields.get("MaxFollowerLag", "-1")),
-        "max_follower_lag_time_ms": int(fields.get("MaxFollowerLagTimeMs", "-1")),
-    }
-
-
-def _assert_cluster_contract(
-    *,
-    context: str,
-    statefulset: Mapping[str, Any],
-    broker_properties: Mapping[str, int],
-    quorum_status: str,
-    topics: Sequence[TopicState],
-    desired_min_isr: int,
-) -> None:
-    if context != DEFAULT_CONTEXT:
-        raise ValueError(f"refusing Kafka mutation from unexpected kubectl context: {context}")
-    replicas = int(statefulset["spec"]["replicas"])
-    status = statefulset.get("status", {})
-    ready = int(status.get("readyReplicas", 0))
-    current = int(status.get("currentReplicas", 0))
-    updated = int(status.get("updatedReplicas", 0))
-    if (replicas, ready, current, updated) != (3, 3, 3, 3):
-        raise ValueError(
-            "Kafka StatefulSet must have three desired, ready, current, and updated replicas; "
-            f"observed desired={replicas} ready={ready} current={current} updated={updated}"
-        )
-    if status.get("currentRevision") != status.get("updateRevision"):
-        raise ValueError("Kafka StatefulSet revisions do not match")
-
-    expected_broker_properties = {
-        "default.replication.factor": 3,
-        "min.insync.replicas": desired_min_isr,
-        "offsets.topic.replication.factor": 3,
-        "transaction.state.log.min.isr": desired_min_isr,
-        "transaction.state.log.replication.factor": 3,
-    }
-    if dict(broker_properties) != expected_broker_properties:
-        raise ValueError(
-            "Kafka broker durability properties do not match the three-broker contract: "
-            f"{dict(broker_properties)}"
-        )
-
-    quorum = parse_quorum_status(quorum_status)
-    if quorum["leader_id"] < 0:
-        raise ValueError("Kafka KRaft quorum has no leader")
-    if (
-        quorum["max_follower_lag"] < 0
-        or quorum["max_follower_lag_time_ms"] < 0
-        or quorum["max_follower_lag"] > MAX_KRAFT_FOLLOWER_LAG
-        or quorum["max_follower_lag_time_ms"] > MAX_KRAFT_FOLLOWER_LAG_TIME_MS
-    ):
-        raise ValueError("Kafka KRaft quorum follower lag exceeds the bounded contract")
-    if quorum["current_voter_ids"] != [0, 1, 2]:
-        raise ValueError("Kafka KRaft quorum does not contain voters 0, 1, and 2")
-
-    invalid_replication = [topic.name for topic in topics if topic.replication_factor != 3]
-    if invalid_replication:
-        raise ValueError(
-            "Kafka topics do not all have replication factor 3: "
-            + ", ".join(invalid_replication[:10])
-        )
-    unhealthy = [
-        topic.name
-        for topic in topics
-        if topic.offline_partition_count
-        or any(count != topic.replication_factor for count in topic.partition_replica_counts)
-        or any(count != topic.replication_factor for count in topic.partition_isr_counts)
-    ]
-    if unhealthy:
-        raise ValueError(
-            "Kafka topics have offline or under-replicated partitions: "
-            + ", ".join(unhealthy[:10])
-        )
-
-
-def build_plan(
-    *,
-    context: str,
-    statefulset: Mapping[str, Any],
-    broker_properties: Mapping[str, int],
-    quorum_status: str,
-    topics: Sequence[TopicState],
-    desired_min_isr: int = DEFAULT_DESIRED_MIN_ISR,
-) -> dict[str, Any]:
-    """Validate current health and build one deterministic topic-change plan."""
-
-    _assert_cluster_contract(
-        context=context,
-        statefulset=statefulset,
-        broker_properties=broker_properties,
-        quorum_status=quorum_status,
-        topics=topics,
-        desired_min_isr=desired_min_isr,
-    )
-    inventory = [topic.report() for topic in topics]
-    changes = [
-        {
-            "desired_override": desired_min_isr,
-            "previous_override": topic.min_isr_override,
-            "topic": topic.name,
-        }
-        for topic in topics
-        if topic.min_isr_override not in {None, desired_min_isr}
-    ]
-    plan_contract = {
-        "broker_properties": dict(sorted(broker_properties.items())),
-        "desired_min_isr": desired_min_isr,
-        "inventory": inventory,
-    }
-    plan_bytes = json.dumps(
-        plan_contract,
-        ensure_ascii=True,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode()
-    override_counts = Counter(
-        "inherited" if topic.min_isr_override is None else str(topic.min_isr_override)
-        for topic in topics
-    )
-    return {
-        "broker_properties": dict(sorted(broker_properties.items())),
-        "change_count": len(changes),
-        "changes": changes,
-        "desired_min_isr": desired_min_isr,
-        "inventory": inventory,
-        "partition_count": sum(topic.partition_count for topic in topics),
-        "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(),
-        "quorum": parse_quorum_status(quorum_status),
-        "topic_count": len(topics),
-        "topic_min_isr_override_counts": dict(sorted(override_counts.items())),
-    }
-
-
 def _run_kubectl(args: Sequence[str], *, input_text: str | None = None) -> str:
+    """Run one kubectl command through the repository transport owner."""
+
     return kubectl_transport.run(list(args), input_text=input_text)
 
 
@@ -348,9 +39,23 @@ def capture_plan(
     *,
     namespace: str = DEFAULT_NAMESPACE,
     broker_pod: str = DEFAULT_BROKER_POD,
-    desired_min_isr: int = DEFAULT_DESIRED_MIN_ISR,
+    desired_min_isr: int = durability_plan.DEFAULT_DESIRED_MIN_ISR,
 ) -> dict[str, Any]:
-    """Capture live cluster state and return a validated deterministic plan."""
+    """Capture live Kafka state and return a validated deterministic plan.
+
+    Args:
+        namespace: Kubernetes namespace containing the native Kafka StatefulSet.
+        broker_pod: Kafka Pod used for read-only administrative commands.
+        desired_min_isr: Required broker and topic minimum in-sync replica count.
+
+    Returns:
+        A JSON-compatible plan containing the captured target, complete inventory, proposed
+        changes, and approval hash.
+
+    Raises:
+        ValueError: If captured state violates the pure three-broker durability contract.
+        RuntimeError: If kubectl execution fails.
+    """
 
     context = _run_kubectl(["config", "current-context"]).strip()
     statefulset = json.loads(
@@ -365,7 +70,7 @@ def capture_plan(
             ]
         )
     )
-    broker_properties = parse_broker_properties(
+    broker_properties = durability_plan.parse_broker_properties(
         _run_kubectl(
             [
                 "-n",
@@ -430,11 +135,11 @@ def capture_plan(
             "--describe",
         ]
     )
-    topics = parse_topic_descriptions(
+    topics = durability_plan.parse_topic_descriptions(
         topic_output,
-        min_isr_overrides=parse_topic_config_overrides(topic_config_output),
+        min_isr_overrides=durability_plan.parse_topic_config_overrides(topic_config_output),
     )
-    plan = build_plan(
+    plan = durability_plan.build_plan(
         context=context,
         statefulset=statefulset,
         broker_properties=broker_properties,
@@ -465,12 +170,12 @@ while IFS='\t' read -r operation topic value; do
     add)
       "$config_command" --bootstrap-server 127.0.0.1:9092 \
         --entity-type topics --entity-name "$topic" --alter \
-        --add-config "{TOPIC_CONFIG_KEY}=$value" >/dev/null
+        --add-config "{durability_plan.TOPIC_CONFIG_KEY}=$value" >/dev/null
       ;;
     delete)
       "$config_command" --bootstrap-server 127.0.0.1:9092 \
         --entity-type topics --entity-name "$topic" --alter \
-        --delete-config "{TOPIC_CONFIG_KEY}" >/dev/null
+        --delete-config "{durability_plan.TOPIC_CONFIG_KEY}" >/dev/null
       ;;
     *) echo "unsupported Kafka config operation: $operation" >&2; exit 2 ;;
   esac
@@ -484,6 +189,8 @@ def _apply_operations(
     namespace: str,
     broker_pod: str,
 ) -> None:
+    """Apply validated topic configuration operations through one bounded broker process."""
+
     lines: list[str] = []
     for operation, topic, value in operations:
         if not _TOPIC_NAME.fullmatch(topic):
@@ -509,6 +216,8 @@ def _apply_operations(
 
 
 def _base_report(plan: Mapping[str, Any], *, status: str) -> dict[str, Any]:
+    """Add stable report metadata to a captured plan."""
+
     report = dict(plan)
     report.update(
         {
@@ -526,7 +235,19 @@ def _resume_report(
     *,
     plan: Mapping[str, Any],
 ) -> dict[str, Any] | None:
-    """Validate and return an interrupted apply report without losing rollback scope."""
+    """Validate and return an interrupted apply report without losing rollback scope.
+
+    Args:
+        report_path: Existing durable apply-report path.
+        plan: Newly captured live plan.
+
+    Returns:
+        The original interrupted report, or ``None`` when no applying report exists.
+
+    Raises:
+        ValueError: If the target, rollback scope, topic inventory, or observed overrides have
+            drifted beyond the resumable states.
+    """
 
     if not report_path.exists():
         return None
@@ -564,7 +285,20 @@ def apply_plan(
     approved_plan_sha256: str,
     report_path: Path,
 ) -> dict[str, Any]:
-    """Persist rollback state, apply the exact approved plan, and verify readback."""
+    """Persist rollback state, apply the exact approved plan, and verify readback.
+
+    Args:
+        plan: Current live plan from :func:`capture_plan`.
+        approved_plan_sha256: Operator-approved hash of the complete plan inventory.
+        report_path: Durable report path written before and after mutation.
+
+    Returns:
+        The final applied or already-compliant report.
+
+    Raises:
+        ValueError: If plan approval or interrupted-apply state does not match.
+        RuntimeError: If post-apply readback still requires topic changes.
+    """
 
     if approved_plan_sha256 != plan["plan_sha256"]:
         raise ValueError(
@@ -632,7 +366,21 @@ def rollback_plan(
     approved_plan_sha256: str,
     report_path: Path,
 ) -> dict[str, Any]:
-    """Restore every exact pre-apply override retained by one approved report."""
+    """Restore every exact pre-apply override retained by an approved report.
+
+    Args:
+        source_report: Durable applied or interrupted apply report.
+        approved_plan_sha256: Operator-approved source plan hash.
+        report_path: Separate durable rollback-report path.
+
+    Returns:
+        The final rolled-back report.
+
+    Raises:
+        ValueError: If the source report, approval, topic set, or current overrides have
+            drifted.
+        RuntimeError: If post-rollback readback does not match every retained prior override.
+    """
 
     if source_report.get("plan_sha256") != approved_plan_sha256:
         raise ValueError("rollback approval hash does not match the source report")
@@ -696,10 +444,14 @@ def rollback_plan(
 
 
 def _parser() -> argparse.ArgumentParser:
+    """Build the dry-run-first reconciliation CLI parser."""
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--namespace", default=DEFAULT_NAMESPACE)
     parser.add_argument("--broker-pod", default=DEFAULT_BROKER_POD)
-    parser.add_argument("--desired-min-isr", type=int, default=DEFAULT_DESIRED_MIN_ISR)
+    parser.add_argument(
+        "--desired-min-isr", type=int, default=durability_plan.DEFAULT_DESIRED_MIN_ISR
+    )
     parser.add_argument("--report", type=Path)
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--apply", action="store_true")
@@ -709,7 +461,18 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the dry-run-first Kafka topic durability workflow."""
+    """Run the dry-run-first Kafka topic durability workflow.
+
+    Args:
+        argv: Optional command arguments excluding the executable name.
+
+    Returns:
+        Zero after the requested plan, verification, apply, or rollback completes.
+
+    Raises:
+        ValueError: If captured state or approval evidence is unsafe.
+        RuntimeError: If mutation readback does not settle at the requested state.
+    """
 
     parser = _parser()
     args = parser.parse_args(argv)

@@ -8,10 +8,13 @@ from pathlib import Path
 
 import pytest
 
+from dashboard.thingsboard import kafka_topic_durability as durability_runtime
 from dashboard.thingsboard.kafka_topic_durability import (
     KAFKA_ADMIN_HEAP_OPTS,
     _MUTATION_SCRIPT,
     _resume_report,
+)
+from dashboard.thingsboard.kafka_topic_durability_plan import (
     build_plan,
     parse_broker_properties,
     parse_topic_config_overrides,
@@ -118,6 +121,20 @@ def test_config_parser_distinguishes_dynamic_overrides_from_broker_inheritance()
 def test_mutation_admin_process_uses_a_bounded_heap() -> None:
     assert f'KAFKA_HEAP_OPTS="{KAFKA_ADMIN_HEAP_OPTS}"' in _MUTATION_SCRIPT
     assert KAFKA_ADMIN_HEAP_OPTS == "-Xms64m -Xmx256m"
+
+
+def test_pure_plan_owners_are_not_exported_from_runtime() -> None:
+    """Keep parsing and plan construction on their direct reusable module surface."""
+
+    for name in (
+        "TopicState",
+        "build_plan",
+        "parse_broker_properties",
+        "parse_quorum_status",
+        "parse_topic_config_overrides",
+        "parse_topic_descriptions",
+    ):
+        assert not hasattr(durability_runtime, name)
 
 
 def test_plan_hash_covers_the_complete_topic_inventory() -> None:

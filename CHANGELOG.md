@@ -2,6 +2,12 @@
 
 ## 2026-08-25
 
+- Added `dashboard.thingsboard.kafka_topic_durability_plan` as the pure owner for Kafka
+  topic/config/quorum parsing, fail-closed three-broker validation, and deterministic
+  complete-inventory plan hashing. The reconciliation command retains live Kubernetes capture,
+  durable apply/rollback reports, mutation sequencing, and CLI behavior without re-exporting
+  the policy surface.
+
 - Reconciled the native ThingsBoard Kafka topic policy with its three-broker durability
   contract. All 17 ThingsBoard 4.3.1.3 topic-property families now create topics with
   `min.insync.replicas=2`; 246 retained overrides were updated under a hash-gated, exact
