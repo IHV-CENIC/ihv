@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Extract checked-in dashboard loading and authenticated fetch/prepare/save composition
+      into a reusable ThingsBoard reconciliation owner. Keep create-versus-replace policy,
+      exact errors, result payloads, CLI flags, and dashboard-ID safeguards in their direct
+      commands, and keep layout-mapping validation type-safe.
+
 - [x] Extract root-rule-chain fetch, dry-run/apply branching, recovery snapshot, and mutation
       transport into a reusable ThingsBoard reconciliation owner. Keep normalizer and sanitizer
       planning, tenant test inputs, CLI flags, and messages in their direct commands, and keep

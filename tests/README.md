@@ -60,6 +60,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_device_telemetry.py`                    | device-token adapter and shared transport contract   |
 | `test_thingsboard_telemetry_batches.py`                   | shared batching and authenticated write transport    |
 | `test_thingsboard_dashboard_readers.py`                   | reader/template/payload/shell owner boundaries       |
+| `test_thingsboard_dashboard_reconciliation.py`            | shared checked-in dashboard save lifecycle           |
 | `test_thingsboard_variable_inventory.py`                  | direct dashboard-variable aggregate owner            |
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
 | `test_thingsboard_rule_chain_reconciliation.py`           | snapshot-protected shared mutation lifecycle         |
@@ -326,9 +327,10 @@ template extractors require complete widget, layout, datasource, and data-key pa
 focused regression imports the direct reader, template, datasource-payload, widget-shell, and
 export owners; it prevents cross-ownership exports and guards retired aggregate helpers absent.
 
-Dashboard import regressions exercise pure create/update payload policy and authenticated
-dashboard endpoint operations through their direct owners. Boundary coverage keeps the import,
-rename/replace, and comparison commands from re-exporting those owners as an aggregate facade.
+Dashboard import regressions exercise pure create/update payload policy, authenticated
+dashboard endpoint operations, and checked-in export reconciliation through their direct
+owners. Boundary coverage keeps create-by-title and rename-by-current-title policy in their
+commands without re-exporting the shared owners as an aggregate facade.
 
 Device-block sync regressions exercise target selection and typed update planning separately
 from ordered authenticated mutation. Boundary coverage keeps HTTP transport and the retired

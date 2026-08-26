@@ -11,8 +11,10 @@ from dashboard.thingsboard import (
     compare_thingsboard_dashboard_exports,
     replace_thingsboard_dashboard,
     thingsboard_dashboard_payloads,
+    thingsboard_dashboard_reconciliation,
     thingsboard_import_dashboard,
 )
+from dashboard.thingsboard.thingsboard_dashboard_reconciliation import DashboardExport
 from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from dashboard.thingsboard.thingsboard_dashboard_payloads import (
     prepare_dashboard_payload,
@@ -115,9 +117,11 @@ def test_dashboard_commands_do_not_reexport_payload_or_endpoint_owners() -> None
         "WEATHER_STATION_TITLE",
         "dashboard_title",
         "find_dashboard_id_by_title",
+        "load_dashboard_export",
         "prepare_dashboard_payload",
         "preserve_weather_station_layout",
         "save_dashboard",
+        "save_dashboard_export",
     }
     assert direct_owner_symbols.isdisjoint(compare_thingsboard_dashboard_exports.__dict__)
     assert direct_owner_symbols.isdisjoint(thingsboard_import_dashboard.__dict__)
@@ -126,6 +130,11 @@ def test_dashboard_commands_do_not_reexport_payload_or_endpoint_owners() -> None
         "REPO_CONTROLLED_FIELDS",
         "dashboard_title",
         "prepare_dashboard_payload",
+    ]
+    assert thingsboard_dashboard_reconciliation.__all__ == [
+        "DashboardExport",
+        "load_dashboard_export",
+        "save_dashboard_export",
     ]
 
 
@@ -257,7 +266,7 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
 ) -> None:
     """Load the authenticated dashboard session once and thread it through the import flow."""
     title_lookups: list[tuple[SimpleNamespace, str, int]] = []
-    save_calls: list[tuple[SimpleNamespace, dict[str, object]]] = []
+    save_calls: list[tuple[SimpleNamespace, DashboardExport, str | None, bool]] = []
     session = SimpleNamespace(
         base_url="https://thingsboard.example.invalid",
         headers={"X-Authorization": "Bearer test"},
@@ -270,9 +279,16 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
         """Stub authenticated session loader returning a test session."""
         return session
 
-    def fake_load_json_object(_path: Path) -> dict[str, object]:
-        """Stub JSON loader returning a sample dashboard payload."""
-        return {"title": "Sensors Map", "configuration": {"widgets": {}}}
+    export = DashboardExport(
+        source_path=Path("dashboards/sensors-map.json"),
+        title="Sensors Map",
+        payload={"title": "Sensors Map", "configuration": {"widgets": {}}},
+    )
+
+    def fake_load_dashboard_export(path: Path) -> DashboardExport:
+        """Stub checked-in export loading while preserving its source path."""
+        assert path == export.source_path
+        return export
 
     def fake_find_dashboard_id_by_title(
         current_session: SimpleNamespace,
@@ -284,35 +300,32 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
         title_lookups.append((current_session, title, page_size))
         return None
 
-    def fake_save_dashboard(
+    def fake_save_dashboard_export(
         current_session: SimpleNamespace,
+        export: DashboardExport,
         *,
-        payload: dict[str, object],
-    ) -> dict[str, object]:
-        """Stub dashboard save that records calls and returns a created dashboard ID."""
-        save_calls.append((current_session, payload))
-        return {"id": {"id": "dash-1"}}
-
-    def fake_prepare_dashboard_payload(
-        payload: dict[str, object],
-        *,
-        existing_dashboard: dict[str, object] | None,
+        existing_dashboard_id: str | None,
         preserve_live_weather_station_layout: bool,
-    ) -> dict[str, object]:
-        """Stub payload preparer that asserts no existing dashboard and returns the payload."""
-        assert existing_dashboard is None
-        assert preserve_live_weather_station_layout is True
-        return dict(payload)
+    ) -> str:
+        """Stub shared reconciliation and return a created dashboard ID."""
+        save_calls.append(
+            (
+                current_session,
+                export,
+                existing_dashboard_id,
+                preserve_live_weather_station_layout,
+            )
+        )
+        return "dash-1"
 
     patch_function_globals(
         monkeypatch,
         import_dashboard,
         {
             "_load_authenticated_session": fake_load_authenticated_session,
-            "load_json_object": fake_load_json_object,
+            "_load_dashboard_export": fake_load_dashboard_export,
             "_find_dashboard_id_by_title": fake_find_dashboard_id_by_title,
-            "_save_dashboard": fake_save_dashboard,
-            "_prepare_dashboard_payload": fake_prepare_dashboard_payload,
+            "_save_dashboard_export": fake_save_dashboard_export,
         },
     )
 
@@ -325,15 +338,114 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
     )
 
     assert title_lookups == [(session, "Sensors Map", 50)]
-    assert save_calls == [
-        (session, {"title": "Sensors Map", "configuration": {"widgets": {}}})
-    ]
+    assert save_calls == [(session, export, None, True)]
     assert result == {
         "title": "Sensors Map",
         "dashboard_id": "dash-1",
         "action": "created",
         "source_file": "dashboards/sensors-map.json",
     }
+
+
+def test_replace_dashboard_keeps_current_title_policy_and_live_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Lookup the old title in the command while delegating the checked-in save lifecycle."""
+    session = SimpleNamespace(base_url="https://thingsboard.example.invalid")
+    export = DashboardExport(
+        source_path=Path("dashboards/new-title.json"),
+        title="New title",
+        payload={"title": "New title"},
+    )
+    calls: list[tuple[object, ...]] = []
+
+    def fake_find_dashboard_id_by_title(
+        current_session: SimpleNamespace,
+        *,
+        title: str,
+        page_size: int,
+    ) -> str:
+        calls.append(("find", current_session, title, page_size))
+        return "dash-1"
+
+    def fake_load_dashboard_export(path: Path) -> DashboardExport:
+        calls.append(("load", path))
+        return export
+
+    def fake_save_dashboard_export(
+        current_session: SimpleNamespace,
+        current_export: DashboardExport,
+        *,
+        existing_dashboard_id: str | None,
+        preserve_live_weather_station_layout: bool,
+    ) -> str:
+        calls.append(
+            (
+                "save",
+                current_session,
+                current_export,
+                existing_dashboard_id,
+                preserve_live_weather_station_layout,
+            )
+        )
+        return "dash-1"
+
+    patch_function_globals(
+        monkeypatch,
+        replace_thingsboard_dashboard.replace_dashboard,
+        {
+            "_load_authenticated_session": lambda _path: session,
+            "_find_dashboard_id_by_title": fake_find_dashboard_id_by_title,
+            "_load_dashboard_export": fake_load_dashboard_export,
+            "_save_dashboard_export": fake_save_dashboard_export,
+        },
+    )
+
+    result = replace_thingsboard_dashboard.replace_dashboard(
+        config_path=Path("dashboard/credentials.yaml"),
+        current_title="Old title",
+        dashboard_path=export.source_path,
+        page_size=25,
+        replace_layout=True,
+    )
+
+    assert calls == [
+        ("find", session, "Old title", 25),
+        ("load", export.source_path),
+        ("save", session, export, "dash-1", False),
+    ]
+    assert result == {
+        "title": "New title",
+        "previous_title": "Old title",
+        "dashboard_id": "dash-1",
+        "action": "updated",
+        "source_file": "dashboards/new-title.json",
+    }
+
+
+def test_replace_dashboard_rejects_a_changed_saved_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep the in-place replacement ID safeguard in the direct command."""
+    export = DashboardExport(Path("new.json"), "New title", {"title": "New title"})
+    patch_function_globals(
+        monkeypatch,
+        replace_thingsboard_dashboard.replace_dashboard,
+        {
+            "_load_authenticated_session": lambda _path: SimpleNamespace(),
+            "_find_dashboard_id_by_title": lambda *_args, **_kwargs: "dash-1",
+            "_load_dashboard_export": lambda _path: export,
+            "_save_dashboard_export": lambda *_args, **_kwargs: "dash-2",
+        },
+    )
+
+    with pytest.raises(ValueError, match="different dashboard ID"):
+        replace_thingsboard_dashboard.replace_dashboard(
+            config_path=Path("dashboard/credentials.yaml"),
+            current_title="Old title",
+            dashboard_path=export.source_path,
+            page_size=25,
+        )
 
 
 def test_main_writes_output_via_shared_json_helper(

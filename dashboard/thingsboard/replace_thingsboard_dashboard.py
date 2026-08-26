@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Replace a live ThingsBoard dashboard matched by title with a checked-in export."""
+"""Replace a live dashboard by current title while preserving its identity.
+
+The shared dashboard reconciliation owner performs export loading and authenticated saves;
+this command retains current-title selection, exact errors, result payloads, CLI flags, and
+the fail-closed dashboard-ID safeguard.
+"""
 
 from __future__ import annotations
 
@@ -9,29 +14,20 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-from scripts.json_helpers import load_json_object, write_json
-from dashboard.thingsboard.thingsboard_dashboard_payloads import (
-    dashboard_title as _dashboard_title,
-)
-from dashboard.thingsboard.thingsboard_dashboard_payloads import (
-    prepare_dashboard_payload as _prepare_dashboard_payload,
-)
 from dashboard.thingsboard.thingsboard_auth import (
+    THINGSBOARD_CREDENTIALS_PATH,
     load_authenticated_session as _load_authenticated_session,
 )
-from dashboard.thingsboard.thingsboard_dashboards import (
-    dashboard_id_from_item as _dashboard_id_from_item,
+from dashboard.thingsboard.thingsboard_dashboard_reconciliation import (
+    load_dashboard_export as _load_dashboard_export,
 )
-from dashboard.thingsboard.thingsboard_dashboards import (
-    fetch_dashboard as _fetch_dashboard,
+from dashboard.thingsboard.thingsboard_dashboard_reconciliation import (
+    save_dashboard_export as _save_dashboard_export,
 )
 from dashboard.thingsboard.thingsboard_dashboards import (
     find_dashboard_id_by_title as _find_dashboard_id_by_title,
 )
-from dashboard.thingsboard.thingsboard_dashboards import (
-    save_dashboard as _save_dashboard,
-)
-from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
+from scripts.json_helpers import write_json
 
 
 def replace_dashboard(
@@ -67,31 +63,24 @@ def replace_dashboard(
     if existing_id is None:
         raise ValueError(f"Could not find an existing dashboard titled '{current_title}'")
 
-    existing_dashboard = _fetch_dashboard(
+    export = _load_dashboard_export(dashboard_path)
+    saved_id = _save_dashboard_export(
         session,
-        dashboard_id=existing_id,
+        export,
+        existing_dashboard_id=existing_id,
+        preserve_live_weather_station_layout=not replace_layout,
     )
-    dashboard = load_json_object(dashboard_path)
-    saved = _save_dashboard(
-        session,
-        payload=_prepare_dashboard_payload(
-            dashboard,
-            existing_dashboard=existing_dashboard,
-            preserve_live_weather_station_layout=not replace_layout,
-        ),
-    )
-    saved_id = _dashboard_id_from_item(saved)
     if saved_id != existing_id:
         raise ValueError(
             "ThingsBoard returned a different dashboard ID after an in-place replace"
         )
 
     return {
-        "title": _dashboard_title(dashboard),
+        "title": export.title,
         "previous_title": current_title,
         "dashboard_id": saved_id,
         "action": "updated",
-        "source_file": str(dashboard_path),
+        "source_file": str(export.source_path),
     }
 
 

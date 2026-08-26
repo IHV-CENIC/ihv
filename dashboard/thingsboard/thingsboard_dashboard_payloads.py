@@ -1,8 +1,8 @@
 """Prepare repository-controlled ThingsBoard dashboard create and update payloads.
 
 This module owns pure payload policy independently from authenticated dashboard reads and
-writes. Import and replacement commands compose it with
-``dashboard.thingsboard.thingsboard_dashboards``.
+writes. ``dashboard.thingsboard.thingsboard_dashboard_reconciliation`` composes it with the
+direct endpoint owner for import and replacement commands.
 """
 
 from __future__ import annotations
@@ -66,7 +66,11 @@ def _preserve_weather_station_layout(
     except KeyError:
         return
     widgets = configuration.get("widgets")
-    if not all(isinstance(value, dict) for value in (layouts, live_layouts, widgets)):
+    if (
+        not isinstance(layouts, dict)
+        or not isinstance(live_layouts, dict)
+        or not isinstance(widgets, dict)
+    ):
         return
     for widget_id, widget in widgets.items():
         live_layout = live_layouts.get(widget_id)

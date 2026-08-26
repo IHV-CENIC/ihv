@@ -377,12 +377,17 @@ credentials.
   import/update baselines for the tracked ThingsBoard dashboard exports
 - `dashboard/thingsboard/thingsboard_dashboard_payloads.py`: pure create/update payload
   ownership for repository-controlled fields and Weather Station live-layout preservation
+- `dashboard/thingsboard/thingsboard_dashboard_reconciliation.py`: checked-in export loading,
+  optional live-definition fetch, payload preparation, authenticated save, and returned-ID
+  extraction shared by dashboard mutation commands
 - `dashboard/thingsboard/thingsboard_datasource_payloads.py`: cloned telemetry data-key and
   datasource retargeting policy for generated dashboards
 - `dashboard/thingsboard/thingsboard_widget_shells.py`: deterministic widget IDs, cloned widget
   shells, shared timeseries settings, and detached layout-cell placement
 - `dashboard/thingsboard/thingsboard_import_dashboard.py`: live-import command composition for
-  checked-in ThingsBoard dashboard exports, with create-or-replace-by-title behavior
+  create-or-replace-by-title policy, result payloads, and operator output
+- `dashboard/thingsboard/replace_thingsboard_dashboard.py`: rename-by-current-title policy and
+  strict preservation of an existing live dashboard ID
 - `dashboard/thingsboard/thingsboard_auth.py`: credential-mode selection, login, configured
   session construction, and current-user identity validation for ThingsBoard scripts
 - `dashboard/thingsboard/thingsboard_transport.py`: typed authenticated sessions and generic
@@ -681,11 +686,12 @@ Those dashboards are now live in the current ThingsBoard tenant as:
   read-only seven-chart view of sensor `286076`, with the PurpleAir device separately assigned
   to the Public customer so anonymous viewers receive telemetry
 
-The live soil-dashboard replacement used
+The live soil-dashboard replacement used the current-title and identity policy in
 `dashboard/thingsboard/replace_thingsboard_dashboard.py` so the renamed dashboard could keep
-its existing live ID, while the new matric and CO2 dashboards were created with
-`dashboard/thingsboard/thingsboard_import_dashboard.py`. All three were then exported back out
-through `dashboard/thingsboard/thingsboard_export_dashboard.py` and compared with
+its existing live ID, while the new matric and CO2 dashboards used the create policy in
+`dashboard/thingsboard/thingsboard_import_dashboard.py`. Both commands compose the shared
+checked-in export save lifecycle. All three dashboards were then exported back out through
+`dashboard/thingsboard/thingsboard_export_dashboard.py` and compared with
 `dashboard/thingsboard/compare_thingsboard_dashboard_exports.py` against the checked-in JSON on
 the repo-controlled dashboard fields (`title`, `name`, `image`, `mobileHide`, `mobileOrder`,
 `configuration`, and `resources`).

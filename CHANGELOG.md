@@ -2,6 +2,12 @@
 
 ## 2026-08-26
 
+- Centralized checked-in ThingsBoard dashboard loading, optional live-definition fetch,
+  create/update payload preparation, authenticated save, and returned-ID extraction in a shared
+  reconciliation owner. Import and rename/replace commands retain their independent
+  title-selection, existence, exact error, result, CLI, layout, and dashboard-ID policies. The
+  layout owner now narrows its three mapping inputs explicitly for static type safety.
+
 - Extracted ThingsBoard root-rule-chain readback, dry-run/apply classification, mandatory
   recovery snapshots, and metadata mutation transport into a shared reconciliation owner. The
   ATMOS normalizer and sensor sanitizer now inject their independent graph planners while
