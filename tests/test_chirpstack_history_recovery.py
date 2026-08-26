@@ -6,11 +6,9 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from chirpstack_api.api import application_pb2
 
 from dashboard.chirpstack import client as chirpstack_client
 from dashboard.chirpstack.client import (
-    ApplicationIntegrationInventory,
     ChirpStackApplicationClient,
     ChirpStackDeviceClient,
     ChirpStackSettings,
@@ -56,99 +54,6 @@ def test_application_client_owns_authenticated_channel_and_stub(
     assert client.applications is applications
     insecure_channel.assert_called_once_with("chirpstack:8080")
     application_stub.assert_called_once_with(channel)
-
-
-def test_application_client_owns_integration_inventory_traversal() -> None:
-    """Read tenant applications and their integration kinds at the shared owner."""
-
-    settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
-    applications = Mock()
-    applications.List.return_value = application_pb2.ListApplicationsResponse(
-        result=[
-            application_pb2.ApplicationListItem(id="application-2", name="Zeta"),
-            application_pb2.ApplicationListItem(id="application-1", name="Alpha"),
-        ]
-    )
-    applications.ListIntegrations.side_effect = [
-        application_pb2.ListIntegrationsResponse(
-            result=[
-                application_pb2.IntegrationListItem(kind=application_pb2.INFLUX_DB),
-                application_pb2.IntegrationListItem(kind=application_pb2.HTTP),
-            ]
-        ),
-        application_pb2.ListIntegrationsResponse(
-            result=[application_pb2.IntegrationListItem(kind=application_pb2.MQTT_GLOBAL)]
-        ),
-    ]
-    client = object.__new__(ChirpStackApplicationClient)
-    client.settings = settings
-    client.applications = applications
-
-    inventory = client.application_integration_inventory()
-
-    assert inventory == [
-        ApplicationIntegrationInventory(
-            application_name="Zeta",
-            application_id="application-2",
-            integration_kind_numbers=(application_pb2.INFLUX_DB, application_pb2.HTTP),
-        ),
-        ApplicationIntegrationInventory(
-            application_name="Alpha",
-            application_id="application-1",
-            integration_kind_numbers=(application_pb2.MQTT_GLOBAL,),
-        ),
-    ]
-    assert inventory[0].integration_kind_names == ("HTTP", "INFLUX_DB")
-    applications.List.assert_called_once_with(
-        application_pb2.ListApplicationsRequest(limit=100, tenant_id="tenant"),
-        metadata=settings.metadata,
-        timeout=20,
-    )
-    assert [
-        call.args[0].application_id for call in applications.ListIntegrations.call_args_list
-    ] == ["application-2", "application-1"]
-
-
-def test_application_client_owns_integration_detail_and_mutation_transport() -> None:
-    """Build every authenticated integration request at the shared client boundary."""
-
-    settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
-    applications = Mock()
-    influx = application_pb2.InfluxDbIntegration(application_id="application-1")
-    http = application_pb2.HttpIntegration(application_id="application-2")
-    applications.GetInfluxDbIntegration.return_value.integration = influx
-    applications.GetHttpIntegration.return_value.integration = http
-    client = object.__new__(ChirpStackApplicationClient)
-    client.settings = settings
-    client.applications = applications
-
-    assert client.get_influxdb_integration("application-1") is influx
-    client.update_influxdb_integration(influx)
-    assert client.get_http_integration("application-2") is http
-    client.create_http_integration(http)
-    client.update_http_integration(http)
-    client.delete_http_integration("application-2")
-
-    assert (
-        applications.GetInfluxDbIntegration.call_args.args[0].application_id == "application-1"
-    )
-    assert applications.UpdateInfluxDbIntegration.call_args.args[0].integration == influx
-    assert applications.GetHttpIntegration.call_args.args[0].application_id == "application-2"
-    assert applications.CreateHttpIntegration.call_args.args[0].integration == http
-    assert applications.UpdateHttpIntegration.call_args.args[0].integration == http
-    assert (
-        applications.DeleteHttpIntegration.call_args.args[0].application_id == "application-2"
-    )
-    for method_name in (
-        "GetInfluxDbIntegration",
-        "UpdateInfluxDbIntegration",
-        "GetHttpIntegration",
-        "CreateHttpIntegration",
-        "UpdateHttpIntegration",
-        "DeleteHttpIntegration",
-    ):
-        call = getattr(applications, method_name).call_args
-        assert call.kwargs == {"metadata": settings.metadata, "timeout": 20}
 
 
 def test_device_client_adds_device_and_tenant_stubs(

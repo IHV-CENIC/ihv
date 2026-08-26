@@ -27,7 +27,8 @@ from urllib.parse import urlencode
 
 import grpc
 
-from dashboard.chirpstack.client import ChirpStackApplicationClient, load_settings
+from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
+from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb import atmos41_payload_plan as plan
 from dashboard.influxdb.write_transport import post_line_protocol
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
@@ -78,7 +79,7 @@ def _integration(env_file: Path) -> Any:
 
     integrations = [
         item
-        for name, item in ChirpStackApplicationClient(
+        for name, item in ChirpStackIntegrationClient(
             load_settings(env_file)
         ).influxdb_integrations()
         if name == plan.APPLICATION_NAME

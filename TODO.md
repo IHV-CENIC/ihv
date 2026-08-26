@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Split application-integration inventory and mutation ownership out of the high-fan-in
+      ChirpStack client into a dedicated reusable module. Migrate callers directly without
+      compatibility exports and preserve authenticated request behavior.
+
 - [x] Centralize filtered ChirpStack InfluxDB/HTTP integration detail inventories and mutation
       requests in the shared authenticated client. Remove the two synchronizer transport
       subclasses while preserving filtering, ordering, verification, and rollback policy.

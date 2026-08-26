@@ -159,7 +159,7 @@ def test_influx_write_probe_uses_target_integration_token(
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         runtime_sources,
-        "ChirpStackApplicationClient",
+        "ChirpStackIntegrationClient",
         lambda _settings: synchronizer,
     )
 

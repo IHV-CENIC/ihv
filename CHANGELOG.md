@@ -2,6 +2,12 @@
 
 ## 2026-08-26
 
+- Split ChirpStack application-integration inventory, detail reads, and mutations into the
+  dedicated `dashboard.chirpstack.application_integrations` owner. Integration workflows now
+  import it directly without generic-client compatibility exports; the shared settings,
+  channel, device, tenant, queue, and event client shrank from 398 to 185 lines while retaining
+  authenticated request behavior.
+
 - Centralized filtered ChirpStack InfluxDB/HTTP integration detail inventories plus
   authenticated create, update, and delete requests in the shared application client. Token
   synchronization, Postgres HTTP synchronization, ATMOS backfill, Apogee probing, and EM300-DI

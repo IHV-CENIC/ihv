@@ -14,7 +14,8 @@ from urllib.parse import urlencode
 import grpc
 from chirpstack_api.api import application_pb2
 
-from dashboard.chirpstack.client import ChirpStackApplicationClient, load_settings
+from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
+from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts.json_helpers import emit_json_report
 
@@ -58,7 +59,7 @@ def probe_v2_token(
 
 
 def _update_token(
-    client: ChirpStackApplicationClient,
+    client: ChirpStackIntegrationClient,
     integration: application_pb2.InfluxDbIntegration,
     token: str,
 ) -> None:
@@ -78,7 +79,7 @@ def _update_token(
 
 def synchronize(
     *,
-    synchronizer: ChirpStackApplicationClient,
+    synchronizer: ChirpStackIntegrationClient,
     token: str,
     apply: bool,
 ) -> dict[str, Any]:
@@ -159,7 +160,7 @@ def main() -> int:
     try:
         token = _required_token(args.token_env)
         result = synchronize(
-            synchronizer=ChirpStackApplicationClient(load_settings(args.chirpstack_env)),
+            synchronizer=ChirpStackIntegrationClient(load_settings(args.chirpstack_env)),
             token=token,
             apply=args.apply,
         )

@@ -13,7 +13,8 @@ from urllib.request import Request, urlopen
 import grpc
 from chirpstack_api.api import application_pb2
 
-from dashboard.chirpstack.client import ChirpStackApplicationClient, load_settings
+from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
+from dashboard.chirpstack.client import load_settings
 from scripts.json_helpers import emit_json_report
 
 
@@ -22,7 +23,7 @@ DEFAULT_ENDPOINT = "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration
 
 def synchronize(
     *,
-    synchronizer: ChirpStackApplicationClient,
+    synchronizer: ChirpStackIntegrationClient,
     endpoint: str,
     token: str,
     apply: bool,
@@ -198,7 +199,7 @@ def main() -> int:
         if not token:
             raise ValueError(f"{args.token_env} is required")
         result = synchronize(
-            synchronizer=ChirpStackApplicationClient(load_settings(args.chirpstack_env)),
+            synchronizer=ChirpStackIntegrationClient(load_settings(args.chirpstack_env)),
             endpoint=args.endpoint,
             token=token,
             apply=args.apply,

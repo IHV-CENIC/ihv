@@ -10,14 +10,16 @@ import pytest
 from chirpstack_api.api import application_pb2
 
 from dashboard.chirpstack import (
+    application_integrations as integration_client,
+    client as chirpstack_client,
     sync_influxdb_integration_token as influx_sync,
     sync_postgres_http_integration as http_sync,
 )
-from dashboard.chirpstack.client import (
+from dashboard.chirpstack.application_integrations import (
     ApplicationIntegrationInventory,
-    ChirpStackApplicationClient,
-    ChirpStackSettings,
+    ChirpStackIntegrationClient,
 )
+from dashboard.chirpstack.client import ChirpStackSettings
 
 
 class FakeInfluxIntegrationSynchronizer:
@@ -90,11 +92,110 @@ class FakeInfluxIntegrationSynchronizer:
         self.current[name] = updated
 
 
+def test_integration_client_owns_inventory_traversal() -> None:
+    """Read tenant applications and their integration kinds at the direct owner."""
+
+    settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
+    applications = Mock()
+    applications.List.return_value = application_pb2.ListApplicationsResponse(
+        result=[
+            application_pb2.ApplicationListItem(id="application-2", name="Zeta"),
+            application_pb2.ApplicationListItem(id="application-1", name="Alpha"),
+        ]
+    )
+    applications.ListIntegrations.side_effect = [
+        application_pb2.ListIntegrationsResponse(
+            result=[
+                application_pb2.IntegrationListItem(kind=application_pb2.INFLUX_DB),
+                application_pb2.IntegrationListItem(kind=application_pb2.HTTP),
+            ]
+        ),
+        application_pb2.ListIntegrationsResponse(
+            result=[application_pb2.IntegrationListItem(kind=application_pb2.MQTT_GLOBAL)]
+        ),
+    ]
+    client = object.__new__(ChirpStackIntegrationClient)
+    client.settings = settings
+    client.applications = applications
+
+    inventory = client.application_integration_inventory()
+
+    assert inventory == [
+        ApplicationIntegrationInventory(
+            application_name="Zeta",
+            application_id="application-2",
+            integration_kind_numbers=(application_pb2.INFLUX_DB, application_pb2.HTTP),
+        ),
+        ApplicationIntegrationInventory(
+            application_name="Alpha",
+            application_id="application-1",
+            integration_kind_numbers=(application_pb2.MQTT_GLOBAL,),
+        ),
+    ]
+    assert inventory[0].integration_kind_names == ("HTTP", "INFLUX_DB")
+    applications.List.assert_called_once_with(
+        application_pb2.ListApplicationsRequest(limit=100, tenant_id="tenant"),
+        metadata=settings.metadata,
+        timeout=20,
+    )
+    assert [
+        call.args[0].application_id for call in applications.ListIntegrations.call_args_list
+    ] == ["application-2", "application-1"]
+
+
+def test_integration_client_owns_detail_and_mutation_transport() -> None:
+    """Build every authenticated integration request at the direct owner boundary."""
+
+    settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
+    applications = Mock()
+    influx = application_pb2.InfluxDbIntegration(application_id="application-1")
+    http = application_pb2.HttpIntegration(application_id="application-2")
+    applications.GetInfluxDbIntegration.return_value.integration = influx
+    applications.GetHttpIntegration.return_value.integration = http
+    client = object.__new__(ChirpStackIntegrationClient)
+    client.settings = settings
+    client.applications = applications
+
+    assert client.get_influxdb_integration("application-1") is influx
+    client.update_influxdb_integration(influx)
+    assert client.get_http_integration("application-2") is http
+    client.create_http_integration(http)
+    client.update_http_integration(http)
+    client.delete_http_integration("application-2")
+
+    assert (
+        applications.GetInfluxDbIntegration.call_args.args[0].application_id == "application-1"
+    )
+    assert applications.UpdateInfluxDbIntegration.call_args.args[0].integration == influx
+    assert applications.GetHttpIntegration.call_args.args[0].application_id == "application-2"
+    assert applications.CreateHttpIntegration.call_args.args[0].integration == http
+    assert applications.UpdateHttpIntegration.call_args.args[0].integration == http
+    assert (
+        applications.DeleteHttpIntegration.call_args.args[0].application_id == "application-2"
+    )
+    for method_name in (
+        "GetInfluxDbIntegration",
+        "UpdateInfluxDbIntegration",
+        "GetHttpIntegration",
+        "CreateHttpIntegration",
+        "UpdateHttpIntegration",
+        "DeleteHttpIntegration",
+    ):
+        call = getattr(applications, method_name).call_args
+        assert call.kwargs == {"metadata": settings.metadata, "timeout": 20}
+
+
 def test_integration_commands_use_the_shared_application_transport_owner() -> None:
     """Keep gRPC request construction and synchronizer subclasses out of policy commands."""
 
     assert not hasattr(influx_sync, "InfluxIntegrationSynchronizer")
     assert not hasattr(http_sync, "HttpIntegrationSynchronizer")
+    assert integration_client.__all__ == [
+        "ApplicationIntegrationInventory",
+        "ChirpStackIntegrationClient",
+    ]
+    assert not hasattr(chirpstack_client, "ApplicationIntegrationInventory")
+    assert not hasattr(chirpstack_client, "ChirpStackIntegrationClient")
     for module in (influx_sync, http_sync):
         source = Path(module.__file__).read_text(encoding="utf-8")
         assert "ListApplicationsRequest" not in source
@@ -110,7 +211,7 @@ def test_integration_commands_use_the_shared_application_transport_owner() -> No
 def test_influx_discovery_filters_shared_inventory_without_reordering() -> None:
     """Retain server order while fetching details only for InfluxDB applications."""
 
-    synchronizer = object.__new__(ChirpStackApplicationClient)
+    synchronizer = object.__new__(ChirpStackIntegrationClient)
     synchronizer.settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
     synchronizer.application_integration_inventory = Mock(
         return_value=[
@@ -130,7 +231,7 @@ def test_influx_discovery_filters_shared_inventory_without_reordering() -> None:
 def test_http_discovery_sorts_shared_inventory_and_preserves_all_kinds() -> None:
     """Preserve HTTP presentation sorting and all-kind reporting at the shared transport."""
 
-    synchronizer = object.__new__(ChirpStackApplicationClient)
+    synchronizer = object.__new__(ChirpStackIntegrationClient)
     synchronizer.settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
     synchronizer.application_integration_inventory = Mock(
         return_value=[

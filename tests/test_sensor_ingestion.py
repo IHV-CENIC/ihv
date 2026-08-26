@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from dashboard.chirpstack import sync_postgres_http_integration as integration_sync
-from dashboard.chirpstack.client import ChirpStackApplicationClient
+from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
 from map.sensor_ingestion import backfill_influx as sensor_backfill
 from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion import contracts as sensor_contracts
@@ -879,7 +879,7 @@ def test_http_integration_sync_creates_and_rereads(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(integration_sync, "_preflight", lambda endpoint, token: 204)
 
     report = integration_sync.synchronize(
-        synchronizer=cast(ChirpStackApplicationClient, synchronizer),
+        synchronizer=cast(ChirpStackIntegrationClient, synchronizer),
         endpoint="https://map.example/chirpstack-integration",
         token="secret",
         apply=True,
