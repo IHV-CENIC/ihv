@@ -65,34 +65,18 @@ class InfluxIntegrationSynchronizer(ChirpStackApplicationClient):
     ) -> list[tuple[str, application_pb2.InfluxDbIntegration]]:
         """Return every configured InfluxDB integration with its application name."""
 
-        influx_kind = (
-            application_pb2.IntegrationListItem.DESCRIPTOR.fields_by_name["kind"]
-            .enum_type.values_by_name["INFLUX_DB"]
-            .number
-        )
-        applications = self.applications.List(
-            application_pb2.ListApplicationsRequest(
-                limit=100,
-                tenant_id=self.settings.tenant_id,
-            ),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
         result: list[tuple[str, application_pb2.InfluxDbIntegration]] = []
-        for application in applications.result:
-            listed = self.applications.ListIntegrations(
-                application_pb2.ListIntegrationsRequest(application_id=application.id),
-                metadata=self.settings.metadata,
-                timeout=20,
-            )
-            if not any(item.kind == influx_kind for item in listed.result):
+        for application in self.application_integration_inventory():
+            if application_pb2.INFLUX_DB not in application.integration_kind_numbers:
                 continue
             integration = self.applications.GetInfluxDbIntegration(
-                application_pb2.GetInfluxDbIntegrationRequest(application_id=application.id),
+                application_pb2.GetInfluxDbIntegrationRequest(
+                    application_id=application.application_id
+                ),
                 metadata=self.settings.metadata,
                 timeout=20,
             ).integration
-            result.append((application.name, integration))
+            result.append((application.application_name, integration))
         return result
 
     def update_token(

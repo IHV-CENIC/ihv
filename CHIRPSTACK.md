@@ -746,8 +746,10 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 ## Code Map
 
 - `dashboard/chirpstack/client.py` owns authenticated gRPC channel plus layered application,
-  device, and tenant service construction shared by integration, management, and audit clients;
-  the recovery client adds only bounded live-event operations and its queue/downlink policy.
+  device, and tenant service construction shared by integration, management, and audit clients.
+  It also owns tenant application/integration-kind inventory traversal while preserving server
+  order; protocol clients retain detail reads, presentation sorting, and mutation policy. The
+  recovery client adds only bounded live-event operations and its queue/downlink policy.
 - `dashboard/chirpstack/device_management.py` owns complete ChirpStack device/profile reads and
   writes atop the shared authenticated transport, including tenant identity, exact profile
   discovery, assignment inventory, and queue checks, without embedding fleet-specific target or
@@ -809,11 +811,12 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   behavior while clamping the selected profile's output to DR2.
 - `dashboard/chirpstack/apogee_uv_contract.py` owns the current Apogee device identities and
   canonical ChirpStack telemetry field shared by runtime auditing and historical replay.
-- `dashboard/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
-  InfluxDB v2 token synchronization and post-apply authentication checks.
+- `dashboard/chirpstack/sync_influxdb_integration_token.py` adapts the shared application
+  inventory into preflighted, all-application InfluxDB v2 token synchronization and post-apply
+  authentication checks.
 - `dashboard/chirpstack/sync_postgres_http_integration.py` owns HTTPS preflight,
-  per-application JSON integration creation/update, exact reread, and rollback without
-  serializing the dedicated Bearer token.
+  shared-inventory HTTP detail reads, per-application JSON integration creation/update, exact
+  reread, and rollback without serializing the dedicated Bearer token.
 - `dashboard/chirpstack/local_archive/` owns the native integration configuration patch, exact
   application MQTT envelopes, opaque gateway receipts, local archive schema, durable delivery
   ledger, timestamp-safe sink payloads, disabled-by-default installation, guarded

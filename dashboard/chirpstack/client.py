@@ -1,4 +1,4 @@
-"""Own authenticated ChirpStack gRPC client setup and queue operations."""
+"""Own authenticated ChirpStack gRPC setup, inventory, and queue operations."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import grpc
-from chirpstack_api.api import application_pb2_grpc
+from chirpstack_api.api import application_pb2, application_pb2_grpc
 from chirpstack_api.api import device_pb2, device_pb2_grpc
 from chirpstack_api.api import internal_pb2, internal_pb2_grpc
 from chirpstack_api.api import tenant_pb2, tenant_pb2_grpc
@@ -39,6 +39,34 @@ class ChirpStackSettings:
         """Return bearer metadata without exposing it in reports."""
 
         return (("authorization", f"Bearer {self.api_key}"),)
+
+
+@dataclass(frozen=True)
+class ApplicationIntegrationInventory:
+    """Describe the integration kinds configured for one ChirpStack application.
+
+    Attributes:
+        application_name: ChirpStack display name in the service response.
+        application_id: Stable ChirpStack application identifier.
+        integration_kind_numbers: Raw protobuf enum values returned by ChirpStack.
+    """
+
+    application_name: str
+    application_id: str
+    integration_kind_numbers: tuple[int, ...]
+
+    @property
+    def integration_kind_names(self) -> tuple[str, ...]:
+        """Return stable protobuf enum names for the configured integrations."""
+
+        kind_enum = application_pb2.IntegrationListItem.DESCRIPTOR.fields_by_name[
+            "kind"
+        ].enum_type
+        return tuple(
+            sorted(
+                kind_enum.values_by_number[kind].name for kind in self.integration_kind_numbers
+            )
+        )
 
 
 def load_settings(
@@ -88,6 +116,39 @@ class ChirpStackApplicationClient:
         self.settings = settings
         self.channel = grpc.insecure_channel(settings.endpoint)
         self.applications = application_pb2_grpc.ApplicationServiceStub(self.channel)
+
+    def application_integration_inventory(
+        self,
+    ) -> list[ApplicationIntegrationInventory]:
+        """Return each tenant application and its configured integration kinds.
+
+        The returned application order matches ChirpStack's response. Callers retain any
+        presentation sorting and protocol-specific integration detail reads.
+        """
+
+        response = self.applications.List(
+            application_pb2.ListApplicationsRequest(
+                limit=100,
+                tenant_id=self.settings.tenant_id,
+            ),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+        inventory: list[ApplicationIntegrationInventory] = []
+        for application in response.result:
+            listed = self.applications.ListIntegrations(
+                application_pb2.ListIntegrationsRequest(application_id=application.id),
+                metadata=self.settings.metadata,
+                timeout=20,
+            )
+            inventory.append(
+                ApplicationIntegrationInventory(
+                    application_name=application.name,
+                    application_id=application.id,
+                    integration_kind_numbers=tuple(item.kind for item in listed.result),
+                )
+            )
+        return inventory
 
 
 class ChirpStackDeviceClient(ChirpStackApplicationClient):
@@ -177,6 +238,7 @@ class ChirpStackClient(ChirpStackDeviceClient):
 
 
 __all__ = [
+    "ApplicationIntegrationInventory",
     "ChirpStackApplicationClient",
     "ChirpStackClient",
     "ChirpStackDeviceClient",

@@ -28,38 +28,27 @@ class HttpIntegrationSynchronizer(ChirpStackApplicationClient):
     ) -> list[tuple[str, str, application_pb2.HttpIntegration | None, tuple[str, ...]]]:
         """Return every application, its optional HTTP integration, and all kinds."""
 
-        kind_enum = application_pb2.IntegrationListItem.DESCRIPTOR.fields_by_name[
-            "kind"
-        ].enum_type
-        http_kind = kind_enum.values_by_name["HTTP"].number
-        response = self.applications.List(
-            application_pb2.ListApplicationsRequest(
-                limit=100,
-                tenant_id=self.settings.tenant_id,
-            ),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
         result: list[
             tuple[str, str, application_pb2.HttpIntegration | None, tuple[str, ...]]
         ] = []
-        for application in response.result:
-            listed = self.applications.ListIntegrations(
-                application_pb2.ListIntegrationsRequest(application_id=application.id),
-                metadata=self.settings.metadata,
-                timeout=20,
-            )
+        for application in self.application_integration_inventory():
             integration = None
-            if any(item.kind == http_kind for item in listed.result):
+            if application_pb2.HTTP in application.integration_kind_numbers:
                 integration = self.applications.GetHttpIntegration(
-                    application_pb2.GetHttpIntegrationRequest(application_id=application.id),
+                    application_pb2.GetHttpIntegrationRequest(
+                        application_id=application.application_id
+                    ),
                     metadata=self.settings.metadata,
                     timeout=20,
                 ).integration
-            kinds = tuple(
-                sorted(kind_enum.values_by_number[item.kind].name for item in listed.result)
+            result.append(
+                (
+                    application.application_name,
+                    application.application_id,
+                    integration,
+                    application.integration_kind_names,
+                )
             )
-            result.append((application.name, application.id, integration, kinds))
         return sorted(result, key=lambda item: item[0])
 
     def create(self, integration: application_pb2.HttpIntegration) -> None:

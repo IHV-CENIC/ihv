@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Centralize ChirpStack application-integration inventory traversal in the shared
+      authenticated client while preserving synchronizer-specific filtering, detail reads,
+      ordering, mutation, and rollback policy.
+
 - [x] Centralize canonical dashboard JSON report emission in the shared JSON helper. Migrate
       ChirpStack, InfluxDB, and ThingsBoard operator commands without changing optional
       artifact writes, sorted pretty stdout, parent-directory creation, or command exit

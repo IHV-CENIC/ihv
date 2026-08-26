@@ -2,6 +2,11 @@
 
 ## 2026-08-25
 
+- Centralized tenant application and integration-kind traversal in the shared authenticated
+  ChirpStack client. The InfluxDB and Postgres HTTP synchronizers now adapt that typed
+  inventory while retaining their protocol-specific filtering, detail reads, ordering,
+  mutation, verification, and rollback contracts.
+
 - Centralized canonical dashboard operator-report emission in
   `scripts.json_helpers.emit_json_report`. Sixteen ChirpStack, InfluxDB, and ThingsBoard
   commands now share optional parent-creating artifact persistence and sorted pretty stdout
