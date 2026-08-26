@@ -6,10 +6,9 @@ owns only the process entrypoint contract.
 
 from __future__ import annotations
 
-import json
-
 import map.ingestion.cli_commands as _cli_commands
 import map.ingestion.cli_parser as _cli_parser
+from scripts.json_helpers import emit_json_report
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,7 +23,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = _cli_parser.build_parser().parse_args(argv)
     result = _cli_commands.run_command(args)
-    print(json.dumps(result, indent=2, sort_keys=True))
+    emit_json_report(result)
     return 0
 
 

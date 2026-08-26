@@ -90,12 +90,16 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "dashboard/chirpstack/probe_em500_status.py",
     "dashboard/chirpstack/probe_milesight_history.py",
     "dashboard/chirpstack/sensor_store_reconciliation_job.py",
+    "dashboard/chirpstack/sync_influxdb_integration_token.py",
+    "dashboard/chirpstack/sync_postgres_http_integration.py",
     "dashboard/chirpstack/verify_em500_local_history.py",
     "dashboard/influxdb/backfill_thingsboard_fleet.py",
     "dashboard/influxdb/rebuild_dragino_numeric_history.py",
     "dashboard/influxdb/replay_primary_device_window.py",
+    "dashboard/influxdb/rotate_operator_read_token.py",
     "dashboard/thingsboard/audit_public_transport_contract.py",
     "dashboard/thingsboard/backfill_apogee_uv.py",
+    "map/ingestion/cli.py",
 )
 
 
@@ -225,8 +229,8 @@ def test_emit_json_report_allows_stdout_only(
     assert capsys.readouterr().out == '{\n  "status": "planned"\n}\n'
 
 
-def test_dashboard_report_commands_use_the_shared_json_emitter() -> None:
-    """Keep canonical artifact and stdout policy in one repository owner."""
+def test_report_commands_use_the_shared_json_emitter() -> None:
+    """Keep canonical pretty JSON stdout policy in one repository owner."""
 
     repository = Path(__file__).resolve().parents[1]
     direct_report_dump = re.compile(

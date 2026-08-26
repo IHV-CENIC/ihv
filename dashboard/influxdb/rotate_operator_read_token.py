@@ -37,7 +37,7 @@ from dashboard.influxdb.operator_read_token import (
 )
 from dashboard.influxdb.write_transport import post_line_protocol
 from scripts import config_loading
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report, write_json
 from scripts.service_urls import normalize_influxdb_base_url
 from scripts.time_helpers import utc_now_iso
 
@@ -261,7 +261,7 @@ def main() -> int:
         return 1
     if args.report is not None:
         write_json(args.report, report, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report)
     return 0
 
 

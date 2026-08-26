@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-08-26
+
+- Finished the canonical sorted pretty JSON stdout migration for the ChirpStack integration
+  synchronizers, InfluxDB operator-token rotation, and the map-ingestion entrypoint. All four
+  now use `scripts.json_helpers.emit_json_report` while retaining their separate artifact-path,
+  process-exit, and protocol policies.
+
 ## 2026-08-25
 
 - Centralized tenant application and integration-kind traversal in the shared authenticated

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
@@ -17,6 +16,7 @@ from chirpstack_api.api import application_pb2
 
 from dashboard.chirpstack.client import ChirpStackApplicationClient, load_settings
 from dashboard.influxdb.write_transport import post_line_protocol
+from scripts.json_helpers import emit_json_report
 
 
 def _required_token(name: str, environ: dict[str, str] | None = None) -> str:
@@ -169,7 +169,7 @@ def main() -> int:
     except (grpc.RpcError, OSError, ValueError) as error:
         print(f"InfluxDB integration synchronization failed: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(result, indent=2, sort_keys=True))
+    emit_json_report(result)
     return 0
 
 

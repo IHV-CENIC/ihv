@@ -722,11 +722,12 @@ sensor, and complete GIS archive loaders separate from dataset catalog operation
 `cli_intake_workflow_commands.py` owns transformations of prepared intake reports. All seven
 owners provide thin request adapters consumed by `cli_commands.py` in its established early,
 live-source, catalog, and post-catalog phases. `cli_output.py` owns the shared full-payload
-versus summary-only JSON result policy. `media_inspection_options.py` owns the embedded-GPS,
-cache, and extractor fields shared by the sorted and unsorted report contracts, along with
-their common CLI registration and Dagster/namespace translation. The retired mixed
-`cli_catalog_commands.py`, `cli_intake_commands.py`, and `cli_report_commands.py` modules are
-not compatibility surfaces.
+versus summary-only JSON result policy. The thin `cli.py` process owner delegates canonical
+sorted pretty JSON stdout rendering to `scripts.json_helpers` while retaining parser dispatch
+and exit policy. `media_inspection_options.py` owns the embedded-GPS, cache, and extractor
+fields shared by the sorted and unsorted report contracts, along with their common CLI
+registration and Dagster/namespace translation. The retired mixed `cli_catalog_commands.py`,
+`cli_intake_commands.py`, and `cli_report_commands.py` modules are not compatibility surfaces.
 
 Shared Kubernetes batch mechanics have direct owners: `kubernetes_job_identity.py` owns bounded
 names, slugs, and stage labels; `kubernetes_job_manifest.py` owns the generic `batch/v1`

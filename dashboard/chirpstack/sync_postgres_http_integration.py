@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
@@ -15,6 +14,7 @@ import grpc
 from chirpstack_api.api import application_pb2
 
 from dashboard.chirpstack.client import ChirpStackApplicationClient, load_settings
+from scripts.json_helpers import emit_json_report
 
 
 DEFAULT_ENDPOINT = "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration"
@@ -216,7 +216,7 @@ def main() -> int:
     except (grpc.RpcError, OSError, ValueError) as exc:
         print(f"Postgres HTTP integration synchronization failed: {exc}", file=sys.stderr)
         return 1
-    print(json.dumps(result, indent=2, sort_keys=True))
+    emit_json_report(result)
     return 0
 
 

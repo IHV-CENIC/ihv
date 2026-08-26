@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Finish the canonical pretty JSON stdout migration for the remaining exact-match
+      ChirpStack, InfluxDB, and map-ingestion commands while preserving separate artifact-path
+      and process-exit policies.
+
 - [x] Centralize ChirpStack application-integration inventory traversal in the shared
       authenticated client while preserving synchronizer-specific filtering, detail reads,
       ordering, mutation, and rollback policy.
