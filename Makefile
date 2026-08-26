@@ -34,12 +34,14 @@ SHELL_TESTS = tests/test_macos_install_summary.sh \
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m scripts.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 THINGSBOARD_BACKUP_DIR ?=
+KAFKA_TOPIC_DURABILITY_ARGS ?=
 .DEFAULT_GOAL := help
 
 .PHONY: help all format lint build test test-dagster map-typecheck map-build s3-mount s3-unmount \
 	coder-deploy coder-deploy-wildcard coder-stop coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup thingsboard-native-stage thingsboard-native-validate \
+	thingsboard-kafka-topic-durability \
 	thingsboard-influxdb-monitoring-reconcile thingsboard-influxdb-monitoring-email-test
 
 
@@ -67,6 +69,7 @@ help:
 		"  thingsboard-upgrade-backup  Back up ThingsBoard and migrate a restored clone." \
 		"  thingsboard-native-stage  Restore THINGSBOARD_BACKUP_DIR into isolated native staging." \
 		"  thingsboard-native-validate  Validate native PostgreSQL, Kafka, and ThingsBoard." \
+		"  thingsboard-kafka-topic-durability  Plan, apply, verify, or roll back Kafka topic min ISR." \
 		"  thingsboard-influxdb-monitoring-reconcile  Reconcile shared reliability alerts." \
 		"  thingsboard-influxdb-monitoring-email-test  Send an intentional alert/recovery pair." \
 		"  install-git-hooks  Enable the staged-manifest resource-ratio guard for this clone." \
@@ -183,6 +186,10 @@ thingsboard-native-stage:
 
 thingsboard-native-validate:
 	./dashboard/thingsboard/k8s/native/validate_native_stack.sh
+
+thingsboard-kafka-topic-durability:
+	PYTHONPATH=. $(PYTHON) -m dashboard.thingsboard.kafka_topic_durability \
+		$(KAFKA_TOPIC_DURABILITY_ARGS)
 
 thingsboard-influxdb-monitoring-reconcile:
 	./dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.sh

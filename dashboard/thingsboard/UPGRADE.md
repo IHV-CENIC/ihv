@@ -184,6 +184,43 @@ with JavaScript `Number(...)` and therefore requires the equivalent numeric valu
 the JS-only override together with its one-result batch and bounded request timeout; passing
 the Java spelling to the Node process produces repeated response-write timeouts.
 
+### Kafka Topic Durability
+
+ThingsBoard 4.3.1.3 owns topic creation through 17 `TB_QUEUE_KAFKA_*_TOPIC_PROPERTIES`
+settings. Its image defaults embed `min.insync.replicas:1`, which becomes a dynamic per-topic
+override and takes precedence over Kafka's broker default of 2. The native runtime ConfigMap
+pins every topic-property family to 2 while preserving its upstream retention, segment,
+partition, and compaction settings.
+
+Plan a reconciliation before any mutation and retain the credential-free report as the exact
+rollback boundary:
+
+```bash
+make thingsboard-kafka-topic-durability \
+  KAFKA_TOPIC_DURABILITY_ARGS='--report /tmp/kafka-topic-durability.json'
+```
+
+The planner refuses an unexpected kubectl context, anything other than three current and Ready
+Kafka replicas, broker durability drift, a missing KRaft voter or leader, excessive metadata
+follower lag, replication factor other than 3, and any offline or under-replicated partition.
+The plan SHA-256 covers the complete topic inventory, not only the proposed changes. Apply only
+the current reviewed hash to a durable repository reconciliation report:
+
+```bash
+make thingsboard-kafka-topic-durability \
+  KAFKA_TOPIC_DURABILITY_ARGS='--apply \
+    --approved-plan-sha256 REVIEWED_SHA256 \
+    --report dashboard/thingsboard/reconciliation/kafka-topic-durability.json'
+```
+
+The report is written with `status=applying` before the first Kafka change and includes every
+topic's exact prior override plus a complete rollback command. Apply
+`k8s/native/03-config.yaml` and restart the ThingsBoard Java services and JavaScript executor
+before reconciling existing topics so newly created topics cannot reintroduce the value 1.
+`make thingsboard-native-validate` independently re-reads the broker defaults, topic config
+sources, replication factor, ISR membership, KRaft voters, and topic count; it fails if any
+topic does not explicitly or implicitly use the required minimum ISR of 2.
+
 The hourly Weather.gov reference writer must enforce its requested time window after decoding
 every source page. Weather.gov's first observations page honors `start` and `end`, while the
 returned cursor URL can omit both bounds and expose the source's default eight-day history.

@@ -158,6 +158,43 @@ def test_runtime_allows_the_complete_rolling_rainfall_argument() -> None:
     assert int(runtime["TBEL_MAX_TOTAL_ARGS_SIZE"]) >= REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE
 
 
+def test_thingsboard_topic_creation_keeps_the_three_broker_min_isr() -> None:
+    """Keep every 4.3.1.3 topic-property family from overriding broker min ISR to one."""
+    documents = {
+        (document["kind"], document["metadata"]["name"]): document
+        for _, document in _documents()
+    }
+    runtime = documents[("ConfigMap", "thingsboard-native-runtime")]["data"]
+    expected_topic_property_keys = {
+        "TB_QUEUE_KAFKA_RE_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_CORE_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_TA_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_NOTIFICATIONS_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_JE_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_OTA_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_VC_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_HOUSEKEEPER_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_HOUSEKEEPER_REPROCESSING_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_EDGE_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_EDGE_EVENT_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_CF_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_CF_STATE_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_EDQS_EVENTS_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_EDQS_REQUESTS_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_EDQS_STATE_TOPIC_PROPERTIES",
+        "TB_QUEUE_KAFKA_TASKS_TOPIC_PROPERTIES",
+    }
+
+    assert {
+        key for key in runtime if key.endswith("_TOPIC_PROPERTIES")
+    } == expected_topic_property_keys
+    for key in expected_topic_property_keys:
+        properties = dict(
+            property_value.split(":", 1) for property_value in runtime[key].split(";")
+        )
+        assert properties["min.insync.replicas"] == "2", key
+
+
 def test_js_executor_uses_bounded_single_result_kafka_writes():
     documents = {
         (document["kind"], document["metadata"]["name"]): document
@@ -233,3 +270,15 @@ def test_stage_restore_is_in_cluster_checksum_guarded_and_legacy_pod_independent
     assert "host.docker.internal" not in script
     assert "docker run" not in script
     assert "statefulset/thingsboard-native-valkey-v2" in script
+
+
+def test_native_validator_requires_live_topic_durability_readback() -> None:
+    """Keep topic override verification in the authoritative native-stack gate."""
+    script = (MANIFEST_DIR / "validate_native_stack.sh").read_text()
+
+    assert "dashboard.thingsboard.kafka_topic_durability --verify" in script
+    assert 'PYTHONPATH="${repo_root}"' in script
+    assert ".lastState.terminated.finishedAt != null" in script
+    assert '(.lastState.terminated.reason // "") != "OOMKilled"' in script
+    assert "(now - 900)" in script
+    assert ".restartCount == 0 and" not in script

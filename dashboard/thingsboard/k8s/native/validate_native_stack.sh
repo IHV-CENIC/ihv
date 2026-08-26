@@ -2,6 +2,15 @@
 # Validate the isolated native ThingsBoard stack without changing production routing.
 set -euo pipefail
 
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly script_dir
+repo_root="$(cd -- "${script_dir}/../../../.." && pwd)"
+readonly repo_root
+python="${repo_root}/.venv/bin/python"
+if [[ ! -x "${python}" ]]; then
+  python="python3"
+fi
+readonly python
 namespace="nrp-thingsboard"
 cluster_json=$(kubectl -n "$namespace" get cluster.postgresql.cnpg.io thingsboard-native-postgres -o json)
 jq -e '.status.phase == "Cluster in healthy state" and .status.readyInstances == 3' <<<"$cluster_json" >/dev/null
@@ -26,6 +35,7 @@ for deployment in core rule-engine js http mqtt coap web-ui gateway; do
 done
 
 quorum_status=$(kubectl -n "$namespace" exec thingsboard-native-kafka-0 -- \
+  env KAFKA_HEAP_OPTS="-Xms64m -Xmx256m" \
   /opt/bitnami/kafka/bin/kafka-metadata-quorum.sh --bootstrap-server 127.0.0.1:9092 describe --status)
 printf '%s\n' "$quorum_status"
 grep -q 'LeaderId:' <<<"$quorum_status"
@@ -33,12 +43,29 @@ for voter_id in 0 1 2; do
   grep -q "\"id\": $voter_id" <<<"$quorum_status"
 done
 
+PYTHONPATH="${repo_root}" "${python}" -m \
+  dashboard.thingsboard.kafka_topic_durability --verify
+
 gateway_pod=$(kubectl -n "$namespace" get pods -l app=thingsboard-native-gateway -o jsonpath='{.items[0].metadata.name}')
 kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO- http://127.0.0.1:8080/gateway-health | grep -qx ok
 kubectl -n "$namespace" exec "$gateway_pod" -- wget -qO /dev/null http://127.0.0.1:8080/
 
 pod_json=$(kubectl -n "$namespace" get pods -l app.kubernetes.io/part-of=thingsboard-native -o json)
 jq -e 'all(.items[]; .status.qosClass == "Guaranteed")' <<<"$pod_json" >/dev/null
-jq -e 'all(.items[].status.containerStatuses[]?; .restartCount == 0 and (.lastState.terminated.reason // "") != "OOMKilled")' <<<"$pod_json" >/dev/null
+jq -e '
+  all(
+    .items[].status.containerStatuses[]?;
+    (.restartCount == 0) or
+    (
+      .ready == true and
+      .lastState.terminated.finishedAt != null and
+      (.lastState.terminated.reason // "") != "OOMKilled" and
+      (
+        ((.lastState.terminated.finishedAt // "1970-01-01T00:00:00Z") | fromdateiso8601) <
+        (now - 900)
+      )
+    )
+  )
+' <<<"$pod_json" >/dev/null
 
 printf 'native ThingsBoard validation passed: postgres_ready=3 synchronous_replicas=%s qos=Guaranteed gateway=healthy\n' "$sync_replicas"

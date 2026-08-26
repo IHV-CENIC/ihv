@@ -65,6 +65,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_influxdb_monitoring.py`                 | reliability scrape and alert thresholds              |
 | `test_thingsboard_upgrade_backup.py`                      | upgrade-backup policy, transport, and helper guards  |
 | `test_thingsboard_public_transport_contract.py`           | fail-closed native public-port cutover audit         |
+| `test_kafka_topic_durability.py`                          | hashed Kafka min-ISR planning and rollback guards    |
 | `test_thingsboard_telemetry_reads.py`                     | direct snapshot and windowed read ownership          |
 | `test_weather_station_chart_specs.py`                     | immutable chart specification and owner boundaries   |
 | `test_weather_station_chart_policy.py`                    | exported widget mutation policy and composition      |

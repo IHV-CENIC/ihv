@@ -30,6 +30,25 @@ data:
   TB_KAFKA_ACKS: all
   TB_QUEUE_CORE_PARTITIONS: "12"
   TB_QUEUE_RE_MAIN_PARTITIONS: "12"
+  # ThingsBoard 4.3.1.3 otherwise creates every topic with a per-topic min ISR of 1,
+  # which overrides the three-broker Kafka default of 2.
+  TB_QUEUE_KAFKA_RE_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_CORE_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_TA_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:10;min.insync.replicas:2
+  TB_QUEUE_KAFKA_NOTIFICATIONS_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_JE_TOPIC_PROPERTIES: retention.ms:86400000;segment.bytes:52428800;retention.bytes:104857600;partitions:30;min.insync.replicas:2
+  TB_QUEUE_KAFKA_OTA_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:10;min.insync.replicas:2
+  TB_QUEUE_KAFKA_VC_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_HOUSEKEEPER_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:10;min.insync.replicas:2
+  TB_QUEUE_KAFKA_HOUSEKEEPER_REPROCESSING_TOPIC_PROPERTIES: retention.ms:7776000000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_EDGE_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_EDGE_EVENT_TOPIC_PROPERTIES: retention.ms:2592000000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_CF_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_CF_STATE_TOPIC_PROPERTIES: retention.ms:-1;segment.bytes:52428800;retention.bytes:104857600000;partitions:1;min.insync.replicas:2;cleanup.policy:compact
+  TB_QUEUE_KAFKA_EDQS_EVENTS_TOPIC_PROPERTIES: retention.ms:86400000;segment.bytes:52428800;retention.bytes:-1;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_EDQS_REQUESTS_TOPIC_PROPERTIES: retention.ms:180000;segment.bytes:52428800;retention.bytes:1048576000;partitions:1;min.insync.replicas:2
+  TB_QUEUE_KAFKA_EDQS_STATE_TOPIC_PROPERTIES: retention.ms:-1;segment.bytes:52428800;retention.bytes:-1;partitions:1;min.insync.replicas:2;cleanup.policy:compact
+  TB_QUEUE_KAFKA_TASKS_TOPIC_PROPERTIES: retention.ms:604800000;segment.bytes:52428800;retention.bytes:104857600;partitions:1;min.insync.replicas:2
   ZOOKEEPER_ENABLED: "true"
   ZOOKEEPER_URL: thingsboard-native-zookeeper:2181
   JS_EVALUATOR: remote

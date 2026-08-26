@@ -2,6 +2,26 @@
 
 ## 2026-08-25
 
+- Reconciled the native ThingsBoard Kafka topic policy with its three-broker durability
+  contract. All 17 ThingsBoard 4.3.1.3 topic-property families now create topics with
+  `min.insync.replicas=2`; 246 retained overrides were updated under a hash-gated, exact
+  rollback report, and live readback verifies 269 replication-factor-3 topics, 444 fully
+  in-sync partitions, three KRaft voters, and no remaining override drift. Native validation
+  now owns this live check and accepts stable historical non-OOM recovery restarts while still
+  rejecting recent churn and OOMs.
+
+- Closed the ThingsBoard Kafka broker-1 recovery gate after `gp-engine.hpc.okstate.edu`
+  recovered and the replacement ordinal became Ready. All three KRaft voters are current with
+  zero follower lag, all 422 partitions retain replication factor 3 with no under-replicated or
+  offline partitions, prior broker-1 Pod and CSI attachment generations are absent, and the
+  exact RWO PV has one current attachment on the broker's node. Recorded the separately
+  discovered topic-level `min.insync.replicas=1` overrides for durability follow-up.
+
+- Closed the original ThingsBoard Valkey generation's retirement gate after cluster-scoped
+  kube-state-metrics showed both the old Pod UID and the exact RWO PV's `VolumeAttachment`
+  absent. The original StatefulSet remains scaled to zero, the v2 replacement is Ready, and PVC
+  `data-thingsboard-native-valkey-0` remains Bound and undeleted for the rollback window.
+
 - Changed the external Mac Studio archive deadman to read the persisted heartbeat through the
   in-cluster sensor-ingestion Service and retry transient transport failures three times. This
   removes geographically variable worker-to-public-ingress TLS handshakes from the read path

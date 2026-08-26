@@ -75,7 +75,7 @@
 ## Maintenance
 
 - [x] Make the external ChirpStack archive deadman resilient to transient public-route/TLS
-  failures without masking stale or missing heartbeats.
+      failures without masking stale or missing heartbeats.
 
 - [x] Use PostgreSQL `clock_timestamp()` for Mac Studio receipt freshness and cover concurrent
       inserts.
@@ -88,12 +88,17 @@
 
 - [x] Restore stable ThingsBoard telemetry and archive delivery after the Valkey node failure.
 
-- [ ] Retire the original ThingsBoard Valkey generation after a cluster administrator proves
+- [x] Retire the original ThingsBoard Valkey generation after a cluster administrator proves
       Pod `943526c4-13fd-4dbc-b3af-7fbf3d8cba67` is stopped and its RWO CSI attachment is
       detached. Keep PVC `data-thingsboard-native-valkey-0` through the rollback window; do not
       force-delete the stuck writer or remove its claim based only on namespace-level state.
 
-- [ ] Restore full ThingsBoard Kafka replication after cluster-side recovery of
-      `gp-engine.hpc.okstate.edu`. Broker 1 remains unready while brokers 0 and 2 retain the
-      KRaft quorum and all partitions; require old-process and RWO-detachment proof before
+- [x] Restore full ThingsBoard Kafka replication after cluster-side recovery of
+      `gp-engine.hpc.okstate.edu`. Broker 1 was unready while brokers 0 and 2 retained the
+      KRaft quorum and all partitions; old-process and RWO-detachment proof was required before
       replacing the stateful ordinal.
+
+- [x] Reconcile ThingsBoard-created Kafka topic `min.insync.replicas` overrides with the
+      three-broker durability contract. The live brokers default to 2, but 246 of 247 topics
+      explicitly override the value to 1; identify the ThingsBoard topic-creation owner, update
+      existing topics with a rollback plan, and add regression and live verification coverage.
