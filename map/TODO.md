@@ -145,137 +145,20 @@
       resources idling during those phases
   - Implemented the derivative contract, adapter CLI, SDK image build helper, and split
     Kubernetes source-download / GPU MediaSDK-stitch / publish Jobs. SDK packages are staged in
-    S3. The in-cluster build Job
-    `build-ihv-map-i360-media-sdk-20260726-i360-mediasdk-live1-19402` completed and published
-    `ihv-map-i360-media-sdk@sha256:f78b0e59eeccf8f6bf043ab7099e1d31406c22d4981dad629d2cc2f73b9661dd`.
-    Keep this open until at least one real INSV stitch job publishes a validated
-    `stabilized.mp4`.
-  - On 2026-07-26, the 51 MiB raw source
-    `IHV_UPLOAD/_unsorted/I360/VID_20250926_115010_00_004.insv` was selected for the live
-    proof; its embedded Insta360 accelerometer telemetry was independently observed. Eight
-    sequential source-download attempts were cancelled before their container started because
-    the shared `map-direct-odm-scratch` CephFS claim failed to mount with `MountDevice`
-    `DeadlineExceeded` and `operation ... already exists` errors. The retries included
-    scheduler-selected placement and six previously successful CephFS workload hosts; neither
-    reserved a GPU or wrote an output object.
-  - On 2026-07-27, the active mount-blocked `ihv-sort-unsorted-nightly` Job was deleted and its
-    CronJob plus the repeatedly failing `ihv-cephfs-free-space-health` CronJob were suspended.
-    No pending PVC consumers or active Jobs remained afterward. A controlled fresh mount while
-    both CronJobs remained suspended still failed on the same CSI operation, so do not resume
-    either CronJob or retry this proof until the CSI mount health is repaired.
-  - At the user's explicit direction on 2026-07-27, both CronJobs were resumed and
-    `20260727-i360-liveproof9` was launched; its Kubernetes source-download Job was left
-    running for live observation.
-  - Later that day, the `20260727-i360-liveproof9` source-download Job failed before its
-    container began (the Job reached `BackoffLimitExceeded` after 81 minutes, and its ephemeral
-    Pod was already garbage-collected). Fresh 2026-07-28 UTC events then showed `MountDevice`
-    `DeadlineExceeded` and existing-volume-operation failures on both Pacific and Central
-    CephFS volumes. This is a cluster-wide CSI incident, not a transfer-node or MediaSDK
-    defect; this identity cannot inspect `VolumeAttachment`/`CSIDriver` resources or Rook Pods.
-    Do not submit another batch until the cluster operator repairs CSI and a fresh
-    scratch-claim mount succeeds.
-  - At the user's direction, `20260727-i360-liveproof10` submitted the same one-file proof with
-    a fresh batch ID. Its source-download Pod is active on `sdsmt.gp-argo.greatplains.net` with
-    the scratch volume attached, but remains `ContainerCreating`; no GPU or publish Job has
-    been created. Leave this bounded source stage running for the CSI mount outcome before
-    considering another retry.
-  - The `liveproof10` source stage eventually completed, proving the selected source can be
-    downloaded through the Pacific claim; its GPU stage then reproduced the mount failure on a
-    different node. New Pacific and Central recovery claims both failed provisioning with fresh
-    volume IDs, so this is currently a CSI-controller/node-stage failure rather than a corrupt
-    original claim. The I360 CLI now supports one explicit alternate `--scratch-claim` for all
-    stages. `20260727-i360-centralproof1` is running the same one-file proof against existing
-    Central `map-dagster-data-v6` (16 GiB free) and remains in `ContainerCreating` while the
-    current Central CSI operation retries. Restore the claim's CSI mount health, then rerun the
-    recorded one-file proof with a new batch ID and `--apply`.
+    S3. The in-cluster build Job completed and published. Keep this open until at least one
+    real INSV stitch job publishes a validated `stabilized.mp4`.
   - On 2026-07-28, Central `map-dagster-data-v6` recovered and the replacement raw source
     `IHV_UPLOAD/_unsorted/I360/VID_20260609_095116_00_001.insv` was confirmed to contain 42 GPS
     fixes plus 4,384 accelerometer and 4,384 angular-velocity samples. The immutable MediaSDK
-    3.1.1 image
-    `ihv-map-i360-media-sdk@sha256:7a3b7cc52595b751a24115f3abf559e06b12679ccd4ff63def4c4c5c6cc61e9f`
-    completed the split download / GPU stitch / publish batch `20260728-i360-gpsproof1`. Its
-    independently decoded 7,680x3,840 HEVC/AAC output was published as the nonempty
-    35,468,515-byte
+    3.1.1 image completed the split download / GPU stitch / publish batch
+    `20260728-i360-gpsproof1`. Its independently decoded 7,680x3,840 HEVC/AAC output was
+    published as the nonempty 35,468,515-byte
     `IHV_UPLOAD/_misc/i360-stitch-proofs/20260728-gps-metadata-proof/stabilized.mp4`. The MP4's
     exact XMP readback contains the complete ExifTool-expanded source trailer, including GPS,
     accelerometer, gyroscope, exposure, and timecode fields; its SHA-256 matches the validated
     publication manifest. The public SDK stabilization-output method was invoked but emitted no
     separate native payload for this clip, so the verified raw motion telemetry remains the
     authoritative attached stabilization metadata.
-
-- [x] change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/\_sorted_data to
-      s3:ihv-cenic/IHV/SORTED; prepare updates to all references to the old path but don't roll
-      out until we're ready to deploy updates to the backup machine so everything is updated in
-      sync
-  - Prepared the new canonical path across map ingestion, direct-ODM manifests, local backup
-    reconciliation, fixtures, tests, operator docs, and notebook examples. The staged backup
-    uploader sends the sibling local `IHV/SORTED/` tree separately to `IHV/SORTED/`, and fails
-    before either sync if the local migration is incomplete. The guarded live migration
-    completed only after local-parity, copy, and canonical-S3 verification; scheduled uploads
-    and map jobs now use the canonical tree. Finder `.DS_Store` and AppleDouble `._*` files are
-    excluded unconditionally from inventory, upload, S3 cutover, backup reconciliation, and
-    bisync.
-  - On 2026-07-24, the backup machine's final legacy-prefix check passed with 214,040 matching
-    files and zero differences, then copied and verified 2.919 TiB into `IHV/SORTED/`. The
-    retired S3 prefix is now empty.
-  - [x] Reassess and retire the superseded direct-S3 bisync agents after backup capacity
-        increased. On 2026-07-28, `ihv-cenic-nvme` had 3,356 GiB free, but the reassessment
-        showed the design was obsolete rather than ready to activate: `sorted-blocks` failed
-        closed because its former NVMe `IHV/SORTED/BLOCKS` root no longer exists, while the
-        `unsorted` bootstrap preview planned S3-to-NVMe copies that would compete with the
-        external-volume upload owner. The preview was stopped without changes. Both unloaded
-        plists, their installed wrapper, logs, and dry-run state were removed from their active
-        paths and retained in a timestamped backup-Mac archive; endpoint access-health markers
-        were left intact.
-  - [x] Restore the separate external↔NVMe `IHV-UPLOAD` LaunchAgent with executable-scoped
-        removable-volume access. Live TCC attribution identified `/usr/local/bin/rclone`; its
-        executable-only mode was repaired to `0755` and removable-volume access was approved.
-        The wrapper now routes conflict scans and moves through that same approved executable
-        and propagates scan failures instead of printing a false completion after denied `find`
-        calls. Rclone inventories found zero stranded conflict artifacts on both roots, and the
-        hardened launchd run completed at `20260728T203149Z` with exit code 0.
-  - [x] Install the canonical no-delete nightly uploader on the backup Mac. It now validates
-        the retired local root is absent, reconciles in dry-run mode without moving files, and
-        uploads `IHV_UPLOAD/` and sibling `IHV/SORTED/` separately. The 2026-07-24 live dry-run
-        passed; the `com.ihv.nightly-upload` LaunchAgent is loaded for its next 02:00 run.
-  - On 2026-07-24, rolled the Dagster webserver, daemon, and future run-pod image to immutable
-    `sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df`. The live runtime
-    reports `s3://ihv-cenic/IHV/SORTED/BLOCKS/`. Final in-cluster direct-S3 verification found
-    214,141 objects (3,210,013,984,088 bytes) under `IHV/SORTED/`, including 211,777 objects
-    (3,174,451,045,588 bytes) in its runtime `BLOCKS/` subtree, and zero objects in the retired
-    prefix. The latest `ihv-s3-to-cephfs-nightly` run completed successfully, and frontend and
-    TiTiler health checks returned `200`.
-  - On 2026-07-24, the VPN hostname `ihv-mac-studio` restored direct backup-machine
-    verification: the 16-TiB external mirror had 12 TiB free, the no-delete nightly uploader
-    remained loaded, and its fresh `DRY_RUN=1` run completed the pre-upload reconcile without
-    local moves and resolved both `IHV_UPLOAD/` and `IHV/SORTED/` S3 targets. The direct-bisync
-    plist files are installed but remain unloaded; their roots are on the separate 7.3-TiB
-    `ihv-cenic-nvme` volume, which is the capacity gate above.
-  - [x] Apply the five 2026-07-28 sorted-metadata review decisions. Dagster correction run
-        `c69284f4-c23d-48e9-88fe-40f07d9033c6` accepted `Cd` and `H4` image sets into `Ce`, the
-        `Q/...1615_001` set into `P`, and the two operator-tagged sets into `OFFICE`. The
-        OFFICE sets were then reconciled from the initially ambiguous `BLOCKS/OFFICE` prefix
-        into sibling `IHV/SORTED/OFFICE`; the verified local/S3 relocation report records 989
-        copied and deleted source objects. The correction planner now treats both `OFFICE` and
-        `CREEK` as sibling non-block roots. Immutable image
-        `sha256:0bc48c34c30a44e42c6cebdd3ea8251fa7e7df00a6d7aea6d7928aebfe9eb10f` is live, and
-        verification run `6bca43b7-d2a3-4649-bc81-a356a32dad06` completed with
-        `flagged_count=0`, 125 ready sets, zero review-needed sets, and byte-matching local/S3
-        JSON, CSV, and Markdown artifacts.
-  - [x] Replace sorted embedded-GPS cache reads and writes that spawn one AWS CLI process per
-        object with a bounded direct-S3 or batched implementation. The uncached merged
-        `Ce/2025-12-15/mini/images` set exposed the cost clearly: its 437-object step spent
-        most of its 71-minute runtime in serial cache GET/range-read/cache-PUT process
-        overhead. The shared cache owner now reuses one boto3 client with bounded
-        connection/read timeouts, adaptive retries, and connection pooling while preserving
-        local and best-effort cache behavior. Live immutable image
-        `sha256:9760c6f298082274c92428fe9d8dc850fa626c765e0634eb1f51ef79d5384f78` read all 437
-        existing Ce cache objects in 55.714 seconds with one client, and its direct-S3
-        PUT/read/delete proof completed in 1.121 seconds with no leaked test object. Dagster
-        run `75eddd13-c3b9-41f6-a167-63687f896c01` disabled the per-set report cache and
-        rebuilt the same 437-file set: the extraction step completed in 65 seconds and the run
-        published byte-matching 1,279,083-byte partial/final reports before finishing
-        successfully.
 
 - [x] dagster seems to have duplicate/redundant/deprecated/single-use assets mingled; the
       'operator guide' asset seems pretty useless; let's audit these deployments/jobs/groups
@@ -389,15 +272,6 @@
       rolled out successfully; `/field-capture-api/healthz` returns `200 {"status":"ok"}` and
       the public Scout listing returns `200 {"events":[]}`. CILogon callback registration is
       the remaining external deployment blocker.
-
-- [x] Split derivative product policy and I360 output contracts from report orchestration into
-      a direct owner.
-  - `derivative_products` now owns the supported asset-class rule catalog, deterministic
-    planned-job rows, and the I360 MediaSDK output and processing contracts.
-    `derivative_planning` retains report/set orchestration, canonical source extraction, and
-    summary updates without re-exporting product policy.
-  - Focused boundary and integration coverage protects the unchanged derivative report schema;
-    the affected architecture documentation and changelog are synchronized.
 
 ## Frontend maintenance
 
