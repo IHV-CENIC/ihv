@@ -39,20 +39,45 @@ class SensorRepository:
     _lock: Lock = field(default_factory=Lock, repr=False)
 
     @classmethod
-    def from_settings(cls, settings: PostgresSettings) -> "SensorRepository":
+    def from_settings(
+        cls,
+        settings: PostgresSettings,
+        *,
+        connect_timeout_seconds: int = 20,
+        statement_timeout_ms: int | None = None,
+        lock_timeout_ms: int | None = None,
+    ) -> "SensorRepository":
         """Open a reconnect-aware repository from validated settings."""
 
         return cls(
-            cls._open_connection(settings),
-            _reconnect=lambda: cls._open_connection(settings),
+            cls._open_connection(
+                settings,
+                connect_timeout_seconds=connect_timeout_seconds,
+                statement_timeout_ms=statement_timeout_ms,
+                lock_timeout_ms=lock_timeout_ms,
+            ),
+            _reconnect=lambda: cls._open_connection(
+                settings,
+                connect_timeout_seconds=connect_timeout_seconds,
+                statement_timeout_ms=statement_timeout_ms,
+                lock_timeout_ms=lock_timeout_ms,
+            ),
         )
 
     @staticmethod
-    def _open_connection(settings: PostgresSettings) -> Any:
+    def _open_connection(
+        settings: PostgresSettings,
+        *,
+        connect_timeout_seconds: int,
+        statement_timeout_ms: int | None,
+        lock_timeout_ms: int | None,
+    ) -> Any:
         return open_postgres_connection(
             settings,
             application_name="ihv-sensor-ingestion",
-            connect_timeout=20,
+            connect_timeout=connect_timeout_seconds,
+            statement_timeout_ms=statement_timeout_ms,
+            lock_timeout_ms=lock_timeout_ms,
         )
 
     @property

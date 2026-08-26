@@ -66,7 +66,9 @@ def test_open_postgres_connection_applies_optional_runtime_identity(
     result = open_postgres_connection(
         settings,
         application_name="ihv-sensor-ingestion",
-        connect_timeout=20,
+        connect_timeout=5,
+        statement_timeout_ms=10_000,
+        lock_timeout_ms=5_000,
     )
 
     assert result is connection
@@ -78,10 +80,29 @@ def test_open_postgres_connection_applies_optional_runtime_identity(
             "user": "ihv-cenic",
             "password": "secret",
             "application_name": "ihv-sensor-ingestion",
-            "connect_timeout": 20,
+            "connect_timeout": 5,
+            "options": "-c statement_timeout=10000 -c lock_timeout=5000",
         }
     ]
     assert register_calls == [connection]
+
+
+@pytest.mark.parametrize("timeout_name", ["statement_timeout_ms", "lock_timeout_ms"])
+def test_open_postgres_connection_rejects_nonpositive_operation_timeout(
+    timeout_name: str,
+) -> None:
+    """Never allow an explicit operation deadline to disable its bound."""
+
+    settings = SimpleNamespace(
+        host="map-postgis",
+        port=5432,
+        database="ihv-cenic",
+        user="ihv-cenic",
+        password="secret",
+    )
+
+    with pytest.raises(ValueError, match="timeout must be positive"):
+        open_postgres_connection(settings, **{timeout_name: 0})
 
 
 def test_initialize_repository_closes_after_success() -> None:

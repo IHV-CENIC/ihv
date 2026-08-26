@@ -39,6 +39,8 @@ def open_postgres_connection(
     *,
     application_name: str | None = None,
     connect_timeout: int | None = None,
+    statement_timeout_ms: int | None = None,
+    lock_timeout_ms: int | None = None,
 ) -> object:
     """Open one UUID-enabled psycopg connection from structural settings.
 
@@ -46,6 +48,8 @@ def open_postgres_connection(
         settings: Validated host, port, database, user, and password values.
         application_name: Optional PostgreSQL client label for runtime observability.
         connect_timeout: Optional connection timeout in seconds.
+        statement_timeout_ms: Optional server-side statement deadline in milliseconds.
+        lock_timeout_ms: Optional server-side lock-wait deadline in milliseconds.
 
     Returns:
         Open psycopg2 connection with UUID parameter/result adaptation registered.
@@ -65,6 +69,18 @@ def open_postgres_connection(
         connection_kwargs["application_name"] = application_name
     if connect_timeout is not None:
         connection_kwargs["connect_timeout"] = connect_timeout
+    session_options = []
+    for name, value in (
+        ("statement_timeout", statement_timeout_ms),
+        ("lock_timeout", lock_timeout_ms),
+    ):
+        if value is None:
+            continue
+        if value <= 0:
+            raise ValueError(f"{name} must be positive")
+        session_options.extend(("-c", f"{name}={value}"))
+    if session_options:
+        connection_kwargs["options"] = " ".join(session_options)
     connection = psycopg2.connect(**connection_kwargs)
     register_uuid(conn_or_curs=connection)
     return connection

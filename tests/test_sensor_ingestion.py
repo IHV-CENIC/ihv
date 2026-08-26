@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timezone
 from pathlib import Path
+from threading import Event
+import time
 from typing import Any, cast
 from uuid import UUID
 
@@ -86,6 +89,14 @@ def _settings() -> SensorIngestionSettings:
             "SENSOR_INGESTION_POSTGRES_PASSWORD": "database-secret",
         }
     )
+
+
+def test_runtime_settings_bound_postgres_connection_and_operations() -> None:
+    settings = _settings()
+
+    assert settings.postgres_connect_timeout_seconds == 5
+    assert settings.postgres_statement_timeout_ms == 10_000
+    assert settings.postgres_lock_timeout_ms == 5_000
 
 
 def test_rfc3339_parser_preserves_nanosecond_identity() -> None:
@@ -217,6 +228,62 @@ def test_http_endpoint_fails_closed_and_persists_uplink() -> None:
     assert repository.closed is True
 
 
+def test_process_liveness_is_independent_from_database_readiness() -> None:
+    class UnavailableRepository(_FakeRepository):
+        def ping(self) -> None:
+            self.pings += 1
+            raise TimeoutError("database did not respond")
+
+    repository = UnavailableRepository()
+    app = create_app(_settings(), cast(SensorRepository, repository))
+
+    with TestClient(app) as client:
+        liveness = client.get("/livez")
+        readiness = client.get("/readyz")
+
+    assert liveness.status_code == 200
+    assert liveness.json() == {"status": "ok"}
+    assert readiness.status_code == 503
+    assert readiness.json() == {"detail": "database unavailable"}
+    assert repository.pings == 1
+
+
+def test_blocking_database_write_does_not_block_process_liveness() -> None:
+    class BlockingRepository(_FakeRepository):
+        def __init__(self) -> None:
+            super().__init__()
+            self.started = Event()
+            self.release = Event()
+
+        def write_uplink(self, uplink: object) -> None:
+            self.started.set()
+            if not self.release.wait(timeout=2):
+                raise TimeoutError("test did not release database write")
+            super().write_uplink(uplink)
+
+    repository = BlockingRepository()
+    app = create_app(_settings(), cast(SensorRepository, repository))
+    headers = {"Authorization": "Bearer integration-secret"}
+
+    with TestClient(app) as client, ThreadPoolExecutor(max_workers=1) as executor:
+        write = executor.submit(
+            client.post,
+            "/chirpstack-integration?event=up",
+            headers=headers,
+            json=_payload(),
+        )
+        assert repository.started.wait(timeout=1)
+        started_at = time.monotonic()
+        liveness = client.get("/livez")
+        elapsed_seconds = time.monotonic() - started_at
+        repository.release.set()
+        accepted = write.result(timeout=2)
+
+    assert liveness.status_code == 200
+    assert elapsed_seconds < 0.5
+    assert accepted.status_code == 204
+
+
 def test_watchdog_heartbeat_is_authenticated_persisted_and_read_by_server_age() -> None:
     from datetime import datetime, timezone
 
@@ -345,6 +412,10 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         for document in yaml.safe_load_all(manifest)
         if document and document["kind"] == "Deployment"
     )
+    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    assert container["readinessProbe"]["httpGet"]["path"] == "/readyz"
+    assert container["readinessProbe"]["timeoutSeconds"] == 15
+    assert container["livenessProbe"]["httpGet"]["path"] == "/livez"
     node_terms = deployment["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"]

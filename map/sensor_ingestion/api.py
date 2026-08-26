@@ -9,6 +9,7 @@ import secrets
 from typing import Annotated, Any
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request, Response, status
+from starlette.concurrency import run_in_threadpool
 
 from map.sensor_ingestion.contracts import uplink_from_http_event
 from map.sensor_ingestion.repository import SensorRepository
@@ -24,7 +25,10 @@ def create_app(
 
     resolved_settings = settings or SensorIngestionSettings.from_env()
     resolved_repository = repository or SensorRepository.from_settings(
-        resolved_settings.postgres
+        resolved_settings.postgres,
+        connect_timeout_seconds=resolved_settings.postgres_connect_timeout_seconds,
+        statement_timeout_ms=resolved_settings.postgres_statement_timeout_ms,
+        lock_timeout_ms=resolved_settings.postgres_lock_timeout_ms,
     )
 
     @asynccontextmanager
@@ -43,9 +47,16 @@ def create_app(
         lifespan=lifespan,
     )
 
-    @app.get("/healthz", include_in_schema=False)
-    def healthz() -> dict[str, str]:
-        resolved_repository.ping()
+    @app.get("/livez", include_in_schema=False)
+    async def livez() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/readyz", include_in_schema=False)
+    async def readyz() -> dict[str, str]:
+        try:
+            await run_in_threadpool(resolved_repository.ping)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="database unavailable") from exc
         return {"status": "ok"}
 
     @app.post("/chirpstack-integration", include_in_schema=False, status_code=204)
@@ -58,9 +69,16 @@ def create_app(
         payload = await _json_body(request, resolved_settings.max_event_bytes)
         try:
             if event == "up":
-                resolved_repository.write_uplink(uplink_from_http_event(payload))
+                await run_in_threadpool(
+                    resolved_repository.write_uplink,
+                    uplink_from_http_event(payload),
+                )
             else:
-                resolved_repository.write_raw_event(event, payload)
+                await run_in_threadpool(
+                    resolved_repository.write_raw_event,
+                    event,
+                    payload,
+                )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return Response(status_code=204)
@@ -77,7 +95,8 @@ def create_app(
         _require_authorization(authorization, resolved_settings.token)
         payload = await _json_body(request, resolved_settings.max_event_bytes)
         _validate_watchdog_heartbeat(payload)
-        resolved_repository.write_raw_event(
+        await run_in_threadpool(
+            resolved_repository.write_raw_event,
             "watchdog_heartbeat",
             payload,
             source="mac_studio_watchdog",

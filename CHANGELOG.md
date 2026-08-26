@@ -2,6 +2,21 @@
 
 ## 2026-08-26
 
+- Hardened sensor ingestion against PostgreSQL and storage stalls. Blocking writes now leave
+  the async HTTP event loop through the application thread pool, process-only `/livez` is
+  separate from database-backed `/readyz`, and live repository connections apply bounded
+  connect, statement, and lock timeouts. The Deployment now removes an unavailable database
+  worker from Service admission without using the same dependency failure to kill its process.
+  Immutable image `sha256:4458c91463e9739d7d3835ea0c0a1dd966a778efd4d488f6f39be255991c4260`
+  rolled out with zero restarts; both probes, the current healthy Mac heartbeat, and
+  consecutive in-cluster dead-man reads passed against the new endpoint.
+
+- Recovered Dagster direct-ODM run `a3e0261a-846c-46f4-8691-eebb82c151cb` after its original
+  pod hit a container-runtime sandbox reservation collision, missing CephFS CSI registration,
+  and canceled image pulls on `k8s-chase-ci-05.calit2.optiputer.net`. Deleting only the stuck
+  Job-owned pod preserved the run and RWX data; its controller replacement completed on
+  `k8s-chase-ci-03.calit2.optiputer.net`, and Dagster recorded `SUCCESS`.
+
 - Centralized checked-in ThingsBoard dashboard loading, optional live-definition fetch,
   create/update payload preparation, authenticated save, and returned-ID extraction in a shared
   reconciliation owner. Import and rename/replace commands retain their independent

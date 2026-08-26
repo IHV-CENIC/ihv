@@ -32,6 +32,9 @@ class SensorIngestionSettings:
     token: str
     postgres: PostgresSettings
     max_event_bytes: int
+    postgres_connect_timeout_seconds: int
+    postgres_statement_timeout_ms: int
+    postgres_lock_timeout_ms: int
 
     @classmethod
     def from_env(
@@ -64,6 +67,30 @@ class SensorIngestionSettings:
                 default=1024 * 1024,
                 minimum=1024,
                 maximum=16 * 1024 * 1024,
+                error_type=ConfigurationError,
+            ),
+            postgres_connect_timeout_seconds=bounded_int(
+                values,
+                "SENSOR_INGESTION_POSTGRES_CONNECT_TIMEOUT_SECONDS",
+                default=5,
+                minimum=1,
+                maximum=60,
+                error_type=ConfigurationError,
+            ),
+            postgres_statement_timeout_ms=bounded_int(
+                values,
+                "SENSOR_INGESTION_POSTGRES_STATEMENT_TIMEOUT_MS",
+                default=10_000,
+                minimum=100,
+                maximum=120_000,
+                error_type=ConfigurationError,
+            ),
+            postgres_lock_timeout_ms=bounded_int(
+                values,
+                "SENSOR_INGESTION_POSTGRES_LOCK_TIMEOUT_MS",
+                default=5_000,
+                minimum=100,
+                maximum=120_000,
                 error_type=ConfigurationError,
             ),
         )

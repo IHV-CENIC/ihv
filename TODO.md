@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Harden sensor ingestion against database stalls by offloading blocking repository calls,
+      separating process liveness from database readiness, and bounding PostgreSQL operations;
+      diagnose and safely recover the stuck Dagster run pod reported by the health CronJob.
+
 - [x] Extract checked-in dashboard loading and authenticated fetch/prepare/save composition
       into a reusable ThingsBoard reconciliation owner. Keep create-versus-replace policy,
       exact errors, result payloads, CLI flags, and dashboard-ID safeguards in their direct

@@ -164,8 +164,16 @@ merging, and stored-identity reuse; `repository` retains connection recovery, tr
 read queries while composing that direct write owner. Build its immutable image with
 `FIELD_CAPTURE_COMPONENT=sensor map/scripts/build_field_capture_image_in_k8s.sh`, create the
 dedicated runtime token Secret documented in `map/k8s/sensor-ingestion.yaml`, and deploy the
-rendered manifest. The public path accepts only the configured Bearer token; `/healthz` remains
-ClusterIP-only.
+rendered manifest. The public path accepts only the configured Bearer token. The ClusterIP-only
+`/livez` endpoint proves that the HTTP process can serve requests without touching PostgreSQL;
+`/readyz` performs the database check that controls Service admission. Blocking repository
+operations from asynchronous request handlers run in the application thread pool so a slow
+database call cannot stall the Uvicorn event loop or process liveness. Live connections default
+to a 5-second connect timeout, 10-second statement timeout, and 5-second lock timeout; override
+them with `SENSOR_INGESTION_POSTGRES_CONNECT_TIMEOUT_SECONDS`,
+`SENSOR_INGESTION_POSTGRES_STATEMENT_TIMEOUT_MS`, and
+`SENSOR_INGESTION_POSTGRES_LOCK_TIMEOUT_MS` only when the deployment's bounded-failure policy
+changes deliberately.
 
 Historical backfill runs with the in-cluster sensor reconciliation image and rejects
 workstation execution before opening either database:
