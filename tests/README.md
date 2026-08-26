@@ -26,7 +26,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_live_catalog_owners.py`               | aggregate, dataset, and pgSTAC public surfaces       |
 | `test_map_ingestion_live_catalog_store.py`                | live persistence and SQL integration behavior        |
 | `test_postgis_boundaries.py`                              | shared PostGIS GeoJSON and KMZ export boundaries     |
-| `test_dashboard_probe_influxdb.py`                        | Influx auth, read rotation, inventory, report owners |
+| `test_dashboard_probe_influxdb.py`                        | Influx auth, REST, Flux, rotation, inventory owners  |
 | `test_influx_query_transport.py`                          | cross-workflow Flux request and CSV stream ownership |
 | `test_influx_write_transport.py`                          | shared Influx mutation POST ownership                |
 | `test_dashboard_probe_services.py`                        | shared dashboard service helper contracts            |

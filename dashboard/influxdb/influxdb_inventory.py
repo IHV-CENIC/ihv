@@ -13,7 +13,7 @@ from dashboard.influxdb.influxdb_bucket_inventory import (
 )
 from dashboard.influxdb.influxdb_inventory_summary import print_summary as _print_summary
 from scripts.json_helpers import write_json
-from dashboard.influxdb.influxdb_common import INFLUXDB_CREDENTIALS_PATH
+from dashboard.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
 
 
 def main() -> int:

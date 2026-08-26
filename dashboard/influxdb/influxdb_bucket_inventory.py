@@ -6,13 +6,15 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from dashboard.influxdb.influxdb_common import (
+from dashboard.influxdb.influxdb_api import api_get_json as _api_get_json
+from dashboard.influxdb.influxdb_auth import (
     InfluxRequestContext,
-    api_flux_query as _api_flux_query,
-    api_get_json as _api_get_json,
     load_request_context,
-    measurement_names as _measurement_names,
     organization_query_params,
+)
+from dashboard.influxdb.influxdb_flux import (
+    api_flux_query as _api_flux_query,
+    measurement_names as _measurement_names,
     parse_annotated_csv_values,
 )
 

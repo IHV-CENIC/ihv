@@ -405,9 +405,12 @@ credentials.
   ThingsBoard inventory commands
 - `dashboard/thingsboard/thingsboard_inventory.py`: redacted access/dashboard collection and
   summary policy, composed by the shared command owner without re-exporting client internals
-- `dashboard/influxdb/influxdb_common.py`: authenticated InfluxDB request contexts, generic
-  object-shaped JSON/empty-response request execution, allowlisted query routing, and shared
-  inventory Flux-query helpers
+- `dashboard/influxdb/influxdb_auth.py`: credential loading, token-or-session authentication,
+  TLS setup, organization selection, and authenticated request contexts
+- `dashboard/influxdb/influxdb_api.py`: generic object-shaped JSON and empty-response InfluxDB
+  API request execution
+- `dashboard/influxdb/influxdb_flux.py`: allowlisted annotated-CSV Flux-query transport plus
+  shared measurement and response-value extraction for operator inventories
 - `dashboard/influxdb/operator_read_token.py` and `rotate_operator_read_token.py`: exact
   bucket-read authorization policy plus dry-run-first, rollback-safe local credential rotation
 - `dashboard/influxdb/operator-read-token-rollout.json`: credential-free authorization scope,

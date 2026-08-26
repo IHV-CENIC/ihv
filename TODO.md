@@ -67,3 +67,8 @@
 ## Pending Tasks
 
 ## Maintenance
+
+- [x] Split `dashboard.influxdb.influxdb_common` into direct authentication/context, REST
+      transport, and annotated-Flux owners. Migrate all inventory, token-rotation, and
+      PurpleAir provisioning callers without a compatibility facade; preserve request,
+      authentication, and query behavior with focused ownership coverage.

@@ -16,7 +16,7 @@ from dashboard.influxdb.influxdb_variable_inventory import (
 from dashboard.influxdb.influxdb_variable_markdown import (
     render_variables_markdown as _render_variables_markdown,
 )
-from dashboard.influxdb.influxdb_common import INFLUXDB_CREDENTIALS_PATH
+from dashboard.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
 
 
 def main(argv: Sequence[str] | None = None) -> int:

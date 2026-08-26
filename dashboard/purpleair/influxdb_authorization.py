@@ -6,11 +6,8 @@ from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 
-from dashboard.influxdb.influxdb_common import (
-    InfluxRequestContext,
-    api_get_json,
-    api_json_request,
-)
+from dashboard.influxdb.influxdb_api import api_get_json, api_json_request
+from dashboard.influxdb.influxdb_auth import InfluxRequestContext
 
 
 AUTHORIZATION_DESCRIPTION = "IHV PurpleAir collector"

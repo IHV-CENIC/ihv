@@ -6,10 +6,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from dashboard.influxdb.influxdb_common import (
+from dashboard.influxdb.influxdb_auth import (
     InfluxRequestContext,
-    api_flux_query as _api_flux_query,
     load_request_context,
+)
+from dashboard.influxdb.influxdb_flux import (
+    api_flux_query as _api_flux_query,
     measurement_names as _measurement_names,
     parse_annotated_csv_values,
 )

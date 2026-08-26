@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from dashboard.influxdb.influxdb_common import (
+from dashboard.influxdb.influxdb_api import api_get_json
+from dashboard.influxdb.influxdb_auth import (
     InfluxRequestContext,
-    api_get_json,
     load_request_context,
 )
 from dashboard.purpleair import thingsboard_device as _device_profile

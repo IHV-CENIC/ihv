@@ -2,6 +2,11 @@
 
 ## 2026-08-25
 
+- Replaced the shared InfluxDB catch-all with direct authentication/context, JSON and
+  empty-response API, and annotated-CSV Flux owners. Inventory, operator-token rotation, and
+  PurpleAir provisioning now import only their required contracts, with no compatibility facade
+  and with ownership coverage for the removed module.
+
 - Split the Mac Studio archive watchdog into direct shared contracts, Compose/database checks,
   host/state checks, and CLI/alert orchestration. The standalone deployer now ships the
   complete module closure, while focused boundary coverage prevents the collector and command

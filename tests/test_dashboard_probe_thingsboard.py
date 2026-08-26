@@ -508,7 +508,7 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids(
 def test_credential_file_locations_have_exactly_one_declaration_each() -> None:
     """Keep each credentials path on its loading owner so a move is a one-line change."""
 
-    from dashboard.influxdb.influxdb_common import INFLUXDB_CREDENTIALS_PATH
+    from dashboard.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
 
     assert thingsboard_auth.THINGSBOARD_CREDENTIALS_PATH == Path(
         "dashboard/thingsboard-credentials.secret.yaml"
@@ -517,10 +517,10 @@ def test_credential_file_locations_have_exactly_one_declaration_each() -> None:
 
     owners = {
         "thingsboard-credentials.secret.yaml": "dashboard/thingsboard/thingsboard_auth.py",
-        "influxdb-credentials.secret.yaml": "dashboard/influxdb/influxdb_common.py",
+        "influxdb-credentials.secret.yaml": "dashboard/influxdb/influxdb_auth.py",
     }
     tracked = subprocess.run(
-        ["git", "ls-files", "--", "*.py"],
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.py"],
         capture_output=True,
         check=True,
         text=True,
@@ -530,6 +530,7 @@ def test_credential_file_locations_have_exactly_one_declaration_each() -> None:
             source
             for source in tracked
             if not source.startswith("tests/")
+            and Path(source).is_file()
             and filename in Path(source).read_text(encoding="utf-8")
         )
         assert declaring == [owner], (filename, declaring)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from io import BytesIO
 import json
 from pathlib import Path
@@ -10,8 +11,10 @@ from urllib.request import Request
 import pytest
 
 from dashboard.influxdb import (
+    influxdb_api,
+    influxdb_auth,
     influxdb_bucket_inventory,
-    influxdb_common,
+    influxdb_flux,
     influxdb_inventory,
     influxdb_inventory_summary,
     influxdb_variable_inventory,
@@ -29,9 +32,9 @@ from dashboard.influxdb.operator_read_token import (
 from scripts import config_loading
 
 
-def request_context() -> influxdb_common.InfluxRequestContext:
+def request_context() -> influxdb_auth.InfluxRequestContext:
     """Build a stable authenticated InfluxDB context for focused probe tests."""
-    return influxdb_common.InfluxRequestContext(
+    return influxdb_auth.InfluxRequestContext(
         base_url="https://influx.example.invalid",
         config={"org": "IHV"},
         headers={"Authorization": "Token fake"},
@@ -50,6 +53,37 @@ class _JsonResponse(BytesIO):
         return None
 
 
+def test_influxdb_direct_owners_replace_the_common_facade() -> None:
+    """Keep authentication, REST, and annotated Flux responsibilities independently owned."""
+
+    assert find_spec("dashboard.influxdb.influxdb_common") is None
+    assert set(influxdb_auth.__all__) == {
+        "INFLUXDB_CREDENTIALS_PATH",
+        "InfluxRequestContext",
+        "basic_auth_header",
+        "build_auth_headers",
+        "load_config",
+        "load_request_context",
+        "organization_query_params",
+        "signin_session_headers",
+    }
+    assert set(influxdb_api.__all__) == {
+        "api_empty_request",
+        "api_get_json",
+        "api_json_request",
+    }
+    assert set(influxdb_flux.__all__) == {
+        "INFLUXDB_QUERY_PATHS",
+        "api_flux_query",
+        "measurement_names",
+        "parse_annotated_csv_values",
+        "query_path",
+    }
+    assert "api_json_request" not in influxdb_auth.__dict__
+    assert "load_request_context" not in influxdb_api.__dict__
+    assert "api_get_json" not in influxdb_flux.__dict__
+
+
 def test_influxdb_json_request_owns_get_and_post_transport(monkeypatch) -> None:
     """Encode authenticated JSON POSTs on the same owner used by API GETs."""
 
@@ -59,10 +93,10 @@ def test_influxdb_json_request_owns_get_and_post_transport(monkeypatch) -> None:
         observed.update(request=request, context=context)
         return _JsonResponse(b'{"token": "created"}')
 
-    monkeypatch.setattr(influxdb_common, "urlopen", urlopen)
+    monkeypatch.setattr(influxdb_api, "urlopen", urlopen)
     context = request_context()
 
-    result = influxdb_common.api_json_request(
+    result = influxdb_api.api_json_request(
         context,
         "/api/v2/authorizations",
         method="POST",
@@ -92,10 +126,10 @@ def test_influxdb_empty_request_owns_authenticated_delete_transport(monkeypatch)
         response.status = 204
         return response
 
-    monkeypatch.setattr(influxdb_common, "urlopen", urlopen)
+    monkeypatch.setattr(influxdb_api, "urlopen", urlopen)
     context = request_context()
 
-    status = influxdb_common.api_empty_request(
+    status = influxdb_api.api_empty_request(
         context,
         "/api/v2/authorizations/auth-1",
         method="DELETE",
@@ -164,7 +198,7 @@ def test_operator_read_token_contract_is_exact_and_replaces_stale_session_auth(
 
     config_path = tmp_path / "influx.secret.yaml"
     write_private_config(config_path, updated)
-    assert influxdb_common.load_config(config_path) == updated
+    assert influxdb_auth.load_config(config_path) == updated
     assert config_path.stat().st_mode & 0o077 == 0
 
 
@@ -238,9 +272,9 @@ def test_influxdb_flux_query_supports_only_the_primary_read_token_path(monkeypat
         observed.update(request=request, context=context)
         return _JsonResponse(b",result,table,_time\n,,0,2026-08-21T06:00:00Z\n")
 
-    monkeypatch.setattr(influxdb_common, "urlopen", urlopen)
+    monkeypatch.setattr(influxdb_flux, "urlopen", urlopen)
     context = request_context()
-    primary_context = influxdb_common.InfluxRequestContext(
+    primary_context = influxdb_auth.InfluxRequestContext(
         base_url=context.base_url,
         config={**context.config, "query_path": "/public/api/v2/query"},
         headers=context.headers,
@@ -248,7 +282,7 @@ def test_influxdb_flux_query_supports_only_the_primary_read_token_path(monkeypat
         ssl_context=context.ssl_context,
     )
 
-    influxdb_common.api_flux_query(
+    influxdb_flux.api_flux_query(
         primary_context,
         'from(bucket: "ihv") |> range(start: -1h)',
     )
@@ -257,8 +291,8 @@ def test_influxdb_flux_query_supports_only_the_primary_read_token_path(monkeypat
     assert isinstance(request, Request)
     assert "/public/api/v2/query?org=IHV" in request.full_url
     with pytest.raises(ValueError, match="Unsupported InfluxDB query path"):
-        influxdb_common.api_flux_query(
-            influxdb_common.InfluxRequestContext(
+        influxdb_flux.api_flux_query(
+            influxdb_auth.InfluxRequestContext(
                 base_url=context.base_url,
                 config={**context.config, "query_path": "/api/v2/authorizations"},
                 headers=context.headers,
@@ -283,18 +317,18 @@ def test_influxdb_auth_helpers_share_one_contract(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    inventory_config = influxdb_common.load_config(config_path)
-    variables_config = influxdb_common.load_config(config_path)
+    inventory_config = influxdb_auth.load_config(config_path)
+    variables_config = influxdb_auth.load_config(config_path)
     expected_auth_header = "Basic cmVhZGVyOnNlY3JldA=="
 
     assert inventory_config == variables_config
-    assert influxdb_common.basic_auth_header(inventory_config) == expected_auth_header
-    assert influxdb_common.basic_auth_header(variables_config) == expected_auth_header
-    assert influxdb_common.build_auth_headers(inventory_config) == (
+    assert influxdb_auth.basic_auth_header(inventory_config) == expected_auth_header
+    assert influxdb_auth.basic_auth_header(variables_config) == expected_auth_header
+    assert influxdb_auth.build_auth_headers(inventory_config) == (
         {"Authorization": expected_auth_header},
         "basic-bootstrap",
     )
-    assert influxdb_common.build_auth_headers(variables_config) == (
+    assert influxdb_auth.build_auth_headers(variables_config) == (
         {"Authorization": expected_auth_header},
         "basic-bootstrap",
     )
@@ -313,12 +347,12 @@ def test_request_context_centralizes_token_setup(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    context = influxdb_common.load_request_context(config_path)
+    context = influxdb_auth.load_request_context(config_path)
 
     assert context.base_url == "https://influx.example.invalid"
     assert context.headers == {"Authorization": "Token token-value"}
     assert context.auth_mode == "token"
-    assert influxdb_common.organization_query_params(context.config) == {"orgID": "org-123"}
+    assert influxdb_auth.organization_query_params(context.config) == {"orgID": "org-123"}
 
 
 def test_request_context_centralizes_basic_session_bootstrap(
@@ -337,12 +371,12 @@ def test_request_context_centralizes_basic_session_bootstrap(
         encoding="utf-8",
     )
     monkeypatch.setattr(
-        influxdb_common,
+        influxdb_auth,
         "signin_session_headers",
         lambda **_: ({"Cookie": "sid=abc"}, "session"),
     )
 
-    context = influxdb_common.load_request_context(config_path)
+    context = influxdb_auth.load_request_context(config_path)
 
     assert context.headers == {"Cookie": "sid=abc"}
     assert context.auth_mode == "session"
@@ -350,7 +384,7 @@ def test_request_context_centralizes_basic_session_bootstrap(
 
 def test_influxdb_flux_query_helpers_share_org_validation() -> None:
     """Keep direct probe owners off the shared transport's public facade surface."""
-    context = influxdb_common.InfluxRequestContext(
+    context = influxdb_auth.InfluxRequestContext(
         base_url="https://influx.example.invalid",
         config={"auth": {}},
         headers={"Authorization": "Token fake"},
@@ -362,7 +396,7 @@ def test_influxdb_flux_query_helpers_share_org_validation() -> None:
     assert not hasattr(influxdb_variables, "api_flux_query")
     assert not hasattr(influxdb_bucket_inventory, "api_get_json")
     with pytest.raises(ValueError, match="InfluxDB config requires org_id or org"):
-        influxdb_common.api_flux_query(
+        influxdb_flux.api_flux_query(
             context,
             'from(bucket: "ihv") |> range(start: -1d)',
         )
@@ -372,27 +406,27 @@ def test_influxdb_measurement_helpers_share_one_contract(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep both probe flows on one shared measurement query helper."""
-    calls: list[tuple[influxdb_common.InfluxRequestContext, str]] = []
+    calls: list[tuple[influxdb_auth.InfluxRequestContext, str]] = []
 
     def fake_api_flux_query(
-        context: influxdb_common.InfluxRequestContext,
+        context: influxdb_auth.InfluxRequestContext,
         query: str,
     ) -> str:
         """Stub InfluxDB flux query that records calls and returns sample measurements."""
         calls.append((context, query))
         return ",result,table,_value\n,,0,device_uplink\n,,0,device_status\n"
 
-    monkeypatch.setattr(influxdb_common, "api_flux_query", fake_api_flux_query)
+    monkeypatch.setattr(influxdb_flux, "api_flux_query", fake_api_flux_query)
     context = request_context()
     assert not hasattr(influxdb_bucket_inventory, "measurement_names")
     assert not hasattr(influxdb_variable_inventory, "measurement_names")
 
-    inventory_measurements = influxdb_common.measurement_names(
+    inventory_measurements = influxdb_flux.measurement_names(
         context,
         bucket_name="ihv",
         range_start="-30d",
     )
-    variable_measurements = influxdb_common.measurement_names(
+    variable_measurements = influxdb_flux.measurement_names(
         context,
         bucket_name="ihv",
         range_start="-30d",

@@ -12,15 +12,19 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
-from dashboard.influxdb.influxdb_common import (
-    INFLUXDB_CREDENTIALS_PATH,
-    InfluxRequestContext,
+from dashboard.influxdb.influxdb_api import (
     api_empty_request,
-    api_flux_query,
     api_get_json,
     api_json_request,
+)
+from dashboard.influxdb.influxdb_auth import (
+    INFLUXDB_CREDENTIALS_PATH,
+    InfluxRequestContext,
     load_config,
     load_request_context,
+)
+from dashboard.influxdb.influxdb_flux import (
+    api_flux_query,
     parse_annotated_csv_values,
 )
 from dashboard.influxdb.operator_read_token import (

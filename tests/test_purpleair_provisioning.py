@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from dashboard.influxdb.influxdb_common import InfluxRequestContext
+from dashboard.influxdb.influxdb_auth import InfluxRequestContext
 from dashboard.purpleair import (
     environment,
     influxdb_authorization,
