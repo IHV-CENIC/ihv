@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from typing import Callable, TypeVar
@@ -63,3 +64,52 @@ def rewrite_kmz_doc(
     temp_path.replace(output_path)
 
     return result
+
+
+def rewrite_kmz_tree(
+    *,
+    input_path: Path,
+    output_path: Path,
+    mutator: Callable[[ET.Element], T],
+    input_transform: Callable[[bytes], bytes] | None = None,
+    output_transform: Callable[[bytes], bytes] | None = None,
+    copy_entry: Callable[[zipfile.ZipInfo], bool] | None = None,
+) -> T:
+    """Rewrite a KMZ by mutating its parsed ElementTree document.
+
+    This higher-level owner keeps XML parsing, UTF-8 declaration serialization, and archive
+    replacement consistent while command modules retain their domain-specific tree mutations.
+
+    Args:
+        input_path: Source KMZ archive.
+        output_path: Destination KMZ archive, which may replace ``input_path``.
+        mutator: Callback that mutates the parsed KML root and returns the command result.
+        input_transform: Optional byte transformation applied before XML parsing.
+        output_transform: Optional byte transformation applied after XML serialization.
+        copy_entry: Optional predicate for deciding which non-``doc.kml`` entries to keep.
+
+    Returns:
+        The mutator result.
+
+    Raises:
+        xml.etree.ElementTree.ParseError: If the transformed ``doc.kml`` is malformed.
+        ValueError: If the archive has no ``doc.kml`` entry.
+    """
+
+    def update_doc(kml_payload: bytes) -> tuple[bytes, T]:
+        """Adapt the tree mutator to the raw-payload archive writer."""
+        if input_transform is not None:
+            kml_payload = input_transform(kml_payload)
+        root = ET.fromstring(kml_payload)
+        result = mutator(root)
+        updated_kml = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+        if output_transform is not None:
+            updated_kml = output_transform(updated_kml)
+        return updated_kml, result
+
+    return rewrite_kmz_doc(
+        input_path=input_path,
+        output_path=output_path,
+        updater=update_doc,
+        copy_entry=copy_entry,
+    )

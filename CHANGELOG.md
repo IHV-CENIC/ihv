@@ -2,6 +2,11 @@
 
 ## 2026-08-26
 
+- Centralized KMZ ElementTree parsing, mutation, UTF-8 serialization, payload transforms, and
+  archive filtering in `GIS.kmz.kmz_io`. Five archive-maintenance commands now provide only
+  their domain tree mutation while preserving sanitizer, resource-copy, archive-metadata, and
+  CLI behavior; the separate minidom photo organizer retains the raw-payload writer.
+
 - Split ChirpStack application-integration inventory, detail reads, and mutations into the
   dedicated `dashboard.chirpstack.application_integrations` owner. Integration workflows now
   import it directly without generic-client compatibility exports; the shared settings,

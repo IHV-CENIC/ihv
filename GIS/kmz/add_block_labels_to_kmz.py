@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_label_placement import (
     collect_block_labels,
     extract_manual_point_overrides,
@@ -42,9 +42,8 @@ def update_kmz(input_path: Path, output_path: Path) -> int:
         The number of generated label placemarks.
     """
 
-    def update_doc(kml_payload: bytes) -> tuple[bytes, int]:
-        """Parse the KMZ payload, inject block labels, and return updated KML bytes."""
-        root = ET.fromstring(kml_payload)
+    def update_tree(root: ET.Element) -> int:
+        """Inject block labels into the parsed KML tree."""
         container = document_or_folder_container(root)
 
         manual_point_overrides = extract_manual_point_overrides(container)
@@ -56,13 +55,12 @@ def update_kmz(input_path: Path, output_path: Path) -> int:
         ensure_label_style(container)
         add_block_label_folder(container, labels)
 
-        updated_kml = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
-        return updated_kml, len(labels)
+        return len(labels)
 
-    return rewrite_kmz_doc(
+    return rewrite_kmz_tree(
         input_path=input_path,
         output_path=output_path,
-        updater=update_doc,
+        mutator=update_tree,
     )
 
 

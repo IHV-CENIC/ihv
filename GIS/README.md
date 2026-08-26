@@ -64,6 +64,11 @@ namespaces, normalized names, structural traversal, geometry-presence checks, st
 and archive references without mutation; `GIS.kmz.kml_tree_mutations` owns child creation, text
 updates, placemark name/style changes, and named-child removal.
 
+`GIS.kmz.kmz_io` owns both atomic `doc.kml` archive replacement and the shared ElementTree
+parse, mutate, and UTF-8 serialization lifecycle. ElementTree commands provide only their
+domain mutation plus any required payload sanitizer or resource-copy filter; the minidom photo
+organizer continues to use the raw-payload writer because its XML representation is distinct.
+
 Group direct photo placemarks into per-block `<block> Photos` folders with
 `python3 -m GIS.kmz.organize_ihv_kmz_photos 'GIS/IHV-2026-06-24.kmz'`. The helper moves photo
 placemarks that still sit directly under each block `Document` into a dedicated photo folder so

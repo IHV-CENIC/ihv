@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     normalize_container_names,
     normalize_device_placemarks,
@@ -28,21 +28,19 @@ def update_kmz(input_path: Path, output_path: Path, *, sensors_csv: Path) -> dic
     """Rewrite the KMZ with normalized device placemarks and descriptions."""
     sensor_rows = load_sensor_rows(sensors_csv)
 
-    def update_doc(kml_payload: bytes) -> tuple[bytes, dict[str, Any]]:
-        """Normalize device placemarks and descriptions inside a KMZ payload."""
-        kml_payload = sanitize_kml_payload(kml_payload)
-        root = ET.fromstring(kml_payload)
+    def update_tree(root: ET.Element) -> dict[str, Any]:
+        """Normalize device placemarks and descriptions inside a parsed KML tree."""
         container_name_count = normalize_container_names(root)
         summary = normalize_device_placemarks(root, sensor_rows=sensor_rows)
         summary["container_name_count"] = container_name_count
-        updated_kml = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
-        updated_kml = sanitize_kml_payload(updated_kml)
-        return updated_kml, summary
+        return summary
 
-    return rewrite_kmz_doc(
+    return rewrite_kmz_tree(
         input_path=input_path,
         output_path=output_path,
-        updater=update_doc,
+        mutator=update_tree,
+        input_transform=sanitize_kml_payload,
+        output_transform=sanitize_kml_payload,
     )
 
 

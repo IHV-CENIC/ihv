@@ -33,7 +33,7 @@ from GIS.kmz.kml_tree_queries import (
     style_url_id,
     visible_name,
 )
-from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.kmz.kmz_io import rewrite_kmz_tree
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = GIS_ROOT.parent
@@ -195,26 +195,24 @@ def update_kmz(
 ) -> dict[str, int]:
     """Rewrite a KMZ with reorganized presentation folders and optional recoloring."""
 
-    def update_doc(kml_payload: bytes) -> tuple[bytes, dict[str, int]]:
-        """Reorganize KMZ folders and recolor styles, returning updated KML bytes."""
-        root = ET.fromstring(kml_payload)
+    def update_tree(root: ET.Element) -> dict[str, int]:
+        """Reorganize folders and recolor styles in a parsed KML tree."""
         document = require_document(root)
         moved_counts = move_block_subfolders(document)
         recolored_styles = 0
         if recolor_bright_green:
             recolored_styles = recolor_styles_bright_green(document)
 
-        updated_kml = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
-        return updated_kml, {
+        return {
             "moved_photos": moved_counts[PHOTO_FOLDER_NAME],
             "moved_markers": moved_counts[MARKER_FOLDER_NAME],
             "recolored_styles": recolored_styles,
         }
 
-    return rewrite_kmz_doc(
+    return rewrite_kmz_tree(
         input_path=input_path,
         output_path=output_path,
-        updater=update_doc,
+        mutator=update_tree,
     )
 
 

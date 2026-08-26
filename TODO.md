@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Centralize the ElementTree KMZ parse, mutate, and serialize lifecycle in the shared
+      archive owner. Migrate the five ElementTree commands directly while preserving payload
+      sanitization, resource filtering, archive metadata, and CLI behavior.
+
 - [x] Split application-integration inventory and mutation ownership out of the high-fan-in
       ChirpStack client into a dedicated reusable module. Migrate callers directly without
       compatibility exports and preserve authenticated request behavior.

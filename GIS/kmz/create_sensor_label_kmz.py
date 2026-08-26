@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 from typing import Literal
 
-from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
     sanitize_kml_payload,
@@ -158,17 +158,11 @@ def update_kmz(
     """Write a KMZ with larger sensor labels sourced from the sensor CSV."""
     sensor_rows = load_sensor_rows(sensors_csv)
 
-    def update_doc(kml_payload: bytes) -> tuple[bytes, dict[str, int]]:
-        """Relabel sensor placemarks and return updated KML bytes."""
-        root = ET.fromstring(sanitize_kml_payload(kml_payload))
-        summary = update_sensor_labels(root, sensor_rows=sensor_rows)
-        updated_kml = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
-        return updated_kml, summary
-
-    return rewrite_kmz_doc(
+    return rewrite_kmz_tree(
         input_path=input_path,
         output_path=output_path,
-        updater=update_doc,
+        mutator=lambda root: update_sensor_labels(root, sensor_rows=sensor_rows),
+        input_transform=sanitize_kml_payload,
     )
 
 

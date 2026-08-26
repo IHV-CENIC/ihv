@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
     sanitize_kml_payload,
@@ -98,9 +98,8 @@ def should_copy_resource(filename: str, referenced_paths: set[str]) -> bool:
     return filename in referenced_paths
 
 
-def prune_kml(kml_payload: bytes) -> tuple[bytes, dict[str, int], set[str]]:
-    """Prune raw KML bytes to sensor placemarks, block polygons, and used styles."""
-    root = ET.fromstring(sanitize_kml_payload(kml_payload))
+def prune_kml_tree(root: ET.Element) -> tuple[dict[str, int], set[str]]:
+    """Prune a KML tree to sensor placemarks, block polygons, and used styles."""
     document = require_document(root)
 
     summary = {
@@ -121,8 +120,7 @@ def prune_kml(kml_payload: bytes) -> tuple[bytes, dict[str, int], set[str]]:
     required_style_ids = collect_style_dependencies(root, collect_placemark_style_ids(root))
     summary["removed_styles"] = prune_unused_styles(document, required_style_ids)
     referenced_paths = referenced_archive_paths(root)
-    updated_kml = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
-    return updated_kml, summary, referenced_paths
+    return summary, referenced_paths
 
 
 def update_kmz(input_path: Path, output_path: Path) -> dict[str, int]:
@@ -130,11 +128,11 @@ def update_kmz(input_path: Path, output_path: Path) -> dict[str, int]:
     summary: dict[str, int] = {}
     referenced_paths: set[str] = set()
 
-    def update_doc(kml_payload: bytes) -> tuple[bytes, dict[str, int]]:
-        """Prune the KML document and expose resource references to the copy filter."""
+    def update_tree(root: ET.Element) -> dict[str, int]:
+        """Prune the KML tree and expose resource references to the copy filter."""
         nonlocal referenced_paths, summary
-        updated_kml, summary, referenced_paths = prune_kml(kml_payload)
-        return updated_kml, summary
+        summary, referenced_paths = prune_kml_tree(root)
+        return summary
 
     def copy_resource(info: zipfile.ZipInfo) -> bool:
         """Keep only non-photo resources that the pruned document still references."""
@@ -142,10 +140,11 @@ def update_kmz(input_path: Path, output_path: Path) -> dict[str, int]:
         summary["copied_resources" if should_copy else "omitted_resources"] += 1
         return should_copy
 
-    return rewrite_kmz_doc(
+    return rewrite_kmz_tree(
         input_path=input_path,
         output_path=output_path,
-        updater=update_doc,
+        mutator=update_tree,
+        input_transform=sanitize_kml_payload,
         copy_entry=copy_resource,
     )
 
