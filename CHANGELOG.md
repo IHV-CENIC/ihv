@@ -2,6 +2,12 @@
 
 ## 2026-08-26
 
+- Centralized filtered ChirpStack InfluxDB/HTTP integration detail inventories plus
+  authenticated create, update, and delete requests in the shared application client. Token
+  synchronization, Postgres HTTP synchronization, ATMOS backfill, Apogee probing, and EM300-DI
+  audit callers now use that owner directly; the two command-local transport subclasses are
+  gone while filtering, ordering, verification, and rollback behavior remain unchanged.
+
 - Finished the canonical sorted pretty JSON stdout migration for the ChirpStack integration
   synchronizers, InfluxDB operator-token rotation, and the map-ingestion entrypoint. All four
   now use `scripts.json_helpers.emit_json_report` while retaining their separate artifact-path,

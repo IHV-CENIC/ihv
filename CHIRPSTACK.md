@@ -811,12 +811,14 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   behavior while clamping the selected profile's output to DR2.
 - `dashboard/chirpstack/apogee_uv_contract.py` owns the current Apogee device identities and
   canonical ChirpStack telemetry field shared by runtime auditing and historical replay.
-- `dashboard/chirpstack/sync_influxdb_integration_token.py` adapts the shared application
-  inventory into preflighted, all-application InfluxDB v2 token synchronization and post-apply
-  authentication checks.
-- `dashboard/chirpstack/sync_postgres_http_integration.py` owns HTTPS preflight,
-  shared-inventory HTTP detail reads, per-application JSON integration creation/update, exact
-  reread, and rollback without serializing the dedicated Bearer token.
+- `dashboard/chirpstack/client.py` owns authenticated tenant application and integration-kind
+  traversal, filtered InfluxDB and HTTP detail inventories, and all integration mutation
+  requests. Runtime probes, audits, backfills, and synchronizers use this transport directly.
+- `dashboard/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
+  InfluxDB v2 token replacement, post-apply authentication checks, and rollback policy.
+- `dashboard/chirpstack/sync_postgres_http_integration.py` owns HTTPS preflight, desired JSON
+  integration construction, exact post-apply reread policy, and rollback without serializing
+  the dedicated Bearer token.
 - `dashboard/chirpstack/local_archive/` owns the native integration configuration patch, exact
   application MQTT envelopes, opaque gateway receipts, local archive schema, durable delivery
   ledger, timestamp-safe sink payloads, disabled-by-default installation, guarded

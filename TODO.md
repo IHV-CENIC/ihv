@@ -68,13 +68,16 @@
 
 ## Maintenance
 
+- [x] Centralize filtered ChirpStack InfluxDB/HTTP integration detail inventories and mutation
+      requests in the shared authenticated client. Remove the two synchronizer transport
+      subclasses while preserving filtering, ordering, verification, and rollback policy.
+
 - [x] Finish the canonical pretty JSON stdout migration for the remaining exact-match
       ChirpStack, InfluxDB, and map-ingestion commands while preserving separate artifact-path
       and process-exit policies.
 
-- [x] Centralize ChirpStack application-integration inventory traversal in the shared
-      authenticated client while preserving synchronizer-specific filtering, detail reads,
-      ordering, mutation, and rollback policy.
+- [x] Centralize ChirpStack tenant application and integration-kind traversal in the shared
+      authenticated client while preserving synchronizer-specific filtering and ordering.
 
 - [x] Centralize canonical dashboard JSON report emission in the shared JSON helper. Migrate
       ChirpStack, InfluxDB, and ThingsBoard operator commands without changing optional

@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from dashboard.chirpstack import sync_postgres_http_integration as integration_sync
+from dashboard.chirpstack.client import ChirpStackApplicationClient
 from map.sensor_ingestion import backfill_influx as sensor_backfill
 from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion import contracts as sensor_contracts
@@ -844,7 +845,7 @@ class _FakeSynchronizer:
         self.created: list[Any] = []
         self.updated: list[Any] = []
 
-    def application_integrations(self) -> list[tuple[str, str, Any, tuple[str, ...]]]:
+    def http_integrations(self) -> list[tuple[str, str, Any, tuple[str, ...]]]:
         if self.created:
             return [
                 (
@@ -863,13 +864,13 @@ class _FakeSynchronizer:
             )
         ]
 
-    def create(self, integration: object) -> None:
+    def create_http_integration(self, integration: object) -> None:
         self.created.append(integration)
 
-    def update(self, integration: object) -> None:
+    def update_http_integration(self, integration: object) -> None:
         self.updated.append(integration)
 
-    def delete(self, application_id: str) -> None:
+    def delete_http_integration(self, application_id: str) -> None:
         raise AssertionError(application_id)
 
 
@@ -878,7 +879,7 @@ def test_http_integration_sync_creates_and_rereads(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(integration_sync, "_preflight", lambda endpoint, token: 204)
 
     report = integration_sync.synchronize(
-        synchronizer=cast(integration_sync.HttpIntegrationSynchronizer, synchronizer),
+        synchronizer=cast(ChirpStackApplicationClient, synchronizer),
         endpoint="https://map.example/chirpstack-integration",
         token="secret",
         apply=True,

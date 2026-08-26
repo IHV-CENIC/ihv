@@ -151,12 +151,15 @@ def test_influx_write_probe_uses_target_integration_token(
 
     target = SimpleNamespace(token="secret")
     synchronizer = SimpleNamespace(
-        integrations=lambda: [("other", SimpleNamespace(token="other")), ("SDI-12-LS", target)]
+        influxdb_integrations=lambda: [
+            ("other", SimpleNamespace(token="other")),
+            ("SDI-12-LS", target),
+        ]
     )
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         runtime_sources,
-        "InfluxIntegrationSynchronizer",
+        "ChirpStackApplicationClient",
         lambda _settings: synchronizer,
     )
 

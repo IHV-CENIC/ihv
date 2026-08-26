@@ -27,10 +27,7 @@ from urllib.parse import urlencode
 
 import grpc
 
-from dashboard.chirpstack.client import load_settings
-from dashboard.chirpstack.sync_influxdb_integration_token import (
-    InfluxIntegrationSynchronizer,
-)
+from dashboard.chirpstack.client import ChirpStackApplicationClient, load_settings
 from dashboard.influxdb import atmos41_payload_plan as plan
 from dashboard.influxdb.write_transport import post_line_protocol
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
@@ -67,11 +64,23 @@ def _source_payload(config_path: Path) -> dict[str, list[dict[str, Any]]]:
 
 
 def _integration(env_file: Path) -> Any:
-    """Return the unique live SDI-12-LS InfluxDB integration."""
+    """Return the unique live SDI-12-LS InfluxDB integration.
+
+    Args:
+        env_file: ChirpStack connection settings file.
+
+    Returns:
+        Complete InfluxDB integration for the ATMOS application.
+
+    Raises:
+        ValueError: If the application does not have exactly one matching integration.
+    """
 
     integrations = [
         item
-        for name, item in InfluxIntegrationSynchronizer(load_settings(env_file)).integrations()
+        for name, item in ChirpStackApplicationClient(
+            load_settings(env_file)
+        ).influxdb_integrations()
         if name == plan.APPLICATION_NAME
     ]
     if len(integrations) != 1:

@@ -109,6 +109,48 @@ def test_application_client_owns_integration_inventory_traversal() -> None:
     ] == ["application-2", "application-1"]
 
 
+def test_application_client_owns_integration_detail_and_mutation_transport() -> None:
+    """Build every authenticated integration request at the shared client boundary."""
+
+    settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
+    applications = Mock()
+    influx = application_pb2.InfluxDbIntegration(application_id="application-1")
+    http = application_pb2.HttpIntegration(application_id="application-2")
+    applications.GetInfluxDbIntegration.return_value.integration = influx
+    applications.GetHttpIntegration.return_value.integration = http
+    client = object.__new__(ChirpStackApplicationClient)
+    client.settings = settings
+    client.applications = applications
+
+    assert client.get_influxdb_integration("application-1") is influx
+    client.update_influxdb_integration(influx)
+    assert client.get_http_integration("application-2") is http
+    client.create_http_integration(http)
+    client.update_http_integration(http)
+    client.delete_http_integration("application-2")
+
+    assert (
+        applications.GetInfluxDbIntegration.call_args.args[0].application_id == "application-1"
+    )
+    assert applications.UpdateInfluxDbIntegration.call_args.args[0].integration == influx
+    assert applications.GetHttpIntegration.call_args.args[0].application_id == "application-2"
+    assert applications.CreateHttpIntegration.call_args.args[0].integration == http
+    assert applications.UpdateHttpIntegration.call_args.args[0].integration == http
+    assert (
+        applications.DeleteHttpIntegration.call_args.args[0].application_id == "application-2"
+    )
+    for method_name in (
+        "GetInfluxDbIntegration",
+        "UpdateInfluxDbIntegration",
+        "GetHttpIntegration",
+        "CreateHttpIntegration",
+        "UpdateHttpIntegration",
+        "DeleteHttpIntegration",
+    ):
+        call = getattr(applications, method_name).call_args
+        assert call.kwargs == {"metadata": settings.metadata, "timeout": 20}
+
+
 def test_device_client_adds_device_and_tenant_stubs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

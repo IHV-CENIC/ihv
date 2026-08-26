@@ -14,11 +14,12 @@ from dashboard.chirpstack.apogee_uv_contract import (
     THINGSBOARD_DEVICE_NAME,
     UV_FIELD,
 )
-from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings
-from dashboard.chirpstack.sync_influxdb_integration_token import (
-    InfluxIntegrationSynchronizer,
-    probe_v2_token,
+from dashboard.chirpstack.client import (
+    ChirpStackApplicationClient,
+    ChirpStackClient,
+    ChirpStackSettings,
 )
+from dashboard.chirpstack.sync_influxdb_integration_token import probe_v2_token
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_transport import session_request
 from dashboard.thingsboard.thingsboard_device_queries import (
@@ -126,7 +127,7 @@ def influx_write_probe(settings: ChirpStackSettings) -> int:
 
     integrations = [
         item
-        for name, item in InfluxIntegrationSynchronizer(settings).integrations()
+        for name, item in ChirpStackApplicationClient(settings).influxdb_integrations()
         if name == "SDI-12-LS"
     ]
     if len(integrations) != 1:

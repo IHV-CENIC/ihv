@@ -57,54 +57,47 @@ def probe_v2_token(
         return 0
 
 
-class InfluxIntegrationSynchronizer(ChirpStackApplicationClient):
-    """Own ChirpStack integration discovery, mutation, verification, and rollback."""
+def _update_token(
+    client: ChirpStackApplicationClient,
+    integration: application_pb2.InfluxDbIntegration,
+    token: str,
+) -> None:
+    """Preserve an integration's complete contract while changing only its token.
 
-    def integrations(
-        self,
-    ) -> list[tuple[str, application_pb2.InfluxDbIntegration]]:
-        """Return every configured InfluxDB integration with its application name."""
+    Args:
+        client: Authenticated shared ChirpStack application transport.
+        integration: Existing complete integration used as the replacement base.
+        token: Proposed or rollback token to store.
+    """
 
-        result: list[tuple[str, application_pb2.InfluxDbIntegration]] = []
-        for application in self.application_integration_inventory():
-            if application_pb2.INFLUX_DB not in application.integration_kind_numbers:
-                continue
-            integration = self.applications.GetInfluxDbIntegration(
-                application_pb2.GetInfluxDbIntegrationRequest(
-                    application_id=application.application_id
-                ),
-                metadata=self.settings.metadata,
-                timeout=20,
-            ).integration
-            result.append((application.application_name, integration))
-        return result
-
-    def update_token(
-        self,
-        integration: application_pb2.InfluxDbIntegration,
-        token: str,
-    ) -> None:
-        """Preserve an integration's complete contract while changing only its token."""
-
-        updated = application_pb2.InfluxDbIntegration()
-        updated.CopyFrom(integration)
-        updated.token = token
-        self.applications.UpdateInfluxDbIntegration(
-            application_pb2.UpdateInfluxDbIntegrationRequest(integration=updated),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
+    updated = application_pb2.InfluxDbIntegration()
+    updated.CopyFrom(integration)
+    updated.token = token
+    client.update_influxdb_integration(updated)
 
 
 def synchronize(
     *,
-    synchronizer: InfluxIntegrationSynchronizer,
+    synchronizer: ChirpStackApplicationClient,
     token: str,
     apply: bool,
 ) -> dict[str, Any]:
-    """Validate, optionally synchronize, and verify all v2 application integrations."""
+    """Validate, optionally synchronize, and verify all v2 application integrations.
 
-    integrations = synchronizer.integrations()
+    Args:
+        synchronizer: Authenticated shared ChirpStack application transport.
+        token: Proposed InfluxDB v2 token.
+        apply: Whether to replace integrations after a successful preflight.
+
+    Returns:
+        Credential-free preflight, mutation-count, and post-apply verification evidence.
+
+    Raises:
+        grpc.RpcError: If a ChirpStack read, mutation, or rollback request fails.
+        ValueError: If integration discovery, version, preflight, or readback validation fails.
+    """
+
+    integrations = synchronizer.influxdb_integrations()
     if not integrations:
         raise ValueError("No ChirpStack InfluxDB integrations were found")
     if any(item.version != application_pb2.INFLUXDB_2 for _, item in integrations):
@@ -131,24 +124,28 @@ def synchronize(
     updated: list[application_pb2.InfluxDbIntegration] = []
     try:
         for _, integration in integrations:
-            synchronizer.update_token(integration, token)
+            _update_token(synchronizer, integration, token)
             updated.append(integration)
         result["updated_applications"] = len(updated)
 
-        refreshed = synchronizer.integrations()
+        refreshed = synchronizer.influxdb_integrations()
         statuses = [probe_v2_token(item, token=item.token) for _, item in refreshed]
         result["post_apply_http_statuses"] = sorted(set(statuses))
         if len(refreshed) != len(integrations) or any(status != 204 for status in statuses):
             raise ValueError("Post-apply integration verification failed")
     except (grpc.RpcError, ValueError):
         for original in reversed(updated):
-            synchronizer.update_token(original, original.token)
+            _update_token(synchronizer, original, original.token)
         raise
     return result
 
 
 def main() -> int:
-    """Run a dry-run preflight unless ``--apply`` is explicit."""
+    """Run a dry-run preflight unless ``--apply`` is explicit.
+
+    Returns:
+        Zero after a successful report, otherwise one for a handled operator error.
+    """
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--chirpstack-env", type=Path, default=Path(".env"))
@@ -162,7 +159,7 @@ def main() -> int:
     try:
         token = _required_token(args.token_env)
         result = synchronize(
-            synchronizer=InfluxIntegrationSynchronizer(load_settings(args.chirpstack_env)),
+            synchronizer=ChirpStackApplicationClient(load_settings(args.chirpstack_env)),
             token=token,
             apply=args.apply,
         )

@@ -36,21 +36,50 @@ class FakeInfluxIntegrationSynchronizer:
             for index, name in enumerate(("one", "two"), start=1)
         }
 
-    def integrations(self) -> list[tuple[str, application_pb2.InfluxDbIntegration]]:
-        """Return fresh protobuf copies like a live read."""
-        result = []
-        for name, integration in self.current.items():
-            cloned = application_pb2.InfluxDbIntegration()
-            cloned.CopyFrom(integration)
-            result.append((name, cloned))
-        return result
+    def application_integration_inventory(self) -> list[ApplicationIntegrationInventory]:
+        """Return each fake application with its configured integration kind."""
 
-    def update_token(
+        return [
+            ApplicationIntegrationInventory(
+                name,
+                integration.application_id,
+                (application_pb2.INFLUX_DB,),
+            )
+            for name, integration in self.current.items()
+        ]
+
+    def get_influxdb_integration(
+        self,
+        application_id: str,
+    ) -> application_pb2.InfluxDbIntegration:
+        """Return a fresh protobuf copy like a live detail read."""
+
+        integration = next(
+            value for value in self.current.values() if value.application_id == application_id
+        )
+        cloned = application_pb2.InfluxDbIntegration()
+        cloned.CopyFrom(integration)
+        return cloned
+
+    def influxdb_integrations(
+        self,
+    ) -> list[tuple[str, application_pb2.InfluxDbIntegration]]:
+        """Return every fake InfluxDB integration in application order."""
+
+        return [
+            (
+                application.application_name,
+                self.get_influxdb_integration(application.application_id),
+            )
+            for application in self.application_integration_inventory()
+        ]
+
+    def update_influxdb_integration(
         self,
         integration: application_pb2.InfluxDbIntegration,
-        token: str,
     ) -> None:
-        """Replace only the selected integration's token."""
+        """Replace only the selected integration."""
+
         name = next(
             key
             for key, value in self.current.items()
@@ -58,33 +87,31 @@ class FakeInfluxIntegrationSynchronizer:
         )
         updated = application_pb2.InfluxDbIntegration()
         updated.CopyFrom(integration)
-        updated.token = token
         self.current[name] = updated
 
 
-def test_integration_synchronizers_share_the_application_client_owner() -> None:
-    """Keep transport setup and inventory traversal out of policy owners."""
+def test_integration_commands_use_the_shared_application_transport_owner() -> None:
+    """Keep gRPC request construction and synchronizer subclasses out of policy commands."""
 
-    for synchronizer in (
-        influx_sync.InfluxIntegrationSynchronizer,
-        http_sync.HttpIntegrationSynchronizer,
-    ):
-        assert issubclass(synchronizer, ChirpStackApplicationClient)
-        assert "__init__" not in synchronizer.__dict__
-        assert "application_integration_inventory" not in synchronizer.__dict__
-
+    assert not hasattr(influx_sync, "InfluxIntegrationSynchronizer")
+    assert not hasattr(http_sync, "HttpIntegrationSynchronizer")
     for module in (influx_sync, http_sync):
         source = Path(module.__file__).read_text(encoding="utf-8")
         assert "ListApplicationsRequest" not in source
         assert "ListIntegrationsRequest" not in source
+        assert "GetInfluxDbIntegrationRequest" not in source
+        assert "UpdateInfluxDbIntegrationRequest" not in source
+        assert "GetHttpIntegrationRequest" not in source
+        assert "CreateHttpIntegrationRequest" not in source
+        assert "UpdateHttpIntegrationRequest" not in source
+        assert "DeleteHttpIntegrationRequest" not in source
 
 
 def test_influx_discovery_filters_shared_inventory_without_reordering() -> None:
     """Retain server order while fetching details only for InfluxDB applications."""
 
-    synchronizer = object.__new__(influx_sync.InfluxIntegrationSynchronizer)
+    synchronizer = object.__new__(ChirpStackApplicationClient)
     synchronizer.settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
-    synchronizer.applications = Mock()
     synchronizer.application_integration_inventory = Mock(
         return_value=[
             ApplicationIntegrationInventory(
@@ -94,19 +121,17 @@ def test_influx_discovery_filters_shared_inventory_without_reordering() -> None:
         ]
     )
     integration = application_pb2.InfluxDbIntegration(application_id="application-2")
-    synchronizer.applications.GetInfluxDbIntegration.return_value.integration = integration
+    synchronizer.get_influxdb_integration = Mock(return_value=integration)
 
-    assert synchronizer.integrations() == [("Zeta", integration)]
-    request = synchronizer.applications.GetInfluxDbIntegration.call_args.args[0]
-    assert request.application_id == "application-2"
+    assert synchronizer.influxdb_integrations() == [("Zeta", integration)]
+    synchronizer.get_influxdb_integration.assert_called_once_with("application-2")
 
 
 def test_http_discovery_sorts_shared_inventory_and_preserves_all_kinds() -> None:
-    """Keep HTTP presentation sorting and kind reporting outside the shared transport."""
+    """Preserve HTTP presentation sorting and all-kind reporting at the shared transport."""
 
-    synchronizer = object.__new__(http_sync.HttpIntegrationSynchronizer)
+    synchronizer = object.__new__(ChirpStackApplicationClient)
     synchronizer.settings = ChirpStackSettings("http://chirpstack:8080", "key", "tenant")
-    synchronizer.applications = Mock()
     synchronizer.application_integration_inventory = Mock(
         return_value=[
             ApplicationIntegrationInventory(
@@ -120,14 +145,13 @@ def test_http_discovery_sorts_shared_inventory_and_preserves_all_kinds() -> None
         ]
     )
     integration = application_pb2.HttpIntegration(application_id="application-2")
-    synchronizer.applications.GetHttpIntegration.return_value.integration = integration
+    synchronizer.get_http_integration = Mock(return_value=integration)
 
-    assert synchronizer.application_integrations() == [
+    assert synchronizer.http_integrations() == [
         ("Alpha", "application-1", None, ("MQTT_GLOBAL",)),
         ("Zeta", "application-2", integration, ("HTTP", "INFLUX_DB")),
     ]
-    request = synchronizer.applications.GetHttpIntegration.call_args.args[0]
-    assert request.application_id == "application-2"
+    synchronizer.get_http_integration.assert_called_once_with("application-2")
 
 
 def test_influx_token_requires_a_dedicated_secret() -> None:

@@ -1,4 +1,4 @@
-"""Own authenticated ChirpStack gRPC setup, inventory, and queue operations."""
+"""Own authenticated ChirpStack gRPC setup, integration, and queue operations."""
 
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ def load_settings(
 
 
 class ChirpStackApplicationClient:
-    """Own one authenticated channel and application-service stub.
+    """Own one authenticated channel and all application-service transport.
 
     Attributes:
         settings: Secret-backed ChirpStack endpoint and tenant configuration.
@@ -122,8 +122,11 @@ class ChirpStackApplicationClient:
     ) -> list[ApplicationIntegrationInventory]:
         """Return each tenant application and its configured integration kinds.
 
-        The returned application order matches ChirpStack's response. Callers retain any
-        presentation sorting and protocol-specific integration detail reads.
+        The returned application order matches ChirpStack's response. Protocol-specific client
+        methods retain their filtering and presentation-order policies.
+
+        Returns:
+            Typed application identities and their configured integration-kind enum values.
         """
 
         response = self.applications.List(
@@ -149,6 +152,154 @@ class ChirpStackApplicationClient:
                 )
             )
         return inventory
+
+    def influxdb_integrations(
+        self,
+    ) -> list[tuple[str, application_pb2.InfluxDbIntegration]]:
+        """Return configured InfluxDB integrations in application response order.
+
+        Returns:
+            Application names paired with complete InfluxDB integration details. Applications
+            without that integration kind are omitted.
+        """
+
+        result: list[tuple[str, application_pb2.InfluxDbIntegration]] = []
+        for application in self.application_integration_inventory():
+            if application_pb2.INFLUX_DB not in application.integration_kind_numbers:
+                continue
+            result.append(
+                (
+                    application.application_name,
+                    self.get_influxdb_integration(application.application_id),
+                )
+            )
+        return result
+
+    def http_integrations(
+        self,
+    ) -> list[tuple[str, str, application_pb2.HttpIntegration | None, tuple[str, ...]]]:
+        """Return every application with its optional HTTP integration.
+
+        Returns:
+            Application name and ID, optional HTTP details, and all integration-kind names,
+            sorted by application name.
+        """
+
+        result: list[
+            tuple[str, str, application_pb2.HttpIntegration | None, tuple[str, ...]]
+        ] = []
+        for application in self.application_integration_inventory():
+            integration = None
+            if application_pb2.HTTP in application.integration_kind_numbers:
+                integration = self.get_http_integration(application.application_id)
+            result.append(
+                (
+                    application.application_name,
+                    application.application_id,
+                    integration,
+                    application.integration_kind_names,
+                )
+            )
+        return sorted(result, key=lambda item: item[0])
+
+    def get_influxdb_integration(
+        self,
+        application_id: str,
+    ) -> application_pb2.InfluxDbIntegration:
+        """Return the configured InfluxDB integration for one application.
+
+        Args:
+            application_id: Stable ChirpStack application identifier.
+
+        Returns:
+            The complete InfluxDB integration returned by ChirpStack.
+        """
+
+        return self.applications.GetInfluxDbIntegration(
+            application_pb2.GetInfluxDbIntegrationRequest(application_id=application_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        ).integration
+
+    def update_influxdb_integration(
+        self,
+        integration: application_pb2.InfluxDbIntegration,
+    ) -> None:
+        """Replace one application's InfluxDB integration.
+
+        Args:
+            integration: Complete desired integration, including its application identifier.
+        """
+
+        self.applications.UpdateInfluxDbIntegration(
+            application_pb2.UpdateInfluxDbIntegrationRequest(integration=integration),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+
+    def get_http_integration(
+        self,
+        application_id: str,
+    ) -> application_pb2.HttpIntegration:
+        """Return the configured HTTP integration for one application.
+
+        Args:
+            application_id: Stable ChirpStack application identifier.
+
+        Returns:
+            The complete HTTP integration returned by ChirpStack.
+        """
+
+        return self.applications.GetHttpIntegration(
+            application_pb2.GetHttpIntegrationRequest(application_id=application_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        ).integration
+
+    def create_http_integration(
+        self,
+        integration: application_pb2.HttpIntegration,
+    ) -> None:
+        """Create an HTTP integration for one application.
+
+        Args:
+            integration: Complete desired integration, including its application identifier.
+        """
+
+        self.applications.CreateHttpIntegration(
+            application_pb2.CreateHttpIntegrationRequest(integration=integration),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+
+    def update_http_integration(
+        self,
+        integration: application_pb2.HttpIntegration,
+    ) -> None:
+        """Replace one application's HTTP integration.
+
+        Args:
+            integration: Complete desired integration, including its application identifier.
+        """
+
+        self.applications.UpdateHttpIntegration(
+            application_pb2.UpdateHttpIntegrationRequest(integration=integration),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
+
+    def delete_http_integration(self, application_id: str) -> None:
+        """Delete one application's HTTP integration.
+
+        Args:
+            application_id: Stable ChirpStack application identifier.
+        """
+
+        self.applications.DeleteHttpIntegration(
+            application_pb2.DeleteHttpIntegrationRequest(application_id=application_id),
+            metadata=self.settings.metadata,
+            timeout=20,
+        )
 
 
 class ChirpStackDeviceClient(ChirpStackApplicationClient):

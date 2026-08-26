@@ -237,8 +237,8 @@ credentials.
 - `dashboard/chirpstack/`: direct ChirpStack device/profile management, guarded Milesight
   history probing and timestamp-preserving reconciliation, separate read-only DR2 planning,
   guarded DR2 execution, pure fleet/feature policy, authenticated device-feature rollout, thin
-  package commands, shared application-integration inventory traversal, durable local
-  receipt/replay ownership, and current runtime audits; see the root
+  package commands, shared application-integration inventory/detail/mutation transport, durable
+  local receipt/replay ownership, and current runtime audits; see the root
   [ChirpStack runbook](../CHIRPSTACK.md)
 - `dashboard/chirpstack/local_archive/`: exact application and gateway MQTT persistence, native
   PostgreSQL receipt storage, per-sink delivery/attempt ledgers, timestamp-safe payload
@@ -252,7 +252,7 @@ credentials.
   `local-archive-sink-parity.json`: credential-free broker durability, exact frozen-boundary
   parity, repair, cutover, and post-cutover live-delivery evidence
 - `dashboard/chirpstack/sync_postgres_http_integration.py`: preflighted, rollback-safe JSON
-  HTTP integration synchronization atop the shared application inventory, with exact post-apply
+  HTTP integration synchronization atop the shared application transport, with exact post-apply
   reread and no token material in reports
 - `dashboard/chirpstack/reconciliation/postgres-sensor-backfill.json` and
   `postgres-sensor-rollout.json`: credential-free source/target history parity and immutable

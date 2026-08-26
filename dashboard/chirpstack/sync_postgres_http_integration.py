@@ -20,80 +20,35 @@ from scripts.json_helpers import emit_json_report
 DEFAULT_ENDPOINT = "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration"
 
 
-class HttpIntegrationSynchronizer(ChirpStackApplicationClient):
-    """Own HTTP integration discovery, mutation, verification, and rollback."""
-
-    def application_integrations(
-        self,
-    ) -> list[tuple[str, str, application_pb2.HttpIntegration | None, tuple[str, ...]]]:
-        """Return every application, its optional HTTP integration, and all kinds."""
-
-        result: list[
-            tuple[str, str, application_pb2.HttpIntegration | None, tuple[str, ...]]
-        ] = []
-        for application in self.application_integration_inventory():
-            integration = None
-            if application_pb2.HTTP in application.integration_kind_numbers:
-                integration = self.applications.GetHttpIntegration(
-                    application_pb2.GetHttpIntegrationRequest(
-                        application_id=application.application_id
-                    ),
-                    metadata=self.settings.metadata,
-                    timeout=20,
-                ).integration
-            result.append(
-                (
-                    application.application_name,
-                    application.application_id,
-                    integration,
-                    application.integration_kind_names,
-                )
-            )
-        return sorted(result, key=lambda item: item[0])
-
-    def create(self, integration: application_pb2.HttpIntegration) -> None:
-        """Create one previously absent application integration."""
-
-        self.applications.CreateHttpIntegration(
-            application_pb2.CreateHttpIntegrationRequest(integration=integration),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
-
-    def update(self, integration: application_pb2.HttpIntegration) -> None:
-        """Update one existing application integration."""
-
-        self.applications.UpdateHttpIntegration(
-            application_pb2.UpdateHttpIntegrationRequest(integration=integration),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
-
-    def delete(self, application_id: str) -> None:
-        """Delete one application integration during rollback."""
-
-        self.applications.DeleteHttpIntegration(
-            application_pb2.DeleteHttpIntegrationRequest(application_id=application_id),
-            metadata=self.settings.metadata,
-            timeout=20,
-        )
-
-
 def synchronize(
     *,
-    synchronizer: HttpIntegrationSynchronizer,
+    synchronizer: ChirpStackApplicationClient,
     endpoint: str,
     token: str,
     apply: bool,
 ) -> dict[str, Any]:
-    """Preflight and optionally synchronize every application integration."""
+    """Preflight and optionally synchronize every application integration.
+
+    Args:
+        synchronizer: Authenticated shared ChirpStack application transport.
+        endpoint: HTTPS sensor-ingestion endpoint to configure.
+        token: Dedicated Bearer token to store only in ChirpStack.
+        apply: Whether to create or replace integrations after preflight.
+
+    Returns:
+        Credential-free preflight, mutation-count, kind, and verification evidence.
+
+    Raises:
+        grpc.RpcError: If a ChirpStack read, mutation, or rollback request fails.
+        ValueError: If transport, preflight, discovery, readback, or kind validation fails.
+    """
 
     if not endpoint.startswith("https://"):
         raise ValueError("integration endpoint must use HTTPS")
     preflight_status = _preflight(endpoint, token)
     if preflight_status != 204:
         raise ValueError(f"integration preflight returned HTTP {preflight_status}")
-    current = synchronizer.application_integrations()
+    current = synchronizer.http_integrations()
     if not current:
         raise ValueError("no ChirpStack applications were found")
     result: dict[str, Any] = {
@@ -118,18 +73,18 @@ def synchronize(
         for _name, application_id, original, _kinds in current:
             desired = _integration(application_id, endpoint, token)
             if original is None:
-                synchronizer.create(desired)
+                synchronizer.create_http_integration(desired)
                 created.append(application_id)
                 continue
             if _matches(original, desired):
                 continue
             preserved = application_pb2.HttpIntegration()
             preserved.CopyFrom(original)
-            synchronizer.update(desired)
+            synchronizer.update_http_integration(desired)
             updated.append(preserved)
         result["created"] = len(created)
         result["updated"] = len(updated)
-        refreshed = synchronizer.application_integrations()
+        refreshed = synchronizer.http_integrations()
         result["verified"] = sum(
             integration is not None
             and _matches(integration, _integration(application_id, endpoint, token))
@@ -152,9 +107,9 @@ def synchronize(
             raise ValueError("a non-HTTP application integration changed during apply")
     except (grpc.RpcError, ValueError):
         for application_id in reversed(created):
-            synchronizer.delete(application_id)
+            synchronizer.delete_http_integration(application_id)
         for original in reversed(updated):
-            synchronizer.update(original)
+            synchronizer.update_http_integration(original)
         raise
     return result
 
@@ -164,6 +119,17 @@ def _integration(
     endpoint: str,
     token: str,
 ) -> application_pb2.HttpIntegration:
+    """Build the exact JSON HTTP integration desired for one application.
+
+    Args:
+        application_id: Stable ChirpStack application identifier.
+        endpoint: HTTPS sensor-ingestion endpoint.
+        token: Dedicated Bearer token stored in the integration headers.
+
+    Returns:
+        Complete desired ChirpStack HTTP integration.
+    """
+
     return application_pb2.HttpIntegration(
         application_id=application_id,
         headers={"Authorization": f"Bearer {token}"},
@@ -176,6 +142,16 @@ def _matches(
     current: application_pb2.HttpIntegration,
     desired: application_pb2.HttpIntegration,
 ) -> bool:
+    """Return whether an HTTP integration matches the complete desired contract.
+
+    Args:
+        current: Integration read from ChirpStack.
+        desired: Complete integration expected after synchronization.
+
+    Returns:
+        True when identity, endpoint, encoding, and headers all match.
+    """
+
     return (
         current.application_id == desired.application_id
         and current.event_endpoint_url == desired.event_endpoint_url
@@ -185,6 +161,16 @@ def _matches(
 
 
 def _preflight(endpoint: str, token: str) -> int:
+    """Probe the authenticated ingestion endpoint without mutating ChirpStack.
+
+    Args:
+        endpoint: HTTPS sensor-ingestion endpoint to probe.
+        token: Dedicated Bearer token to validate.
+
+    Returns:
+        HTTP response status from the bounded probe.
+    """
+
     request = Request(
         endpoint,
         headers={"Authorization": f"Bearer {token}"},
@@ -195,7 +181,11 @@ def _preflight(endpoint: str, token: str) -> int:
 
 
 def main() -> int:
-    """Run a dry-run unless mutation is explicitly requested."""
+    """Run a dry-run unless mutation is explicitly requested.
+
+    Returns:
+        Zero after a successful report, otherwise one for a handled operator error.
+    """
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--chirpstack-env", type=Path, default=Path(".env"))
@@ -208,7 +198,7 @@ def main() -> int:
         if not token:
             raise ValueError(f"{args.token_env} is required")
         result = synchronize(
-            synchronizer=HttpIntegrationSynchronizer(load_settings(args.chirpstack_env)),
+            synchronizer=ChirpStackApplicationClient(load_settings(args.chirpstack_env)),
             endpoint=args.endpoint,
             token=token,
             apply=args.apply,

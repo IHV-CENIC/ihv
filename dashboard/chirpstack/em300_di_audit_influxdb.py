@@ -4,12 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from dashboard.chirpstack.client import ChirpStackSettings
+from dashboard.chirpstack.client import ChirpStackApplicationClient, ChirpStackSettings
 from dashboard.chirpstack.em300_di_audit_contract import DEVICE_NAME
-from dashboard.chirpstack.sync_influxdb_integration_token import (
-    InfluxIntegrationSynchronizer,
-    probe_v2_token,
-)
+from dashboard.chirpstack.sync_influxdb_integration_token import probe_v2_token
 
 
 def collect_influxdb(settings: ChirpStackSettings) -> dict[str, Any]:
@@ -25,7 +22,7 @@ def collect_influxdb(settings: ChirpStackSettings) -> dict[str, Any]:
         ValueError: If exactly one EM300-DI integration cannot be identified.
     """
 
-    integrations = InfluxIntegrationSynchronizer(settings).integrations()
+    integrations = ChirpStackApplicationClient(settings).influxdb_integrations()
     matches = [(name, item) for name, item in integrations if name == DEVICE_NAME]
     if len(matches) != 1:
         raise ValueError(f"Expected one EM300-DI InfluxDB integration, found {len(matches)}")
