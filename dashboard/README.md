@@ -244,8 +244,9 @@ credentials.
   rendering, direct receipt, delivery-ledger, integration, schema, and external-sink delivery
   owners, shared Compose/PostgreSQL installation execution and live rollout verification,
   guarded direct-integration cutover/rollback, continuous replay ownership, and the
-  minute-level Mac Studio process/bridge/freshness/QoS/backlog/restart/disk watchdog with an
-  authenticated cluster heartbeat and independent external dead-man alert
+  minute-level Mac Studio watchdog with separate shared contracts, Compose/database checks,
+  host/state collection, and alert orchestration, plus an authenticated cluster heartbeat and
+  independent external dead-man alert
 - `dashboard/chirpstack/reconciliation/local-archive-rollout.json` and
   `local-archive-sink-parity.json`: credential-free broker durability, exact frozen-boundary
   parity, repair, cutover, and post-cutover live-delivery evidence

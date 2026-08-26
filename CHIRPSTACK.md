@@ -135,11 +135,14 @@ rows or 300 seconds for outstanding delivery work, any blocked delivery, and 85%
 utilization. A restart-count increase or container replacement alerts once and recovers on the
 next steady observation; persistent failures remain failing until fixed.
 
-`dashboard.chirpstack.local_archive.watchdog_checks` owns service, bridge, database, backlog,
-restart, and disk evaluation plus restart-observation persistence. The smaller `watchdog`
-module owns environment configuration, the bounded subprocess adapter, transition alerts,
-external heartbeat publication, and the command-line entry point. The watchdog deployer ships
-both modules as one runtime bundle.
+`dashboard.chirpstack.local_archive.watchdog_contracts` owns the shared typed result,
+configuration, and command-runner contracts. `watchdog_compose_checks` owns Compose service and
+bridge capture plus database receipt, QoS, and backlog evaluation; `watchdog_checks` owns host
+disk, restart, and nightly-upload state checks, stable collection order, and
+restart-observation persistence. The smaller `watchdog` module owns environment configuration,
+the bounded subprocess adapter, transition alerts, external heartbeat publication, and the
+command-line entry point. The watchdog deployer ships that complete module closure as one
+runtime bundle.
 
 Every check has independent state in
 `~/Library/Application Support/IHV/chirpstack-watchdog-alerts.json` and uses the shared

@@ -127,6 +127,8 @@ rsync -aR \
   dashboard/chirpstack/local_archive/__init__.py \
   dashboard/chirpstack/local_archive/watchdog.py \
   dashboard/chirpstack/local_archive/watchdog_checks.py \
+  dashboard/chirpstack/local_archive/watchdog_compose_checks.py \
+  dashboard/chirpstack/local_archive/watchdog_contracts.py \
   dashboard/chirpstack/local_archive/run_watchdog.sh \
   dashboard/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
   scripts/time_helpers.py \

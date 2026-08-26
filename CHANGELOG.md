@@ -2,6 +2,11 @@
 
 ## 2026-08-25
 
+- Split the Mac Studio archive watchdog into direct shared contracts, Compose/database checks,
+  host/state checks, and CLI/alert orchestration. The standalone deployer now ships the
+  complete module closure, while focused boundary coverage prevents the collector and command
+  from re-exporting another owner's result or Compose/database surfaces.
+
 - Added `dashboard.thingsboard.kafka_topic_durability_kubernetes` as the direct owner for live
   Kafka StatefulSet, broker, quorum, and topic capture plus bounded topic-config mutations. The
   reconciliation command now focuses on durable apply/rollback reports and CLI sequencing,

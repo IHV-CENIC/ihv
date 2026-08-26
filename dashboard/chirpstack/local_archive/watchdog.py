@@ -13,7 +13,7 @@ import tempfile
 from typing import Sequence
 import urllib.request
 
-from dashboard.chirpstack.local_archive.watchdog_checks import (
+from dashboard.chirpstack.local_archive.watchdog_contracts import (
     CheckResult as _CheckResult,
 )
 from dashboard.chirpstack.local_archive.watchdog_checks import (

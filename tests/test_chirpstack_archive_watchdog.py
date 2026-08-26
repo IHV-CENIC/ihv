@@ -11,7 +11,12 @@ from urllib.request import Request
 
 import pytest
 
-from dashboard.chirpstack.local_archive import watchdog, watchdog_checks
+from dashboard.chirpstack.local_archive import (
+    watchdog,
+    watchdog_checks,
+    watchdog_compose_checks,
+    watchdog_contracts,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,10 +64,10 @@ def test_receipt_qos_and_backlog_checks_accept_healthy_snapshot(tmp_path: Path) 
     snapshot = _snapshot()
 
     checks = (
-        watchdog_checks._receipt_check(snapshot, "application", 180),
-        watchdog_checks._receipt_check(snapshot, "gateway", 180),
-        watchdog_checks._qos_check(snapshot, config.qos_cutoff),
-        watchdog_checks._backlog_check(snapshot, config),
+        watchdog_compose_checks.receipt_check(snapshot, "application", 180),
+        watchdog_compose_checks.receipt_check(snapshot, "gateway", 180),
+        watchdog_compose_checks.qos_check(snapshot, config.qos_cutoff),
+        watchdog_compose_checks.backlog_check(snapshot, config),
     )
 
     assert all(check.ok for check in checks)
@@ -72,7 +77,7 @@ def test_receipt_qos_and_backlog_checks_accept_healthy_snapshot(tmp_path: Path) 
 def test_receipt_freshness_uses_evaluation_clock_for_concurrent_inserts() -> None:
     """A concurrently committed receipt cannot appear newer than the freshness clock."""
 
-    sql = watchdog_checks.DATABASE_SNAPSHOT_SQL
+    sql = watchdog_compose_checks.DATABASE_SNAPSHOT_SQL
 
     assert sql.count("clock_timestamp() - max(captured_at)") == 2
     assert "now() - max(captured_at)" not in sql
@@ -98,10 +103,10 @@ def test_data_checks_reject_stale_qos0_and_backlog(
 ) -> None:
     config = _config(tmp_path)
     checks = (
-        watchdog_checks._receipt_check(snapshot, "application", 180),
-        watchdog_checks._receipt_check(snapshot, "gateway", 180),
-        watchdog_checks._qos_check(snapshot, config.qos_cutoff),
-        watchdog_checks._backlog_check(snapshot, config),
+        watchdog_compose_checks.receipt_check(snapshot, "application", 180),
+        watchdog_compose_checks.receipt_check(snapshot, "gateway", 180),
+        watchdog_compose_checks.qos_check(snapshot, config.qos_cutoff),
+        watchdog_compose_checks.backlog_check(snapshot, config),
     )
 
     assert failed_name in {check.name for check in checks if not check.ok}
@@ -114,11 +119,13 @@ def test_service_and_bridge_checks_cover_both_brokers(tmp_path: Path) -> None:
         "mosquitto-archive": {"State": {"Running": False, "Status": "exited"}},
     }
 
-    primary = watchdog_checks._service_check(services, "mosquitto", "primary-broker-process")
-    private = watchdog_checks._service_check(
+    primary = watchdog_compose_checks.service_check(
+        services, "mosquitto", "primary-broker-process"
+    )
+    private = watchdog_compose_checks.service_check(
         services, "mosquitto-archive", "private-broker-process"
     )
-    bridge = watchdog_checks._bridge_check(config, _StaticRunner("1"))
+    bridge = watchdog_compose_checks.bridge_check(config, _StaticRunner("1"))
 
     assert primary.ok
     assert not private.ok
@@ -130,7 +137,9 @@ def test_database_snapshot_embeds_only_validated_qos_cutoff(tmp_path: Path) -> N
     config = _config(tmp_path)
     runner = _StaticRunner('{"application_age_seconds": 1}')
 
-    assert watchdog_checks._database_snapshot(config, runner) == {"application_age_seconds": 1}
+    assert watchdog_compose_checks.database_snapshot(config, runner) == {
+        "application_age_seconds": 1
+    }
     command = runner.commands[0]
     assert "__QOS_CUTOFF__" not in command[-1]
     assert config.qos_cutoff in command[-1]
@@ -233,8 +242,8 @@ def test_main_emits_every_check_to_transition_alert_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     config = _config(tmp_path)
-    checks = [watchdog_checks.CheckResult("mqtt-bridge", True, "connected", {})]
-    sent: list[watchdog_checks.CheckResult] = []
+    checks = [watchdog_contracts.CheckResult("mqtt-bridge", True, "connected", {})]
+    sent: list[watchdog_contracts.CheckResult] = []
     monkeypatch.setattr(watchdog.WatchdogConfig, "from_environment", lambda: config)
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "test-value")
     monkeypatch.setenv("SEND_RECOVERY_ALERTS", "test-value")
@@ -250,7 +259,7 @@ def test_main_emits_every_check_to_transition_alert_path(
     monkeypatch.setattr(
         watchdog,
         "_publish_heartbeat",
-        lambda _config, _checks: watchdog_checks.CheckResult(
+        lambda _config, _checks: watchdog_contracts.CheckResult(
             "external-heartbeat", True, "accepted", {}
         ),
     )
@@ -283,7 +292,7 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
     result = watchdog._publish_heartbeat(
         config,
-        [watchdog_checks.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"})],
+        [watchdog_contracts.CheckResult("mqtt-bridge", False, "down", {"secret": "omit"})],
     )
 
     request = requests[0]
@@ -318,6 +327,8 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "IHV_ARCHIVE_HEARTBEAT_TOKEN" in deployer
     assert '"IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS": "900"' in deployer
     assert "dashboard/chirpstack/local_archive/watchdog_checks.py" in deployer
+    assert "dashboard/chirpstack/local_archive/watchdog_compose_checks.py" in deployer
+    assert "dashboard/chirpstack/local_archive/watchdog_contracts.py" in deployer
     assert "scripts/time_helpers.py" in deployer
     assert "chmod 600" in deployer
     assert "failure_alert_asset_paths" in deployer
@@ -330,7 +341,15 @@ def test_launchagent_and_deployer_contract() -> None:
     assert not hasattr(watchdog, "_write_json_object")
     assert not hasattr(watchdog, "CheckResult")
     assert not hasattr(watchdog, "collect_checks")
-    assert watchdog_checks.__all__ == ["CheckResult", "collect_checks"]
+    assert not hasattr(watchdog_checks, "CheckResult")
+    assert not hasattr(watchdog_checks, "DATABASE_SNAPSHOT_SQL")
+    assert not hasattr(watchdog_checks, "service_check")
+    assert watchdog_checks.__all__ == ["collect_checks"]
+    assert watchdog_contracts.__all__ == [
+        "CheckResult",
+        "CommandExecutor",
+        "WatchdogCheckConfig",
+    ]
 
 
 class _StaticRunner:

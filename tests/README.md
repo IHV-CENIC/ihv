@@ -37,7 +37,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_environmental_source_http.py`             | environmental GET and response decoding transport    |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing          |
 | `test_chirpstack_history_recovery.py`                     | history query, decode, and replay safety contracts   |
-| `test_chirpstack_archive_watchdog.py`                     | Mac archive health and LaunchAgent alert contracts   |
+| `test_chirpstack_archive_watchdog.py`                     | split Mac archive checks and LaunchAgent contracts   |
 | `test_chirpstack_influx_token_sync.py`                    | Influx integration token mutation and rollback       |
 | `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts      |
 | `test_chirpstack_milesight_reliability.py`                | feature payload and confirmed rollout contracts      |
