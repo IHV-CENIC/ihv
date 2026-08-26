@@ -12,7 +12,7 @@ from typing import Any
 
 from dashboard import kubectl_transport
 from dashboard.thingsboard import public_transport_contract
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 from scripts.time_helpers import utc_now_iso
 
 
@@ -178,8 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"ThingsBoard public transport audit failed: {error}", file=sys.stderr)
         return 1
-    write_json(args.output, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.output)
     if not report["resolved_contract"]["resolved"]:
         print("ThingsBoard public transport contract remains unresolved", file=sys.stderr)
         return 1

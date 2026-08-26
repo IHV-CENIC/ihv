@@ -23,7 +23,7 @@ from dashboard.chirpstack.history_recovery import (
 from dashboard.chirpstack.milesight_history_probe_capture import (
     MilesightHistoryProbeCapture,
 )
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 
 
 def _probe_query(
@@ -229,8 +229,7 @@ def main() -> int:
     except (grpc.RpcError, OSError, ValueError) as error:
         print(f"Milesight history probe failed: {error}", file=sys.stderr)
         return 1
-    write_json(args.report, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.report)
     return 0 if report["stream_status"] in {"history-received", "no-data"} else 1
 
 

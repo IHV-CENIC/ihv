@@ -13,6 +13,7 @@ import pytest
 
 from scripts import json_helpers
 from scripts.json_helpers import (
+    emit_json_report,
     load_json_object,
     load_json_object_if_exists,
     load_json_records,
@@ -76,6 +77,25 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "scripts/k8s_failure_capture.py",
     "storage/scripts/reconcile_backup_before_upload.py",
     "yolo/scripts/write_yolo26_cvat_provenance.py",
+)
+
+REPOSITORY_CANONICAL_JSON_REPORTERS = (
+    "dashboard/chirpstack/audit_apogee_uv.py",
+    "dashboard/chirpstack/audit_em500_dr2_extension.py",
+    "dashboard/chirpstack/audit_em500_history_integrity.py",
+    "dashboard/chirpstack/audit_em500_rf.py",
+    "dashboard/chirpstack/backfill_atmos41_influx.py",
+    "dashboard/chirpstack/milesight_profile_sync.py",
+    "dashboard/chirpstack/milesight_reliability.py",
+    "dashboard/chirpstack/probe_em500_status.py",
+    "dashboard/chirpstack/probe_milesight_history.py",
+    "dashboard/chirpstack/sensor_store_reconciliation_job.py",
+    "dashboard/chirpstack/verify_em500_local_history.py",
+    "dashboard/influxdb/backfill_thingsboard_fleet.py",
+    "dashboard/influxdb/rebuild_dragino_numeric_history.py",
+    "dashboard/influxdb/replay_primary_device_window.py",
+    "dashboard/thingsboard/audit_public_transport_contract.py",
+    "dashboard/thingsboard/backfill_apogee_uv.py",
 )
 
 
@@ -178,6 +198,44 @@ def test_write_json_can_preserve_non_ascii_characters(tmp_path: Path) -> None:
     write_json(path, {"block": "Cuvée"}, ensure_ascii=False)
 
     assert path.read_text(encoding="utf-8") == '{\n  "block": "Cuvée"\n}\n'
+
+
+def test_emit_json_report_writes_and_prints_one_sorted_payload(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep durable operator reports and their stdout representation synchronized."""
+
+    path = tmp_path / "nested" / "report.json"
+
+    emit_json_report({"z": 1, "a": 2}, output_path=path)
+
+    expected = '{\n  "a": 2,\n  "z": 1\n}\n'
+    assert path.read_text(encoding="utf-8") == expected
+    assert capsys.readouterr().out == expected
+
+
+def test_emit_json_report_allows_stdout_only(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Preserve commands whose durable report path is optional."""
+
+    emit_json_report({"status": "planned"})
+
+    assert capsys.readouterr().out == '{\n  "status": "planned"\n}\n'
+
+
+def test_dashboard_report_commands_use_the_shared_json_emitter() -> None:
+    """Keep canonical artifact and stdout policy in one repository owner."""
+
+    repository = Path(__file__).resolve().parents[1]
+    direct_report_dump = re.compile(
+        r"print\(json\.dumps\((?:report|result), indent=2, sort_keys=True\)\)"
+    )
+    for relative_path in REPOSITORY_CANONICAL_JSON_REPORTERS:
+        source = (repository / relative_path).read_text(encoding="utf-8")
+        assert "emit_json_report" in source, relative_path
+        assert direct_report_dump.search(source) is None, relative_path
 
 
 def test_write_json_object_atomically_uses_unique_temporary_files(

@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 import hashlib
-import json
 from pathlib import Path
 import sys
 from typing import Any, Protocol
@@ -23,7 +22,7 @@ from dashboard.chirpstack.client import load_settings
 import dashboard.chirpstack.device_management as _device_management
 import dashboard.chirpstack.milesight_profile_contracts as _contracts
 import dashboard.chirpstack.milesight_profile_decoder as _profile_decoder
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report, write_json
 from scripts.time_helpers import utc_now_iso
 
 
@@ -209,9 +208,7 @@ def run_profile_sync_cli(
             file=sys.stderr,
         )
         return 1
-    if args.report is not None:
-        write_json(args.report, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.report)
     return 0
 
 

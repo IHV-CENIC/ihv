@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Centralize canonical dashboard JSON report emission in the shared JSON helper. Migrate
+      ChirpStack, InfluxDB, and ThingsBoard operator commands without changing optional
+      artifact writes, sorted pretty stdout, parent-directory creation, or command exit
+      decisions.
+
 - [x] Split `dashboard.influxdb.influxdb_common` into direct authentication/context, REST
       transport, and annotated-Flux owners. Migrate all inventory, token-rotation, and
       PurpleAir provisioning callers without a compatibility facade; preserve request,

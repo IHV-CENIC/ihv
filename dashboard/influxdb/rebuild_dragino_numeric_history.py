@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
@@ -23,7 +22,7 @@ from dashboard.influxdb.dragino_numeric_mutation import (
 )
 from dashboard.influxdb.dragino_numeric_planning import HISTORY_START
 from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
 
 
@@ -108,8 +107,7 @@ def main() -> int:
                 token,
                 tb_password,
             )
-        write_json(args.report, result, create_parents=True, sort_keys=True)
-        print(json.dumps(result, indent=2, sort_keys=True))
+        emit_json_report(result, output_path=args.report)
         return 0
     except (grpc.RpcError, HTTPError, URLError, OSError, ValueError) as error:
         print(f"Dragino numeric history rebuild failed: {error}", file=sys.stderr)

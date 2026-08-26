@@ -1,4 +1,4 @@
-"""Validate, read, and write JSON values for repo-level scripts."""
+"""Validate, read, write, and emit JSON values for repo-level scripts."""
 
 from __future__ import annotations
 
@@ -89,6 +89,27 @@ def write_json(
         + "\n",
         encoding="utf-8",
     )
+
+
+def emit_json_report(payload: Any, *, output_path: Path | None = None) -> None:
+    """Persist and print one canonical operator report.
+
+    Args:
+        payload: JSON-serializable report to emit.
+        output_path: Optional durable report path. Missing parent directories are created.
+
+    Raises:
+        OSError: If the report path cannot be created or written.
+        TypeError: If the report contains a value that JSON cannot serialize.
+
+    Side Effects:
+        Writes a sorted, newline-terminated JSON artifact when ``output_path`` is provided and
+        prints the same sorted, two-space-indented report to standard output.
+    """
+
+    if output_path is not None:
+        write_json(output_path, payload, create_parents=True, sort_keys=True)
+    print(json.dumps(payload, indent=2, sort_keys=True))
 
 
 def write_json_object_atomically(

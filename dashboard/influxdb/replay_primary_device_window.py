@@ -19,7 +19,7 @@ from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
 from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import parse_aware_rfc3339_utc, parse_rfc3339_ns, utc_now_iso
 
@@ -191,8 +191,7 @@ def main() -> int:
             },
             "token_in_report": False,
         }
-        write_json(args.report, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True))
+        emit_json_report(report, output_path=args.report)
         return 0
     except (HTTPError, URLError, OSError, ValueError) as error:
         print(f"Influx device-window replay failed: {error}", file=sys.stderr)

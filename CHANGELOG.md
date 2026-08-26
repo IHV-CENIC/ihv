@@ -2,6 +2,11 @@
 
 ## 2026-08-25
 
+- Centralized canonical dashboard operator-report emission in
+  `scripts.json_helpers.emit_json_report`. Sixteen ChirpStack, InfluxDB, and ThingsBoard
+  commands now share optional parent-creating artifact persistence and sorted pretty stdout
+  while retaining their command-specific collection, mutation, checkpoint, and exit policies.
+
 - Replaced the shared InfluxDB catch-all with direct authentication/context, JSON and
   empty-response API, and annotated-CSV Flux owners. Inventory, operator-token rotation, and
   PurpleAir provisioning now import only their required contracts, with no compatibility facade

@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
-import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -37,7 +36,7 @@ from dashboard.influxdb.write_transport import post_line_protocol
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_device_queries import device_id, fetch_device_infos
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from scripts.json_helpers import load_json_object, write_json
+from scripts.json_helpers import emit_json_report, load_json_object
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -155,8 +154,7 @@ def main() -> int:
     except (grpc.RpcError, HTTPError, URLError, OSError, ValueError) as error:
         print(f"ATMOS InfluxDB backfill failed: {error}", file=sys.stderr)
         return 1
-    write_json(args.report, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.report)
     return 0
 
 

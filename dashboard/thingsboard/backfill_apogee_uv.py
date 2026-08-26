@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 from functools import partial
-import json
 from pathlib import Path
 import time
 from typing import Any
@@ -23,7 +22,7 @@ from dashboard.thingsboard.apogee_uv_replay_sources import (
     resolve_device_id,
 )
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report, write_json
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -179,9 +178,7 @@ def main() -> int:
     )
     _verify_applied_report(args, report)
     report["result"] = _result_name(report, apply=args.apply)
-    if args.report is not None:
-        write_json(args.report, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.report)
     return 1 if report["failure"] is not None else 0
 
 

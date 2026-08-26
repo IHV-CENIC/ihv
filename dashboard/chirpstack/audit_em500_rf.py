@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timedelta, timezone
-import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -23,7 +22,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_name,
     load_device_snapshot,
 )
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -149,8 +148,7 @@ def main() -> int:
     except (OSError, ValueError) as error:
         print(f"EM500 RF audit failed: {error}", file=sys.stderr)
         return 1
-    write_json(args.output, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.output)
     return 0
 
 

@@ -9,7 +9,6 @@ module intentionally remains a package-entrypoint coordinator.
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -24,7 +23,7 @@ from dashboard.chirpstack import (
     milesight_reliability_rollout,
 )
 from dashboard.chirpstack.client import load_settings
-from scripts.json_helpers import write_json
+from scripts.json_helpers import emit_json_report
 
 
 def _operation_succeeded(report: dict[str, Any]) -> bool:
@@ -110,9 +109,7 @@ def main() -> int:
     except (grpc.RpcError, OSError, ValueError) as error:
         print(f"Milesight reliability operation failed: {error}", file=sys.stderr)
         return 1
-    if args.report is not None:
-        write_json(args.report, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.report)
     return 0 if _operation_succeeded(report) else 1
 
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 from pathlib import Path
 import sys
@@ -31,7 +30,7 @@ from dashboard.chirpstack.sensor_store_parity import audit_sensor_store_parity
 from dashboard.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
 from map.sensor_ingestion.repository import SensorRepository
 from scripts.incluster_runtime import require_incluster_runtime
-from scripts.json_helpers import load_json_object, write_json
+from scripts.json_helpers import emit_json_report, load_json_object
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
@@ -265,8 +264,7 @@ def main() -> int:
     try:
         report, exit_code = run_reconciliation_job()
         output = Path(os.getenv("RECONCILIATION_OUTPUT", "/reports/reconciliation.json"))
-        write_json(output, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True))
+        emit_json_report(report, output_path=output)
         return exit_code
     except (OSError, RuntimeError, ValueError, psycopg2.Error) as error:
         print(f"Sensor-store reconciliation Job failed: {error}", file=sys.stderr)

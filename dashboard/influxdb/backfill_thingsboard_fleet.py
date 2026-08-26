@@ -10,7 +10,6 @@ owners.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
@@ -28,7 +27,7 @@ from dashboard.influxdb.fleet_backfill_influx import (
     DEFAULT_BUCKET as _DEFAULT_BUCKET,
     DEFAULT_ORG as _DEFAULT_ORG,
 )
-from scripts.json_helpers import write_json as _write_json
+from scripts.json_helpers import emit_json_report as _emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import utc_now_iso
 
@@ -127,8 +126,7 @@ def main() -> int:
             token,
             tb_password,
         )
-        _write_json(args.report, report, create_parents=True, sort_keys=True)
-        print(json.dumps(report, indent=2, sort_keys=True))
+        _emit_json_report(report, output_path=args.report)
         return 0
     except (grpc.RpcError, HTTPError, URLError, OSError, ValueError) as error:
         print(f"Fleet InfluxDB backfill failed: {error}", file=sys.stderr)

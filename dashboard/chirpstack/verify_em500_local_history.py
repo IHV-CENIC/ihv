@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
-import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -29,7 +28,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
     device_name,
     load_device_snapshot,
 )
-from scripts.json_helpers import load_json_object, write_json
+from scripts.json_helpers import emit_json_report, load_json_object
 from scripts.time_helpers import utc_now_iso
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -223,9 +222,7 @@ def main() -> int:
     except (grpc.RpcError, OSError, ValueError) as error:
         print(f"EM500 local-history verification failed: {error}", file=sys.stderr)
         return 1
-    if args.report is not None:
-        write_json(args.report, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.report)
     if not args.query and args.resume is None:
         return 0
     return 0 if report["verified_targets"] == report["target_count"] else 1

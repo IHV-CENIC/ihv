@@ -23,7 +23,7 @@ from dashboard.chirpstack import em500_status_stream as status_stream
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from dashboard.chirpstack.history_recovery import DownlinkQuery
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS, MilesightTarget
-from scripts.json_helpers import load_json_object, write_json
+from scripts.json_helpers import emit_json_report, load_json_object
 from scripts.time_helpers import utc_now_iso
 
 
@@ -206,8 +206,7 @@ def main() -> int:
     except (grpc.RpcError, OSError, ValueError) as error:
         print(f"EM500 status probe failed: {error}", file=sys.stderr)
         return 1
-    write_json(args.report, report, create_parents=True, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
+    emit_json_report(report, output_path=args.report)
     return 0 if report["completed_targets"] == report["target_count"] else 1
 
 

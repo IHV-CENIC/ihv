@@ -97,8 +97,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   scripts and custom lock/atomic-state formats retain their colocated readers. Canonically
   formatted GIS, dashboard, map, sorter, failure-bundle, storage, and YOLO artifact writers use
   its two-space, newline-terminated serializer, with optional readable Unicode and stable key
-  ordering. The shared atomic object writer uses a unique same-directory temporary file, so
-  concurrent direct-ODM lifecycle and PurpleAir cache/report writes cannot share a replace
+  ordering. Dashboard operator commands also use its canonical report emitter to keep optional
+  durable artifacts and sorted pretty stdout byte-for-byte aligned while retaining their own
+  exit decisions. The shared atomic object writer uses a unique same-directory temporary file,
+  so concurrent direct-ODM lifecycle and PurpleAir cache/report writes cannot share a replace
   target. Optional directory and file modes let the Mac archive watchdog keep observation state
   owner-only, while local failure-alert state reuses the same writer under its fail-soft
   policy.
