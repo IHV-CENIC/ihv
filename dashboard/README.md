@@ -340,15 +340,17 @@ credentials.
   decoder used by the scoped ThingsBoard rule-chain branch
 - `dashboard/thingsboard/atmos41_normalizer_rule_chain.py`: checked-in script and fail-closed
   filter ownership plus consolidated, idempotent filter/transform node and connection planning
-- `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: authenticated tenant test,
-  root-chain readback, snapshot-protected apply, and CLI output orchestration
+- `dashboard/thingsboard/thingsboard_rule_chain_reconciliation.py`: shared authenticated root
+  readback, dry-run/apply classification, recovery snapshot, and metadata mutation transport
+- `dashboard/thingsboard/sync_atmos41_telemetry_normalizer.py`: authenticated tenant test
+  inputs, normalizer CLI flags, and exact operator output orchestration
 - `dashboard/thingsboard/sensor_telemetry_sanitizer.js`: the versioned transform that removes
   documented unavailable-value sentinels before telemetry persistence
 - `dashboard/thingsboard/sensor_telemetry_sanitizer_rule_chain.py`: checked-in script
   ownership, idempotent sanitizer-node/connection planning, and guarded obsolete-TEROS route
   removal
-- `dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py`: authenticated tenant test,
-  root-chain readback, snapshot-protected apply, and CLI output orchestration
+- `dashboard/thingsboard/sync_sensor_telemetry_sanitizer.py`: authenticated tenant test inputs,
+  sanitizer CLI flags, and exact operator output orchestration
 - `dashboard/thingsboard/rolling_rainfall_contract.py`: immutable ThingsBoard 4.3 owner for the
   ATMOS 41 rolling 24-hour and 10-day rainfall arguments, payloads, and point/state/TBEL
   capacity contracts
@@ -1234,11 +1236,11 @@ separate from authenticated client and transport behavior.
 
 The canonical telemetry route is `Message Type Switch` → `Documented sensor sentinel sanitizer`
 → `Save Timeseries`. The direct sanitizer rule-chain owner plans that branch and guarded
-removal of the obsolete post-save `TEROS-22` child route; the synchronizer owns authenticated
-readback, tenant script tests, snapshot-protected apply, and CLI output. The retired child
-inspected a stale `temperature` key, received every device's telemetry after it had already
-been saved, and omitted the JavaScript transform return envelope, causing one rule-engine
-failure per message without contributing current telemetry.
+removal of the obsolete post-save `TEROS-22` child route; the shared reconciliation owner owns
+authenticated readback and snapshot-protected apply, while the synchronizer owns tenant script
+tests and CLI output. The retired child inspected a stale `temperature` key, received every
+device's telemetry after it had already been saved, and omitted the JavaScript transform return
+envelope, causing one rule-engine failure per message without contributing current telemetry.
 
 Preview or apply the idempotent repair from the repository root:
 

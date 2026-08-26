@@ -1,9 +1,9 @@
 """Test or install the documented sensor-sentinel sanitizer.
 
 Rule-node reconciliation and graph planning belong to
-:mod:`dashboard.thingsboard.sensor_telemetry_sanitizer_rule_chain`. This command retains
-authenticated tenant reads, JavaScript-engine tests, snapshot-protected mutation, CLI output,
-and exit flow.
+:mod:`dashboard.thingsboard.sensor_telemetry_sanitizer_rule_chain`. The shared reconciliation
+owner handles root metadata and snapshot-protected mutation; this command retains
+authentication setup, JavaScript-engine test inputs, CLI flags, output, and exit flow.
 """
 
 from __future__ import annotations
@@ -20,14 +20,15 @@ from dashboard.thingsboard.thingsboard_transport import (
 from dashboard.thingsboard.thingsboard_auth import (
     load_authenticated_session as _load_authenticated_session,
 )
-from dashboard.thingsboard.thingsboard_transport import session_request as _session_request
-from dashboard.thingsboard.thingsboard_rule_chain_metadata import (
-    fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
+from dashboard.thingsboard.thingsboard_rule_chain_reconciliation import (
+    RuleChainReconciliationStatus as _RuleChainReconciliationStatus,
+)
+from dashboard.thingsboard.thingsboard_rule_chain_reconciliation import (
+    reconcile_root_rule_chain as _reconcile_root_rule_chain,
 )
 from dashboard.thingsboard.thingsboard_rule_chain_scripts import (
     run_update_script_test as _run_update_script_test,
 )
-from scripts.json_helpers import write_json as _write_json
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
@@ -110,25 +111,18 @@ def main() -> None:
         print(_json.dumps(result, indent=2))
         return
 
-    metadata = _fetch_root_rule_chain_metadata(session)
-    updated, changed = _rule_chain.sanitizer_metadata_update(metadata)
-    if not changed:
+    status = _reconcile_root_rule_chain(
+        session,
+        plan_update=_rule_chain.sanitizer_metadata_update,
+        apply=args.apply,
+        snapshot_path=args.snapshot,
+    )
+    if status is _RuleChainReconciliationStatus.CURRENT:
         print("Sensor telemetry sanitizer is already current")
         return
-    if not args.apply:
+    if status is _RuleChainReconciliationStatus.READY:
         print("Sensor telemetry sanitizer update is ready; rerun with --apply to persist it")
         return
-    if args.snapshot is None:
-        raise ValueError(
-            "--apply requires --snapshot so the prior root rule chain is recoverable"
-        )
-    _write_json(args.snapshot, metadata, create_parents=True)
-    _session_request(
-        session,
-        path="/api/ruleChain/metadata",
-        method="POST",
-        payload=updated,
-    )
     print(f"Applied sensor telemetry sanitizer; prior metadata saved to {args.snapshot}")
 
 

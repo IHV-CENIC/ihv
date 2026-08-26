@@ -109,11 +109,14 @@ def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport
     ]
 
 
-def test_synchronizers_use_the_shared_rule_chain_metadata_owner() -> None:
-    """Prevent local graph helper and cross-synchronizer imports from returning."""
+def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
+    """Prevent local graph, reconciliation, and cross-synchronizer owners from returning."""
     owner_source = Path("dashboard/thingsboard/thingsboard_rule_chain_metadata.py").read_text(
         encoding="utf-8"
     )
+    reconciliation_source = Path(
+        "dashboard/thingsboard/thingsboard_rule_chain_reconciliation.py"
+    ).read_text(encoding="utf-8")
     normalizer_plan_source = Path(
         "dashboard/thingsboard/atmos41_normalizer_rule_chain.py"
     ).read_text(encoding="utf-8")
@@ -134,9 +137,11 @@ def test_synchronizers_use_the_shared_rule_chain_metadata_owner() -> None:
         assert "rule_chain_node as _rule_chain_node" in source
         assert "rule_node_index as _rule_node_index" in source
     for source in (normalizer_command_source, sanitizer_command_source):
-        assert "fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata" in source
+        assert "reconcile_root_rule_chain as _reconcile_root_rule_chain" in source
         assert "run_update_script_test as _run_update_script_test" in source
+        assert "fetch_root_rule_chain_metadata" not in source
         assert "/api/ruleChain/testScript" not in source
+        assert "/api/ruleChain/metadata" not in source
     assert "rule_chain_connection_exists as _rule_chain_connection_exists" not in (
         normalizer_plan_source
     )
@@ -147,6 +152,10 @@ def test_synchronizers_use_the_shared_rule_chain_metadata_owner() -> None:
     assert "sync_atmos41_telemetry_normalizer import" not in sanitizer_plan_source
     assert "def sanitizer_metadata_update" not in sanitizer_command_source
     assert "def fetch_root_rule_chain_metadata" not in normalizer_plan_source
+    assert "def reconcile_root_rule_chain" in reconciliation_source
+    assert "fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata" in (
+        reconciliation_source
+    )
     for symbol in (
         "append_missing_connections",
         "fetch_root_rule_chain_metadata",

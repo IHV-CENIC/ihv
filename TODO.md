@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Extract root-rule-chain fetch, dry-run/apply branching, recovery snapshot, and mutation
+      transport into a reusable ThingsBoard reconciliation owner. Keep normalizer and sanitizer
+      planning, tenant test inputs, CLI flags, and messages in their direct commands, and keep
+      the underlying optional request-timeout branch type-safe.
+
 - [x] Centralize the ElementTree KMZ parse, mutate, and serialize lifecycle in the shared
       archive owner. Migrate the five ElementTree commands directly while preserving payload
       sanitization, resource filtering, archive metadata, and CLI behavior.

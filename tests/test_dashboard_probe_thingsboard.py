@@ -127,12 +127,12 @@ def test_thingsboard_entity_ids_accept_only_nonempty_flat_or_nested_ids() -> Non
     assert thingsboard_entities.entity_id_from_value(42) is None
 
 
-def test_thingsboard_api_request_applies_an_explicit_timeout(
+def test_thingsboard_api_request_applies_an_optional_explicit_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Pass bounded device-token request timeouts through the shared transport."""
+    """Pass bounded device-token timeouts without changing the default request path."""
 
-    calls: list[tuple[str, object, int]] = []
+    calls: list[tuple[str, object, int | None]] = []
 
     class Response:
         """Provide the context-manager response shape used by urllib."""
@@ -146,7 +146,12 @@ def test_thingsboard_api_request_applies_an_explicit_timeout(
         def read(self) -> bytes:
             return b'{"accepted": true}'
 
-    def urlopen(request: object, *, context: object, timeout: int) -> Response:
+    def urlopen(
+        request: object,
+        *,
+        context: object,
+        timeout: int | None = None,
+    ) -> Response:
         calls.append((request.full_url, context, timeout))
         return Response()
 
@@ -164,6 +169,17 @@ def test_thingsboard_api_request_applies_an_explicit_timeout(
 
     assert result == {"accepted": True}
     assert calls == [("https://thingsboard.example.invalid/api/v1/token/telemetry", None, 30)]
+
+    result = thingsboard_transport.api_request(
+        base_url="https://thingsboard.example.invalid",
+        path="/api/ruleChains",
+        method="GET",
+        headers={},
+        ssl_context=None,
+    )
+
+    assert result == {"accepted": True}
+    assert calls[-1] == ("https://thingsboard.example.invalid/api/ruleChains", None, None)
 
     with pytest.raises(ValueError, match="timeout_seconds must be positive"):
         thingsboard_transport.api_request(

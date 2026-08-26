@@ -75,8 +75,11 @@ def api_request(
     )
     if timeout_seconds is not None and timeout_seconds < 1:
         raise ValueError("timeout_seconds must be positive")
-    open_options = {} if timeout_seconds is None else {"timeout": timeout_seconds}
-    with _urlopen(request, context=ssl_context, **open_options) as response:
+    if timeout_seconds is None:
+        response = _urlopen(request, context=ssl_context)
+    else:
+        response = _urlopen(request, context=ssl_context, timeout=timeout_seconds)
+    with response:
         body = response.read().decode("utf-8")
     if not body:
         return None

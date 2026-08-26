@@ -62,6 +62,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_thingsboard_dashboard_readers.py`                   | reader/template/payload/shell owner boundaries       |
 | `test_thingsboard_variable_inventory.py`                  | direct dashboard-variable aggregate owner            |
 | `test_thingsboard_rule_chain_scripts.py`                  | rule-chain test-engine transport and result contract |
+| `test_thingsboard_rule_chain_reconciliation.py`           | snapshot-protected shared mutation lifecycle         |
 | `test_sensor_telemetry_sanitizer.py`                      | sanitizer transform and direct graph-plan owner      |
 | `test_thingsboard_influxdb_monitoring.py`                 | reliability scrape and alert thresholds              |
 | `test_thingsboard_upgrade_backup.py`                      | upgrade-backup policy, transport, and helper guards  |

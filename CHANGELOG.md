@@ -2,6 +2,13 @@
 
 ## 2026-08-26
 
+- Extracted ThingsBoard root-rule-chain readback, dry-run/apply classification, mandatory
+  recovery snapshots, and metadata mutation transport into a shared reconciliation owner. The
+  ATMOS normalizer and sensor sanitizer now inject their independent graph planners while
+  retaining their tenant test inputs, CLI flags, exact messages, and snapshot-before-write
+  behavior. The shared REST transport now selects its timeout path explicitly, preserving
+  bounded and default requests while satisfying static type checking.
+
 - Centralized KMZ ElementTree parsing, mutation, UTF-8 serialization, payload transforms, and
   archive filtering in `GIS.kmz.kmz_io`. Five archive-maintenance commands now provide only
   their domain tree mutation while preserving sanitizer, resource-copy, archive-metadata, and

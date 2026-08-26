@@ -217,6 +217,9 @@ def test_normalizer_command_delegates_rule_chain_plan_ownership() -> None:
         "def normalizer_metadata_update(",
     ):
         assert moved_definition not in command_source
-    assert "atmos41_normalizer_rule_chain.normalizer_metadata_update(" in command_source
+    assert (
+        "plan_update=atmos41_normalizer_rule_chain.normalizer_metadata_update"
+        in command_source
+    )
     assert "class _RuleNodeSpec:" in plan_source
     assert "def _upsert_node(" in plan_source
