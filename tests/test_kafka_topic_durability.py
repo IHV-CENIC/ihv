@@ -10,9 +10,11 @@ import pytest
 
 from dashboard.thingsboard import kafka_topic_durability as durability_runtime
 from dashboard.thingsboard.kafka_topic_durability import (
+    _resume_report,
+)
+from dashboard.thingsboard.kafka_topic_durability_kubernetes import (
     KAFKA_ADMIN_HEAP_OPTS,
     _MUTATION_SCRIPT,
-    _resume_report,
 )
 from dashboard.thingsboard.kafka_topic_durability_plan import (
     build_plan,
@@ -123,12 +125,14 @@ def test_mutation_admin_process_uses_a_bounded_heap() -> None:
     assert KAFKA_ADMIN_HEAP_OPTS == "-Xms64m -Xmx256m"
 
 
-def test_pure_plan_owners_are_not_exported_from_runtime() -> None:
-    """Keep parsing and plan construction on their direct reusable module surface."""
+def test_direct_owners_are_not_exported_from_runtime() -> None:
+    """Keep pure policy and Kubernetes effects on their direct module surfaces."""
 
     for name in (
         "TopicState",
+        "apply_operations",
         "build_plan",
+        "capture_plan",
         "parse_broker_properties",
         "parse_quorum_status",
         "parse_topic_config_overrides",

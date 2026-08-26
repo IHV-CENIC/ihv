@@ -143,9 +143,11 @@ credentials.
 - `dashboard/thingsboard/kafka_topic_durability_plan.py`: pure Kafka topic/config/quorum
   parsing, fail-closed three-broker validation, and deterministic complete-inventory plan
   hashing
+- `dashboard/thingsboard/kafka_topic_durability_kubernetes.py`: checked live StatefulSet,
+  broker, quorum, and topic capture plus bounded Kafka topic-config mutations
 - `dashboard/thingsboard/kafka_topic_durability.py`: dry-run-first, plan-hash-gated Kafka topic
-  `min.insync.replicas` live capture and reconciliation with durable exact-override rollback
-  state and independent readback
+  `min.insync.replicas` workflow with durable exact-override rollback reports and CLI
+  sequencing
 - `dashboard/environmental_source_http.py`: shared GET execution plus JSON/text response
   decoding for PurpleAir, Weather.gov, and NOAA sources; endpoint, header, timeout, credential,
   empty-body, and response-shape policy remain with each source owner

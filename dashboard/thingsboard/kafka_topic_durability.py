@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Plan, apply, verify, and roll back ThingsBoard Kafka topic durability.
 
-This command owns live Kubernetes/Kafka transport, durable reports, mutation sequencing, and
-CLI behavior. Pure parsing, cluster-policy validation, and deterministic plan construction live
-in :mod:`dashboard.thingsboard.kafka_topic_durability_plan`.
+This command owns durable reports, guarded mutation sequencing, and CLI behavior. Pure plan
+policy and Kubernetes effects live in direct sibling modules.
 """
 
 from __future__ import annotations
@@ -12,207 +11,12 @@ import argparse
 from collections.abc import Mapping, Sequence
 import json
 from pathlib import Path
-import re
 from typing import Any
 
-from dashboard import kubectl_transport
+from dashboard.thingsboard import kafka_topic_durability_kubernetes as durability_kubernetes
 from dashboard.thingsboard import kafka_topic_durability_plan as durability_plan
 from scripts.json_helpers import load_json_object, write_json_object_atomically
 from scripts.time_helpers import utc_now_iso
-
-
-DEFAULT_NAMESPACE = "nrp-thingsboard"
-DEFAULT_BROKER_POD = "thingsboard-native-kafka-0"
-KAFKA_BIN = "/opt/bitnami/kafka/bin"
-KAFKA_ADMIN_HEAP_OPTS = "-Xms64m -Xmx256m"
-
-_TOPIC_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
-
-
-def _run_kubectl(args: Sequence[str], *, input_text: str | None = None) -> str:
-    """Run one kubectl command through the repository transport owner."""
-
-    return kubectl_transport.run(list(args), input_text=input_text)
-
-
-def capture_plan(
-    *,
-    namespace: str = DEFAULT_NAMESPACE,
-    broker_pod: str = DEFAULT_BROKER_POD,
-    desired_min_isr: int = durability_plan.DEFAULT_DESIRED_MIN_ISR,
-) -> dict[str, Any]:
-    """Capture live Kafka state and return a validated deterministic plan.
-
-    Args:
-        namespace: Kubernetes namespace containing the native Kafka StatefulSet.
-        broker_pod: Kafka Pod used for read-only administrative commands.
-        desired_min_isr: Required broker and topic minimum in-sync replica count.
-
-    Returns:
-        A JSON-compatible plan containing the captured target, complete inventory, proposed
-        changes, and approval hash.
-
-    Raises:
-        ValueError: If captured state violates the pure three-broker durability contract.
-        RuntimeError: If kubectl execution fails.
-    """
-
-    context = _run_kubectl(["config", "current-context"]).strip()
-    statefulset = json.loads(
-        _run_kubectl(
-            [
-                "-n",
-                namespace,
-                "get",
-                "statefulset/thingsboard-native-kafka",
-                "-o",
-                "json",
-            ]
-        )
-    )
-    broker_properties = durability_plan.parse_broker_properties(
-        _run_kubectl(
-            [
-                "-n",
-                namespace,
-                "exec",
-                broker_pod,
-                "--",
-                "sh",
-                "-eu",
-                "-c",
-                "grep -E '^(default.replication.factor|min.insync.replicas|"
-                "offsets.topic.replication.factor|transaction.state.log.replication.factor|"
-                "transaction.state.log.min.isr)=' /opt/bitnami/kafka/config/server.properties",
-            ]
-        )
-    )
-    quorum_status = _run_kubectl(
-        [
-            "-n",
-            namespace,
-            "exec",
-            broker_pod,
-            "--",
-            "env",
-            f"KAFKA_HEAP_OPTS={KAFKA_ADMIN_HEAP_OPTS}",
-            f"{KAFKA_BIN}/kafka-metadata-quorum.sh",
-            "--bootstrap-server",
-            "127.0.0.1:9092",
-            "describe",
-            "--status",
-        ]
-    )
-    topic_output = _run_kubectl(
-        [
-            "-n",
-            namespace,
-            "exec",
-            broker_pod,
-            "--",
-            "env",
-            f"KAFKA_HEAP_OPTS={KAFKA_ADMIN_HEAP_OPTS}",
-            f"{KAFKA_BIN}/kafka-topics.sh",
-            "--bootstrap-server",
-            "127.0.0.1:9092",
-            "--describe",
-        ]
-    )
-    topic_config_output = _run_kubectl(
-        [
-            "-n",
-            namespace,
-            "exec",
-            broker_pod,
-            "--",
-            "env",
-            f"KAFKA_HEAP_OPTS={KAFKA_ADMIN_HEAP_OPTS}",
-            f"{KAFKA_BIN}/kafka-configs.sh",
-            "--bootstrap-server",
-            "127.0.0.1:9092",
-            "--entity-type",
-            "topics",
-            "--describe",
-        ]
-    )
-    topics = durability_plan.parse_topic_descriptions(
-        topic_output,
-        min_isr_overrides=durability_plan.parse_topic_config_overrides(topic_config_output),
-    )
-    plan = durability_plan.build_plan(
-        context=context,
-        statefulset=statefulset,
-        broker_properties=broker_properties,
-        quorum_status=quorum_status,
-        topics=topics,
-        desired_min_isr=desired_min_isr,
-    )
-    plan.update(
-        {
-            "broker_pod": broker_pod,
-            "kubectl_context": context,
-            "namespace": namespace,
-        }
-    )
-    return plan
-
-
-_MUTATION_SCRIPT = f"""
-set -eu
-export KAFKA_HEAP_OPTS="{KAFKA_ADMIN_HEAP_OPTS}"
-config_command={KAFKA_BIN}/kafka-configs.sh
-while IFS='\t' read -r operation topic value; do
-  [ -n "$topic" ] || continue
-  case "$topic" in
-    *[!A-Za-z0-9._-]*) echo "invalid Kafka topic name: $topic" >&2; exit 2 ;;
-  esac
-  case "$operation" in
-    add)
-      "$config_command" --bootstrap-server 127.0.0.1:9092 \
-        --entity-type topics --entity-name "$topic" --alter \
-        --add-config "{durability_plan.TOPIC_CONFIG_KEY}=$value" >/dev/null
-      ;;
-    delete)
-      "$config_command" --bootstrap-server 127.0.0.1:9092 \
-        --entity-type topics --entity-name "$topic" --alter \
-        --delete-config "{durability_plan.TOPIC_CONFIG_KEY}" >/dev/null
-      ;;
-    *) echo "unsupported Kafka config operation: $operation" >&2; exit 2 ;;
-  esac
-done
-""".strip()
-
-
-def _apply_operations(
-    operations: Sequence[tuple[str, str, int | None]],
-    *,
-    namespace: str,
-    broker_pod: str,
-) -> None:
-    """Apply validated topic configuration operations through one bounded broker process."""
-
-    lines: list[str] = []
-    for operation, topic, value in operations:
-        if not _TOPIC_NAME.fullmatch(topic):
-            raise ValueError(f"invalid Kafka topic name in mutation plan: {topic}")
-        if operation == "add" and value is None:
-            raise ValueError(f"Kafka add operation for {topic} has no value")
-        lines.append(f"{operation}\t{topic}\t{'' if value is None else value}")
-    _run_kubectl(
-        [
-            "-n",
-            namespace,
-            "exec",
-            "-i",
-            broker_pod,
-            "--",
-            "sh",
-            "-eu",
-            "-c",
-            _MUTATION_SCRIPT,
-        ],
-        input_text="\n".join(lines) + "\n",
-    )
 
 
 def _base_report(plan: Mapping[str, Any], *, status: str) -> dict[str, Any]:
@@ -288,7 +92,7 @@ def apply_plan(
     """Persist rollback state, apply the exact approved plan, and verify readback.
 
     Args:
-        plan: Current live plan from :func:`capture_plan`.
+        plan: Current live plan from the Kubernetes capture owner.
         approved_plan_sha256: Operator-approved hash of the complete plan inventory.
         report_path: Durable report path written before and after mutation.
 
@@ -333,12 +137,12 @@ def apply_plan(
         for change in plan["changes"]
     ]
     if operations:
-        _apply_operations(
+        durability_kubernetes.apply_operations(
             operations,
             namespace=str(plan["namespace"]),
             broker_pod=str(plan["broker_pod"]),
         )
-    after = capture_plan(
+    after = durability_kubernetes.capture_plan(
         namespace=str(plan["namespace"]),
         broker_pod=str(plan["broker_pod"]),
         desired_min_isr=int(plan["desired_min_isr"]),
@@ -389,7 +193,7 @@ def rollback_plan(
     changes = source_report.get("changes")
     if not isinstance(changes, list):
         raise ValueError("rollback source report has no change list")
-    current = capture_plan(
+    current = durability_kubernetes.capture_plan(
         namespace=str(source_report["namespace"]),
         broker_pod=str(source_report["broker_pod"]),
         desired_min_isr=int(source_report["desired_min_isr"]),
@@ -417,12 +221,12 @@ def rollback_plan(
     }
     write_json_object_atomically(report_path, report)
     if operations:
-        _apply_operations(
+        durability_kubernetes.apply_operations(
             operations,
             namespace=str(source_report["namespace"]),
             broker_pod=str(source_report["broker_pod"]),
         )
-    after = capture_plan(
+    after = durability_kubernetes.capture_plan(
         namespace=str(source_report["namespace"]),
         broker_pod=str(source_report["broker_pod"]),
         desired_min_isr=int(source_report["desired_min_isr"]),
@@ -447,8 +251,8 @@ def _parser() -> argparse.ArgumentParser:
     """Build the dry-run-first reconciliation CLI parser."""
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--namespace", default=DEFAULT_NAMESPACE)
-    parser.add_argument("--broker-pod", default=DEFAULT_BROKER_POD)
+    parser.add_argument("--namespace", default=durability_kubernetes.DEFAULT_NAMESPACE)
+    parser.add_argument("--broker-pod", default=durability_kubernetes.DEFAULT_BROKER_POD)
     parser.add_argument(
         "--desired-min-isr", type=int, default=durability_plan.DEFAULT_DESIRED_MIN_ISR
     )
@@ -492,7 +296,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             report_path=args.report,
         )
     else:
-        plan = capture_plan(
+        plan = durability_kubernetes.capture_plan(
             namespace=args.namespace,
             broker_pod=args.broker_pod,
             desired_min_isr=args.desired_min_isr,

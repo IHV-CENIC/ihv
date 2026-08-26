@@ -2,6 +2,11 @@
 
 ## 2026-08-25
 
+- Added `dashboard.thingsboard.kafka_topic_durability_kubernetes` as the direct owner for live
+  Kafka StatefulSet, broker, quorum, and topic capture plus bounded topic-config mutations. The
+  reconciliation command now focuses on durable apply/rollback reports and CLI sequencing,
+  without re-exporting Kubernetes effects.
+
 - Added `dashboard.thingsboard.kafka_topic_durability_plan` as the pure owner for Kafka
   topic/config/quorum parsing, fail-closed three-broker validation, and deterministic
   complete-inventory plan hashing. The reconciliation command retains live Kubernetes capture,
