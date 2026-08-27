@@ -68,6 +68,9 @@
 
 ## Maintenance
 
+- [x] Scope the Prometheus email bridge to IHV firing series and add retry/consecutive-failure
+      handling.
+
 - [x] Harden sensor ingestion against database stalls by offloading blocking repository calls,
       separating process liveness from database readiness, and bounding PostgreSQL operations;
       diagnose and safely recover the stuck Dagster run pod reported by the health CronJob.

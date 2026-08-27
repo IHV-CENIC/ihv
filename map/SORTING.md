@@ -364,9 +364,17 @@ every reciprocal marker named by its plan exists under the corresponding set pat
 members are ready and emit `review_action: none`; missing or one-sided markers remain
 `tracked_combination_pending_marker` and retain their review finding.
 `operator_sorted_mismatch_corrections_job` only moves or deletes sorted objects when explicitly
-executed from an approved correction plan; its dry-run mode remains the default. After the job
-finishes, it publishes `sorted-media-mismatch-apply-report.json` to the configured Dagster S3
-report root so the backup-machine pre-upload reconcile can pull the apply report directly.
+executed from an approved correction plan; its dry-run mode remains the default. An approved
+`duplicate_cleanup` row may retire a rejected prefix without overwriting the retained prefix,
+but only after exact full-prefix count, byte-total, and suffix/size inventory hashes still
+match the review evidence. Non-derived source objects must be a byte-size subset of the
+retained set. A size exception requires explicit SHA-256 evidence that the decoded source
+frames are an exact prefix of a longer retained video. Execution re-lists both prefixes,
+requires live bucket versioning, verifies the retained evidence again, and only then
+version-deletes the rejected source. After the job finishes, it publishes
+`sorted-media-mismatch-apply-report.json` to the configured Dagster S3 report root so the
+backup-machine pre-upload reconcile can pull the apply report directly. That stable report
+retains the cumulative successful prefix ledger across later correction batches and dry runs.
 
 ## Code ownership map
 

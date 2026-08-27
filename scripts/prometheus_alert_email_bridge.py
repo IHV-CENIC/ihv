@@ -10,7 +10,6 @@ from pathlib import Path
 import sys
 import tempfile
 from typing import Any
-import urllib.request
 
 from scripts.k8s_failure_alert_state import (
     STATUS_FAILING,
@@ -19,15 +18,16 @@ from scripts.k8s_failure_alert_state import (
 )
 from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationStateStore
 from scripts import prometheus_alert_contract
+from scripts import prometheus_alert_query
 from scripts import send_k8s_failure_alert
 
 
-DEFAULT_PROMETHEUS_ALERTS_URL = "https://prometheus.nrp-nautilus.io/api/v1/alerts"
 DEFAULT_NAMESPACE = "nrp-thingsboard"
 DEFAULT_TEAM = "ihv"
 DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-email"
 BRIDGE_RESOURCE_TYPE = "prometheus-alert-bridge"
 BRIDGE_RESOURCE_NAME = "prometheus-api"
+_FETCH_STATE_KEY = "prometheus_alert_fetch"
 
 
 def _setting(name: str, default: str) -> str:
@@ -59,25 +59,40 @@ def _state_store() -> KubernetesAnnotationStateStore:
 
 
 def _fetch_alerts() -> list[dict[str, Any]]:
-    """Fetch active alerts from the verified public Prometheus HTTPS API."""
+    """Fetch firing IHV alerts through the bounded scoped-query owner."""
 
-    url = _setting("PROMETHEUS_ALERTS_URL", DEFAULT_PROMETHEUS_ALERTS_URL)
-    timeout = float(_setting("PROMETHEUS_ALERT_TIMEOUT_SECONDS", "20"))
-    if timeout <= 0:
-        raise ValueError("PROMETHEUS_ALERT_TIMEOUT_SECONDS must be positive")
-    request = urllib.request.Request(
-        url,
-        headers={"Accept": "application/json", "User-Agent": "ihv-prometheus-email-bridge/1"},
+    return prometheus_alert_query.fetch_firing_alerts(
+        namespace=_namespace(),
+        team=_team(),
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    if not isinstance(payload, dict) or payload.get("status") != "success":
-        raise ValueError("Prometheus alerts API did not return a successful response")
-    data = payload.get("data")
-    alerts = data.get("alerts") if isinstance(data, dict) else None
-    if not isinstance(alerts, list):
-        raise ValueError("Prometheus alerts API response did not contain an alerts list")
-    return [alert for alert in alerts if isinstance(alert, dict)]
+
+
+def _consecutive_failure_threshold() -> int:
+    """Return the number of failed scheduled checks required for an outage alert."""
+
+    value = int(_setting("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "3"))
+    if value < 1:
+        raise ValueError("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES must be positive")
+    return value
+
+
+def _fetch_failure_count(state: dict[str, Any]) -> int:
+    """Return the persisted consecutive scoped-query failure count."""
+
+    payload = state.get(_FETCH_STATE_KEY)
+    if not isinstance(payload, dict):
+        return 0
+    count = payload.get("consecutive_failures")
+    return count if isinstance(count, int) and not isinstance(count, bool) and count > 0 else 0
+
+
+def _set_fetch_failure_count(state: dict[str, Any], count: int) -> None:
+    """Persist or clear the scoped-query failure streak in shared state."""
+
+    if count > 0:
+        state[_FETCH_STATE_KEY] = {"consecutive_failures": count}
+    else:
+        state.pop(_FETCH_STATE_KEY, None)
 
 
 def _send_transition(
@@ -163,25 +178,69 @@ def _validate_delivery() -> int:
 def run_bridge() -> int:
     """Reconcile Prometheus firing state into transition-aware SMTP notifications."""
 
-    state = _state_store().load()
+    store = _state_store()
+    state = store.load()
     try:
         alerts = _fetch_alerts()
     except Exception as exc:
+        failure_count = _fetch_failure_count(state) + 1
+        failure_threshold = _consecutive_failure_threshold()
+        _set_fetch_failure_count(state, failure_count)
+        store.write(state)
+        if failure_count < failure_threshold:
+            print(
+                "Prometheus alert query unavailable; suppressing outage transition until "
+                f"{failure_threshold} consecutive checks fail "
+                f"(current={failure_count}): {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
+            return 0
+        if (
+            previous_status(
+                state,
+                namespace=_namespace(),
+                resource_type=BRIDGE_RESOURCE_TYPE,
+                resource_name=BRIDGE_RESOURCE_NAME,
+            )
+            == STATUS_FAILING
+        ):
+            print(
+                "Prometheus alert query remains unavailable after "
+                f"{failure_count} consecutive checks: {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
+            return 0
         with tempfile.TemporaryDirectory(prefix="ihv-prometheus-api-failure-") as temp_dir:
             details_path = Path(temp_dir) / "prometheus-api-error.txt"
-            details_path.write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
+            details_path.write_text(
+                f"consecutive_failures={failure_count}\n"
+                f"required_failures={failure_threshold}\n"
+                f"{type(exc).__name__}: {exc}\n",
+                encoding="utf-8",
+            )
             transition_exit_code = _send_transition(
                 resource_type=BRIDGE_RESOURCE_TYPE,
                 resource_name=BRIDGE_RESOURCE_NAME,
                 status=STATUS_FAILING,
-                reason="The Prometheus alerts API could not be read.",
+                reason=(
+                    "The scoped Prometheus alert query failed for "
+                    f"{failure_count} consecutive scheduled checks."
+                ),
                 details_file=str(details_path),
             )
-        print(f"Prometheus alerts API unavailable: {exc}", file=sys.stderr)
+        print(
+            "Prometheus alert query unavailable after "
+            f"{failure_count} consecutive checks: {exc}",
+            file=sys.stderr,
+        )
         # The durable bridge state and transition email represent the upstream outage. Avoid
         # manufacturing a failed Job on every poll, while still propagating sender and state
         # errors.
         return transition_exit_code
+
+    if _fetch_failure_count(state):
+        _set_fetch_failure_count(state, 0)
+        store.write(state)
 
     if (
         previous_status(
@@ -196,7 +255,7 @@ def run_bridge() -> int:
             resource_type=BRIDGE_RESOURCE_TYPE,
             resource_name=BRIDGE_RESOURCE_NAME,
             status=STATUS_OK,
-            reason="The Prometheus alerts API is readable again.",
+            reason="The scoped Prometheus alert query is readable again.",
         )
 
     namespace = _namespace()

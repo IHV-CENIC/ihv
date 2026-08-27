@@ -1,0 +1,270 @@
+"""Fetch narrowly scoped firing Prometheus alerts with bounded retries."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import os
+import sys
+import time
+from typing import Any, Sequence
+from urllib.parse import urlencode
+import urllib.request
+
+from scripts import prometheus_alert_contract
+
+
+DEFAULT_QUERY_URL = "https://prometheus.nrp-nautilus.io/api/v1/query"
+DEFAULT_RULES_URL = "https://prometheus.nrp-nautilus.io/api/v1/rules"
+
+
+@dataclass(frozen=True)
+class PrometheusAlertQuerySettings:
+    """Hold the scoped Prometheus query and bounded retry settings."""
+
+    query_url: str
+    rules_url: str
+    query: str
+    rule_matcher: str
+    timeout_seconds: float
+    attempts: int
+    retry_delay_seconds: float
+
+    @classmethod
+    def from_environment(
+        cls,
+        *,
+        namespace: str,
+        team: str,
+    ) -> PrometheusAlertQuerySettings:
+        """Build validated settings for one namespace/team alert owner."""
+
+        query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or (
+            "ALERTS{"
+            'alertstate="firing",'
+            f"namespace={json.dumps(namespace)},"
+            f"team={json.dumps(team)},"
+            'alertname=~"IHV.+"'
+            "}"
+        )
+        rule_matcher = f"{{namespace={json.dumps(namespace)},team={json.dumps(team)}}}"
+        timeout_seconds = _positive_float_setting(
+            "PROMETHEUS_ALERT_TIMEOUT_SECONDS",
+            10,
+        )
+        return cls(
+            query_url=_setting("PROMETHEUS_ALERT_QUERY_URL", DEFAULT_QUERY_URL),
+            rules_url=_setting("PROMETHEUS_ALERT_RULES_URL", DEFAULT_RULES_URL),
+            query=query,
+            rule_matcher=rule_matcher,
+            timeout_seconds=timeout_seconds,
+            attempts=_positive_int_setting("PROMETHEUS_ALERT_FETCH_ATTEMPTS", 3),
+            retry_delay_seconds=_nonnegative_float_setting(
+                "PROMETHEUS_ALERT_RETRY_DELAY_SECONDS",
+                2,
+            ),
+        )
+
+
+def _setting(name: str, default: str) -> str:
+    """Return one nonempty environment setting or its default."""
+
+    return os.environ.get(name, "").strip() or default
+
+
+def _positive_float_setting(name: str, default: float) -> float:
+    """Return one positive floating-point environment setting."""
+
+    value = float(_setting(name, str(default)))
+    if value <= 0:
+        raise ValueError(f"{name} must be positive")
+    return value
+
+
+def _positive_int_setting(name: str, default: int) -> int:
+    """Return one positive integer environment setting."""
+
+    value = int(_setting(name, str(default)))
+    if value < 1:
+        raise ValueError(f"{name} must be positive")
+    return value
+
+
+def _nonnegative_float_setting(name: str, default: float) -> float:
+    """Return one nonnegative floating-point environment setting."""
+
+    value = float(_setting(name, str(default)))
+    if value < 0:
+        raise ValueError(f"{name} must not be negative")
+    return value
+
+
+def _request_json(
+    url: str,
+    parameters: Sequence[tuple[str, str]],
+    *,
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    """Read and validate one Prometheus JSON API response."""
+
+    separator = "&" if "?" in url else "?"
+    request = urllib.request.Request(
+        f"{url}{separator}{urlencode(parameters)}",
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "ihv-prometheus-email-bridge/2",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        detail = payload.get("error") if isinstance(payload, dict) else "invalid payload"
+        raise ValueError(f"Prometheus API did not return success: {detail}")
+    return payload
+
+
+def _query_firing_alerts(
+    settings: PrometheusAlertQuerySettings,
+) -> list[dict[str, Any]]:
+    """Return alert-shaped records from the scoped ``ALERTS`` instant vector."""
+
+    payload = _request_json(
+        settings.query_url,
+        [
+            ("query", settings.query),
+            ("timeout", f"{settings.timeout_seconds:g}s"),
+        ],
+        timeout_seconds=settings.timeout_seconds,
+    )
+    data = payload.get("data")
+    if not isinstance(data, dict) or data.get("resultType") != "vector":
+        raise ValueError("Prometheus alert query did not return an instant vector")
+    result = data.get("result")
+    if not isinstance(result, list):
+        raise ValueError("Prometheus alert query response did not contain a result list")
+
+    alerts: list[dict[str, Any]] = []
+    for sample in result:
+        if not isinstance(sample, dict):
+            continue
+        metric = sample.get("metric")
+        if not isinstance(metric, dict):
+            continue
+        labels = {
+            key: value
+            for key, value in metric.items()
+            if isinstance(key, str)
+            and isinstance(value, str)
+            and key not in {"__name__", "alertstate"}
+        }
+        value = sample.get("value")
+        sample_value = (
+            value[1]
+            if isinstance(value, list) and len(value) > 1 and isinstance(value[1], str)
+            else ""
+        )
+        alerts.append(
+            {
+                "labels": labels,
+                "annotations": {},
+                "state": str(metric.get("alertstate", "firing")),
+                "value": sample_value,
+            }
+        )
+    return alerts
+
+
+def _scoped_rule_alerts(
+    settings: PrometheusAlertQuerySettings,
+) -> list[dict[str, Any]]:
+    """Return active annotation-rich alerts from matching IHV rule definitions."""
+
+    payload = _request_json(
+        settings.rules_url,
+        [("type", "alert"), ("match[]", settings.rule_matcher)],
+        timeout_seconds=settings.timeout_seconds,
+    )
+    data = payload.get("data")
+    groups = data.get("groups") if isinstance(data, dict) else None
+    if not isinstance(groups, list):
+        raise ValueError("Prometheus scoped-rules response did not contain rule groups")
+    alerts: list[dict[str, Any]] = []
+    for group in groups:
+        rules = group.get("rules") if isinstance(group, dict) else None
+        if not isinstance(rules, list):
+            continue
+        for rule in rules:
+            active = rule.get("alerts") if isinstance(rule, dict) else None
+            if isinstance(active, list):
+                alerts.extend(alert for alert in active if isinstance(alert, dict))
+    return alerts
+
+
+def _enrich_alerts(
+    query_alerts: Sequence[dict[str, Any]],
+    rule_alerts: Sequence[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Prefer annotation-rich rule records for identities found by PromQL."""
+
+    rule_records = {
+        prometheus_alert_contract.alert_resource_name(alert): alert
+        for alert in rule_alerts
+        if alert.get("state") == "firing"
+    }
+    return [
+        rule_records.get(prometheus_alert_contract.alert_resource_name(alert), alert)
+        for alert in query_alerts
+    ]
+
+
+def _fetch_once(
+    settings: PrometheusAlertQuerySettings,
+) -> list[dict[str, Any]]:
+    """Run one scoped alert query and enrich only its firing identities."""
+
+    alerts = _query_firing_alerts(settings)
+    if not alerts:
+        return []
+    try:
+        rule_alerts = _scoped_rule_alerts(settings)
+    except Exception as exc:
+        print(
+            "WARNING: scoped Prometheus rule enrichment failed; "
+            f"using label-only alert reasons: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return alerts
+    return _enrich_alerts(alerts, rule_alerts)
+
+
+def fetch_firing_alerts(
+    *,
+    namespace: str,
+    team: str,
+) -> list[dict[str, Any]]:
+    """Fetch firing IHV alerts after bounded retry of the scoped PromQL query."""
+
+    settings = PrometheusAlertQuerySettings.from_environment(
+        namespace=namespace,
+        team=team,
+    )
+    for attempt in range(1, settings.attempts + 1):
+        try:
+            return _fetch_once(settings)
+        except Exception as exc:
+            if attempt >= settings.attempts:
+                raise RuntimeError(
+                    "scoped Prometheus alert query failed after "
+                    f"{settings.attempts} attempts: {type(exc).__name__}: {exc}"
+                ) from exc
+            print(
+                "WARNING: scoped Prometheus alert query attempt "
+                f"{attempt}/{settings.attempts} failed: {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
+            if settings.retry_delay_seconds:
+                time.sleep(settings.retry_delay_seconds)
+    raise AssertionError("unreachable Prometheus retry state")
+
+
+__all__ = ["PrometheusAlertQuerySettings", "fetch_firing_alerts"]

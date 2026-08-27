@@ -54,8 +54,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   wrapper alerts through separate direct owners. The sender can keep a logical alert identity
   distinct from the stable Kubernetes annotation owner. `scripts.prometheus_alert_contract`
   owns stable series identity, IHV namespace/team selection, prior firing-state reads, and
-  operator reasons; `scripts.prometheus_alert_email_bridge` retains API, SMTP, state, outage,
-  and CLI orchestration for per-series deduplication on one CronJob.
+  operator reasons; `scripts.prometheus_alert_query` owns scoped PromQL/rule reads, parsing,
+  enrichment, and bounded retries; `scripts.prometheus_alert_email_bridge` retains SMTP,
+  consecutive-failure state, outage, and CLI orchestration for per-series deduplication on one
+  CronJob.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.

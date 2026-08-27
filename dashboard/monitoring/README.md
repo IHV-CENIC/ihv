@@ -35,18 +35,25 @@ warnings, so it is not the email-delivery owner.
 
 `prometheus-email-bridge.yaml` closes that notification gap with a one-minute, 25-millicore,
 64-MiB Guaranteed-QoS CronJob on the repository-standard, digest-pinned Python 3.14 slim
-runtime. It selects firing `IHV*` alert series labeled for the `nrp-thingsboard` namespace and
-`ihv` team, then invokes the repository's existing `scripts.send_k8s_failure_alert` harness.
+runtime. Its instant PromQL query requests only firing `IHV*` series labeled for the
+`nrp-thingsboard` namespace and `ihv` team instead of downloading the cluster-wide active-alert
+feed. When the query finds a firing series, a separately scoped rule read preserves its
+operator-authored summary and description. The bridge then invokes the repository's existing
+`scripts.send_k8s_failure_alert` harness.
+
 Each alert series gets independent transition state on the stable CronJob annotation, so
-repeated evaluations do not resend email and resolved series send recovery mail. A Prometheus
-API outage is itself sent through the same path without falsely resolving the last known
-alerts. After that outage transition is delivered and persisted, the poll completes rather than
-creating a failed Kubernetes Job every minute; sender or state-persistence errors still fail
-the Job. Its 120-second active deadline leaves startup and state-update headroom beyond the
-bounded 20-second Prometheus read and 30-second SMTP operation.
-`scripts.prometheus_alert_contract` owns pure series identity, filtering, prior-state
-selection, and operator reasons; the bridge retains API/SMTP/state orchestration and CLI
-behavior.
+repeated evaluations do not resend email and resolved series send recovery mail. A query poll
+uses three attempts with a ten-second request deadline and two-second delays. An outage
+transition requires three consecutive failed scheduled polls; an isolated failure is persisted
+and cleared by the next successful poll without sending failure or recovery mail. A confirmed
+query outage is sent through the same path without falsely resolving the last known alerts, and
+the poll completes rather than creating a failed Kubernetes Job every minute. Sender or
+state-persistence errors still fail the Job. Its 180-second active deadline covers bounded
+query retries, state operations, SMTP delivery, and startup headroom.
+`scripts.prometheus_alert_query` owns scoped query/rule transport, parsing, enrichment, and
+retry policy; `scripts.prometheus_alert_contract` owns pure series identity, filtering,
+prior-state selection, and operator reasons; the bridge retains SMTP, consecutive-failure
+state, outage, and CLI orchestration.
 
 The reconciler stages only the shared alert-harness Python modules and copies the existing
 `ihv-cenic/jhub-hub-restart-email` SMTP configuration into the namespace-scoped
@@ -91,7 +98,8 @@ Use the public Prometheus API to verify discovery and evaluation without changin
 ```bash
 curl -fsSG https://prometheus.nrp-nautilus.io/api/v1/query \
   --data-urlencode 'query=up{namespace="nrp-thingsboard",service=~"(nrp-thingsboard-influxdb-influxdb2|ihv-influxdb-standby-metrics)"}'
-curl -fsS 'https://prometheus.nrp-nautilus.io/api/v1/rules?type=alert'
+curl -fsSG https://prometheus.nrp-nautilus.io/api/v1/query \
+  --data-urlencode 'query=ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",alertname=~"IHV.+"}'
 ```
 
 Healthy steady state is two InfluxDB targets with `up == 1`, both rule groups reporting

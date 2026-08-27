@@ -28,6 +28,9 @@ from map.ingestion.sorted_mismatch_contracts import (
 from map.ingestion.sorted_mismatch_plan_lineage import (
     add_combination_marker_plan as _add_combination_marker_plan,
 )
+from map.ingestion.sorted_mismatch_plan_duplicate import (
+    add_duplicate_cleanup_plan as _add_duplicate_cleanup_plan,
+)
 from map.ingestion.sorted_mismatch_plan_split import (
     add_split_candidate_plan as _add_split_candidate_plan,
 )
@@ -55,8 +58,17 @@ def build_sorted_mismatch_correction_plan(
     state = _SortedMismatchPlanState()
     for row in rows:
         category = str(row.get("finding_category") or "").strip()
-        if str(row.get("relation_type") or "").strip() == "combination":
+        relation_type = str(row.get("relation_type") or "").strip()
+        if relation_type == "combination":
             _add_combination_marker_plan(row, root=root, state=state)
+            continue
+        if relation_type == "duplicate_cleanup":
+            _add_duplicate_cleanup_plan(
+                row,
+                root=root,
+                list_objects=list_objects,
+                state=state,
+            )
             continue
         if category == "split_candidate":
             _add_split_candidate_plan(

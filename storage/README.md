@@ -244,10 +244,14 @@ path must be present; the nightly wrapper's `PREUPLOAD_RECONCILE_REQUIRED=1` req
 the normal sorting-copy report. Set it to `0` only for an intentional maintenance bypass. The
 `operator_sorted_mismatch_corrections_job` publishes its completed
 `sorted-media-mismatch-apply-report.json` to that default stable report path after the
-correction job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount. For
-Ceph RGW endpoints, the direct rclone owner disables rclone's AWS-specific response-integrity
-protection by default because Ceph does not return a checksum the AWS SDK can validate; this
-prevents successful report reads from emitting a warning. Set
+correction job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount. The
+report is a cumulative successful-prefix ledger, so a later correction cannot drop an earlier
+local quarantine instruction and allow that rejected prefix to return. Dagster-owned
+`_COMBINED SET` and `_SPLIT SET` lineage markers are excluded from the delete-enabled local
+sorted-tree sync; the backup mirror therefore cannot erase a reviewed relationship that was
+written directly to S3. For Ceph RGW endpoints, the direct rclone owner disables rclone's
+AWS-specific response-integrity protection by default because Ceph does not return a checksum
+the AWS SDK can validate; this prevents successful report reads from emitting a warning. Set
 `RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS=true` only when the configured endpoint supports that
 AWS response-checksum behavior.
 

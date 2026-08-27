@@ -1,6 +1,39 @@
 # Changelog
 
+## 2026-08-27
+
+- Replaced the Prometheus email bridge's cluster-wide active-alert download with a narrowly
+  scoped firing-IHV PromQL query. The bridge retries transient query failures three times,
+  requires three consecutive failed scheduled polls before sending an API-outage transition,
+  and consults the scoped rule endpoint only when needed to retain annotation-rich alert
+  reasons. The deployed query returned zero current IHV firing series instead of downloading
+  the 5,068-alert cluster payload, and its first three scheduled jobs completed successfully in
+  42, 23, and 36 seconds with no persisted fetch-failure streak.
+
+- Deployed the sorted-lineage-marker exclusions to the backup Mac through UniFi Teleport and
+  completed its guarded dry run, pre-upload reconciliation, raw mirror, and delete-enabled
+  sorted mirror. A deferred live APFS repair restored the external volume before reconciliation
+  moved 9,225 files out of three retired local sorted prefixes; those Cd, H5, and OFFICE
+  prefixes remain empty in S3. The nightly upload completed at `2026-08-27T11:21:59Z`, while
+  both 205-byte Ce continuation objects retained their exact pre-mirror VersionIds,
+  modification times, and ETags. Nextcloud was restarted and the bisync and nightly launch
+  agents were left loaded; a follow-up tracks macOS removable-volume access for the
+  calendar-launched reconcile process.
+
 ## 2026-08-26
+
+- Resolved all seven sorted-media logical sets requiring review. The guarded correction path
+  now supports explicitly approved duplicate-prefix retirement only after exact source and
+  retained inventory checks, direct-media subset evidence, live bucket-versioning validation,
+  and an immediate pre-delete recheck; it never overwrites the retained prefix. Stable apply
+  reports retain cumulative successful prefix mappings for backup reconciliation, and the
+  checked-in sorted uploader excludes Dagster-owned combination and split lineage markers.
+  Immutable Dagster image
+  `sha256:f4c43a4ed09eec62dc0be8af65b0dc126bc7c516946d45c90ab1221581c82229` completed
+  correction run `a6cc5bdc-e414-407b-a10c-f8a7647aa16f` and sorted refresh
+  `c3a05da8-a015-4c64-848a-cc500e7b9ec6`. The live sorted report now has 100 of 100 sets ready,
+  zero review-needed sets, zero mismatch rows, and only two accepted reciprocal Ce
+  `tracked_combination` relation rows.
 
 - Separated vineyard blocks from UgCS route boundaries throughout spatial assignment, caches,
   sorting candidates, and review-table outputs. Current report and sorter paths now query typed

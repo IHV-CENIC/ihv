@@ -27,6 +27,8 @@ def test_dry_run_syncs_raw_and_canonical_sorted_prefixes(tmp_path: Path) -> None
     for pattern in (".DS_Store", "**/.DS_Store", "._*", "**/._*"):
         assert result.stderr.count(f"--exclude {pattern}") == 2
     assert result.stderr.count("rclone copy") == 2
+    assert "--exclude **/_COMBINED SET - continues *.txt" in result.stderr
+    assert "--exclude **/_SPLIT SET - from set *.txt" in result.stderr
     assert "--track-renames" not in result.stderr
     assert result.stderr.count("--exclude _dagster_artifacts/**") == 1
     assert result.stderr.count("--exclude _watch/**") == 1

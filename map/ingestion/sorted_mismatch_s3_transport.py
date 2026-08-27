@@ -195,6 +195,22 @@ def head_object(
     )
 
 
+def bucket_versioning_status(
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> str:
+    """Return the live bucket-versioning status for destructive cleanup guards."""
+
+    result = _run_json_operation(
+        runtime,
+        "s3api",
+        "get-bucket-versioning",
+        "--bucket",
+        root.bucket,
+    )
+    return str(result.get("Status") or "")
+
+
 def _command(runtime: SortedMismatchRuntime, *args: str) -> list[str]:
     """Build one correction command while retaining its bounded timeout policy."""
 
@@ -225,6 +241,7 @@ def _run_json_operation(runtime: SortedMismatchRuntime, *args: str) -> dict[str,
 __all__ = [
     "SortedMismatchRuntime",
     "backup_prefix",
+    "bucket_versioning_status",
     "copy_object",
     "delete_keys",
     "head_object",

@@ -60,7 +60,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 120
+      activeDeadlineSeconds: 180
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -90,14 +90,25 @@ spec:
               env:
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
-                - name: PROMETHEUS_ALERTS_URL
-                  value: https://prometheus.nrp-nautilus.io/api/v1/alerts
+                - name: PROMETHEUS_ALERT_QUERY_URL
+                  value: https://prometheus.nrp-nautilus.io/api/v1/query
+                - name: PROMETHEUS_ALERT_RULES_URL
+                  value: https://prometheus.nrp-nautilus.io/api/v1/rules
+                - name: PROMETHEUS_ALERT_QUERY
+                  value: >-
+                    ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",alertname=~"IHV.+"}
                 - name: PROMETHEUS_ALERT_NAMESPACE
                   value: nrp-thingsboard
                 - name: PROMETHEUS_ALERT_TEAM
                   value: ihv
                 - name: PROMETHEUS_ALERT_TIMEOUT_SECONDS
-                  value: "20"
+                  value: "10"
+                - name: PROMETHEUS_ALERT_FETCH_ATTEMPTS
+                  value: "3"
+                - name: PROMETHEUS_ALERT_RETRY_DELAY_SECONDS
+                  value: "2"
+                - name: PROMETHEUS_ALERT_CONSECUTIVE_FAILURES
+                  value: "3"
                 - name: PROMETHEUS_ALERT_STATE_OWNER
                   value: ihv-prometheus-alert-email
                 - name: FAILURE_ALERT_STATE_BACKEND

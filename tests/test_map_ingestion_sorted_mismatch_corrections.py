@@ -14,6 +14,7 @@ from map.ingestion import (
     sorted_mismatch_execution_context,
     sorted_mismatch_generated_objects,
     sorted_mismatch_plan_builder,
+    sorted_mismatch_plan_duplicate,
     sorted_mismatch_plan_split,
 )
 from map.ingestion import (
@@ -41,6 +42,11 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
         "sorted_destination_prefix",
     ]
     assert sorted_mismatch_plan_builder.__all__ == ["build_sorted_mismatch_correction_plan"]
+    assert sorted_mismatch_plan_duplicate.__all__ == [
+        "add_duplicate_cleanup_plan",
+        "inventory_sha256",
+        "verify_duplicate_cleanup_plans",
+    ]
     assert sorted_mismatch_plan_split.__all__ == ["add_split_candidate_plan"]
     assert sorted_mismatch_generated_objects.__all__ == ["record_generated_text_object"]
     assert sorted_mismatch_execution_context.__all__ == ["SortedMismatchExecutionContext"]
@@ -49,6 +55,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
     assert s3_transport.__all__ == [
         "SortedMismatchRuntime",
         "backup_prefix",
+        "bucket_versioning_status",
         "copy_object",
         "delete_keys",
         "head_object",
@@ -93,6 +100,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
         sorted_mismatch_execution_context,
         sorted_mismatch_generated_objects,
         sorted_mismatch_plan_builder,
+        sorted_mismatch_plan_duplicate,
         sorted_mismatch_plan_split,
     ):
         for name in ("Callable", "dataclass", "json", "sorted_mismatch_plan"):
@@ -328,6 +336,111 @@ def test_sorted_mismatch_execution_verifies_before_deleting_sources(
         "check-sources",
     ]
     assert report["deletions"] == [{"action": "delete_source_objects", "count": 1}]
+
+
+def test_duplicate_retirement_requires_versioning_and_reverification(
+    monkeypatch: Any,
+) -> None:
+    """Re-check both immutable inventories before version-deleting a duplicate prefix."""
+
+    root = SortedMismatchS3Root("ihv-cenic", "IHV/SORTED/BLOCKS")
+    runtime = s3_transport.SortedMismatchRuntime(aws="aws", endpoint_url=None)
+    source_key = f"{root.prefix}/Cd/set/image.JPG"
+    plan = sorted_mismatch_contracts.SortedMismatchCorrectionPlan(
+        copy_operations=[],
+        generated_objects=[],
+        source_prefixes=[
+            {
+                "source": "Cd/set",
+                "destination": "Ce/set",
+                "source_prefix": f"{root.prefix}/Cd/set/",
+                "destination_prefix": f"{root.prefix}/Ce/set/",
+                "operation": "verified_duplicate_retirement",
+                "object_count": "1",
+            }
+        ],
+        destination_prefixes=[],
+        kept_source_keys=[],
+        planned_by_dest_key={},
+        source_delete_keys=[source_key],
+    )
+    calls: list[str] = []
+    monkeypatch.setattr(
+        s3_transport,
+        "bucket_versioning_status",
+        lambda *_args: calls.append("versioning") or "Enabled",
+    )
+    monkeypatch.setattr(
+        sorted_mismatch_destination_preflight,
+        "prepare_destination_conflicts",
+        lambda *_args: [],
+    )
+    monkeypatch.setattr(s3_verification, "mismatched_after_sync", lambda *_a, **_k: [])
+    monkeypatch.setattr(s3_verification, "verify_all_destinations", lambda *_a, **_k: None)
+    monkeypatch.setattr(
+        sorted_mismatch_execution,
+        "_verify_duplicate_cleanup_plans",
+        lambda *_args, **_kwargs: calls.append("reverify") or 1,
+    )
+    monkeypatch.setattr(
+        s3_transport,
+        "delete_keys",
+        lambda *_args, **_kwargs: calls.append("delete") or 1,
+    )
+    monkeypatch.setattr(s3_transport, "list_objects", lambda *_args: [])
+    report = {
+        key: [] for key in ("syncs", "backups", "copies", "generated_objects", "deletions")
+    }
+
+    remaining = sorted_mismatch_execution.apply_sorted_mismatch_plan(
+        sorted_mismatch_execution_context.SortedMismatchExecutionContext(
+            root=root,
+            runtime=runtime,
+            backup_prefix=f"{root.prefix}/_backups/run",
+            execute=True,
+            report=report,
+        ),
+        plan,
+    )
+
+    assert remaining == {"Cd/set": 0}
+    assert calls == ["versioning", "reverify", "delete"]
+    assert report["syncs"] == [
+        {
+            "source_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/Cd/set/",
+            "destination_uri": "s3://ihv-cenic/IHV/SORTED/BLOCKS/Ce/set/",
+            "status": "synced",
+            "operation": "verified_duplicate_retirement",
+        }
+    ]
+
+
+def test_duplicate_retirement_fails_closed_without_versioning(monkeypatch: Any) -> None:
+    """Do not start duplicate cleanup when source deletion would not be recoverable."""
+
+    root = SortedMismatchS3Root("ihv-cenic", "IHV/SORTED/BLOCKS")
+    plan = sorted_mismatch_contracts.SortedMismatchCorrectionPlan(
+        copy_operations=[],
+        generated_objects=[],
+        source_prefixes=[{"operation": "verified_duplicate_retirement"}],
+        destination_prefixes=[],
+        kept_source_keys=[],
+        planned_by_dest_key={},
+        source_delete_keys=[f"{root.prefix}/Cd/set/image.JPG"],
+    )
+    monkeypatch.setattr(s3_transport, "bucket_versioning_status", lambda *_args: "")
+
+    with pytest.raises(RuntimeError, match="requires S3 bucket versioning"):
+        sorted_mismatch_execution.apply_sorted_mismatch_plan(
+            sorted_mismatch_execution_context.SortedMismatchExecutionContext(
+                root=root,
+                runtime=s3_transport.SortedMismatchRuntime("aws", None),
+                backup_prefix=f"{root.prefix}/_backups/run",
+                execute=True,
+                report={"syncs": []},
+            ),
+            plan,
+        )
 
 
 def test_sorted_mismatch_s3_helpers_parse_root_and_share_listing(

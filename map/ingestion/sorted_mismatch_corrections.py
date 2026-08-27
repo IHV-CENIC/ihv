@@ -13,7 +13,7 @@ from map.ingestion import sorted_mismatch_s3_transport as _s3_transport
 from map.ingestion.sorted_mismatch_plan_builder import (
     build_sorted_mismatch_correction_plan as _build_sorted_mismatch_correction_plan,
 )
-from scripts.json_helpers import write_json
+from scripts.json_helpers import load_json_object, write_json
 from scripts.time_helpers import utc_now_iso
 
 DEFAULT_SORTED_MISMATCH_CSV_PATH = (
@@ -59,6 +59,7 @@ def apply_sorted_mismatch_corrections(
     """
 
     started_at = utc_now_iso()
+    prior_syncs = _completed_sync_history(Path(request.output_report_path))
     root = _s3_transport.parse_s3_root(request.root_uri)
     runtime = _s3_transport.runtime_from_request(endpoint_url=request.endpoint_url)
     backup_prefix = _s3_transport.backup_prefix(root, request.backup_prefix, started_at)
@@ -74,7 +75,7 @@ def apply_sorted_mismatch_corrections(
         "root_prefix": root.prefix,
         "backup_prefix": backup_prefix,
         "source_prefixes": [],
-        "syncs": [],
+        "syncs": prior_syncs,
         "backups": [],
         "copies": [],
         "generated_objects": [],
@@ -90,6 +91,7 @@ def apply_sorted_mismatch_corrections(
             lambda prefix, plan_root: _s3_transport.list_objects(prefix, plan_root, runtime),
         )
         report["source_prefixes"] = plan.source_prefixes
+        previous_sync_count = len(report["syncs"])
         remaining_sources = _execution.apply_sorted_mismatch_plan(
             _execution_context.SortedMismatchExecutionContext(
                 root=root,
@@ -107,6 +109,8 @@ def apply_sorted_mismatch_corrections(
             "planned_object_copies": len(plan.copy_operations),
             "planned_generated_objects": len(plan.generated_objects),
             "sync_count": len(report["syncs"]),
+            "previous_sync_count": previous_sync_count,
+            "new_sync_count": len(report["syncs"]) - previous_sync_count,
             "copy_repair_count": len(report["copies"]),
             "backed_up_objects": len(report["backups"]),
             "deleted_source_objects": _deleted_count(report, "delete_source_objects"),
@@ -129,6 +133,39 @@ def apply_sorted_mismatch_corrections(
             sort_keys=True,
         )
     return report
+
+
+def _completed_sync_history(path: Path) -> list[dict[str, str]]:
+    """Retain the cumulative successful prefix ledger needed by backup reconciliation."""
+
+    if not path.is_file():
+        return []
+    try:
+        payload = load_json_object(path)
+    except (OSError, ValueError):
+        return []
+    if payload.get("status") != "success":
+        return []
+    completed: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in payload.get("syncs", []):
+        if not isinstance(item, dict) or item.get("status") != "synced":
+            continue
+        source_uri = str(item.get("source_uri") or "")
+        destination_uri = str(item.get("destination_uri") or "")
+        key = (source_uri, destination_uri)
+        if not all(key) or key in seen:
+            continue
+        seen.add(key)
+        completed.append(
+            {
+                "source_uri": source_uri,
+                "destination_uri": destination_uri,
+                "status": "synced",
+                **({"operation": str(item["operation"])} if item.get("operation") else {}),
+            }
+        )
+    return completed
 
 
 def _read_rows(path: Path) -> list[dict[str, str]]:

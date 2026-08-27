@@ -19,6 +19,9 @@ from map.ingestion.sorted_mismatch_contracts import (
 from map.ingestion.sorted_mismatch_execution_context import (
     SortedMismatchExecutionContext as _SortedMismatchExecutionContext,
 )
+from map.ingestion.sorted_mismatch_plan_duplicate import (
+    verify_duplicate_cleanup_plans as _verify_duplicate_cleanup_plans,
+)
 from scripts.s3_uri import s3_uri as _s3_uri
 
 
@@ -38,6 +41,18 @@ def apply_sorted_mismatch_plan(
     Raises:
         RuntimeError: If destination verification or source cleanup is incomplete.
     """
+
+    duplicate_cleanup_count = sum(
+        item.get("operation") == "verified_duplicate_retirement"
+        for item in plan.source_prefixes
+    )
+    if (
+        execution.execute
+        and duplicate_cleanup_count
+        and s3_transport.bucket_versioning_status(execution.root, execution.runtime)
+        != "Enabled"
+    ):
+        raise RuntimeError("duplicate cleanup requires S3 bucket versioning to be Enabled")
 
     copy_repairs = _destination_preflight.prepare_destination_conflicts(
         plan,
@@ -65,6 +80,16 @@ def apply_sorted_mismatch_plan(
         root=execution.root,
         runtime=execution.runtime,
     )
+    _verify_duplicate_cleanup_plans(
+        plan.source_prefixes,
+        root=execution.root,
+        list_objects=lambda prefix, root: s3_transport.list_objects(
+            prefix,
+            root,
+            execution.runtime,
+        ),
+    )
+    _mark_verified_duplicate_syncs(execution.report)
     _write_generated_objects(plan, execution)
     deleted_sources = s3_transport.delete_keys(
         list(plan.source_delete_keys),
@@ -84,7 +109,8 @@ def _sync_prefixes(
     """Record each prefix sync and execute it when mutation is enabled."""
 
     for source in plan.source_prefixes:
-        if source.get("operation") != "prefix_sync":
+        operation = source.get("operation")
+        if operation not in {"prefix_sync", "verified_duplicate_retirement"}:
             continue
         source_uri = _s3_uri(execution.root.bucket, source["source_prefix"])
         destination_uri = _s3_uri(execution.root.bucket, source["destination_prefix"])
@@ -93,11 +119,25 @@ def _sync_prefixes(
                 "source_uri": source_uri,
                 "destination_uri": destination_uri,
                 "status": "dry_run",
+                "operation": operation,
             }
         )
-        if execution.execute:
+        if execution.execute and operation == "prefix_sync":
             s3_transport.sync_prefix(source_uri, destination_uri, execution.runtime)
             execution.report["syncs"][-1]["status"] = "synced"
+        elif execution.execute:
+            execution.report["syncs"][-1]["status"] = "pending_verification"
+
+
+def _mark_verified_duplicate_syncs(report: dict[str, Any]) -> None:
+    """Mark retained-prefix mappings usable by backup reconciliation."""
+
+    for item in report.get("syncs", []):
+        if (
+            item.get("operation") == "verified_duplicate_retirement"
+            and item.get("status") == "pending_verification"
+        ):
+            item["status"] = "synced"
 
 
 def _copy_and_verify(

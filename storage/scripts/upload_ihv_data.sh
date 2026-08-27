@@ -236,6 +236,10 @@ raw_sync_cmd=(
 )
 sorted_sync_cmd=(
     "${transfer_base[@]}"
+    # Dagster owns durable set-lineage markers. Keep local mirror sync from deleting or replacing
+    # them when the backup volume predates a reviewed split or combination decision.
+    --exclude "**/_COMBINED SET - continues *.txt"
+    --exclude "**/_SPLIT SET - from set *.txt"
     "${sorted_local_dir%/}/"
     ":s3:${S3_BUCKET%/}/${sorted_s3_prefix}"
 )
