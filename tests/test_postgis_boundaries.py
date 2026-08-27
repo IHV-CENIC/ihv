@@ -1,4 +1,4 @@
-"""Regression coverage for the live PostGIS boundary export adapter."""
+"""Regression coverage for direct PostGIS reads and explicit KMZ interchange export."""
 
 from __future__ import annotations
 
@@ -129,8 +129,8 @@ def test_export_boundary_rows_requires_a_kmz_output(tmp_path: Path) -> None:
         export_boundary_rows([], tmp_path / "blocks")
 
 
-def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
-    """Keep runtime defaults and launch templates on KMZ boundary sources."""
+def test_boundary_owners_keep_current_runtime_directly_on_postgis() -> None:
+    """Keep current runtime owners direct while retaining the explicit KMZ exporter."""
     repo_root = Path(__file__).resolve().parents[1]
     owners = {
         "sorter_cli": "scripts/ihv_sorter/sorter_cli.py",
@@ -149,8 +149,8 @@ def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
 
     assert all("GIS/BLOCKS" not in source for source in sources.values())
     assert "--kml-dir" not in sources["sorter_cli"]
-    assert "--boundary-source" in sources["sorter_cli"]
-    assert "--boundary-source" in sources["ugcs_summary"]
+    assert "--boundary-source" not in sources["sorter_cli"]
+    assert "--archive-boundary-source" in sources["ugcs_summary"]
     assert "--output-kmz" in sources["postgis_export"]
     assert 'SORTER_BOUNDARY_TYPE = "vineyard_block"' in sources["postgis_export"]
     assert "POSTGIS_BOUNDARY_TYPE" not in sources["postgis_export"]
@@ -160,3 +160,6 @@ def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
     assert "def geometry_polygons" not in sources["postgis_reference"]
     assert "outer_rings_from_geojson" in sources["postgis_reference"]
     assert "geometry_polygons" not in postgis_reference.__dict__
+    for name in ("manual_job", "nightly_job"):
+        assert "postgis_boundaries" not in sources[name]
+        assert ".kmz" not in sources[name]

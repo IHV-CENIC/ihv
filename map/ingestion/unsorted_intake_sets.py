@@ -22,7 +22,7 @@ from map.ingestion.extractor_recording_config import (
 )
 from map.ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
-from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons as _SpatialBoundaryPolygons
 from map.ingestion.unsorted_intake_grouping import (
     group_path as _group_path,
 )
@@ -65,7 +65,7 @@ class SetRecordOptions:
     embedded_gps_cache_root: str | None = None
     extractor_output_config: _ExtractorOutputConfig | None = None
     extractor_workers: int = 1
-    block_polygons: _BlockPolygons | None = None
+    spatial_boundaries: _SpatialBoundaryPolygons | None = None
     boundary_source: str | None = None
 
 

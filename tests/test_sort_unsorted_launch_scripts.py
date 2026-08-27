@@ -42,11 +42,9 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert 'cp "${root}/map/postgres_json.py"' in build_script
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
         template = (repo_root / "mcp" / "k8s" / template_name).read_text(encoding="utf-8")
-        assert (
-            "python -m scripts.ihv_sorter.postgis_boundaries export "
-            "--output-kmz /work/boundaries.kmz"
-        ) in template
-        assert "--boundary-source /work/boundaries.kmz" in template
+        assert "scripts.ihv_sorter.postgis_boundaries" not in template
+        assert "--boundary-source" not in template
+        assert "boundaries.kmz" not in template
         assert "GIS/BLOCKS" not in template
         assert "postgis_helper=" not in template
         assert 'python "${postgis_helper}"' not in template

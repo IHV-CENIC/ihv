@@ -52,12 +52,6 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="Path to IHV_UPLOAD/_unsorted root, or s3://<bucket>/<prefix>",
     )
     parser.add_argument(
-        "--boundary-source",
-        type=Path,
-        required=True,
-        help="PostGIS-exported transient KMZ containing vineyard block boundaries",
-    )
-    parser.add_argument(
         "--date",
         default=today,
         help="Date string for report filename (default: today)",

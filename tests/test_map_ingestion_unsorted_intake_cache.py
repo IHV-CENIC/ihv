@@ -31,7 +31,7 @@ def test_unsorted_set_report_cache_schema_tracks_sorting_rule_fix(
 ) -> None:
     """Spatial-rule fixes should invalidate cached per-set report payloads."""
 
-    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 16
+    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 17
     cache_path = unsorted_set_report_cache_path(
         UnsortedIntakeOptions(set_report_cache_root=str(tmp_path)),
         "Mini/2025-12-15/DCIM/DJI_001",
@@ -54,6 +54,26 @@ def test_unsorted_set_report_cache_path_supports_s3_roots() -> None:
     assert isinstance(cache_path, str)
     assert cache_path.startswith("s3://ihv-cenic/cache/")
     assert cache_path.endswith(".json")
+
+
+def test_unsorted_set_report_cache_tracks_postgis_boundary_revision(tmp_path: Path) -> None:
+    """A live boundary-table change invalidates otherwise identical set cache keys."""
+
+    options = UnsortedIntakeOptions(set_report_cache_root=str(tmp_path))
+    first = unsorted_set_report_cache_path(
+        options,
+        "Mini/2025-12-15/DCIM/DJI_001",
+        [_object()],
+        boundary_revision="revision-one",
+    )
+    second = unsorted_set_report_cache_path(
+        options,
+        "Mini/2025-12-15/DCIM/DJI_001",
+        [_object()],
+        boundary_revision="revision-two",
+    )
+
+    assert first != second
 
 
 def test_unsorted_set_report_cache_exposes_only_cache_operations() -> None:

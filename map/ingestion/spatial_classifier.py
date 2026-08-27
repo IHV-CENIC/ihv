@@ -15,11 +15,12 @@ from map.ingestion.spatial_assignment import (
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_capture_geometry import points_from_capture_geometry
+from map.ingestion.spatial_boundary_source import load_spatial_boundary_snapshot
 from map.ingestion.spatial_record_candidates import (
     build_spatial_record_candidates,
     capture_path_route_id,
 )
-from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake_options import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
@@ -29,7 +30,7 @@ from scripts.json_helpers import load_json_object
 
 def classify_unsorted_report_spatially(
     report: Mapping[str, Any],
-    block_polygons: BlockPolygons,
+    boundaries: SpatialBoundaryPolygons,
     *,
     boundary_source: str | None = None,
     sorted_prefix: str = DEFAULT_SORTED_PREFIX,
@@ -38,7 +39,7 @@ def classify_unsorted_report_spatially(
 
     Args:
         report: Unsorted intake report containing source metadata and set entries.
-        block_polygons: Parsed vineyard block polygons used for point-in-polygon matching.
+        boundaries: Parsed physical-block and UgCS route polygons.
         boundary_source: Optional source label recorded in spatial-classification events.
         sorted_prefix: Destination prefix root used when rebuilding sorting candidates.
 
@@ -54,7 +55,7 @@ def classify_unsorted_report_spatially(
         classified, event = _classify_set(
             item,
             bucket=bucket,
-            block_polygons=block_polygons,
+            boundaries=boundaries,
             boundary_source=boundary_source,
             sorted_prefix=sorted_prefix,
         )
@@ -73,30 +74,31 @@ def classify_unsorted_report_spatially(
 def build_spatial_classification_report(
     report_path: str | Path,
     *,
-    boundary_source: str | Path,
+    boundary_source: str,
     sorted_prefix: str = DEFAULT_SORTED_PREFIX,
 ) -> dict[str, Any]:
     """Load an intake report and classify capture geometry against GIS boundaries.
 
     Args:
         report_path: Object-shaped intake report to classify.
-        boundary_source: KML or KMZ boundary source used for point assignment.
+        boundary_source: Canonical PostGIS URI used for point assignment.
         sorted_prefix: Destination prefix used for ready sorting candidates.
 
     Returns:
         Classified report with spatial evidence and updated sorting candidates.
 
     Raises:
-        OSError: If the report or boundary source cannot be read.
         ValueError: If the report JSON is not an object.
     """
 
-    source = Path(boundary_source)
     report = load_json_object(Path(report_path))
+    snapshot = load_spatial_boundary_snapshot(boundary_source)
+    if snapshot is None:
+        raise ValueError(f"Boundary source returned no polygons: {boundary_source}")
     return classify_unsorted_report_spatially(
         report,
-        parse_kml_polygons(source),
-        boundary_source=str(source),
+        snapshot.polygons,
+        boundary_source=snapshot.source,
         sorted_prefix=sorted_prefix,
     )
 
@@ -105,7 +107,7 @@ def _classify_set(
     item: Mapping[str, Any],
     *,
     bucket: str,
-    block_polygons: BlockPolygons,
+    boundaries: SpatialBoundaryPolygons,
     boundary_source: str | None,
     sorted_prefix: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -130,7 +132,7 @@ def _classify_set(
     )
     assignment = assign_points_to_block(
         points,
-        block_polygons,
+        boundaries,
         boundary_source=boundary_source,
         capture_context=capture_context,
     )

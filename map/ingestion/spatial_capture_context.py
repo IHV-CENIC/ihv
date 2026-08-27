@@ -14,10 +14,10 @@ from types import MappingProxyType
 from typing import Any
 
 from map.ingestion.altitude_samples import coerce_altitude_m
-from map.ingestion.spatial_kml import BlockPolygons
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 from map.ingestion.spatial_capture_boundary_policy import (
     SINGLE_BLOCK_SOURCE_TOKENS,
-    filter_big_route_boundaries_for_capture,
+    filter_route_boundaries_for_capture,
 )
 
 
@@ -104,11 +104,11 @@ class SpatialCaptureContext:
             altitude_summary=altitude,
         )
 
-    def applicable_polygons(
+    def applicable_boundaries(
         self,
-        block_polygons: BlockPolygons,
-    ) -> dict[str, list[list[tuple[float, float]]]]:
-        """Return boundary polygons applicable to this capture type.
+        boundaries: SpatialBoundaryPolygons,
+    ) -> SpatialBoundaryPolygons:
+        """Return separately typed boundary polygons applicable to this capture type.
 
         Big-number UgCS route boundaries are only retained for M3M multispectral
         captures; other sources keep field-block polygons and non-Big route
@@ -118,13 +118,16 @@ class SpatialCaptureContext:
         source = self.source
         if self.asset_class == "i360_row_video":
             source = "i360"
-        return filter_big_route_boundaries_for_capture(
-            block_polygons,
-            source=source,
-            asset_class=self.asset_class,
-            modality=self.modality,
-            average_altitude_m=self.average_altitude_m,
-            altitude_summary=self.altitude_summary,
+        return SpatialBoundaryPolygons(
+            vineyard_blocks=boundaries.vineyard_blocks,
+            ugcs_route_boundaries=filter_route_boundaries_for_capture(
+                boundaries.ugcs_route_boundaries,
+                source=source,
+                asset_class=self.asset_class,
+                modality=self.modality,
+                average_altitude_m=self.average_altitude_m,
+                altitude_summary=self.altitude_summary,
+            ),
         )
 
     def requires_single_block(self) -> bool:

@@ -11,10 +11,10 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from map.ingestion.spatial_boundary_fit import (
-    boundary_match_by_id,
     build_boundary_fit_analysis,
+    field_block_match_by_id,
 )
-from map.ingestion.spatial_kml import BlockPolygons
+from map.ingestion.spatial_kml import BlockPolygons, SpatialBoundaryPolygons
 from map.ingestion.split_candidate_evidence import GpsEvidence
 from map.ingestion.value_helpers import mapping_or_empty as _mapping
 
@@ -29,7 +29,7 @@ def attach_route_footprints(
     Args:
         sections: Contiguous block-labeled section payloads.
         evidence: Complete ordered GPS evidence used to construct the sections.
-        block_polygons: Applicable field and route boundary polygons.
+        block_polygons: Applicable physical field-block polygons.
 
     Returns:
         Detached section payloads with a ``route_footprint`` evidence object.
@@ -58,8 +58,15 @@ def attach_route_footprints(
             if index in points_by_index
         ]
         polygons = block_polygons.get(block_id)
-        fit = build_boundary_fit_analysis(points, {block_id: polygons}) if polygons else None
-        match = boundary_match_by_id(fit, block_id)
+        fit = (
+            build_boundary_fit_analysis(
+                points,
+                SpatialBoundaryPolygons.vineyard_only({block_id: polygons}),
+            )
+            if polygons
+            else None
+        )
+        match = field_block_match_by_id(fit, block_id)
         section["route_footprint"] = {
             "block_id": block_id,
             "coverage_percent": (

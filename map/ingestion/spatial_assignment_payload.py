@@ -13,7 +13,6 @@ from map.ingestion.spatial_assignment_contract import (
     block_assignment_payload as _block_assignment_payload,
 )
 from map.ingestion.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_RATIO
-from map.ingestion.spatial_boundary_labels import is_route_boundary
 from scripts.ihv_sorter.block_hit_summaries import ordered_block_count_payload
 
 
@@ -25,8 +24,11 @@ def build_review_assignment(
     boundary_source: str | None,
     reason: str,
     block_counts: Mapping[str, int] | None = None,
+    route_boundary_counts: Mapping[str, int] | None = None,
     ignored_block_counts: Mapping[str, int] | None = None,
+    ignored_route_boundary_counts: Mapping[str, int] | None = None,
     suggested_block_id: str | None = None,
+    suggested_route_boundary_id: str | None = None,
     nearest_block: tuple[str, float] | None = None,
     best_fit: Mapping[str, object] | None = None,
     boundary_fit: Mapping[str, object] | None = None,
@@ -37,12 +39,15 @@ def build_review_assignment(
         assignment_method: Stable method label for the review branch.
         point_count: Number of valid GPS points considered.
         unmatched_point_count: Number of valid points outside every boundary.
-        boundary_source: Optional boundary KML/KMZ source path.
+        boundary_source: Optional typed boundary source identifier.
         reason: Operator-facing reason explaining why auto-routing is blocked.
-        block_counts: Optional per-block hit counts from polygon matching.
+        block_counts: Optional physical-block hit counts from polygon matching.
+        route_boundary_counts: Optional UgCS route-envelope hit counts.
         ignored_block_counts: Optional outlier block hit counts excluded from
             the assignment calculation.
+        ignored_route_boundary_counts: Optional excluded route hit counts.
         suggested_block_id: Optional block to show as an operator hint.
+        suggested_route_boundary_id: Optional route envelope to show as review evidence.
         nearest_block: Optional nearest block and distance for outside-polygon GPS.
         best_fit: Optional report-only best-fit evidence for the assignment.
         boundary_fit: Optional GPS-footprint containment evidence.
@@ -53,17 +58,6 @@ def build_review_assignment(
     nearest_block_id = nearest_block[0] if nearest_block is not None else None
     nearest_block_distance = nearest_block[1] if nearest_block is not None else None
     review_suggestion = suggested_block_id or nearest_block_id
-    field_counts, route_counts = _split_boundary_counts(block_counts or {})
-    ignored_field_counts, ignored_route_counts = _split_boundary_counts(
-        ignored_block_counts or {}
-    )
-    suggested_route_boundary_id = (
-        review_suggestion
-        if review_suggestion and is_route_boundary(review_suggestion)
-        else None
-    )
-    if suggested_route_boundary_id is not None:
-        review_suggestion = None
     return _block_assignment_payload(
         _BlockAssignment(
             block_id=None,
@@ -71,11 +65,13 @@ def build_review_assignment(
             assignment_confidence="needs_review",
             assignment_method=assignment_method,
             point_count=point_count,
-            block_counts=field_counts,
-            route_boundary_counts=route_counts,
+            block_counts=ordered_block_count_payload(block_counts or {}),
+            route_boundary_counts=ordered_block_count_payload(route_boundary_counts or {}),
             unmatched_point_count=unmatched_point_count,
-            ignored_block_counts=ignored_field_counts,
-            ignored_route_boundary_counts=ignored_route_counts,
+            ignored_block_counts=ordered_block_count_payload(ignored_block_counts or {}),
+            ignored_route_boundary_counts=ordered_block_count_payload(
+                ignored_route_boundary_counts or {}
+            ),
             ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
             suggested_block_id=review_suggestion,
             suggested_route_boundary_id=suggested_route_boundary_id,
@@ -94,10 +90,12 @@ def build_block_assignment(
     block_id: str,
     point_count: int,
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     unmatched_point_count: int,
     boundary_source: str | None,
     best_fit: Mapping[str, object] | None,
     ignored_block_counts: Mapping[str, int] | None,
+    ignored_route_boundary_counts: Mapping[str, int] | None = None,
     boundary_fit: Mapping[str, object] | None = None,
     assignment_method: str = "gps_polygon_intersection",
     assignment_confidence: str | None = None,
@@ -105,13 +103,15 @@ def build_block_assignment(
     """Build a high- or medium-confidence assignment payload.
 
     Args:
-        block_id: Winning block or route-boundary identifier.
+        block_id: Winning physical vineyard-block identifier.
         point_count: Number of valid GPS points considered.
-        block_counts: Ordered block hit counts retained for the assignment.
+        block_counts: Ordered physical-block hit counts retained for the assignment.
+        route_boundary_counts: Ordered UgCS route hit counts retained as evidence.
         unmatched_point_count: Number of valid points outside every boundary.
-        boundary_source: Optional boundary KML/KMZ source path.
+        boundary_source: Optional typed boundary source identifier.
         best_fit: Optional report-only best-fit evidence.
         ignored_block_counts: Optional outlier block counts excluded from routing.
+        ignored_route_boundary_counts: Optional route counts excluded from evidence.
         boundary_fit: Optional GPS-footprint containment evidence.
         assignment_method: Stable policy label for this positive assignment.
         assignment_confidence: Optional confidence override for a positive
@@ -120,12 +120,6 @@ def build_block_assignment(
     Returns:
         JSON-compatible assignment payload for sorting and review consumers.
     """
-    if is_route_boundary(block_id):
-        raise ValueError(f"UgCS route boundary is not a vineyard block: {block_id}")
-    field_counts, route_counts = _split_boundary_counts(block_counts)
-    ignored_field_counts, ignored_route_counts = _split_boundary_counts(
-        ignored_block_counts or {}
-    )
     return _block_assignment_payload(
         _BlockAssignment(
             block_id=block_id,
@@ -136,11 +130,13 @@ def build_block_assignment(
             ),
             assignment_method=assignment_method,
             point_count=point_count,
-            block_counts=field_counts,
-            route_boundary_counts=route_counts,
+            block_counts=ordered_block_count_payload(block_counts),
+            route_boundary_counts=ordered_block_count_payload(route_boundary_counts),
             unmatched_point_count=unmatched_point_count,
-            ignored_block_counts=ignored_field_counts,
-            ignored_route_boundary_counts=ignored_route_counts,
+            ignored_block_counts=ordered_block_count_payload(ignored_block_counts or {}),
+            ignored_route_boundary_counts=ordered_block_count_payload(
+                ignored_route_boundary_counts or {}
+            ),
             ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
             best_fit=best_fit,
             boundary_fit=boundary_fit,
@@ -154,23 +150,17 @@ def build_route_boundary_assignment(
     route_boundary_id: str,
     point_count: int,
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     unmatched_point_count: int,
     boundary_source: str | None,
     best_fit: Mapping[str, object] | None,
     ignored_block_counts: Mapping[str, int] | None,
+    ignored_route_boundary_counts: Mapping[str, int] | None = None,
     boundary_fit: Mapping[str, object] | None = None,
     assignment_method: str,
 ) -> dict[str, object]:
     """Build review-only evidence for a UgCS envelope spanning multiple blocks."""
 
-    if not is_route_boundary(route_boundary_id):
-        raise ValueError(
-            f"Route-boundary evidence requires a route label: {route_boundary_id}"
-        )
-    field_counts, route_counts = _split_boundary_counts(block_counts)
-    ignored_field_counts, ignored_route_counts = _split_boundary_counts(
-        ignored_block_counts or {}
-    )
     return _block_assignment_payload(
         _BlockAssignment(
             block_id=None,
@@ -178,11 +168,13 @@ def build_route_boundary_assignment(
             assignment_confidence="needs_review",
             assignment_method=assignment_method,
             point_count=point_count,
-            block_counts=field_counts,
-            route_boundary_counts=route_counts,
+            block_counts=ordered_block_count_payload(block_counts),
+            route_boundary_counts=ordered_block_count_payload(route_boundary_counts),
             unmatched_point_count=unmatched_point_count,
-            ignored_block_counts=ignored_field_counts,
-            ignored_route_boundary_counts=ignored_route_counts,
+            ignored_block_counts=ordered_block_count_payload(ignored_block_counts or {}),
+            ignored_route_boundary_counts=ordered_block_count_payload(
+                ignored_route_boundary_counts or {}
+            ),
             ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
             suggested_block_id=None,
             suggested_route_boundary_id=route_boundary_id,
@@ -194,24 +186,6 @@ def build_route_boundary_assignment(
             ),
         )
     )
-
-
-def _split_boundary_counts(
-    counts: Mapping[str, int],
-) -> tuple[dict[str, int], dict[str, int]]:
-    """Partition field-block and UgCS route-boundary counts for report serialization."""
-
-    fields = {
-        str(boundary_id): int(count)
-        for boundary_id, count in counts.items()
-        if not is_route_boundary(str(boundary_id))
-    }
-    routes = {
-        str(boundary_id): int(count)
-        for boundary_id, count in counts.items()
-        if is_route_boundary(str(boundary_id))
-    }
-    return ordered_block_count_payload(fields), ordered_block_count_payload(routes)
 
 
 __all__ = [

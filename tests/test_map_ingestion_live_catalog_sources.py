@@ -68,7 +68,8 @@ def test_boundary_records_type_ugcs_envelopes_separately_from_blocks(
     )
     (source / "Big 1.kml").write_text(
         """
-        <kml><Document><Placemark><name>Big 1/Still boundary</name><Polygon>
+        <kml><Document><Placemark><name>Route Alpha</name>
+          <styleUrl>#ugcs-route-boundary</styleUrl><Polygon>
           <outerBoundaryIs><LinearRing>
             <coordinates>-123,37 -120,37 -120,40</coordinates>
           </LinearRing></outerBoundaryIs>
@@ -83,10 +84,8 @@ def test_boundary_records_type_ugcs_envelopes_separately_from_blocks(
 
     assert records["Ca"]["boundary_type"] == "vineyard_block"
     assert records["Ca"]["boundary_id"] == "vineyard_block:ca"
-    assert records["Big 1/Still boundary"]["boundary_type"] == "ugcs_route_boundary"
-    assert records["Big 1/Still boundary"]["boundary_id"] == (
-        "ugcs_route_boundary:big-1-still-boundary"
-    )
+    assert records["Route Alpha"]["boundary_type"] == "ugcs_route_boundary"
+    assert records["Route Alpha"]["boundary_id"] == ("ugcs_route_boundary:route-alpha")
 
 
 def test_sensor_records_from_csv_use_postgis_coordinates(tmp_path: Path) -> None:

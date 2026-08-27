@@ -1,6 +1,6 @@
 """Decode PostGIS GeoJSON polygon geometry for direct production consumers.
 
-The live boundary reader and transient sorter KMZ exporter share this owner so coordinate
+The live boundary reader and explicit KMZ interchange exporter share this owner so coordinate
 validation, polygon grouping, hole preservation, and geometry-collection recursion cannot
 drift between paths.
 """

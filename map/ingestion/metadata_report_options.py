@@ -34,7 +34,7 @@ class MetadataReportOptions(_MediaInspectionOptions):
         sample_limit: Maximum number of sample records retained in summaries.
         max_sidecar_bytes: Largest text-sidecar payload to read.
         parse_sidecar_content: Whether parseable text sidecars are inspected.
-        block_kml_dir: Optional directory of vineyard-block KML geometry.
+        boundary_source: Optional typed boundary source for spatial assignment.
         extractor_s3_temp_root: Optional temporary S3 location used to materialize extractor
             inputs.
         max_extractor_input_bytes: Maximum source-media size passed to an extractor; zero means
@@ -50,7 +50,7 @@ class MetadataReportOptions(_MediaInspectionOptions):
     sample_limit: int = 25
     max_sidecar_bytes: int = 64_000
     parse_sidecar_content: bool = True
-    block_kml_dir: str | None = None
+    boundary_source: str | None = None
     extractor_s3_temp_root: str | None = None
     max_extractor_input_bytes: int = 0
     extractor_workers: int = 1

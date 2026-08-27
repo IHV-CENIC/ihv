@@ -167,9 +167,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--boundary-source",
+        "--archive-boundary-source",
         type=Path,
-        help="Explicit KML/KMZ override; the default reads live PostGIS boundaries.",
+        help="Explicit archived KML/KMZ source; the default reads live PostGIS boundaries.",
     )
     add_coordinate_unit_argument(parser)
     parser.add_argument(
@@ -201,8 +201,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not sources:
         parser.error("No UgCS JSON source files found")
     block_polygons = (
-        parse_kml_polygons(args.boundary_source)
-        if args.boundary_source
+        parse_kml_polygons(args.archive_boundary_source)
+        if args.archive_boundary_source
         else load_postgis_block_polygons()
     )
     manifest = export_route_summaries(

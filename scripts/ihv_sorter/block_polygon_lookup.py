@@ -1,8 +1,8 @@
 """Map GPS points to named block polygons.
 
-KML/KMZ polygon loading is shared with map ingestion through
-``map.ingestion.spatial_kml.parse_kml_polygons``. Generic polygon containment
-and bounds are owned by ``GIS.kmz.kml_polygon_geometry``.
+The sorter receives current typed polygons from PostGIS. Generic polygon containment and
+bounds are owned by ``GIS.kmz.kml_polygon_geometry`` because those coordinate algorithms are
+storage-format independent.
 """
 
 from __future__ import annotations

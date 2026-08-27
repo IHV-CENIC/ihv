@@ -22,7 +22,9 @@ from map.ingestion.extractor_execution_contracts import (
 from map.ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_media_objects import S3MediaObject as _S3MediaObject
 from map.ingestion.s3_text_objects import load_s3_text_object as _load_s3_text_object
-from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from map.ingestion.spatial_boundary_source import (
+    SpatialBoundarySnapshot as _SpatialBoundarySnapshot,
+)
 from map.ingestion.sorted_metadata_report_adaptation import (
     adapt_sorted_set_record_for_validation as _adapt_sorted_set_record_for_validation,
 )
@@ -50,7 +52,7 @@ def build_sorted_set_records(
     sidecar_loader: _SidecarLoader | None,
     embedded_gps_loader: _EmbeddedGpsLoader | None,
     embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None,
-    block_polygons: _BlockPolygons | None,
+    boundary_snapshot: _SpatialBoundarySnapshot | None,
     extractor_runner: _ExtractorRunner | None,
     rasterio_reader: _RasterioReader | None,
 ) -> list[dict[str, Any]]:
@@ -64,7 +66,7 @@ def build_sorted_set_records(
         sidecar_loader: Optional loader for text-sidecar content.
         embedded_gps_loader: Optional single-file embedded-GPS loader.
         embedded_gps_batch_loader: Optional batch embedded-GPS loader.
-        block_polygons: Optional polygons used for spatial assignment.
+        boundary_snapshot: Optional typed boundary source snapshot for spatial assignment.
         extractor_runner: Optional external extractor runner.
         rasterio_reader: Optional Rasterio reader for raster metadata.
 
@@ -80,7 +82,7 @@ def build_sorted_set_records(
         max_sets=None,
         max_sidecar_bytes=config.max_sidecar_bytes,
         parse_sidecar_content=config.parse_sidecar_content,
-        block_kml_dir=config.block_kml_dir,
+        boundary_source=config.boundary_source,
         parse_embedded_gps_content=config.parse_embedded_gps_content,
         max_embedded_gps_files_per_set=config.max_embedded_gps_files_per_set,
         max_embedded_gps_sets=config.max_embedded_gps_sets,
@@ -100,7 +102,7 @@ def build_sorted_set_records(
         intake_options,
         max_sets=None,
         sidecar_loader=sidecar_loader,
-        block_polygons=block_polygons,
+        boundary_snapshot=boundary_snapshot,
         embedded_gps_loader=embedded_gps_loader,
         embedded_gps_batch_loader=embedded_gps_batch_loader,
         extractor_runner=extractor_runner,

@@ -21,8 +21,7 @@ from map.ingestion.split_candidate_sections import (
     shared_context_payload,
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
-from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.spatial_boundary_labels import is_route_boundary
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 from map.ingestion.value_helpers import (
     mapping_or_empty as _mapping,
     percentage_or_zero as _percent,
@@ -33,7 +32,7 @@ from map.ingestion.value_helpers import (
 def build_split_candidate(
     files: Sequence[Mapping[str, Any]],
     *,
-    block_polygons: BlockPolygons | None,
+    spatial_boundaries: SpatialBoundaryPolygons | None,
     spatial_assignment: Mapping[str, Any] | None,
     capture_context: SpatialCaptureContext | None = None,
     policy: SplitCandidatePolicy | None = None,
@@ -46,7 +45,7 @@ def build_split_candidate(
 
     Args:
         files: Serialized file records with sidecar or embedded GPS metadata.
-        block_polygons: Boundary polygons used to match ordered GPS points.
+        spatial_boundaries: Separately typed boundaries used to match ordered GPS points.
         spatial_assignment: Serialized assignment payload; only multi-block
             review assignments are eligible.
         capture_context: Optional capture metadata used to scope route
@@ -59,20 +58,20 @@ def build_split_candidate(
         operator split review, otherwise ``None``.
     """
 
-    if block_polygons is None or not _is_multi_block_review(spatial_assignment):
+    if spatial_boundaries is None or not _is_multi_block_review(spatial_assignment):
         return None
     settings = policy or SplitCandidatePolicy()
     context = capture_context or SpatialCaptureContext()
     if context.requires_single_block():
         return None
     boundary_candidate = _routes.nonadjacent_boundary_candidate(spatial_assignment)
-    assignment_polygons = context.applicable_polygons(block_polygons)
-    if not assignment_polygons:
+    assignment_boundaries = context.applicable_boundaries(spatial_boundaries)
+    if not assignment_boundaries.vineyard_blocks:
         return boundary_candidate
     evidence = ordered_gps_evidence(files)
     if not evidence:
         return boundary_candidate
-    matches = match_split_candidate_points(evidence, assignment_polygons)
+    matches = match_split_candidate_points(evidence, assignment_boundaries)
     analysis = analyze_split_candidate_points(
         matches,
         total_point_count=len(evidence),
@@ -95,7 +94,7 @@ def build_split_candidate(
     sections = _routes.attach_route_footprints(
         sections,
         evidence,
-        assignment_polygons,
+        assignment_boundaries.vineyard_blocks,
     )
     section_blocks = [str(section.get("block_id") or "") for section in sections]
     one_section_per_block = len(section_blocks) == len(set(section_blocks))
@@ -140,8 +139,8 @@ def build_split_candidate(
         "point_count": len(evidence),
         "matched_point_count": len(analysis.split_points),
         "field_point_count": len(analysis.field_points),
-        "route_boundary_block_counts": dict(analysis.route_boundary_counts),
-        "route_boundary_point_count": len(matches.points) - len(analysis.field_points),
+        "route_boundary_counts": dict(analysis.route_boundary_counts),
+        "route_boundary_point_count": matches.route_boundary_point_count,
         "route_boundary_verified": route_boundary_verified,
         "requires_adjacent_set_context_blocks": requires_adjacent_context,
         "one_section_per_block": one_section_per_block,
@@ -180,11 +179,7 @@ def _is_multi_block_review(spatial_assignment: Mapping[str, Any] | None) -> bool
     positive_blocks = [
         block
         for block, count in block_counts.items()
-        if (
-            str(block).strip()
-            and _positive_int(count) > 0
-            and not is_route_boundary(str(block))
-        )
+        if (str(block).strip() and _positive_int(count) > 0)
     ]
     if len(positive_blocks) >= 2:
         return True

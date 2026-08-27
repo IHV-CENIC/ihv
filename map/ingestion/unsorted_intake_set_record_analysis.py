@@ -26,7 +26,7 @@ from map.ingestion.spatial_capture_context import (
 from map.ingestion.spatial_capture_geometry import (
     build_capture_geometry as _build_capture_geometry,
 )
-from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons as _SpatialBoundaryPolygons
 from map.ingestion.split_candidates import build_split_candidate as _build_split_candidate
 from map.ingestion.unsorted_intake_extracted_metadata import (
     build_extracted_metadata as _build_extracted_metadata,
@@ -99,13 +99,13 @@ def analyze_set_record(
     spatial_assignment = _spatial_assignment(
         sidecar_points,
         embedded_points,
-        options.block_polygons,
+        options.spatial_boundaries,
         options.boundary_source,
         capture_context=capture_context,
     )
     split_candidate = _build_split_candidate(
         files,
-        block_polygons=options.block_polygons,
+        spatial_boundaries=options.spatial_boundaries,
         spatial_assignment=spatial_assignment,
         capture_context=capture_context,
     )
@@ -155,7 +155,7 @@ def analyze_set_record(
 def _spatial_assignment(
     sidecar_points: Sequence[tuple[float, float]],
     embedded_points: Sequence[tuple[float, float]],
-    block_polygons: _BlockPolygons | None,
+    spatial_boundaries: _SpatialBoundaryPolygons | None,
     boundary_source: str | None,
     *,
     capture_context: _SpatialCaptureContext,
@@ -165,7 +165,7 @@ def _spatial_assignment(
     Args:
         sidecar_points: Coordinates parsed from text sidecars.
         embedded_points: Coordinates recovered from source media.
-        block_polygons: Optional field-boundary geometry.
+        spatial_boundaries: Optional typed field and UgCS boundary geometry.
         boundary_source: Optional provenance path for the boundary geometry.
         capture_context: Source and classification evidence for assignment policy.
 
@@ -173,11 +173,11 @@ def _spatial_assignment(
         Spatial assignment evidence, or ``None`` when no boundaries are configured.
     """
 
-    if block_polygons is None:
+    if spatial_boundaries is None:
         return None
     return _assign_points_to_block(
         [*sidecar_points, *embedded_points],
-        block_polygons,
+        spatial_boundaries,
         boundary_source=boundary_source,
         capture_context=capture_context,
     )

@@ -35,7 +35,7 @@ def test_validation_reports_job_is_zero_config_ready() -> None:
     assert sorted_metadata["output_path"].endswith("sorted-media-metadata-report-full.json")
     assert sorted_metadata["parse_sidecar_content"] is True
     assert sorted_metadata["parse_embedded_gps_content"] is True
-    assert sorted_metadata["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    assert sorted_metadata["boundary_source"] == "postgis://gis/map_catalog_boundaries"
     assert sorted_metadata["max_embedded_gps_files_per_set"] == 0
     assert sorted_metadata["max_embedded_gps_sets"] == 0
     assert sorted_metadata["embedded_gps_sample_every"] == 1

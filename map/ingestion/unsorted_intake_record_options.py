@@ -19,14 +19,18 @@ from map.ingestion.extractor_recording_config import (
 )
 from map.ingestion.metadata_file_contracts import SidecarLoader
 from map.ingestion.s3_text_objects import load_s3_text_object
-from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
+from map.ingestion.spatial_boundary_source import (
+    SpatialBoundarySnapshot,
+    load_spatial_boundary_snapshot,
+)
+from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.unsorted_intake_sets import SetRecordOptions
 
 
 class UnsortedSetRecordOptionsConfig(Protocol):
     """Unsorted intake option fields that affect set-record construction."""
 
-    block_kml_dir: str | None
+    boundary_source: str | None
     embedded_gps_cache_root: str | None
     embedded_gps_max_points: int
     embedded_gps_sample_every: int
@@ -54,6 +58,7 @@ def build_unsorted_set_record_options(
     max_sets: int | None,
     sidecar_loader: SidecarLoader | None = None,
     block_polygons: BlockPolygons | None = None,
+    boundary_snapshot: SpatialBoundarySnapshot | None = None,
     embedded_gps_loader: EmbeddedGpsLoader | None = None,
     embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
     extractor_runner: ExtractorRunner | None = None,
@@ -65,7 +70,8 @@ def build_unsorted_set_record_options(
         config: Unsorted intake options with the fields that affect set record output.
         max_sets: Optional set limit for the caller; per-set fan-out passes ``None``.
         sidecar_loader: Optional text-object loader used for SRT, MRK, GPX, and CSV sidecars.
-        block_polygons: Preloaded block polygons; otherwise ``config.block_kml_dir`` is parsed.
+        block_polygons: Preloaded physical-block polygons for tests and local callers.
+        boundary_snapshot: Preloaded typed source snapshot shared with cache identity.
         embedded_gps_loader: Optional single-file embedded GPS loader.
         embedded_gps_batch_loader: Optional batch embedded GPS loader.
         extractor_runner: Optional process runner for external metadata tools.
@@ -84,6 +90,10 @@ def build_unsorted_set_record_options(
         gps_batch_loader = _unsorted_embedded_gps_batch_loader(
             config.embedded_gps_sample_every
         )
+    snapshot = boundary_snapshot or load_spatial_boundary_snapshot(
+        config.boundary_source,
+        block_polygons=block_polygons,
+    )
     return SetRecordOptions(
         sorted_prefix=config.sorted_prefix,
         sample_limit=config.sample_limit,
@@ -112,22 +122,10 @@ def build_unsorted_set_record_options(
             max_input_bytes=config.max_extractor_input_bytes,
             endpoint_url=config.endpoint_url,
         ),
-        block_polygons=_loaded_block_polygons(config, block_polygons),
-        boundary_source=config.block_kml_dir,
+        spatial_boundaries=snapshot.polygons if snapshot else None,
+        boundary_source=snapshot.source if snapshot else None,
         extractor_workers=config.extractor_workers,
     )
-
-
-def _loaded_block_polygons(
-    config: UnsortedSetRecordOptionsConfig,
-    block_polygons: BlockPolygons | None,
-) -> BlockPolygons | None:
-    """Return caller-provided block polygons or parse the configured KML source."""
-
-    if block_polygons is not None or not config.block_kml_dir:
-        return block_polygons
-    loaded_block_polygons = parse_kml_polygons(config.block_kml_dir)
-    return loaded_block_polygons or None
 
 
 def _unsorted_embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:

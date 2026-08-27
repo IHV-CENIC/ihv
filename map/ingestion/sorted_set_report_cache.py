@@ -19,14 +19,14 @@ from map.ingestion.dagster_artifact_io import (
 from map.ingestion.s3_media_objects import S3MediaObject
 
 
-SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 13
+SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 14
 
 
 class SortedSetReportCacheOptions(Protocol):
     """Subset of metadata-report options that affects per-set cache identity."""
 
     uri: str
-    block_kml_dir: str | None
+    boundary_source: str | None
     embedded_gps_cache_root: str | None
     embedded_gps_max_points: int
     embedded_gps_sample_every: int
@@ -54,6 +54,8 @@ def cached_sorted_set_metadata_report(
     sorted_prefix: str,
     relative_parent: str,
     objects: Sequence[S3MediaObject],
+    *,
+    boundary_revision: str | None = None,
 ) -> dict[str, Any] | None:
     """Load a cached per-set report when the inventory signature is unchanged.
 
@@ -74,6 +76,7 @@ def cached_sorted_set_metadata_report(
         sorted_prefix,
         relative_parent,
         objects,
+        boundary_revision=boundary_revision,
     )
     payload = _read_optional_json_report(cache_path)
     if payload is None:
@@ -89,6 +92,8 @@ def write_sorted_set_metadata_report_cache(
     relative_parent: str,
     objects: Sequence[S3MediaObject],
     report: Mapping[str, Any],
+    *,
+    boundary_revision: str | None = None,
 ) -> None:
     """Persist one sorted-set report under its inventory and option signature.
 
@@ -110,6 +115,7 @@ def write_sorted_set_metadata_report_cache(
         sorted_prefix,
         relative_parent,
         objects,
+        boundary_revision=boundary_revision,
     )
     _write_optional_json_report(
         cache_path,
@@ -121,6 +127,7 @@ def write_sorted_set_metadata_report_cache(
                 sorted_prefix,
                 relative_parent,
                 objects,
+                boundary_revision=boundary_revision,
             ),
         },
     )
@@ -132,6 +139,8 @@ def sorted_set_report_cache_path(
     sorted_prefix: str,
     relative_parent: str,
     objects: Sequence[S3MediaObject],
+    *,
+    boundary_revision: str | None = None,
 ) -> _ArtifactLocation | None:
     """Return the per-set report cache path for the current inventory signature.
 
@@ -154,6 +163,7 @@ def sorted_set_report_cache_path(
         sorted_prefix,
         relative_parent,
         objects,
+        boundary_revision=boundary_revision,
     )
     digest = hashlib.sha256(json.dumps(signature, sort_keys=True).encode("utf-8")).hexdigest()
     return _join_artifact_uri(config.set_report_cache_root, f"{digest}.json")
@@ -165,6 +175,8 @@ def sorted_set_report_signature_payload(
     sorted_prefix: str,
     relative_parent: str,
     objects: Sequence[S3MediaObject],
+    *,
+    boundary_revision: str | None = None,
 ) -> dict[str, Any]:
     """Build the stable cache signature for one sorted-media set report.
 
@@ -190,7 +202,8 @@ def sorted_set_report_signature_payload(
             for item in sorted(objects, key=lambda item: item.key)
         ],
         "options": {
-            "block_kml_dir": config.block_kml_dir,
+            "boundary_source": config.boundary_source,
+            "boundary_revision": boundary_revision,
             "embedded_gps_cache_root": config.embedded_gps_cache_root,
             "embedded_gps_max_points": config.embedded_gps_max_points,
             "embedded_gps_sample_every": config.embedded_gps_sample_every,

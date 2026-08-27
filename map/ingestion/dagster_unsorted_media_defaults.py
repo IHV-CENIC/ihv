@@ -23,8 +23,6 @@ from map.ingestion.unsorted_intake_options import (
 def unsorted_media_intake_defaults() -> dict[str, _Any]:
     """Return defaults used by the unsorted intake asset and schedule.
 
-    ``MAP_UNSORTED_BLOCK_KML_DIR`` alone may override the built-in cluster boundary source.
-
     Returns:
         Dagster op config for scanning unsorted media, including source URI,
         report path, sorted prefix, sampling limits, sidecar parsing, embedded
@@ -51,10 +49,7 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
             )
         ),
         "parse_sidecar_content": _bool_env("MAP_UNSORTED_PARSE_SIDECAR_CONTENT", True),
-        "block_kml_dir": _os.environ.get(
-            "MAP_UNSORTED_BLOCK_KML_DIR",
-            _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
-        ),
+        "boundary_source": _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         **_embedded_gps_defaults(
             "MAP_UNSORTED",
             default_max_media_bytes=0,

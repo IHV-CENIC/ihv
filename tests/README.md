@@ -146,6 +146,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_spatial_route_boundaries.py`          | boundary-label and capture-policy owners             |
 | `test_map_ingestion_spatial_assignment.py`                | point-to-block assignment and review policy          |
 | `test_map_ingestion_spatial_assignment_owners.py`         | direct assignment API and record-owner boundaries    |
+| `test_map_ingestion_spatial_boundary_source.py`           | direct typed PostGIS runtime and KMZ exclusion       |
 | `test_map_ingestion_spatial_kml.py`                       | KML and KMZ boundary-loading contracts               |
 | `test_map_ingestion_split_candidate_analysis.py`          | split point matching and policy owner boundary       |
 | `test_map_ingestion_split_candidate_policy.py`            | split threshold and context filtering policy         |

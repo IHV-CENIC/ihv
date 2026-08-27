@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 from map.ingestion import spatial_classifier
 from map.ingestion.cli import main as ingestion_main
+from map.ingestion.spatial_boundary_source import POSTGIS_BOUNDARY_SOURCE
 from map.ingestion.spatial_classifier import classify_unsorted_report_spatially
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def test_spatial_classifier_has_no_report_writer_facade() -> None:
@@ -22,7 +24,7 @@ def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:
 
     report = classify_unsorted_report_spatially(
         _intake_report(),
-        _h4_polygons(),
+        SpatialBoundaryPolygons.vineyard_only(_h4_polygons()),
         boundary_source="fixture-boundaries.kmz",
     )
 
@@ -59,14 +61,17 @@ def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:
 def test_cli_spatial_classify_writes_augmented_report(
     tmp_path: Path,
     capsys: pytest.CaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The CLI exposes the spatial classifier as a report-to-report path."""
+    """The CLI classifies against current PostGIS geometry."""
 
     report_path = tmp_path / "unsorted-intake.json"
-    boundary_path = tmp_path / "H4.kml"
     output_path = tmp_path / "classified.json"
     report_path.write_text(json.dumps(_intake_report()), encoding="utf-8")
-    boundary_path.write_text(_h4_kml(), encoding="utf-8")
+    monkeypatch.setattr(
+        "map.ingestion.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
+        lambda: SpatialBoundaryPolygons.vineyard_only(_h4_polygons()),
+    )
 
     assert (
         ingestion_main(
@@ -74,8 +79,8 @@ def test_cli_spatial_classify_writes_augmented_report(
                 "spatial-classify",
                 "--report",
                 str(report_path),
-                "--block-kml-dir",
-                str(boundary_path),
+                "--boundary-source",
+                POSTGIS_BOUNDARY_SOURCE,
                 "--output",
                 str(output_path),
             ]
@@ -88,6 +93,19 @@ def test_cli_spatial_classify_writes_augmented_report(
     assert response["output"] == str(output_path)
     assert response["summary"]["spatial_classification"]["classified_set_count"] == 1
     assert classified["sets"][0]["sorting_candidate"]["block_id"] == "H4"
+
+
+def test_current_spatial_loader_rejects_kmz_reference(tmp_path: Path) -> None:
+    """Current-data classification cannot be redirected to a KMZ archive."""
+
+    report_path = tmp_path / "unsorted-intake.json"
+    report_path.write_text(json.dumps(_intake_report()), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="explicit KML/KMZ archive function"):
+        spatial_classifier.build_spatial_classification_report(
+            report_path,
+            boundary_source="GIS/archived-boundaries.kmz",
+        )
 
 
 def _intake_report() -> dict[str, object]:

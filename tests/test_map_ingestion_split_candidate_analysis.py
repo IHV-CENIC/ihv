@@ -11,6 +11,7 @@ from map.ingestion.split_candidate_analysis import (
 from map.ingestion.split_candidate_evidence import GpsEvidence
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.split_candidate_sections import SplitCandidatePoint
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def test_match_split_candidate_points_prefers_fields_and_counts_match_quality() -> None:
@@ -22,32 +23,35 @@ def test_match_split_candidate_points_prefers_fields_and_counts_match_quality() 
             GpsEvidence((-122.4201, 38.5001), "route.SRT", "sidecar_gps"),
             GpsEvidence((0.0, 0.0), "outside.SRT", "sidecar_gps"),
         ),
-        {
-            "H4": [
-                [
-                    (-122.41, 38.49),
-                    (-122.39, 38.49),
-                    (-122.39, 38.51),
-                    (-122.41, 38.51),
-                ]
-            ],
-            "Big 1/Still boundary": [
-                [
-                    (-122.46, 38.48),
-                    (-122.38, 38.48),
-                    (-122.38, 38.52),
-                    (-122.46, 38.52),
-                ]
-            ],
-        },
+        SpatialBoundaryPolygons(
+            vineyard_blocks={
+                "H4": [
+                    [
+                        (-122.41, 38.49),
+                        (-122.39, 38.49),
+                        (-122.39, 38.51),
+                        (-122.41, 38.51),
+                    ]
+                ],
+            },
+            ugcs_route_boundaries={
+                "Big 1/Still boundary": [
+                    [
+                        (-122.46, 38.48),
+                        (-122.38, 38.48),
+                        (-122.38, 38.52),
+                        (-122.46, 38.52),
+                    ]
+                ],
+            },
+        ),
     )
 
-    assert [point.block_id for point in matches.points] == [
-        "H4",
-        "Big 1/Still boundary",
-    ]
+    assert [point.block_id for point in matches.points] == ["H4"]
     assert matches.ambiguous_point_count == 1
     assert matches.unmatched_point_count == 1
+    assert matches.route_boundary_counts == {"Big 1/Still boundary": 1}
+    assert matches.route_boundary_point_count == 1
 
 
 def test_analyze_split_candidate_points_separates_route_and_home_context() -> None:
@@ -56,12 +60,12 @@ def test_analyze_split_candidate_points_separates_route_and_home_context() -> No
     matches = SplitCandidatePointMatches(
         points=tuple(
             SplitCandidatePoint(block_id, index, f"{index}.jpg", "embedded_gps")
-            for index, block_id in enumerate(
-                ("G", "G", "Big 1/Still boundary", "H2", "N", "N")
-            )
+            for index, block_id in enumerate(("G", "G", "H2", "N", "N"))
         ),
         unmatched_point_count=2,
         ambiguous_point_count=1,
+        route_boundary_counts={"Big 1/Still boundary": 1},
+        route_boundary_point_count=1,
     )
 
     analysis = analyze_split_candidate_points(

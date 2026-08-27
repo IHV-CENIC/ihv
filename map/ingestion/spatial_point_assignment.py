@@ -14,17 +14,16 @@ from map.ingestion.spatial_assignment_payload import (
     build_review_assignment,
 )
 from map.ingestion.spatial_best_fit import (
-    best_fit_suggestion,
+    best_fit_block_suggestion,
     build_best_fit_analysis,
-    is_weak_route_boundary_best_fit,
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
-from map.ingestion.spatial_boundary_labels import is_route_boundary
 from scripts.ihv_sorter.block_hit_summaries import ranked_block_counts
 
 
 def build_point_assignment(
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     ignored_block_counts: Mapping[str, int],
     *,
     point_count: int,
@@ -37,10 +36,11 @@ def build_point_assignment(
 
     Args:
         block_counts: Non-empty point hit counts retained after outlier filtering.
+        route_boundary_counts: UgCS envelope hits retained as non-block evidence.
         ignored_block_counts: Endpoint outlier counts excluded from assignment policy.
         point_count: Total number of valid GPS points considered.
         unmatched_point_count: Valid points outside every applicable boundary.
-        boundary_source: Optional KML/KMZ source path included in the payload.
+        boundary_source: Optional typed boundary source identifier included in the payload.
         boundary_fit: Precomputed footprint evidence retained for review reports.
         capture_context: Capture-type policy used for strict single-block sources.
 
@@ -49,20 +49,38 @@ def build_point_assignment(
         a review assignment describing the ambiguous point evidence.
     """
 
-    best_fit = build_best_fit_analysis(block_counts, point_count)
+    best_fit = build_best_fit_analysis(block_counts, route_boundary_counts, point_count)
     ranked = ranked_block_counts(block_counts)
-    top_block, top_count = ranked[0]
-    suggested_block = best_fit_suggestion(best_fit, top_block)
-    if is_weak_route_boundary_best_fit(best_fit, top_block):
+    if not ranked:
+        route_ranked = ranked_block_counts(route_boundary_counts)
+        top_route = route_ranked[0][0]
         return build_review_assignment(
-            assignment_method="weak_route_boundary_fit",
+            assignment_method="route_boundary_gps_intersection",
             point_count=point_count,
             unmatched_point_count=unmatched_point_count,
             boundary_source=boundary_source,
-            reason="route-boundary GPS fit is too weak for automated sorting",
+            reason="UgCS route boundary spans multiple vineyard blocks",
             block_counts=block_counts,
+            route_boundary_counts=route_boundary_counts,
+            ignored_block_counts=ignored_block_counts,
+            suggested_route_boundary_id=top_route,
+            best_fit=best_fit,
+            boundary_fit=boundary_fit,
+        )
+    top_block, top_count = ranked[0]
+    suggested_block = best_fit_block_suggestion(best_fit, top_block)
+    if best_fit and best_fit.get("route_boundary_id"):
+        return build_review_assignment(
+            assignment_method="route_boundary_dominates_field_hits",
+            point_count=point_count,
+            unmatched_point_count=unmatched_point_count,
+            boundary_source=boundary_source,
+            reason="UgCS route evidence dominates sparse vineyard-block hits",
+            block_counts=block_counts,
+            route_boundary_counts=route_boundary_counts,
             ignored_block_counts=ignored_block_counts,
             suggested_block_id=suggested_block,
+            suggested_route_boundary_id=str(best_fit.get("route_boundary_id") or ""),
             best_fit=best_fit,
             boundary_fit=boundary_fit,
         )
@@ -74,6 +92,7 @@ def build_point_assignment(
             boundary_source=boundary_source,
             reason="GPS points tie across multiple block assignments",
             block_counts=block_counts,
+            route_boundary_counts=route_boundary_counts,
             ignored_block_counts=ignored_block_counts,
             suggested_block_id=suggested_block,
             best_fit=best_fit,
@@ -88,6 +107,7 @@ def build_point_assignment(
             block_id=top_block,
             point_count=point_count,
             block_counts=block_counts,
+            route_boundary_counts=route_boundary_counts,
             unmatched_point_count=unmatched_point_count,
             boundary_source=boundary_source,
             best_fit=best_fit,
@@ -103,21 +123,9 @@ def build_point_assignment(
             boundary_source=boundary_source,
             reason="GPS points intersect multiple blocks",
             block_counts=block_counts,
+            route_boundary_counts=route_boundary_counts,
             ignored_block_counts=ignored_block_counts,
             suggested_block_id=suggested_block,
-            best_fit=best_fit,
-            boundary_fit=boundary_fit,
-        )
-    if is_route_boundary(top_block):
-        return build_review_assignment(
-            assignment_method="route_boundary_gps_intersection",
-            point_count=point_count,
-            unmatched_point_count=unmatched_point_count,
-            boundary_source=boundary_source,
-            reason="UgCS route boundary spans multiple vineyard blocks",
-            block_counts=block_counts,
-            ignored_block_counts=ignored_block_counts,
-            suggested_block_id=top_block,
             best_fit=best_fit,
             boundary_fit=boundary_fit,
         )
@@ -125,6 +133,7 @@ def build_point_assignment(
         block_id=top_block,
         point_count=point_count,
         block_counts={top_block: top_count},
+        route_boundary_counts=route_boundary_counts,
         unmatched_point_count=unmatched_point_count,
         boundary_source=boundary_source,
         best_fit=best_fit,

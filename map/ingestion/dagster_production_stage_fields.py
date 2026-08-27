@@ -4,7 +4,7 @@ from __future__ import annotations
 
 SPATIAL_CLASSIFICATION_CONFIG_FIELDS = (
     "spatial_report_output_path",
-    "block_kml_dir",
+    "boundary_source",
     "sorted_prefix",
 )
 

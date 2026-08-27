@@ -126,7 +126,7 @@ def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
                             "suitable for split review: G: 58/437 (13.3%); "
                             "N: 379/437 (86.7%)"
                         ),
-                        "route_boundary_block_counts": {
+                        "route_boundary_counts": {
                             "Big 2/Still boundary": 385,
                             "Big 3/Still boundary": 76,
                         },
@@ -345,7 +345,7 @@ def test_build_unsorted_review_table_suppresses_dominant_split_payload() -> None
                         "block_counts": {"Cb": 5, "Cc": 491},
                         "best_fit": {
                             "block_id": "Cc",
-                            "boundary_kind": "field_block",
+                            "boundary_type": "vineyard_block",
                             "confidence": "high",
                             "coverage_percent": 98.2,
                         },

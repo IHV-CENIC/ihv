@@ -2,6 +2,14 @@
 
 ## 2026-08-26
 
+- Separated vineyard blocks from UgCS route boundaries throughout spatial assignment, caches,
+  sorting candidates, and review-table outputs. Current report and sorter paths now query typed
+  PostGIS boundaries directly and reject KMZ/KML archive paths; archive parsing remains behind
+  explicit migration, inspection, and interchange commands. Immutable Dagster image
+  `sha256:977735399e972381a5f4629d4c30da95420958504f64c3ffbf410e1f5868ebb0` passed the full
+  validation gate and regenerated the sorted and unsorted reports in successful runs
+  `6ffc7691-642d-4805-b4b0-c530afe6b7c7` and `234b2b9f-fd35-4d15-ac07-bdd9b7dda272`.
+
 - Hardened sensor ingestion against PostgreSQL and storage stalls. Blocking writes now leave
   the async HTTP event loop through the application thread pool, process-only `/livez` is
   separate from database-backed `/readyz`, and live repository connections apply bounded

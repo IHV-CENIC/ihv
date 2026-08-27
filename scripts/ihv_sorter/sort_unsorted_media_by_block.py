@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assign unsorted media to IHV blocks using GPS metadata and KML polygons.
+"""Assign unsorted media to IHV blocks using GPS metadata and live PostGIS polygons.
 
 Set semantics:
 - I360: each video file is its own set.
@@ -57,9 +57,7 @@ def main() -> int:
             unsorted_root=unsorted_root,
         )
 
-        block_polygons, block_bounds, block_order = load_block_context(
-            run_setup.boundary_source
-        )
+        block_polygons, block_bounds, block_order = load_block_context()
 
         max_sets = args.max_sets
         inventory, media_metadata, tree, changes = prepare_sorter_inventory(

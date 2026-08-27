@@ -15,14 +15,12 @@ from scripts.ihv_sorter.runtime_s3 import resolve_sorter_input_context
 def _validate_sorter_paths(
     *,
     unsorted_root: Path,
-    boundary_source: Path,
     s3_mode: bool,
 ) -> None:
     """Validate the local inputs required by sorter run setup.
 
     Args:
         unsorted_root: Resolved unsorted-media root.
-        boundary_source: KMZ, KML, or directory containing block boundaries.
         s3_mode: Whether the input is S3-backed and has no local root to validate.
 
     Raises:
@@ -31,8 +29,6 @@ def _validate_sorter_paths(
 
     if not s3_mode and not unsorted_root.is_dir():
         raise SystemExit(f"Unsorted root not found: {unsorted_root}")
-    if not boundary_source.exists():
-        raise SystemExit(f"Boundary source not found: {boundary_source}")
 
 
 @dataclass(frozen=True)
@@ -41,13 +37,11 @@ class SorterRunSetup:
 
     Attributes:
         input_context: Local or S3-backed input context for the run.
-        boundary_source: Resolved KMZ, KML, or directory boundary source.
         output_paths: Report and progress output paths selected for the run.
         progress: Progress tracker initialized with source and output metadata.
     """
 
     input_context: SorterInputContext
-    boundary_source: Path
     output_paths: SorterOutputPaths
     progress: SorterProgressTracker
 
@@ -62,17 +56,15 @@ def resolve_sorter_run_setup(args: argparse.Namespace) -> SorterRunSetup:
         Resolved run setup consumed by the sorter entrypoint.
 
     Raises:
-        SystemExit: If the local unsorted root or boundary source is missing.
+        SystemExit: If the local unsorted root is missing.
     """
     input_context = resolve_sorter_input_context(
         args.unsorted_root,
         s3_endpoint_url=args.s3_endpoint_url,
     )
     unsorted_root = input_context.unsorted_root
-    boundary_source = args.boundary_source.resolve()
     _validate_sorter_paths(
         unsorted_root=unsorted_root,
-        boundary_source=boundary_source,
         s3_mode=input_context.s3_mode,
     )
 
@@ -91,7 +83,6 @@ def resolve_sorter_run_setup(args: argparse.Namespace) -> SorterRunSetup:
     )
     return SorterRunSetup(
         input_context=input_context,
-        boundary_source=boundary_source,
         output_paths=output_paths,
         progress=progress,
     )

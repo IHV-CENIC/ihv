@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os as _os
 from collections.abc import Mapping as _Mapping
 from typing import Any as _Any
 
@@ -39,9 +38,6 @@ def review_unsorted_intake_config(
     parse_embedded_gps_content: bool,
 ) -> dict[str, _Any]:
     """Return the review-oriented unsorted intake config shared by cluster jobs.
-
-    ``MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR`` may override the built-in cluster boundary
-    source for validation only.
 
     Args:
         output_path: Report path for the unsorted-intake output.
@@ -84,10 +80,7 @@ def review_unsorted_intake_config(
             _DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES,
         ),
         "parse_sidecar_content": True,
-        "block_kml_dir": _os.environ.get(
-            "MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR",
-            _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
-        ),
+        "boundary_source": _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         "parse_embedded_gps_content": parse_embedded_gps_content,
         "embedded_gps_sample_every": _int_env(
             "MAP_VALIDATION_UNSORTED_EMBEDDED_GPS_SAMPLE_EVERY",

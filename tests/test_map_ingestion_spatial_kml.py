@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from zipfile import ZipFile
 
-from map.ingestion.spatial_kml import parse_kml_polygons
+from map.ingestion.spatial_kml import parse_kml_polygons, parse_spatial_boundary_polygons
 from scripts.ihv_sorter.block_polygon_lookup import blocks_for_point
 
 
@@ -80,8 +80,45 @@ def test_parse_kml_polygons_loads_block_placemarks_from_kmz(tmp_path: Path) -> N
 def test_current_ihv_kmz_loads_block_boundaries() -> None:
     """Keep map ingestion pointed at the checked-in current vineyard KMZ."""
 
-    polygons = parse_kml_polygons(Path("GIS/IHV-2026-06-24.kmz"))
+    source = Path("GIS/IHV-2026-06-24.kmz")
+    boundaries = parse_spatial_boundary_polygons(source)
+    polygons = parse_kml_polygons(source)
 
     assert len(polygons) >= 30
     assert "H4" in polygons
     assert "Sensor Point" not in polygons
+    assert sorted(boundaries.ugcs_route_boundaries) == [
+        "Big 1/Still boundary",
+        "Big 2/Still boundary",
+        "Big 3/Still boundary",
+        "Big 4/Still boundary",
+        "C High PG boundary",
+    ]
+    assert not set(boundaries.ugcs_route_boundaries) & set(polygons)
+
+
+def test_parse_spatial_boundaries_uses_metadata_not_name_suffix(tmp_path: Path) -> None:
+    """A name cannot turn a block into a route or hide an explicitly typed UgCS route."""
+
+    kml = tmp_path / "typed.kml"
+    kml.write_text(
+        """
+        <kml><Document>
+          <Placemark><name>North boundary</name><Polygon><outerBoundaryIs><LinearRing>
+            <coordinates>-122,38 -121,38 -121,39</coordinates>
+          </LinearRing></outerBoundaryIs></Polygon></Placemark>
+          <Placemark><name>Route Alpha</name><styleUrl>#ugcs-route-boundary</styleUrl>
+            <Polygon><outerBoundaryIs><LinearRing>
+              <coordinates>-123,37 -120,37 -120,40</coordinates>
+            </LinearRing></outerBoundaryIs></Polygon>
+          </Placemark>
+        </Document></kml>
+        """,
+        encoding="utf-8",
+    )
+
+    boundaries = parse_spatial_boundary_polygons(kml)
+
+    assert sorted(boundaries.vineyard_blocks) == ["North boundary"]
+    assert sorted(boundaries.ugcs_route_boundaries) == ["Route Alpha"]
+    assert sorted(parse_kml_polygons(kml)) == ["North boundary"]

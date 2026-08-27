@@ -39,7 +39,7 @@ def _add_unsorted_intake_parser(subcommands: _Subcommands) -> None:
     parser.add_argument("--max-sets", type=int)
     parser.add_argument("--max-sidecar-bytes", type=int, default=64_000)
     parser.add_argument("--parse-sidecar-content", action="store_true")
-    parser.add_argument("--block-kml-dir")
+    parser.add_argument("--boundary-source")
     _add_media_inspection_arguments(parser)
     parser.add_argument("--processed-copy-report-path")
     parser.add_argument("--output")
@@ -64,7 +64,7 @@ def _unsorted_intake_options(args: _argparse.Namespace) -> _UnsortedIntakeOption
         max_sets=args.max_sets,
         max_sidecar_bytes=args.max_sidecar_bytes,
         parse_sidecar_content=args.parse_sidecar_content,
-        block_kml_dir=args.block_kml_dir,
+        boundary_source=args.boundary_source,
         processed_copy_report_path=args.processed_copy_report_path,
         **media_inspection.as_kwargs(),
     )

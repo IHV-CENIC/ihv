@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def test_spatial_capture_context_from_classification_normalizes_values() -> None:
@@ -28,11 +29,13 @@ def test_spatial_capture_context_from_classification_normalizes_values() -> None
 def test_spatial_capture_context_filters_big_route_boundaries_by_capture_type() -> None:
     """Big routes require M3M multispectral altitude; I360 is field-block only."""
 
-    polygons = {
-        "Big 1/Still boundary": [[(-122.43, 38.48), (-122.38, 38.48)]],
-        "H5 route boundary": [[(-122.43, 38.48), (-122.38, 38.48)]],
-        "H5": [[(-122.41, 38.49), (-122.39, 38.49)]],
-    }
+    boundaries = SpatialBoundaryPolygons(
+        vineyard_blocks={"H5": [[(-122.41, 38.49), (-122.39, 38.49)]]},
+        ugcs_route_boundaries={
+            "Big 1/Still boundary": [[(-122.43, 38.48), (-122.38, 38.48)]],
+            "H5 route boundary": [[(-122.43, 38.48), (-122.38, 38.48)]],
+        },
+    )
 
     i360_context = SpatialCaptureContext.from_classification(
         source="i360",
@@ -73,19 +76,21 @@ def test_spatial_capture_context_filters_big_route_boundaries_by_capture_type() 
         },
     )
 
-    assert sorted(i360_context.applicable_polygons(polygons)) == ["H5"]
-    assert sorted(mini_context.applicable_polygons(polygons)) == ["H5", "H5 route boundary"]
-    assert sorted(low_m3m_context.applicable_polygons(polygons)) == [
-        "H5",
-        "H5 route boundary",
+    assert sorted(i360_context.applicable_boundaries(boundaries).ugcs_route_boundaries) == []
+    assert sorted(mini_context.applicable_boundaries(boundaries).ugcs_route_boundaries) == [
+        "H5 route boundary"
     ]
-    assert sorted(ellipsoid_m3m_context.applicable_polygons(polygons)) == [
+    assert sorted(low_m3m_context.applicable_boundaries(boundaries).ugcs_route_boundaries) == [
+        "H5 route boundary"
+    ]
+    assert sorted(
+        ellipsoid_m3m_context.applicable_boundaries(boundaries).ugcs_route_boundaries
+    ) == [
         "Big 1/Still boundary",
-        "H5",
         "H5 route boundary",
     ]
-    assert sorted(m3m_context.applicable_polygons(polygons)) == [
+    assert sorted(m3m_context.applicable_boundaries(boundaries).ugcs_route_boundaries) == [
         "Big 1/Still boundary",
-        "H5",
         "H5 route boundary",
     ]
+    assert sorted(i360_context.applicable_boundaries(boundaries).vineyard_blocks) == ["H5"]

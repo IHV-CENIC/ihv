@@ -58,8 +58,6 @@ def _annotate_pair(first: dict[str, Any], second: dict[str, Any]) -> None:
     for block_id in sorted(set(first_matches).intersection(second_matches)):
         first_match = first_matches[block_id]
         second_match = second_matches[block_id]
-        if first_match.get("boundary_kind") != "field_block":
-            continue
         if first_match.get("contained") or second_match.get("contained"):
             continue
         sample_count = int(first_match.get("sample_count") or 0)
@@ -196,7 +194,7 @@ def _boundary_matches(record: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]
     fit = _mapping(spatial.get("boundary_fit"))
     return {
         str(item.get("block_id") or ""): item
-        for item in fit.get("boundaries") or []
+        for item in fit.get("field_blocks") or []
         if isinstance(item, Mapping) and str(item.get("block_id") or "")
     }
 

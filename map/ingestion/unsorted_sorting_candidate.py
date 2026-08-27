@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from map.ingestion.spatial_boundary_labels import is_route_boundary as _is_route_boundary
 from map.ingestion.unsorted_intake_paths import sorting_destination_prefix
 from scripts.s3_uri import s3_uri as _s3_uri
 
@@ -24,9 +23,7 @@ def _route_boundary_assignment_id(
     if not isinstance(spatial_assignment, Mapping):
         return None
     route_boundary_id = str(spatial_assignment.get("route_boundary_id") or "").strip()
-    if route_boundary_id and _is_route_boundary(route_boundary_id):
-        return route_boundary_id
-    return None
+    return route_boundary_id or None
 
 
 def _route_boundary_review_reason(block_id: str) -> str:

@@ -21,7 +21,7 @@ from tests.map_ingestion_unsorted_report_support import h4_block_polygons
 def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
     """Sorted set report cache paths should support object-storage roots."""
 
-    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 13
+    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 14
 
     object_record = S3MediaObject(
         bucket="ihv-cenic",
@@ -45,6 +45,38 @@ def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
     assert isinstance(set_path, str)
     assert set_path.startswith("s3://ihv-cenic/cache/sorted-set-reports/")
     assert set_path.endswith(".json")
+
+
+def test_sorted_set_report_cache_tracks_postgis_boundary_revision(tmp_path: Path) -> None:
+    """A live boundary-table change invalidates otherwise identical set cache keys."""
+
+    object_record = S3MediaObject(
+        bucket="ihv-cenic",
+        key="IHV/SORTED/BLOCKS/H4/2026-03-25/m3m/DJI_001/file.JPG",
+        relative_path="H4/2026-03-25/m3m/DJI_001/file.JPG",
+        size=30,
+        last_modified="2026-06-23T00:00:00+00:00",
+        etag='"etag-image"',
+    )
+    options = MetadataReportOptions(set_report_cache_root=str(tmp_path))
+    first = sorted_set_report_cache_path(
+        options,
+        "ihv-cenic",
+        "IHV/SORTED/BLOCKS",
+        "H4/2026-03-25/m3m/DJI_001",
+        [object_record],
+        boundary_revision="revision-one",
+    )
+    second = sorted_set_report_cache_path(
+        options,
+        "ihv-cenic",
+        "IHV/SORTED/BLOCKS",
+        "H4/2026-03-25/m3m/DJI_001",
+        [object_record],
+        boundary_revision="revision-two",
+    )
+
+    assert first != second
 
 
 def test_sorted_set_report_cache_exposes_only_cache_operations() -> None:

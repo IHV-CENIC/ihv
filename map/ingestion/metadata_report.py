@@ -15,6 +15,9 @@ from map.ingestion.metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
+from map.ingestion.spatial_boundary_source import (
+    load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
+)
 from map.ingestion.sorted_metadata_report_builder import (
     build_sorted_metadata_report_from_objects as _build_sorted_metadata_report_from_objects,
 )
@@ -65,6 +68,10 @@ def build_sorted_media_metadata_report(
         object_lister=object_lister,
         list_prefix=sorted_prefix,
     )
+    boundary_snapshot = _load_spatial_boundary_snapshot(
+        config.boundary_source,
+        block_polygons=block_polygons,
+    )
     return _build_sorted_metadata_report_from_objects(
         config,
         bucket,
@@ -73,7 +80,7 @@ def build_sorted_media_metadata_report(
         sidecar_loader=sidecar_loader,
         embedded_gps_loader=embedded_gps_loader,
         embedded_gps_batch_loader=embedded_gps_batch_loader,
-        block_polygons=block_polygons,
+        boundary_snapshot=boundary_snapshot,
         extractor_runner=extractor_runner,
         rasterio_reader=rasterio_reader,
     )

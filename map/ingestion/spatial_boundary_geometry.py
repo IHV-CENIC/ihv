@@ -14,14 +14,18 @@ from GIS.kmz.kml_polygon_geometry import (
     point_in_polygon as _point_in_polygon,
     point_segment_distance as _point_segment_distance,
 )
-from map.ingestion.spatial_kml import BlockPolygons, Coordinate
-from map.ingestion.spatial_boundary_labels import boundary_kind as _boundary_kind
+from map.ingestion.spatial_kml import (
+    BlockPolygons,
+    Coordinate,
+    UGCS_ROUTE_BOUNDARY_TYPE,
+)
 
 _ON_EDGE_EPSILON = 1e-10
 
 
 def boundary_match(
-    block_id: str,
+    boundary_id: str,
+    boundary_type: str,
     polygons: Sequence[Sequence[Coordinate]],
     footprint_segments: Sequence[Sequence[Coordinate]],
     capture_points: Sequence[Coordinate],
@@ -29,7 +33,8 @@ def boundary_match(
     """Measure how one named boundary overlaps a capture footprint.
 
     Args:
-        block_id: Stable field or route-boundary label.
+        boundary_id: Stable physical-block or UgCS-route label.
+        boundary_type: Canonical category for ``boundary_id``.
         polygons: One or more polygon rings that form the named boundary.
         footprint_segments: Convex capture rings built from contiguous GPS segments.
         capture_points: Valid raw GPS samples retained for point-in-boundary evidence.
@@ -61,9 +66,12 @@ def boundary_match(
     if not covered_indexes and not capture_points_inside:
         return None
     coverage_ratio = len(covered_indexes) / len(samples)
+    identity_field = (
+        "route_boundary_id" if boundary_type == UGCS_ROUTE_BOUNDARY_TYPE else "block_id"
+    )
     return {
-        "block_id": block_id,
-        "boundary_kind": _boundary_kind(block_id),
+        identity_field: boundary_id,
+        "boundary_type": boundary_type,
         "area_m2": round(area_m2, 3),
         "sample_count": len(samples),
         "covered_sample_count": len(covered_indexes),

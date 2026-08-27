@@ -62,8 +62,6 @@ def test_sorter_parser_preserves_operational_cli_contract() -> None:
         [
             "--unsorted-root",
             "s3://ihv-cenic/IHV_UPLOAD/_unsorted",
-            "--boundary-source",
-            "GIS/blocks.kmz",
             "--source",
             "I360",
             "--source",
@@ -75,7 +73,7 @@ def test_sorter_parser_preserves_operational_cli_contract() -> None:
     )
 
     assert arguments.unsorted_root == "s3://ihv-cenic/IHV_UPLOAD/_unsorted"
-    assert arguments.boundary_source == Path("GIS/blocks.kmz")
+    assert not hasattr(arguments, "boundary_source")
     assert arguments.source == ["I360", "mini"]
     assert arguments.sample_density == 4
     assert arguments.no_exiftool is True

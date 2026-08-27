@@ -7,6 +7,7 @@ from map.ingestion.spatial_assignment import (
     candidate_block_id_for_assignment,
 )
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(
@@ -59,7 +60,7 @@ def test_assign_points_to_block_from_single_polygon() -> None:
 
     assignment = assign_points_to_block(
         [(-122.4001, 38.5001), (-122.4002, 38.5002)],
-        polygons,
+        _boundaries(polygons),
         boundary_source="fixture",
     )
 
@@ -86,7 +87,7 @@ def test_assign_points_to_block_keeps_multi_block_hits_in_review() -> None:
 
     assignment = assign_points_to_block(
         [(-122.4100, 38.5000), (-122.3900, 38.5000), (-122.4101, 38.5001)],
-        polygons,
+        _boundaries(polygons),
     )
 
     assert assignment["assignment_confidence"] == "needs_review"
@@ -106,7 +107,7 @@ def test_i360_majority_gps_hits_assign_one_block() -> None:
 
     assignment = assign_points_to_block(
         [(-122.4100, 38.5000), (-122.4101, 38.5001), (-122.3900, 38.5000)],
-        polygons,
+        _boundaries(polygons),
         capture_context=I360_CONTEXT,
     )
 
@@ -127,7 +128,7 @@ def test_i360_needs_a_majority_of_all_gps_points() -> None:
 
     assignment = assign_points_to_block(
         [(-122.4100, 38.5000), (-122.3900, 38.5000), (-122.3600, 38.5000)] * 2,
-        polygons,
+        _boundaries(polygons),
         capture_context=I360_CONTEXT,
     )
 
@@ -146,7 +147,7 @@ def test_phone_majority_gps_hits_assign_exactly_one_block() -> None:
 
     assignment = assign_points_to_block(
         [(-122.4100, 38.5000), (-122.4101, 38.5001), (-122.3900, 38.5000)],
-        polygons,
+        _boundaries(polygons),
         capture_context=PHONE_CONTEXT,
     )
 
@@ -174,14 +175,14 @@ def test_assign_points_to_block_best_fit_prefers_field_block_over_route_boundary
             (-122.388, 38.512),
             (-122.412, 38.512),
         ],
-        polygons,
+        _boundaries(polygons, route_ids={"Big 1/Still boundary"}),
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
     assert assignment["assignment_method"] == "gps_footprint_contains_field_block"
     assert assignment["block_id"] == "H5"
     assert assignment["best_fit"]["block_id"] == "H5"
-    assert assignment["best_fit"]["boundary_kind"] == "field_block"
+    assert assignment["best_fit"]["boundary_type"] == "vineyard_block"
     assert assignment["best_fit"]["confidence"] == "high"
 
 
@@ -203,7 +204,7 @@ def test_assign_points_to_block_best_fit_selects_route_when_no_field_dominates()
             (-122.408, 38.522),
             (-122.452, 38.522),
         ],
-        polygons,
+        _boundaries(polygons, route_ids={"Big 1/Still boundary"}),
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
@@ -211,8 +212,8 @@ def test_assign_points_to_block_best_fit_selects_route_when_no_field_dominates()
     assert assignment["block_id"] is None
     assert assignment["suggested_block_id"] is None
     assert assignment["suggested_route_boundary_id"] == "Big 1/Still boundary"
-    assert assignment["best_fit"]["block_id"] == "Big 1/Still boundary"
-    assert assignment["best_fit"]["boundary_kind"] == "route_boundary"
+    assert assignment["best_fit"]["route_boundary_id"] == "Big 1/Still boundary"
+    assert assignment["best_fit"]["boundary_type"] == "ugcs_route_boundary"
     assert assignment["boundary_fit"]["contained_field_blocks"] == ["H4", "H5"]
     assert assignment["boundary_fit"]["contained_field_blocks_connected"] is True
 
@@ -234,7 +235,7 @@ def test_assign_points_to_block_filters_big_route_boundaries_for_mini_sets() -> 
             (-122.388, 38.512),
             (-122.412, 38.512),
         ],
-        polygons,
+        _boundaries(polygons, route_ids={"Big 1/Still boundary"}),
         capture_context=MINI_RGB_CONTEXT,
     )
 
@@ -244,7 +245,7 @@ def test_assign_points_to_block_filters_big_route_boundaries_for_mini_sets() -> 
 
     i360_assignment = assign_points_to_block(
         [(-122.4001, 38.5001), (-122.4002, 38.5002)],
-        polygons,
+        _boundaries(polygons, route_ids={"Big 1/Still boundary"}),
         capture_context=I360_CONTEXT,
     )
 
@@ -271,7 +272,7 @@ def test_assign_points_to_block_filters_big_routes_without_high_agl_altitude() -
             (-122.388, 38.512),
             (-122.412, 38.512),
         ],
-        polygons,
+        _boundaries(polygons, route_ids={"Big 1/Still boundary"}),
         capture_context=LOW_ALTITUDE_M3M_MULTISPECTRAL_CONTEXT,
     )
 
@@ -296,7 +297,7 @@ def test_dominant_route_boundary_is_not_sorting_candidate_block() -> None:
             (-122.428, 38.512),
             (-122.452, 38.512),
         ],
-        polygons,
+        _boundaries(polygons, route_ids={"Big 2/Still boundary"}),
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
@@ -306,7 +307,7 @@ def test_dominant_route_boundary_is_not_sorting_candidate_block() -> None:
     assert assignment["route_boundary_id"] == "Big 2/Still boundary"
     assert assignment["block_counts"] == {}
     assert assignment["boundary_fit"]["contained_route_boundaries"] == ["Big 2/Still boundary"]
-    assert assignment["best_fit"]["boundary_kind"] == "route_boundary"
+    assert assignment["best_fit"]["boundary_type"] == "ugcs_route_boundary"
     assert candidate_block_id_for_assignment(assignment) is None
 
 
@@ -326,7 +327,7 @@ def test_weak_single_route_boundary_stays_in_review() -> None:
 
     assignment = assign_points_to_block(
         points,
-        polygons,
+        _boundaries(polygons, route_ids={"Big 2/Still boundary"}),
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
@@ -335,7 +336,7 @@ def test_weak_single_route_boundary_stays_in_review() -> None:
     assert assignment["block_id"] is None
     assert assignment["suggested_block_id"] is None
     assert assignment["suggested_route_boundary_id"] == "Big 2/Still boundary"
-    assert assignment["best_fit"]["block_id"] == "Big 2/Still boundary"
+    assert assignment["best_fit"]["route_boundary_id"] == "Big 2/Still boundary"
     assert assignment["best_fit"]["confidence"] == "low"
     assert candidate_block_id_for_assignment(assignment) is None
 
@@ -378,7 +379,7 @@ def test_drone_assignment_ignores_detached_endpoint_hull_bridge() -> None:
 
     assignment = assign_points_to_block(
         [*mission_points, (-121.996, 38.5)],
-        polygons,
+        _boundaries(polygons),
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
@@ -413,7 +414,7 @@ def test_partial_drone_footprint_uses_strict_point_majority_not_ratio_denominato
 
     assignment = assign_points_to_block(
         points,
-        polygons,
+        _boundaries(polygons),
         capture_context=MINI_RGB_CONTEXT,
     )
 
@@ -443,7 +444,7 @@ def test_single_contained_block_allows_ordinary_adjacent_block_overlap() -> None
 
     assignment = assign_points_to_block(
         points,
-        polygons,
+        _boundaries(polygons),
         capture_context=MINI_RGB_CONTEXT,
     )
 
@@ -462,7 +463,7 @@ def test_assign_points_to_block_ignores_tiny_takeoff_landing_block_outliers() ->
     h5_points = [(-122.4001, 38.5001)] * 119
     h4_takeoff_point = [(-122.4401, 38.5001)]
 
-    assignment = assign_points_to_block(h5_points + h4_takeoff_point, polygons)
+    assignment = assign_points_to_block(h5_points + h4_takeoff_point, _boundaries(polygons))
 
     assert assignment["assignment_confidence"] == "high"
     assert assignment["assignment_method"] == "gps_polygon_intersection"
@@ -482,7 +483,7 @@ def test_assign_points_to_block_keeps_one_percent_takeoff_landing_hits_in_review
     h5_points = [(-122.4001, 38.5001)] * 99
     h4_takeoff_point = [(-122.4401, 38.5001)]
 
-    assignment = assign_points_to_block(h5_points + h4_takeoff_point, polygons)
+    assignment = assign_points_to_block(h5_points + h4_takeoff_point, _boundaries(polygons))
 
     assert assignment["assignment_confidence"] == "needs_review"
     assert assignment["assignment_method"] == "multi_block_gps_intersection"
@@ -502,7 +503,10 @@ def test_assign_points_to_block_applies_outlier_ratio_to_combined_tail() -> None
     h5_points = [(-122.4001, 38.5001)] * 198
     launch_landing_points = [(-122.4701, 38.5001), (-122.4401, 38.5001)]
 
-    assignment = assign_points_to_block(h5_points + launch_landing_points, polygons)
+    assignment = assign_points_to_block(
+        h5_points + launch_landing_points,
+        _boundaries(polygons),
+    )
 
     assert assignment["assignment_confidence"] == "needs_review"
     assert assignment["assignment_method"] == "multi_block_gps_intersection"
@@ -517,9 +521,23 @@ def test_assign_points_to_block_uses_shared_nearest_block_geometry() -> None:
         "H4": [[(-122.41, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.41, 38.51)]]
     }
 
-    assignment = assign_points_to_block([(-122.38, 38.52)], polygons)
+    assignment = assign_points_to_block([(-122.38, 38.52)], _boundaries(polygons))
 
     assert assignment["assignment_method"] == "nearest_block_review"
     assert assignment["suggested_block_id"] == "H4"
     assert assignment["nearest_block"] == "H4"
     assert assignment["nearest_block_distance_m"] > 0
+
+
+def _boundaries(
+    polygons: dict[str, list[list[tuple[float, float]]]],
+    *,
+    route_ids: set[str] | None = None,
+) -> SpatialBoundaryPolygons:
+    """Build explicitly categorized test boundaries from compact fixtures."""
+
+    routes = route_ids or set()
+    return SpatialBoundaryPolygons(
+        vineyard_blocks={key: value for key, value in polygons.items() if key not in routes},
+        ugcs_route_boundaries={key: value for key, value in polygons.items() if key in routes},
+    )

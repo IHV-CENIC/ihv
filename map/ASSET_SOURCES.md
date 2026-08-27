@@ -7,15 +7,15 @@ Other repo workflows can reuse those modules when they need the same map rules.
 
 ## Boundary Source of Truth
 
-Use `gis.map_catalog_boundaries` as the authoritative operational boundary source. Sorter jobs
-may materialize a transient KMZ inside their pod only as an adapter for the existing polygon
-parser; they must obtain that geometry from PostGIS. `GIS/IHV-2026-06-24.kmz` is the archived
-migration snapshot, and `GIS/_archive/` contains older historical assets.
+Use `gis.map_catalog_boundaries` as the authoritative operational boundary source. Sorter,
+report, and classification jobs query its typed rows directly and do not materialize a KMZ
+adapter. `GIS/IHV-2026-06-24.kmz` is the archived migration snapshot, and `GIS/_archive/`
+contains older historical assets.
 
 `map.ingestion.geojson_polygon_geometry` owns PostGIS Polygon, MultiPolygon, and
-GeometryCollection decoding for both direct map reference reads and that transient sorter
-export. Map lookup projects exterior rings from the shared groups, while KMZ export preserves
-usable interior rings.
+GeometryCollection decoding for direct map reference reads and explicit KMZ exports. Map lookup
+projects exterior rings from the shared groups, while KMZ export preserves usable interior
+rings.
 
 The table has two non-interchangeable geometry types: `vineyard_block` is a physical block and
 `ugcs_route_boundary` is a mission/capture envelope spanning several blocks. Nearest-block,
@@ -185,10 +185,10 @@ keep genuinely generic infrastructure outside `map/`.
 
 Map datasets should store the boundary evidence used for each assignment:
 
-- `boundary_source`: PostGIS boundary table, or its transient pod-local parser export.
-- `boundary_source_path`: repository path or S3 key.
-- `boundary_source_version`: file name plus mtime, object version/ETag, or commit reference.
-- `block_id`: normalized block label matching the KML stem, such as `B North`, `Ca`, or `H4`.
+- `boundary_source`: canonical PostGIS boundary-table URI.
+- `boundary_revision`: deterministic fingerprint used to invalidate per-set report caches when
+  typed PostGIS rows change.
+- `block_id`: normalized PostGIS vineyard-block label, such as `B North`, `Ca`, or `H4`.
 - `route_boundary_id`: optional UgCS mission-envelope evidence; never a sorting `block_id`.
 - `assignment_method`: direct polygon hit, dominant GPS sample, nearest block, manual review,
   or imported sorter result.
@@ -201,15 +201,14 @@ file, route, image, or derived product was assigned there.
 
 ## Initial Boundary Workflow
 
-1. Query `gis.map_catalog_boundaries` as the current boundary source of truth.
-2. In cluster sorter workflows, use `scripts.ihv_sorter.postgis_boundaries` to materialize a
-   transient pod-local KMZ containing only `vineyard_block` rows for the existing parser. Do
-   not mount the archived repo KMZ.
-3. Parse only that transient adapter with `map.ingestion.spatial_kml.parse_kml_polygons`.
-4. Assign capture assets to blocks from parsed sidecar or embedded GPS point sequences.
-5. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known
+1. Query the typed rows in `gis.map_catalog_boundaries` as the current boundary source of
+   truth.
+2. Decode those PostGIS geometries directly into distinct block and route namespaces.
+3. Assign capture assets to blocks from parsed sidecar or embedded GPS point sequences.
+4. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known
    blocks are tied, or `UNKNOWN` samples are at least as common as the strongest known block.
-6. Store the boundary source and assignment evidence with the registered dataset.
+5. Store the boundary source and assignment evidence with the registered dataset; use the
+   revision fingerprint in report-cache identity.
 
 ## Open Follow-Ups
 

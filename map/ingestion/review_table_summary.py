@@ -12,10 +12,8 @@ from collections.abc import Callable
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.report_sets import report_relative_set_path, report_set_id
-from map.ingestion.spatial_boundary_labels import (
-    ROUTE_BOUNDARY_KIND,
-    is_big_route_boundary,
-)
+from map.ingestion.spatial_boundary_labels import is_big_route_boundary
+from map.ingestion.spatial_kml import UGCS_ROUTE_BOUNDARY_TYPE
 
 
 def annotate_source_set_row_counts(
@@ -63,10 +61,10 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     for item, source_key in zip(row_list, source_set_keys, strict=True):
         if not _is_big_route_boundary_best_fit(item):
             continue
-        block_id = str(item.get("best_fit_block_id") or "")
-        big_route_rows_by_block[block_id] += 1
+        route_boundary_id = str(item.get("best_fit_route_boundary_id") or "")
+        big_route_rows_by_block[route_boundary_id] += 1
         if source_key:
-            big_route_sets_by_block[block_id].add(source_key)
+            big_route_sets_by_block[route_boundary_id].add(source_key)
     return {
         "row_count": len(row_list),
         "source_set_count": source_set_count,
@@ -171,14 +169,14 @@ def _is_split_row(item: Mapping[str, Any]) -> bool:
 def _is_route_boundary_best_fit(item: Mapping[str, Any]) -> bool:
     """Return whether the row's best fit is a route boundary."""
 
-    return str(item.get("best_fit_kind") or "") == ROUTE_BOUNDARY_KIND
+    return str(item.get("best_fit_boundary_type") or "") == UGCS_ROUTE_BOUNDARY_TYPE
 
 
 def _is_big_route_boundary_best_fit(item: Mapping[str, Any]) -> bool:
     """Return whether the row's best fit is a Big-number route boundary."""
 
-    block_id = str(item.get("best_fit_block_id") or "")
-    return _is_route_boundary_best_fit(item) and is_big_route_boundary(block_id)
+    route_boundary_id = str(item.get("best_fit_route_boundary_id") or "")
+    return _is_route_boundary_best_fit(item) and is_big_route_boundary(route_boundary_id)
 
 
 __all__ = ["annotate_source_set_row_counts", "summarize_review_rows"]

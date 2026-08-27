@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 from map.ingestion.split_candidates import build_split_candidate
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 
@@ -48,7 +49,7 @@ def test_build_split_candidate_detects_contiguous_block_sections() -> None:
                 },
             }
         ],
-        block_polygons=_split_polygons(),
+        spatial_boundaries=_boundaries(_split_polygons()),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
             "block_counts": {"H4": 2, "H5": 2},
@@ -102,7 +103,7 @@ def test_build_split_candidate_requires_independently_contained_route_footprints
                 "sidecar_gps_metadata": {"points": points},
             }
         ],
-        block_polygons=polygons,
+        spatial_boundaries=_boundaries(polygons),
         spatial_assignment={
             "assignment_method": "gps_footprint_contains_field_block",
             "block_counts": {"H4": 2, "H5": 2},
@@ -137,7 +138,7 @@ def test_build_split_candidate_suppresses_dominant_field_block_flicker() -> None
                 },
             }
         ],
-        block_polygons=_split_polygons(),
+        spatial_boundaries=_boundaries(_split_polygons()),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
             "block_counts": {"H4": 95, "H5": 4},
@@ -166,7 +167,7 @@ def test_build_split_candidate_rejects_i360_context() -> None:
                 },
             }
         ],
-        block_polygons=_split_polygons(),
+        spatial_boundaries=_boundaries(_split_polygons()),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
             "block_counts": {"H4": 2, "H5": 2},
@@ -196,7 +197,7 @@ def test_build_split_candidate_rejects_more_than_three_sections() -> None:
                 },
             }
         ],
-        block_polygons=_split_polygons(),
+        spatial_boundaries=_boundaries(_split_polygons()),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
             "block_counts": {"H4": 2, "H5": 2},
@@ -227,20 +228,22 @@ def test_build_split_candidate_prefers_field_sections_over_route_boundaries() ->
                 },
             }
         ],
-        block_polygons={
-            **_split_polygons(),
-            "Big 1/Still boundary": [
-                [
-                    (-122.46, 38.48),
-                    (-122.38, 38.48),
-                    (-122.38, 38.52),
-                    (-122.46, 38.52),
-                ]
-            ],
-        },
+        spatial_boundaries=_boundaries(
+            _split_polygons(),
+            route_boundary_polygons={
+                "Big 1/Still boundary": [
+                    [
+                        (-122.46, 38.48),
+                        (-122.38, 38.48),
+                        (-122.38, 38.52),
+                        (-122.46, 38.52),
+                    ]
+                ],
+            },
+        ),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
-            "block_counts": {"Big 1/Still boundary": 5, "H4": 2, "H5": 2},
+            "block_counts": {"H4": 2, "H5": 2},
             "block_id": None,
         },
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
@@ -249,7 +252,7 @@ def test_build_split_candidate_prefers_field_sections_over_route_boundaries() ->
     assert candidate is not None
     assert candidate["blocks"] == ["H4", "H5"]
     assert [section["block_id"] for section in candidate["sections"]] == ["H4", "H5"]
-    assert candidate["route_boundary_block_counts"] == {"Big 1/Still boundary": 1}
+    assert candidate["route_boundary_counts"] == {"Big 1/Still boundary": 1}
 
 
 def test_build_split_candidate_filters_big_route_boundaries_for_mini_sets() -> None:
@@ -271,17 +274,19 @@ def test_build_split_candidate_filters_big_route_boundaries_for_mini_sets() -> N
                 },
             }
         ],
-        block_polygons={
-            **_split_polygons(),
-            "Big 1/Still boundary": [
-                [
-                    (-122.46, 38.48),
-                    (-122.38, 38.48),
-                    (-122.38, 38.52),
-                    (-122.46, 38.52),
-                ]
-            ],
-        },
+        spatial_boundaries=_boundaries(
+            _split_polygons(),
+            route_boundary_polygons={
+                "Big 1/Still boundary": [
+                    [
+                        (-122.46, 38.48),
+                        (-122.38, 38.48),
+                        (-122.38, 38.52),
+                        (-122.46, 38.52),
+                    ]
+                ],
+            },
+        ),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
             "block_counts": {"H4": 2, "H5": 2},
@@ -292,7 +297,7 @@ def test_build_split_candidate_filters_big_route_boundaries_for_mini_sets() -> N
 
     assert candidate is not None
     assert candidate["blocks"] == ["H4", "H5"]
-    assert candidate["route_boundary_block_counts"] == {}
+    assert candidate["route_boundary_counts"] == {}
     assert candidate["route_boundary_point_count"] == 0
 
 
@@ -316,20 +321,23 @@ def test_build_split_candidate_rejects_route_boundary_without_second_field_block
                 },
             }
         ],
-        block_polygons={
-            **_split_polygons(),
-            "Big 1/Still boundary": [
-                [
-                    (-122.46, 38.48),
-                    (-122.38, 38.48),
-                    (-122.38, 38.52),
-                    (-122.46, 38.52),
-                ]
-            ],
-        },
+        spatial_boundaries=_boundaries(
+            _split_polygons(),
+            route_boundary_polygons={
+                "Big 1/Still boundary": [
+                    [
+                        (-122.46, 38.48),
+                        (-122.38, 38.48),
+                        (-122.38, 38.52),
+                        (-122.46, 38.52),
+                    ]
+                ],
+            },
+        ),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
-            "block_counts": {"Big 1/Still boundary": 6, "H4": 4},
+            "block_counts": {"H4": 4},
+            "route_boundary_counts": {"Big 1/Still boundary": 6},
             "block_id": None,
         },
         capture_context=M3M_MULTISPECTRAL_CONTEXT,
@@ -359,11 +367,13 @@ def test_build_split_candidate_ignores_small_home_point_context() -> None:
                 },
             },
         ],
-        block_polygons={
-            "G": [[(0, 0), (1, 0), (1, 1), (0, 1)]],
-            "H2": [[(5, 0), (6, 0), (6, 1), (5, 1)]],
-            "N": [[(10, 0), (11, 0), (11, 1), (10, 1)]],
-        },
+        spatial_boundaries=_boundaries(
+            {
+                "G": [[(0, 0), (1, 0), (1, 1), (0, 1)]],
+                "H2": [[(5, 0), (6, 0), (6, 1), (5, 1)]],
+                "N": [[(10, 0), (11, 0), (11, 1), (10, 1)]],
+            }
+        ),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
             "block_counts": {"G": 2, "H2": 1, "N": 2},
@@ -401,7 +411,7 @@ def test_build_split_candidate_rejects_high_overlap_revisits() -> None:
                 },
             }
         ],
-        block_polygons=_split_polygons(),
+        spatial_boundaries=_boundaries(_split_polygons()),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
             "block_counts": {"H4": 2, "H5": 2},
@@ -430,7 +440,7 @@ def test_build_split_candidate_uses_custom_overlap_policy() -> None:
                 },
             }
         ],
-        block_polygons=_split_polygons(),
+        spatial_boundaries=_boundaries(_split_polygons()),
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
             "block_counts": {"H4": 2, "H5": 2},
@@ -449,7 +459,7 @@ def test_build_split_candidate_marks_nonadjacent_contained_fields() -> None:
 
     candidate = build_split_candidate(
         [],
-        block_polygons=_split_polygons(),
+        spatial_boundaries=_boundaries(_split_polygons()),
         spatial_assignment={
             "assignment_method": "multi_block_boundary_containment",
             "block_counts": {},
@@ -495,6 +505,17 @@ def _split_polygons() -> dict[str, list[list[tuple[float, float]]]]:
             ]
         ],
     }
+
+
+def _boundaries(
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+    *,
+    route_boundary_polygons: dict[str, list[list[tuple[float, float]]]] | None = None,
+) -> SpatialBoundaryPolygons:
+    return SpatialBoundaryPolygons(
+        vineyard_blocks=block_polygons,
+        ugcs_route_boundaries=route_boundary_polygons or {},
+    )
 
 
 def _points_for_blocks(block_ids: list[str]) -> list[list[float]]:

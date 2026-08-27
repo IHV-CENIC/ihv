@@ -12,6 +12,7 @@ from map.ingestion import (
     spatial_record_candidates,
 )
 from map.ingestion.spatial_boundary_fit import build_boundary_fit_analysis
+from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 
 
 def test_spatial_geometry_owners_are_direct() -> None:
@@ -26,8 +27,8 @@ def test_spatial_geometry_owners_are_direct() -> None:
     assert spatial_boundary_fit.__all__ == [
         "FIELD_ADJACENCY_TOLERANCE_M",
         "boundary_fit_best_match",
-        "boundary_match_by_id",
         "build_boundary_fit_analysis",
+        "field_block_match_by_id",
     ]
     for implementation_name in (
         "boundary_match",
@@ -72,12 +73,16 @@ def test_spatial_geometry_owners_are_direct() -> None:
 def test_boundary_fit_selects_smallest_contained_field() -> None:
     """A field fully inside a footprint outranks a larger partial UgCS boundary."""
 
-    polygons = {
-        "Big 1/Still boundary": [
-            [(-122.44, 38.48), (-122.36, 38.48), (-122.36, 38.52), (-122.44, 38.52)]
-        ],
-        "H5": [[(-122.41, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.41, 38.51)]],
-    }
+    boundaries = SpatialBoundaryPolygons(
+        vineyard_blocks={
+            "H5": [[(-122.41, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.41, 38.51)]]
+        },
+        ugcs_route_boundaries={
+            "Big 1/Still boundary": [
+                [(-122.44, 38.48), (-122.36, 38.48), (-122.36, 38.52), (-122.44, 38.52)]
+            ]
+        },
+    )
     points = [
         (-122.412, 38.488),
         (-122.388, 38.488),
@@ -85,13 +90,13 @@ def test_boundary_fit_selects_smallest_contained_field() -> None:
         (-122.412, 38.512),
     ]
 
-    fit = build_boundary_fit_analysis(points, polygons)
+    fit = build_boundary_fit_analysis(points, boundaries)
 
     assert fit is not None
     assert fit["contained_field_blocks"] == ["H5"]
     assert fit["contained_route_boundaries"] == []
-    assert fit["smallest_contained_boundary"]["block_id"] == "H5"
-    assert fit["smallest_contained_boundary"]["contained"] is True
+    assert fit["smallest_contained_field_block"]["block_id"] == "H5"
+    assert fit["smallest_contained_field_block"]["contained"] is True
 
 
 def test_boundary_fit_components_distinguish_nonadjacent_fields() -> None:
@@ -104,7 +109,7 @@ def test_boundary_fit_components_distinguish_nonadjacent_fields() -> None:
     }
     points = [(-0.001, -0.001), (0.012, -0.001), (0.012, 0.002), (-0.001, 0.002)]
 
-    fit = build_boundary_fit_analysis(points, polygons)
+    fit = build_boundary_fit_analysis(points, _boundaries(polygons))
 
     assert fit is not None
     assert fit["contained_field_blocks"] == ["A", "B", "C"]
@@ -121,11 +126,11 @@ def test_boundary_fit_drops_short_endpoint_after_implausible_jump() -> None:
     }
     points = [*_capture_ring(-122.0, 38.5), (-121.996, 38.5)]
 
-    fit = build_boundary_fit_analysis(points, polygons)
+    fit = build_boundary_fit_analysis(points, _boundaries(polygons))
 
     assert fit is not None
     assert fit["contained_field_blocks"] == ["F"]
-    assert [item["block_id"] for item in fit["boundaries"]] == ["F"]
+    assert [item["block_id"] for item in fit["field_blocks"]] == ["F"]
     assert fit["footprint_input_point_count"] == 9
     assert fit["footprint_point_count"] == 8
     assert fit["point_filter"]["excluded_ranges"] == [
@@ -152,13 +157,13 @@ def test_boundary_fit_keeps_substantive_disconnected_segments_without_bridging()
         *_capture_ring(-121.996, 38.5)[:6],
     ]
 
-    fit = build_boundary_fit_analysis(points, polygons)
+    fit = build_boundary_fit_analysis(points, _boundaries(polygons))
 
     assert fit is not None
     assert fit["footprint"]["type"] == "MultiPolygon"
     assert fit["footprint_segment_count"] == 2
     assert fit["contained_field_blocks"] == ["A", "C"]
-    assert [item["block_id"] for item in fit["boundaries"]] == ["A", "C"]
+    assert [item["block_id"] for item in fit["field_blocks"]] == ["A", "C"]
     assert fit["point_filter"]["excluded_point_count"] == 0
 
 
@@ -176,7 +181,7 @@ def test_boundary_fit_trims_known_home_block_points_at_sequence_start() -> None:
         (-122.0, 38.5),
     ]
 
-    fit = build_boundary_fit_analysis(points, polygons)
+    fit = build_boundary_fit_analysis(points, _boundaries(polygons))
 
     assert fit is not None
     assert fit["contained_field_blocks"] == ["F"]
@@ -199,6 +204,12 @@ def _square(lon: float, lat: float, radius: float) -> list[tuple[float, float]]:
         (lon - radius, lat + radius),
     ]
     return [*corners, corners[0]]
+
+
+def _boundaries(
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+) -> SpatialBoundaryPolygons:
+    return SpatialBoundaryPolygons.vineyard_only(block_polygons)
 
 
 def _capture_ring(lon: float, lat: float) -> list[tuple[float, float]]:

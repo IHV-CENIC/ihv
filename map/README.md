@@ -605,8 +605,8 @@ Current limitations:
 - Complex M3M folders are still coarse parent-prefix groups; they are not yet split into linked
   RGB still, RGB/video, multispectral source, NDVI/derived raster, and spatial-footprint
   records. New splitting rules should live under `map.ingestion`.
-- Sidecar GPS points and bounded embedded-media GPS samples can now be intersected with KML
-  block polygons for single-block assignments. Those samples also derive GeoJSON
+- Sidecar GPS points and bounded embedded-media GPS samples can now be intersected with typed
+  PostGIS block polygons for single-block assignments. Those samples also derive GeoJSON
   `capture_path`, `footprint`, and `spatial_record_candidates` payloads; the live catalog
   writer stores dataset capture paths and footprints in dedicated PostGIS tables when those
   fields are present. `scripts.ihv_sorter.block_polygon_lookup` owns named-polygon bounds and
@@ -814,7 +814,7 @@ python -m map.ingestion.cli unsorted-intake \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --max-sets 10 \
   --parse-sidecar-content \
-  --block-kml-dir /tmp/postgis-boundaries.kmz \
+  --boundary-source postgis://gis/map_catalog_boundaries \
   --parse-embedded-gps \
   --max-embedded-gps-files-per-set 1 \
   --embedded-gps-sample-every 5 \
@@ -840,15 +840,15 @@ under `/var/lib/map-ingestion/reports/`, for example
 passes, leave `parse_sidecar_content` and embedded GPS parsing disabled. Full cluster
 extraction runs may enable both sidecar and embedded GPS parsing when they run through Dagster
 with the shared report PVC, per-set report cache, and cluster S3 credentials. When
-`--block-kml-dir` / `block_kml_dir` points at a transient export created from PostGIS by
-`scripts.ihv_sorter.postgis_boundaries`; parsed sidecar GPS points are intersected with block
-polygons. Single-block evidence can produce a `ready` sorting candidate under that block;
-missing, outside, or multi-block evidence remains in `_review`. Embedded GPS parsing localizes
-sampled media objects, runs ExifTool for embedded GPS, and feeds those points into the same
-block-assignment path. Keep `--max-embedded-gps-files-per-set` small for local runs or one-off
-bounded validation until runtime and network costs are clear. Use `--record-extractor-outputs`
-only when the report process can see a local or mounted copy of the scanned objects. The path
-in `--extractor-local-root` must mirror S3 object keys under that root, for example
+`--boundary-source postgis://gis/map_catalog_boundaries` is enabled, typed current polygons are
+queried directly from PostGIS and intersected with parsed sidecar GPS points. Single-block
+evidence can produce a `ready` sorting candidate under that block; missing, outside, or
+multi-block evidence remains in `_review`. Embedded GPS parsing localizes sampled media
+objects, runs ExifTool for embedded GPS, and feeds those points into the same block-assignment
+path. Keep `--max-embedded-gps-files-per-set` small for local runs or one-off bounded
+validation until runtime and network costs are clear. Use `--record-extractor-outputs` only
+when the report process can see a local or mounted copy of the scanned objects. The path in
+`--extractor-local-root` must mirror S3 object keys under that root, for example
 `${ROOT}/IHV_UPLOAD/_unsorted/...`; otherwise extractor records are marked skipped. The same
 opt-in flags are available on `metadata-report`, and Dagster exposes matching fields named
 `record_extractor_outputs`, `extractor_local_root`, and `max_extractor_output_bytes`.
@@ -931,7 +931,7 @@ GIS boundary source:
 ```bash
 python -m map.ingestion.cli spatial-classify \
   --report tmp/unsorted-media-intake-report.json \
-  --block-kml-dir /tmp/postgis-boundaries.kmz \
+  --boundary-source postgis://gis/map_catalog_boundaries \
   --output tmp/unsorted-media-intake-spatial.json
 ```
 
@@ -1682,10 +1682,6 @@ kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
 kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
-kubectl -n ihv-cenic exec deploy/map-dagster-webserver -- mkdir -p /var/lib/map-ingestion/gis
-kubectl -n ihv-cenic exec deploy/map-dagster-webserver -- \
-  python -m scripts.ihv_sorter.postgis_boundaries export \
-  --output-kmz /var/lib/map-ingestion/gis/IHV-current.kmz
 ```
 
 The daemon evaluates the schedules defined in `map.ingestion.dagster_defs`: the full sorted

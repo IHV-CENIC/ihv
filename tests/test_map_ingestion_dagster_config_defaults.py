@@ -191,68 +191,43 @@ def test_sorted_metadata_defaults_exclude_generated_derivative_subtrees(
     )
 
 
-def test_dagster_boundary_source_overrides_are_scope_specific(
+def test_dagster_boundary_source_is_fixed_to_current_postgis(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A retired generic boundary setting cannot affect unrelated Dagster jobs."""
+    """No generic, legacy, or scoped environment setting can replace live PostGIS."""
 
-    scoped_names = (
+    retired_names = (
+        "MAP_BLOCK_KML_DIR",
         "MAP_UNSORTED_BLOCK_KML_DIR",
         "MAP_SORTED_MEDIA_BLOCK_KML_DIR",
         "MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR",
         "MAP_PRODUCTION_BLOCK_KML_DIR",
+        "MAP_UNSORTED_BOUNDARY_SOURCE",
+        "MAP_SORTED_MEDIA_BOUNDARY_SOURCE",
+        "MAP_VALIDATION_UNSORTED_BOUNDARY_SOURCE",
+        "MAP_PRODUCTION_BOUNDARY_SOURCE",
     )
-    for name in scoped_names:
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("MAP_BLOCK_KML_DIR", "/tmp/legacy-boundaries.kmz")
+    for name in retired_names:
+        monkeypatch.setenv(name, "/tmp/legacy-boundaries.kmz")
 
-    assert dagster_unsorted_media_defaults.unsorted_media_intake_defaults()[
-        "block_kml_dir"
-    ] == ("/var/lib/map-ingestion/gis/IHV-current.kmz")
-    assert dagster_sorted_media_defaults.sorted_media_metadata_defaults()["block_kml_dir"] == (
-        "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    expected = "postgis://gis/map_catalog_boundaries"
+    assert (
+        dagster_unsorted_media_defaults.unsorted_media_intake_defaults()["boundary_source"]
+        == expected
+    )
+    assert (
+        dagster_sorted_media_defaults.sorted_media_metadata_defaults()["boundary_source"]
+        == expected
     )
     assert (
         dagster_run_config_helpers.review_unsorted_intake_config(
             output_path="/tmp/review.json",
             max_sets=0,
             parse_embedded_gps_content=True,
-        )["block_kml_dir"]
-        == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+        )["boundary_source"]
+        == expected
     )
-    assert map_production_ingestion_defaults()["block_kml_dir"] == (
-        "/var/lib/map-ingestion/gis/IHV-current.kmz"
-    )
-
-    expected_sources = {
-        "MAP_UNSORTED_BLOCK_KML_DIR": "/tmp/unsorted-boundaries.kmz",
-        "MAP_SORTED_MEDIA_BLOCK_KML_DIR": "/tmp/sorted-boundaries.kmz",
-        "MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR": "/tmp/validation-boundaries.kmz",
-        "MAP_PRODUCTION_BLOCK_KML_DIR": "/tmp/production-boundaries.kmz",
-    }
-    for name, source in expected_sources.items():
-        monkeypatch.setenv(name, source)
-
-    assert (
-        dagster_unsorted_media_defaults.unsorted_media_intake_defaults()["block_kml_dir"]
-        == (expected_sources["MAP_UNSORTED_BLOCK_KML_DIR"])
-    )
-    assert (
-        dagster_sorted_media_defaults.sorted_media_metadata_defaults()["block_kml_dir"]
-        == (expected_sources["MAP_SORTED_MEDIA_BLOCK_KML_DIR"])
-    )
-    assert (
-        dagster_run_config_helpers.review_unsorted_intake_config(
-            output_path="/tmp/review.json",
-            max_sets=0,
-            parse_embedded_gps_content=True,
-        )["block_kml_dir"]
-        == expected_sources["MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR"]
-    )
-    assert (
-        map_production_ingestion_defaults()["block_kml_dir"]
-        == expected_sources["MAP_PRODUCTION_BLOCK_KML_DIR"]
-    )
+    assert map_production_ingestion_defaults()["boundary_source"] == expected
 
 
 def test_dagster_artifact_and_report_overrides_are_scope_specific(

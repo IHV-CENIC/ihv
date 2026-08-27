@@ -14,8 +14,11 @@ from map.environment import bool_env as _bool_env, int_env as _int_env
 from map.ingestion.dagster_artifact_config import (
     dagster_artifact_root_default as _dagster_artifact_root_default,
 )
+from map.ingestion.spatial_boundary_source import (
+    POSTGIS_BOUNDARY_SOURCE as _POSTGIS_BOUNDARY_SOURCE,
+)
 
-DEFAULT_CLUSTER_BOUNDARY_SOURCE = "/var/lib/map-ingestion/gis/IHV-current.kmz"
+DEFAULT_CLUSTER_BOUNDARY_SOURCE = _POSTGIS_BOUNDARY_SOURCE
 DEFAULT_MEDIA_REVIEW_MAX_SIDECAR_BYTES = 4_000_000
 
 

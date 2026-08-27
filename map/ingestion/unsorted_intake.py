@@ -15,6 +15,9 @@ from map.ingestion.extractor_execution_contracts import (
 from map.ingestion.metadata_file_contracts import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from map.ingestion.spatial_boundary_source import (
+    load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
+)
 from map.ingestion.unsorted_intake_grouping import group_path as _unsorted_group_path
 from map.ingestion.unsorted_intake_inventory import (
     discovered_unsorted_set_paths as _discovered_unsorted_set_paths,
@@ -58,8 +61,7 @@ def build_unsorted_media_intake_report(
         options: Intake scanning, metadata extraction, cache, and destination settings.
         object_lister: Optional replacement for S3 inventory listing.
         sidecar_loader: Optional text-object loader used for SRT, MRK, GPX, and CSV sidecars.
-        block_polygons: Preloaded block polygons; when omitted, ``options.block_kml_dir`` is
-            parsed once and shared across set records.
+        block_polygons: Preloaded physical-block polygons for tests and local callers.
         embedded_gps_loader: Optional single-file embedded GPS loader.
         embedded_gps_batch_loader: Optional batch embedded GPS loader.
         extractor_runner: Optional process runner for external metadata tools.
@@ -73,6 +75,10 @@ def build_unsorted_media_intake_report(
     bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     lister = object_lister or _list_s3_objects
+    boundary_snapshot = _load_spatial_boundary_snapshot(
+        config.boundary_source,
+        block_polygons=block_polygons,
+    )
     objects = _listed_unsorted_objects(
         bucket,
         unsorted_prefix,
@@ -89,6 +95,7 @@ def build_unsorted_media_intake_report(
             max_sets=config.max_sets,
             sidecar_loader=sidecar_loader,
             block_polygons=block_polygons,
+            boundary_snapshot=boundary_snapshot,
             embedded_gps_loader=embedded_gps_loader,
             embedded_gps_batch_loader=embedded_gps_batch_loader,
             extractor_runner=extractor_runner,
@@ -178,10 +185,15 @@ def build_unsorted_media_intake_report_for_set(
         for item in objects
         if _unsorted_group_path(item.relative_path) == relative_set_path
     ]
+    boundary_snapshot = _load_spatial_boundary_snapshot(
+        config.boundary_source,
+        block_polygons=block_polygons,
+    )
     cache_path = _unsorted_set_report_cache_path(
         config,
         relative_set_path,
         set_objects,
+        boundary_revision=boundary_snapshot.revision if boundary_snapshot else None,
     )
     cached_report = _read_unsorted_set_report_cache(cache_path)
     if cached_report is not None:
@@ -195,6 +207,7 @@ def build_unsorted_media_intake_report_for_set(
             max_sets=None,
             sidecar_loader=sidecar_loader,
             block_polygons=block_polygons,
+            boundary_snapshot=boundary_snapshot,
             embedded_gps_loader=embedded_gps_loader,
             embedded_gps_batch_loader=embedded_gps_batch_loader,
             extractor_runner=extractor_runner,

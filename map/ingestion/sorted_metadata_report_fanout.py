@@ -9,6 +9,9 @@ from map.ingestion.metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from map.ingestion.s3_media_objects import S3ObjectLister as _S3ObjectLister
+from map.ingestion.spatial_boundary_source import (
+    load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
+)
 from map.ingestion.sorted_metadata_report_builder import (
     build_sorted_metadata_report_from_objects as _build_sorted_metadata_report_from_objects,
 )
@@ -92,12 +95,17 @@ def build_sorted_media_metadata_report_for_set(
         sorted_prefix=sorted_prefix,
         object_lister=object_lister,
     )
+    boundary_snapshot = _load_spatial_boundary_snapshot(
+        config.boundary_source,
+        block_polygons=block_polygons,
+    )
     cached_report = _cached_sorted_set_metadata_report(
         config,
         bucket,
         sorted_prefix,
         relative_parent,
         objects,
+        boundary_revision=boundary_snapshot.revision if boundary_snapshot else None,
     )
     if cached_report is not None:
         return cached_report
@@ -109,7 +117,7 @@ def build_sorted_media_metadata_report_for_set(
         sidecar_loader=sidecar_loader,
         embedded_gps_loader=embedded_gps_loader,
         embedded_gps_batch_loader=embedded_gps_batch_loader,
-        block_polygons=block_polygons,
+        boundary_snapshot=boundary_snapshot,
         extractor_runner=extractor_runner,
         rasterio_reader=rasterio_reader,
     )
@@ -120,6 +128,7 @@ def build_sorted_media_metadata_report_for_set(
         relative_parent,
         objects,
         report,
+        boundary_revision=boundary_snapshot.revision if boundary_snapshot else None,
     )
     return report
 

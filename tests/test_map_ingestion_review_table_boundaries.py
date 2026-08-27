@@ -96,7 +96,7 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
     assert table["rows"][1]["last_timestamp"] == "2026-03-25T14:50:30"
     assert table["rows"][1]["suggested_block_id"] == "H4"
     assert table["rows"][1]["best_fit_block_id"] == "H4"
-    assert table["rows"][1]["best_fit_kind"] == "field_block"
+    assert table["rows"][1]["best_fit_boundary_type"] == "vineyard_block"
     assert table["rows"][1]["best_fit_confidence"] == "high"
     assert table["rows"][1]["best_fit_coverage"] == "100.0%"
     assert table["rows"][1]["block_counts"] == '{"H4":3}'

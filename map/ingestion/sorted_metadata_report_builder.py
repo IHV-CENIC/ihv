@@ -20,7 +20,7 @@ if _typing.TYPE_CHECKING:
     from map.ingestion.extractor_execution_contracts import ExtractorRunner, RasterioReader
     from map.ingestion.metadata_file_contracts import SidecarLoader
     from map.ingestion.metadata_report_options import MetadataReportOptions
-    from map.ingestion.spatial_kml import BlockPolygons
+    from map.ingestion.spatial_boundary_source import SpatialBoundarySnapshot
 
 
 def build_sorted_metadata_report_from_objects(
@@ -32,7 +32,7 @@ def build_sorted_metadata_report_from_objects(
     sidecar_loader: SidecarLoader | None,
     embedded_gps_loader: EmbeddedGpsLoader | None,
     embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None,
-    block_polygons: BlockPolygons | None,
+    boundary_snapshot: SpatialBoundarySnapshot | None,
     extractor_runner: ExtractorRunner | None,
     rasterio_reader: RasterioReader | None,
 ) -> dict[str, _typing.Any]:
@@ -51,7 +51,7 @@ def build_sorted_metadata_report_from_objects(
         sidecar_loader: Optional text-sidecar loader.
         embedded_gps_loader: Optional single-file embedded-GPS loader.
         embedded_gps_batch_loader: Optional batch embedded-GPS loader.
-        block_polygons: Optional block polygons for spatial assignment.
+        boundary_snapshot: Optional typed boundary source snapshot for spatial assignment.
         extractor_runner: Optional external extractor runner.
         rasterio_reader: Optional Rasterio reader.
 
@@ -67,7 +67,7 @@ def build_sorted_metadata_report_from_objects(
         sidecar_loader=sidecar_loader,
         embedded_gps_loader=embedded_gps_loader,
         embedded_gps_batch_loader=embedded_gps_batch_loader,
-        block_polygons=block_polygons,
+        boundary_snapshot=boundary_snapshot,
         extractor_runner=extractor_runner,
         rasterio_reader=rasterio_reader,
     )

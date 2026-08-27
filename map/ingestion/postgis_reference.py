@@ -7,9 +7,13 @@ from typing import Any, Iterable
 
 from GIS.scripts.text_normalization import normalize_text
 
-from map.ingestion.boundaries import VINEYARD_BLOCK_BOUNDARY_TYPE
 from map.ingestion.geojson_polygon_geometry import outer_rings_from_geojson
 from map.ingestion.live_catalog import LiveCatalogStore
+from map.ingestion.spatial_kml import (
+    SpatialBoundaryPolygons,
+    UGCS_ROUTE_BOUNDARY_TYPE,
+    VINEYARD_BLOCK_BOUNDARY_TYPE,
+)
 
 BlockPolygons = dict[str, list[list[tuple[float, float]]]]
 
@@ -85,9 +89,41 @@ def load_postgis_boundary_records() -> list[dict[str, Any]]:
         store.close()
 
 
+def spatial_boundary_polygons_from_records(
+    records: Iterable[dict[str, Any]],
+) -> SpatialBoundaryPolygons:
+    """Build separate physical-block and UgCS-route polygon mappings from typed records."""
+
+    vineyard_blocks: BlockPolygons = {}
+    ugcs_route_boundaries: BlockPolygons = {}
+    for record in records:
+        boundary_name = normalize_text(record.get("boundary_name"))
+        boundary_type = normalize_text(record.get("boundary_type"))
+        polygons = outer_rings_from_geojson(record.get("geometry"))
+        if not boundary_name or not polygons:
+            continue
+        if boundary_type == VINEYARD_BLOCK_BOUNDARY_TYPE:
+            vineyard_blocks.setdefault(boundary_name, []).extend(polygons)
+        elif boundary_type == UGCS_ROUTE_BOUNDARY_TYPE:
+            ugcs_route_boundaries.setdefault(boundary_name, []).extend(polygons)
+        else:
+            raise ValueError(f"Unsupported PostGIS boundary type: {boundary_type!r}")
+    if not vineyard_blocks:
+        raise ValueError("PostGIS returned no canonical vineyard-block polygons")
+    return SpatialBoundaryPolygons(vineyard_blocks, ugcs_route_boundaries)
+
+
+def load_postgis_spatial_boundary_polygons() -> SpatialBoundaryPolygons:
+    """Load all typed operational boundary geometry directly from PostGIS."""
+
+    return spatial_boundary_polygons_from_records(load_postgis_boundary_records())
+
+
 __all__ = [
     "BlockPolygons",
     "block_polygons_from_rows",
     "load_postgis_boundary_records",
     "load_postgis_block_polygons",
+    "load_postgis_spatial_boundary_polygons",
+    "spatial_boundary_polygons_from_records",
 ]

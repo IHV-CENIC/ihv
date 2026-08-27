@@ -6,8 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.spatial_kml import parse_kml_polygons
-from map.ingestion.spatial_boundary_labels import is_route_boundary
+from map.ingestion.postgis_reference import load_postgis_block_polygons
 from scripts.ihv_sorter.block_polygon_lookup import build_block_bounds
 from scripts.ihv_sorter.reporting_io import write_progress_update
 
@@ -46,25 +45,19 @@ class SorterProgressTracker:
         )
 
 
-def load_block_context(
-    boundary_source: Path,
-) -> tuple[
+def load_block_context() -> tuple[
     dict[str, list[list[tuple[float, float]]]],
     dict[str, list[tuple[float, float, float, float]]],
     dict[str, int],
 ]:
-    """Load true vineyard-block polygons, bounds, and ordering for sorting.
+    """Load current vineyard-block polygons, bounds, and ordering from PostGIS.
 
-    The defensive name filter prevents a manually supplied mixed boundary export from allowing
-    a multi-block UgCS mission envelope to become a block assignment.
+    The fixed typed PostGIS query excludes UgCS mission envelopes before this block-only
+    context is built.
     """
-    block_polygons = {
-        name: polygons
-        for name, polygons in parse_kml_polygons(boundary_source).items()
-        if not is_route_boundary(name)
-    }
+    block_polygons = load_postgis_block_polygons()
     if not block_polygons:
-        raise SystemExit(f"No usable vineyard-block polygons found in: {boundary_source}")
+        raise SystemExit("No usable vineyard-block polygons found in PostGIS")
     return (
         block_polygons,
         build_block_bounds(block_polygons),

@@ -38,9 +38,9 @@ The normal unsorted source is:
 s3://ihv-cenic/IHV_UPLOAD/_unsorted/
 ```
 
-The boundary source in the cluster is a transient KMZ exported from live PostGIS to
-`/var/lib/map-ingestion/gis/IHV-current.kmz`. The intake candidate prefix defaults to
-`IHV/SORTED/BLOCKS`; the asset-organization stage rewrites ready candidates to the canonical
+The boundary source in the cluster is the typed live PostGIS `gis.map_catalog_boundaries`
+table. The intake candidate prefix defaults to `IHV/SORTED/BLOCKS`; the asset-organization
+stage rewrites ready candidates to the canonical
 `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` layout before approval planning.
 
 ## The decision sequence
@@ -145,9 +145,12 @@ does not by itself select a block.
 
 ### 6. Build the source-specific spatial context
 
-Before point-in-polygon matching, the workflow creates a `SpatialCaptureContext` containing the
-source, asset class, modality, and set-level altitude summary. That context filters the loaded
-KML/KMZ polygons:
+Before point-in-polygon matching, the workflow reads typed PostGIS rows into two explicit
+namespaces: physical `vineyard_blocks` and UgCS `ugcs_route_boundaries`. The persisted
+`boundary_type` supplies the category; a display name ending in `boundary` does not. The
+workflow then creates a `SpatialCaptureContext` containing the source, asset class, modality,
+and set-level altitude summary. That context filters the already typed route namespace while
+retaining the physical-block namespace:
 
 - I360, iPhone, phone, and glasses media keeps field-block polygons only. All route-boundary
   polygons, including Big-number routes, are excluded before matching.
@@ -157,8 +160,10 @@ KML/KMZ polygons:
   remain as evidence for those sources, but a route boundary is never a canonical automated
   sorting block.
 
-Big-number routes are labels matching `Big <number>... boundary`. They are eligible only when
-all of the following are true:
+Within the UgCS route namespace, Big-number routes are labels matching
+`Big <number>... boundary`. The name pattern only controls this capture-policy gate; it never
+classifies a polygon as a route. Big routes are eligible only when all of the following are
+true:
 
 - the source is exactly `m3m`;
 - classification identifies `drone_multispectral` or modality `multispectral`;
@@ -187,6 +192,10 @@ matcher then compares the resulting footprint polygon or multipolygon with each 
 field or UgCS route boundary and ranks fully contained boundaries by area. The smallest fully
 contained boundary is the best fit. `boundary_fit.point_filter` records the threshold,
 discontinuities, retained count, and excluded endpoint ranges used for the decision.
+`boundary_fit` schema version 3 serializes the categories independently as `field_blocks` and
+`ugcs_route_boundaries`. Best-fit evidence uses `block_id` for a physical field or
+`route_boundary_id` for a mission envelope alongside a canonical `boundary_type`; consumers do
+not recover either category from its name.
 
 The assignment branches are:
 
@@ -412,8 +421,12 @@ The behavior in this document is distributed across these focused owners:
   sorted reports.
 - `metadata_set_validation.py` and `metadata_set_validation_findings.py` — sorted-set grouping
   and classification plus path, classifier, split, and spatial review-finding policy.
-- `spatial_boundary_labels.py` — field-block, route-boundary, and Big-route label
-  classification.
+- `spatial_boundary_source.py` and `postgis_reference.py` — typed current boundary loading and
+  revision ownership directly from PostGIS.
+- `spatial_kml.py` — typed physical-block and UgCS-route parsing for explicit KML/KMZ archive
+  import and parser tests.
+- `spatial_boundary_labels.py` — Big-route naming policy within the already typed UgCS route
+  namespace.
 - `spatial_capture_context.py` and `spatial_capture_boundary_policy.py` — source- and
   altitude-specific polygon scope.
 - `spatial_footprint_points.py` and `spatial_footprint_geometry.py` — endpoint/home-point

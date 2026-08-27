@@ -40,7 +40,7 @@ def _add_spatial_classify_parser(subcommands: _Subcommands) -> None:
         help="Assign blocks and route IDs in an unsorted intake report from capture geometry.",
     )
     parser.add_argument("--report", required=True)
-    parser.add_argument("--block-kml-dir", required=True)
+    parser.add_argument("--boundary-source", required=True)
     parser.add_argument("--sorted-prefix", default=_DEFAULT_SORTED_PREFIX)
     parser.add_argument("--output")
 
@@ -87,7 +87,7 @@ def _run_spatial_classify_command(args: _argparse.Namespace) -> dict[str, _Any]:
 
     report = _build_spatial_classification_report(
         args.report,
-        boundary_source=args.block_kml_dir,
+        boundary_source=args.boundary_source,
         sorted_prefix=args.sorted_prefix,
     )
     return _report_command_result(report, args.output)

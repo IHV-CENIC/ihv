@@ -7,7 +7,7 @@ pipeline.
 
 The pipeline is implemented locally and has opt-in live PostGIS/pgSTAC writers. It can classify
 sorted media sets, generate sorting candidates for unsorted uploads, assign blocks from parsed
-sidecar or embedded GPS points and KML block polygons, derive report-local capture path and
+sidecar or embedded GPS points and typed PostGIS polygons, derive report-local capture path and
 footprint geometry, register datasets into the local or live catalog store, and emit STAC
 snapshots. Structured review queues plus approval/rollback action paths are implemented; the
 remaining gaps are broad default extractor execution, complete multi-block media splitting, and
@@ -45,10 +45,10 @@ carry review reasons forward so they can be routed into the review queue.
   embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each
   reviewable set record, inferring capture dates from folders, filename metadata, or S3
   last-modified time.
-- `map.ingestion.spatial_assignment` can load KML block polygons and intersect parsed sidecar
-  or embedded GPS points with those polygons when `block_kml_dir` is configured. It delegates
-  drone containment decisions to `spatial_footprint_assignment` and ordinary or single-block
-  point-vote decisions to `spatial_point_assignment`.
+- `map.ingestion.spatial_boundary_source` loads typed current geometry directly from PostGIS,
+  and `map.ingestion.spatial_assignment` intersects parsed sidecar or embedded GPS points with
+  those polygons. It delegates drone containment decisions to `spatial_footprint_assignment`
+  and ordinary or single-block point-vote decisions to `spatial_point_assignment`.
 - `map.ingestion.spatial_capture_geometry` turns bounded GPS samples into GeoJSON point or
   `LineString` capture geometry, bounds, and derived footprints.
 - `map.ingestion.spatial_record_candidates` projects that geometry and assignment evidence into

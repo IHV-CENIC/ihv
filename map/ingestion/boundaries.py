@@ -13,11 +13,12 @@ from pathlib import Path
 import re
 from typing import Any
 
-from map.ingestion.spatial_kml import Coordinate, parse_kml_polygons
-from map.ingestion.spatial_boundary_labels import is_route_boundary
-
-VINEYARD_BLOCK_BOUNDARY_TYPE = "vineyard_block"
-UGCS_ROUTE_BOUNDARY_TYPE = "ugcs_route_boundary"
+from map.ingestion.spatial_kml import (
+    Coordinate,
+    UGCS_ROUTE_BOUNDARY_TYPE,
+    VINEYARD_BLOCK_BOUNDARY_TYPE,
+    parse_spatial_boundary_polygons,
+)
 
 
 def boundary_records_from_source(
@@ -42,37 +43,29 @@ def boundary_records_from_source(
     """
 
     source_path = Path(source)
+    boundaries = parse_spatial_boundary_polygons(source_path)
     records: list[dict[str, Any]] = []
-    for boundary_name, polygons in sorted(parse_kml_polygons(source_path).items()):
-        geometry = _multi_polygon_geojson(polygons)
-        if geometry is None:
-            continue
-        boundary_type = boundary_type_for_name(boundary_name)
-        records.append(
-            {
-                "boundary_id": _boundary_id(boundary_type, boundary_name),
-                "boundary_name": boundary_name,
-                "boundary_type": boundary_type,
-                "source_uri": str(source_path),
-                "geometry": geometry,
-                "bbox": _bbox(polygons),
-                "polygon_count": len(polygons),
-            }
-        )
+    for boundary_type, polygons_by_name in (
+        (VINEYARD_BLOCK_BOUNDARY_TYPE, boundaries.vineyard_blocks),
+        (UGCS_ROUTE_BOUNDARY_TYPE, boundaries.ugcs_route_boundaries),
+    ):
+        for boundary_name, polygons in sorted(polygons_by_name.items()):
+            geometry = _multi_polygon_geojson(polygons)
+            if geometry is None:
+                continue
+            records.append(
+                {
+                    "boundary_id": _boundary_id(boundary_type, boundary_name),
+                    "boundary_name": boundary_name,
+                    "boundary_type": boundary_type,
+                    "source_uri": str(source_path),
+                    "geometry": geometry,
+                    "bbox": _bbox(polygons),
+                    "polygon_count": len(polygons),
+                }
+            )
+    records.sort(key=lambda item: (str(item["boundary_name"]), str(item["boundary_type"])))
     return records
-
-
-def boundary_type_for_name(boundary_name: str) -> str:
-    """Return the canonical PostGIS type for one named boundary.
-
-    UgCS mission envelopes such as ``Big 1/Still boundary`` span multiple vineyard blocks. They
-    remain queryable geometry, but must never share the block type used by nearest-block lookup
-    and sorting.
-    """
-
-    if is_route_boundary(boundary_name):
-        return UGCS_ROUTE_BOUNDARY_TYPE
-    return VINEYARD_BLOCK_BOUNDARY_TYPE
 
 
 def _boundary_id(boundary_type: str, boundary_name: str) -> str:

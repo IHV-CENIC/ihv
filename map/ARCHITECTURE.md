@@ -229,8 +229,8 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    for ExifTool, ffmpeg/ffprobe, GDAL, Rasterio, and available GPS sidecars.
 3. Classify source, modality, date, and capture-set shape; segment each drone set's GPS
    sequence at implausible jumps, trim short launch/landing endpoints, build a hull per
-   retained segment, and calculate smallest-contained block/route evidence from canonical
-   PostGIS boundaries (through a transient parser adapter where required).
+   retained segment, and calculate smallest-contained block/route evidence directly from
+   canonical typed PostGIS boundaries.
 4. Produce a review queue for missing timestamps or GPS, partial or ambiguous footprint fits,
    time-adjacent combination candidates, nonadjacent-block splits, unknown media, conflicting
    evidence, and duplicate cases. I360, phone, and glasses media remains single-block and is
@@ -276,18 +276,22 @@ group identity and lineage schema, and merged spatial-assignment policy.
 for those source/day/block groups. The redundant former sorted grouping module is absent rather
 than retained as a forwarding surface.
 
-`geojson_polygon_geometry` is the direct PostGIS GeoJSON decoder shared by the live map
-reference and the transient sorter exporter. It validates coordinate pairs once, preserves full
+`geojson_polygon_geometry` is the direct PostGIS GeoJSON decoder shared by live boundary
+consumers and explicit archive exporters. It validates coordinate pairs once, preserves full
 polygon ring groups for KMZ rendering, projects exterior rings for block lookup, recurses
 through GeometryCollections, and rejects unsupported geometry types instead of silently
 dropping a boundary.
 
 Spatial evidence follows direct production owners within that sequence.
-`spatial_footprint_points` selects safe contiguous GPS segments; `spatial_footprint_geometry`
-constructs and serializes their convex rings; `spatial_boundary_geometry` measures boundary
-coverage and field adjacency; and `spatial_boundary_fit` composes those results into the stable
-report and best-match policy. Spatial-record assembly imports footprint geometry directly
-rather than routing it through the fit-report owner.
+`spatial_boundary_source` and `postgis_reference` load typed current rows directly into
+separate physical-vineyard-block and UgCS-mission-envelope namespaces; names never establish
+the category. `spatial_kml` retains the same explicit taxonomy only for KML/KMZ archive import
+and parser tests. `spatial_footprint_points` selects safe contiguous GPS segments;
+`spatial_footprint_geometry` constructs and serializes their convex rings;
+`spatial_boundary_geometry` measures explicitly typed boundary coverage and field adjacency;
+and `spatial_boundary_fit` composes category-separated schema-version-three results into the
+stable report and best-match policy. Spatial-record assembly imports footprint geometry
+directly rather than routing it through the fit-report owner.
 
 The review-table workflow is the normal human gate. `operator_review_table_job` writes
 Markdown, CSV, JSON, and an editable decisions CSV to the Dagster reports PVC. The decision

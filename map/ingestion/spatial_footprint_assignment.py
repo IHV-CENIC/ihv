@@ -15,12 +15,12 @@ from map.ingestion.spatial_assignment_payload import (
     build_route_boundary_assignment,
 )
 from map.ingestion.spatial_boundary_fit import boundary_fit_best_match
-from map.ingestion.spatial_boundary_labels import is_route_boundary
 from scripts.ihv_sorter.block_hit_summaries import ranked_block_counts
 
 
 def build_footprint_assignment(
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     ignored_block_counts: Mapping[str, int],
     *,
     point_count: int,
@@ -32,10 +32,11 @@ def build_footprint_assignment(
 
     Args:
         block_counts: Point-in-polygon counts retained after endpoint outlier filtering.
+        route_boundary_counts: UgCS envelope point counts retained as separate evidence.
         ignored_block_counts: Endpoint outlier counts excluded from assignment policy.
         point_count: Total number of valid GPS points considered.
         unmatched_point_count: Valid points outside every applicable boundary.
-        boundary_source: Optional KML/KMZ source path included in the payload.
+        boundary_source: Optional typed boundary source identifier included in the payload.
         boundary_fit: Precomputed footprint containment and overlap evidence.
 
     Returns:
@@ -47,6 +48,7 @@ def build_footprint_assignment(
     if not boundary_fit:
         return _insufficient_footprint_assignment(
             block_counts,
+            route_boundary_counts,
             ignored_block_counts,
             point_count=point_count,
             unmatched_point_count=unmatched_point_count,
@@ -61,6 +63,7 @@ def build_footprint_assignment(
             block_id=block_id,
             point_count=point_count,
             block_counts=block_counts,
+            route_boundary_counts=route_boundary_counts,
             unmatched_point_count=unmatched_point_count,
             boundary_source=boundary_source,
             best_fit=boundary_fit_best_match(
@@ -77,6 +80,7 @@ def build_footprint_assignment(
             contained_fields,
             contained_routes,
             block_counts,
+            route_boundary_counts,
             ignored_block_counts,
             point_count=point_count,
             unmatched_point_count=unmatched_point_count,
@@ -85,11 +89,14 @@ def build_footprint_assignment(
         )
     if contained_routes:
         best_fit = boundary_fit_best_match(boundary_fit, prefer_route=True)
-        block_id = str((best_fit or {}).get("block_id") or contained_routes[0])
+        route_boundary_id = str(
+            (best_fit or {}).get("route_boundary_id") or contained_routes[0]
+        )
         return build_route_boundary_assignment(
-            route_boundary_id=block_id,
+            route_boundary_id=route_boundary_id,
             point_count=point_count,
             block_counts=block_counts,
+            route_boundary_counts=route_boundary_counts,
             unmatched_point_count=unmatched_point_count,
             boundary_source=boundary_source,
             best_fit=best_fit,
@@ -99,6 +106,7 @@ def build_footprint_assignment(
         )
     return _partial_coverage_review_assignment(
         block_counts,
+        route_boundary_counts,
         ignored_block_counts,
         point_count=point_count,
         unmatched_point_count=unmatched_point_count,
@@ -109,6 +117,7 @@ def build_footprint_assignment(
 
 def _insufficient_footprint_assignment(
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     ignored_block_counts: Mapping[str, int],
     *,
     point_count: int,
@@ -117,8 +126,9 @@ def _insufficient_footprint_assignment(
 ) -> dict[str, object] | None:
     """Build review evidence for point hits that cannot form a footprint."""
 
-    ranked = ranked_block_counts(block_counts)
-    if not ranked:
+    ranked_blocks = ranked_block_counts(block_counts)
+    ranked_routes = ranked_block_counts(route_boundary_counts)
+    if not ranked_blocks and not ranked_routes:
         return None
     return build_review_assignment(
         assignment_method="insufficient_gps_footprint",
@@ -130,8 +140,10 @@ def _insufficient_footprint_assignment(
             "capture-footprint boundary matching"
         ),
         block_counts=block_counts,
+        route_boundary_counts=route_boundary_counts,
         ignored_block_counts=ignored_block_counts,
-        suggested_block_id=ranked[0][0],
+        suggested_block_id=ranked_blocks[0][0] if ranked_blocks else None,
+        suggested_route_boundary_id=ranked_routes[0][0] if not ranked_blocks else None,
     )
 
 
@@ -139,6 +151,7 @@ def _multi_field_review_assignment(
     contained_fields: list[str],
     contained_routes: list[str],
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     ignored_block_counts: Mapping[str, int],
     *,
     point_count: int,
@@ -151,7 +164,12 @@ def _multi_field_review_assignment(
     connected = bool(boundary_fit.get("contained_field_blocks_connected"))
     prefer_route = connected and bool(contained_routes)
     best_fit = boundary_fit_best_match(boundary_fit, prefer_route=prefer_route)
-    suggested = str((best_fit or {}).get("block_id") or "") or contained_fields[0]
+    suggested_route = str((best_fit or {}).get("route_boundary_id") or "") or None
+    suggested_block = (
+        None
+        if suggested_route
+        else str((best_fit or {}).get("block_id") or "") or contained_fields[0]
+    )
     reason = (
         "GPS footprint contains physically nonadjacent field blocks"
         if not connected
@@ -164,8 +182,10 @@ def _multi_field_review_assignment(
         boundary_source=boundary_source,
         reason=reason,
         block_counts=block_counts,
+        route_boundary_counts=route_boundary_counts,
         ignored_block_counts=ignored_block_counts,
-        suggested_block_id=suggested,
+        suggested_block_id=suggested_block,
+        suggested_route_boundary_id=suggested_route,
         best_fit=best_fit,
         boundary_fit=boundary_fit,
     )
@@ -173,6 +193,7 @@ def _multi_field_review_assignment(
 
 def _partial_coverage_review_assignment(
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     ignored_block_counts: Mapping[str, int],
     *,
     point_count: int,
@@ -182,22 +203,24 @@ def _partial_coverage_review_assignment(
 ) -> dict[str, object]:
     """Build review evidence when a footprint contains no complete boundary."""
 
-    majority_block = _strict_boundary_point_majority(block_counts, point_count)
-    best_fit = (
-        boundary_fit_best_match(
-            boundary_fit,
-            preferred_block_id=majority_block,
-        )
-        if majority_block
-        else None
+    majority_block, majority_route = _strict_boundary_point_majority(
+        block_counts,
+        route_boundary_counts,
+        point_count,
     )
+    best_fit = boundary_fit_best_match(
+        boundary_fit,
+        prefer_route=majority_route is not None,
+        preferred_block_id=majority_block,
+    )
+    majority_boundary = majority_block or majority_route
     reason = (
         "GPS footprint does not fully contain a field or UgCS route boundary; "
-        f"strict GPS point majority supports incomplete {majority_block} coverage"
-        if majority_block
+        f"strict GPS point majority supports incomplete {majority_boundary} coverage"
+        if majority_boundary
         else (
             "GPS footprint does not fully contain a field or UgCS route boundary "
-            "and no field has a strict GPS point majority"
+            "and no boundary has a strict GPS point majority"
         )
     )
     return build_review_assignment(
@@ -207,8 +230,10 @@ def _partial_coverage_review_assignment(
         boundary_source=boundary_source,
         reason=reason,
         block_counts=block_counts,
+        route_boundary_counts=route_boundary_counts,
         ignored_block_counts=ignored_block_counts,
         suggested_block_id=majority_block,
+        suggested_route_boundary_id=majority_route,
         best_fit=best_fit,
         boundary_fit=boundary_fit,
     )
@@ -216,22 +241,21 @@ def _partial_coverage_review_assignment(
 
 def _strict_boundary_point_majority(
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     point_count: int,
-) -> str | None:
-    """Return a strict field majority, or a route majority when no field qualifies."""
+) -> tuple[str | None, str | None]:
+    """Return a strict field majority, else a separately typed route majority."""
 
-    for route_boundary in (False, True):
-        ranked = sorted(
-            (
-                (str(block_id), int(count))
-                for block_id, count in block_counts.items()
-                if int(count) > 0 and is_route_boundary(str(block_id)) is route_boundary
-            ),
-            key=lambda item: (-item[1], item[0]),
-        )
+    for counts, route_category in (
+        (block_counts, False),
+        (route_boundary_counts, True),
+    ):
+        ranked = ranked_block_counts(counts)
         if ranked and ranked[0][1] * 2 > point_count:
-            return ranked[0][0]
-    return None
+            if route_category:
+                return None, ranked[0][0]
+            return ranked[0][0], None
+    return None, None
 
 
 def _boundary_ids(boundary_fit: Mapping[str, object], key: str) -> list[str]:

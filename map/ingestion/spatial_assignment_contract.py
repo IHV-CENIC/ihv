@@ -28,7 +28,7 @@ class BlockAssignment:
         nearest_block_distance_m: Distance in metres for ``nearest_block``.
         best_fit: Report-only best-fit evidence for overlapping boundaries.
         boundary_fit: GPS-footprint containment evidence.
-        boundary_source: Optional KML/KMZ source path echoed into reports.
+        boundary_source: Optional typed boundary source identifier echoed into reports.
         reasons: Operator-facing review reasons.
     """
 

@@ -87,10 +87,10 @@ def _partial_record(
             "spatial_assignment": {
                 "assignment_method": "partial_boundary_coverage",
                 "boundary_fit": {
-                    "boundaries": [
+                    "field_blocks": [
                         {
                             "block_id": "Block 1",
-                            "boundary_kind": "field_block",
+                            "boundary_type": "vineyard_block",
                             "contained": False,
                             "sample_count": 8,
                             "covered_sample_count": len(covered_indexes),

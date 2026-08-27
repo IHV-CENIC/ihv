@@ -28,8 +28,6 @@ _DEFAULT_SORTED_MEDIA_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES = 5_000_000_000
 def sorted_media_metadata_defaults() -> dict[str, _Any]:
     """Return defaults used by the sorted metadata asset and schedule.
 
-    ``MAP_SORTED_MEDIA_BLOCK_KML_DIR`` alone may override the built-in cluster boundary source.
-
     Returns:
         Dagster op config for sorted-media metadata reports, including source
         URI, output path, sidecar parsing, and extractor-output controls.
@@ -57,10 +55,7 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
             "MAP_SORTED_MEDIA_INCLUDE_DERIVATIVE_OUTPUTS",
             False,
         ),
-        "block_kml_dir": _os.environ.get(
-            "MAP_SORTED_MEDIA_BLOCK_KML_DIR",
-            _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
-        ),
+        "boundary_source": _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         **_embedded_gps_defaults(
             "MAP_SORTED_MEDIA",
             default_max_media_bytes=(

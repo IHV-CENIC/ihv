@@ -49,7 +49,7 @@ def _add_metadata_report_parser(subcommands: _Subcommands) -> None:
     parser.add_argument("--output")
     parser.add_argument("--max-sidecar-bytes", type=int, default=64_000)
     parser.add_argument("--no-sidecar-content", action="store_true")
-    parser.add_argument("--block-kml-dir")
+    parser.add_argument("--boundary-source")
     _add_media_inspection_arguments(parser)
 
 
@@ -79,7 +79,7 @@ def _metadata_report_options(args: _argparse.Namespace) -> _MetadataReportOption
         endpoint_url=args.endpoint_url,
         max_sidecar_bytes=args.max_sidecar_bytes,
         parse_sidecar_content=not args.no_sidecar_content,
-        block_kml_dir=args.block_kml_dir,
+        boundary_source=args.boundary_source,
         **media_inspection.as_kwargs(),
     )
 

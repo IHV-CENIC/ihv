@@ -17,7 +17,6 @@ from GIS.kmz.kml_polygon_geometry import point_in_polygon
 from map.ingestion.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_BLOCKS
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_points
-from map.ingestion.spatial_boundary_labels import is_route_boundary
 from scripts.ihv_sorter.kml_distance import haversine_dist_m
 
 FOOTPRINT_DISCONTINUITY_MIN_M = 100.0
@@ -226,8 +225,7 @@ def _field_hits(point: Coordinate, block_polygons: BlockPolygons) -> set[str]:
     return {
         str(block_id).strip().upper()
         for block_id, polygons in block_polygons.items()
-        if not is_route_boundary(str(block_id))
-        and any(point_in_polygon(lon, lat, polygon) for polygon in polygons)
+        if any(point_in_polygon(lon, lat, polygon) for polygon in polygons)
     }
 
 

@@ -30,7 +30,7 @@ from map.ingestion.dagster_schema import (
 _PRODUCTION_FIELD_TYPES = {
     "asset_organization_output_path": _String,
     "asset_root": _String,
-    "block_kml_dir": _String,
+    "boundary_source": _String,
     "catalog_only": _Bool,
     "derivative_report_output_path": _String,
     "max_register_sets": _Int,

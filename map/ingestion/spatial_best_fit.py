@@ -1,14 +1,13 @@
-"""Best-fit helpers for overlapping field and route boundary matches."""
+"""Best-fit helpers for explicitly separated field and UgCS point matches."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion.spatial_boundary_labels import (
-    FIELD_BLOCK_KIND,
-    ROUTE_BOUNDARY_KIND,
-    is_route_boundary,
+from map.ingestion.spatial_kml import (
+    UGCS_ROUTE_BOUNDARY_TYPE,
+    VINEYARD_BLOCK_BOUNDARY_TYPE,
 )
 from map.ingestion.value_helpers import (
     percentage_or_zero as _percent,
@@ -24,68 +23,57 @@ DOMINANT_ROUTE_BOUNDARY_RATIO = 0.75
 HIGH_FIT_RATIO = 0.95
 
 
-def preferred_point_boundary(hits: Sequence[str]) -> str | None:
-    """Return the point hit to use for ordered section analysis.
+def preferred_point_boundary(
+    field_hits: Sequence[str],
+    route_boundary_hits: Sequence[str],
+) -> tuple[str, str] | None:
+    """Return the preferred typed point hit, always favoring a physical field."""
 
-    Route boundaries intentionally overlap field blocks. For split-candidate
-    sectioning, field blocks carry the useful contiguity signal; route
-    boundaries remain a fallback when no field block contains the point.
-    """
-
-    field_hits = sorted(block_id for block_id in hits if not is_route_boundary(block_id))
-    if field_hits:
-        return field_hits[0]
-    route_hits = sorted(block_id for block_id in hits if is_route_boundary(block_id))
-    if route_hits:
-        return route_hits[0]
-    return sorted(hits)[0] if hits else None
+    fields = sorted(field_hits)
+    if fields:
+        return (VINEYARD_BLOCK_BOUNDARY_TYPE, fields[0])
+    routes = sorted(route_boundary_hits)
+    if routes:
+        return (UGCS_ROUTE_BOUNDARY_TYPE, routes[0])
+    return None
 
 
 def build_best_fit_analysis(
     block_counts: Mapping[str, int],
+    route_boundary_counts: Mapping[str, int],
     point_count: int,
 ) -> dict[str, Any] | None:
-    """Return report evidence for the best matching field or route boundary.
-
-    The analysis deliberately prefers a dominant field block over an overlapping
-    route boundary. A route boundary wins only when it is dominant and no field
-    block reaches the field-block dominance threshold.
-    """
+    """Return best-fit evidence without merging route IDs into block counts."""
 
     if point_count <= 0:
         return None
-    positive_counts = {
-        str(block_id): int(count)
-        for block_id, count in block_counts.items()
-        if str(block_id).strip() and _positive_int(count) > 0
-    }
-    if not positive_counts:
+    field_counts = _positive_counts(block_counts)
+    route_counts = _positive_counts(route_boundary_counts)
+    if not field_counts and not route_counts:
         return None
-
-    field_counts = {
-        block_id: count
-        for block_id, count in positive_counts.items()
-        if not is_route_boundary(block_id)
-    }
-    route_counts = {
-        block_id: count
-        for block_id, count in positive_counts.items()
-        if is_route_boundary(block_id)
-    }
     if not route_counts and len(field_counts) <= 1:
         return None
+
     top_field = _top_count(field_counts)
     top_route = _top_count(route_counts)
     selected = _select_best_fit(top_field, top_route, point_count)
     if selected is None:
         return None
 
-    selected_id, selected_kind, method = selected
-    selected_count = positive_counts[selected_id]
+    selected_id, selected_type, method = selected
+    selected_counts = (
+        route_counts if selected_type == UGCS_ROUTE_BOUNDARY_TYPE else field_counts
+    )
+    selected_count = selected_counts[selected_id]
     coverage_ratio = selected_count / point_count
+    identity = (
+        {"route_boundary_id": selected_id}
+        if selected_type == UGCS_ROUTE_BOUNDARY_TYPE
+        else {"block_id": selected_id}
+    )
     payload: dict[str, Any] = {
-        "block_id": selected_id,
-        "boundary_kind": selected_kind,
+        **identity,
+        "boundary_type": selected_type,
         "confidence": _fit_confidence(coverage_ratio, method),
         "coverage_percent": _percent(selected_count, point_count),
         "coverage_ratio": round(coverage_ratio, 4),
@@ -106,21 +94,11 @@ def build_best_fit_analysis(
     return payload
 
 
-def best_fit_suggestion(
+def best_fit_block_suggestion(
     best_fit: Mapping[str, object] | None,
     fallback_block_id: str,
 ) -> str:
-    """Return the operator suggestion implied by a best-fit payload.
-
-    Args:
-        best_fit: Best-fit analysis payload from ``build_best_fit_analysis``.
-        fallback_block_id: Block ID to use when the best-fit payload is absent,
-            weak, or does not name a usable block.
-
-    Returns:
-        The high- or medium-confidence best-fit block ID when available;
-        otherwise ``fallback_block_id``.
-    """
+    """Return a confident physical-block suggestion or the supplied fallback."""
 
     if isinstance(best_fit, Mapping) and best_fit.get("confidence") in {"high", "medium"}:
         block_id = str(best_fit.get("block_id") or "").strip()
@@ -131,26 +109,27 @@ def best_fit_suggestion(
 
 def is_weak_route_boundary_best_fit(
     best_fit: object,
-    block_id: str,
+    route_boundary_id: str,
 ) -> bool:
-    """Return whether a best-fit payload is a low-confidence route-boundary match.
-
-    Args:
-        best_fit: Candidate best-fit payload, if one was computed.
-        block_id: Current assignment block being evaluated.
-
-    Returns:
-        ``True`` when ``best_fit`` names ``block_id`` as a route boundary with
-        low confidence.
-    """
+    """Return whether best-fit evidence names one low-confidence UgCS route."""
 
     if not isinstance(best_fit, Mapping):
         return False
-    if best_fit.get("boundary_kind") != ROUTE_BOUNDARY_KIND:
+    if best_fit.get("boundary_type") != UGCS_ROUTE_BOUNDARY_TYPE:
         return False
-    if str(best_fit.get("block_id") or "") != block_id:
+    if str(best_fit.get("route_boundary_id") or "") != route_boundary_id:
         return False
     return best_fit.get("confidence") == "low"
+
+
+def _positive_counts(counts: Mapping[str, int]) -> dict[str, int]:
+    """Normalize positive counts in one already typed category."""
+
+    return {
+        str(boundary_id): int(count)
+        for boundary_id, count in counts.items()
+        if str(boundary_id).strip() and _positive_int(count) > 0
+    }
 
 
 def _select_best_fit(
@@ -158,23 +137,19 @@ def _select_best_fit(
     top_route: tuple[str, int] | None,
     point_count: int,
 ) -> tuple[str, str, str] | None:
+    if top_field is not None and top_field[1] / point_count >= DOMINANT_FIELD_BLOCK_RATIO:
+        return (top_field[0], VINEYARD_BLOCK_BOUNDARY_TYPE, "dominant_field_block")
+    if top_route is not None and top_route[1] / point_count >= DOMINANT_ROUTE_BOUNDARY_RATIO:
+        return (top_route[0], UGCS_ROUTE_BOUNDARY_TYPE, "dominant_route_boundary")
     if top_field is not None:
-        field_ratio = top_field[1] / point_count
-        if field_ratio >= DOMINANT_FIELD_BLOCK_RATIO:
-            return (top_field[0], FIELD_BLOCK_KIND, "dominant_field_block")
+        return (top_field[0], VINEYARD_BLOCK_BOUNDARY_TYPE, "weak_field_block")
     if top_route is not None:
-        route_ratio = top_route[1] / point_count
-        if route_ratio >= DOMINANT_ROUTE_BOUNDARY_RATIO:
-            return (top_route[0], ROUTE_BOUNDARY_KIND, "dominant_route_boundary")
-    if top_field is not None:
-        return (top_field[0], FIELD_BLOCK_KIND, "weak_field_block")
-    if top_route is not None:
-        return (top_route[0], ROUTE_BOUNDARY_KIND, "weak_route_boundary")
+        return (top_route[0], UGCS_ROUTE_BOUNDARY_TYPE, "weak_route_boundary")
     return None
 
 
-def _top_count(block_counts: Mapping[str, int]) -> tuple[str, int] | None:
-    ranked = ranked_block_counts(block_counts)
+def _top_count(counts: Mapping[str, int]) -> tuple[str, int] | None:
+    ranked = ranked_block_counts(counts)
     return ranked[0] if ranked else None
 
 
@@ -184,22 +159,22 @@ def _fit_confidence(coverage_ratio: float, method: str) -> str:
     return "high" if coverage_ratio >= HIGH_FIT_RATIO else "medium"
 
 
-def _fit_reasons(method: str, block_id: str) -> list[str]:
+def _fit_reasons(method: str, boundary_id: str) -> list[str]:
     if method == "dominant_field_block":
-        return [f"dominant field-block fit: {block_id}"]
+        return [f"dominant field-block fit: {boundary_id}"]
     if method == "dominant_route_boundary":
-        return [f"dominant UgCS route-boundary fit: {block_id}"]
+        return [f"dominant UgCS route-boundary fit: {boundary_id}"]
     if method == "weak_field_block":
-        return [f"weak field-block fit; operator review required: {block_id}"]
+        return [f"weak field-block fit; operator review required: {boundary_id}"]
     if method == "weak_route_boundary":
-        return [f"weak route-boundary fit; operator review required: {block_id}"]
+        return [f"weak route-boundary fit; operator review required: {boundary_id}"]
     return []
 
 
 __all__ = [
     "DOMINANT_FIELD_BLOCK_RATIO",
     "DOMINANT_ROUTE_BOUNDARY_RATIO",
-    "best_fit_suggestion",
+    "best_fit_block_suggestion",
     "build_best_fit_analysis",
     "is_weak_route_boundary_best_fit",
     "preferred_point_boundary",

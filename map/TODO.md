@@ -28,9 +28,23 @@
 
 ## Priority Task
 
-- [ ] refactor sorting to respect the distinction between blocks and ugcs boundaries; make sure
+- [x] refactor sorting to respect the distinction between blocks and ugcs boundaries; make sure
       that they are two distinct categories and no longer conflated; regenerate reports that
       reflect this distinction
+  - Current report and sorter paths now load typed `vineyard_block` and `ugcs_route_boundary`
+    records directly from `postgis://gis/map_catalog_boundaries`. KML/KMZ parsing remains
+    available only through explicit archive migration, inspection, and interchange functions;
+    operational loaders reject archive paths.
+  - Deployed immutable Dagster image
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:977735399e972381a5f4629d4c30da95420958504f64c3ffbf410e1f5868ebb0`.
+    Sorted run `6ffc7691-642d-4805-b4b0-c530afe6b7c7` completed 129 steps; unsorted run
+    `234b2b9f-fd35-4d15-ac07-bdd9b7dda272` completed 988 steps and republished its intake and
+    review-table artifacts.
+  - Live PostGIS contains 39 vineyard blocks and 5 UgCS route boundaries. The regenerated
+    unsorted report contains 437 schema-v3 boundary fits with 2,728 field-block entries and 308
+    route-boundary entries, all 2,370 recorded boundary sources point to PostGIS, and no
+    field/route identifier or type crosses category columns. The review table retains separate
+    best-fit block, route-boundary, and boundary-type columns.
 
 - [ ] add 'a7cr' as a source; it is a sony a7cr camera; handle sorting the same as the iphone
       and glasses sources; make sure that the reports reflect this new source, and that

@@ -89,7 +89,7 @@ def review_report() -> dict[str, Any]:
                         "assignment_confidence": "high",
                         "best_fit": {
                             "block_id": "H4",
-                            "boundary_kind": "field_block",
+                            "boundary_type": "vineyard_block",
                             "confidence": "high",
                             "coverage_percent": 100.0,
                         },
@@ -160,7 +160,7 @@ def split_payload_report(
                         "block_counts": block_counts,
                         "best_fit": {
                             "block_id": sections[0],
-                            "boundary_kind": "field_block",
+                            "boundary_type": "vineyard_block",
                             "confidence": "low",
                             "coverage_percent": 50.0,
                         },

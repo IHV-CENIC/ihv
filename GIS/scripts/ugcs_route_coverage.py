@@ -27,8 +27,12 @@ def route_blocks_covered(
     if not points or not block_polygons:
         return ""
     from map.ingestion.spatial_assignment import assign_points_to_block
+    from map.ingestion.spatial_kml import SpatialBoundaryPolygons
 
-    assignment = assign_points_to_block(points, block_polygons)
+    assignment = assign_points_to_block(
+        points,
+        SpatialBoundaryPolygons.vineyard_only(block_polygons),
+    )
     counts = assignment.get("block_counts")
     if not isinstance(counts, Mapping):
         return ""

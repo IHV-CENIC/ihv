@@ -19,7 +19,7 @@ direct file execution is not supported.
 ## What It Does
 
 The sorter scans an unsorted media tree, groups related files into capture sets, resolves block
-assignments from GPS/KML data, and writes:
+assignments from GPS and live PostGIS data, and writes:
 
 - `SORTED_<date>.txt` - human-readable routing report
 - `unsorted_media_report.json` - persistent snapshot and diff state
@@ -73,7 +73,7 @@ bash mcp/scripts/install_sort_unsorted_cronjob.sh
 The CronJob runs at 01:00 Pacific time and follows daylight-saving changes through Kubernetes
 `timeZone: America/Los_Angeles`. Nightly runs use the same 10-hour active deadline as the
 one-shot Job so larger unsorted backlogs can finish instead of being killed at the previous
-six-hour limit. Both templates load the 44 `vineyard_block` geometries from the live
+six-hour limit. Both templates load the 39 `vineyard_block` geometries from the live
 `gis.map_catalog_boundaries` PostGIS table and do not download KMZ boundary archives.
 Kubernetes allows one replacement pod for a failed attempt. Embedded ExifTool GPS extraction is
 bounded by the `SORTER_EXIFTOOL_TIMEOUT_SECONDS` setting (900 seconds in the templates), and
@@ -81,12 +81,10 @@ segmented I360 `.insv` files resolve their capture-level `.lrv` proxy before rea
 source video; the reduced proxy is read directly on CephFS, and expanded ExifTool reads request
 only GPS tags instead of dumping the full Insta360 telemetry atom.
 
-Before the sorter runs, both templates use the image-packaged command
-`python -m scripts.ihv_sorter.postgis_boundaries export` to materialize one transient KMZ from
-PostGIS. The exporter and direct map reference reader share
-`map.ingestion.geojson_polygon_geometry` for polygon grouping and coordinate validation; the
-exporter preserves usable hole rings. Direct execution of `postgis_boundaries.py` is not
-supported.
+Before the sorter runs, it queries only `vineyard_block` rows directly from the live PostGIS
+`gis.map_catalog_boundaries` table. The source and type filter are fixed and cannot be replaced
+with a KMZ argument. `scripts.ihv_sorter.postgis_boundaries` remains an explicit export utility
+for archive/interchange work and is not part of the sorter runtime.
 
 ## Insta360 Timed Metadata and Accelerometer Extraction
 

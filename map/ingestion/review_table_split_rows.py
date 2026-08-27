@@ -6,10 +6,7 @@ from collections import Counter
 from typing import Any, Mapping
 
 from map.ingestion.review_table_cells import compact_json_cell
-from map.ingestion.spatial_boundary_labels import (
-    ROUTE_BOUNDARY_KIND,
-    is_route_boundary,
-)
+from map.ingestion.spatial_kml import UGCS_ROUTE_BOUNDARY_TYPE
 from map.ingestion.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.review_table_split_cells import split_section_cells as _split_section_cells
@@ -62,7 +59,7 @@ def split_review_rows(
     message = str(split_candidate.get("message") or "").strip()
     base_reasons = str(base_row.get("reasons") or "")
     route_boundary_blocks = compact_json_cell(
-        split_candidate.get("route_boundary_block_counts") or {}
+        split_candidate.get("route_boundary_counts") or {}
     )
     shared_context = _mapping(split_candidate.get("shared_context"))
     for index, section in enumerate(sections, start=1):
@@ -121,7 +118,7 @@ def _dominant_field_block_payload(split_candidate: Mapping[str, Any]) -> bool:
     block_counts = {
         str(block_id): _positive_int(count)
         for block_id, count in dict(split_candidate.get("block_counts") or {}).items()
-        if str(block_id).strip() and not is_route_boundary(str(block_id))
+        if str(block_id).strip()
     }
     if len(block_counts) < 2:
         return False
@@ -134,7 +131,7 @@ def _dominant_field_block_payload(split_candidate: Mapping[str, Any]) -> bool:
 def _route_boundary_best_fit_row(base_row: Mapping[str, Any]) -> bool:
     """Return whether this set is currently best represented by a route boundary."""
 
-    return str(base_row.get("best_fit_kind") or "") == ROUTE_BOUNDARY_KIND
+    return str(base_row.get("best_fit_boundary_type") or "") == UGCS_ROUTE_BOUNDARY_TYPE
 
 
 def _single_block_source_row(base_row: Mapping[str, Any]) -> bool:

@@ -19,13 +19,13 @@ from map.ingestion.dagster_artifact_io import (
 from map.ingestion.s3_media_objects import S3MediaObject
 
 # Bump when report semantics change, not only when the S3 object inventory changes.
-UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 16
+UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 17
 
 
 class UnsortedSetReportCacheOptions(Protocol):
     """Subset of unsorted intake options that affects per-set cache identity."""
 
-    block_kml_dir: str | None
+    boundary_source: str | None
     embedded_gps_max_points: int
     embedded_gps_sample_every: int
     extractor_local_root: str | None
@@ -47,6 +47,8 @@ def unsorted_set_report_cache_path(
     config: UnsortedSetReportCacheOptions,
     relative_set_path: str,
     objects: Sequence[S3MediaObject],
+    *,
+    boundary_revision: str | None = None,
 ) -> _ArtifactLocation | None:
     """Build a cache path for one per-set unsorted intake report.
 
@@ -77,7 +79,8 @@ def unsorted_set_report_cache_path(
             "sample_limit": config.sample_limit,
             "max_sidecar_bytes": config.max_sidecar_bytes,
             "parse_sidecar_content": config.parse_sidecar_content,
-            "block_kml_dir": config.block_kml_dir,
+            "boundary_source": config.boundary_source,
+            "boundary_revision": boundary_revision,
             "parse_embedded_gps_content": config.parse_embedded_gps_content,
             "max_embedded_gps_files_per_set": config.max_embedded_gps_files_per_set,
             "max_embedded_gps_sets": config.max_embedded_gps_sets,

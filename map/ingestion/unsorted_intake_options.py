@@ -28,7 +28,7 @@ class UnsortedIntakeOptions(_MediaInspectionOptions):
         max_sets: Optional maximum number of grouped media sets to process.
         max_sidecar_bytes: Maximum sidecar size eligible for content parsing.
         parse_sidecar_content: Whether to parse supported text sidecars.
-        block_kml_dir: Optional KML boundary source used for spatial assignment.
+        boundary_source: Optional typed boundary source used for spatial assignment.
         partial_output_root: Optional per-set report output root.
         processed_copy_report_path: Optional copy report used to suppress completed sources.
         extractor_s3_temp_root: Optional temporary S3 extractor input root.
@@ -43,7 +43,7 @@ class UnsortedIntakeOptions(_MediaInspectionOptions):
     max_sets: int | None = None
     max_sidecar_bytes: int = 64_000
     parse_sidecar_content: bool = False
-    block_kml_dir: str | None = None
+    boundary_source: str | None = None
     partial_output_root: str | None = None
     processed_copy_report_path: str | None = None
     extractor_s3_temp_root: str | None = None

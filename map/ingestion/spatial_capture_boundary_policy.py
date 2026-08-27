@@ -19,9 +19,6 @@ from map.ingestion.altitude_summaries import has_only_altitude_reference
 from map.ingestion.spatial_boundary_labels import (
     is_big_route_boundary as _is_big_route_boundary,
 )
-from map.ingestion.spatial_boundary_labels import (
-    is_route_boundary as _is_route_boundary,
-)
 
 BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M = 50.0
 SINGLE_BLOCK_SOURCE_TOKENS = frozenset({"glasses", "i360", "iphone", "phone"})
@@ -91,8 +88,8 @@ def field_blocks_only_for_capture(*, source: str | None) -> bool:
     return str(source or "").strip().lower() in SINGLE_BLOCK_SOURCE_TOKENS
 
 
-def filter_big_route_boundaries_for_capture(
-    block_polygons: Mapping[str, Sequence[Sequence[tuple[float, float]]]],
+def filter_route_boundaries_for_capture(
+    route_boundary_polygons: Mapping[str, Sequence[Sequence[tuple[float, float]]]],
     *,
     source: str | None,
     asset_class: str | None,
@@ -100,10 +97,10 @@ def filter_big_route_boundaries_for_capture(
     average_altitude_m: Any = None,
     altitude_summary: Mapping[str, Any] | None = None,
 ) -> dict[str, list[list[tuple[float, float]]]]:
-    """Return polygons after applying source-specific route-boundary scope rules.
+    """Return typed UgCS polygons after applying capture-specific scope rules.
 
     Args:
-        block_polygons: Field and route polygons keyed by boundary label.
+        route_boundary_polygons: UgCS route polygons keyed by route ID.
         source: Normalized or raw capture-source name.
         asset_class: Classified asset class for the capture.
         modality: Classified capture modality.
@@ -111,15 +108,11 @@ def filter_big_route_boundaries_for_capture(
         altitude_summary: Altitude-reference provenance for the set.
 
     Returns:
-        Polygon copies limited to boundaries applicable to the capture.
+        Route polygon copies limited to envelopes applicable to the capture.
     """
 
     if field_blocks_only_for_capture(source=source):
-        return {
-            str(block_id): [list(polygon) for polygon in polygons]
-            for block_id, polygons in block_polygons.items()
-            if not _is_route_boundary(str(block_id))
-        }
+        return {}
 
     if big_route_boundaries_apply_to(
         source=source,
@@ -130,11 +123,11 @@ def filter_big_route_boundaries_for_capture(
     ):
         return {
             str(block_id): [list(polygon) for polygon in polygons]
-            for block_id, polygons in block_polygons.items()
+            for block_id, polygons in route_boundary_polygons.items()
         }
     return {
         str(block_id): [list(polygon) for polygon in polygons]
-        for block_id, polygons in block_polygons.items()
+        for block_id, polygons in route_boundary_polygons.items()
         if not _is_big_route_boundary(str(block_id))
     }
 
@@ -144,5 +137,5 @@ __all__ = [
     "SINGLE_BLOCK_SOURCE_TOKENS",
     "big_route_boundaries_apply_to",
     "field_blocks_only_for_capture",
-    "filter_big_route_boundaries_for_capture",
+    "filter_route_boundaries_for_capture",
 ]

@@ -82,21 +82,32 @@ def test_build_sorting_candidate_keeps_route_boundary_match_in_review() -> None:
 
 
 def test_build_sorting_candidate_requires_explicit_route_boundary_evidence() -> None:
-    """Field-block labels and generic block fields cannot become route review evidence."""
+    """Only the typed route field creates route review evidence; names are irrelevant."""
 
-    for spatial_assignment in (
-        {"block_id": "Big 2/Still boundary", "reasons": []},
-        {"route_boundary_id": "H5", "reasons": []},
-    ):
-        candidate = build_sorting_candidate(
-            "ihv-cenic",
-            "IHV/SORTED/BLOCKS",
-            block_id=None,
-            capture_date="2026-06-03",
-            source="m3m",
-            set_name="DJI_202606031532_007",
-            classification={"confidence": "ready", "reasons": []},
-            spatial_assignment=spatial_assignment,
-        )
+    candidate = build_sorting_candidate(
+        "ihv-cenic",
+        "IHV/SORTED/BLOCKS",
+        block_id=None,
+        capture_date="2026-06-03",
+        source="m3m",
+        set_name="DJI_202606031532_007",
+        classification={"confidence": "ready", "reasons": []},
+        spatial_assignment={"block_id": "Big 2/Still boundary", "reasons": []},
+    )
 
-        assert candidate["reasons"] == ["block assignment requires GPS/GIS classification"]
+    assert candidate["reasons"] == ["block assignment requires GPS/GIS classification"]
+
+    route_candidate = build_sorting_candidate(
+        "ihv-cenic",
+        "IHV/SORTED/BLOCKS",
+        block_id=None,
+        capture_date="2026-06-03",
+        source="m3m",
+        set_name="DJI_202606031532_007",
+        classification={"confidence": "ready", "reasons": []},
+        spatial_assignment={"route_boundary_id": "Route Alpha", "reasons": []},
+    )
+
+    assert route_candidate["reasons"] == [
+        "route boundary Route Alpha requires field-block review"
+    ]

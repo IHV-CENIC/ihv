@@ -1,9 +1,4 @@
-"""Compose capture-footprint evidence into vineyard boundary-fit reports.
-
-Drone sorting is driven by the area enclosed by a set's GPS samples, not by the number of
-samples that happen to land in each block. Footprint construction and polygon measurement live
-in their direct geometry owners; this module retains report assembly and best-match policy.
-"""
+"""Compose capture-footprint evidence into typed vineyard boundary-fit reports."""
 
 from __future__ import annotations
 
@@ -18,7 +13,12 @@ from map.ingestion.spatial_footprint_geometry import (
     build_convex_footprint_segments as _build_convex_footprint_segments,
     footprint_geojson as _footprint_geojson,
 )
-from map.ingestion.spatial_kml import BlockPolygons, Coordinate
+from map.ingestion.spatial_kml import (
+    Coordinate,
+    SpatialBoundaryPolygons,
+    UGCS_ROUTE_BOUNDARY_TYPE,
+    VINEYARD_BLOCK_BOUNDARY_TYPE,
+)
 from map.ingestion.spatial_points import valid_lon_lat_points
 
 FIELD_ADJACENCY_TOLERANCE_M = 25.0
@@ -26,57 +26,65 @@ FIELD_ADJACENCY_TOLERANCE_M = 25.0
 
 def build_boundary_fit_analysis(
     points: Sequence[Coordinate],
-    block_polygons: BlockPolygons,
+    boundaries: SpatialBoundaryPolygons,
 ) -> dict[str, Any] | None:
-    """Return containment evidence for boundaries covered by a GPS footprint.
-
-    The capture footprint is the union of convex hulls from contiguous GPS segments after
-    conservative endpoint filtering. Each candidate boundary is sampled deterministically at
-    its vertices and edge midpoints. Keeping the covered sample indexes in the report lets the
-    later report merge determine whether time-adjacent partial sets jointly cover the same
-    boundary without loading KML again.
+    """Return separately serialized block and UgCS containment evidence.
 
     Args:
         points: Ordered longitude/latitude samples from one capture.
-        block_polygons: Field and route-boundary polygon rings keyed by stable label.
+        boundaries: Explicit physical-block and UgCS-route polygon categories.
 
     Returns:
-        JSON-compatible containment analysis, or ``None`` when no usable footprint can be
-        constructed.
+        Version-three containment evidence, or ``None`` when no usable footprint can be built.
     """
 
     valid_points = valid_lon_lat_points(points)
     footprint_segments, point_filter = _build_convex_footprint_segments(
         valid_points,
-        block_polygons,
+        boundaries.vineyard_blocks,
     )
     if not footprint_segments:
         return None
 
-    matches = [
-        match
-        for block_id, polygons in sorted(block_polygons.items())
-        if (
-            match := _boundary_match(
-                str(block_id),
-                polygons,
-                footprint_segments,
-                valid_points,
-            )
-        )
-        is not None
-    ]
-    contained_fields = _matched_ids(matches, kind="field_block", contained=True)
-    contained_routes = _matched_ids(matches, kind="route_boundary", contained=True)
-    partial_fields = _matched_ids(matches, kind="field_block", contained=False)
+    field_matches = _category_matches(
+        boundaries.vineyard_blocks,
+        boundary_type=VINEYARD_BLOCK_BOUNDARY_TYPE,
+        footprint_segments=footprint_segments,
+        capture_points=valid_points,
+    )
+    route_matches = _category_matches(
+        boundaries.ugcs_route_boundaries,
+        boundary_type=UGCS_ROUTE_BOUNDARY_TYPE,
+        footprint_segments=footprint_segments,
+        capture_points=valid_points,
+    )
+    contained_fields = _matched_ids(
+        field_matches,
+        identity_field="block_id",
+        contained=True,
+    )
+    contained_routes = _matched_ids(
+        route_matches,
+        identity_field="route_boundary_id",
+        contained=True,
+    )
+    partial_fields = _matched_ids(
+        field_matches,
+        identity_field="block_id",
+        contained=False,
+    )
+    partial_routes = _matched_ids(
+        route_matches,
+        identity_field="route_boundary_id",
+        contained=False,
+    )
     connected_fields = _field_components(
         contained_fields,
-        block_polygons,
+        boundaries.vineyard_blocks,
         tolerance_m=FIELD_ADJACENCY_TOLERANCE_M,
     )
-    smallest = _smallest_contained_match(matches)
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "method": "gps_segmented_convex_hull_boundary_containment",
         "footprint": _footprint_geojson(footprint_segments),
         "footprint_input_point_count": len(valid_points),
@@ -84,14 +92,21 @@ def build_boundary_fit_analysis(
         "footprint_segment_count": len(footprint_segments),
         "footprint_vertex_count": sum(len(segment) for segment in footprint_segments),
         "point_filter": point_filter,
-        "boundaries": matches,
+        "field_blocks": field_matches,
+        "ugcs_route_boundaries": route_matches,
         "contained_field_blocks": contained_fields,
         "contained_route_boundaries": contained_routes,
         "partial_field_blocks": partial_fields,
+        "partial_route_boundaries": partial_routes,
         "contained_field_block_components": connected_fields,
         "contained_field_blocks_connected": len(connected_fields) <= 1,
         "field_adjacency_tolerance_m": FIELD_ADJACENCY_TOLERANCE_M,
-        "smallest_contained_boundary": dict(smallest) if smallest else None,
+        "smallest_contained_field_block": _copy_match(
+            _smallest_contained_match(field_matches)
+        ),
+        "smallest_contained_route_boundary": _copy_match(
+            _smallest_contained_match(route_matches)
+        ),
     }
 
 
@@ -101,33 +116,20 @@ def boundary_fit_best_match(
     prefer_route: bool = False,
     preferred_block_id: str | None = None,
 ) -> dict[str, Any] | None:
-    """Return a best-fit payload compatible with existing report consumers.
-
-    A caller may identify the field supported by a strict point majority when no boundary is
-    fully contained. This avoids comparing partial-boundary ratios that use different sample
-    denominators. Full containment still takes precedence unless ``preferred_block_id`` itself
-    is contained.
-
-    Args:
-        analysis: Serialized boundary-fit analysis from ``build_boundary_fit_analysis``.
-        prefer_route: Whether a contained route boundary should outrank contained fields.
-        preferred_block_id: Optional point-policy winner to select when allowed by containment.
-
-    Returns:
-        Stable best-fit payload, or ``None`` when the analysis contains no boundary evidence.
-    """
+    """Return best-fit evidence while retaining its explicit boundary category."""
 
     if not isinstance(analysis, Mapping):
         return None
-    boundaries = [
-        item for item in analysis.get("boundaries") or [] if isinstance(item, Mapping)
-    ]
-    contained = [item for item in boundaries if item.get("contained")]
+    fields = _mapping_items(analysis.get("field_blocks"))
+    routes = _mapping_items(analysis.get("ugcs_route_boundaries"))
+    contained_fields = [item for item in fields if item.get("contained")]
+    contained_routes = [item for item in routes if item.get("contained")]
+    contained = [*contained_fields, *contained_routes]
     selected: Mapping[str, Any] | None = None
     preferred = next(
         (
             item
-            for item in boundaries
+            for item in fields
             if str(item.get("block_id") or "") == str(preferred_block_id or "")
         ),
         None,
@@ -135,26 +137,26 @@ def boundary_fit_best_match(
     if preferred is not None and (preferred.get("contained") or not contained):
         selected = preferred
     if prefer_route:
-        routes = [item for item in contained if item.get("boundary_kind") == "route_boundary"]
-        selected = selected or min(routes, key=_match_rank, default=None)
+        selected = selected or min(contained_routes, key=_match_rank, default=None)
     if selected is None:
         selected = min(contained, key=_match_rank, default=None)
     if selected is None:
         selected = max(
-            boundaries,
+            [*fields, *routes],
             key=lambda item: (
                 float(item.get("coverage_ratio") or 0.0),
                 -float(item.get("area_m2") or 0.0),
-                str(item.get("block_id") or ""),
+                _match_id(item),
             ),
             default=None,
         )
     if selected is None:
         return None
     contained_match = bool(selected.get("contained"))
+    identity = _match_identity(selected)
     return {
-        "block_id": str(selected.get("block_id") or ""),
-        "boundary_kind": str(selected.get("boundary_kind") or ""),
+        **identity,
+        "boundary_type": str(selected.get("boundary_type") or ""),
         "confidence": "high" if contained_match else "low",
         "coverage_percent": round(float(selected.get("coverage_ratio") or 0.0) * 100, 2),
         "coverage_ratio": float(selected.get("coverage_ratio") or 0.0),
@@ -172,47 +174,68 @@ def boundary_fit_best_match(
     }
 
 
-def boundary_match_by_id(
+def field_block_match_by_id(
     analysis: Mapping[str, Any] | None,
     block_id: str,
 ) -> Mapping[str, Any] | None:
-    """Return one serialized boundary match by its stable block label.
-
-    Args:
-        analysis: Serialized boundary-fit analysis to inspect.
-        block_id: Exact field or route-boundary label to select.
-
-    Returns:
-        The matching boundary evidence, or ``None`` when absent.
-    """
+    """Return one physical-block match by its canonical block ID."""
 
     if not isinstance(analysis, Mapping):
         return None
-    for item in analysis.get("boundaries") or []:
-        if isinstance(item, Mapping) and str(item.get("block_id") or "") == block_id:
-            return item
-    return None
+    return next(
+        (
+            item
+            for item in _mapping_items(analysis.get("field_blocks"))
+            if str(item.get("block_id") or "") == block_id
+        ),
+        None,
+    )
+
+
+def _category_matches(
+    polygons_by_id: Mapping[str, Sequence[Sequence[Coordinate]]],
+    *,
+    boundary_type: str,
+    footprint_segments: Sequence[Sequence[Coordinate]],
+    capture_points: Sequence[Coordinate],
+) -> list[dict[str, Any]]:
+    """Measure every polygon in one already typed boundary category."""
+
+    return [
+        match
+        for boundary_id, polygons in sorted(polygons_by_id.items())
+        if (
+            match := _boundary_match(
+                str(boundary_id),
+                boundary_type,
+                polygons,
+                footprint_segments,
+                capture_points,
+            )
+        )
+        is not None
+    ]
 
 
 def _matched_ids(
     matches: Sequence[Mapping[str, Any]],
     *,
-    kind: str,
+    identity_field: str,
     contained: bool,
 ) -> list[str]:
-    """Return stable labels matching one boundary kind and containment state."""
+    """Return stable IDs matching one explicit category and containment state."""
 
     return sorted(
-        str(item.get("block_id") or "")
+        str(item.get(identity_field) or "")
         for item in matches
-        if item.get("boundary_kind") == kind and bool(item.get("contained")) is contained
+        if bool(item.get("contained")) is contained
     )
 
 
 def _smallest_contained_match(
     matches: Sequence[Mapping[str, Any]],
 ) -> Mapping[str, Any] | None:
-    """Return the smallest-area contained boundary using stable label tie-breaking."""
+    """Return the smallest-area contained match within one category."""
 
     return min(
         (item for item in matches if item.get("contained")),
@@ -222,14 +245,42 @@ def _smallest_contained_match(
 
 
 def _match_rank(item: Mapping[str, Any]) -> tuple[float, str]:
-    """Return the deterministic area and label ranking key for a boundary match."""
+    """Return deterministic area and typed-identity ranking."""
 
-    return (float(item.get("area_m2") or 0.0), str(item.get("block_id") or ""))
+    return (float(item.get("area_m2") or 0.0), _match_id(item))
+
+
+def _match_id(item: Mapping[str, Any]) -> str:
+    """Return the category-specific identity from a match payload."""
+
+    return str(item.get("block_id") or item.get("route_boundary_id") or "")
+
+
+def _match_identity(item: Mapping[str, Any]) -> dict[str, str]:
+    """Return only the category-specific ID field for a best-fit payload."""
+
+    if item.get("route_boundary_id") is not None:
+        return {"route_boundary_id": str(item.get("route_boundary_id") or "")}
+    return {"block_id": str(item.get("block_id") or "")}
+
+
+def _mapping_items(value: object) -> list[Mapping[str, Any]]:
+    """Return mapping entries from a serialized match collection."""
+
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        return []
+    return [item for item in value if isinstance(item, Mapping)]
+
+
+def _copy_match(match: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Copy an optional match for JSON payload ownership."""
+
+    return dict(match) if match is not None else None
 
 
 __all__ = [
     "FIELD_ADJACENCY_TOLERANCE_M",
     "boundary_fit_best_match",
-    "boundary_match_by_id",
     "build_boundary_fit_analysis",
+    "field_block_match_by_id",
 ]

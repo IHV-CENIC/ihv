@@ -24,7 +24,7 @@ def spatial_classification_report_output(
 
     report = _spatial_classifier.build_spatial_classification_report(
         intake_report_path,
-        boundary_source=str(config["block_kml_dir"]),
+        boundary_source=str(config["boundary_source"]),
         sorted_prefix=str(config["sorted_prefix"]),
     )
     return _dagster_report_writers.write_configured_report(

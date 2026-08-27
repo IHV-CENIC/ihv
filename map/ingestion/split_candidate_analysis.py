@@ -14,8 +14,10 @@ from dataclasses import dataclass
 from scripts.ihv_sorter.block_polygon_lookup import build_block_bounds, blocks_for_point
 
 from map.ingestion.spatial_best_fit import preferred_point_boundary
-from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.spatial_boundary_labels import is_route_boundary
+from map.ingestion.spatial_kml import (
+    SpatialBoundaryPolygons,
+    VINEYARD_BLOCK_BOUNDARY_TYPE,
+)
 from map.ingestion.split_candidate_evidence import GpsEvidence
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 from map.ingestion.split_candidate_sections import SplitCandidatePoint
@@ -32,11 +34,15 @@ class SplitCandidatePointMatches:
             boundary.
         ambiguous_point_count: Evidence points intersecting multiple applicable
             boundaries before the preferred boundary is selected.
+        route_boundary_counts: UgCS route hits excluded from field sections.
+        route_boundary_point_count: Points matched only to a UgCS route envelope.
     """
 
     points: tuple[SplitCandidatePoint, ...]
     unmatched_point_count: int
     ambiguous_point_count: int
+    route_boundary_counts: Mapping[str, int]
+    route_boundary_point_count: int
 
 
 @dataclass(frozen=True)
@@ -67,41 +73,55 @@ class SplitCandidatePointAnalysis:
 
 def match_split_candidate_points(
     evidence: Sequence[GpsEvidence],
-    block_polygons: BlockPolygons,
+    boundaries: SpatialBoundaryPolygons,
 ) -> SplitCandidatePointMatches:
     """Match ordered GPS evidence to preferred applicable boundaries.
 
     Args:
         evidence: Ordered sidecar or embedded GPS samples.
-        block_polygons: Applicable field and route boundary polygons.
+        boundaries: Applicable physical-block and UgCS route polygons.
 
     Returns:
         Ordered preferred-boundary matches plus unmatched and ambiguous counts.
     """
 
-    block_bounds = build_block_bounds(block_polygons)
+    block_bounds = build_block_bounds(boundaries.vineyard_blocks)
+    route_bounds = build_block_bounds(boundaries.ugcs_route_boundaries)
     points: list[SplitCandidatePoint] = []
     unmatched_point_count = 0
     ambiguous_point_count = 0
+    route_boundary_counts: Counter[str] = Counter()
+    route_boundary_point_count = 0
     for index, item in enumerate(evidence):
-        hits = blocks_for_point(
+        field_hits = blocks_for_point(
             item.point[0],
             item.point[1],
-            block_polygons,
+            boundaries.vineyard_blocks,
             block_bounds=block_bounds,
         )
-        if not hits:
+        route_hits = blocks_for_point(
+            item.point[0],
+            item.point[1],
+            boundaries.ugcs_route_boundaries,
+            block_bounds=route_bounds,
+        )
+        if not field_hits and not route_hits:
             unmatched_point_count += 1
             continue
-        if len(hits) > 1:
+        if len(field_hits) + len(route_hits) > 1:
             ambiguous_point_count += 1
-        block_id = preferred_point_boundary(hits)
-        if block_id is None:
+        preferred = preferred_point_boundary(field_hits, route_hits)
+        if preferred is None:
             unmatched_point_count += 1
+            continue
+        boundary_type, boundary_id = preferred
+        if boundary_type != VINEYARD_BLOCK_BOUNDARY_TYPE:
+            route_boundary_counts[boundary_id] += 1
+            route_boundary_point_count += 1
             continue
         points.append(
             SplitCandidatePoint(
-                block_id=block_id,
+                block_id=boundary_id,
                 evidence_index=index,
                 relative_path=item.relative_path,
                 source=item.source,
@@ -112,6 +132,8 @@ def match_split_candidate_points(
         points=tuple(points),
         unmatched_point_count=unmatched_point_count,
         ambiguous_point_count=ambiguous_point_count,
+        route_boundary_counts=dict(sorted(route_boundary_counts.items())),
+        route_boundary_point_count=route_boundary_point_count,
     )
 
 
@@ -136,9 +158,7 @@ def analyze_split_candidate_points(
 
     if total_point_count <= 0 or len(matches.points) < 2:
         return None
-    field_points = tuple(
-        point for point in matches.points if not is_route_boundary(point.block_id)
-    )
+    field_points = matches.points
     if len(field_points) < 2:
         return None
     raw_block_counts = Counter(point.block_id for point in field_points)
@@ -157,9 +177,6 @@ def analyze_split_candidate_points(
         return None
 
     context_points = tuple(point for point in field_points if point.block_id in context_blocks)
-    route_boundary_counts = Counter(
-        point.block_id for point in matches.points if is_route_boundary(point.block_id)
-    )
     return SplitCandidatePointAnalysis(
         matches=matches,
         field_points=field_points,
@@ -168,7 +185,7 @@ def analyze_split_candidate_points(
         raw_block_counts=dict(sorted(raw_block_counts.items())),
         block_counts=dict(sorted(block_counts.items())),
         context_blocks=context_blocks,
-        route_boundary_counts=dict(sorted(route_boundary_counts.items())),
+        route_boundary_counts=matches.route_boundary_counts,
     )
 
 

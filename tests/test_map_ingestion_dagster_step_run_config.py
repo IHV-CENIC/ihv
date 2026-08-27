@@ -43,7 +43,7 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
     assert intake["embedded_gps_cache_root"].endswith("/cache/embedded-gps")
     assert intake["set_report_cache_root"].endswith("/cache/unsorted-set-reports")
     assert intake["partial_output_root"].endswith("unsorted-media-intake-set-parts")
-    assert intake["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    assert intake["boundary_source"] == "postgis://gis/map_catalog_boundaries"
     assert intake["record_extractor_outputs"] is False
     assert intake["extractor_local_root"] == ""
     assert intake["max_extractor_output_bytes"] == 64_000
@@ -70,7 +70,7 @@ def test_unsorted_review_asset_defaults_parse_gps_evidence() -> None:
     assert defaults["embedded_gps_cache_root"].endswith("/cache/embedded-gps")
     assert defaults["set_report_cache_root"].endswith("/cache/unsorted-set-reports")
     assert defaults["partial_output_root"].endswith("unsorted-media-intake-set-parts")
-    assert defaults["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    assert defaults["boundary_source"] == "postgis://gis/map_catalog_boundaries"
     assert defaults["record_extractor_outputs"] is False
     assert defaults["extractor_local_root"] == ""
     assert defaults["max_extractor_output_bytes"] == 64_000
@@ -84,7 +84,7 @@ def test_sorted_metadata_run_config_parses_gps_evidence_without_extractors() -> 
 
     assert config["max_sidecar_bytes"] == 4_000_000
     assert config["parse_sidecar_content"] is True
-    assert config["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    assert config["boundary_source"] == "postgis://gis/map_catalog_boundaries"
     assert config["parse_embedded_gps_content"] is True
     assert config["max_embedded_gps_files_per_set"] == 0
     assert config["max_embedded_gps_sets"] == 0

@@ -45,8 +45,8 @@ def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_r
                             "Big 3/Still boundary": 208,
                         },
                         "best_fit": {
-                            "block_id": "Big 3/Still boundary",
-                            "boundary_kind": "route_boundary",
+                            "route_boundary_id": "Big 3/Still boundary",
+                            "boundary_type": "ugcs_route_boundary",
                             "confidence": "high",
                             "coverage_percent": 99.5,
                         },
@@ -56,7 +56,7 @@ def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_r
                         "blocks": ["G", "F", "E"],
                         "candidate": True,
                         "message": "ordered GPS evidence forms split sections",
-                        "route_boundary_block_counts": {
+                        "route_boundary_counts": {
                             "Big 2/Still boundary": 1,
                             "Big 3/Still boundary": 208,
                         },

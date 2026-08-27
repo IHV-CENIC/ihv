@@ -1,10 +1,8 @@
-"""Export live PostGIS vineyard boundaries as one transient KMZ source.
+"""Export live PostGIS vineyard boundaries to an explicit KMZ interchange archive.
 
-The sorter still consumes the established KML polygon parser, but the launch path obtains the
-geometry from the live ``gis.map_catalog_boundaries`` table instead of downloading a KMZ
-export.
-The generated KMZ is written inside the sorter pod and is never copied to the developer machine
-or used as a media staging area.
+This operator-invoked utility owns deterministic KMZ serialization for archive/interchange
+work. Current sorters and reports query ``gis.map_catalog_boundaries`` directly and never call
+this exporter.
 """
 
 from __future__ import annotations
