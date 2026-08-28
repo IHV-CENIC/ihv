@@ -18,7 +18,7 @@ def extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
     """
 
     requirements: list[dict[str, str]] = []
-    if extension in {".dng", ".heic", ".heif", ".jpeg", ".jpg", ".png"}:
+    if extension in {".arw", ".dng", ".heic", ".heif", ".hif", ".jpeg", ".jpg", ".png"}:
         requirements.append(
             _extraction_requirement(
                 "exiftool",

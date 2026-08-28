@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from map.ingestion import metadata_file_contracts, metadata_report_files
+from map.ingestion.extractor_requirements import extraction_requirements
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
 
 
@@ -46,6 +47,12 @@ def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> No
     assert file_role(".xmp") == "sidecar"
     assert file_role(".heic") == "media"
     assert media_kind(".heic") == "image"
+    assert file_role(".arw") == "media"
+    assert media_kind(".arw") == "image"
+    assert file_role(".hif") == "media"
+    assert media_kind(".hif") == "image"
+    assert [item["tool"] for item in extraction_requirements(".arw", "media")] == ["exiftool"]
+    assert [item["tool"] for item in extraction_requirements(".hif", "media")] == ["exiftool"]
 
 
 @pytest.mark.parametrize(
@@ -54,6 +61,8 @@ def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> No
         ("i360", ".mp4", "i360_row_video", "high", []),
         ("mini", ".lrf", "drone_rgb_video", "medium", []),
         ("mini", ".mp4", "drone_rgb_video", "medium", []),
+        ("a7cr", ".arw", "drone_rgb_image", "medium", []),
+        ("a7cr", ".hif", "drone_rgb_image", "medium", []),
         (
             "office",
             ".jpg",

@@ -106,6 +106,18 @@ def initialize_sensor_schema(cursor: Any) -> None:
         where event_type = 'watchdog_heartbeat'
         """
     )
+    cursor.execute(
+        f"""
+        alter table {SCHEMA}.events set (
+            autovacuum_analyze_scale_factor = 0.01,
+            autovacuum_analyze_threshold = 1000
+        )
+        """
+    )
+    # The partial expression index is invisible to a planner still holding the pre-migration
+    # event distribution. Refresh it in the same schema transaction rather than waiting for
+    # the default 10 percent auto-analyze threshold on a multi-million-row event table.
+    cursor.execute(f"analyze {SCHEMA}.events")
 
 
 __all__ = ["SCHEMA", "initialize_sensor_schema"]

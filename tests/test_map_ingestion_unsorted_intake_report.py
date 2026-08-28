@@ -332,6 +332,62 @@ def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
     }
 
 
+def test_unsorted_intake_keeps_a7cr_pair_and_uses_embedded_camera_metadata() -> None:
+    """A7CR ARW/HIF pairs should sort together with camera capture evidence."""
+
+    arw_key = f"{UNSORTED_PREFIX}/a7cr/DSC00147.ARW"
+    hif_key = f"{UNSORTED_PREFIX}/a7cr/DSC00147.HIF"
+
+    def fake_embedded_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_points: int,
+    ) -> dict[str, object]:
+        assert bucket == "ihv-cenic"
+        assert key in {arw_key, hif_key}
+        return {
+            "camera_make": "SONY",
+            "camera_model": "ILCE-7CR",
+            "capture_datetime": "2026-08-06T16:12:57",
+            "capture_datetime_source": "DateTimeOriginal",
+            "points": [(-122.4001, 38.5001)],
+        }
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(parse_embedded_gps_content=True),
+        object_lister=object_lister(
+            [
+                s3_object(arw_key, size=75_628_544, etag="etag-arw"),
+                s3_object(hif_key, size=16_691_200, etag="etag-hif"),
+            ]
+        ),
+        embedded_gps_loader=fake_embedded_loader,
+        block_polygons=h4_block_polygons(),
+    )
+
+    assert report["summary"]["set_count"] == 1
+    media_set = report["sets"][0]
+    assert media_set["relative_set_path"] == "a7cr/DSC00147"
+    assert [item["extension"] for item in media_set["files"]] == [".arw", ".hif"]
+    assert media_set["classification"] == {
+        "asset_class": "drone_rgb_image",
+        "confidence": "medium",
+        "modality": "rgb",
+        "reasons": [],
+    }
+    extracted = media_set["extracted_metadata"]
+    assert extracted["source"] == "a7cr"
+    assert extracted["capture_date"] == "2026-08-06"
+    assert extracted["capture_date_source"] == "embedded_metadata"
+    assert extracted["embedded_gps_summary"]["camera_makes"] == ["SONY"]
+    assert extracted["embedded_gps_summary"]["camera_models"] == ["ILCE-7CR"]
+    assert extracted["embedded_gps_summary"]["point_count"] == 2
+    assert media_set["sorting_candidate"]["destination_prefix"] == (
+        "IHV/SORTED/BLOCKS/H4/2026-08-06/a7cr/DSC00147/"
+    )
+
+
 def test_unsorted_review_queue_classifies_unknown_source_and_missing_timestamp() -> None:
     """Review queue records expose actionable categories for edge cases."""
 

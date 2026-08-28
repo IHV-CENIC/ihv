@@ -95,11 +95,22 @@ def evaluate_heartbeat(
     age_seconds = float(age_value)
     if age_seconds < 0:
         raise ValueError("heartbeat response ageSeconds is negative")
+    reported_healthy = payload.get("healthy")
+    if not isinstance(reported_healthy, bool):
+        raise ValueError("heartbeat response has no boolean healthy state")
+    failed_checks = payload.get("failedChecks")
+    if not isinstance(failed_checks, list) or not all(
+        isinstance(value, str) for value in failed_checks
+    ):
+        raise ValueError("heartbeat response has no valid failedChecks list")
     summary = (
         f"latest cluster-received Mac Studio watchdog heartbeat is {age_seconds:.1f}s old "
         f"(limit {maximum_age_seconds:.0f}s)"
     )
-    return age_seconds <= maximum_age_seconds, summary
+    if not reported_healthy:
+        failed_summary = ", ".join(failed_checks) or "unspecified local check"
+        summary = f"{summary}; Mac watchdog reports failure: {failed_summary}"
+    return age_seconds <= maximum_age_seconds and reported_healthy, summary
 
 
 def _send_transition(*, status: str, reason: str, details_file: str = "") -> int:

@@ -70,8 +70,9 @@ Required fields:
 - `asset_class`: One of the allowed asset classes listed below.
 - `modality`: Human-facing modality, such as `i360`, `rgb`, `video`, `timelapse`,
   `multispectral`, `vegetation_index`, `sensor`, or `3d`.
-- `source`: Capture platform or system, such as `I360`, `M3M`, `mini`, `iphone`, `influxdb`, or
-  `derived`. Device-labelled iPhone folders such as `iphone16` normalize to `iphone`.
+- `source`: Capture platform or system, such as `I360`, `M3M`, `mini`, `iphone`, `a7cr`,
+  `influxdb`, or `derived`. Device-labelled iPhone folders such as `iphone16` normalize to
+  `iphone`; Sony A7CR labels normalize to `a7cr`.
 - `capture_start`: ISO-8601 timestamp when the capture or sensor query window starts.
 - `capture_end`: ISO-8601 timestamp when the capture or sensor query window ends.
 - `bbox`: Spatial bounding box when known.

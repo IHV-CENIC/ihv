@@ -1,4 +1,4 @@
-# ThingsBoard and InfluxDB Reliability Alerts
+# IHV Prometheus Reliability Alerts
 
 `thingsboard-influxdb-alerts.yaml` is the live Prometheus monitoring contract for the
 `nrp-thingsboard` namespace. It covers the production Docker-in-Docker ThingsBoard Pod, the
@@ -11,6 +11,11 @@ make thingsboard-influxdb-monitoring-reconcile
 The two InfluxDB ServiceMonitors retain only the HTTP request and storage-compaction metrics
 needed by these rules. The standby has a dedicated metrics-only Service; it does not alter the
 existing read Service or database routing.
+
+`ihv-cronjob-alerts.yaml` adds schedule-aware last-success, recent-run-failure, near-deadline,
+and CephFS capacity rules for the maintained `ihv-cenic` and `nrp-thingsboard` workloads. The
+complete legacy-to-Prometheus mapping and response windows are in
+[MONITOR_COVERAGE.md](MONITOR_COVERAGE.md).
 
 | Alert                                  | Severity | Condition                                                         |
 | -------------------------------------- | -------- | ----------------------------------------------------------------- |
@@ -36,24 +41,27 @@ warnings, so it is not the email-delivery owner.
 `prometheus-email-bridge.yaml` closes that notification gap with a one-minute, 25-millicore,
 64-MiB Guaranteed-QoS CronJob on the repository-standard, digest-pinned Python 3.14 slim
 runtime. Its instant PromQL query requests only firing `IHV*` series labeled for the
-`nrp-thingsboard` namespace and `ihv` team instead of downloading the cluster-wide active-alert
-feed. When the query finds a firing series, a separately scoped rule read preserves its
-operator-authored summary and description. The bridge then invokes the repository's existing
-`scripts.send_k8s_failure_alert` harness.
+`nrp-thingsboard` or `ihv-cenic` namespace and `ihv` team instead of downloading the
+cluster-wide active-alert feed. When the query finds a firing series, a separately scoped rule
+read preserves its operator-authored summary and description. The bridge then invokes the
+repository's existing `scripts.send_k8s_failure_alert` harness.
 
 Each alert series gets independent transition state on the stable CronJob annotation, so
-repeated evaluations do not resend email and resolved series send recovery mail. A query poll
-uses three attempts with a ten-second request deadline and two-second delays. An outage
-transition requires three consecutive failed scheduled polls; an isolated failure is persisted
-and cleared by the next successful poll without sending failure or recovery mail. A confirmed
-query outage is sent through the same path without falsely resolving the last known alerts, and
-the poll completes rather than creating a failed Kubernetes Job every minute. Sender or
-state-persistence errors still fail the Job. Its 180-second active deadline covers bounded
-query retries, state operations, SMTP delivery, and startup headroom.
-`scripts.prometheus_alert_query` owns scoped query/rule transport, parsing, enrichment, and
-retry policy; `scripts.prometheus_alert_contract` owns pure series identity, filtering,
-prior-state selection, and operator reasons; the bridge retains SMTP, consecutive-failure
-state, outage, and CLI orchestration.
+repeated evaluations bypass the sender and do not rewrite state or resend email. A resolved
+series must be absent from three consecutive successful polls before the bridge sends recovery
+mail, preventing one incomplete Prometheus instant-vector response from producing a
+recovery/failure mail loop. A query poll uses three attempts with a ten-second request deadline
+and two-second delays. An outage transition requires three consecutive failed scheduled polls;
+an isolated failure is persisted and cleared by the next successful poll without sending
+failure or recovery mail. A confirmed query outage is sent through the same path without
+falsely resolving the last known alerts, and the poll completes rather than creating a failed
+Kubernetes Job every minute. Sender or state-persistence errors still fail the Job. Its
+180-second active deadline prevents one stranded sandbox or image start from blocking later
+minute runs for ten minutes; the independent 180-second last-success rule remains the
+authoritative outage signal. `scripts.prometheus_alert_query` owns scoped query/rule transport,
+parsing, enrichment, and retry policy; `scripts.prometheus_alert_contract` owns pure series
+identity, filtering, prior-state selection, and operator reasons; the bridge retains SMTP,
+consecutive-failure state, outage, and CLI orchestration.
 
 The reconciler stages only the shared alert-harness Python modules and copies the existing
 `ihv-cenic/jhub-hub-restart-email` SMTP configuration into the namespace-scoped
@@ -74,13 +82,26 @@ status through the sensor-ingestion ClusterIP every minute, retries transient tr
 failures three times, and fails closed when all reads fail or the heartbeat is older than 180
 seconds.
 
-The dead-man uses the shared SMTP sender, recovery mail, and Kubernetes-annotation
-deduplication but has its own ServiceAccount and state Role, limited to `get` and `patch` on
-`ihv-chirpstack-archive-deadman`. Reconciliation copies only `SENSOR_INGESTION_TOKEN` from the
-source runtime Secret into `ihv-chirpstack-archive-deadman-token`; it does not duplicate the
-source Secret's unrelated values. `concurrencyPolicy: Forbid` prevents overlapping minute runs,
-and the 120-second active deadline accommodates a cold image pull, three 10-second HTTP
-attempts, and bounded SMTP operations.
+The dead-man retains shared transition state and diagnostic rendering but suppresses its direct
+SMTP path during migration. Its ServiceAccount and state Role remain limited to `get` and
+`patch` on `ihv-chirpstack-archive-deadman`. Reconciliation copies only
+`SENSOR_INGESTION_TOKEN` from the source runtime Secret into
+`ihv-chirpstack-archive-deadman-token`; it does not duplicate the source Secret's unrelated
+values. `concurrencyPolicy: Forbid` prevents overlapping minute runs, while a 600-second active
+deadline lets a run recover from a slow cluster sandbox or image start. The 180-second
+last-success alert remains the authoritative outage threshold. Its failed Job, last-success
+age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`.
+
+The dead-man also fails when a fresh Mac heartbeat reports `healthy=false`, so its successful
+run timestamp is the aggregate contract for the Mac's local Compose, receipt, backlog, disk,
+Nextcloud, and nightly-upload checks. Failed-check names remain in the Job output for
+diagnosis. The `nextcloud-temp-files` check is a standalone cached audit: it scans the local
+unsorted tree at most every six hours and treats exact transfer chunks older than 24 hours as
+candidates. A candidate is flagged as orphaned only when path, size, and nanosecond mtime
+remain unchanged across two scans at least six hours apart. Sorting reports exclude those names
+and do not contain this anomaly inventory. The audit defers while either the nightly S3 upload
+or local external-to-NVMe bisync wrapper is active; stale `running` state from a stopped upload
+is rejected when its recorded PID no longer exists.
 
 Healthy steady state is an unsuspended minute schedule, a recent successful Job, annotation
 state `ok`, and `ageSeconds <= 180`. An endpoint/API/database failure intentionally produces
@@ -93,13 +114,28 @@ Send a clearly labeled intentional failure/recovery pair through the live SMTP p
 make thingsboard-influxdb-monitoring-email-test
 ```
 
+## Independent external cluster monitor
+
+`com.ihv.external-cluster-monitor` runs every minute on the Mac Studio, outside the Kubernetes
+failure domain. It directly checks the public Prometheus and Alertmanager health endpoints, IHV
+rule-evaluation freshness and failures, and the email bridge's Prometheus-observed last-success
+age. It retains direct transition-aware SMTP because Prometheus and the namespace email bridge
+cannot reliably report their own total failure. A failure requires two consecutive observations
+and a recovery requires three, preventing brief threshold crossings from rearming repeated
+failure/recovery email pairs while preserving the 180-second bridge-freshness threshold. Deploy
+it with:
+
+```bash
+make ihv-external-cluster-monitor-deploy
+```
+
 Use the public Prometheus API to verify discovery and evaluation without changing workloads:
 
 ```bash
 curl -fsSG https://prometheus.nrp-nautilus.io/api/v1/query \
   --data-urlencode 'query=up{namespace="nrp-thingsboard",service=~"(nrp-thingsboard-influxdb-influxdb2|ihv-influxdb-standby-metrics)"}'
 curl -fsSG https://prometheus.nrp-nautilus.io/api/v1/query \
-  --data-urlencode 'query=ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",alertname=~"IHV.+"}'
+  --data-urlencode 'query=ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+"}'
 ```
 
 Healthy steady state is two InfluxDB targets with `up == 1`, both rule groups reporting

@@ -53,8 +53,19 @@
   // Terminal tweaks (workspace-local): avoid Python extension auto-activating .venv and
   // suppress zsh's default end-of-line marker (%) that shows up when a program prints
   // without a trailing newline.
-  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
   "python-envs.workspaceSearchPaths": [".venv", "map/.venv"],
+  "python-envs.pythonProjects": [
+    {
+      "path": ".",
+      "envManager": "ms-python.python:venv",
+      "packageManager": "ms-python.python:pip"
+    },
+    {
+      "path": "map",
+      "envManager": "ms-python.python:venv",
+      "packageManager": "ms-python.python:pip"
+    }
+  ],
   "python-envs.terminal.autoActivationType": "off",
   "mypy-type-checker.interpreter": ["${workspaceFolder}/.venv/bin/python"],
   "mypy-type-checker.importStrategy": "fromEnvironment",

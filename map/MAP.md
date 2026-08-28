@@ -223,6 +223,13 @@ Map-specific source and schema notes:
 - `map.ingestion` normalizes folders such as `iphone16` to the stable `iphone` source and keeps
   `timelapse` as a modality for explicitly labelled time-lapse videos.
 
+### Sony A7CR Captures
+
+- Sony A7CR `.ARW` and `.HIF` stills are map-visible RGB captures under the normalized `a7cr`
+  source.
+- Matching filename stems remain bundled, and embedded camera time/GPS metadata drives the same
+  single-field source/day/block grouping policy used by iPhone and glasses media.
+
 ### Drone Video, RGB Imagery, and Multispectral Imagery
 
 - Drone video and still imagery from field flights.

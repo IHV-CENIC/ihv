@@ -95,6 +95,10 @@ def extract_local_embedded_gps_metadata_batch(
         "-GPSAltitude",
         "-AbsoluteAltitude",
         "-RelativeAltitude",
+        "-DateTimeOriginal",
+        "-CreateDate",
+        "-Make",
+        "-Model",
     ]
     if any(path.suffix.lower() in _VIDEO_EXTENSIONS for path in paths):
         command.insert(1, "-ee")

@@ -173,7 +173,9 @@ to a 5-second connect timeout, 10-second statement timeout, and 5-second lock ti
 them with `SENSOR_INGESTION_POSTGRES_CONNECT_TIMEOUT_SECONDS`,
 `SENSOR_INGESTION_POSTGRES_STATEMENT_TIMEOUT_MS`, and
 `SENSOR_INGESTION_POSTGRES_LOCK_TIMEOUT_MS` only when the deployment's bounded-failure policy
-changes deliberately.
+changes deliberately. Schema initialization refreshes planner statistics after creating query
+indexes and gives the multi-million-row event table a one-percent auto-analyze scale factor, so
+the rare watchdog lookup continues to select its partial expression index as ingestion grows.
 
 Historical backfill runs with the in-cluster sensor reconciliation image and rejects
 workstation execution before opening either database:
@@ -788,7 +790,8 @@ the classifier maps sampled object names and parsed source fields to I360 row vi
 RGB video (including iPhone video and `timelapse` modality), drone multispectral, derived 3D,
 or review-needed records. The parser accepts the classifier-selected `asset_class` and
 `modality` when building a validated dataset record; iPhone-labelled folders such as `iphone16`
-are stored under the normalized `iphone` source.
+are stored under the normalized `iphone` source, and Sony A7CR labels are stored as `a7cr`.
+Matching A7CR `.ARW`/`.HIF` stems remain one logical still capture.
 
 To run a bounded batch registration pass against the sorted prefix:
 
@@ -832,6 +835,16 @@ settings inherited by both sorted and unsorted report contracts, including their
 flags and Dagster mapping. Existing command invocations retain the same defaults; use
 `--extract-embedded-gps-with-sidecars` only when embedded tracks should be inspected even after
 sidecar GPS points are found.
+
+Exact Nextcloud desktop transfer parts named
+`*-chunking-<transfer-id>-<chunk-count>-<chunk-index>` are excluded before unsorted set
+assembly. They are transport state rather than media, and their separate six-hour/24-hour
+orphan audit is owned by the Mac archive watchdog. That audit requires an aged candidate's
+path, size, and nanosecond mtime to remain unchanged across two scans before declaring it
+orphaned. The standalone sorted and unsorted Dagster jobs also join the token-specific
+S3-server-ordered queue below `IHV_UPLOAD/_coordination/media-inventory.lock.d/` with the
+backup uploader, preventing either report from listing S3 while reconciliation or upload is in
+progress without relying on Ceph's unsupported conditional-create behavior.
 
 The matching standalone Dagster asset is `operator_review_unsorted_intake`; the matching
 production stage is `map_ingestion_01_unsorted_intake`. Their cluster output paths should live
@@ -1278,26 +1291,28 @@ review-table artifacts as part of the broader validation flow.
 Review-table and validation runs parse GPS sidecars with a 4 MB default cap
 (`MAP_VALIDATION_UNSORTED_MAX_SIDECAR_BYTES`) so Mini `.SRT` telemetry is included. I360
 captures usually have no text sidecar in `_unsorted`, so these jobs also enable embedded media
-GPS extraction by default with `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET=1`. The
-extraction reuses `scripts/ihv_sorter` ExifTool behavior, only runs for sets that still have
-zero parsed sidecar GPS points, and is capped to 12 sets by
-`MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS` for interactive review refreshes. Set that cap
-to `0` for a deliberate full embedded-GPS pass. When I360 embedded GPS points are parsed, the
-set metadata also records `i360_embedded_metadata` links to the GPS telemetry records in
-`metadata/I360_EMBEDDED.csv`; registration carries the same reference onto dataset records and
-STAC item properties. Ready I360 video captures from the same camera folder, capture date, and
-assigned block are tagged as one catalog group when adjacent segment start times are within 15
-minutes and the previous segment's last GPS point is within 75 meters of the next segment's
-first GPS point. This does not merge sorting records or rewrite sorting destinations; each
-segment keeps its own `relative_set_path`, `set_id`, files, and `sorting_candidate`, while
-`i360_segment_group` adds the shared catalog group ID and member order for registration. I360
-spatial matching is intentionally field-block only: route-boundary polygons are excluded before
-assignment, and small adjacent field-block overlap remains review evidence rather than a
-Big-route match. Big-number route boundaries are only eligible for M3M multispectral sets when
-the set-level average altitude is greater than 50 m. Relative altitude is preferred when
-available; MRK `Ellh` is accepted as the fallback for current M3M route captures, while MSL,
-GPS, absolute, and generic altitude tags do not unlock Big-number route boundaries.
-`spatial_boundary_labels.py` owns field/route/Big label classification, and
+GPS extraction by default. The extraction covers supported video plus A7CR ARW/HIF, glasses
+HEIC/HEIF, and other declared image formats; it also retains Exif capture time and camera
+make/model. It reuses `scripts/ihv_sorter` ExifTool behavior and only runs for sets that still
+have zero parsed sidecar GPS points. Set
+`MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET` or
+`MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS` to a positive value only for a deliberately
+bounded refresh; the deployed full report uses `0` for both. When I360 embedded GPS points are
+parsed, the set metadata also records `i360_embedded_metadata` links to the GPS telemetry
+records in `metadata/I360_EMBEDDED.csv`; registration carries the same reference onto dataset
+records and STAC item properties. Ready I360 video captures from the same camera folder,
+capture date, and assigned block are tagged as one catalog group when adjacent segment start
+times are within 15 minutes and the previous segment's last GPS point is within 75 meters of
+the next segment's first GPS point. This does not merge sorting records or rewrite sorting
+destinations; each segment keeps its own `relative_set_path`, `set_id`, files, and
+`sorting_candidate`, while `i360_segment_group` adds the shared catalog group ID and member
+order for registration. I360 spatial matching is intentionally field-block only: route-boundary
+polygons are excluded before assignment, and small adjacent field-block overlap remains review
+evidence rather than a Big-route match. Big-number route boundaries are only eligible for M3M
+multispectral sets when the set-level average altitude is greater than 50 m. Relative altitude
+is preferred when available; MRK `Ellh` is accepted as the fallback for current M3M route
+captures, while MSL, GPS, absolute, and generic altitude tags do not unlock Big-number route
+boundaries. `spatial_boundary_labels.py` owns field/route/Big label classification, and
 `spatial_capture_boundary_policy.py` owns source and altitude applicability.
 
 Review decisions should usually be entered by editing

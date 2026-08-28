@@ -49,13 +49,22 @@ For every unsorted upload, the workflow performs these steps in order.
 
 ### 1. Inventory and discard placeholders
 
-The S3 scanner lists objects below the configured unsorted prefix. Empty keys and known ignored
-placeholder names are discarded. Each remaining object keeps its bucket, key, relative path,
-size, `LastModified`, and ETag. A configured processed-copy report can also exclude objects
-already accounted for by a previous sorted copy.
+The S3 scanner lists objects below the configured unsorted prefix. Empty keys, known ignored
+placeholder names, and exact Nextcloud desktop temporary parts named
+`*-chunking-<transfer-id>-<chunk-count>-<chunk-index>` are discarded. Nextcloud orphan health
+belongs to the Mac archive watchdog's separate `nextcloud-temp-files` audit, not this report.
+Each remaining object keeps its bucket, key, relative path, size, `LastModified`, and ETag. A
+configured processed-copy report can also exclude objects already accounted for by a previous
+sorted copy.
 
 The scanner does not infer a block from the S3 prefix. At this point the path is only evidence
 for grouping and source detection.
+
+The production sorted and unsorted report jobs join the shared token-specific lease queue under
+`IHV_UPLOAD/_coordination/media-inventory.lock.d/` before this listing and retain their queue
+candidate through final artifact publication. The backup Mac's nightly reconciliation and
+upload use the same S3-server-ordered queue, so reporting waits for an active sync and
+uploading waits for an active report.
 
 ### 2. Group objects into logical capture sets
 
@@ -65,25 +74,27 @@ for grouping and source detection.
   `LRV_YYYYMMDD_HHMMSS_01_NNN.lrv` proxy name. The two-digit video camera token is not part of
   the set key, so the resulting group is based on date, time, and sequence. A suffix-preserving
   LRV filename is rejected instead of being treated as a compatible proxy.
-- `iphone`, `phone`, and `glasses` folders are intake containers rather than set boundaries.
-  Each video or still stem is analyzed independently so its own capture date and GPS block are
-  known before grouping. Device-labelled iPhone folders, Android phone aliases, and supported
-  Meta/Ray-Ban glasses labels normalize to their stable source token.
+- `a7cr`, `iphone`, `phone`, and `glasses` folders are intake containers rather than set
+  boundaries. Each video or still stem is analyzed independently so its own capture date and
+  GPS block are known before grouping. Matching A7CR `.ARW` and `.HIF` files share their stem
+  and remain one logical still capture. Sony A7CR labels, device-labelled iPhone folders,
+  Android phone aliases, and supported Meta/Ray-Ban glasses labels normalize to their stable
+  source token.
 - `mini` objects use a `DJI_YYYYMMDDHHMMSS[_NNN]` key when the file extension participates in
   Mini grouping: `.jpg`, `.jpeg`, `.lrf`, `.mp4`, or `.srt`. A Mini object without a supported
   DJI timestamp/index key is rejected; there is no folder-grouping fallback.
 - `m3m` objects use the first DJI capture-folder match in the path and otherwise fall back to a
   `DCIM` child folder or the parent path.
 - Other paths use their parent directory. The first path segment is normalized to the source
-  token `glasses`, `i360`, `iphone`, `m3m`, `mini`, `phone`, or `unknown`.
+  token `a7cr`, `glasses`, `i360`, `iphone`, `m3m`, `mini`, `phone`, or `unknown`.
 
 Drone path groups are the unit of classification, date inference, GPS matching, review, and
-eventual approval. I360, phone, and glasses media starts as one independently analyzed capture
-or file stem. After assignment, ready members are merged into exactly one action set for each
-`<source>/<capture-date>/<field-block>` tuple. There is no folder-boundary or timestamp-gap
-merge rule. The resulting set has one review/approval/move identity and one sorted destination,
-while retaining every member source file and original member path as audit evidence. Media is
-never merged across sources, days, or blocks.
+eventual approval. A7CR, I360, phone, and glasses media starts as one independently analyzed
+capture or file stem. After assignment, ready members are merged into exactly one action set
+for each `<source>/<capture-date>/<field-block>` tuple. There is no folder-boundary or
+timestamp-gap merge rule. The resulting set has one review/approval/move identity and one
+sorted destination, while retaining every member source file and original member path as audit
+evidence. Media is never merged across sources, days, or blocks.
 
 ### 3. Record file evidence
 
@@ -96,9 +107,10 @@ GPS evidence is collected from two possible sources:
 1. Parseable text sidecars are `.csv`, `.gpx`, `.mrk`, and `.srt`. `.nav` and `.obs` are
    recognized GPS-sidecar extensions but are not currently parsed into points by the sidecar
    GPS parser.
-2. Embedded GPS can be sampled from video, `.dng`, `.jpg`, `.jpeg`, `.tif`, and `.tiff` media
-   through the ExifTool-backed loader. It is bounded by the configured file, byte, point, and
-   set limits and is cached by S3 object identity.
+2. Embedded GPS can be sampled from video, `.arw`, `.dng`, `.heic`, `.heif`, `.hif`, `.jpg`,
+   `.jpeg`, `.tif`, and `.tiff` media through the ExifTool-backed loader. The same extraction
+   retains camera make/model and Exif capture time when present. It is bounded by the
+   configured file, byte, point, and set limits and is cached by S3 object identity.
 
 For the normal review configuration, embedded extraction is attempted only when the set has no
 parsed sidecar points. `MAP_UNSORTED_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` opts into
@@ -112,7 +124,8 @@ The date used in a destination is selected from these sources, in order:
 
 1. A `YYYY-MM-DD`, `YYYY_MM_DD`, or `YYYY-MM-DD`-like dated path segment.
 2. A filename date token matching `YYYYMMDD`, using the first normalized date in sorted order.
-3. The date portion of the latest S3 `LastModified` value.
+3. Embedded `DateTimeOriginal` or `CreateDate` camera metadata.
+4. The date portion of the latest S3 `LastModified` value.
 
 If none is available, the candidate uses `_unknown_date` and receives a review reason. A date
 inferred from S3 modification time is recorded as such in `extracted_metadata` so an operator
@@ -132,14 +145,14 @@ this order:
 4. Video suffixes `.lrf`, `.m4v`, `.mp4`, or `.mov` become `drone_rgb_video` / `video`. iPhone
    paths or filenames with `timelapse`, `time-lapse`, or `time lapse` become `drone_rgb_video`
    / `timelapse`.
-5. Image or raster suffixes `.jpg`, `.jpeg`, `.heic`, `.heif`, `.png`, `.dng`, `.tif`, or
-   `.tiff` become `drone_rgb_image` / `rgb`.
+5. Image or raster suffixes `.arw`, `.dng`, `.heic`, `.heif`, `.hif`, `.jpg`, `.jpeg`, `.png`,
+   `.tif`, or `.tiff` become `drone_rgb_image` / `rgb`.
 
-For unsorted intake, RGB image/video results are `medium` confidence for the known `iphone`,
-`m3m`, and `mini` source tokens. Device-labelled folders such as `iphone16` normalize to the
-`iphone` source. The same suffixes under an unknown source receive `needs_review`.
-Classification reasons are carried into the sorting candidate and review queue. Classification
-does not by itself select a block.
+For unsorted intake, RGB image/video results are `medium` confidence for the known `a7cr`,
+`glasses`, `iphone`, `m3m`, `mini`, and `phone` source tokens. Device-labelled folders such as
+`iphone16` normalize to the `iphone` source, while `Sony A7CR` normalizes to `a7cr`. The same
+suffixes under an unknown source receive `needs_review`. Classification reasons are carried
+into the sorting candidate and review queue. Classification does not by itself select a block.
 
 ## How GPS points become a block match
 
@@ -152,8 +165,8 @@ workflow then creates a `SpatialCaptureContext` containing the source, asset cla
 and set-level altitude summary. That context filters the already typed route namespace while
 retaining the physical-block namespace:
 
-- I360, iPhone, phone, and glasses media keeps field-block polygons only. All route-boundary
-  polygons, including Big-number routes, are excluded before matching.
+- A7CR, I360, iPhone, phone, and glasses media keeps field-block polygons only. All
+  route-boundary polygons, including Big-number routes, are excluded before matching.
 - M3M and Mini keep field blocks and non-Big route boundaries. Big-number route boundaries are
   removed unless the capture passes the M3M multispectral altitude gate below.
 - Other or unknown sources also lose Big-number route boundaries. A non-Big route boundary can
@@ -252,13 +265,13 @@ No candidate status means that S3 writes are authorized. Approval is a separate 
 
 ## Source-specific outcomes
 
-| Source                          | What it can match automatically                                                                  | What forces review                                                                                             | Split behavior                                                               |
-| ------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| I360 / iPhone / phone / glasses | Exactly one field, including a strict majority of valid point hits, with a reliable capture date | No GPS, a tied/no-majority result, missing date, or classification issue                                       | Never creates split rows; ready media groups by source, day, and block       |
-| M3M multispectral               | One smallest field fully contained by the capture footprint                                      | Partial/multiple fields, route-only evidence, failed Big-route altitude gate, missing date/GPS, or class issue | Nonadjacent contained fields or qualified ordered evidence can create splits |
-| M3M RGB/video                   | One smallest field fully contained by the capture footprint                                      | Big routes are filtered; partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
-| Mini RGB/image/video            | One smallest field fully contained by the capture footprint                                      | Big routes are filtered; partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
-| Unknown/other                   | A contained field only when no remaining source/classification reason blocks it                  | Unknown source, unsupported classification, missing date/GPS, route evidence, or ambiguous footprint relations | Generic combination and split policy applies                                 |
+| Source                                 | What it can match automatically                                                                  | What forces review                                                                                             | Split behavior                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A7CR / I360 / iPhone / phone / glasses | Exactly one field, including a strict majority of valid point hits, with a reliable capture date | No GPS, a tied/no-majority result, missing date, or classification issue                                       | Never creates split rows; ready media groups by source, day, and block       |
+| M3M multispectral                      | One smallest field fully contained by the capture footprint                                      | Partial/multiple fields, route-only evidence, failed Big-route altitude gate, missing date/GPS, or class issue | Nonadjacent contained fields or qualified ordered evidence can create splits |
+| M3M RGB/video                          | One smallest field fully contained by the capture footprint                                      | Big routes are filtered; partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
+| Mini RGB/image/video                   | One smallest field fully contained by the capture footprint                                      | Big routes are filtered; partial, route, and multiple-field fits remain review evidence                        | May create boundary or ordered-evidence splits and combination candidates    |
+| Unknown/other                          | A contained field only when no remaining source/classification reason blocks it                  | Unknown source, unsupported classification, missing date/GPS, route evidence, or ambiguous footprint relations | Generic combination and split policy applies                                 |
 
 The review queue is intentionally more conservative than the candidate status: it records an
 `unknown_source_type` item whenever the extracted source is unknown or classification is

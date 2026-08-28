@@ -53,6 +53,7 @@ metadata:
     app.kubernetes.io/part-of: ihv-observability
 spec:
   schedule: "* * * * *"
+  suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 60
   successfulJobsHistoryLimit: 1
@@ -96,9 +97,11 @@ spec:
                   value: https://prometheus.nrp-nautilus.io/api/v1/rules
                 - name: PROMETHEUS_ALERT_QUERY
                   value: >-
-                    ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",alertname=~"IHV.+"}
+                    ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+"}
                 - name: PROMETHEUS_ALERT_NAMESPACE
                   value: nrp-thingsboard
+                - name: PROMETHEUS_ALERT_NAMESPACES
+                  value: nrp-thingsboard,ihv-cenic
                 - name: PROMETHEUS_ALERT_TEAM
                   value: ihv
                 - name: PROMETHEUS_ALERT_TIMEOUT_SECONDS
@@ -109,14 +112,18 @@ spec:
                   value: "2"
                 - name: PROMETHEUS_ALERT_CONSECUTIVE_FAILURES
                   value: "3"
+                - name: PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS
+                  value: "3"
                 - name: PROMETHEUS_ALERT_STATE_OWNER
                   value: ihv-prometheus-alert-email
                 - name: FAILURE_ALERT_STATE_BACKEND
                   value: kubernetes-annotation
                 - name: SEND_RECOVERY_ALERTS
                   value: "1"
+                - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+                  value: "1"
                 - name: ALERT_EMAIL_SUBJECT_PREFIX
-                  value: "[nrp-thingsboard Prometheus]"
+                  value: "[IHV Prometheus]"
                 - name: SMTP_TIMEOUT_SECONDS
                   value: "30"
                 - name: POD_NAME

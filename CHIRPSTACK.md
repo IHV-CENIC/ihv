@@ -146,8 +146,10 @@ runtime bundle.
 
 Every check has independent state in
 `~/Library/Application Support/IHV/chirpstack-watchdog-alerts.json` and uses the shared
-transition-aware SMTP sender, including recovery mail. SMTP values are copied without logging
-them from the existing `nrp-thingsboard/ihv-prometheus-email-smtp` Secret into the owner-only
+transition-aware sender. Direct local SMTP is suppressed during the Prometheus migration; state
+still advances for dual-run comparison. SMTP values remain available for explicit delivery
+validation and are copied without logging them from the existing
+`nrp-thingsboard/ihv-prometheus-email-smtp` Secret into the owner-only
 `~/.config/ihv/chirpstack-watchdog.env`. Observation state used for restart deltas is separate
 and is atomically persisted with owner-only directory and file modes through the shared JSON
 state writer. Output is credential-free JSON in
@@ -156,19 +158,20 @@ state writer. Output is credential-free JSON in
 After those local transitions are evaluated, every run posts an authenticated heartbeat to
 `/chirpstack-integration/watchdog-heartbeat`. The sensor-ingestion service persists it as a
 `watchdog_heartbeat` raw event and returns the latest database receipt time and server-computed
-age. The local payload includes overall health and failed check names for diagnosis, but the
-external alarm evaluates receipt age only; the local sender continues to own individual check
-failures.
+age. The local payload includes overall health and failed check names for diagnosis. The
+cluster dead-man fails on either stale receipt age or aggregate `healthy=false`, making its
+last-success timestamp the Prometheus-owned signal while retaining failed-check detail in Job
+and local logs.
 
 The independent `nrp-thingsboard/ihv-chirpstack-archive-deadman` CronJob reads that persisted
 status once a minute through the in-cluster sensor-ingestion Service. It retries transient
-transport failures three times, then transition-alerts through the cluster SMTP path when every
-read fails or the latest database receipt is older than 180 seconds. It suppresses repeat mail
-on the stable CronJob annotation and sends recovery mail. Its ServiceAccount can read and patch
-only that CronJob, and its Secret contains only the sensor-ingestion token. This detects a
-stopped LaunchAgent, unreachable Mac, failed heartbeat publisher, unavailable public heartbeat
-ingress, and unavailable heartbeat API without treating a single worker-to-public-ingress TLS
-failure as a Mac outage.
+transport failures three times and fails when every read fails, the latest database receipt is
+older than 180 seconds, or the fresh heartbeat reports an unhealthy local check. Prometheus
+alerts when the dead-man's last success is older than 180 seconds; direct dead-man SMTP is
+suppressed. Its ServiceAccount can read and patch only that CronJob, and its Secret contains
+only the sensor-ingestion token. This detects a stopped LaunchAgent, unreachable Mac, failed
+heartbeat publisher, unavailable public heartbeat ingress, and unavailable heartbeat API
+without treating a single worker-to-public-ingress TLS failure as a Mac outage.
 
 Deploy or refresh only the watchdog, without recreating any Compose service, with:
 

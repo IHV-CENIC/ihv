@@ -12,7 +12,7 @@ from map.ingestion.sorted_paths import parse_sorted_set_path
 
 I360_EXTENSIONS = {".insv", ".lrv"}
 VIDEO_EXTENSIONS = {".lrf", ".m4v", ".mp4", ".mov"}
-IMAGE_EXTENSIONS = {".dng", ".heic", ".heif", ".jpeg", ".jpg", ".png"}
+IMAGE_EXTENSIONS = {".arw", ".dng", ".heic", ".heif", ".hif", ".jpeg", ".jpg", ".png"}
 RASTER_EXTENSIONS = {".tif", ".tiff"}
 THREE_D_EXTENSIONS = {".ply", ".las", ".laz", ".splat", ".ksplat"}
 COLMAP_MODEL_EXTENSIONS = {".bin", ".db", ".ini"}

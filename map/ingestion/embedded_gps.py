@@ -20,7 +20,11 @@ VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", "
 EXPANDED_VIDEO_GPS_EXTENSIONS = frozenset({".insv"})
 EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset(
     {
+        ".arw",
         ".dng",
+        ".heic",
+        ".heif",
+        ".hif",
         ".jpeg",
         ".jpg",
         ".tif",
@@ -51,10 +55,20 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
         return {"points": [], "altitude_samples": []}
     if not isinstance(result, Mapping):
         raise TypeError("embedded GPS loader results must be metadata mappings")
-    return {
+    normalized = {
         "points": _coerce_gps_points(result.get("points") or []),
         "altitude_samples": _coerce_altitude_samples(result.get("altitude_samples") or []),
     }
+    for field in (
+        "camera_make",
+        "camera_model",
+        "capture_datetime",
+        "capture_datetime_source",
+    ):
+        value = result.get(field)
+        if isinstance(value, str) and value.strip():
+            normalized[field] = value.strip()
+    return normalized
 
 
 def embedded_gps_summary(

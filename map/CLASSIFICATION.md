@@ -26,8 +26,9 @@ The classification logic is intentionally coarse and source-driven:
   and includes raster files plus multispectral filename tokens.
 - `drone_rgb_video` is selected for video suffixes such as `.mp4`, `.m4v`, `.mov`, and DJI
   `.lrf` low-resolution video files. The source remains `iphone` for iPhone exports.
-- `drone_rgb_image` is selected for image and raster suffixes such as `.jpg`, `.jpeg`, `.heic`,
-  `.heif`, `.png`, `.dng`, `.tif`, and `.tiff`.
+- `drone_rgb_image` is selected for image and raster suffixes such as `.arw`, `.dng`, `.heic`,
+  `.heif`, `.hif`, `.jpg`, `.jpeg`, `.png`, `.tif`, and `.tiff`. Sony A7CR `.ARW`/`.HIF` pairs
+  are retained as one capture and classified under the normalized `a7cr` source.
 - An iPhone video whose path or filename contains `timelapse`, `time-lapse`, or `time lapse` is
   assigned `modality: timelapse`; other iPhone videos use `modality: video` and iPhone stills
   use `modality: rgb`.
@@ -43,8 +44,8 @@ carry review reasons forward so they can be routed into the review queue.
   when no explicit DJI set folder is present.
 - `map.ingestion.unsorted_intake_sets.build_set_records` owns grouped iteration and bounded
   embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each
-  reviewable set record, inferring capture dates from folders, filename metadata, or S3
-  last-modified time.
+  reviewable set record, inferring capture dates from folders, filename metadata, embedded
+  camera metadata, or S3 last-modified time.
 - `map.ingestion.spatial_boundary_source` loads typed current geometry directly from PostGIS,
   and `map.ingestion.spatial_assignment` intersects parsed sidecar or embedded GPS points with
   those polygons. It delegates drone containment decisions to `spatial_footprint_assignment`

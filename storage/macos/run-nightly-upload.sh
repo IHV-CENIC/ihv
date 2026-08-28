@@ -33,7 +33,9 @@
 #                               (default: ~/Library/Application Support/IHV/nightly-upload-state.json)
 #   NIGHTLY_UPLOAD_DISABLE_CAFFEINATE — set to 1 only for isolated tests; normal runs prevent
 #                                       external-disk idle for the wrapper's complete lifetime
-#   DELETE_REMOVED           — forced to 1; the uploader requires bucket versioning before deletes
+#   IHV_MEDIA_OPERATION_LOCK_* — shared S3 lock location and timing; reports use the same values
+#   IHV_LOCAL_MEDIA_OPERATION_LOCK_* — local external-tree lock shared with the bisync wrapper
+#   DELETE_REMOVED           — forced to 0; nightly backups never delete S3 objects
 
 set -euo pipefail
 
@@ -56,6 +58,8 @@ upload_script="${here}/upload_ihv_data.sh"
 payload_root="${here}"
 reconcile_module_path="${payload_root}/storage/scripts/reconcile_backup_before_upload.py"
 state_module_path="${payload_root}/storage/scripts/nightly_upload_state.py"
+lock_module_path="${payload_root}/storage/scripts/s3_operation_lock.py"
+local_lock_module_path="${payload_root}/storage/scripts/local_operation_lock.py"
 
 python_cmd=""
 for candidate in "${IHV_PYTHON:-}" /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
@@ -80,6 +84,23 @@ if [[ ! -f "${state_module_path}" ]]; then
     echo "nightly upload state module not found: ${state_module_path}" >&2
     exit 1
 fi
+if [[ ! -f "${lock_module_path}" ]]; then
+    echo "shared operation lock module not found: ${lock_module_path}" >&2
+    exit 1
+fi
+if [[ ! -f "${local_lock_module_path}" ]]; then
+    echo "local operation lock module not found: ${local_lock_module_path}" >&2
+    exit 1
+fi
+
+if [[ "${IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0}" != "1" ]]; then
+    exec "${python_cmd}" "${local_lock_module_path}" \
+        --lock-file "${IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE:-${HOME}/Library/Application Support/IHV/media-tree-operation.lock}" \
+        --operation "nightly-upload" \
+        --wait-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-21600}" \
+        --poll-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_POLL_SECONDS:-15}" \
+        -- "$0" "$@"
+fi
 
 export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"
 state_file="${NIGHTLY_UPLOAD_STATE_FILE:-${HOME}/Library/Application Support/IHV/nightly-upload-state.json}"
@@ -88,6 +109,10 @@ current_stage="startup"
 current_stage_started_at="${run_started_at}"
 final_state_written=0
 caffeinate_pid=""
+coordination_token=""
+coordination_bucket="${IHV_MEDIA_OPERATION_LOCK_BUCKET:-${S3_BUCKET:-ihv-cenic}}"
+coordination_key="${IHV_MEDIA_OPERATION_LOCK_KEY:-IHV_UPLOAD/_coordination/media-inventory.lock}"
+coordination_endpoint="${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
 
 write_stage_state() {
     local status="$1"
@@ -117,9 +142,20 @@ finish_stage() {
     echo "=== IHV nightly upload stage: ${current_stage} completed at ${finished_at} ===" >&2
 }
 
+release_coordination_lock() {
+    [[ -n "${coordination_token}" ]] || return 0
+    "${python_cmd}" -m storage.scripts.s3_operation_lock release \
+        --bucket "${coordination_bucket}" \
+        --key "${coordination_key}" \
+        --endpoint-url "${coordination_endpoint}" \
+        --token "${coordination_token}" || true
+    coordination_token=""
+}
+
 cleanup() {
     local exit_code=$?
 
+    release_coordination_lock
     if [[ "${exit_code}" -ne 0 && "${final_state_written}" -eq 0 ]]; then
         write_stage_state \
             "failing" \
@@ -139,6 +175,19 @@ if [[ "${NIGHTLY_UPLOAD_DISABLE_CAFFEINATE:-0}" != "1" && -x /usr/bin/caffeinate
     caffeinate_pid=$!
     echo "External-disk idle prevention active for nightly upload (pid ${caffeinate_pid})." >&2
 fi
+begin_stage "coordination-wait" "waiting for sorted and unsorted media reports"
+coordination_token="$(
+    "${python_cmd}" -m storage.scripts.s3_operation_lock acquire \
+        --bucket "${coordination_bucket}" \
+        --key "${coordination_key}" \
+        --endpoint-url "${coordination_endpoint}" \
+        --operation "nightly-upload" \
+        --owner "$(hostname):$$:${run_started_at}" \
+        --wait-seconds "${IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-21600}" \
+        --lease-seconds "${IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS:-129600}" \
+        --poll-seconds "${IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS:-15}"
+)"
+finish_stage
 if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
     if [[ ! -f "${reconcile_module_path}" ]]; then
         echo "storage reconcile module not found: ${reconcile_module_path}" >&2
@@ -149,12 +198,13 @@ if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
         "${python_cmd}" -m storage.scripts.reconcile_backup_before_upload
     finish_stage
 fi
-# Keep the current S3 view aligned with the reconciled local trees. The delegated uploader fails
-# closed unless live bucket versioning is enabled, so removals create recoverable delete markers.
-export DELETE_REMOVED=1
-begin_stage "upload" "syncing raw and sorted external-storage trees to S3"
+# Nightly backup is additive. Local absence is not deletion authority for S3 because files may
+# have been written through another field machine or an operator-facing mount.
+export DELETE_REMOVED=0
+begin_stage "upload" "copying raw and sorted external-storage trees to S3"
 "${upload_script}"
 finish_stage
+release_coordination_lock
 current_stage="complete"
 current_stage_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 write_stage_state "ok" "${current_stage}" "nightly upload completed successfully"

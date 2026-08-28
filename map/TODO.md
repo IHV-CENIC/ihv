@@ -28,6 +28,58 @@
 
 ## Priority Task
 
+- [x] verify and normalize the four preserved M3M sets, explain the I360 object mapping, and
+      audit glasses GPS continuity
+  - Three canonical `.lrv` files each formed their own I360 capture row. The other five
+    physical objects were exact 1-GiB Nextcloud `.lrv-chunking-*` temporary parts whose final
+    suffix is not `.lrv`; all five therefore fell back to the common `I360` parent group and
+    formed one row. Their canonical LRV objects are absent, but complete INSV masters are
+    present. That is why four logical report rows represented eight quarantined physical
+    objects; the temporary parts are not classified as confirmed orphans without a stable
+    follow-up observation.
+  - Verified all four recovered July 27 M3M flights as complete. Their continuous capture
+    sequences contain 685, 735, 517, and 67 captures, every capture has one RGB JPEG plus all
+    four multispectral TIFF bands, and every set has the expected NAV, OBS, RAW, and MRK
+    sidecars. The MRK files contain one valid GPS row per capture, with no zero-byte objects or
+    normalized-name collisions.
+  - Removed `.nvme-before-external-20260728T004241Z` from all 10,036 object names on S3 and
+    both backup-Mac mirrors. Each location now contains the same 98,609,035,884 bytes with no
+    suffixed or bisync-conflict files; the versioned S3 source names remain recoverable behind
+    10,036 delete markers. Backup bisync completed with exit code zero, and the calendar
+    nightly passed pre-upload reconciliation before entering its normal upload stage.
+  - The 24 GPS-positive glasses sets are session-clustered, not one contiguous block: 23 occur
+    during the July 23 `09:23:48`-`10:07:39` session with one no-GPS set at `09:27:13`, while
+    `photo-4483_singular_display_fullPicture` is an isolated GPS-positive August 5 HEIC among
+    that date's no-GPS sets.
+
+- [x] isolate Nextcloud temporary chunks from media workflows and audit stable orphan
+      candidates independently
+  - Exact `-chunking-<transfer-id>-<count>-<index>` temporary parts are excluded from unsorted
+    intake reports, S3 uploads, and the backup Mac's local external-to-NVMe bisync. The sorter
+    no longer reports them as media or mixes orphan-candidate findings into sorting reports.
+  - Added a separate read-only watchdog audit that requires a temporary part to be at least 24
+    hours old and unchanged in path, size, and nanosecond mtime across two observations at
+    least six hours apart before reporting it as an orphan candidate. It defers while the
+    nightly uploader or local bisync is active and ignores stale nightly state whose PID is no
+    longer alive.
+  - Nightly upload and local bisync now serialize access to the Studio media tree through one
+    crash-safe kernel lock. S3 upload and sorted/unsorted report inventory use a shared
+    token-specific remote queue, so each operation waits for the current holder and releases
+    automatically on completion or failure.
+  - After the operator stopped Nextcloud sync, a clean scan held the local operation lock and
+    recorded eight aged temporary parts in six transfer groups at `2026-08-28T21:48:42Z`.
+    Complete MP4 counterparts exist for two groups and are absent for four. All eight remain
+    unconfirmed candidates pending the required unchanged follow-up observation; the scan did
+    not open, move, or delete media.
+  - Immutable Dagster image
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:b4d3fe349ca93e82a30222f4f151089cc12b14eac80ff820e960c2d8669c4691`
+    completed report run `f60f679c-f1d8-441c-a5be-926a8435ed4d`. The live report retained all
+    1,174 sets and their 45 ready / 1,129 review statuses while dropping only the eight
+    temporary objects, from 244,717 to 244,709. Neither the full report nor any JSON, CSV, or
+    Markdown review-table artifact contains a `-chunking-` path, and the shared S3 queue was
+    empty after publication. One image-pull-stuck extraction pod was replaced; the replacement
+    and overall run completed successfully without a terminal Job failure.
+
 - [x] resolve the seven sorted-media sets currently requiring review and regenerate the sorted
       report with verified outcomes
   - Retired the reviewed duplicate source prefixes Cd `DJI_202512161124_005`, H5
@@ -84,10 +136,34 @@
     field/route identifier or type crosses category columns. The review table retains separate
     best-fit block, route-boundary, and boundary-type columns.
 
-- [ ] add 'a7cr' as a source; it is a sony a7cr camera; handle sorting the same as the iphone
+- [x] add 'a7cr' as a source; it is a sony a7cr camera; handle sorting the same as the iphone
       and glasses sources; make sure that the reports reflect this new source, and that
       metadata is extracted correctly; currently there are only stills (a .ARW and .HIF pair
       that should stay bundled when sorted)
+  - Normalized A7CR source labels, recognized `.ARW` and `.HIF` as still media, grouped each
+    same-stem pair into one set, and retained ExifTool camera make/model, capture datetime, and
+    source fields. All 426 live objects became 213 paired sets dated `2026-08-06` from embedded
+    Sony `ILCE-7CR` metadata; all 213 correctly remain in review because no GPS was present.
+  - Extended embedded-metadata extraction to HEIC/HEIF glasses stills. The regenerated report
+    found GPS in `photo-4483_singular_display_fullPicture.heic`, assigned its set ready to Cc,
+    and changed glasses from 23 GPS-positive / 654 GPS-missing sets to 24 / 653. The other 653
+    were inspected without yielding coordinates, so their missing-GPS result is real rather
+    than the prior HEIC eligibility gap.
+  - Quarantined the four logical I360 LRV-only rows as eight exact physical objects totaling
+    10,334,401,456 bytes on S3 and both backup-Mac mirrors. The live I360 report moved from 68
+    sets with 28 requiring review to 64 sets with 24 requiring review; all eight original keys
+    are absent and all eight quarantine keys retain their original sizes.
+  - The four M3M `.nvme-before-external-20260728T004241Z` trees are 10,036 objects totaling
+    98,609,035,884 bytes preserved when external-authoritative bisync initialization displaced
+    preexisting NVMe files. They are complete, distinct flights rather than duplicates: all
+    four have continuous five-image capture sequences and complete PPK sidecars. Their suffixes
+    were removed on S3 and both backup-Mac mirrors so normal intake now recognizes their image
+    and sidecar types.
+  - Immutable Dagster image
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:bfb2759ac33273f0836972eedff56148f60bfb2d152e61459c361ba2314be538`
+    is live in the webserver and daemon. Report run `57aa6a50-7447-49d4-975a-48bb0268194d`
+    completed successfully and published 1,174 source sets: 45 ready and 1,129 requiring
+    review.
 
 - [/] Rework set-to-block/route sorting around GPS-boundary containment and smallest-fit
   matching.

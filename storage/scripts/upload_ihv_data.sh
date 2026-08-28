@@ -224,6 +224,10 @@ transfer_base+=(
     --exclude "**/.*.~*"
     --exclude ".sync_*.db*"
     --exclude "**/.sync_*.db*"
+    # Nextcloud desktop large-transfer fragments are never complete media objects. A separate
+    # periodic backup-storage audit reports aged/orphaned chunks without sending them to S3.
+    --exclude "*-chunking-*-*-*"
+    --exclude "**/*-chunking-*-*-*"
 )
 raw_sync_cmd=(
     "${transfer_base[@]}"
@@ -231,6 +235,7 @@ raw_sync_cmd=(
     # must stay outside both upload comparison and delete propagation.
     --exclude "_dagster_artifacts/**"
     --exclude "_watch/**"
+    --exclude "_coordination/**"
     "${local_dir%/}/"
     ":s3:${S3_BUCKET%/}/${s3_prefix}"
 )

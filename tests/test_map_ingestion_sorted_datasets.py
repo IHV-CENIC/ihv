@@ -136,6 +136,15 @@ def test_dataset_metadata_normalizes_device_labelled_iphone_source() -> None:
             "rgb",
         ),
         (
+            (
+                "IHV/SORTED/BLOCKS/H4/2026-08-06/a7cr/DSC00147.ARW",
+                "IHV/SORTED/BLOCKS/H4/2026-08-06/a7cr/DSC00147.HIF",
+            ),
+            "H4/2026-08-06/a7cr/DSC00147",
+            "drone_rgb_image",
+            "rgb",
+        ),
+        (
             ("IHV/SORTED/BLOCKS/Cd/2025-12-13/Cd.ply",),
             "Cd/2025-12-13",
             "derived_3d_asset",

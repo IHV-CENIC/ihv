@@ -13,17 +13,20 @@ from scripts.dev import check_ini_files, check_nginx_config
 
 
 def test_vscode_python_tools_use_the_maintained_environments() -> None:
-    """Keep editor discovery and Mypy aligned with the checked-in venv boundaries."""
+    """Keep both IHV Python projects explicit without a legacy default interpreter."""
 
     settings = Path(".vscode/settings.json").read_text(encoding="utf-8")
     extensions = json.loads(Path(".vscode/extensions.json").read_text(encoding="utf-8"))
 
-    assert '"python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python"' in settings
+    assert '"python.defaultInterpreterPath"' not in settings
     assert '"python-envs.workspaceSearchPaths": [".venv", "map/.venv"]' in settings
+    assert settings.count('"envManager": "ms-python.python:venv"') == 2
+    assert settings.count('"packageManager": "ms-python.python:pip"') == 2
+    assert '"path": "."' in settings
+    assert '"path": "map"' in settings
     assert '"mypy-type-checker.importStrategy": "fromEnvironment"' in settings
     assert '"mypy-type-checker.args": ["--config-file", "mypy.ini"]' in settings
     assert '"python.venvPath"' not in settings
-    assert "/Users/" not in settings
     assert {
         "ms-python.python",
         "ms-python.vscode-python-envs",

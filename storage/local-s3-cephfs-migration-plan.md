@@ -73,9 +73,9 @@ kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
 - On macOS, the script verifies `EXPECTED_VOLUME_NAME=ihv-cenic-nvme` with `diskutil` unless
   `SKIP_VOLUME_CHECK=1`; `EXPECTED_VOLUME_DEVICE` remains optional.
 - The LaunchAgent `com.ihv.nightly-upload` runs the backup at 02:00 local time.
-- The nightly wrapper sets `DELETE_REMOVED=1`; the uploader refuses delete-enabled sync unless
-  live bucket versioning is enabled and uses hash-based rename tracking for server-side moves.
-  S3-owned `_dagster_artifacts/` and `_watch/` keys are excluded from local mirror deletion.
+- The nightly wrapper forces `DELETE_REMOVED=0` and performs additive copy-only backups, so
+  locally absent paths cannot delete S3 objects. Explicit supervised delete mode remains
+  versioning-gated in the shared uploader.
 
 Manual trigger:
 

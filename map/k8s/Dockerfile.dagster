@@ -75,10 +75,12 @@ COPY map/environment.py /workspace/map/environment.py
 COPY map/postgres_json.py /workspace/map/postgres_json.py
 COPY map/s3_client.py /workspace/map/s3_client.py
 COPY mcp/src/ihv/ /workspace/ihv/
-COPY scripts/__init__.py scripts/incluster_runtime.py scripts/json_helpers.py scripts/s3_cli.py scripts/s3_object_metadata.py scripts/s3_uri.py scripts/time_helpers.py /workspace/scripts/
+COPY scripts/__init__.py scripts/incluster_runtime.py scripts/json_helpers.py scripts/nextcloud_temp_files.py scripts/s3_cli.py scripts/s3_object_metadata.py scripts/s3_uri.py scripts/time_helpers.py /workspace/scripts/
 COPY scripts/k8s_service_account.py /workspace/scripts/k8s_service_account.py
 COPY map/k8s/sitecustomize.py /workspace/sitecustomize.py
 COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/
+COPY storage/__init__.py /workspace/storage/__init__.py
+COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py /workspace/storage/scripts/
 COPY GIS/scripts/ /workspace/GIS/scripts/
 COPY GIS/kmz/ /workspace/GIS/kmz/
 COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/

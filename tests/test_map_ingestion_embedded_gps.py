@@ -93,6 +93,10 @@ def test_extract_local_embedded_gps_metadata_ignores_retired_env_override(
             "-GPSAltitude",
             "-AbsoluteAltitude",
             "-RelativeAltitude",
+            "-DateTimeOriginal",
+            "-CreateDate",
+            "-Make",
+            "-Model",
             str(media_path),
         ]
     ]
@@ -144,6 +148,50 @@ def test_extract_local_embedded_gps_metadata_batch_maps_points_by_source(
     assert "-ee" in seen_commands[0]
     assert metadata[str(image_path)]["points"] == [(-122.4001, 38.5001)]
     assert metadata[str(video_path)]["points"] == [(-122.4002, 38.5002)]
+
+
+def test_extract_local_embedded_gps_metadata_records_camera_capture_fields(
+    tmp_path: Path,
+) -> None:
+    """Still-image extraction should retain normalized Exif capture identity."""
+
+    media_path = tmp_path / "DSC00147.ARW"
+    media_path.write_text("placeholder", encoding="utf-8")
+
+    def fake_runner(
+        command: list[str],
+        *,
+        check: bool,
+        capture_output: bool,
+        text: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout=(
+                "SourceFile,DateTimeOriginal,CreateDate,Make,Model\n"
+                f"{media_path},2026:08:06 16:12:57,2026:08:06 16:12:58,SONY,ILCE-7CR\n"
+            ),
+            stderr="",
+        )
+
+    metadata = extract_local_embedded_gps_metadata(media_path, runner=fake_runner)
+
+    assert metadata == {
+        "altitude_samples": [],
+        "camera_make": "SONY",
+        "camera_model": "ILCE-7CR",
+        "capture_datetime": "2026-08-06T16:12:57",
+        "capture_datetime_source": "DateTimeOriginal",
+        "points": [],
+    }
+
+
+@pytest.mark.parametrize("extension", [".arw", ".heic", ".heif", ".hif"])
+def test_camera_stills_support_embedded_gps_extraction(extension: str) -> None:
+    """A7CR and glasses still formats must enter the embedded metadata pass."""
+
+    assert embedded_gps.media_supports_embedded_gps(extension)
 
 
 def test_extract_local_embedded_gps_metadata_batch_downsamples_full_point_stream(

@@ -62,11 +62,41 @@
   temperature readings from the other sensors that are in direct sunlight part of the day
   (mainly the em500s)
 
-- configure chirpstack to integrate with sage node
+- configure chirpstack/mqtt to also output to sage node
 
 ## Pending Tasks
 
 ## Maintenance
+
+<!-- working-on: Audit Mac Studio nightly S3 deletions since delete-enabled sync was deployed, restore true deletions without reviving moved keys, and return the nightly upload to copy-only. -->
+
+- [x] Stop external cluster-monitor alert flapping when namespace email-bridge Jobs are
+      delayed.
+
+- [/] Audit Mac Studio nightly S3 deletions since delete-enabled sync was deployed, restore
+  true deletions without reviving moved keys, and return the nightly upload to copy-only.
+  - S3 phase complete: all 434,923 post-cutover delete markers are classified, and all 292
+    Studio-sync-attributed missing objects (6,806,406,263 bytes) are restored and verified.
+  - The separately attributed 47-photo CENIC-board batch was also restored at operator request
+    and verified; total recovered objects are now 339 (7,041,639,549 bytes).
+  - Studio-local tree reconciliation and LaunchAgent revalidation remain paused while
+    concurrent Studio work finishes.
+
+- [/] Replace the legacy VS Code default interpreter with explicit Python Environments projects
+  for the repository root and `map`.
+
+- [x] Debounce Prometheus recovery delivery across transient missing-series reads so one
+      CronJob incident cannot restart a failure/recovery email loop.
+
+- [x] Refresh sensor-event planner statistics during schema initialization and tune
+      auto-analyze so the rare watchdog lookup keeps using its partial index.
+
+- [x] Reconcile the VS Code interpreter validation with explicit per-workspace environments
+      without reintroducing the global IHV interpreter.
+
+- [x] Migrate existing monitors to Prometheus, retain `ihv-prometheus-alert-email` as the
+      namespace delivery adapter, add independent freshness monitoring, dual-run suppression,
+      verification, and an external Mac Studio cluster-health monitor.
 
 - [x] Scope the Prometheus email bridge to IHV firing series and add retry/consecutive-failure
       handling.

@@ -93,6 +93,30 @@ class WatchdogCheckConfig(Protocol):
 
         ...
 
+    @property
+    def nextcloud_unsorted_root(self) -> Path:
+        """Return the Nextcloud-backed unsorted tree audited for temporary chunks."""
+
+        ...
+
+    @property
+    def nextcloud_temp_audit_state_file(self) -> Path:
+        """Return the dedicated Nextcloud temporary-file audit state path."""
+
+        ...
+
+    @property
+    def nextcloud_temp_audit_interval_seconds(self) -> float:
+        """Return the interval between full local temporary-file scans."""
+
+        ...
+
+    @property
+    def nextcloud_temp_orphan_age_seconds(self) -> float:
+        """Return the age after which a Nextcloud chunk is considered orphaned."""
+
+        ...
+
 
 class CommandExecutor(Protocol):
     """Provide the bounded command interface consumed by watchdog checks."""

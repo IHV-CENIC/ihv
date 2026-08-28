@@ -50,6 +50,10 @@ class WatchdogConfig:
         nightly_upload_state_file: Internal-disk nightly-upload stage state path.
         nightly_upload_reconcile_max_age_seconds: Reconcile-stage alert deadline.
         nightly_upload_max_age_seconds: Maximum age of any other active upload stage.
+        nextcloud_unsorted_root: Nextcloud-backed unsorted tree scanned for temporary chunks.
+        nextcloud_temp_audit_state_file: Dedicated cached audit result on the internal disk.
+        nextcloud_temp_audit_interval_seconds: Interval between full local chunk scans.
+        nextcloud_temp_orphan_age_seconds: Age after which a chunk is considered orphaned.
         heartbeat_url: Authenticated external dead-man endpoint.
         heartbeat_token: Bearer token for the external heartbeat.
         heartbeat_timeout_seconds: External heartbeat request deadline.
@@ -68,6 +72,10 @@ class WatchdogConfig:
     nightly_upload_state_file: Path
     nightly_upload_reconcile_max_age_seconds: float
     nightly_upload_max_age_seconds: float
+    nextcloud_unsorted_root: Path
+    nextcloud_temp_audit_state_file: Path
+    nextcloud_temp_audit_interval_seconds: float
+    nextcloud_temp_orphan_age_seconds: float
     heartbeat_url: str
     heartbeat_token: str
     heartbeat_timeout_seconds: int
@@ -126,6 +134,19 @@ class WatchdogConfig:
             ),
             nightly_upload_max_age_seconds=_positive_float_env(
                 "IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS", 129_600
+            ),
+            nextcloud_unsorted_root=Path(
+                os.environ.get(
+                    "IHV_NEXTCLOUD_UNSORTED_ROOT",
+                    "/Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted",
+                )
+            ),
+            nextcloud_temp_audit_state_file=(state_directory / "nextcloud-temp-audit.json"),
+            nextcloud_temp_audit_interval_seconds=_positive_float_env(
+                "IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS", 21_600
+            ),
+            nextcloud_temp_orphan_age_seconds=_positive_float_env(
+                "IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS", 86_400
             ),
             heartbeat_url=os.environ.get(
                 "IHV_ARCHIVE_HEARTBEAT_URL", DEFAULT_HEARTBEAT_URL
@@ -290,6 +311,7 @@ def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
 def _configure_alert_environment() -> None:
     os.environ["FAILURE_ALERT_STATE_BACKEND"] = "file"
     os.environ["SEND_RECOVERY_ALERTS"] = "1"
+    os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] = "0"
     os.environ.setdefault("POD_NAME", "ihv-mac-studio")
     os.environ.setdefault("ALERT_EMAIL_SUBJECT_PREFIX", "[IHV Mac Studio]")
 

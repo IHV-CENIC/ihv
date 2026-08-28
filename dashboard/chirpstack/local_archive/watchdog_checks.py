@@ -4,12 +4,17 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
 from typing import Any, Mapping
 
 from dashboard.chirpstack.local_archive import watchdog_compose_checks
 from dashboard.chirpstack.local_archive import watchdog_contracts
+from dashboard.chirpstack.local_archive.nextcloud_temp_audit import (
+    audit_nextcloud_temp_files as _audit_nextcloud_temp_files,
+)
 from scripts.json_helpers import load_json_object as _load_json_object_document
 from scripts.json_helpers import (
     write_json_object_atomically as _write_json_object_atomically,
@@ -22,6 +27,7 @@ DISK_PATHS = {
     "mosquitto-archive": "/mosquitto/data",
     "postgres": "/var/lib/postgresql/data",
 }
+_UPLOAD_BISYNC_PROCESS_PATTERN = "/run-ihv-upload-bisync.sh"
 
 
 def _load_json_object(path: Path) -> dict[str, Any]:
@@ -29,6 +35,38 @@ def _load_json_object(path: Path) -> dict[str, Any]:
         return _load_json_object_document(path)
     except (OSError, json.JSONDecodeError, ValueError):
         return {}
+
+
+def _pid_is_alive(value: Any) -> bool:
+    """Return whether a positive process identifier still exists for this user."""
+
+    try:
+        pid = int(value)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except (OSError, ProcessLookupError):
+        return False
+    return True
+
+
+def _upload_bisync_is_running() -> bool:
+    """Return whether the separate local IHV-UPLOAD bisync wrapper is active."""
+
+    try:
+        result = subprocess.run(
+            ["pgrep", "-f", _UPLOAD_BISYNC_PROCESS_PATTERN],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and bool(result.stdout.strip())
 
 
 def _restart_check(
@@ -163,13 +201,22 @@ def _nightly_upload_check(
         else config.nightly_upload_max_age_seconds
     )
     valid_status = status in {"running", "ok", "failing"}
+    process_alive = status != "running" or _pid_is_alive(payload.get("pid"))
     ok = (
-        valid_status and status != "failing" and (status == "ok" or age_seconds <= maximum_age)
+        valid_status
+        and status != "failing"
+        and process_alive
+        and (status == "ok" or age_seconds <= maximum_age)
     )
     if not valid_status:
         summary = f"nightly upload state has unsupported status {status!r}"
     elif status == "failing":
         summary = f"nightly upload failed during {stage}: {reason or 'no reason recorded'}"
+    elif status == "running" and not process_alive:
+        summary = (
+            f"nightly upload state says {stage} is running but pid "
+            f"{payload.get('pid', 'unknown')} is not active"
+        )
     elif status == "running" and not ok:
         summary = (
             f"nightly upload stage {stage} has run {age_seconds:.1f}s "
@@ -191,7 +238,108 @@ def _nightly_upload_check(
             "stage_started_at": started_at,
             "age_seconds": age_seconds,
             "maximum_age_seconds": maximum_age,
+            "process_alive": process_alive,
         },
+    )
+
+
+def _nextcloud_temp_file_check(
+    config: watchdog_contracts.WatchdogCheckConfig,
+    *,
+    now: datetime | None = None,
+) -> watchdog_contracts.CheckResult:
+    """Return a cached periodic audit of aged Nextcloud transfer chunks."""
+
+    observed_at = now or datetime.now(timezone.utc)
+    upload_state = _load_json_object(config.nightly_upload_state_file)
+    if str(upload_state.get("status", "")).lower() == "running" and _pid_is_alive(
+        upload_state.get("pid")
+    ):
+        return watchdog_contracts.CheckResult(
+            name="nextcloud-temp-files",
+            ok=True,
+            summary="Nextcloud temporary-file audit deferred while nightly upload is active",
+            details={
+                "deferred": True,
+                "reason": "nightly-upload-active",
+                "upload_stage": str(upload_state.get("stage", "unknown")),
+            },
+        )
+    if _upload_bisync_is_running():
+        return watchdog_contracts.CheckResult(
+            name="nextcloud-temp-files",
+            ok=True,
+            summary="Nextcloud temporary-file audit deferred while local bisync is active",
+            details={"deferred": True, "reason": "upload-bisync-active"},
+        )
+    state_path = config.nextcloud_temp_audit_state_file
+    payload = _load_json_object(state_path) if state_path.exists() else {}
+    cached = False
+    checked_at = str(payload.get("checked_at", ""))
+    try:
+        last_checked = _parse_aware_rfc3339_utc(checked_at)
+    except (TypeError, ValueError):
+        last_checked = None
+    if last_checked is not None:
+        cached = (
+            max(0.0, (observed_at - last_checked).total_seconds())
+            < config.nextcloud_temp_audit_interval_seconds
+        )
+
+    if not cached:
+        try:
+            payload = _audit_nextcloud_temp_files(
+                config.nextcloud_unsorted_root,
+                now=observed_at,
+                orphan_age_seconds=config.nextcloud_temp_orphan_age_seconds,
+                confirmation_seconds=config.nextcloud_temp_audit_interval_seconds,
+                previous_payload=payload,
+            ).to_payload()
+        except (OSError, ValueError) as exc:
+            return watchdog_contracts.CheckResult(
+                name="nextcloud-temp-files",
+                ok=False,
+                summary=f"Nextcloud temporary-file audit failed: {exc}",
+                details={
+                    "root": str(config.nextcloud_unsorted_root),
+                    "error_type": type(exc).__name__,
+                },
+            )
+        _write_json_object_atomically(
+            state_path,
+            payload,
+            parent_mode=0o700,
+            file_mode=0o600,
+        )
+
+    orphan_count = int(payload.get("orphan_file_count") or 0)
+    group_count = int(payload.get("orphan_group_count") or 0)
+    candidate_count = int(payload.get("aged_candidate_file_count") or 0)
+    candidate_group_count = int(payload.get("aged_candidate_group_count") or 0)
+    counterpart_count = int(payload.get("complete_counterpart_group_count") or 0)
+    missing_count = int(payload.get("missing_counterpart_group_count") or 0)
+    if orphan_count:
+        summary = (
+            f"{orphan_count} orphaned Nextcloud chunk(s) in {group_count} transfer group(s); "
+            f"complete counterparts={counterpart_count}, missing counterparts={missing_count}"
+        )
+    elif candidate_count:
+        summary = (
+            "no confirmed orphaned Nextcloud chunks; "
+            f"{candidate_count} aged candidate(s) in "
+            f"{candidate_group_count} transfer group(s) "
+            "await unchanged confirmation"
+        )
+    else:
+        summary = (
+            "no orphaned Nextcloud chunks; "
+            f"active temporary files={int(payload.get('active_file_count') or 0)}"
+        )
+    return watchdog_contracts.CheckResult(
+        name="nextcloud-temp-files",
+        ok=orphan_count == 0,
+        summary=summary,
+        details={**payload, "cached": cached},
     )
 
 
@@ -252,6 +400,7 @@ def collect_checks(
         watchdog_compose_checks.backlog_check(snapshot, config),
         restart_check,
         _disk_check(config, runner),
+        _nextcloud_temp_file_check(config),
         _nightly_upload_check(config),
     ]
     _write_json_object_atomically(

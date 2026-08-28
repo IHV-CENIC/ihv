@@ -101,6 +101,7 @@ def test_i360_route_filter_removes_all_typed_route_boundaries() -> None:
     }
 
     assert field_blocks_only_for_capture(source="i360")
+    assert field_blocks_only_for_capture(source="a7cr")
     assert not field_blocks_only_for_capture(source="insta360")
     assert (
         sorted(

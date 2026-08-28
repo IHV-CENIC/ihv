@@ -13,7 +13,7 @@ from scripts.ihv_sorter.dji_capture_keys import groupable_dji_capture_key
 
 
 DJI_SET_RE = re.compile(r"^DJI_20\d{10}_\d{3}")
-INDIVIDUAL_MEDIA_SOURCE_TOKENS = frozenset({"glasses", "iphone", "phone"})
+INDIVIDUAL_MEDIA_SOURCE_TOKENS = frozenset({"a7cr", "glasses", "iphone", "phone"})
 
 
 def group_path(relative_path: str) -> str:
@@ -72,13 +72,14 @@ def _required_mini_group_path(parts: Sequence[str], *, relative_path: str) -> st
 
 
 def _individual_media_group_path(parts: Sequence[str]) -> str:
-    """Return a per-file stem group for loose phone and glasses folders.
+    """Return a per-capture stem group for loose camera, phone, and glasses folders.
 
     Args:
         parts: Normalized path components for the intake object.
 
     Returns:
-        Object path with only its final filename suffix removed.
+        Object path with only its final filename suffix removed. Files such as
+        an A7CR ``.ARW`` and ``.HIF`` pair therefore retain one shared group.
     """
 
     path = Path(*parts)

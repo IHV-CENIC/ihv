@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import os
+import re
 import sys
 import time
 from typing import Any, Sequence
@@ -34,20 +35,33 @@ class PrometheusAlertQuerySettings:
     def from_environment(
         cls,
         *,
-        namespace: str,
+        namespaces: Sequence[str],
         team: str,
     ) -> PrometheusAlertQuerySettings:
-        """Build validated settings for one namespace/team alert owner."""
+        """Build validated settings for monitored namespaces and one team."""
+
+        if not namespaces:
+            raise ValueError("at least one Prometheus alert namespace is required")
+        namespace_pattern = "|".join(re.escape(namespace) for namespace in namespaces)
+        namespace_matcher = (
+            f"namespace={json.dumps(namespaces[0])}"
+            if len(namespaces) == 1
+            else f"namespace=~{json.dumps(f'({namespace_pattern})')}"
+        )
 
         query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or (
             "ALERTS{"
             'alertstate="firing",'
-            f"namespace={json.dumps(namespace)},"
+            f"{namespace_matcher},"
             f"team={json.dumps(team)},"
             'alertname=~"IHV.+"'
             "}"
         )
-        rule_matcher = f"{{namespace={json.dumps(namespace)},team={json.dumps(team)}}}"
+        # Generic cross-namespace rules inherit ``namespace`` from their result series, so
+        # the rule definition itself has no static namespace label. Team ownership remains a
+        # narrow rule-endpoint selector; the instant ALERTS query and contract enforce the
+        # monitored namespace set before delivery.
+        rule_matcher = f"{{team={json.dumps(team)}}}"
         timeout_seconds = _positive_float_setting(
             "PROMETHEUS_ALERT_TIMEOUT_SECONDS",
             10,
@@ -207,12 +221,12 @@ def _enrich_alerts(
     """Prefer annotation-rich rule records for identities found by PromQL."""
 
     rule_records = {
-        prometheus_alert_contract.alert_resource_name(alert): alert
+        prometheus_alert_contract.alert_series_key(alert): alert
         for alert in rule_alerts
         if alert.get("state") == "firing"
     }
     return [
-        rule_records.get(prometheus_alert_contract.alert_resource_name(alert), alert)
+        rule_records.get(prometheus_alert_contract.alert_series_key(alert), alert)
         for alert in query_alerts
     ]
 
@@ -239,13 +253,13 @@ def _fetch_once(
 
 def fetch_firing_alerts(
     *,
-    namespace: str,
+    namespaces: Sequence[str],
     team: str,
 ) -> list[dict[str, Any]]:
     """Fetch firing IHV alerts after bounded retry of the scoped PromQL query."""
 
     settings = PrometheusAlertQuerySettings.from_environment(
-        namespace=namespace,
+        namespaces=namespaces,
         team=team,
     )
     for attempt in range(1, settings.attempts + 1):

@@ -30,6 +30,9 @@ from map.ingestion.unsorted_intake_set_records import build_set_record as _build
 from scripts.s3_object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
+from scripts.nextcloud_temp_files import (
+    is_nextcloud_temporary_file as _is_nextcloud_temporary_file,
+)
 
 __all__ = [
     "SetRecordOptions",
@@ -139,4 +142,5 @@ def is_intake_object(payload: Mapping[str, Any]) -> bool:
     Returns:
         ``True`` when the entry has a non-empty key and is not a placeholder.
     """
-    return _is_scannable_s3_object_key(payload.get("Key"))
+    key = payload.get("Key")
+    return _is_scannable_s3_object_key(key) and not _is_nextcloud_temporary_file(str(key))

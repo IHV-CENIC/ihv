@@ -11,8 +11,9 @@ def normalize_source(value: Any) -> str:
 
     iPhone exports are commonly stored under device-labelled folders such as
     ``iphone16`` while the catalog source contract uses the stable ``iphone``
-    value. Other source labels retain their lower-cased spelling so
-    noncanonical values remain visible to review.
+    value. Sony A7CR labels similarly normalize to ``a7cr``. Other source
+    labels retain their lower-cased spelling so noncanonical values remain
+    visible to review.
 
     Args:
         value: Raw source label from a path, inventory entry, or metadata payload.
@@ -23,6 +24,8 @@ def normalize_source(value: Any) -> str:
 
     source = str(value or "").strip().lower()
     compact = re.sub(r"[^a-z0-9]+", "", source)
+    if compact in {"a7cr", "sonya7cr"}:
+        return "a7cr"
     if compact.startswith("iphone"):
         return "iphone"
     if compact in {"metaglasses", "raybanmeta", "raybanmetaglasses"}:

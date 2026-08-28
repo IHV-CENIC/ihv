@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reconcile the Prometheus scrape and alert rules for the nrp-thingsboard data services.
+# Reconcile IHV Prometheus rules and the namespace-owned email delivery adapter.
 
 set -euo pipefail
 
@@ -9,6 +9,7 @@ readonly SCRIPT_DIR
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 readonly REPO_ROOT
 readonly MANIFEST="${SCRIPT_DIR}/thingsboard-influxdb-alerts.yaml"
+readonly CRONJOB_MONITOR_MANIFEST="${SCRIPT_DIR}/ihv-cronjob-alerts.yaml"
 readonly BRIDGE_MANIFEST="${SCRIPT_DIR}/prometheus-email-bridge.yaml"
 readonly DEADMAN_MANIFEST="${SCRIPT_DIR}/chirpstack-archive-deadman.yaml"
 readonly SMTP_SOURCE_NAMESPACE="${SMTP_SOURCE_NAMESPACE:-ihv-cenic}"
@@ -29,7 +30,8 @@ sync_smtp_secret() {
         kubectl -n "${SMTP_SOURCE_NAMESPACE}" get secret "${SMTP_SOURCE_SECRET}" -o json
     )"
     for key in \
-        SMTP_HOST SMTP_PORT SMTP_SECURITY SMTP_USERNAME SMTP_PASSWORD SMTP_FROM ALERT_EMAIL_TO; do
+        SMTP_HOST SMTP_PORT SMTP_SECURITY SMTP_USERNAME SMTP_PASSWORD SMTP_FROM ALERT_EMAIL_TO \
+        FAILURE_ALERT_NOTIFICATIONS_ENABLED; do
         if ! jq -e --arg key "${key}" '.data[$key] != null' <<<"${source_json}" >/dev/null; then
             echo "Source SMTP Secret is missing required key: ${key}" >&2
             return 1
@@ -108,12 +110,14 @@ stage_alert_harness() {
 }
 
 kubectl apply --dry-run=server -f "${MANIFEST}" >/dev/null
+kubectl apply --dry-run=server -f "${CRONJOB_MONITOR_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${BRIDGE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=client -f "${DEADMAN_MANIFEST}" >/dev/null
 sync_smtp_secret
 sync_deadman_token_secret
 stage_alert_harness
 kubectl apply -f "${MANIFEST}"
+kubectl apply -f "${CRONJOB_MONITOR_MANIFEST}"
 kubectl apply -f "${BRIDGE_MANIFEST}"
 kubectl apply -f "${DEADMAN_MANIFEST}"
 kubectl apply --dry-run=server -f "${BRIDGE_MANIFEST}" >/dev/null
@@ -123,6 +127,7 @@ kubectl -n "${NAMESPACE}" get \
   servicemonitor/ihv-influxdb-primary \
   servicemonitor/ihv-influxdb-standby \
   prometheusrule/ihv-thingsboard-influxdb-reliability \
+  prometheusrule/ihv-cronjob-reliability \
   configmap/ihv-prometheus-alert-email-scripts \
   secret/ihv-prometheus-email-smtp \
   cronjob/ihv-prometheus-alert-email \

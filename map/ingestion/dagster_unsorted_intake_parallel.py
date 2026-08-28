@@ -45,6 +45,10 @@ from map.ingestion.dagster_report_writers import (
 from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config as _unsorted_media_review_table_run_config,
 )
+from map.ingestion.dagster_report_coordination import (
+    acquire_report_operation_lock as _acquire_report_operation_lock,
+    release_report_operation_lock as _release_report_operation_lock,
+)
 from map.ingestion.review_table import (
     write_unsorted_review_table_artifacts as _write_unsorted_review_table_artifacts,
 )
@@ -62,13 +66,21 @@ except ImportError:  # pragma: no cover - local Dagster-only installs are option
     _k8s_job_executor = multiprocess_executor
 
 
+@op(name="unsorted_intake_operation_lock", out=Out(str))
+def _unsorted_intake_operation_lock(context) -> str:
+    """Wait for the backup uploader and lock the shared S3 inventory."""
+
+    return _acquire_report_operation_lock(context, "unsorted-media-report")
+
+
 @op(
     config_schema=_UNSORTED_CONFIG_SCHEMA,
     out=DynamicOut(str),
 )
-def unsorted_intake_set_paths(context) -> Any:
+def unsorted_intake_set_paths(context, coordination_token: str) -> Any:
     """Emit one dynamic output for each unsorted-media set path."""
 
+    del coordination_token
     config = _unsorted_review_config(context.op_config)
     set_paths = _discover_unsorted_sets(_unsorted_intake_options(config))
     context.log.info("Discovered %s unsorted media sets", len(set_paths))
@@ -109,71 +121,78 @@ def unsorted_intake_extract_set(context, relative_set_path: str) -> str:
     config_schema=_UNSORTED_CONFIG_SCHEMA,
     out=Out(dict),
 )
-def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
+def unsorted_intake_merge_sets(
+    context,
+    coordination_token: str,
+    partial_report_paths: list[str],
+) -> Any:
     """Merge per-set intake reports and write the review-table artifacts."""
 
-    config = _unsorted_review_config(context.op_config)
-    partial_reports = _read_json_reports(sorted(partial_report_paths))
-    report = _merge_unsorted_reports(
-        partial_reports,
-        _unsorted_intake_options(config),
-    )
-    output_path, report = _write_configured_report(config, "output_path", report)
-    artifacts = _write_unsorted_review_table_artifacts(
-        str(output_path),
-        str(config["output_base_path"]),
-    )
-    published_artifacts = _publish_local_artifacts_to_s3(
-        {
-            "unsorted_intake": output_path,
-            "review_table_markdown": artifacts["markdown_path"],
-            "review_table_csv": artifacts["csv_path"],
-            "review_table_decisions_csv": artifacts["review_csv_path"],
-            "review_table_json": artifacts["json_path"],
-        },
-        config.get("final_report_root"),
-    )
-    intake_metadata = {
-        "output_path": MetadataValue.path(str(output_path)),
-        "partial_report_count": MetadataValue.int(len(partial_reports)),
-        "summary": MetadataValue.json(dict(report.get("summary") or {})),
-        "preview": MetadataValue.md(_unsorted_media_intake_preview(report)),
-    }
-    table_metadata = {
-        "markdown_path": MetadataValue.path(artifacts["markdown_path"]),
-        "csv_path": MetadataValue.path(artifacts["csv_path"]),
-        "review_csv_path": MetadataValue.path(artifacts["review_csv_path"]),
-        "json_path": MetadataValue.path(artifacts["json_path"]),
-        "summary": MetadataValue.json(artifacts["summary"]),
-        "preview": MetadataValue.md(artifacts["preview"]),
-        "review_table": MetadataValue.md(artifacts["preview"]),
-    }
-    if published_artifacts:
-        intake_metadata["s3_reports"] = MetadataValue.json(published_artifacts)
-        table_metadata["s3_reports"] = MetadataValue.json(published_artifacts)
-    yield AssetMaterialization(
-        asset_key="operator_review_unsorted_intake",
-        metadata=intake_metadata,
-    )
-    yield AssetMaterialization(
-        asset_key="operator_review_table",
-        metadata=table_metadata,
-    )
-    yield Output(
-        {
-            "unsorted_intake": {
-                "output_path": str(output_path),
-                "summary": report.get("summary") or {},
+    try:
+        config = _unsorted_review_config(context.op_config)
+        partial_reports = _read_json_reports(sorted(partial_report_paths))
+        report = _merge_unsorted_reports(
+            partial_reports,
+            _unsorted_intake_options(config),
+        )
+        output_path, report = _write_configured_report(config, "output_path", report)
+        artifacts = _write_unsorted_review_table_artifacts(
+            str(output_path),
+            str(config["output_base_path"]),
+        )
+        published_artifacts = _publish_local_artifacts_to_s3(
+            {
+                "unsorted_intake": output_path,
+                "review_table_markdown": artifacts["markdown_path"],
+                "review_table_csv": artifacts["csv_path"],
+                "review_table_decisions_csv": artifacts["review_csv_path"],
+                "review_table_json": artifacts["json_path"],
             },
-            "unsorted_review_table": artifacts,
-            "published_artifacts": published_artifacts,
-        },
-        metadata={
-            **intake_metadata,
-            "review_table_markdown_path": table_metadata["markdown_path"],
-            "review_table_summary": table_metadata["summary"],
-        },
-    )
+            config.get("final_report_root"),
+        )
+        intake_metadata = {
+            "output_path": MetadataValue.path(str(output_path)),
+            "partial_report_count": MetadataValue.int(len(partial_reports)),
+            "summary": MetadataValue.json(dict(report.get("summary") or {})),
+            "preview": MetadataValue.md(_unsorted_media_intake_preview(report)),
+        }
+        table_metadata = {
+            "markdown_path": MetadataValue.path(artifacts["markdown_path"]),
+            "csv_path": MetadataValue.path(artifacts["csv_path"]),
+            "review_csv_path": MetadataValue.path(artifacts["review_csv_path"]),
+            "json_path": MetadataValue.path(artifacts["json_path"]),
+            "summary": MetadataValue.json(artifacts["summary"]),
+            "preview": MetadataValue.md(artifacts["preview"]),
+            "review_table": MetadataValue.md(artifacts["preview"]),
+        }
+        if published_artifacts:
+            intake_metadata["s3_reports"] = MetadataValue.json(published_artifacts)
+            table_metadata["s3_reports"] = MetadataValue.json(published_artifacts)
+        yield AssetMaterialization(
+            asset_key="operator_review_unsorted_intake",
+            metadata=intake_metadata,
+        )
+        yield AssetMaterialization(
+            asset_key="operator_review_table",
+            metadata=table_metadata,
+        )
+        yield Output(
+            {
+                "unsorted_intake": {
+                    "output_path": str(output_path),
+                    "summary": report.get("summary") or {},
+                },
+                "unsorted_review_table": artifacts,
+                "published_artifacts": published_artifacts,
+            },
+            metadata={
+                **intake_metadata,
+                "review_table_markdown_path": table_metadata["markdown_path"],
+                "review_table_summary": table_metadata["summary"],
+            },
+        )
+    finally:
+        _release_report_operation_lock(context, coordination_token)
 
 
 @job(
@@ -183,8 +202,11 @@ def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
 def operator_review_table_job() -> None:
     """Refresh unsorted intake by processing each set in its own step pod."""
 
-    partial_reports = unsorted_intake_set_paths().map(unsorted_intake_extract_set)
-    unsorted_intake_merge_sets(partial_reports.collect())
+    coordination_token = _unsorted_intake_operation_lock()
+    partial_reports = unsorted_intake_set_paths(coordination_token).map(
+        unsorted_intake_extract_set
+    )
+    unsorted_intake_merge_sets(coordination_token, partial_reports.collect())
 
 
 def _unsorted_review_config(op_config: dict[str, Any]) -> dict[str, Any]:

@@ -32,6 +32,9 @@ def test_dry_run_syncs_raw_and_canonical_sorted_prefixes(tmp_path: Path) -> None
     assert "--track-renames" not in result.stderr
     assert result.stderr.count("--exclude _dagster_artifacts/**") == 1
     assert result.stderr.count("--exclude _watch/**") == 1
+    assert result.stderr.count("--exclude _coordination/**") == 1
+    assert result.stderr.count("--exclude *-chunking-*-*-*") == 2
+    assert result.stderr.count("--exclude **/*-chunking-*-*-*") == 2
 
 
 def test_delete_mode_requires_versioning_and_tracks_hash_renames(tmp_path: Path) -> None:
@@ -55,6 +58,9 @@ def test_delete_mode_requires_versioning_and_tracks_hash_renames(tmp_path: Path)
     assert result.stderr.count("--checksum") == 2
     assert result.stderr.count("--exclude _dagster_artifacts/**") == 1
     assert result.stderr.count("--exclude _watch/**") == 1
+    assert result.stderr.count("--exclude _coordination/**") == 1
+    assert result.stderr.count("--exclude *-chunking-*-*-*") == 2
+    assert result.stderr.count("--exclude **/*-chunking-*-*-*") == 2
 
 
 def test_delete_mode_rejects_a_bucket_without_enabled_versioning(tmp_path: Path) -> None:

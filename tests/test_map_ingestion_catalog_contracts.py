@@ -55,6 +55,13 @@ def test_i360_source_alias_stays_absent_from_map_policy_owners() -> None:
         assert "insta360" not in Path(source_path).read_text(encoding="utf-8")
 
 
+def test_sony_a7cr_source_labels_normalize_to_one_catalog_token() -> None:
+    """A7CR folder labels should share one stable source identity."""
+
+    assert source_normalization.normalize_source("a7cr") == "a7cr"
+    assert source_normalization.normalize_source("Sony A7CR") == "a7cr"
+
+
 def test_validate_dataset_record_and_prefixes() -> None:
     """Validate a fixture and derive the expected IHV S3 prefixes."""
 

@@ -111,6 +111,21 @@ def _gps_summary(
     )
     altitude.pop("altitude_source", None)
     summary.update(altitude)
+    for field, summary_key in (
+        ("camera_make", "camera_makes"),
+        ("camera_model", "camera_models"),
+        ("capture_datetime", "capture_datetimes"),
+        ("capture_datetime_source", "capture_datetime_sources"),
+    ):
+        values = sorted(
+            {
+                str(item[field])
+                for item in gps_records
+                if isinstance(item.get(field), str) and str(item[field]).strip()
+            }
+        )
+        if values:
+            summary[summary_key] = values
     return summary
 
 

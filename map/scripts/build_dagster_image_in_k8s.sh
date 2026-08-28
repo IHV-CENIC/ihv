@@ -155,7 +155,8 @@ mkdir -p \
     "${tmpdir}/context/map/fixtures" \
     "${tmpdir}/context/map" \
     "${tmpdir}/context/mcp/src" \
-    "${tmpdir}/context/scripts"
+    "${tmpdir}/context/scripts" \
+    "${tmpdir}/context/storage/scripts"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.dagster"
 cp "${dagster_requirements_path}" "${tmpdir}/context/requirements-dagster.txt"
 cp "${root}/map/environment.py" "${tmpdir}/context/map/environment.py"
@@ -170,12 +171,19 @@ cp "${root}/scripts/install_exiftool.sh" "${tmpdir}/context/scripts/install_exif
 cp "${root}/scripts/json_helpers.py" "${tmpdir}/context/scripts/json_helpers.py"
 cp "${root}/scripts/k8s_service_account.py" "${tmpdir}/context/scripts/k8s_service_account.py"
 cp "${root}/scripts/incluster_runtime.py" "${tmpdir}/context/scripts/incluster_runtime.py"
+cp "${root}/scripts/nextcloud_temp_files.py" \
+    "${tmpdir}/context/scripts/nextcloud_temp_files.py"
 cp "${root}/scripts/s3_cli.py" "${tmpdir}/context/scripts/s3_cli.py"
 cp "${root}/scripts/s3_object_metadata.py" "${tmpdir}/context/scripts/s3_object_metadata.py"
 cp "${root}/scripts/s3_uri.py" "${tmpdir}/context/scripts/s3_uri.py"
 cp "${root}/scripts/time_helpers.py" "${tmpdir}/context/scripts/time_helpers.py"
 cp "${root}/map/k8s/sitecustomize.py" "${tmpdir}/context/map/k8s/sitecustomize.py"
 cp -R "${root}/scripts/ihv_sorter" "${tmpdir}/context/scripts/ihv_sorter"
+cp "${root}/storage/__init__.py" "${tmpdir}/context/storage/__init__.py"
+cp "${root}/storage/scripts/__init__.py" \
+    "${tmpdir}/context/storage/scripts/__init__.py"
+cp "${root}/storage/scripts/s3_operation_lock.py" \
+    "${tmpdir}/context/storage/scripts/s3_operation_lock.py"
 cp -R "${root}/GIS/scripts" "${tmpdir}/context/GIS/scripts"
 cp -R "${root}/GIS/kmz" "${tmpdir}/context/GIS/kmz"
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +

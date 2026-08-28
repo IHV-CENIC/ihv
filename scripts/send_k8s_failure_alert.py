@@ -129,7 +129,16 @@ def main(argv: list[str] | None = None) -> int:
         send_recovery_alerts=_env_flag("SEND_RECOVERY_ALERTS", default=False),
     )
 
-    if notification_kind:
+    notifications_enabled = _env_flag(
+        "FAILURE_ALERT_NOTIFICATIONS_ENABLED",
+        default=True,
+    )
+    if notification_kind and not notifications_enabled:
+        print(
+            "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled.",
+            file=sys.stderr,
+        )
+    elif notification_kind:
         missing = _smtp.missing_required_environment()
         if missing:
             print(

@@ -95,6 +95,18 @@ Treat iPhone exports as a first-class RGB capture source:
 - `map.ingestion` owns the source normalization and classification rules so iPhone media
   follows the same review, storage, and catalog path as other RGB media.
 
+## Sony A7CR Source of Truth
+
+Treat Sony A7CR stills as a first-class RGB capture source:
+
+- `a7cr` and `Sony A7CR` upload labels normalize to the catalog source `a7cr`.
+- A matching `.ARW` and `.HIF` filename stem is one logical still capture and remains bundled
+  through review and sorting.
+- ExifTool supplies embedded GPS, `DateTimeOriginal`/`CreateDate`, camera make, and camera
+  model; capture time is preferred over the S3 upload date when the filename has no date token.
+- Ready A7CR captures follow the same single-field, source/day/block grouping policy as iPhone
+  and glasses media and never create multi-block split rows.
+
 ## Drone Source of Truth
 
 Treat existing drone data as distinct map asset classes:

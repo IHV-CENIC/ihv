@@ -61,7 +61,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 120
+      activeDeadlineSeconds: 600
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -105,6 +105,8 @@ spec:
                   value: kubernetes-annotation
                 - name: SEND_RECOVERY_ALERTS
                   value: "1"
+                - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+                  value: "0"
                 - name: ALERT_EMAIL_SUBJECT_PREFIX
                   value: "[IHV Mac Studio Deadman]"
                 - name: SMTP_TIMEOUT_SECONDS

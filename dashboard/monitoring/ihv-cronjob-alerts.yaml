@@ -1,0 +1,265 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-cronjob-reliability
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: ihv-cronjobs.reliability
+      interval: 30s
+      rules:
+        - record: ihv:cronjob_last_success_age_seconds:max
+          expr: >-
+            time()
+            -
+            max by (namespace, cronjob)
+            (kube_cronjob_status_last_successful_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+        - record: ihv:cronjob_created_age_seconds:max
+          expr: >-
+            time()
+            -
+            max by (namespace, cronjob)
+            (kube_cronjob_created{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+        - alert: IHVChirpStackArchiveDeadmanStale
+          expr: >-
+            ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-deadman"} > 180
+            or
+            absent(kube_cronjob_status_last_successful_time{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-deadman"})
+          for: 1m
+          labels:
+            cronjob: ihv-chirpstack-archive-deadman
+            namespace: nrp-thingsboard
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Mac Studio archive dead-man has no fresh successful run
+            description: >-
+              The cluster-side archive dead-man has not succeeded in 180 seconds. This covers a
+              stale or unhealthy Mac watchdog heartbeat and dead-man scheduling or runtime failure.
+        - alert: IHVPrometheusAlertEmailStale
+          expr: >-
+            ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"} > 180
+            or
+            absent(kube_cronjob_status_last_successful_time{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"})
+          for: 1m
+          labels:
+            cronjob: ihv-prometheus-alert-email
+            namespace: nrp-thingsboard
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: Prometheus email bridge has no fresh successful run
+            description: >-
+              The namespace email-delivery bridge has not succeeded in 180 seconds. Central
+              Alertmanager and the external Mac Studio monitor own delivery of this alert.
+        - alert: IHVCronJobLastSuccessStale
+          expr: >-
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="cvat-import-worker-autoscaler"} > 600
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob="cvat-import-worker-autoscaler"} > 600
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="cvat-import-worker-autoscaler"}
+              )
+            )
+            or
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-purpleair-sync|map-dagster-run-pod-health)"} > 1800
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-purpleair-sync|map-dagster-run-pod-health)"} > 1800
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-purpleair-sync|map-dagster-run-pod-health)"}
+              )
+            )
+            or
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-metadata-snapshot"} > 2700
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-metadata-snapshot"} > 2700
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-metadata-snapshot"}
+              )
+            )
+            or
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(ihv-cephfs-free-space-health|ihv-weather-gov-observation-sync|influxdb-standby-reconcile|influxdb-watchdog)"} > 10800
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(ihv-cephfs-free-space-health|ihv-weather-gov-observation-sync|influxdb-standby-reconcile|influxdb-watchdog)"} > 10800
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(ihv-cephfs-free-space-health|ihv-weather-gov-observation-sync|influxdb-standby-reconcile|influxdb-watchdog)"}
+              )
+            )
+            or
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(influxdb-backup|thingsboard-native-postgres-backup|jhub-proxy-restart)"} > 108000
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(influxdb-backup|thingsboard-native-postgres-backup|jhub-proxy-restart)"} > 108000
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(influxdb-backup|thingsboard-native-postgres-backup|jhub-proxy-restart)"}
+              )
+            )
+            or
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-reference-ingest-nightly|ihv-sort-unsorted-nightly)"} > 144000
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-reference-ingest-nightly|ihv-sort-unsorted-nightly)"} > 144000
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-reference-ingest-nightly|ihv-sort-unsorted-nightly)"}
+              )
+            )
+            or
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="ihv-s3-to-cephfs-nightly"} > 180000
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob="ihv-s3-to-cephfs-nightly"} > 180000
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="ihv-s3-to-cephfs-nightly"}
+              )
+            )
+            or
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(cephfs-webdav-restart|dagster-webdav-restart|ihv-mcp-restart|jhub-hub-restart|map-dagster-restart|map-postgis-restart|map-stac-api-restart|qdrant-restart)"} > 216000
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob=~"(cephfs-webdav-restart|dagster-webdav-restart|ihv-mcp-restart|jhub-hub-restart|map-dagster-restart|map-postgis-restart|map-stac-api-restart|qdrant-restart)"} > 216000
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(cephfs-webdav-restart|dagster-webdav-restart|ihv-mcp-restart|jhub-hub-restart|map-dagster-restart|map-postgis-restart|map-stac-api-restart|qdrant-restart)"}
+              )
+            )
+            or
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-restore-drill"} > 691200
+              or
+              (
+                ihv:cronjob_created_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-restore-drill"} > 691200
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="influxdb-restore-drill"}
+              )
+            )
+          for: 5m
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: IHV CronJob has no success within its schedule-specific window
+            description: >-
+              {{ $labels.namespace }}/{{ $labels.cronjob }} has exceeded its allowed
+              last-success age or has never succeeded after the same startup grace period.
+        - alert: IHVCronJobRunFailed
+          expr: >-
+            max by (namespace, cronjob)
+            (
+              label_replace(
+                (
+                  max by (namespace, job_name)
+                  (kube_job_status_failed{namespace=~"(ihv-cenic|nrp-thingsboard)"} > 0)
+                  * on (namespace, job_name) group_left (owner_name)
+                  max by (namespace, job_name, owner_name)
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cephfs-webdav-restart|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-mcp-restart|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-metadata-snapshot|influxdb-restore-drill|influxdb-standby-reconcile|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-restart|map-dagster-run-pod-health|map-postgis-restart|map-stac-api-restart|qdrant-restart|thingsboard-native-postgres-backup)"})
+                )
+                and on (namespace, job_name)
+                (
+                  time()
+                  - max by (namespace, job_name)
+                    (kube_job_status_start_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+                  < 1800
+                ),
+                "cronjob", "$1", "owner_name", "(.+)"
+              )
+            )
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV CronJob run failed
+            description: >-
+              {{ $labels.namespace }}/{{ $labels.cronjob }} had at least one failed run during
+              the last 30 minutes. Inspect the recent Kubernetes Job conditions for its reason.
+        - alert: IHVCronJobRunNearDeadline
+          expr: >-
+            max by (namespace, job_name, cronjob)
+            (
+              label_replace(
+                (
+                  (
+                    max by (namespace, job_name)
+                    (kube_job_status_active{namespace=~"(ihv-cenic|nrp-thingsboard)"} > 0)
+                    and on (namespace, job_name)
+                    (
+                      (
+                        time()
+                        - max by (namespace, job_name)
+                          (kube_job_status_start_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+                      )
+                      /
+                      max by (namespace, job_name)
+                      (kube_job_spec_active_deadline_seconds{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+                      > 0.8
+                    )
+                  )
+                  * on (namespace, job_name) group_left (owner_name)
+                  max by (namespace, job_name, owner_name)
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|map-dagster-run-pod-health|thingsboard-native-postgres-backup)"})
+                ),
+                "cronjob", "$1", "owner_name", "(.+)"
+              )
+            )
+          for: 30s
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV CronJob run is approaching its active deadline
+            description: >-
+              {{ $labels.namespace }}/{{ $labels.cronjob }} run {{ $labels.job_name }} has used
+              more than 80 percent of its Kubernetes active deadline.
+    - name: ihv-storage.reliability
+      interval: 30s
+      rules:
+        - alert: IHVCephFSFreeSpaceLow
+          expr: >-
+            min by (namespace, persistentvolumeclaim)
+            (kubelet_volume_stats_available_bytes{namespace="ihv-cenic", persistentvolumeclaim="ihv-data-cephfs"})
+            < 500000000000
+          for: 15m
+          labels:
+            namespace: ihv-cenic
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: IHV CephFS free space is below 500 GB
+            description: >-
+              {{ $labels.persistentvolumeclaim }} has {{ humanize1024 $value }} available,
+              below the existing 500 GB operational threshold.
+        - alert: IHVCephFSFreeSpaceMetricsMissing
+          expr: >-
+            absent(kubelet_volume_stats_available_bytes{namespace="ihv-cenic", persistentvolumeclaim="ihv-data-cephfs"})
+          for: 15m
+          labels:
+            namespace: ihv-cenic
+            persistentvolumeclaim: ihv-data-cephfs
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: IHV CephFS capacity metrics are missing
+            description: >-
+              Prometheus has no kubelet volume-capacity samples for ihv-data-cephfs, so the
+              free-space alert cannot be evaluated.

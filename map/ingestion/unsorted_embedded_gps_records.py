@@ -57,6 +57,14 @@ def extracted_embedded_gps_metadata(
         reason=None if points or altitude_samples else "no embedded GPS points extracted",
         altitude_samples=altitude_samples,
     )
+    for field in (
+        "camera_make",
+        "camera_model",
+        "capture_datetime",
+        "capture_datetime_source",
+    ):
+        if payload.get(field):
+            metadata[field] = payload[field]
     return _with_sample_every(metadata, sample_every)
 
 

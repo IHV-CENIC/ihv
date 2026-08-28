@@ -216,27 +216,28 @@ In your job's error handler:
 
 ## Environment Variables
 
-| Variable                             | Default                                 | Description                                     |
-| ------------------------------------ | --------------------------------------- | ----------------------------------------------- |
-| `PERSIST_FAILURE_LOGS`               | `1`                                     | Set to `0` to disable failure log capture       |
-| `SEND_FAILURE_ALERTS`                | `1`                                     | Set to `0` to disable SMTP alerts               |
-| `SEND_RECOVERY_ALERTS`               | `0`                                     | Set to `1` to send failing-to-OK mail           |
-| `FAILURE_ALERT_STATE_BACKEND`        | `file`                                  | `file` or `kubernetes-annotation`               |
-| `FAILURE_ALERT_STATE_FILE`           | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe                |
-| `LOG_S3_BUCKET`                      | `ihv-cenic`                             | S3 bucket for log storage                       |
-| `LOG_S3_PREFIX`                      | `_logs`                                 | Prefix path within the bucket                   |
-| `LOG_S3_ENDPOINT_URL`                | `https://s3-west.nrp-nautilus.io`       | Failure-log endpoint; map Secret key explicitly |
-| `RESOURCE_TYPE`                      | `job` or `pod`                          | Target resource type override                   |
-| `RESOURCE_NAME`                      | (derived from the pod when possible)    | Target resource name override                   |
-| `ALERT_RESOURCE_TYPE`                | `RESOURCE_TYPE`                         | Python-wrapper stable alert resource type       |
-| `ALERT_RESOURCE_NAME`                | `RESOURCE_NAME`                         | Python-wrapper stable alert resource name       |
-| `ALERT_RESOURCE_NAMESPACE`           | capture namespace                       | Python-wrapper alert namespace                  |
-| `POD_NAME`                           | (from `metadata.name`)                  | Lets the wrapper resolve the current Job        |
-| `POD_NAMESPACE`                      | (from `metadata.namespace`)             | Namespace override for the capture target       |
-| `FAILURE_LOG_TARGET_REQUEST_TIMEOUT` | `5s`                                    | Single pod-owner lookup timeout                 |
-| `KUBECTL_RETRY_ATTEMPTS`             | `6`                                     | Direct kubectl attempt limit                    |
-| `KUBECTL_RETRY_DELAY_SECONDS`        | `10`                                    | Seconds between kubectl attempts                |
-| `KUBECTL_REQUEST_TIMEOUT`            | `30s`                                   | Per-attempt direct-kubectl timeout              |
+| Variable                              | Default                                 | Description                                     |
+| ------------------------------------- | --------------------------------------- | ----------------------------------------------- |
+| `PERSIST_FAILURE_LOGS`                | `1`                                     | Set to `0` to disable failure log capture       |
+| `SEND_FAILURE_ALERTS`                 | `1`                                     | Set to `0` to disable SMTP alerts               |
+| `FAILURE_ALERT_NOTIFICATIONS_ENABLED` | `1`                                     | Set to `0` to persist state without SMTP        |
+| `SEND_RECOVERY_ALERTS`                | `0`                                     | Set to `1` to send failing-to-OK mail           |
+| `FAILURE_ALERT_STATE_BACKEND`         | `file`                                  | `file` or `kubernetes-annotation`               |
+| `FAILURE_ALERT_STATE_FILE`            | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe                |
+| `LOG_S3_BUCKET`                       | `ihv-cenic`                             | S3 bucket for log storage                       |
+| `LOG_S3_PREFIX`                       | `_logs`                                 | Prefix path within the bucket                   |
+| `LOG_S3_ENDPOINT_URL`                 | `https://s3-west.nrp-nautilus.io`       | Failure-log endpoint; map Secret key explicitly |
+| `RESOURCE_TYPE`                       | `job` or `pod`                          | Target resource type override                   |
+| `RESOURCE_NAME`                       | (derived from the pod when possible)    | Target resource name override                   |
+| `ALERT_RESOURCE_TYPE`                 | `RESOURCE_TYPE`                         | Python-wrapper stable alert resource type       |
+| `ALERT_RESOURCE_NAME`                 | `RESOURCE_NAME`                         | Python-wrapper stable alert resource name       |
+| `ALERT_RESOURCE_NAMESPACE`            | capture namespace                       | Python-wrapper alert namespace                  |
+| `POD_NAME`                            | (from `metadata.name`)                  | Lets the wrapper resolve the current Job        |
+| `POD_NAMESPACE`                       | (from `metadata.namespace`)             | Namespace override for the capture target       |
+| `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`  | `5s`                                    | Single pod-owner lookup timeout                 |
+| `KUBECTL_RETRY_ATTEMPTS`              | `6`                                     | Direct kubectl attempt limit                    |
+| `KUBECTL_RETRY_DELAY_SECONDS`         | `10`                                    | Seconds between kubectl attempts                |
+| `KUBECTL_REQUEST_TIMEOUT`             | `30s`                                   | Per-attempt direct-kubectl timeout              |
 
 ## Required Secrets
 
@@ -276,6 +277,11 @@ credentials:
 The bash and rclone wrapper entrypoints invoke the alert helper with `python3` or `python` when
 one is available in the container image. Images without a Python runtime still upload failure
 bundles and log that SMTP alerting was skipped.
+
+During the Prometheus dual-run migration, the shared Secret sets
+`FAILURE_ALERT_NOTIFICATIONS_ENABLED=0`. This preserves wrapper execution, S3 diagnostics, and
+transition state while preventing duplicate legacy email; the Prometheus bridge and external
+cluster monitor explicitly enable their independent notification paths.
 
 For file-backed CronJob-to-CronJob dedupe, set `FAILURE_ALERT_STATE_FILE` to a persistent
 writable mount shared by that workload family. The default `/tmp` state file only dedupes

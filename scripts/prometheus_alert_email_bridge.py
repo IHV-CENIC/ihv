@@ -15,6 +15,7 @@ from scripts.k8s_failure_alert_state import (
     STATUS_FAILING,
     STATUS_OK,
     previous_status,
+    resource_key,
 )
 from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationStateStore
 from scripts import prometheus_alert_contract
@@ -23,11 +24,13 @@ from scripts import send_k8s_failure_alert
 
 
 DEFAULT_NAMESPACE = "nrp-thingsboard"
+DEFAULT_NAMESPACES = ("nrp-thingsboard",)
 DEFAULT_TEAM = "ihv"
 DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-email"
 BRIDGE_RESOURCE_TYPE = "prometheus-alert-bridge"
 BRIDGE_RESOURCE_NAME = "prometheus-api"
 _FETCH_STATE_KEY = "prometheus_alert_fetch"
+_RECOVERY_STATE_KEY = "prometheus_alert_recovery_candidates"
 
 
 def _setting(name: str, default: str) -> str:
@@ -38,6 +41,21 @@ def _setting(name: str, default: str) -> str:
 
 def _namespace() -> str:
     return _setting("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_NAMESPACE)
+
+
+def _namespaces() -> tuple[str, ...]:
+    """Return the nonempty, de-duplicated alert namespaces in configured order."""
+
+    configured = _setting(
+        "PROMETHEUS_ALERT_NAMESPACES",
+        ",".join(DEFAULT_NAMESPACES),
+    )
+    namespaces = tuple(
+        dict.fromkeys(value.strip() for value in configured.split(",") if value.strip())
+    )
+    if not namespaces:
+        raise ValueError("PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace")
+    return namespaces
 
 
 def _team() -> str:
@@ -62,7 +80,7 @@ def _fetch_alerts() -> list[dict[str, Any]]:
     """Fetch firing IHV alerts through the bounded scoped-query owner."""
 
     return prometheus_alert_query.fetch_firing_alerts(
-        namespace=_namespace(),
+        namespaces=_namespaces(),
         team=_team(),
     )
 
@@ -73,6 +91,15 @@ def _consecutive_failure_threshold() -> int:
     value = int(_setting("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "3"))
     if value < 1:
         raise ValueError("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES must be positive")
+    return value
+
+
+def _recovery_confirmation_threshold() -> int:
+    """Return successful missing-series polls required before sending recovery."""
+
+    value = int(_setting("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3"))
+    if value < 1:
+        raise ValueError("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS must be positive")
     return value
 
 
@@ -95,8 +122,58 @@ def _set_fetch_failure_count(state: dict[str, Any], count: int) -> None:
         state.pop(_FETCH_STATE_KEY, None)
 
 
+def _confirmed_recoveries(
+    state: dict[str, Any],
+    *,
+    current: set[tuple[str, str]],
+    previous: set[tuple[str, str]],
+) -> tuple[set[tuple[str, str]], bool]:
+    """Debounce recoveries across transient empty or incomplete Prometheus reads."""
+
+    raw_candidates = state.get(_RECOVERY_STATE_KEY)
+    candidates = (
+        {
+            key: value
+            for key, value in raw_candidates.items()
+            if isinstance(key, str)
+            and isinstance(value, int)
+            and not isinstance(value, bool)
+            and value > 0
+        }
+        if isinstance(raw_candidates, dict)
+        else {}
+    )
+    missing = previous - current
+    missing_by_key = {
+        resource_key(
+            namespace, prometheus_alert_contract.ALERT_RESOURCE_TYPE, resource_name
+        ): (
+            namespace,
+            resource_name,
+        )
+        for namespace, resource_name in missing
+    }
+    next_candidates: dict[str, int] = {}
+    confirmed: set[tuple[str, str]] = set()
+    threshold = _recovery_confirmation_threshold()
+    for key, identity in missing_by_key.items():
+        count = candidates.get(key, 0) + 1
+        if count >= threshold:
+            confirmed.add(identity)
+        else:
+            next_candidates[key] = count
+
+    changed = candidates != next_candidates
+    if next_candidates:
+        state[_RECOVERY_STATE_KEY] = next_candidates
+    else:
+        state.pop(_RECOVERY_STATE_KEY, None)
+    return confirmed, changed
+
+
 def _send_transition(
     *,
+    namespace: str | None = None,
     resource_type: str,
     resource_name: str,
     status: str,
@@ -105,10 +182,11 @@ def _send_transition(
 ) -> int:
     """Invoke the existing SMTP sender with a shared CronJob annotation owner."""
 
+    alert_namespace = namespace or _namespace()
     argv = [
         resource_type,
         resource_name,
-        _namespace(),
+        alert_namespace,
         "--status",
         status,
         "--reason",
@@ -257,30 +335,43 @@ def run_bridge() -> int:
             status=STATUS_OK,
             reason="The scoped Prometheus alert query is readable again.",
         )
+        state = store.load()
 
-    namespace = _namespace()
+    namespaces = _namespaces()
     current = prometheus_alert_contract.firing_alerts(
         alerts,
-        namespace=namespace,
+        namespaces=namespaces,
         team=_team(),
     )
     previous = prometheus_alert_contract.previous_firing_alerts(
         state,
-        namespace=namespace,
+        namespaces=namespaces,
     )
+    recoveries, recovery_state_changed = _confirmed_recoveries(
+        state,
+        current=set(current),
+        previous=previous,
+    )
+    if recovery_state_changed:
+        store.write(state)
     with tempfile.TemporaryDirectory(prefix="ihv-prometheus-alerts-") as temp_dir:
-        for index, (resource_name, alert) in enumerate(sorted(current.items())):
+        new_alerts = [
+            (identity, current[identity]) for identity in sorted(current.keys() - previous)
+        ]
+        for index, ((namespace, resource_name), alert) in enumerate(new_alerts):
             details_path = Path(temp_dir) / f"alert-{index}.json"
             _write_alert_details(details_path, alert)
             _send_transition(
+                namespace=namespace,
                 resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
                 resource_name=resource_name,
                 status=STATUS_FAILING,
                 reason=prometheus_alert_contract.alert_reason(alert),
                 details_file=str(details_path),
             )
-        for resource_name in sorted(previous - current.keys()):
+        for namespace, resource_name in sorted(recoveries):
             _send_transition(
+                namespace=namespace,
                 resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
                 resource_name=resource_name,
                 status=STATUS_OK,

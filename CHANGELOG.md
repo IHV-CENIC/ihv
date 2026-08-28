@@ -1,5 +1,95 @@
 # Changelog
 
+## 2026-08-28
+
+- Stopped the external Mac Studio cluster monitor from repeatedly sending bridge-freshness
+  failure/recovery pairs around the 180-second boundary. External transitions now require two
+  consecutive failures and three consecutive recoveries, while the namespace bridge's active
+  deadline is 180 seconds so one stranded Job cannot suppress ten subsequent minute runs.
+
+- Audited all 434,923 S3 delete markers created after the Mac Studio nightly upload became
+  delete-enabled. Classified moves, exact live duplicates, intentional sorted corrections, and
+  temporary metadata separately from 292 Studio-sync-attributed objects that were truly absent.
+  Restored and independently verified all 292 objects and 6,806,406,263 bytes without reviving
+  moved keys. A separate 47-photo deletion batch outside the recorded Studio run was restored
+  at operator direction and independently verified; across both sets, 339 objects and
+  7,041,639,549 bytes are live again. Changed the version-controlled nightly wrapper to
+  additive copy-only uploads. Studio-local tree reconciliation and LaunchAgent revalidation
+  remain paused while concurrent Studio work finishes.
+
+- Replaced IHV's legacy VS Code `python.defaultInterpreterPath` with explicit Python
+  Environments projects for the repository root and `map`. Environment discovery now searches
+  the root `.venv` and `map/.venv`, while validation prevents the removed fallback from
+  returning; global settings and the four peer workspaces remain free of the IHV interpreter.
+
+- Repaired the live ChirpStack watchdog read plan after the 4.1-million-row event table
+  retained pre-migration statistics and ignored its partial heartbeat index. A manual
+  statistics refresh reduced the lookup from a 9,287-row scan to a three-buffer index read in
+  0.079 ms; schema initialization now analyzes after index creation and lowers the table's
+  auto-analyze scale factor to one percent.
+
+- Migrated the 25 live IHV CronJobs and CephFS checks to namespace-owned Prometheus rules with
+  consistent team, namespace, severity, and runbook labels. `ihv-prometheus-alert-email` now
+  delivers firing and recovery transitions across `ihv-cenic` and `nrp-thingsboard`, while
+  CronJob run failures aggregate to one warning per CronJob and legacy SMTP paths remain active
+  only for state/S3 evidence with notifications suppressed. An independent Mac Studio
+  LaunchAgent monitors Prometheus, Alertmanager, IHV rule evaluation, and email-bridge
+  freshness. Live validation caught a real node-eviction outage, fired and recovered the
+  180-second dead-man stale alert through the bridge, and exposed transient missing-series
+  reads during recovery. The bridge now requires three consecutive absent observations before
+  recovery delivery, while CronJob aggregation and persisted state suppress repeat failures.
+
+- Added Sony A7CR unsorted-intake support with iPhone/glasses-style still-image sorting,
+  embedded camera timestamps, and same-stem `.ARW`/`.HIF` pairing. Immutable Dagster image
+  `sha256:bfb2759ac33273f0836972eedff56148f60bfb2d152e61459c361ba2314be538` completed live
+  report run `57aa6a50-7447-49d4-975a-48bb0268194d`: all 426 A7CR objects became 213 paired
+  sets dated from embedded Sony `ILCE-7CR` metadata. All 213 remain in review because the files
+  contain no GPS. HEIC/HEIF embedded-metadata eligibility also recovered the coordinate in
+  glasses photo 4483, moving that set to ready in block Cc; the glasses report now has 24
+  GPS-positive and 653 GPS-missing sets.
+
+- Quarantined the four logical I360 LRV-only report entries as eight exact physical objects
+  totaling 10,334,401,456 bytes under `IHV_UPLOAD/_quarantine/I360/`. The move was applied to
+  S3 and both backup-Mac mirrors in a controlled uploader/bisync window; the restarted bisync
+  and pre-upload reconciliation completed successfully. The regenerated report reduced I360
+  from 68 to 64 sets and its review count from 28 to 24, while all eight source keys remain
+  absent and all eight quarantine keys retain their original sizes.
+
+- Traced the four M3M `.nvme-before-external-20260728T004241Z` trees to the backup Mac's
+  one-time external-authoritative bisync initialization, which preserved files displaced from
+  the NVMe volume. The four complete flight sets contain 10,036 objects and 98,609,035,884
+  bytes. Each has a continuous capture sequence, all five expected images per capture, the four
+  expected PPK sidecars, and one valid MRK GPS row per capture. Removed the suffix from every
+  object on S3 and both backup-Mac mirrors without collisions; versioned S3 recovery remains
+  available, backup bisync completed successfully, and the normal nightly uploader passed
+  pre-upload reconciliation before starting its upload stage.
+
+- Explained the four quarantined I360 LRV-only report rows: three canonical `.lrv` objects
+  formed three capture rows, while five exact 1-GiB Nextcloud `.lrv-chunking-*` temporary parts
+  fell back to one common parent-group row, yielding four logical rows but eight physical
+  objects. Their canonical LRVs are absent but complete INSV masters remain; the temporary
+  parts are not classified as confirmed orphans without a stable follow-up observation. Audited
+  glasses GPS chronology as a 23-set July 23 cluster interrupted by one no-GPS set plus one
+  isolated GPS-positive August 5 HEIC, rather than 24 coordinates broadly interspersed across
+  the 677 glasses sets.
+
+- Isolated exact Nextcloud `-chunking-<transfer-id>-<count>-<index>` temporary parts from
+  unsorted intake reports, S3 uploads, and backup-Mac external-to-NVMe bisync. A separate
+  read-only watchdog audit now requires files to be at least 24 hours old and unchanged in
+  path, size, and nanosecond mtime across observations at least six hours apart before calling
+  them orphan candidates; it defers behind a live nightly uploader or local bisync and rejects
+  stale uploader state with a dead PID. The Studio's nightly upload and bisync now share a
+  crash-safe kernel lock, while upload and sorted/unsorted report inventory share a
+  token-specific S3 queue that waits and releases automatically. After Nextcloud sync stopped,
+  a clean locked observation recorded eight aged parts in six transfer groups: two groups have
+  complete MP4 counterparts and four do not. All eight remain unconfirmed until the required
+  unchanged follow-up observation, and the audit did not open, move, or delete media. Immutable
+  Dagster image `sha256:b4d3fe349ca93e82a30222f4f151089cc12b14eac80ff820e960c2d8669c4691`
+  completed live report run `f60f679c-f1d8-441c-a5be-926a8435ed4d`: all 1,174 set and
+  sorting-status results remained unchanged while the object count dropped by exactly eight to
+  244,709. No `-chunking-` path remains in the full report or its JSON, CSV, and Markdown
+  review-table artifacts, and the S3 operation queue was empty after publication.
+
 ## 2026-08-27
 
 - Replaced the Prometheus email bridge's cluster-wide active-alert download with a narrowly

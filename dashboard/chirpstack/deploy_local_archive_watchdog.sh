@@ -82,6 +82,7 @@ values = {
 }
 values.update(
     {
+        "FAILURE_ALERT_NOTIFICATIONS_ENABLED": "0",
         "SMTP_TIMEOUT_SECONDS": "30",
         "IHV_ARCHIVE_QOS_CUTOFF": qos_cutoff,
         "IHV_ARCHIVE_RECEIPT_MAX_AGE_SECONDS": "180",
@@ -90,6 +91,9 @@ values.update(
         "IHV_ARCHIVE_DISK_MAX_PERCENT": "85",
         "IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS": "900",
         "IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS": "129600",
+        "IHV_NEXTCLOUD_UNSORTED_ROOT": "/Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted",
+        "IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS": "21600",
+        "IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS": "86400",
         "IHV_ARCHIVE_HEARTBEAT_URL": (
             "https://map-ihv-cenic.nrp-nautilus.io/"
             "chirpstack-integration/watchdog-heartbeat"
@@ -129,9 +133,11 @@ rsync -aR \
   dashboard/chirpstack/local_archive/watchdog_checks.py \
   dashboard/chirpstack/local_archive/watchdog_compose_checks.py \
   dashboard/chirpstack/local_archive/watchdog_contracts.py \
+  dashboard/chirpstack/local_archive/nextcloud_temp_audit.py \
   dashboard/chirpstack/local_archive/run_watchdog.sh \
   dashboard/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
   scripts/time_helpers.py \
+  scripts/nextcloud_temp_files.py \
   "${alert_assets[@]}" \
   "$remote_user@$remote_host:$remote_bundle/"
 scp "${ssh_options[@]}" "$watchdog_env" "$remote_user@$remote_host:$remote_env.new"
@@ -139,7 +145,7 @@ scp "${ssh_options[@]}" "$watchdog_env" "$remote_user@$remote_host:$remote_env.n
 # The single-quoted format intentionally leaves the remote uid expansion for the Mac.
 # shellcheck disable=SC2016
 printf -v remote_install \
-  'set -e; chmod 700 %q; chmod 600 %q; mv %q %q; install -m 0755 %q %q; install -m 0644 %q %q; %q; uid=$(id -u); launchctl bootout "gui/$uid/%s" >/dev/null 2>&1 || true; launchctl bootstrap "gui/$uid" %q; launchctl enable "gui/$uid/%s"; launchctl kickstart -k "gui/$uid/%s"; sleep 2; launchctl print "gui/$uid/%s"' \
+  'set -e; chmod 700 %q; chmod 600 %q; mv %q %q; install -m 0755 %q %q; install -m 0644 %q %q; %q || true; uid=$(id -u); launchctl bootout "gui/$uid/%s" >/dev/null 2>&1 || true; launchctl bootstrap "gui/$uid" %q; launchctl enable "gui/$uid/%s"; launchctl kickstart -k "gui/$uid/%s"; sleep 2; launchctl print "gui/$uid/%s"' \
   "/Users/ihv/.config/ihv" \
   "$remote_env.new" \
   "$remote_env.new" \

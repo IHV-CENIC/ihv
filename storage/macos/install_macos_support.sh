@@ -189,6 +189,8 @@ macos_install_nightly_payload() {
         scripts/__init__.py \
         scripts/local_files.py \
         scripts/nightly_upload_state.py \
+        scripts/local_operation_lock.py \
+        scripts/s3_operation_lock.py \
         scripts/reconcile_backup_before_upload.py \
         scripts/preupload_reconcile_reports.py \
         scripts/preupload_reconcile_sorted.py \
@@ -210,6 +212,8 @@ macos_install_nightly_payload() {
     if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/reconcile_backup_before_upload.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/nightly_upload_state.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/s3_operation_lock.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_files.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/align_local_sorted_to_s3_contracts.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/scripts/json_helpers.py" || \
@@ -231,6 +235,9 @@ macos_install_upload_bisync_payload() {
     # at startup rather than before it can touch either volume.
     cp "${MACOS_INSTALL_SOURCE_DIR}/volume_guards.sh" "${guards}"
     chmod +x "${guards}"
+    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/local_operation_lock.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py"
     if [[ ! -x "${guards}" ]]; then
         echo "ERROR: backup volume guards were not installed: ${guards}" >&2
         return 1

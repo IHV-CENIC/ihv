@@ -56,18 +56,20 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   owns stable series identity, IHV namespace/team selection, prior firing-state reads, and
   operator reasons; `scripts.prometheus_alert_query` owns scoped PromQL/rule reads, parsing,
   enrichment, and bounded retries; `scripts.prometheus_alert_email_bridge` retains SMTP,
-  consecutive-failure state, outage, and CLI orchestration for per-series deduplication on one
-  CronJob.
+  consecutive-failure and recovery-confirmation state, outage, and CLI orchestration for
+  per-series deduplication on one CronJob.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.
-  The Bash wrapper routes a direct `kubectl` child through `run_kubectl_with_retry.sh`, which
-  refreshes the projected in-cluster credential before each bounded retry, and includes the
-  child's uniquely captured stderr in any final failure email before removing that temporary
-  file on exit. The Bash wrapper, `check_job.sh`, and `wait_job.sh` use the colocated
-  persistence coordinator through `job_failure_logging_common.sh`; its pod-owner discovery is
-  one fail-soft lookup bounded by `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`, and the helper is not
-  configurable as a separate path.
+  During the Prometheus dual-run migration, `FAILURE_ALERT_NOTIFICATIONS_ENABLED=0` keeps
+  transition state and diagnostics active while suppressing legacy SMTP delivery; the
+  Prometheus bridge explicitly enables delivery. The Bash wrapper routes a direct `kubectl`
+  child through `run_kubectl_with_retry.sh`, which refreshes the projected in-cluster
+  credential before each bounded retry, and includes the child's uniquely captured stderr in
+  any final failure email before removing that temporary file on exit. The Bash wrapper,
+  `check_job.sh`, and `wait_job.sh` use the colocated persistence coordinator through
+  `job_failure_logging_common.sh`; its pod-owner discovery is one fail-soft lookup bounded by
+  `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`, and the helper is not configurable as a separate path.
 - `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
   manifests on the shared `alpine/k8s` runtime and recreates the controlled restart validation
   Job.

@@ -1,0 +1,127 @@
+# IHV Monitor-to-Rule Coverage
+
+This table is the runbook selected by the `runbook=ihv-monitoring` alert label. Prometheus is
+the authoritative outage detector. The namespace-owned `ihv-prometheus-alert-email` CronJob
+delivers firing and recovery transitions by email, while central Alertmanager retains its
+cluster-owned routes. The external Mac Studio monitor checks Prometheus and Alertmanager from
+outside their Kubernetes failure domain.
+
+## Notification ownership during migration
+
+| Path                         | Detection             | Notification state                                    | Retained purpose                                                   |
+| ---------------------------- | --------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
+| Prometheus rules             | Authoritative         | Email bridge plus central Alertmanager                | State, severity, dedupe, recovery                                  |
+| Kubernetes failure wrappers  | Dual-run diagnostics  | Suppressed by `FAILURE_ALERT_NOTIFICATIONS_ENABLED=0` | S3 failure bundles and local transition state                      |
+| Mac archive watchdog         | Dual-run local checks | Direct SMTP suppressed                                | Local collection and authenticated aggregate heartbeat             |
+| Mac external cluster monitor | Independent           | Direct SMTP enabled                                   | Prometheus, Alertmanager, rule evaluation, and email-bridge health |
+
+The SMTP Secret carries the legacy suppression flag so every wrapper retains the same behavior.
+The Prometheus email bridge and external monitor explicitly override it to `1` because they are
+notification owners.
+
+## Kubernetes CronJobs
+
+Every listed CronJob is covered by `IHVCronJobRunFailed`. Jobs with `activeDeadlineSeconds` are
+also covered by `IHVCronJobRunNearDeadline` after consuming 80 percent of their deadline.
+`IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages and includes a
+never-succeeded grace window equal to the listed maximum age.
+
+| Namespace         | CronJob                              | Schedule         | Maximum last-success age             | Prior/custom monitor                |
+| ----------------- | ------------------------------------ | ---------------- | ------------------------------------ | ----------------------------------- |
+| `nrp-thingsboard` | `ihv-chirpstack-archive-deadman`     | Every minute     | 180 seconds, dedicated critical rule | Direct SMTP dead-man                |
+| `nrp-thingsboard` | `ihv-prometheus-alert-email`         | Every minute     | 180 seconds, dedicated critical rule | Previously self-reporting only      |
+| `ihv-cenic`       | `cvat-import-worker-autoscaler`      | Every minute     | 10 minutes                           | Generic cluster Job monitoring only |
+| `ihv-cenic`       | `ihv-purpleair-sync`                 | Every 10 minutes | 30 minutes                           | Generic cluster Job monitoring only |
+| `ihv-cenic`       | `map-dagster-run-pod-health`         | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics     |
+| `nrp-thingsboard` | `influxdb-metadata-snapshot`         | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path        |
+| `nrp-thingsboard` | `influxdb-watchdog`                  | Every 30 minutes | 3 hours                              | InfluxDB chart watchdog path        |
+| `ihv-cenic`       | `ihv-cephfs-free-space-health`       | Hourly           | 3 hours                              | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `ihv-weather-gov-observation-sync`   | Hourly           | 3 hours                              | Generic cluster Job monitoring only |
+| `nrp-thingsboard` | `influxdb-standby-reconcile`         | Hourly           | 3 hours                              | InfluxDB chart reconciliation path  |
+| `ihv-cenic`       | `jhub-proxy-restart`                 | Daily            | 30 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `nrp-thingsboard` | `influxdb-backup`                    | Daily            | 30 hours                             | InfluxDB chart backup path          |
+| `nrp-thingsboard` | `thingsboard-native-postgres-backup` | Daily            | 30 hours                             | Generic cluster Job monitoring only |
+| `ihv-cenic`       | `ihv-reference-ingest-nightly`       | Daily            | 40 hours                             | Generic cluster Job monitoring only |
+| `ihv-cenic`       | `ihv-sort-unsorted-nightly`          | Daily            | 40 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `ihv-s3-to-cephfs-nightly`           | Daily            | 50 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `cephfs-webdav-restart`              | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `dagster-webdav-restart`             | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `ihv-mcp-restart`                    | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `jhub-hub-restart`                   | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `map-dagster-restart`                | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `map-postgis-restart`                | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `map-stac-api-restart`               | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `ihv-cenic`       | `qdrant-restart`                     | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics     |
+| `nrp-thingsboard` | `influxdb-restore-drill`             | Weekly           | 8 days                               | InfluxDB chart restore-drill path   |
+
+## Direct metric replacements
+
+| Existing monitor                                  | Prometheus rule                                  | Source metric                                          | Cutover state                     |
+| ------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------ | --------------------------------- |
+| CephFS hourly `statvfs` threshold at 500 GB       | `IHVCephFSFreeSpaceLow`                          | `kubelet_volume_stats_available_bytes`                 | Dual-run; wrapper mail suppressed |
+| Missing CephFS capacity observation               | `IHVCephFSFreeSpaceMetricsMissing`               | `absent(kubelet_volume_stats_available_bytes)`         | Prometheus authoritative          |
+| ThingsBoard/InfluxDB workload and database alerts | Existing `IHVWorkload*` and `IHVInfluxDB*` rules | kube-state-metrics, cAdvisor, InfluxDB ServiceMonitors | Prometheus authoritative          |
+
+## Mac Studio archive checks
+
+The local watchdog continues to evaluate these checks because they require host, Docker
+Compose, local PostgreSQL, filesystem, or internal state access:
+
+- `primary-broker-process`
+- `private-broker-process`
+- `archive-consumer-process`
+- `replay-worker-process`
+- `mqtt-bridge`
+- `application-receipt-freshness`
+- `gateway-receipt-freshness`
+- `post-rollout-qos`
+- `delivery-backlog`
+- `container-restarts`
+- `disk-utilization`
+- `nextcloud-temp-files`
+- `nightly-upload`
+
+Their aggregate `healthy` state and failed-check names are persisted in the cluster heartbeat.
+The cluster dead-man now fails when that aggregate is unhealthy as well as when the heartbeat
+is stale. `IHVChirpStackArchiveDeadmanStale` therefore becomes the Prometheus-owned outage
+signal; the failed-check list remains available in the dead-man Job details and local watchdog
+output.
+
+## External failure-domain checks
+
+`com.ihv.external-cluster-monitor` runs every minute on the Mac Studio and sends
+transition-based SMTP notifications directly for:
+
+- public Prometheus health;
+- public Alertmanager health;
+- maximum IHV rule-group evaluation age;
+- IHV rule evaluation failures in the last five minutes; and
+- `ihv-prometheus-alert-email` last-success age as observed by Prometheus.
+
+This path deliberately remains outside Prometheus. It is the independent detector for a total
+Prometheus outage, a stopped rule evaluator, an Alertmanager outage, or failure of the
+namespace email adapter itself.
+
+Failure delivery requires two consecutive bad observations, and recovery requires three
+consecutive healthy observations. This keeps the external failure-domain owner sensitive to a
+sustained outage without rearming an email pair when a minute-level bridge Job briefly crosses
+the 180-second freshness boundary.
+
+## Verification
+
+Reconcile rules and the bridge:
+
+```bash
+make thingsboard-influxdb-monitoring-reconcile
+```
+
+Deploy the independent monitor:
+
+```bash
+make ihv-external-cluster-monitor-deploy
+```
+
+For a controlled rule test, create a short-lived fixture CronJob or temporarily evaluate the
+rule expression against a fixture metric. Do not suspend or delay a production CronJob merely
+to manufacture staleness. Confirm both the firing series and its later recovery through the
+public Prometheus API, then confirm the corresponding email transition.

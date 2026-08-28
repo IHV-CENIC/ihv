@@ -43,6 +43,16 @@ def test_group_path_analyzes_loose_source_media_individually(path: str) -> None:
     assert group_path(path) == path.rsplit(".", 1)[0]
 
 
+def test_group_path_keeps_a7cr_raw_and_heif_stills_in_one_capture() -> None:
+    """Matching A7CR ARW/HIF stems must remain one logical still capture."""
+
+    expected = "a7cr/DSC00147"
+
+    assert group_path("a7cr/DSC00147.ARW") == expected
+    assert group_path("a7cr/DSC00147.HIF") == expected
+    assert group_path("a7cr/DSC00148.ARW") != expected
+
+
 def test_group_path_rejects_suffix_preserving_i360_lrv_proxy() -> None:
     """Reject the retired segmented LRV proxy name instead of treating it as a sidecar."""
 

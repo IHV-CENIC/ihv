@@ -41,8 +41,8 @@ def test_relative_key_under_prefix_and_rclone_env_defaults() -> None:
     )
 
 
-def test_nightly_wrapper_runs_reconcile_and_enables_versioned_delete() -> None:
-    """The installed LaunchAgent reconciles before requesting guarded versioned deletes."""
+def test_nightly_wrapper_runs_reconcile_and_forces_copy_only_upload() -> None:
+    """The installed LaunchAgent reconciles before requesting an additive S3 backup."""
 
     script = Path("storage/macos/run-nightly-upload.sh").read_text(encoding="utf-8")
     reconcile_command = '"${python_cmd}" -m storage.scripts.reconcile_backup_before_upload'
@@ -52,11 +52,16 @@ def test_nightly_wrapper_runs_reconcile_and_enables_versioned_delete() -> None:
     assert "Python 3.11+ is required for the pre-upload reconcile" in script
     assert '/usr/bin/caffeinate -m -w "$$" &' in script
     assert "storage.scripts.nightly_upload_state" in script
+    assert "storage.scripts.s3_operation_lock acquire" in script
+    assert "storage.scripts.s3_operation_lock release" in script
+    assert "storage/scripts/local_operation_lock.py" in script
+    assert '--operation "nightly-upload"' in script
+    assert 'begin_stage "coordination-wait"' in script
     assert 'begin_stage "pre-upload-reconcile"' in script
     assert 'begin_stage "upload"' in script
     assert 'write_stage_state "ok"' in script
-    assert "export DELETE_REMOVED=1" in script
-    assert "export DELETE_REMOVED=0" not in script
+    assert "export DELETE_REMOVED=0" in script
+    assert "export DELETE_REMOVED=1" not in script
     assert 'upload_script="${here}/../scripts/upload_ihv_data.sh"' not in script
     assert 'payload_root="$(cd "${here}/../.." && pwd)"' not in script
     assert 'exec "${upload_script}"' not in script
@@ -82,6 +87,8 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
         "preupload_reconcile_rclone.py",
         "align_local_sorted_to_s3_contracts.py",
         "nightly_upload_state.py",
+        "local_operation_lock.py",
+        "s3_operation_lock.py",
     ):
         assert helper in installer
     assert '"${MACOS_INSTALL_REPO_ROOT}/scripts/json_helpers.py"' in installer

@@ -39,6 +39,8 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert 'readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"' in script
     assert 'readonly CHECK_SYNC="${IHV_UPLOAD_BISYNC_CHECK_SYNC:-false}"' in script
     assert '--check-sync="${CHECK_SYNC}"' in script
+    assert "--exclude '*-chunking-*-*-*'" in script
+    assert "--exclude '**/*-chunking-*-*-*'" in script
     assert "--check-sync=true" not in script
     assert '"${INITIALIZE:-0}" == "1"' in script
     assert "--resync --resync-mode path1" in script
@@ -57,6 +59,9 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert 'mv "${conflict_path}"' not in script
     assert "rclone must be readable for macOS privacy attribution" in script
     assert "python3 is required for conflict quarantine parsing" in script
+    assert "storage/scripts/local_operation_lock.py" in script
+    assert "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0" in script
+    assert '--operation "ihv-upload-bisync"' in script
 
 
 def test_bisync_launchagent_runs_on_a_bounded_interval() -> None:
@@ -86,3 +91,4 @@ def test_destructive_volume_workflows_share_one_installed_identity_guard() -> No
     # to land beside it or the agent cannot start.
     assert 'cp "${MACOS_INSTALL_SOURCE_DIR}/volume_guards.sh" "${guards}"' in installer
     assert 'local guards="${MACOS_INSTALL_SCRIPTS_DIR}/volume_guards.sh"' in installer
+    assert 'storage/scripts/local_operation_lock.py"' in installer

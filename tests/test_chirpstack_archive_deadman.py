@@ -18,11 +18,21 @@ RECONCILER = ROOT / "dashboard/monitoring/reconcile_thingsboard_influxdb_alerts.
 
 def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
     healthy, summary = deadman.evaluate_heartbeat(
-        {"watchdogId": "chirpstack-archive", "ageSeconds": 179.9},
+        {
+            "watchdogId": "chirpstack-archive",
+            "ageSeconds": 179.9,
+            "healthy": True,
+            "failedChecks": [],
+        },
         180,
     )
     stale, stale_summary = deadman.evaluate_heartbeat(
-        {"watchdogId": "chirpstack-archive", "ageSeconds": 180.1},
+        {
+            "watchdogId": "chirpstack-archive",
+            "ageSeconds": 180.1,
+            "healthy": True,
+            "failedChecks": [],
+        },
         180,
     )
 
@@ -35,15 +45,51 @@ def test_heartbeat_evaluation_uses_cluster_received_age() -> None:
 @pytest.mark.parametrize(
     "payload",
     [
-        {"watchdogId": "other", "ageSeconds": 1},
-        {"watchdogId": "chirpstack-archive"},
-        {"watchdogId": "chirpstack-archive", "ageSeconds": True},
-        {"watchdogId": "chirpstack-archive", "ageSeconds": -1},
+        {
+            "watchdogId": "other",
+            "ageSeconds": 1,
+            "healthy": True,
+            "failedChecks": [],
+        },
+        {"watchdogId": "chirpstack-archive", "healthy": True, "failedChecks": []},
+        {
+            "watchdogId": "chirpstack-archive",
+            "ageSeconds": True,
+            "healthy": True,
+            "failedChecks": [],
+        },
+        {
+            "watchdogId": "chirpstack-archive",
+            "ageSeconds": -1,
+            "healthy": True,
+            "failedChecks": [],
+        },
+        {
+            "watchdogId": "chirpstack-archive",
+            "ageSeconds": 1,
+            "healthy": "yes",
+            "failedChecks": [],
+        },
     ],
 )
 def test_heartbeat_evaluation_fails_closed(payload: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         deadman.evaluate_heartbeat(payload, 180)
+
+
+def test_heartbeat_evaluation_propagates_local_watchdog_failure() -> None:
+    healthy, summary = deadman.evaluate_heartbeat(
+        {
+            "watchdogId": "chirpstack-archive",
+            "ageSeconds": 1,
+            "healthy": False,
+            "failedChecks": ["mqtt-bridge", "delivery-backlog"],
+        },
+        180,
+    )
+
+    assert not healthy
+    assert "mqtt-bridge, delivery-backlog" in summary
 
 
 def test_heartbeat_fetch_retries_one_transient_transport_failure(
@@ -142,6 +188,7 @@ def test_deadman_sends_failure_and_recovery_through_shared_sender(
             "watchdogId": "chirpstack-archive",
             "ageSeconds": 1,
             "healthy": True,
+            "failedChecks": [],
         },
     )
     assert deadman.run_deadman() == 0
@@ -167,11 +214,12 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
     ]
     assert cronjob["spec"]["schedule"] == "* * * * *"
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
-    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 120
+    assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 600
     assert environment["DEADMAN_HEARTBEAT_STATUS_URL"]["value"] == deadman.DEFAULT_STATUS_URL
     assert environment["DEADMAN_MAX_AGE_SECONDS"]["value"] == "180"
     assert environment["DEADMAN_HTTP_TIMEOUT_SECONDS"]["value"] == "10"
     assert environment["FAILURE_ALERT_STATE_BACKEND"]["value"] == ("kubernetes-annotation")
+    assert environment["FAILURE_ALERT_NOTIFICATIONS_ENABLED"]["value"] == "0"
     assert container["resources"]["requests"] == container["resources"]["limits"]
     assert container["envFrom"] == [
         {"secretRef": {"name": "ihv-prometheus-email-smtp"}},

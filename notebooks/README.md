@@ -263,12 +263,13 @@ disappear, gives the `hub-db-dir` ReadWriteOnce attachment a detach grace period
 back to 1 and waits for rollout completion. That avoids the cross-node `FailedAttachVolume`
 race that hit the earlier unattended restart while still keeping the Hub refreshed on schedule.
 
-To surface failed scheduled runs immediately, create
+To configure the shared transition and diagnostic path, create
 `notebooks/k8s/jhub-hub-restart-email.secret.yaml` from
 `notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` and apply it in `ihv-cenic`. When
-that Secret is present, wrapper-based scheduled Jobs send SMTP alerts to the configured
-recipient list on OK-to-failing transitions. If the Secret is absent, the wrapped Jobs still
-run normally but log that SMTP alerting is not configured.
+that Secret is present, wrapper-based scheduled Jobs retain their S3 diagnostics and transition
+state. The checked-in migration setting suppresses their direct SMTP notifications because
+Prometheus owns scheduled-run failure and recovery alerts. If the Secret is absent, the wrapped
+Jobs still run normally but log that SMTP alerting is not configured.
 
 ### Shared IHV data volume
 

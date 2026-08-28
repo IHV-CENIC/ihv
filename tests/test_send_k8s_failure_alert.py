@@ -162,6 +162,8 @@ def _set_required_smtp_env(monkeypatch) -> None:
     monkeypatch.setenv("SMTP_FROM", "alerts@example.test")
     monkeypatch.setenv("ALERT_EMAIL_TO", "ops@example.test")
     monkeypatch.delenv("SEND_RECOVERY_ALERTS", raising=False)
+    monkeypatch.delenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", raising=False)
+    monkeypatch.delenv("ALERT_EMAIL_SUBJECT_PREFIX", raising=False)
 
 
 def test_alert_helper_skips_when_smtp_env_is_missing(tmp_path: Path) -> None:
@@ -171,7 +173,8 @@ def test_alert_helper_skips_when_smtp_env_is_missing(tmp_path: Path) -> None:
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith("SMTP_") and key not in {"ALERT_EMAIL_TO"}
+        if not key.startswith("SMTP_")
+        and key not in {"ALERT_EMAIL_TO", "FAILURE_ALERT_NOTIFICATIONS_ENABLED"}
     }
 
     proc = subprocess.run(
@@ -256,6 +259,34 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
 
     assert send_k8s_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 2
+
+
+def test_alert_helper_updates_state_while_legacy_notifications_are_disabled(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
+) -> None:
+    state_file = tmp_path / "alert-state.json"
+    sent_messages: list[EmailMessage] = []
+    _set_required_smtp_env(monkeypatch)
+    monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "0")
+    monkeypatch.setattr(
+        k8s_failure_alert_smtp,
+        "send_message",
+        lambda message, _: sent_messages.append(message),
+    )
+
+    assert (
+        send_k8s_failure_alert.main(
+            ["job", "demo-job", "demo-ns", "--state-file", str(state_file)]
+        )
+        == 0
+    )
+
+    assert sent_messages == []
+    assert "FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled" in capsys.readouterr().err
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    assert next(iter(state["resources"].values()))["status"] == "failing"
 
 
 def test_alert_helper_persists_transitions_through_kubernetes_annotation(

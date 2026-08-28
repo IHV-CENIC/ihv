@@ -42,7 +42,8 @@ KAFKA_TOPIC_DURABILITY_ARGS ?=
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup thingsboard-native-stage thingsboard-native-validate \
 	thingsboard-kafka-topic-durability \
-	thingsboard-influxdb-monitoring-reconcile thingsboard-influxdb-monitoring-email-test
+	thingsboard-influxdb-monitoring-reconcile thingsboard-influxdb-monitoring-email-test \
+	ihv-external-cluster-monitor-deploy
 
 
 help:
@@ -72,6 +73,7 @@ help:
 		"  thingsboard-kafka-topic-durability  Plan, apply, verify, or roll back Kafka topic min ISR." \
 		"  thingsboard-influxdb-monitoring-reconcile  Reconcile shared reliability alerts." \
 		"  thingsboard-influxdb-monitoring-email-test  Send an intentional alert/recovery pair." \
+		"  ihv-external-cluster-monitor-deploy  Deploy independent cluster monitoring to the Mac Studio." \
 		"  install-git-hooks  Enable the staged-manifest resource-ratio guard for this clone." \
 		"" \
 		"Variables:" \
@@ -196,3 +198,6 @@ thingsboard-influxdb-monitoring-reconcile:
 
 thingsboard-influxdb-monitoring-email-test:
 	./dashboard/monitoring/validate_prometheus_email_delivery.sh
+
+ihv-external-cluster-monitor-deploy:
+	./dashboard/monitoring/deploy_external_cluster_monitor.sh

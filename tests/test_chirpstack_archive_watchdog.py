@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import namedtuple
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 from urllib.request import Request
@@ -37,6 +37,10 @@ def _config(tmp_path: Path) -> watchdog.WatchdogConfig:
         nightly_upload_state_file=tmp_path / "nightly-upload-state.json",
         nightly_upload_reconcile_max_age_seconds=900,
         nightly_upload_max_age_seconds=129_600,
+        nextcloud_unsorted_root=tmp_path / "_unsorted",
+        nextcloud_temp_audit_state_file=tmp_path / "nextcloud-temp-audit.json",
+        nextcloud_temp_audit_interval_seconds=21_600,
+        nextcloud_temp_orphan_age_seconds=86_400,
         heartbeat_url="https://heartbeat.example.test/watchdog",
         heartbeat_token="heartbeat-secret",
         heartbeat_timeout_seconds=15,
@@ -203,11 +207,12 @@ def test_disk_check_covers_host_broker_and_postgres_storage(
 
 
 def test_nightly_upload_check_alerts_on_failure_and_reconcile_deadline(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Bound stalled reconciliation while permitting active and completed uploads."""
 
     config = _config(tmp_path)
+    monkeypatch.setattr(watchdog_checks, "_pid_is_alive", lambda _pid: True)
     now = datetime(2026, 8, 24, 10, 0, tzinfo=timezone.utc)
 
     assert watchdog_checks._nightly_upload_check(config, now=now).ok
@@ -216,6 +221,7 @@ def test_nightly_upload_check_alerts_on_failure_and_reconcile_deadline(
         "stage": "pre-upload-reconcile",
         "stage_started_at": "2026-08-24T09:50:00Z",
         "reason": "reconciling external storage",
+        "pid": 1234,
     }
     config.nightly_upload_state_file.write_text(json.dumps(running), encoding="utf-8")
     assert watchdog_checks._nightly_upload_check(config, now=now).ok
@@ -238,6 +244,130 @@ def test_nightly_upload_check_alerts_on_failure_and_reconcile_deadline(
     assert watchdog_checks._nightly_upload_check(config, now=now).ok
 
 
+def test_nextcloud_temp_audit_is_cached_and_alerts_on_aged_chunks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep the expensive tree scan periodic while retaining its alert state each minute."""
+
+    config = _config(tmp_path)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    config.nextcloud_unsorted_root.mkdir()
+    now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
+    chunk = config.nextcloud_unsorted_root / "video.MP4-chunking-123-2-0"
+    chunk.write_bytes(b"chunk")
+    old_epoch = datetime(2026, 8, 26, 12, 0, tzinfo=timezone.utc).timestamp()
+    __import__("os").utime(chunk, (old_epoch, old_epoch))
+
+    initial = watchdog_checks._nextcloud_temp_file_check(config, now=now)
+    cached = watchdog_checks._nextcloud_temp_file_check(
+        config,
+        now=now.replace(minute=1),
+    )
+    confirmed = watchdog_checks._nextcloud_temp_file_check(
+        config,
+        now=now + timedelta(hours=6, seconds=1),
+    )
+
+    assert initial.ok
+    assert initial.name == "nextcloud-temp-files"
+    assert "1 aged candidate" in initial.summary
+    assert initial.details["cached"] is False
+    assert cached.details["cached"] is True
+    assert cached.summary == initial.summary
+    assert not confirmed.ok
+    assert "1 orphaned Nextcloud chunk" in confirmed.summary
+
+
+def test_nightly_upload_check_alerts_when_running_pid_is_gone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Expose a forcibly interrupted wrapper instead of trusting stale running state."""
+
+    config = _config(tmp_path)
+    config.nightly_upload_state_file.write_text(
+        json.dumps(
+            {
+                "status": "running",
+                "stage": "upload",
+                "stage_started_at": "2026-08-28T12:00:00Z",
+                "pid": 1234,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(watchdog_checks, "_pid_is_alive", lambda _pid: False)
+
+    result = watchdog_checks._nightly_upload_check(
+        config,
+        now=datetime(2026, 8, 28, 12, 1, tzinfo=timezone.utc),
+    )
+
+    assert not result.ok
+    assert result.details["process_alive"] is False
+    assert "pid 1234 is not active" in result.summary
+
+
+def test_nextcloud_temp_audit_defers_while_nightly_upload_uses_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Avoid a full external-tree walk while rclone is reading the same source."""
+
+    config = _config(tmp_path)
+    monkeypatch.setattr(watchdog_checks, "_pid_is_alive", lambda _pid: True)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    config.nextcloud_unsorted_root.mkdir()
+    config.nightly_upload_state_file.write_text(
+        json.dumps({"status": "running", "stage": "upload", "pid": 1234}),
+        encoding="utf-8",
+    )
+
+    result = watchdog_checks._nextcloud_temp_file_check(config)
+
+    assert result.ok
+    assert result.details == {
+        "deferred": True,
+        "reason": "nightly-upload-active",
+        "upload_stage": "upload",
+    }
+    assert not config.nextcloud_temp_audit_state_file.exists()
+
+
+def test_stale_upload_state_does_not_block_nextcloud_audit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Do not defer forever after a forcibly stopped uploader leaves stale state."""
+
+    config = _config(tmp_path)
+    config.nextcloud_unsorted_root.mkdir()
+    config.nightly_upload_state_file.write_text(
+        json.dumps({"status": "running", "stage": "upload", "pid": 1234}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(watchdog_checks, "_pid_is_alive", lambda _pid: False)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+
+    result = watchdog_checks._nextcloud_temp_file_check(config)
+
+    assert result.ok
+    assert not result.details.get("deferred", False)
+    assert config.nextcloud_temp_audit_state_file.exists()
+
+
+def test_nextcloud_temp_audit_defers_while_local_bisync_uses_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Avoid the full tree walk while external-to-NVMe bisync is active."""
+
+    config = _config(tmp_path)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
+
+    result = watchdog_checks._nextcloud_temp_file_check(config)
+
+    assert result.ok
+    assert result.details == {"deferred": True, "reason": "upload-bisync-active"}
+    assert not config.nextcloud_temp_audit_state_file.exists()
+
+
 def test_main_emits_every_check_to_transition_alert_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -246,6 +376,7 @@ def test_main_emits_every_check_to_transition_alert_path(
     sent: list[watchdog_contracts.CheckResult] = []
     monkeypatch.setattr(watchdog.WatchdogConfig, "from_environment", lambda: config)
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "test-value")
+    monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "test-value")
     monkeypatch.setenv("SEND_RECOVERY_ALERTS", "test-value")
     monkeypatch.setenv("POD_NAME", "test-mac")
     monkeypatch.setenv("ALERT_EMAIL_SUBJECT_PREFIX", "[test]")
@@ -326,11 +457,16 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "map-sensor-ingestion-runtime" in deployer
     assert "IHV_ARCHIVE_HEARTBEAT_TOKEN" in deployer
     assert '"IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS": "900"' in deployer
+    assert '"IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS": "21600"' in deployer
+    assert '"IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS": "86400"' in deployer
     assert "dashboard/chirpstack/local_archive/watchdog_checks.py" in deployer
     assert "dashboard/chirpstack/local_archive/watchdog_compose_checks.py" in deployer
     assert "dashboard/chirpstack/local_archive/watchdog_contracts.py" in deployer
+    assert "dashboard/chirpstack/local_archive/nextcloud_temp_audit.py" in deployer
+    assert "scripts/nextcloud_temp_files.py" in deployer
     assert "scripts/time_helpers.py" in deployer
     assert "chmod 600" in deployer
+    assert "%q || true; uid=$(id -u)" in deployer
     assert "failure_alert_asset_paths" in deployer
     assert "scripts/environment.py" in asset_owner
     assert "scripts/json_helpers.py" in asset_owner

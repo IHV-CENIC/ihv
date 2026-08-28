@@ -3,7 +3,7 @@
     "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   LaunchAgent: com.ihv.nightly-upload
-  Runs upload_ihv_data.sh nightly at 02:00 to mirror LOCAL_DIR → S3.
+  Runs upload_ihv_data.sh nightly at 02:00 to copy LOCAL_DIR → S3 without remote deletion.
 
   Prerequisites:
     - awscli v2 installed (brew install awscli)

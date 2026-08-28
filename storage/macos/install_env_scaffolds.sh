@@ -58,7 +58,7 @@ LOCAL_DIR=/Volumes/ihv-studio-ext/IHV-UPLOAD
 S3_PREFIX=IHV_UPLOAD  # historical destination prefix inside the bucket
 SORTED_LOCAL_DIR=/Volumes/ihv-studio-ext/IHV/SORTED
 SORTED_S3_PREFIX=IHV/SORTED
-DELETE_REMOVED=1    # nightly wrapper enforces this after verifying S3 versioning is enabled
+DELETE_REMOVED=0    # nightly wrapper enforces additive copy-only backup
 EXPECTED_VOLUME_NAME=ihv-studio-ext  # volume name guard; device check is optional
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
 
@@ -88,7 +88,7 @@ LOCAL_DIR=/Volumes/ihv-studio-ext/IHV-UPLOAD
 S3_PREFIX=IHV_UPLOAD  # historical destination prefix inside the bucket
 SORTED_LOCAL_DIR=/Volumes/ihv-studio-ext/IHV/SORTED
 SORTED_S3_PREFIX=IHV/SORTED
-DELETE_REMOVED=1    # nightly wrapper enforces this after verifying S3 versioning is enabled
+DELETE_REMOVED=0    # nightly wrapper enforces additive copy-only backup
 EXPECTED_VOLUME_NAME=ihv-studio-ext  # volume name guard (disk identifiers can change; device check is optional)
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
 

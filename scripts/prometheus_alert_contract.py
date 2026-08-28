@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any, Collection, Mapping, Sequence
 
 from scripts.k8s_failure_alert_state import STATUS_FAILING
 
@@ -43,46 +43,54 @@ def alert_resource_name(alert: Mapping[str, Any]) -> str:
     return f"{alert_name}[{','.join(series_labels)}]" if series_labels else alert_name
 
 
+def alert_series_key(alert: Mapping[str, Any]) -> tuple[str, str]:
+    """Return namespace and resource name for one alert series."""
+
+    labels = _string_mapping(alert.get("labels"))
+    return labels.get("namespace", ""), alert_resource_name(alert)
+
+
 def firing_alerts(
     alerts: Sequence[dict[str, Any]],
     *,
-    namespace: str,
+    namespaces: Collection[str],
     team: str,
-) -> dict[str, dict[str, Any]]:
-    """Select firing IHV alert series owned by one namespace and team.
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """Select firing IHV alert series owned by monitored namespaces and one team.
 
     Args:
         alerts: Prometheus alert objects in API response order.
-        namespace: Required alert namespace label.
+        namespaces: Allowed alert namespace labels.
         team: Required alert team label.
 
     Returns:
         Selected alert objects keyed by stable series identity.
     """
 
-    selected: dict[str, dict[str, Any]] = {}
+    selected: dict[tuple[str, str], dict[str, Any]] = {}
     for alert in alerts:
         labels = _string_mapping(alert.get("labels"))
+        namespace = labels.get("namespace", "")
         if (
             alert.get("state") == "firing"
-            and labels.get("namespace") == namespace
+            and namespace in namespaces
             and labels.get("team") == team
             and labels.get("alertname", "").startswith("IHV")
         ):
-            selected[alert_resource_name(alert)] = alert
+            selected[alert_series_key(alert)] = alert
     return selected
 
 
 def previous_firing_alerts(
     state: Mapping[str, Any],
     *,
-    namespace: str,
-) -> set[str]:
+    namespaces: Collection[str],
+) -> set[tuple[str, str]]:
     """Read previously firing Prometheus identities from transition state.
 
     Args:
         state: Shared transition-state object.
-        namespace: Required state-record namespace.
+        namespaces: Allowed state-record namespaces.
 
     Returns:
         Stable series identities previously recorded as failing.
@@ -92,12 +100,13 @@ def previous_firing_alerts(
     if not isinstance(resources, dict):
         return set()
     return {
-        record["resource_name"]
+        (record["namespace"], record["resource_name"])
         for record in resources.values()
         if isinstance(record, dict)
-        and record.get("namespace") == namespace
+        and record.get("namespace") in namespaces
         and record.get("resource_type") == ALERT_RESOURCE_TYPE
         and record.get("status") == STATUS_FAILING
+        and isinstance(record.get("namespace"), str)
         and isinstance(record.get("resource_name"), str)
     }
 
@@ -126,6 +135,7 @@ __all__ = [
     "ALERT_RESOURCE_TYPE",
     "alert_reason",
     "alert_resource_name",
+    "alert_series_key",
     "firing_alerts",
     "previous_firing_alerts",
 ]

@@ -393,6 +393,11 @@ def test_schema_owns_exact_time_and_query_indexes() -> None:
     assert "chirpstack_uplinks_time_idx" in source
     assert "chirpstack_watchdog_heartbeat_received_idx" in source
     assert "where event_type = 'watchdog_heartbeat'" in source
+    assert "autovacuum_analyze_scale_factor = 0.01" in source
+    assert "autovacuum_analyze_threshold = 1000" in source
+    assert source.rindex("analyze chirpstack.events") > source.index(
+        "chirpstack_watchdog_heartbeat_received_idx"
+    )
     assert "using gin (sources)" in source
     assert "using gin (object jsonb_path_ops)" in source
 

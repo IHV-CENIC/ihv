@@ -7,9 +7,11 @@ from pathlib import Path as _Path
 
 
 MEDIA_EXTENSIONS = {
+    ".arw",
     ".dng",
     ".heic",
     ".heif",
+    ".hif",
     ".insv",
     ".jpeg",
     ".jpg",
@@ -97,7 +99,7 @@ def media_kind(
         or ext in extra_video_extensions
     ):
         return "video"
-    if ext in {".dng", ".heic", ".heif", ".jpeg", ".jpg", ".png"}:
+    if ext in {".arw", ".dng", ".heic", ".heif", ".hif", ".jpeg", ".jpg", ".png"}:
         return "image"
     if ext in {".tif", ".tiff"}:
         return "raster"

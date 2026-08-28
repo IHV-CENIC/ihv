@@ -14,6 +14,7 @@ from map.ingestion.s3_media_objects import S3MediaObject
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
 DATE_FOLDER_RE = re.compile(r"^20\d{2}[-_]\d{1,2}[-_]\d{1,2}$")
+KNOWN_SOURCE_TOKENS = frozenset({"a7cr", "glasses", "i360", "iphone", "m3m", "mini", "phone"})
 
 
 def capture_date_for_set(
@@ -44,6 +45,18 @@ def capture_date_for_set(
     ]
     if filename_dates:
         return {"capture_date": sorted(filename_dates)[0], "source": "filename"}
+    embedded_dates = sorted(
+        {
+            str(metadata["capture_datetime"])[:10]
+            for item in files
+            for metadata in [item.get("embedded_gps_metadata")]
+            if isinstance(metadata, Mapping)
+            and isinstance(metadata.get("capture_datetime"), str)
+            and re.fullmatch(r"20\d{2}-\d{2}-\d{2}", str(metadata["capture_datetime"])[:10])
+        }
+    )
+    if embedded_dates:
+        return {"capture_date": embedded_dates[0], "source": "embedded_metadata"}
     latest = latest_timestamp(members, lambda item: item.last_modified)
     if latest:
         return {"capture_date": latest[:10], "source": "s3_last_modified"}
@@ -57,12 +70,12 @@ def source_from_path(relative_set_path: str) -> str:
     if not parts:
         return "unknown"
     first = normalize_source(parts[0])
-    if first in {"glasses", "i360", "iphone", "m3m", "mini", "phone"}:
+    if first in KNOWN_SOURCE_TOKENS:
         return first
     for index, part in enumerate(parts[:-1]):
         if DATE_FOLDER_RE.match(part):
             source = normalize_source(parts[index + 1])
-            if source in {"glasses", "i360", "iphone", "m3m", "mini", "phone"}:
+            if source in KNOWN_SOURCE_TOKENS:
                 return source
     return "unknown"
 

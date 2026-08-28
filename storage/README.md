@@ -23,14 +23,14 @@ storage/
 
 ---
 
-## Staged canonical sorted-media upload (not yet deployed)
+## Canonical sorted-media backup
 
 ```text
 Field machine (macOS)
   └── /Volumes/ihv-studio-ext/
-        ├── IHV-UPLOAD/ ── nightly rclone sync ──> s3://ihv-cenic/IHV_UPLOAD/
+        ├── IHV-UPLOAD/ ── nightly rclone copy ──> s3://ihv-cenic/IHV_UPLOAD/
         │     └── _unsorted/
-        └── IHV/SORTED/ ── nightly rclone sync ──> s3://ihv-cenic/IHV/SORTED/
+        └── IHV/SORTED/ ── nightly rclone copy ──> s3://ihv-cenic/IHV/SORTED/
                                                     ↓ nightly rclone sync of IHV_UPLOAD/ (02:00 UTC)
   CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
         ↓  JupyterHub shared read-only mount
@@ -39,11 +39,11 @@ Field machine (macOS)
 
 The staged backup source is `/Volumes/ihv-studio-ext/IHV-UPLOAD` on the external
 `ihv-studio-ext` volume. `upload_ihv_data.sh` verifies the mounted volume root on macOS before
-syncing to S3 even when `LOCAL_DIR` points at a subdirectory within that volume. The device
+copying to S3 even when `LOCAL_DIR` points at a subdirectory within that volume. The device
 identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is the mounted
 volume name unless `SKIP_VOLUME_CHECK=1` is set. When `S3_PREFIX` is unset or blank, the script
 preserves the raw-intake destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`. It
-syncs the sibling `IHV/SORTED/` tree separately to `s3://ihv-cenic/IHV/SORTED/`. That tree
+copies the sibling `IHV/SORTED/` tree separately to `s3://ihv-cenic/IHV/SORTED/`. That tree
 retains its existing `BLOCKS/` child verbatim, so ordinary canonical media is read from
 `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/`. Reviewed non-block collections live in the
 sibling `IHV/SORTED/OFFICE/` and `IHV/SORTED/CREEK/` directories. The cluster-side
@@ -207,16 +207,18 @@ set -a && source ~/.config/ihv/upload.env && set +a
 Backs up raw intake from `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/`
 and the required sibling local `IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. Set
 `S3_PREFIX`, `SORTED_LOCAL_DIR`, or `SORTED_S3_PREFIX` only when intentionally changing those
-destinations. The nightly wrapper sets `DELETE_REMOVED=1`; the uploader refuses that mode
-unless the live bucket reports versioning as `Enabled`, so missing local paths become
-recoverable S3 delete markers. Delete-enabled uploads use rclone hash-based rename tracking:
-content-identical moves use S3 server-side copies, copies retain both keys, overwrites create
-new versions, and unmatched deletes create delete markers. Existing multipart objects without
-an MD5 may fall back to upload plus versioned deletion; multipart objects uploaded by rclone
-retain MD5 metadata for future move detection. The raw-tree sync excludes the S3-owned
-`_dagster_artifacts/` and `_watch/` namespaces from both comparison and deletion. The uploader
-skips transient hidden temp files that end in `.~*`, local sync metadata files matching
-`.sync_*.db*`, and macOS AppleDouble sidecars matching `._*`.
+destinations. The nightly wrapper forces `DELETE_REMOVED=0`, so it uses additive `rclone copy`
+operations and never treats a missing local path as authority to delete an S3 object. The
+shared uploader retains an explicit `DELETE_REMOVED=1` maintenance mode for supervised
+reconciliation; that mode requires live bucket versioning, uses hash-based rename tracking, and
+excludes the S3-owned `_dagster_artifacts/`, `_watch/`, and `_coordination/` namespaces from
+comparison and deletion. The uploader skips transient hidden temp files that end in `.~*`,
+local sync metadata files matching `.sync_*.db*`, macOS AppleDouble sidecars matching `._*`,
+and exact Nextcloud desktop transfer parts matching
+`*-chunking-<transfer-id>-<chunk-count>-<chunk-index>`. Those Nextcloud parts are never
+uploaded as media and are not sorting-report inputs. The local external-to-NVMe bisync applies
+the same exclusion, so it does not copy an in-progress Nextcloud transfer into the second
+working tree.
 
 Those metadata exclusions do not retroactively delete objects already written through the
 Finder-visible S3 mount. After moving a folder in Finder, an apparently empty legacy prefix may
@@ -247,11 +249,11 @@ the normal sorting-copy report. Set it to `0` only for an intentional maintenanc
 correction job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount. The
 report is a cumulative successful-prefix ledger, so a later correction cannot drop an earlier
 local quarantine instruction and allow that rejected prefix to return. Dagster-owned
-`_COMBINED SET` and `_SPLIT SET` lineage markers are excluded from the delete-enabled local
-sorted-tree sync; the backup mirror therefore cannot erase a reviewed relationship that was
-written directly to S3. For Ceph RGW endpoints, the direct rclone owner disables rclone's
-AWS-specific response-integrity protection by default because Ceph does not return a checksum
-the AWS SDK can validate; this prevents successful report reads from emitting a warning. Set
+`_COMBINED SET` and `_SPLIT SET` lineage markers are excluded from explicit delete-enabled
+sorted-tree maintenance; the uploader therefore cannot erase a reviewed relationship written
+directly to S3. For Ceph RGW endpoints, the direct rclone owner disables rclone's AWS-specific
+response-integrity protection by default because Ceph does not return a checksum the AWS SDK
+can validate; this prevents successful report reads from emitting a warning. Set
 `RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS=true` only when the configured endpoint supports that
 AWS response-checksum behavior.
 
@@ -268,6 +270,38 @@ stages retain a 36-hour ceiling because checksum-first processing of large field
 expected to run for hours. The watchdog reports overdue work but does not kill a process
 blocked in kernel disk I/O, avoiding an orphaned writer that could overlap a later LaunchAgent
 run.
+
+Before reconciliation, the wrapper joins the token-specific lease queue below
+`s3://ihv-cenic/IHV_UPLOAD/_coordination/media-inventory.lock.d/`. The sorted and unsorted
+Dagster report jobs join the same queue before listing media and release their own candidate
+after final artifact publication. The earliest live candidate by S3's server timestamp owns the
+operation; unique keys avoid relying on conditional writes that Ceph RGW does not enforce. This
+makes either side wait while the other is active instead of reporting a partially synchronized
+S3 inventory. The default wait is six hours and the stale lease boundary is 36 hours; override
+them together with `IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS`,
+`IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS`, and `IHV_MEDIA_OPERATION_LOCK_POLL_SECONDS` only for
+a measured runtime change.
+
+The nightly wrapper and the 15-minute external-to-NVMe bisync wrapper also enter the same
+internal-disk advisory lock before touching `IHV-UPLOAD`. The lock descriptor survives the
+wrapper's `exec` and is released by the kernel if the process exits or is killed, so either
+operation waits instead of reading and rewriting the external tree concurrently. Configure its
+path and timing only through `IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE`,
+`IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS`, and
+`IHV_LOCAL_MEDIA_OPERATION_LOCK_POLL_SECONDS`.
+
+Nextcloud temporary-file health is intentionally separate from sorting. The Mac archive
+watchdog keeps a private `nextcloud-temp-audit.json` state file and performs a full local
+`IHV-UPLOAD/_unsorted` scan at most every six hours. An exact temporary chunk older than 24
+hours is first an aged candidate; it is reported as orphaned under the independent
+`nextcloud-temp-files` check only after its path, byte size, and nanosecond mtime remain
+unchanged across two scans at least six hours apart. A resumed or growing Nextcloud transfer
+therefore resets confirmation. The audit records intended-file groups, bytes, age, and whether
+a complete canonical counterpart exists; it never opens files for write, moves, or deletes. A
+full audit scan is also deferred while the nightly uploader or the separate external-to-NVMe
+bisync wrapper is active. A forcibly stopped uploader's stale `running` record does not defer
+the audit forever: the watchdog verifies the recorded wrapper PID and reports the interrupted
+run separately.
 
 The processed-unsorted path keeps report interpretation separate from local mutation:
 `preupload_reconcile_unsorted_report.py` filters completed operations and validates source and
@@ -316,11 +350,15 @@ SORTING_COPY_REPORT_URI=...               # override the copy/move report source
 SORTED_MISMATCH_REPORT_URI=...            # override the sorted-prefix correction report source
 PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1  # also require sorted alignment report
 NIGHTLY_UPLOAD_STATE_FILE=...             # internal watchdog-state override
+IHV_MEDIA_OPERATION_LOCK_WAIT_SECONDS=... # maximum wait for a report/upload owner
+IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS=... # stale-owner lease boundary
 ```
 
 The archive-watchdog deployment accepts `IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS` (default
 `900`) and `IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS` (default `129600`) when site-specific runtime
-evidence requires different alert thresholds.
+evidence requires different alert thresholds. Its independent Nextcloud audit accepts
+`IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS` (default `21600`) and
+`IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS` (default `86400`).
 
 After a long or externally interrupted run, wait until neither the wrapper nor rclone is using
 the volume before requesting APFS verification:

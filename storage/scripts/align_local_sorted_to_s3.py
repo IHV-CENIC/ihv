@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Move local sorted media files to match the current S3 sorted layout.
 
-The nightly upload job syncs the local IHV-UPLOAD tree to S3. If files that were moved in S3
+The nightly upload job copies the local IHV-UPLOAD tree to S3. If files that were moved in S3
 still exist at their old local paths, the next upload can recreate duplicate S3 objects. Copy
 this script and its sibling helper modules to that local machine, change into its `IHV/SORTED`
 folder, and run it there. It plans local filesystem moves under the canonical `SORTED` folder

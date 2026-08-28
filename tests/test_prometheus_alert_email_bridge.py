@@ -72,11 +72,13 @@ def test_bridge_selects_only_firing_owned_ihv_alert_series() -> None:
 
     selected = prometheus_alert_contract.firing_alerts(
         alerts,
-        namespace="nrp-thingsboard",
+        namespaces=("nrp-thingsboard",),
         team="ihv",
     )
 
-    assert list(selected) == ["IHVWorkloadMemoryWarning[pod=influxdb-standby-0]"]
+    assert list(selected) == [
+        ("nrp-thingsboard", "IHVWorkloadMemoryWarning[pod=influxdb-standby-0]")
+    ]
     assert (
         prometheus_alert_contract.alert_reason(next(iter(selected.values())))
         == "summary: description"
@@ -85,6 +87,7 @@ def test_bridge_selects_only_firing_owned_ihv_alert_series() -> None:
         "ALERT_RESOURCE_TYPE",
         "alert_reason",
         "alert_resource_name",
+        "alert_series_key",
         "firing_alerts",
         "previous_firing_alerts",
     ]
@@ -149,7 +152,7 @@ def test_scoped_query_fetches_only_firing_series_and_preserves_rule_annotations(
     monkeypatch.setattr(prometheus_alert_query, "_request_json", fake_request)
 
     alerts = prometheus_alert_query.fetch_firing_alerts(
-        namespace="nrp-thingsboard",
+        namespaces=("nrp-thingsboard",),
         team="ihv",
     )
 
@@ -160,7 +163,7 @@ def test_scoped_query_fetches_only_firing_series_and_preserves_rule_annotations(
     )
     assert calls[1][1] == [
         ("type", "alert"),
-        ("match[]", '{namespace="nrp-thingsboard",team="ihv"}'),
+        ("match[]", '{team="ihv"}'),
     ]
     assert calls[0][2] == 10
 
@@ -185,7 +188,7 @@ def test_scoped_query_retries_transport_failures(monkeypatch) -> None:
 
     assert (
         prometheus_alert_query.fetch_firing_alerts(
-            namespace="nrp-thingsboard",
+            namespaces=("nrp-thingsboard",),
             team="ihv",
         )
         == []
@@ -240,6 +243,7 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
         "_send_transition",
         lambda **values: calls.append(values) or 0,
     )
+    monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "1")
 
     assert bridge.run_bridge() == 0
     assert [(call["resource_type"], call["status"]) for call in calls] == [
@@ -252,6 +256,83 @@ def test_bridge_sends_new_failure_and_resolved_recovery_through_shared_sender(
     )
     assert calls[2]["resource_name"] == old_name
     assert calls[1]["details_file"]
+
+
+def test_bridge_requires_consecutive_missing_reads_before_recovery(monkeypatch) -> None:
+    resource_name = "IHVCronJobRunFailed[cronjob=archive-deadman]"
+    state = {
+        "version": 1,
+        "resources": {
+            resource_key(
+                "nrp-thingsboard",
+                prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                resource_name,
+            ): {
+                "namespace": "nrp-thingsboard",
+                "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                "resource_name": resource_name,
+                "status": "failing",
+            }
+        },
+    }
+    store = _FakeStore(state)
+    calls: list[dict[str, str]] = []
+    monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3")
+    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: [])
+    monkeypatch.setattr(
+        bridge,
+        "_send_transition",
+        lambda **values: calls.append(values) or 0,
+    )
+
+    assert bridge.run_bridge() == 0
+    assert bridge.run_bridge() == 0
+    assert calls == []
+    assert set(store.state["prometheus_alert_recovery_candidates"].values()) == {2}
+
+    assert bridge.run_bridge() == 0
+    assert [(call["resource_name"], call["status"]) for call in calls] == [
+        (resource_name, "ok")
+    ]
+    assert "prometheus_alert_recovery_candidates" not in store.state
+
+
+def test_bridge_cancels_pending_recovery_when_series_reappears(monkeypatch) -> None:
+    alert = _alert("IHVCronJobRunFailed", pod="archive-deadman")
+    resource_name = prometheus_alert_contract.alert_resource_name(alert)
+    state = {
+        "version": 1,
+        "resources": {
+            resource_key(
+                "nrp-thingsboard",
+                prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                resource_name,
+            ): {
+                "namespace": "nrp-thingsboard",
+                "resource_type": prometheus_alert_contract.ALERT_RESOURCE_TYPE,
+                "resource_name": resource_name,
+                "status": "failing",
+            }
+        },
+    }
+    store = _FakeStore(state)
+    fetched: list[list[dict[str, object]]] = [[], [alert], []]
+    calls: list[dict[str, str]] = []
+    monkeypatch.setenv("PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS", "3")
+    monkeypatch.setattr(bridge, "_state_store", lambda: store)
+    monkeypatch.setattr(bridge, "_fetch_alerts", lambda: fetched.pop(0))
+    monkeypatch.setattr(
+        bridge,
+        "_send_transition",
+        lambda **values: calls.append(values) or 0,
+    )
+
+    assert bridge.run_bridge() == 0
+    assert bridge.run_bridge() == 0
+    assert bridge.run_bridge() == 0
+    assert calls == []
+    assert set(store.state["prometheus_alert_recovery_candidates"].values()) == {1}
 
 
 def test_bridge_records_api_outage_without_failing_each_scheduled_job(
@@ -351,6 +432,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
         "verbs": ["get", "patch"],
     }
     assert cronjob["spec"]["schedule"] == "* * * * *"
+    assert cronjob["spec"]["suspend"] is False
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     fetch_attempts = int(environment["PROMETHEUS_ALERT_FETCH_ATTEMPTS"]["value"])
     fetch_timeout = int(environment["PROMETHEUS_ALERT_TIMEOUT_SECONDS"]["value"])
@@ -360,6 +442,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
         + (fetch_attempts - 1) * retry_delay
         + int(environment["SMTP_TIMEOUT_SECONDS"]["value"])
     )
+    assert job_spec["activeDeadlineSeconds"] == 180
     assert job_spec["activeDeadlineSeconds"] >= bounded_network_seconds + 100
     assert container["image"] == (
         "python:3.14.7-slim-trixie@"
@@ -368,11 +451,14 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     assert container["resources"]["requests"] == container["resources"]["limits"]
     assert container["resources"]["limits"] == {"cpu": "25m", "memory": "64Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (
-        'ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",alertname=~"IHV.+"}'
+        'ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+"}'
     )
+    assert environment["PROMETHEUS_ALERT_NAMESPACES"]["value"] == ("nrp-thingsboard,ihv-cenic")
     assert environment["PROMETHEUS_ALERT_CONSECUTIVE_FAILURES"]["value"] == "3"
+    assert environment["PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS"]["value"] == "3"
     assert environment["FAILURE_ALERT_STATE_BACKEND"]["value"] == ("kubernetes-annotation")
     assert environment["SEND_RECOVERY_ALERTS"]["value"] == "1"
+    assert environment["FAILURE_ALERT_NOTIFICATIONS_ENABLED"]["value"] == "1"
     assert container["envFrom"] == [{"secretRef": {"name": "ihv-prometheus-email-smtp"}}]
 
 

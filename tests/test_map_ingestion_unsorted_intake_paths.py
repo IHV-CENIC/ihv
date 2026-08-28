@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from map.ingestion.unsorted_intake_inventory import set_listing_prefix
-from map.ingestion.unsorted_intake_paths import source_from_path
+from map.ingestion.unsorted_intake_paths import capture_date_for_set, source_from_path
 
 
 @pytest.mark.parametrize(
@@ -16,6 +16,8 @@ from map.ingestion.unsorted_intake_paths import source_from_path
         ("H4/2026-07-12/iPhone16/IMG_1476.HEIC", "iphone"),
         ("MetaGlasses/DCIM/VID_0001.MP4", "glasses"),
         ("Phone/DCIM/IMG_0001.HEIC", "phone"),
+        ("a7cr/DSC00147.ARW", "a7cr"),
+        ("Sony A7CR/DCIM/DSC00147.HIF", "a7cr"),
     ],
 )
 def test_source_from_path_normalizes_iphone_folder_labels(
@@ -25,6 +27,26 @@ def test_source_from_path_normalizes_iphone_folder_labels(
     """iPhone exports use one stable source token regardless of folder label."""
 
     assert source_from_path(path) == expected_source
+
+
+def test_capture_date_uses_embedded_camera_metadata_before_s3_upload_time() -> None:
+    """Camera capture time should beat an upload timestamp when filenames lack dates."""
+
+    capture = capture_date_for_set(
+        [
+            {
+                "filename_metadata": {},
+                "embedded_gps_metadata": {
+                    "capture_datetime": "2026-08-06T16:12:57",
+                    "capture_datetime_source": "DateTimeOriginal",
+                },
+            }
+        ],
+        "a7cr/DSC00147",
+        [],
+    )
+
+    assert capture == {"capture_date": "2026-08-06", "source": "embedded_metadata"}
 
 
 def test_source_from_path_rejects_retired_insta360_source_alias() -> None:

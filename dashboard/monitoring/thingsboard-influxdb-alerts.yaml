@@ -96,6 +96,7 @@ spec:
           for: 5m
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: warning
             team: ihv
           annotations:
@@ -108,6 +109,7 @@ spec:
           for: 2m
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: critical
             team: ihv
           annotations:
@@ -120,6 +122,7 @@ spec:
             max_over_time(kube_pod_container_status_last_terminated_reason{namespace="nrp-thingsboard", reason="OOMKilled", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: critical
             team: ihv
           annotations:
@@ -131,6 +134,7 @@ spec:
             max_over_time(kube_pod_status_reason{namespace="nrp-thingsboard", reason="Evicted", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[15m]) == 1
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: critical
             team: ihv
           annotations:
@@ -141,6 +145,7 @@ spec:
             increase(kube_pod_container_status_restarts_total{namespace="nrp-thingsboard", pod=~"(nrp-thingsboard-influxdb-influxdb2-0|influxdb-standby-0|influxdb-timescaledb-bridge-.*|influx-read-proxy-.*|thingsboard-timescaledb-0|thingsboard-native-(postgres-[0-9]+|kafka-[0-9]+|zookeeper-[0-9]+|valkey-[0-9]+|(core|rule-engine|js|http|mqtt|coap|web-ui|gateway)-.*))"}[10m]) > 0
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: warning
             team: ihv
           annotations:
@@ -167,6 +172,7 @@ spec:
           for: 5m
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: critical
             team: ihv
           annotations:
@@ -179,6 +185,7 @@ spec:
           for: 2m
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: critical
             team: ihv
           annotations:
@@ -192,6 +199,7 @@ spec:
           for: 1m
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: warning
             team: ihv
           annotations:
@@ -204,6 +212,7 @@ spec:
           for: 1m
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: critical
             team: ihv
           annotations:
@@ -219,6 +228,7 @@ spec:
           for: 15m
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: warning
             team: ihv
           annotations:
@@ -230,6 +240,7 @@ spec:
           for: 5m
           labels:
             namespace: nrp-thingsboard
+            runbook: ihv-monitoring
             severity: critical
             team: ihv
           annotations:

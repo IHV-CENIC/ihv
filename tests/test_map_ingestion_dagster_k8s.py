@@ -95,6 +95,9 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "COPY map/postgres_json.py /workspace/map/postgres_json.py",
         "COPY map/s3_client.py /workspace/map/s3_client.py",
         "COPY mcp/src/ihv/ /workspace/ihv/",
+        "COPY storage/__init__.py /workspace/storage/__init__.py",
+        "COPY storage/scripts/__init__.py storage/scripts/s3_operation_lock.py "
+        "/workspace/storage/scripts/",
         "COPY scripts/ihv_sorter/ /workspace/scripts/ihv_sorter/",
         "COPY GIS/scripts/ /workspace/GIS/scripts/",
         "COPY GIS/kmz/ /workspace/GIS/kmz/",
@@ -103,9 +106,12 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     for copy_instruction in expected_copies:
         assert copy_instruction in dockerfile
     assert "scripts/s3_cli.py" in dockerfile
+    assert "scripts/nextcloud_temp_files.py" in dockerfile
     assert "COPY scripts/k8s_service_account.py" in dockerfile
     assert "COPY map/k8s/sitecustomize.py /workspace/sitecustomize.py" in dockerfile
     assert 'cp "${root}/scripts/s3_cli.py"' in build_script
+    assert 'cp "${root}/scripts/nextcloud_temp_files.py"' in build_script
+    assert 'cp "${root}/storage/scripts/s3_operation_lock.py"' in build_script
     assert 'cp "${root}/scripts/k8s_service_account.py"' in build_script
     assert 'cp "${root}/map/k8s/sitecustomize.py"' in build_script
     assert 'cp "${root}/scripts/s3_uri.py"' in build_script
@@ -265,7 +271,8 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
     assert (
         "MAP_SORTED_MEDIA_STEP_AVOID_NODES="
-        "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
+        "k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,"
+        "pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
         "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,"
         "hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
         "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
@@ -280,6 +287,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     ]["required_during_scheduling_ignored_during_execution"]["node_selector_terms"][0][
         "match_expressions"
     ][0]["values"]
+    assert "k8s-chase-ci-05.calit2.optiputer.net" in run_avoid_nodes
     assert "gpu-17.nrp.mghpcc.org" in run_avoid_nodes
 
 
@@ -302,7 +310,8 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
         "MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT": "2",
         "MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS": "14400",
         "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES": (
-            "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,"
+            "k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,"
+            "pas.loui.net.internet2.edu,"
             "msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,"
             "nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu,"
             "ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"

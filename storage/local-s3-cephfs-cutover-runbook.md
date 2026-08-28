@@ -256,8 +256,8 @@ The repo-side cleanup that matches the live cluster state is now complete as wel
 ## Quick-reference: what each LaunchAgent does
 
 - `com.ihv.nightly-upload` (02:00 daily): `run-nightly-upload.sh` → `upload_ihv_data.sh` →
-  guarded `rclone sync --track-renames` from `/Volumes/ihv-studio-ext/IHV-UPLOAD` to
-  `s3://ihv-cenic/IHV_UPLOAD/`
+  additive `rclone copy` from `/Volumes/ihv-studio-ext/IHV-UPLOAD` to
+  `s3://ihv-cenic/IHV_UPLOAD/`, with the canonical sorted tree copied separately
 - `com.ihv.s3-mount` (login): `run-s3-mount.sh` → rclone mounts `s3://ihv-cenic` at
   `/Volumes/ihv-s3`
 - `com.ihv.cephfs-mount` (login): `run-cephfs-mount.sh` → rclone mounts WebDAV at

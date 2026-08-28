@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 from collections.abc import Mapping
 from pathlib import Path
+import re
 from typing import Any
 
 from map.ingestion.altitude_samples import (
@@ -23,7 +24,7 @@ def parse_exiftool_gps_metadata_csv(
     *,
     sample_every: int = 1,
     max_points: int = 0,
-) -> dict[str, dict[str, list[tuple[float, float]] | list[_AltitudeSample]]]:
+) -> dict[str, dict[str, Any]]:
     """Parse ExifTool CSV output into source-file GPS and altitude samples."""
 
     results: dict[str, dict[str, list[tuple[float, float]] | list[_AltitudeSample]]] = {}
@@ -68,6 +69,7 @@ def update_exiftool_gps_metadata_results(
         altitude = _row_altitude_sample(row)
         if altitude is not None:
             result_payload.setdefault("altitude_samples", []).append(altitude)
+        _update_capture_metadata(result_payload, row)
         points = result_payload.setdefault("points", [])
         point = _row_gps_point(row)
         if point is not None:
@@ -96,6 +98,45 @@ def _row_altitude_sample(row: Mapping[str, Any]) -> _AltitudeSample | None:
         if sample is not None:
             return sample
     return None
+
+
+def _update_capture_metadata(
+    result_payload: dict[str, Any],
+    row: Mapping[str, Any],
+) -> None:
+    """Attach stable camera and capture-time fields from one ExifTool row."""
+
+    if "capture_datetime" not in result_payload:
+        for tag in ("DateTimeOriginal", "CreateDate"):
+            capture_datetime = _normalized_exif_datetime(row.get(tag))
+            if capture_datetime is not None:
+                result_payload["capture_datetime"] = capture_datetime
+                result_payload["capture_datetime_source"] = tag
+                break
+    for source_key, target_key in (("Make", "camera_make"), ("Model", "camera_model")):
+        value = row.get(source_key)
+        if target_key not in result_payload and isinstance(value, str) and value.strip():
+            result_payload[target_key] = value.strip()
+
+
+_EXIF_DATETIME_RE = re.compile(
+    r"^(?P<year>\d{4}):(?P<month>\d{2}):(?P<day>\d{2})[ T]"
+    r"(?P<time>\d{2}:\d{2}:\d{2})(?P<suffix>.*)$"
+)
+
+
+def _normalized_exif_datetime(value: Any) -> str | None:
+    """Normalize an Exif date-time string to an ISO-like report value."""
+
+    if not isinstance(value, str):
+        return None
+    match = _EXIF_DATETIME_RE.match(value.strip())
+    if match is None:
+        return None
+    return (
+        f"{match.group('year')}-{match.group('month')}-{match.group('day')}T"
+        f"{match.group('time')}{match.group('suffix')}"
+    )
 
 
 __all__ = [

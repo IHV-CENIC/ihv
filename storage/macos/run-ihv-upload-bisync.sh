@@ -18,6 +18,28 @@ set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+local_lock_module_path="${here}/storage/scripts/local_operation_lock.py"
+if [[ ! -f "${local_lock_module_path}" ]]; then
+    local_lock_module_path="${here}/../scripts/local_operation_lock.py"
+fi
+command -v python3 >/dev/null 2>&1 || {
+    echo "python3 is required for local operation coordination" >&2
+    exit 1
+}
+if [[ ! -f "${local_lock_module_path}" ]]; then
+    echo "local operation lock module not found: ${local_lock_module_path}" >&2
+    exit 1
+fi
+if [[ "${IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0}" != "1" ]]; then
+    exec python3 "${local_lock_module_path}" \
+        --lock-file "${IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE:-${HOME}/Library/Application Support/IHV/media-tree-operation.lock}" \
+        --operation "ihv-upload-bisync" \
+        --wait-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-21600}" \
+        --poll-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_POLL_SECONDS:-15}" \
+        -- "$0" "$@"
+fi
+
 readonly EXTERNAL_VOLUME="/Volumes/ihv-studio-ext"
 readonly NVME_VOLUME="/Volumes/ihv-cenic-nvme"
 readonly EXTERNAL_UPLOAD="${EXTERNAL_VOLUME}/IHV-UPLOAD"
@@ -31,7 +53,7 @@ readonly CONFLICT_MARKER=".ihv-conflict"
 readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"
 readonly CHECK_SYNC="${IHV_UPLOAD_BISYNC_CHECK_SYNC:-false}"
 
-macos_volume_guards_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+macos_volume_guards_dir="${here}"
 # shellcheck source=./volume_guards.sh
 source "${macos_volume_guards_dir}/volume_guards.sh"
 
@@ -96,6 +118,8 @@ filters=(
     --exclude '.ArchiveServiceTemp*'
     --exclude '.sync_*.db*'
     --exclude '**/.sync_*.db*'
+    --exclude '*-chunking-*-*-*'
+    --exclude '**/*-chunking-*-*-*'
 )
 
 bisync_args=(

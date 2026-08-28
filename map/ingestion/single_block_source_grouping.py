@@ -34,10 +34,10 @@ def group_single_block_source_sets(
 ) -> list[dict[str, Any]]:
     """Merge ready loose-media records into one source/day/block set.
 
-    I360, phone, iPhone, and glasses folders are intake containers rather than
-    set boundaries.  Their files are first analyzed independently, then every
-    ready record with the same normalized source, capture date, and field block
-    is merged into one action/report identity.
+    A7CR, I360, phone, iPhone, and glasses folders are intake containers rather
+    than set boundaries. Their capture stems are first analyzed independently,
+    then every ready record with the same normalized source, capture date, and
+    field block is merged into one action/report identity.
     """
 
     records = [deepcopy(dict(item)) for item in sets]

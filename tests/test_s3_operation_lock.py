@@ -1,0 +1,177 @@
+"""Contracts for the shared uploader and media-report S3 lease."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+from typing import Any, Mapping
+
+import pytest
+
+from storage.scripts.s3_operation_lock import (
+    acquire_operation_lock,
+    release_operation_lock,
+)
+
+
+class _FakeTimer:
+    """Advance monotonic time without delaying lock tests."""
+
+    def __init__(self) -> None:
+        self.value = 0.0
+        self.sleep_count = 0
+        self.on_sleep: Any = None
+
+    def monotonic(self) -> float:
+        return self.value
+
+    def sleep(self, seconds: float) -> None:
+        self.value += seconds
+        self.sleep_count += 1
+        if self.on_sleep is not None:
+            self.on_sleep(self.sleep_count)
+
+
+class _MemoryStore:
+    """Model token-specific, version-aware S3 queue objects for unit tests."""
+
+    def __init__(self, payloads: Mapping[str, Mapping[str, Any]] | None = None) -> None:
+        self.payloads = {token: dict(payload) for token, payload in (payloads or {}).items()}
+        self.deleted: list[tuple[str, str | None]] = []
+        self.created_tokens: list[str] = []
+
+    def create(self, payload: bytes, token: str) -> None:
+        document = json.loads(payload)
+        document["_s3_last_modified"] = "2026-08-28T12:00:01+00:00"
+        document["_s3_version_id"] = f"version-{token}"
+        self.payloads[token] = document
+        self.created_tokens.append(token)
+
+    def list(self) -> list[Mapping[str, Any]]:
+        return list(self.payloads.values())
+
+    def read(self, token: str) -> Mapping[str, Any] | None:
+        return self.payloads.get(token)
+
+    def delete(self, token: str, version_id: str | None = None) -> None:
+        self.deleted.append((token, version_id))
+        self.payloads.pop(token, None)
+
+
+def _active_payload(
+    token: str,
+    *,
+    last_modified: str = "2026-08-28T12:00:00+00:00",
+    expires_at: str = "2026-08-29T12:00:00+00:00",
+) -> dict[str, Any]:
+    return {
+        "version": 2,
+        "token": token,
+        "operation": "nightly-upload",
+        "owner": "backup-mac",
+        "acquired_at": "2026-08-28T11:00:00+00:00",
+        "expires_at": expires_at,
+        "_s3_last_modified": last_modified,
+        "_s3_version_id": f"version-{token}",
+    }
+
+
+def test_lock_acquire_and_owned_release_use_observed_s3_version() -> None:
+    store = _MemoryStore()
+    timer = _FakeTimer()
+    observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
+
+    lease = acquire_operation_lock(
+        store,
+        operation="unsorted-media-report",
+        owner="dagster:test-run",
+        wait_seconds=60,
+        lease_seconds=300,
+        poll_seconds=1,
+        now=lambda: observed_at,
+        monotonic=timer.monotonic,
+        sleep=timer.sleep,
+    )
+
+    assert timer.value >= 2
+    assert store.payloads[lease.token]["token"] == lease.token
+    assert not release_operation_lock(store, "someone-else")
+    assert release_operation_lock(store, lease.token)
+    assert store.deleted == [(lease.token, f"version-{lease.token}")]
+
+
+def test_expired_candidate_is_removed_before_new_owner_acquires() -> None:
+    store = _MemoryStore(
+        {
+            "expired": _active_payload(
+                "expired",
+                expires_at="2026-08-27T12:00:00+00:00",
+            )
+        }
+    )
+    timer = _FakeTimer()
+    observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
+
+    lease = acquire_operation_lock(
+        store,
+        operation="sorted-media-report",
+        owner="dagster:new-run",
+        wait_seconds=60,
+        lease_seconds=300,
+        poll_seconds=1,
+        now=lambda: observed_at,
+        monotonic=timer.monotonic,
+        sleep=timer.sleep,
+    )
+
+    assert lease.operation == "sorted-media-report"
+    assert ("expired", "version-expired") in store.deleted
+    assert store.payloads[lease.token]["token"] == lease.token
+
+
+def test_queued_candidate_waits_for_earlier_owner_then_acquires() -> None:
+    store = _MemoryStore({"earlier": _active_payload("earlier")})
+    timer = _FakeTimer()
+    timer.on_sleep = lambda count: (
+        store.delete("earlier", "version-earlier") if count == 3 else None
+    )
+    observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
+
+    lease = acquire_operation_lock(
+        store,
+        operation="unsorted-media-report",
+        owner="dagster:queued-run",
+        wait_seconds=60,
+        lease_seconds=300,
+        poll_seconds=1,
+        now=lambda: observed_at,
+        monotonic=timer.monotonic,
+        sleep=timer.sleep,
+    )
+
+    assert timer.sleep_count == 3
+    assert store.payloads[lease.token]["owner"] == "dagster:queued-run"
+
+
+def test_timeout_removes_only_callers_candidate() -> None:
+    store = _MemoryStore({"earlier": _active_payload("earlier")})
+    timer = _FakeTimer()
+    observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
+
+    with pytest.raises(TimeoutError, match="nightly-upload owner=backup-mac"):
+        acquire_operation_lock(
+            store,
+            operation="sorted-media-report",
+            owner="dagster:timed-out-run",
+            wait_seconds=3,
+            lease_seconds=300,
+            poll_seconds=1,
+            now=lambda: observed_at,
+            monotonic=timer.monotonic,
+            sleep=timer.sleep,
+        )
+
+    created_token = store.created_tokens[0]
+    assert "earlier" in store.payloads
+    assert created_token not in store.payloads
+    assert store.deleted[-1] == (created_token, f"version-{created_token}")

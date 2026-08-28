@@ -20,7 +20,7 @@ data:
     """Helper scripts package."""
 
   json_helpers.py: |
-    """Validate, read, and write JSON values for repo-level scripts."""
+    """Validate, read, write, and emit JSON values for repo-level scripts."""
 
     from __future__ import annotations
 
@@ -111,6 +111,27 @@ data:
             + "\n",
             encoding="utf-8",
         )
+
+
+    def emit_json_report(payload: Any, *, output_path: Path | None = None) -> None:
+        """Persist and print one canonical operator report.
+
+        Args:
+            payload: JSON-serializable report to emit.
+            output_path: Optional durable report path. Missing parent directories are created.
+
+        Raises:
+            OSError: If the report path cannot be created or written.
+            TypeError: If the report contains a value that JSON cannot serialize.
+
+        Side Effects:
+            Writes a sorted, newline-terminated JSON artifact when ``output_path`` is provided and
+            prints the same sorted, two-space-indented report to standard output.
+        """
+
+        if output_path is not None:
+            write_json(output_path, payload, create_parents=True, sort_keys=True)
+        print(json.dumps(payload, indent=2, sort_keys=True))
 
 
     def write_json_object_atomically(
@@ -2842,7 +2863,16 @@ data:
             send_recovery_alerts=_env_flag("SEND_RECOVERY_ALERTS", default=False),
         )
 
-        if notification_kind:
+        notifications_enabled = _env_flag(
+            "FAILURE_ALERT_NOTIFICATIONS_ENABLED",
+            default=True,
+        )
+        if notification_kind and not notifications_enabled:
+            print(
+                "SMTP alerting suppressed; FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled.",
+                file=sys.stderr,
+            )
+        elif notification_kind:
             missing = _smtp.missing_required_environment()
             if missing:
                 print(
@@ -2917,7 +2947,7 @@ data:
 
     from __future__ import annotations
 
-    from typing import Any, Mapping, Sequence
+    from typing import Any, Collection, Mapping, Sequence
 
     from scripts.k8s_failure_alert_state import STATUS_FAILING
 
@@ -2958,46 +2988,54 @@ data:
         return f"{alert_name}[{','.join(series_labels)}]" if series_labels else alert_name
 
 
+    def alert_series_key(alert: Mapping[str, Any]) -> tuple[str, str]:
+        """Return namespace and resource name for one alert series."""
+
+        labels = _string_mapping(alert.get("labels"))
+        return labels.get("namespace", ""), alert_resource_name(alert)
+
+
     def firing_alerts(
         alerts: Sequence[dict[str, Any]],
         *,
-        namespace: str,
+        namespaces: Collection[str],
         team: str,
-    ) -> dict[str, dict[str, Any]]:
-        """Select firing IHV alert series owned by one namespace and team.
+    ) -> dict[tuple[str, str], dict[str, Any]]:
+        """Select firing IHV alert series owned by monitored namespaces and one team.
 
         Args:
             alerts: Prometheus alert objects in API response order.
-            namespace: Required alert namespace label.
+            namespaces: Allowed alert namespace labels.
             team: Required alert team label.
 
         Returns:
             Selected alert objects keyed by stable series identity.
         """
 
-        selected: dict[str, dict[str, Any]] = {}
+        selected: dict[tuple[str, str], dict[str, Any]] = {}
         for alert in alerts:
             labels = _string_mapping(alert.get("labels"))
+            namespace = labels.get("namespace", "")
             if (
                 alert.get("state") == "firing"
-                and labels.get("namespace") == namespace
+                and namespace in namespaces
                 and labels.get("team") == team
                 and labels.get("alertname", "").startswith("IHV")
             ):
-                selected[alert_resource_name(alert)] = alert
+                selected[alert_series_key(alert)] = alert
         return selected
 
 
     def previous_firing_alerts(
         state: Mapping[str, Any],
         *,
-        namespace: str,
-    ) -> set[str]:
+        namespaces: Collection[str],
+    ) -> set[tuple[str, str]]:
         """Read previously firing Prometheus identities from transition state.
 
         Args:
             state: Shared transition-state object.
-            namespace: Required state-record namespace.
+            namespaces: Allowed state-record namespaces.
 
         Returns:
             Stable series identities previously recorded as failing.
@@ -3007,12 +3045,13 @@ data:
         if not isinstance(resources, dict):
             return set()
         return {
-            record["resource_name"]
+            (record["namespace"], record["resource_name"])
             for record in resources.values()
             if isinstance(record, dict)
-            and record.get("namespace") == namespace
+            and record.get("namespace") in namespaces
             and record.get("resource_type") == ALERT_RESOURCE_TYPE
             and record.get("status") == STATUS_FAILING
+            and isinstance(record.get("namespace"), str)
             and isinstance(record.get("resource_name"), str)
         }
 
@@ -3041,9 +3080,296 @@ data:
         "ALERT_RESOURCE_TYPE",
         "alert_reason",
         "alert_resource_name",
+        "alert_series_key",
         "firing_alerts",
         "previous_firing_alerts",
     ]
+
+  prometheus_alert_query.py: |
+    """Fetch narrowly scoped firing Prometheus alerts with bounded retries."""
+
+    from __future__ import annotations
+
+    from dataclasses import dataclass
+    import json
+    import os
+    import re
+    import sys
+    import time
+    from typing import Any, Sequence
+    from urllib.parse import urlencode
+    import urllib.request
+
+    from scripts import prometheus_alert_contract
+
+
+    DEFAULT_QUERY_URL = "https://prometheus.nrp-nautilus.io/api/v1/query"
+    DEFAULT_RULES_URL = "https://prometheus.nrp-nautilus.io/api/v1/rules"
+
+
+    @dataclass(frozen=True)
+    class PrometheusAlertQuerySettings:
+        """Hold the scoped Prometheus query and bounded retry settings."""
+
+        query_url: str
+        rules_url: str
+        query: str
+        rule_matcher: str
+        timeout_seconds: float
+        attempts: int
+        retry_delay_seconds: float
+
+        @classmethod
+        def from_environment(
+            cls,
+            *,
+            namespaces: Sequence[str],
+            team: str,
+        ) -> PrometheusAlertQuerySettings:
+            """Build validated settings for monitored namespaces and one team."""
+
+            if not namespaces:
+                raise ValueError("at least one Prometheus alert namespace is required")
+            namespace_pattern = "|".join(re.escape(namespace) for namespace in namespaces)
+            namespace_matcher = (
+                f"namespace={json.dumps(namespaces[0])}"
+                if len(namespaces) == 1
+                else f"namespace=~{json.dumps(f'({namespace_pattern})')}"
+            )
+
+            query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or (
+                "ALERTS{"
+                'alertstate="firing",'
+                f"{namespace_matcher},"
+                f"team={json.dumps(team)},"
+                'alertname=~"IHV.+"'
+                "}"
+            )
+            # Generic cross-namespace rules inherit ``namespace`` from their result series, so
+            # the rule definition itself has no static namespace label. Team ownership remains a
+            # narrow rule-endpoint selector; the instant ALERTS query and contract enforce the
+            # monitored namespace set before delivery.
+            rule_matcher = f"{{team={json.dumps(team)}}}"
+            timeout_seconds = _positive_float_setting(
+                "PROMETHEUS_ALERT_TIMEOUT_SECONDS",
+                10,
+            )
+            return cls(
+                query_url=_setting("PROMETHEUS_ALERT_QUERY_URL", DEFAULT_QUERY_URL),
+                rules_url=_setting("PROMETHEUS_ALERT_RULES_URL", DEFAULT_RULES_URL),
+                query=query,
+                rule_matcher=rule_matcher,
+                timeout_seconds=timeout_seconds,
+                attempts=_positive_int_setting("PROMETHEUS_ALERT_FETCH_ATTEMPTS", 3),
+                retry_delay_seconds=_nonnegative_float_setting(
+                    "PROMETHEUS_ALERT_RETRY_DELAY_SECONDS",
+                    2,
+                ),
+            )
+
+
+    def _setting(name: str, default: str) -> str:
+        """Return one nonempty environment setting or its default."""
+
+        return os.environ.get(name, "").strip() or default
+
+
+    def _positive_float_setting(name: str, default: float) -> float:
+        """Return one positive floating-point environment setting."""
+
+        value = float(_setting(name, str(default)))
+        if value <= 0:
+            raise ValueError(f"{name} must be positive")
+        return value
+
+
+    def _positive_int_setting(name: str, default: int) -> int:
+        """Return one positive integer environment setting."""
+
+        value = int(_setting(name, str(default)))
+        if value < 1:
+            raise ValueError(f"{name} must be positive")
+        return value
+
+
+    def _nonnegative_float_setting(name: str, default: float) -> float:
+        """Return one nonnegative floating-point environment setting."""
+
+        value = float(_setting(name, str(default)))
+        if value < 0:
+            raise ValueError(f"{name} must not be negative")
+        return value
+
+
+    def _request_json(
+        url: str,
+        parameters: Sequence[tuple[str, str]],
+        *,
+        timeout_seconds: float,
+    ) -> dict[str, Any]:
+        """Read and validate one Prometheus JSON API response."""
+
+        separator = "&" if "?" in url else "?"
+        request = urllib.request.Request(
+            f"{url}{separator}{urlencode(parameters)}",
+            headers={
+                "Accept": "application/json",
+                "User-Agent": "ihv-prometheus-email-bridge/2",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        if not isinstance(payload, dict) or payload.get("status") != "success":
+            detail = payload.get("error") if isinstance(payload, dict) else "invalid payload"
+            raise ValueError(f"Prometheus API did not return success: {detail}")
+        return payload
+
+
+    def _query_firing_alerts(
+        settings: PrometheusAlertQuerySettings,
+    ) -> list[dict[str, Any]]:
+        """Return alert-shaped records from the scoped ``ALERTS`` instant vector."""
+
+        payload = _request_json(
+            settings.query_url,
+            [
+                ("query", settings.query),
+                ("timeout", f"{settings.timeout_seconds:g}s"),
+            ],
+            timeout_seconds=settings.timeout_seconds,
+        )
+        data = payload.get("data")
+        if not isinstance(data, dict) or data.get("resultType") != "vector":
+            raise ValueError("Prometheus alert query did not return an instant vector")
+        result = data.get("result")
+        if not isinstance(result, list):
+            raise ValueError("Prometheus alert query response did not contain a result list")
+
+        alerts: list[dict[str, Any]] = []
+        for sample in result:
+            if not isinstance(sample, dict):
+                continue
+            metric = sample.get("metric")
+            if not isinstance(metric, dict):
+                continue
+            labels = {
+                key: value
+                for key, value in metric.items()
+                if isinstance(key, str)
+                and isinstance(value, str)
+                and key not in {"__name__", "alertstate"}
+            }
+            value = sample.get("value")
+            sample_value = (
+                value[1]
+                if isinstance(value, list) and len(value) > 1 and isinstance(value[1], str)
+                else ""
+            )
+            alerts.append(
+                {
+                    "labels": labels,
+                    "annotations": {},
+                    "state": str(metric.get("alertstate", "firing")),
+                    "value": sample_value,
+                }
+            )
+        return alerts
+
+
+    def _scoped_rule_alerts(
+        settings: PrometheusAlertQuerySettings,
+    ) -> list[dict[str, Any]]:
+        """Return active annotation-rich alerts from matching IHV rule definitions."""
+
+        payload = _request_json(
+            settings.rules_url,
+            [("type", "alert"), ("match[]", settings.rule_matcher)],
+            timeout_seconds=settings.timeout_seconds,
+        )
+        data = payload.get("data")
+        groups = data.get("groups") if isinstance(data, dict) else None
+        if not isinstance(groups, list):
+            raise ValueError("Prometheus scoped-rules response did not contain rule groups")
+        alerts: list[dict[str, Any]] = []
+        for group in groups:
+            rules = group.get("rules") if isinstance(group, dict) else None
+            if not isinstance(rules, list):
+                continue
+            for rule in rules:
+                active = rule.get("alerts") if isinstance(rule, dict) else None
+                if isinstance(active, list):
+                    alerts.extend(alert for alert in active if isinstance(alert, dict))
+        return alerts
+
+
+    def _enrich_alerts(
+        query_alerts: Sequence[dict[str, Any]],
+        rule_alerts: Sequence[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Prefer annotation-rich rule records for identities found by PromQL."""
+
+        rule_records = {
+            prometheus_alert_contract.alert_series_key(alert): alert
+            for alert in rule_alerts
+            if alert.get("state") == "firing"
+        }
+        return [
+            rule_records.get(prometheus_alert_contract.alert_series_key(alert), alert)
+            for alert in query_alerts
+        ]
+
+
+    def _fetch_once(
+        settings: PrometheusAlertQuerySettings,
+    ) -> list[dict[str, Any]]:
+        """Run one scoped alert query and enrich only its firing identities."""
+
+        alerts = _query_firing_alerts(settings)
+        if not alerts:
+            return []
+        try:
+            rule_alerts = _scoped_rule_alerts(settings)
+        except Exception as exc:
+            print(
+                "WARNING: scoped Prometheus rule enrichment failed; "
+                f"using label-only alert reasons: {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
+            return alerts
+        return _enrich_alerts(alerts, rule_alerts)
+
+
+    def fetch_firing_alerts(
+        *,
+        namespaces: Sequence[str],
+        team: str,
+    ) -> list[dict[str, Any]]:
+        """Fetch firing IHV alerts after bounded retry of the scoped PromQL query."""
+
+        settings = PrometheusAlertQuerySettings.from_environment(
+            namespaces=namespaces,
+            team=team,
+        )
+        for attempt in range(1, settings.attempts + 1):
+            try:
+                return _fetch_once(settings)
+            except Exception as exc:
+                if attempt >= settings.attempts:
+                    raise RuntimeError(
+                        "scoped Prometheus alert query failed after "
+                        f"{settings.attempts} attempts: {type(exc).__name__}: {exc}"
+                    ) from exc
+                print(
+                    "WARNING: scoped Prometheus alert query attempt "
+                    f"{attempt}/{settings.attempts} failed: {type(exc).__name__}: {exc}",
+                    file=sys.stderr,
+                )
+                if settings.retry_delay_seconds:
+                    time.sleep(settings.retry_delay_seconds)
+        raise AssertionError("unreachable Prometheus retry state")
+
+
+    __all__ = ["PrometheusAlertQuerySettings", "fetch_firing_alerts"]
 
   prometheus_alert_email_bridge.py: |
     #!/usr/bin/env python3
@@ -3058,7 +3384,6 @@ data:
     import sys
     import tempfile
     from typing import Any
-    import urllib.request
 
     from scripts.k8s_failure_alert_state import (
         STATUS_FAILING,
@@ -3067,15 +3392,17 @@ data:
     )
     from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationStateStore
     from scripts import prometheus_alert_contract
+    from scripts import prometheus_alert_query
     from scripts import send_k8s_failure_alert
 
 
-    DEFAULT_PROMETHEUS_ALERTS_URL = "https://prometheus.nrp-nautilus.io/api/v1/alerts"
     DEFAULT_NAMESPACE = "nrp-thingsboard"
+    DEFAULT_NAMESPACES = ("nrp-thingsboard",)
     DEFAULT_TEAM = "ihv"
     DEFAULT_STATE_OWNER_NAME = "ihv-prometheus-alert-email"
     BRIDGE_RESOURCE_TYPE = "prometheus-alert-bridge"
     BRIDGE_RESOURCE_NAME = "prometheus-api"
+    _FETCH_STATE_KEY = "prometheus_alert_fetch"
 
 
     def _setting(name: str, default: str) -> str:
@@ -3086,6 +3413,21 @@ data:
 
     def _namespace() -> str:
         return _setting("PROMETHEUS_ALERT_NAMESPACE", DEFAULT_NAMESPACE)
+
+
+    def _namespaces() -> tuple[str, ...]:
+        """Return the nonempty, de-duplicated alert namespaces in configured order."""
+
+        configured = _setting(
+            "PROMETHEUS_ALERT_NAMESPACES",
+            ",".join(DEFAULT_NAMESPACES),
+        )
+        namespaces = tuple(
+            dict.fromkeys(value.strip() for value in configured.split(",") if value.strip())
+        )
+        if not namespaces:
+            raise ValueError("PROMETHEUS_ALERT_NAMESPACES must contain at least one namespace")
+        return namespaces
 
 
     def _team() -> str:
@@ -3107,29 +3449,45 @@ data:
 
 
     def _fetch_alerts() -> list[dict[str, Any]]:
-        """Fetch active alerts from the verified public Prometheus HTTPS API."""
+        """Fetch firing IHV alerts through the bounded scoped-query owner."""
 
-        url = _setting("PROMETHEUS_ALERTS_URL", DEFAULT_PROMETHEUS_ALERTS_URL)
-        timeout = float(_setting("PROMETHEUS_ALERT_TIMEOUT_SECONDS", "20"))
-        if timeout <= 0:
-            raise ValueError("PROMETHEUS_ALERT_TIMEOUT_SECONDS must be positive")
-        request = urllib.request.Request(
-            url,
-            headers={"Accept": "application/json", "User-Agent": "ihv-prometheus-email-bridge/1"},
+        return prometheus_alert_query.fetch_firing_alerts(
+            namespaces=_namespaces(),
+            team=_team(),
         )
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        if not isinstance(payload, dict) or payload.get("status") != "success":
-            raise ValueError("Prometheus alerts API did not return a successful response")
-        data = payload.get("data")
-        alerts = data.get("alerts") if isinstance(data, dict) else None
-        if not isinstance(alerts, list):
-            raise ValueError("Prometheus alerts API response did not contain an alerts list")
-        return [alert for alert in alerts if isinstance(alert, dict)]
+
+
+    def _consecutive_failure_threshold() -> int:
+        """Return the number of failed scheduled checks required for an outage alert."""
+
+        value = int(_setting("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES", "3"))
+        if value < 1:
+            raise ValueError("PROMETHEUS_ALERT_CONSECUTIVE_FAILURES must be positive")
+        return value
+
+
+    def _fetch_failure_count(state: dict[str, Any]) -> int:
+        """Return the persisted consecutive scoped-query failure count."""
+
+        payload = state.get(_FETCH_STATE_KEY)
+        if not isinstance(payload, dict):
+            return 0
+        count = payload.get("consecutive_failures")
+        return count if isinstance(count, int) and not isinstance(count, bool) and count > 0 else 0
+
+
+    def _set_fetch_failure_count(state: dict[str, Any], count: int) -> None:
+        """Persist or clear the scoped-query failure streak in shared state."""
+
+        if count > 0:
+            state[_FETCH_STATE_KEY] = {"consecutive_failures": count}
+        else:
+            state.pop(_FETCH_STATE_KEY, None)
 
 
     def _send_transition(
         *,
+        namespace: str | None = None,
         resource_type: str,
         resource_name: str,
         status: str,
@@ -3138,10 +3496,11 @@ data:
     ) -> int:
         """Invoke the existing SMTP sender with a shared CronJob annotation owner."""
 
+        alert_namespace = namespace or _namespace()
         argv = [
             resource_type,
             resource_name,
-            _namespace(),
+            alert_namespace,
             "--status",
             status,
             "--reason",
@@ -3211,25 +3570,69 @@ data:
     def run_bridge() -> int:
         """Reconcile Prometheus firing state into transition-aware SMTP notifications."""
 
-        state = _state_store().load()
+        store = _state_store()
+        state = store.load()
         try:
             alerts = _fetch_alerts()
         except Exception as exc:
+            failure_count = _fetch_failure_count(state) + 1
+            failure_threshold = _consecutive_failure_threshold()
+            _set_fetch_failure_count(state, failure_count)
+            store.write(state)
+            if failure_count < failure_threshold:
+                print(
+                    "Prometheus alert query unavailable; suppressing outage transition until "
+                    f"{failure_threshold} consecutive checks fail "
+                    f"(current={failure_count}): {type(exc).__name__}: {exc}",
+                    file=sys.stderr,
+                )
+                return 0
+            if (
+                previous_status(
+                    state,
+                    namespace=_namespace(),
+                    resource_type=BRIDGE_RESOURCE_TYPE,
+                    resource_name=BRIDGE_RESOURCE_NAME,
+                )
+                == STATUS_FAILING
+            ):
+                print(
+                    "Prometheus alert query remains unavailable after "
+                    f"{failure_count} consecutive checks: {type(exc).__name__}: {exc}",
+                    file=sys.stderr,
+                )
+                return 0
             with tempfile.TemporaryDirectory(prefix="ihv-prometheus-api-failure-") as temp_dir:
                 details_path = Path(temp_dir) / "prometheus-api-error.txt"
-                details_path.write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
+                details_path.write_text(
+                    f"consecutive_failures={failure_count}\n"
+                    f"required_failures={failure_threshold}\n"
+                    f"{type(exc).__name__}: {exc}\n",
+                    encoding="utf-8",
+                )
                 transition_exit_code = _send_transition(
                     resource_type=BRIDGE_RESOURCE_TYPE,
                     resource_name=BRIDGE_RESOURCE_NAME,
                     status=STATUS_FAILING,
-                    reason="The Prometheus alerts API could not be read.",
+                    reason=(
+                        "The scoped Prometheus alert query failed for "
+                        f"{failure_count} consecutive scheduled checks."
+                    ),
                     details_file=str(details_path),
                 )
-            print(f"Prometheus alerts API unavailable: {exc}", file=sys.stderr)
+            print(
+                "Prometheus alert query unavailable after "
+                f"{failure_count} consecutive checks: {exc}",
+                file=sys.stderr,
+            )
             # The durable bridge state and transition email represent the upstream outage. Avoid
             # manufacturing a failed Job on every poll, while still propagating sender and state
             # errors.
             return transition_exit_code
+
+        if _fetch_failure_count(state):
+            _set_fetch_failure_count(state, 0)
+            store.write(state)
 
         if (
             previous_status(
@@ -3244,32 +3647,34 @@ data:
                 resource_type=BRIDGE_RESOURCE_TYPE,
                 resource_name=BRIDGE_RESOURCE_NAME,
                 status=STATUS_OK,
-                reason="The Prometheus alerts API is readable again.",
+                reason="The scoped Prometheus alert query is readable again.",
             )
 
-        namespace = _namespace()
+        namespaces = _namespaces()
         current = prometheus_alert_contract.firing_alerts(
             alerts,
-            namespace=namespace,
+            namespaces=namespaces,
             team=_team(),
         )
         previous = prometheus_alert_contract.previous_firing_alerts(
             state,
-            namespace=namespace,
+            namespaces=namespaces,
         )
         with tempfile.TemporaryDirectory(prefix="ihv-prometheus-alerts-") as temp_dir:
-            for index, (resource_name, alert) in enumerate(sorted(current.items())):
+            for index, ((namespace, resource_name), alert) in enumerate(sorted(current.items())):
                 details_path = Path(temp_dir) / f"alert-{index}.json"
                 _write_alert_details(details_path, alert)
                 _send_transition(
+                    namespace=namespace,
                     resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
                     resource_name=resource_name,
                     status=STATUS_FAILING,
                     reason=prometheus_alert_contract.alert_reason(alert),
                     details_file=str(details_path),
                 )
-            for resource_name in sorted(previous - current.keys()):
+            for namespace, resource_name in sorted(previous - current.keys()):
                 _send_transition(
+                    namespace=namespace,
                     resource_type=prometheus_alert_contract.ALERT_RESOURCE_TYPE,
                     resource_name=resource_name,
                     status=STATUS_OK,
