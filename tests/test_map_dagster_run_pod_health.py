@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import json
 import os
 import subprocess
@@ -10,6 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from jwt_test_support import unsigned_jwt
 from shell_script_test_support import write_executable
 
 
@@ -25,16 +25,6 @@ def test_health_script_uses_busybox_compatible_mktemp_templates() -> None:
     assert "dagster-run-pods.stderr.XXXXXX" in script
     assert "XXXXXX.json" not in script
     assert "XXXXXX.stderr" not in script
-
-
-def _unsigned_jwt(claims: dict[str, object]) -> str:
-    """Return a JWT-shaped test token carrying the supplied claims."""
-
-    def encode(value: dict[str, object]) -> str:
-        payload = json.dumps(value, separators=(",", ":")).encode()
-        return base64.urlsafe_b64encode(payload).decode().rstrip("=")
-
-    return f"{encode({'alg': 'none'})}.{encode(claims)}."
 
 
 def _timestamp(epoch_seconds: int) -> str:
@@ -477,7 +467,7 @@ def test_dagster_run_pod_health_skips_a_stale_projected_token(
     """Do not alert when a delayed pod starts with already stale credentials."""
     service_account_dir = tmp_path / "serviceaccount"
     service_account_dir.mkdir()
-    token = _unsigned_jwt({"iat": 1699999000, "exp": 1700003600})
+    token = unsigned_jwt({"iat": 1699999000, "exp": 1700003600})
     (service_account_dir / "token").write_text(token, encoding="utf-8")
     (service_account_dir / "ca.crt").write_text("ca-value\n", encoding="utf-8")
 

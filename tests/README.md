@@ -259,6 +259,8 @@ elsewhere in the repo do not run during normal validation.
 | `test_run_with_python_failure_logging.py`                 | Python wrapper failure bundle and alerts                   |
 | `test_run_with_rclone_failure_logging.py`                 | rclone wrapper failure bundle and alerts                   |
 | `test_wrap_k8s_job_with_logging.py`                       | wrapper fallback, temp cleanup, bundle, and alerts         |
+| `test_dagster_run_pod_health_analysis.py`                 | direct freshness, health, and shared JWT fixtures          |
+| `test_map_dagster_run_pod_health.py`                      | shell health runtime and projected-token behavior          |
 | `test_map_dagster_run_pod_health_manifest.py`             | Dagster health schedule, alert identity, and RBAC          |
 | `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest                   |
 | `test_send_k8s_failure_alert.py`                          | typed/file dispatch, JSON details, notification, CLI owner |
@@ -438,7 +440,9 @@ optional-definition loading plus run-config op-name and op-config access through
 `map_ingestion_dagster_test_support.py`, so assertions focus on behavior instead of nested
 Dagster config dictionary plumbing. Production surface tests also keep effectful standalone
 stage execution separate from pure typed final-result shaping and require the retired mixed
-pipeline-results module to remain absent.
+pipeline-results module to remain absent. The health analyzer and shell-runtime suites share
+compact unsigned projected-service-account tokens through `jwt_test_support.py` without sharing
+their policy or subprocess scenarios.
 
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their

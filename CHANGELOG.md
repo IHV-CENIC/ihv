@@ -2,6 +2,10 @@
 
 ## 2026-08-29
 
+- Centralized compact unsigned JWT fixtures in `tests/jwt_test_support.py`. Dagster run-pod
+  freshness and shell-runtime tests now share URL-safe header/claims encoding without
+  duplicating test-local token builders or coupling their separate health scenarios.
+
 - Centralized local file-backed alert setup and temporary JSON diagnostic dispatch in
   `scripts.send_k8s_failure_alert`. The Mac archive watchdog and external cluster monitor keep
   their independent notification modes, identities, state paths, and health policies without

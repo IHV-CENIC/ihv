@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import json
 import subprocess
 import sys
@@ -11,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from jwt_test_support import unsigned_jwt
 from map.scripts import dagster_run_pod_freshness as freshness
 from map.scripts import dagster_run_pod_health as health
 
@@ -22,14 +22,17 @@ HEALTH_ANALYZER = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_health.py"
 HEALTH_CLI = REPO_ROOT / "map" / "scripts" / "dagster_run_pod_health_cli.py"
 
 
-def _unsigned_jwt(claims: dict[str, object]) -> str:
-    """Return a JWT-shaped token carrying the supplied claims."""
+def test_dagster_health_suites_share_unsigned_jwt_support() -> None:
+    """Keep projected-token fixture encoding in one test-support owner."""
 
-    def encode(value: dict[str, object]) -> str:
-        payload = json.dumps(value, separators=(",", ":")).encode()
-        return base64.urlsafe_b64encode(payload).decode().rstrip("=")
-
-    return f"{encode({'alg': 'none'})}.{encode(claims)}."
+    for relative_path in (
+        "tests/test_dagster_run_pod_health_analysis.py",
+        "tests/test_map_dagster_run_pod_health.py",
+    ):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "from jwt_test_support import unsigned_jwt" in source
+        assert "def " + "_unsigned_jwt" not in source
+        assert "urlsafe_" + "b64encode" not in source
 
 
 def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
@@ -40,7 +43,7 @@ def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
     now_epoch = 1_700_000_000
 
     token_path.write_text(
-        _unsigned_jwt({"iat": now_epoch - 100, "exp": now_epoch + 3_600}),
+        unsigned_jwt({"iat": now_epoch - 100, "exp": now_epoch + 3_600}),
         encoding="utf-8",
     )
     assert (
@@ -53,7 +56,7 @@ def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
     )
 
     token_path.write_text(
-        _unsigned_jwt({"iat": now_epoch - 1_000, "exp": now_epoch + 3_600}),
+        unsigned_jwt({"iat": now_epoch - 1_000, "exp": now_epoch + 3_600}),
         encoding="utf-8",
     )
     assert (
@@ -66,7 +69,7 @@ def test_projected_token_state_classifies_age_expiry_and_opaque_tokens(
     )
 
     token_path.write_text(
-        _unsigned_jwt({"iat": now_epoch - 100, "exp": now_epoch}),
+        unsigned_jwt({"iat": now_epoch - 100, "exp": now_epoch}),
         encoding="utf-8",
     )
     assert (
@@ -151,7 +154,7 @@ def test_token_state_cli_preserves_shell_facing_output(
     """Expose the token classifier through the package-free command line."""
     token_path = tmp_path / "token"
     token_path.write_text(
-        _unsigned_jwt({"iat": 1_699_999_900, "exp": 1_700_003_600}),
+        unsigned_jwt({"iat": 1_699_999_900, "exp": 1_700_003_600}),
         encoding="utf-8",
     )
 
