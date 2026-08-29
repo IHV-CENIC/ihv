@@ -4,9 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import os
-from pathlib import Path
-import sys
+from collections.abc import Sequence
 from typing import Any
 from urllib.error import URLError
 from urllib.parse import urlencode
@@ -14,20 +12,14 @@ from urllib.parse import urlencode
 import grpc
 from chirpstack_api.api import application_pb2
 
+from dashboard.chirpstack.application_integration_command import (
+    add_integration_sync_arguments as _add_integration_sync_arguments,
+)
+from dashboard.chirpstack.application_integration_command import (
+    run_integration_sync_command as _run_integration_sync_command,
+)
 from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
-from dashboard.chirpstack.client import load_settings
 from dashboard.influxdb.write_transport import post_line_protocol
-from scripts.json_helpers import emit_json_report
-
-
-def _required_token(name: str, environ: dict[str, str] | None = None) -> str:
-    """Read the dedicated integration token without falling back to operator auth."""
-
-    values = os.environ if environ is None else environ
-    token = values.get(name, "")
-    if not token:
-        raise ValueError(f"{name} is required")
-    return token
 
 
 def probe_v2_token(
@@ -141,34 +133,36 @@ def synchronize(
     return result
 
 
-def main() -> int:
+def _build_influx_sync_parser() -> argparse.ArgumentParser:
+    """Build the InfluxDB integration synchronization parser."""
+
+    return _add_integration_sync_arguments(
+        argparse.ArgumentParser(),
+        default_token_env="CHIRPSTACK_INFLUXDB_TOKEN",
+        token_help="Environment variable containing the InfluxDB v2 integration token",
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     """Run a dry-run preflight unless ``--apply`` is explicit.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         Zero after a successful report, otherwise one for a handled operator error.
     """
 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--chirpstack-env", type=Path, default=Path(".env"))
-    parser.add_argument(
-        "--token-env",
-        default="CHIRPSTACK_INFLUXDB_TOKEN",
-        help="Environment variable containing the InfluxDB v2 integration token",
-    )
-    parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args()
-    try:
-        token = _required_token(args.token_env)
-        result = synchronize(
-            synchronizer=ChirpStackIntegrationClient(load_settings(args.chirpstack_env)),
+    return _run_integration_sync_command(
+        _build_influx_sync_parser(),
+        lambda synchronizer, token, args: synchronize(
+            synchronizer=synchronizer,
             token=token,
             apply=args.apply,
-        )
-    except (grpc.RpcError, OSError, ValueError) as error:
-        print(f"InfluxDB integration synchronization failed: {error}", file=sys.stderr)
-        return 1
-    emit_json_report(result)
-    return 0
+        ),
+        failure_label="InfluxDB integration synchronization",
+        argv=argv,
+    )
 
 
 if __name__ == "__main__":

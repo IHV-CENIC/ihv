@@ -40,7 +40,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                |
 | `test_chirpstack_history_recovery.py`                     | shared UTC, client, device, and history contracts          |
 | `test_chirpstack_archive_watchdog.py`                     | split Mac archive checks and LaunchAgent contracts         |
-| `test_chirpstack_influx_token_sync.py`                    | integration owner, policy, mutation, and rollback          |
+| `test_chirpstack_influx_token_sync.py`                    | integration command, policy, mutation, and rollback        |
 | `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts            |
 | `test_chirpstack_milesight_reliability.py`                | feature payload and confirmed rollout contracts            |
 | `test_chirpstack_reconciliation_proofs.py`                | persisted ChirpStack reconciliation artifacts              |

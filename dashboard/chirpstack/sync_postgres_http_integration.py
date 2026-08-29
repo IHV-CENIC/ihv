@@ -4,18 +4,20 @@
 from __future__ import annotations
 
 import argparse
-import os
-from pathlib import Path
-import sys
+from collections.abc import Sequence
 from typing import Any
 from urllib.request import Request, urlopen
 
 import grpc
 from chirpstack_api.api import application_pb2
 
+from dashboard.chirpstack.application_integration_command import (
+    add_integration_sync_arguments as _add_integration_sync_arguments,
+)
+from dashboard.chirpstack.application_integration_command import (
+    run_integration_sync_command as _run_integration_sync_command,
+)
 from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
-from dashboard.chirpstack.client import load_settings
-from scripts.json_helpers import emit_json_report
 
 
 DEFAULT_ENDPOINT = "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration"
@@ -181,34 +183,38 @@ def _preflight(endpoint: str, token: str) -> int:
         return response.status
 
 
-def main() -> int:
+def _build_http_sync_parser() -> argparse.ArgumentParser:
+    """Build the Postgres HTTP integration synchronization parser."""
+
+    parser = _add_integration_sync_arguments(
+        argparse.ArgumentParser(),
+        default_token_env="SENSOR_INGESTION_TOKEN",
+    )
+    parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     """Run a dry-run unless mutation is explicitly requested.
+
+    Args:
+        argv: Optional command arguments. Process arguments are used when omitted.
 
     Returns:
         Zero after a successful report, otherwise one for a handled operator error.
     """
 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--chirpstack-env", type=Path, default=Path(".env"))
-    parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
-    parser.add_argument("--token-env", default="SENSOR_INGESTION_TOKEN")
-    parser.add_argument("--apply", action="store_true")
-    args = parser.parse_args()
-    try:
-        token = os.getenv(args.token_env, "")
-        if not token:
-            raise ValueError(f"{args.token_env} is required")
-        result = synchronize(
-            synchronizer=ChirpStackIntegrationClient(load_settings(args.chirpstack_env)),
+    return _run_integration_sync_command(
+        _build_http_sync_parser(),
+        lambda synchronizer, token, args: synchronize(
+            synchronizer=synchronizer,
             endpoint=args.endpoint,
             token=token,
             apply=args.apply,
-        )
-    except (grpc.RpcError, OSError, ValueError) as exc:
-        print(f"Postgres HTTP integration synchronization failed: {exc}", file=sys.stderr)
-        return 1
-    emit_json_report(result)
-    return 0
+        ),
+        failure_label="Postgres HTTP integration synchronization",
+        argv=argv,
+    )
 
 
 if __name__ == "__main__":

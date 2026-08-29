@@ -820,6 +820,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   integration-kind traversal, filtered InfluxDB and HTTP detail inventories, and all
   integration mutation requests. Runtime probes, audits, backfills, and synchronizers import
   this direct owner without generic-client compatibility exports.
+- `dashboard/chirpstack/application_integration_command.py` owns the synchronizers' shared
+  dry-run arguments, exact secret lookup, authenticated client construction, handled operator
+  errors, and canonical JSON reporting.
 - `dashboard/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
   InfluxDB v2 token replacement, post-apply authentication checks, and rollback policy.
 - `dashboard/chirpstack/sync_postgres_http_integration.py` owns HTTPS preflight, desired JSON

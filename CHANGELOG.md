@@ -28,6 +28,11 @@
   operator-note validation now share ordered missing/falsey-field detection while retaining
   their independent field lists, record types, schema-specific rules, and exact diagnostics.
 
+- Centralized ChirpStack integration synchronization command plumbing. InfluxDB token and
+  Postgres HTTP integration commands now share dry-run arguments, exact secret lookup,
+  authenticated client construction, handled operator errors, and canonical JSON reporting
+  while retaining their independent preflight, mutation, verification, and rollback policies.
+
 ## 2026-08-28
 
 - Consolidated sorted-report media/sidecar pairing in `metadata_report_files`. The explicit

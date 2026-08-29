@@ -10,6 +10,7 @@ import pytest
 from chirpstack_api.api import application_pb2
 
 from dashboard.chirpstack import (
+    application_integration_command as integration_command,
     application_integrations as integration_client,
     client as chirpstack_client,
     sync_influxdb_integration_token as influx_sync,
@@ -186,7 +187,7 @@ def test_integration_client_owns_detail_and_mutation_transport() -> None:
 
 
 def test_integration_commands_use_the_shared_application_transport_owner() -> None:
-    """Keep gRPC request construction and synchronizer subclasses out of policy commands."""
+    """Keep transport and command lifecycle construction out of policy commands."""
 
     assert not hasattr(influx_sync, "InfluxIntegrationSynchronizer")
     assert not hasattr(http_sync, "HttpIntegrationSynchronizer")
@@ -194,10 +195,19 @@ def test_integration_commands_use_the_shared_application_transport_owner() -> No
         "ApplicationIntegrationInventory",
         "ChirpStackIntegrationClient",
     ]
+    assert integration_command.__all__ == [
+        "IntegrationSyncOperation",
+        "add_integration_sync_arguments",
+        "required_integration_secret",
+        "run_integration_sync_command",
+    ]
     assert not hasattr(chirpstack_client, "ApplicationIntegrationInventory")
     assert not hasattr(chirpstack_client, "ChirpStackIntegrationClient")
     for module in (influx_sync, http_sync):
         source = Path(module.__file__).read_text(encoding="utf-8")
+        assert "run_integration_sync_command" in source
+        assert "load_settings" not in source
+        assert "emit_json_report" not in source
         assert "ListApplicationsRequest" not in source
         assert "ListIntegrationsRequest" not in source
         assert "GetInfluxDbIntegrationRequest" not in source
@@ -258,14 +268,99 @@ def test_http_discovery_sorts_shared_inventory_and_preserves_all_kinds() -> None
 def test_influx_token_requires_a_dedicated_secret() -> None:
     """Do not silently reuse the independent operator authentication surface."""
     with pytest.raises(ValueError, match="CHIRPSTACK_INFLUXDB_TOKEN is required"):
-        influx_sync._required_token("CHIRPSTACK_INFLUXDB_TOKEN", {})
+        integration_command.required_integration_secret("CHIRPSTACK_INFLUXDB_TOKEN", {})
     assert (
-        influx_sync._required_token(
+        integration_command.required_integration_secret(
             "CHIRPSTACK_INFLUXDB_TOKEN",
-            {"CHIRPSTACK_INFLUXDB_TOKEN": "rotated"},
+            {"CHIRPSTACK_INFLUXDB_TOKEN": " rotated "},
         )
-        == "rotated"
+        == " rotated "
     )
+
+
+def test_integration_sync_commands_share_runtime_and_json_reporting(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Compose both protocol policies through one authenticated command runtime."""
+
+    client = object()
+    loaded_paths: list[Path] = []
+
+    def load_settings(path: Path) -> object:
+        loaded_paths.append(path)
+        return object()
+
+    monkeypatch.setattr(integration_command, "load_settings", load_settings)
+    monkeypatch.setattr(
+        integration_command,
+        "ChirpStackIntegrationClient",
+        lambda _settings: client,
+    )
+    monkeypatch.setenv("CHIRPSTACK_INFLUXDB_TOKEN", "influx-secret")
+    monkeypatch.setenv("SENSOR_INGESTION_TOKEN", "http-secret")
+    influx_operation = Mock(return_value={"integration": "influxdb"})
+    http_operation = Mock(return_value={"integration": "http"})
+    monkeypatch.setattr(influx_sync, "synchronize", influx_operation)
+    monkeypatch.setattr(http_sync, "synchronize", http_operation)
+
+    assert influx_sync.main(("--chirpstack-env", "influx.env", "--apply")) == 0
+    assert json.loads(capsys.readouterr().out) == {"integration": "influxdb"}
+    influx_operation.assert_called_once_with(
+        synchronizer=client,
+        token="influx-secret",
+        apply=True,
+    )
+
+    assert (
+        http_sync.main(
+            (
+                "--chirpstack-env",
+                "http.env",
+                "--endpoint",
+                "https://map.example.test/chirpstack-integration",
+            )
+        )
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out) == {"integration": "http"}
+    http_operation.assert_called_once_with(
+        synchronizer=client,
+        endpoint="https://map.example.test/chirpstack-integration",
+        token="http-secret",
+        apply=False,
+    )
+    assert loaded_paths == [Path("influx.env"), Path("http.env")]
+
+
+@pytest.mark.parametrize(
+    ("command", "token_name", "failure_label"),
+    [
+        (
+            influx_sync,
+            "CHIRPSTACK_INFLUXDB_TOKEN",
+            "InfluxDB integration synchronization",
+        ),
+        (
+            http_sync,
+            "SENSOR_INGESTION_TOKEN",
+            "Postgres HTTP integration synchronization",
+        ),
+    ],
+)
+def test_integration_sync_commands_preserve_operator_error_labels(
+    command: object,
+    token_name: str,
+    failure_label: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Map missing dedicated secrets to each command's established diagnostic."""
+
+    monkeypatch.delenv(token_name, raising=False)
+
+    assert command.main(()) == 1  # type: ignore[attr-defined]
+    assert capsys.readouterr().err == f"{failure_label} failed: {token_name} is required\n"
 
 
 def test_influx_token_sync_preflights_then_updates_and_verifies(monkeypatch) -> None:

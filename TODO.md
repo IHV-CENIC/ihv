@@ -94,6 +94,11 @@
   - Keep each contract's required-field list, record type, schema rules, and exact diagnostics
     while the existing validation owner performs ordered missing/falsey-field detection.
 
+- [x] Share ChirpStack integration synchronization command lifecycle.
+  - Keep InfluxDB and Postgres HTTP preflight, mutation, verification, and rollback policies
+    independent while one command owner handles common arguments, exact secret lookup,
+    authenticated client construction, operator errors, and canonical JSON reports.
+
 - [x] Share stem-based media and sidecar key lookup.
   - Explicit public functions retain both relationship directions while one private primitive
     owns parent/stem normalization, deterministic extension casing/order, prefix assembly, and
