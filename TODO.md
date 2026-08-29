@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share sensor-repository historical-window query scoping.
+  - Keep aggregate projections and result normalization independent while one private query
+    owner handles the half-open Influx-source window, optional device filter, parameter order,
+    and row fetch.
+
 - [x] Share ElementTree KMZ command lifecycle.
   - Keep mutation logic, extra flags, result types, and exact operator text independent while
     one KMZ command owner handles common input/output arguments, expected archive/XML failures,

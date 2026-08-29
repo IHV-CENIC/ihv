@@ -665,6 +665,7 @@ def test_backfill_reports_have_one_shared_direct_owner() -> None:
 class _StatsCursor:
     def __init__(self) -> None:
         self.query = ""
+        self.executions: list[tuple[str, object]] = []
 
     def __enter__(self) -> _StatsCursor:
         return self
@@ -672,8 +673,9 @@ class _StatsCursor:
     def __exit__(self, *_args: object) -> None:
         return None
 
-    def execute(self, query: str, _parameters: object) -> None:
+    def execute(self, query: str, parameters: object) -> None:
         self.query = query
+        self.executions.append((query, parameters))
 
     def fetchone(self) -> tuple[Any, ...]:
         if "count(distinct dev_eui)" in self.query:
@@ -703,12 +705,33 @@ def test_repository_resume_stats_require_influx_provenance() -> None:
 
     assert repository.historical_window_stats("start", "stop") == (42, 41)
     assert "sources @> array['influxdb']::text[]" in connection.stats_cursor.query
+    assert connection.stats_cursor.executions[-1][1] == ("start", "stop")
     assert repository.historical_range_metadata("start", "stop") == (
         25,
         "earliest",
         "latest",
     )
     assert "count(distinct dev_eui)" in connection.stats_cursor.query
+    assert connection.stats_cursor.executions[-1][1] == ("start", "stop")
+
+
+def test_repository_historical_readers_share_optional_device_scope() -> None:
+    connection = _StatsConnection()
+    repository = SensorRepository(cast(Any, connection))
+
+    assert repository.historical_window_stats(
+        "start", "stop", device_name="SDI-12-LS-US915-1"
+    ) == (42, 41)
+    assert repository.historical_range_metadata(
+        "start", "stop", device_name="SDI-12-LS-US915-1"
+    ) == (25, "earliest", "latest")
+
+    assert len(connection.stats_cursor.executions) == 2
+    for query, parameters in connection.stats_cursor.executions:
+        assert "where observed_at >= %s and observed_at < %s" in query
+        assert "sources @> array['influxdb']::text[]" in query
+        assert "and device_name = %s" in query
+        assert parameters == ("start", "stop", "SDI-12-LS-US915-1")
 
 
 class _RetryCursor:

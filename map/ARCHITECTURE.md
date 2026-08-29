@@ -78,10 +78,12 @@ remains a live sink, while the Postgres copy is an independently queryable backu
 notebook/dashboard source. Historical rows carry exact nanosecond identities and explicit
 `influxdb` plus `thingsboard_reconciled` provenance. Within the service, `event_records` owns
 raw-event projection, replay payload reconstruction, identity lookup bounds, and pure
-historical/live identity reconciliation; `repository` owns connection recovery, transactions,
-SQL queries, and writes. Its deployment excludes `bak-hpc2.csub.edu`, whose kubelet stalls
-caused repeated heartbeat API liveness failures; remove that quarantine only after independent
-node health verification.
+historical/live identity reconciliation; `repository_writes` owns raw-event and bulk-uplink
+persistence, while `repository` owns connection recovery, transactions, and read queries.
+Historical aggregate readers reuse one half-open Influx-source window and optional device scope
+without coupling their projections or result normalization. Its deployment excludes
+`bak-hpc2.csub.edu`, whose kubelet stalls caused repeated heartbeat API liveness failures;
+remove that quarantine only after independent node health verification.
 
 Within `map/field_capture/`, the aggregate repository owns only connection recovery and schema
 composition. `api` owns configuration, authentication, middleware, and lifecycle assembly, then

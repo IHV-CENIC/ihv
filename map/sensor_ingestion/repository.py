@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from threading import Lock
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, cast
 from uuid import UUID
 
 from map.postgres_runtime import open_postgres_connection
@@ -19,6 +19,42 @@ from map.sensor_ingestion.repository_writes import (
 )
 from map.sensor_ingestion.schema import SCHEMA, initialize_sensor_schema
 from map.sensor_ingestion.settings import PostgresSettings
+
+
+def _read_historical_uplink_window(
+    cursor: Any,
+    *,
+    projection: str,
+    start: object,
+    stop: object,
+    device_name: str | None,
+) -> tuple[Any, ...]:
+    """Execute an aggregate over the shared historical uplink scope.
+
+    Args:
+        cursor: Active sensor-repository transaction cursor.
+        projection: Trusted SQL projection owned by the calling repository method.
+        start: Inclusive lower bound for observation timestamps.
+        stop: Exclusive upper bound for observation timestamps.
+        device_name: Optional exact device-name filter.
+
+    Returns:
+        The aggregate query's single result row.
+    """
+
+    device_clause = " and device_name = %s" if device_name else ""
+    params = (start, stop, device_name) if device_name else (start, stop)
+    cursor.execute(
+        f"""
+        select {projection}
+        from {SCHEMA}.uplinks
+        where observed_at >= %s and observed_at < %s
+          and sources @> array['influxdb']::text[]
+          {device_clause}
+        """,
+        params,
+    )
+    return cast(tuple[Any, ...], cursor.fetchone())
 
 
 @dataclass(frozen=True)
@@ -211,25 +247,27 @@ class SensorRepository:
         *,
         device_name: str | None = None,
     ) -> tuple[int, int]:
-        """Return historical row and decoded-payload counts for a half-open window."""
+        """Return historical row and decoded-payload counts for a half-open window.
 
-        def read(cursor: Any) -> tuple[int, int]:
-            device_clause = " and device_name = %s" if device_name else ""
-            params = (start, stop, device_name) if device_name else (start, stop)
-            cursor.execute(
-                f"""
-                select count(*), count(*) filter (where object != '{{}}'::jsonb)
-                from {SCHEMA}.uplinks
-                where observed_at >= %s and observed_at < %s
-                  and sources @> array['influxdb']::text[]
-                  {device_clause}
-                """,
-                params,
+        Args:
+            start: Inclusive lower bound for observation timestamps.
+            stop: Exclusive upper bound for observation timestamps.
+            device_name: Optional exact device-name filter.
+
+        Returns:
+            Total and decoded-payload row counts for Influx-sourced uplinks.
+        """
+
+        count, payload_count = self._run_transaction(
+            lambda cursor: _read_historical_uplink_window(
+                cursor,
+                projection="count(*), count(*) filter (where object != '{}'::jsonb)",
+                start=start,
+                stop=stop,
+                device_name=device_name,
             )
-            count, payload_count = cursor.fetchone()
-            return int(count), int(payload_count)
-
-        return self._run_transaction(read)
+        )
+        return int(count), int(payload_count)
 
     def historical_range_metadata(
         self,
@@ -238,25 +276,28 @@ class SensorRepository:
         *,
         device_name: str | None = None,
     ) -> tuple[int, object | None, object | None]:
-        """Return device cardinality and time bounds for historical rows."""
+        """Return device cardinality and time bounds for historical rows.
 
-        def read(cursor: Any) -> tuple[int, object | None, object | None]:
-            device_clause = " and device_name = %s" if device_name else ""
-            params = (start, stop, device_name) if device_name else (start, stop)
-            cursor.execute(
-                f"""
-                select count(distinct dev_eui), min(observed_at), max(observed_at)
-                from {SCHEMA}.uplinks
-                where observed_at >= %s and observed_at < %s
-                  and sources @> array['influxdb']::text[]
-                  {device_clause}
-                """,
-                params,
+        Args:
+            start: Inclusive lower bound for observation timestamps.
+            stop: Exclusive upper bound for observation timestamps.
+            device_name: Optional exact device-name filter.
+
+        Returns:
+            Distinct device count, earliest timestamp, and latest timestamp for
+            Influx-sourced uplinks.
+        """
+
+        distinct_devices, earliest, latest = self._run_transaction(
+            lambda cursor: _read_historical_uplink_window(
+                cursor,
+                projection="count(distinct dev_eui), min(observed_at), max(observed_at)",
+                start=start,
+                stop=stop,
+                device_name=device_name,
             )
-            distinct_devices, earliest, latest = cursor.fetchone()
-            return int(distinct_devices), earliest, latest
-
-        return self._run_transaction(read)
+        )
+        return int(distinct_devices), earliest, latest
 
 
 __all__ = ["SensorRepository", "WatchdogHeartbeatStatus"]

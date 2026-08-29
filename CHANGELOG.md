@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Centralized sensor-repository historical-window query scoping. Row-count and range-metadata
+  readers now share the half-open observation window, Influx provenance predicate, optional
+  device filter, parameter order, and row fetch while retaining independent projections and
+  result normalization.
+
 - Centralized ElementTree-based KMZ command orchestration in `GIS.kmz.kmz_command`.
   Block-label, normalization, presentation, sensor/block, and sensor-label commands now share
   input/output flags, expected filesystem/archive/XML failures, exit status, and ordered
