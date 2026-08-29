@@ -12,6 +12,7 @@ from typing import Any, Mapping
 
 from map.ingestion.contract_validation import (
     validate_enum as _validate_enum,
+    validate_required_fields as _validate_required_fields,
     validate_timestamp as _validate_timestamp,
 )
 from map.ingestion.validation import (
@@ -119,7 +120,7 @@ def validate_dataset_record(record: Mapping[str, Any]) -> DatasetRecord:
     """
 
     data = dict(record)
-    _validate_required_fields(data)
+    _validate_required_fields(data, _REQUIRED_FIELDS, record_kind="dataset")
     _validate_enum("asset_class", str(data["asset_class"]), ALLOWED_ASSET_CLASSES)
     _validate_enum(
         "processing_state",
@@ -137,21 +138,6 @@ def validate_dataset_record(record: Mapping[str, Any]) -> DatasetRecord:
     _validate_timestamp("updated_at", str(data["updated_at"]))
     _validate_timestamp("processed_date", str(data["processed_date"]))
     return DatasetRecord(data)
-
-
-def _validate_required_fields(data: Mapping[str, Any]) -> None:
-    """Ensure every required dataset-contract field is present and truthy.
-
-    Args:
-        data: Candidate dataset mapping being normalized.
-
-    Raises:
-        ValidationError: If any required field is missing or empty.
-    """
-
-    missing = [field for field in _REQUIRED_FIELDS if not data.get(field)]
-    if missing:
-        raise _ValidationError(f"missing required dataset fields: {', '.join(missing)}")
 
 
 def _validate_optional_bbox(value: Any) -> None:

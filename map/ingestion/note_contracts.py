@@ -12,6 +12,7 @@ from typing import Any, Mapping
 
 from map.ingestion.contract_validation import (
     validate_enum as _validate_enum,
+    validate_required_fields as _validate_required_fields,
     validate_timestamp as _validate_timestamp,
 )
 from map.ingestion.validation import (
@@ -21,6 +22,7 @@ from map.ingestion.validation import (
 
 ALLOWED_NOTE_SCOPES = {"point", "area", "global"}
 ALLOWED_NOTE_SEVERITIES = {"info", "low", "medium", "high", "critical"}
+_REQUIRED_FIELDS = ("note_id", "scope", "text", "observed_at", "author")
 
 
 @dataclass(frozen=True)
@@ -67,7 +69,7 @@ def validate_note_record(record: Mapping[str, Any]) -> NoteRecord:
     """
 
     data = dict(record)
-    _validate_required_fields(data)
+    _validate_required_fields(data, _REQUIRED_FIELDS, record_kind="note")
     scope = str(data["scope"])
     _validate_enum("scope", scope, ALLOWED_NOTE_SCOPES)
     severity = str(data.get("severity") or "info")
@@ -84,15 +86,6 @@ def validate_note_record(record: Mapping[str, Any]) -> NoteRecord:
     _validate_timestamp("created_at", str(data["created_at"]))
     _validate_timestamp("updated_at", str(data["updated_at"]))
     return NoteRecord(data)
-
-
-def _validate_required_fields(data: Mapping[str, Any]) -> None:
-    """Ensure every required note field is present and truthy."""
-
-    required = ("note_id", "scope", "text", "observed_at", "author")
-    missing = [field for field in required if not data.get(field)]
-    if missing:
-        raise _ValidationError(f"missing required note fields: {', '.join(missing)}")
 
 
 def _validate_geometry(scope: str, geometry: Any) -> None:

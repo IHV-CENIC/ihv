@@ -634,8 +634,9 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
   registration and STAC code import `map.ingestion.dataset_contracts` directly;
   `source_normalization.py` owns capture-source path normalization, and
   `dataset_review_policy.py` owns review-queue reasons. Operator observations use the
-  independent `map.ingestion.note_contracts` schema, while `map.ingestion.validation` owns
-  their common error and timestamp primitives.
+  independent `map.ingestion.note_contracts` schema, while `contract_validation.py` owns their
+  common required-field, enum, and timestamp checks and `validation.py` owns the shared error
+  and clock primitives.
 - IHV S3 prefix helpers for canonical `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/set/`,
   `IHV/SORTED/BLOCKS/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/` layouts.
   Operational intake and sorted scans continue to use `IHV_UPLOAD/_unsorted/` and

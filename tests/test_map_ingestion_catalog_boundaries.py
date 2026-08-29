@@ -388,7 +388,11 @@ def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
     assert "DatasetRecord" not in note_contracts.__dict__
     assert "validate_dataset_record" not in note_contracts.__dict__
     assert validation.__all__ == ["ValidationError", "utc_timestamp"]
-    assert contract_validation.__all__ == ["validate_enum", "validate_timestamp"]
+    assert contract_validation.__all__ == [
+        "validate_enum",
+        "validate_required_fields",
+        "validate_timestamp",
+    ]
     assert not Path("map/ingestion/contracts.py").exists()
 
 

@@ -24,6 +24,10 @@
   CSV commands now share parser composition, argument-to-source loading, empty-source errors,
   and canonical JSON report emission while retaining command-specific options and artifacts.
 
+- Centralized required-field checks in `map.ingestion.contract_validation`. Dataset and
+  operator-note validation now share ordered missing/falsey-field detection while retaining
+  their independent field lists, record types, schema-specific rules, and exact diagnostics.
+
 ## 2026-08-28
 
 - Consolidated sorted-report media/sidecar pairing in `metadata_report_files`. The explicit

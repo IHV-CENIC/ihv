@@ -17,12 +17,26 @@ from map.ingestion.validation import ValidationError
 FIXTURES = Path("map/fixtures/datasets")
 
 
-def test_contract_scalar_validation_has_one_direct_owner() -> None:
-    """Keep shared enum and timestamp checks out of the independent record contracts."""
+def test_contract_field_validation_has_one_direct_owner() -> None:
+    """Keep shared presence, enum, and timestamp checks out of record contracts."""
 
+    contract_validation.validate_required_fields(
+        {"note_id": "note-1", "scope": "point"},
+        ("note_id", "scope"),
+        record_kind="note",
+    )
     contract_validation.validate_enum("scope", "point", {"point"})
     contract_validation.validate_timestamp("observed_at", "2026-07-28T12:34:56Z")
 
+    with pytest.raises(
+        ValidationError,
+        match="missing required note fields: scope, author",
+    ):
+        contract_validation.validate_required_fields(
+            {"note_id": "note-1", "scope": "", "author": None},
+            ("note_id", "scope", "author"),
+            record_kind="note",
+        )
     with pytest.raises(ValidationError, match="scope must be one of: point"):
         contract_validation.validate_enum("scope", "area", {"point"})
     with pytest.raises(ValidationError, match="observed_at must be an ISO-8601 timestamp"):
@@ -33,6 +47,7 @@ def test_contract_scalar_validation_has_one_direct_owner() -> None:
         "map/ingestion/note_contracts.py",
     ):
         source = Path(source_path).read_text(encoding="utf-8")
+        assert "def _validate_required_fields" not in source
         assert "def _validate_enum" not in source
         assert "def _validate_timestamp" not in source
 

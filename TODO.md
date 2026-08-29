@@ -90,6 +90,10 @@
   - Keep boundary KML and summary CSV options/results independent while one focused owner
     composes their shared source, output, and coordinate arguments and loads selected sources.
 
+- [x] Share required-field validation across map dataset and note contracts.
+  - Keep each contract's required-field list, record type, schema rules, and exact diagnostics
+    while the existing validation owner performs ordered missing/falsey-field detection.
+
 - [x] Share stem-based media and sidecar key lookup.
   - Explicit public functions retain both relationship directions while one private primitive
     owns parent/stem normalization, deterministic extension casing/order, prefix assembly, and
