@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
 
+from scripts.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
+
 
 class MilesightFamily(StrEnum):
     """Milesight families with checked-in, timestamp-bearing history formats."""
@@ -44,10 +46,7 @@ def parse_utc_timestamp(value: str) -> int:
     the workstation's local timezone.
     """
 
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("Recovery timestamps must include a timezone")
-    return int(parsed.astimezone(timezone.utc).timestamp())
+    return int(_parse_aware_rfc3339_utc(value).timestamp())
 
 
 def format_utc_timestamp_ms(value: int | None) -> str | None:

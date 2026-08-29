@@ -8,6 +8,7 @@ from unittest.mock import Mock
 import pytest
 
 from dashboard.chirpstack import client as chirpstack_client
+from dashboard.chirpstack import history_recovery
 from dashboard.chirpstack.client import (
     ChirpStackApplicationClient,
     ChirpStackDeviceClient,
@@ -28,6 +29,7 @@ from dashboard.chirpstack.history_recovery import (
     parse_utc_timestamp,
 )
 from dashboard.chirpstack.reconcile_milesight_history import records_from_probe
+from scripts import time_helpers
 
 
 def test_application_client_owns_authenticated_channel_and_stub(
@@ -96,6 +98,12 @@ def test_milesight_queries_use_documented_little_endian_timestamps() -> None:
     assert query.f_port == 85
     assert query.payload == bytes.fromhex("fd6c64735b637c885b63")
     assert query.maximum_records == 300
+
+
+def test_recovery_timestamp_reuses_strict_shared_parser() -> None:
+    """Keep recovery-window parsing on the operational aware-UTC owner."""
+
+    assert history_recovery._parse_aware_rfc3339_utc is time_helpers.parse_aware_rfc3339_utc
 
 
 def test_dragino_query_uses_big_endian_timestamps_and_bounded_interval() -> None:

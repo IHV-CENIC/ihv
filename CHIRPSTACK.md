@@ -761,8 +761,8 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   freshness checks, validated base64 decoding, and exact queue-item delivery correlation for
   every maintained live Milesight command.
 - `dashboard/chirpstack/history_recovery.py` owns pure vendor query encoding, Dragino interval
-  command encoding, Milesight and SE01 history decoding, and timestamp-idempotent ThingsBoard
-  planning.
+  command encoding, Milesight and SE01 history decoding, Unix-second projection through the
+  shared strict aware-UTC parser, and timestamp-idempotent ThingsBoard planning.
 - `dashboard/chirpstack/milesight_history_probe_capture.py` owns retained-uplink rejection,
   history-response decoding, and terminal capture state on top of the shared event boundary.
 - `dashboard/chirpstack/probe_milesight_history.py` owns the dry-run command plus guarded

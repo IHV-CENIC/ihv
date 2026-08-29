@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Reuse the strict aware-UTC parser for ChirpStack recovery query timestamps.
+  - The history module now retains only its Unix-second adapter and vendor query API while
+    `scripts.time_helpers` owns ISO-8601 decoding and timezone validation.
+
 - [x] Share Dagster per-set discovery and partial-report persistence across media jobs.
   - `map.ingestion.dagster_parallel_report_sets` now owns dynamic mapping and run-isolated
     artifact mechanics while sorted and unsorted op names, configs, callbacks, and merge policy

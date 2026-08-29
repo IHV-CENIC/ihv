@@ -2,6 +2,10 @@
 
 ## 2026-08-28
 
+- Routed ChirpStack recovery-query timestamps through the canonical
+  `scripts.time_helpers.parse_aware_rfc3339_utc` owner. The history module retains its public
+  Unix-second adapter and vendor query encoding without maintaining a private ISO-8601 parser.
+
 - Centralized Dagster per-set discovery outputs and partial-report persistence in
   `map.ingestion.dagster_parallel_report_sets`. Sorted metadata and unsorted intake jobs now
   share stable dynamic mapping, run-isolated artifact paths, JSON writes, and lifecycle logging
