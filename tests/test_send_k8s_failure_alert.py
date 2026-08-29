@@ -75,13 +75,89 @@ def test_structured_transition_request_owns_python_sender_dispatch(
         )
 
 
+def test_file_alert_environment_preserves_identity_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Share local state/recovery policy without replacing explicit display identity."""
+
+    monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "old-backend")
+    monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "old-notifications")
+    monkeypatch.setenv("SEND_RECOVERY_ALERTS", "old-recovery")
+    monkeypatch.setenv("POD_NAME", "operator-name")
+    monkeypatch.setenv("ALERT_EMAIL_SUBJECT_PREFIX", "[Operator]")
+
+    send_k8s_failure_alert.configure_file_alert_environment(
+        notifications_enabled=False,
+        pod_name="default-name",
+        subject_prefix="[Default]",
+    )
+
+    assert os.environ["FAILURE_ALERT_STATE_BACKEND"] == "file"
+    assert os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] == "0"
+    assert os.environ["SEND_RECOVERY_ALERTS"] == "1"
+    assert os.environ["POD_NAME"] == "operator-name"
+    assert os.environ["ALERT_EMAIL_SUBJECT_PREFIX"] == "[Operator]"
+
+    monkeypatch.delenv("POD_NAME")
+    monkeypatch.delenv("ALERT_EMAIL_SUBJECT_PREFIX")
+    send_k8s_failure_alert.configure_file_alert_environment(
+        notifications_enabled=True,
+        pod_name="default-name",
+        subject_prefix="[Default]",
+    )
+
+    assert os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] == "1"
+    assert os.environ["POD_NAME"] == "default-name"
+    assert os.environ["ALERT_EMAIL_SUBJECT_PREFIX"] == "[Default]"
+
+
+def test_json_details_dispatch_owns_temporary_artifact(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Attach formatted diagnostics only for the duration of transition dispatch."""
+
+    captured: dict[str, object] = {}
+
+    def capture_transition(
+        transition: send_k8s_failure_alert.AlertTransition,
+    ) -> int:
+        details_path = Path(transition.details_file)
+        captured["path"] = details_path
+        captured["exists_during_send"] = details_path.exists()
+        captured["payload"] = json.loads(details_path.read_text(encoding="utf-8"))
+        return 7
+
+    monkeypatch.setattr(send_k8s_failure_alert, "send_transition", capture_transition)
+    transition = send_k8s_failure_alert.AlertTransition(
+        resource_type="local-monitor",
+        resource_name="database-health",
+        namespace="local",
+        details_file=str(tmp_path / "replaced.json"),
+    )
+
+    result = send_k8s_failure_alert.send_transition_with_json_details(
+        transition,
+        {"ok": False, "summary": "database unavailable"},
+    )
+
+    assert result == 7
+    assert captured["exists_during_send"] is True
+    assert captured["payload"] == {"ok": False, "summary": "database unavailable"}
+    details_path = captured["path"]
+    assert isinstance(details_path, Path)
+    assert not details_path.exists()
+
+
 def test_python_monitors_use_the_structured_transition_boundary() -> None:
     """Keep Python alert producers off the sender's shell-oriented adapter."""
 
     assert send_k8s_failure_alert.__all__ == [
         "AlertTransition",
+        "configure_file_alert_environment",
         "main",
         "send_transition",
+        "send_transition_with_json_details",
     ]
     for relative_path in (
         "dashboard/chirpstack/local_archive/watchdog.py",
@@ -93,6 +169,16 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         assert "AlertTransition(" in source
         assert "send_k8s_failure_alert.main(" not in source
         assert "from scripts.send_k8s_failure_alert import main" not in source
+
+    for relative_path in (
+        "dashboard/chirpstack/local_archive/watchdog.py",
+        "scripts/external_cluster_monitor.py",
+    ):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "def _configure_alert_environment" not in source
+        assert "NamedTemporaryFile" not in source
+        assert "configure_file_alert_environment" in source
+        assert "send_transition_with_json_details" in source
 
 
 def test_alert_helper_uses_only_the_scripts_package_contract() -> None:

@@ -25,7 +25,11 @@ from scripts.environment import (
     positive_int_env as _positive_int_env,
     required_text_env as _required_text_env,
 )
-from scripts.send_k8s_failure_alert import AlertTransition, send_transition
+from scripts.send_k8s_failure_alert import (
+    AlertTransition,
+    configure_file_alert_environment as _configure_file_alert_environment,
+    send_transition_with_json_details as _send_transition_with_json_details,
+)
 from scripts.time_helpers import utc_now_iso
 
 
@@ -275,30 +279,18 @@ def _publish_heartbeat(
 
 
 def _send_check(config: WatchdogConfig, check: _CheckResult) -> None:
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as details:
-        json.dump(asdict(check), details, indent=2, sort_keys=True)
-        details.write("\n")
-        details.flush()
-        send_transition(
-            AlertTransition(
-                resource_type="chirpstack-archive-watchdog",
-                resource_name=check.name,
-                namespace="ihv-mac-studio",
-                status="ok" if check.ok else "failing",
-                reason=check.summary,
-                exit_code="0" if check.ok else "1",
-                details_file=details.name,
-                state_file=str(config.alert_state_file),
-            )
-        )
-
-
-def _configure_alert_environment() -> None:
-    os.environ["FAILURE_ALERT_STATE_BACKEND"] = "file"
-    os.environ["SEND_RECOVERY_ALERTS"] = "1"
-    os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] = "0"
-    os.environ.setdefault("POD_NAME", "ihv-mac-studio")
-    os.environ.setdefault("ALERT_EMAIL_SUBJECT_PREFIX", "[IHV Mac Studio]")
+    _send_transition_with_json_details(
+        AlertTransition(
+            resource_type="chirpstack-archive-watchdog",
+            resource_name=check.name,
+            namespace="ihv-mac-studio",
+            status="ok" if check.ok else "failing",
+            reason=check.summary,
+            exit_code="0" if check.ok else "1",
+            state_file=str(config.alert_state_file),
+        ),
+        asdict(check),
+    )
 
 
 def _validate_alert_delivery(config: WatchdogConfig) -> int:
@@ -355,7 +347,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = _parse_args(argv)
     config = WatchdogConfig.from_environment()
-    _configure_alert_environment()
+    _configure_file_alert_environment(
+        notifications_enabled=False,
+        pod_name="ihv-mac-studio",
+        subject_prefix="[IHV Mac Studio]",
+    )
     missing = k8s_failure_alert_smtp.missing_required_environment()
     if missing:
         raise RuntimeError("watchdog SMTP environment is incomplete: " + ", ".join(missing))

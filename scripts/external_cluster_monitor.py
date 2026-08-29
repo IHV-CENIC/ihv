@@ -21,7 +21,11 @@ from scripts.k8s_failure_alert_state import (
     previous_status,
     write_state,
 )
-from scripts.send_k8s_failure_alert import AlertTransition, send_transition
+from scripts.send_k8s_failure_alert import (
+    AlertTransition,
+    configure_file_alert_environment as _configure_file_alert_environment,
+    send_transition_with_json_details as _send_transition_with_json_details,
+)
 
 
 DEFAULT_PROMETHEUS_HEALTH_URL = "https://prometheus.nrp-nautilus.io/-/healthy"
@@ -231,32 +235,20 @@ def collect_checks(config: ClusterMonitorConfig) -> list[CheckResult]:
     ]
 
 
-def _configure_alert_environment() -> None:
-    os.environ["FAILURE_ALERT_STATE_BACKEND"] = "file"
-    os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] = "1"
-    os.environ["SEND_RECOVERY_ALERTS"] = "1"
-    os.environ.setdefault("POD_NAME", "ihv-mac-studio")
-    os.environ.setdefault("ALERT_EMAIL_SUBJECT_PREFIX", "[IHV External Cluster]")
-
-
 def _send_check(config: ClusterMonitorConfig, check: CheckResult) -> int:
     config.state_file.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as details:
-        json.dump(asdict(check), details, indent=2, sort_keys=True)
-        details.write("\n")
-        details.flush()
-        return send_transition(
-            AlertTransition(
-                resource_type="external-cluster-monitor",
-                resource_name=check.name,
-                namespace=_ALERT_NAMESPACE,
-                status=STATUS_OK if check.ok else STATUS_FAILING,
-                reason=check.summary,
-                exit_code="0" if check.ok else "1",
-                details_file=details.name,
-                state_file=str(config.state_file),
-            )
-        )
+    return _send_transition_with_json_details(
+        AlertTransition(
+            resource_type="external-cluster-monitor",
+            resource_name=check.name,
+            namespace=_ALERT_NAMESPACE,
+            status=STATUS_OK if check.ok else STATUS_FAILING,
+            reason=check.summary,
+            exit_code="0" if check.ok else "1",
+            state_file=str(config.state_file),
+        ),
+        asdict(check),
+    )
 
 
 def _confirmed_transition_checks(
@@ -360,7 +352,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = _parse_args(argv)
     config = ClusterMonitorConfig.from_environment()
-    _configure_alert_environment()
+    _configure_file_alert_environment(
+        notifications_enabled=True,
+        pod_name="ihv-mac-studio",
+        subject_prefix="[IHV External Cluster]",
+    )
     if args.validate_alert_delivery:
         return _validate_delivery(config)
     checks = collect_checks(config)

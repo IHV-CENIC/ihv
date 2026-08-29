@@ -58,9 +58,11 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   or Kubernetes backend, compose notifications, run SMTP delivery, and orchestrate optional
   wrapper alerts through separate direct owners. Python monitors submit one typed
   `AlertTransition` request directly, while shell callers retain the stable command-line
-  adapter. The sender can keep a logical alert identity distinct from the stable Kubernetes
-  annotation owner. `scripts.prometheus_alert_contract` owns stable series identity, IHV
-  namespace/team selection, prior firing-state reads, and operator reasons;
+  adapter. Local monitors also share file-backed state/recovery environment setup and the
+  temporary formatted-JSON diagnostic lifecycle while retaining their enabled or suppressed
+  notification policy. The sender can keep a logical alert identity distinct from the stable
+  Kubernetes annotation owner. `scripts.prometheus_alert_contract` owns stable series identity,
+  IHV namespace/team selection, prior firing-state reads, and operator reasons;
   `scripts.prometheus_alert_query` owns scoped PromQL/rule reads, parsing, enrichment, and
   bounded retries; `scripts.prometheus_alert_email_bridge` retains SMTP, consecutive-failure
   and recovery-confirmation state, outage, and CLI orchestration for per-series deduplication

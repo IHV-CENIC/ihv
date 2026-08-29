@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share local file-backed alert setup and JSON diagnostic dispatch across Mac monitors.
+  - Keep the archive watchdog's notification suppression and the external cluster monitor's
+    delivery enabled while one sender-owned path configures file state, recovery transitions,
+    stable local identity defaults, and temporary JSON details.
+
 - [x] Share positive numeric environment selection and validation.
   - Public integer and float readers retain their typed conversion behavior while one private
     core owns environment/default selection, optional blank fallback, and strict-positive

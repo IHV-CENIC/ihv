@@ -261,7 +261,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_wrap_k8s_job_with_logging.py`                       | wrapper fallback, temp cleanup, bundle, and alerts         |
 | `test_map_dagster_run_pod_health_manifest.py`             | Dagster health schedule, alert identity, and RBAC          |
 | `test_validate_mcp_restart_cronjob_logging.py`            | restart CronJob failure-logging manifest                   |
-| `test_send_k8s_failure_alert.py`                          | typed dispatch, alert state, notification, CLI boundary    |
+| `test_send_k8s_failure_alert.py`                          | typed/file dispatch, JSON details, notification, CLI owner |
 | `test_k8s_failure_alert_state_kubernetes.py`              | CronJob annotation alert-state API contract                |
 | `test_k8s_failure_alert_smtp.py`                          | direct SMTP configuration and delivery owner               |
 | `test_prometheus_alert_email_bridge.py`                   | Prometheus filtering, SMTP transitions, and manifest       |

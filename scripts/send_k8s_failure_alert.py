@@ -12,10 +12,13 @@ selection belongs to :mod:`scripts.k8s_failure_alert_state_runtime`.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+import json
 import os
 import sys
+import tempfile
 
 from scripts import k8s_failure_alert_smtp as _smtp
 from scripts.k8s_failure_alert_notification import (
@@ -78,6 +81,31 @@ class AlertTransition:
 
         if self.status not in {STATUS_FAILING, STATUS_OK}:
             raise ValueError(f"unsupported alert transition status: {self.status}")
+
+
+def configure_file_alert_environment(
+    *,
+    notifications_enabled: bool,
+    pod_name: str,
+    subject_prefix: str,
+) -> None:
+    """Configure the shared sender for a local file-backed monitor.
+
+    File-backed monitors always persist recovery transitions. Notification delivery is an
+    explicit monitor policy, while a caller-supplied process identity or subject prefix keeps
+    precedence over these local defaults.
+
+    Args:
+        notifications_enabled: Whether transition messages may be delivered through SMTP.
+        pod_name: Default local process identity rendered in messages.
+        subject_prefix: Default email subject prefix for the monitor.
+    """
+
+    os.environ["FAILURE_ALERT_STATE_BACKEND"] = "file"
+    os.environ["FAILURE_ALERT_NOTIFICATIONS_ENABLED"] = "1" if notifications_enabled else "0"
+    os.environ["SEND_RECOVERY_ALERTS"] = "1"
+    os.environ.setdefault("POD_NAME", pod_name)
+    os.environ.setdefault("ALERT_EMAIL_SUBJECT_PREFIX", subject_prefix)
 
 
 def _parse_args(argv: list[str] | None = None) -> AlertTransition:
@@ -251,6 +279,27 @@ def send_transition(transition: AlertTransition) -> int:
     return 0
 
 
+def send_transition_with_json_details(
+    transition: AlertTransition,
+    details: Mapping[str, object],
+) -> int:
+    """Send one transition with a temporary formatted JSON diagnostic file.
+
+    Args:
+        transition: Alert request whose ``details_file`` is replaced for this dispatch.
+        details: JSON-serializable diagnostic mapping to attach to the notification.
+
+    Returns:
+        The shared transition sender's exit code.
+    """
+
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as details_file:
+        json.dump(details, details_file, indent=2, sort_keys=True)
+        details_file.write("\n")
+        details_file.flush()
+        return send_transition(replace(transition, details_file=details_file.name))
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse the stable shell CLI and dispatch its structured transition.
 
@@ -264,7 +313,13 @@ def main(argv: list[str] | None = None) -> int:
     return send_transition(_parse_args(argv))
 
 
-__all__ = ["AlertTransition", "main", "send_transition"]
+__all__ = [
+    "AlertTransition",
+    "configure_file_alert_environment",
+    "main",
+    "send_transition",
+    "send_transition_with_json_details",
+]
 
 
 if __name__ == "__main__":

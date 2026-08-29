@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Centralized local file-backed alert setup and temporary JSON diagnostic dispatch in
+  `scripts.send_k8s_failure_alert`. The Mac archive watchdog and external cluster monitor keep
+  their independent notification modes, identities, state paths, and health policies without
+  duplicating recovery environment or details-file lifecycle mechanics.
+
 - Consolidated positive numeric environment parsing in `scripts.environment`. Public integer
   and float readers retain their typed conversion behavior while sharing environment/default
   selection, optional blank fallback, and strict-greater-than-zero validation.
