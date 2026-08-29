@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import argparse
 import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
 
+from GIS.kmz.kmz_command import add_kmz_path_arguments, run_kmz_command
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_label_placement import (
     collect_block_labels,
@@ -65,20 +65,25 @@ def update_kmz(input_path: Path, output_path: Path) -> int:
 
 
 def main() -> int:
-    """Run the block-label KMZ rewrite CLI and return a process-style exit code."""
+    """Run the block-label KMZ rewrite CLI.
+
+    Returns:
+        A process-style exit code.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    add_kmz_path_arguments(
+        parser,
+        default_input=DEFAULT_INPUT,
+        default_output=DEFAULT_OUTPUT,
+    )
     args = parser.parse_args()
 
-    try:
-        count = update_kmz(args.input, args.output)
-    except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError) as exc:
-        print(f"Block label update failed: {exc}")
-        return 1
-
-    print(f"Added block labels: {count}")
-    return 0
+    return run_kmz_command(
+        lambda: update_kmz(args.input, args.output),
+        failure_prefix="Block label update failed",
+        success_lines=lambda count: (f"Added block labels: {count}",),
+        failure_to_stderr=False,
+    )
 
 
 if __name__ == "__main__":

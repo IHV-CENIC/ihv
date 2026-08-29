@@ -20,6 +20,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_enrich_sensor_sheet.py`                             | typed sensor-sheet source and row enrichment policy        |
 | `test_enrich_sensor_sheet_inventory.py`                   | direct inventory matching and row-merge owners             |
 | `test_enrich_sensor_sheet_postgis.py`                     | canonical PostGIS sensor and block reference loading       |
+| `test_kmz_command.py`                                     | shared ElementTree KMZ CLI and failure lifecycle           |
 | `test_kmz_io.py`                                          | shared archive and ElementTree rewrite lifecycle           |
 | `test_kml_polygon_geometry.py`                            | polygon, tree-query/mutation, and label owners             |
 | `test_map_ingestion_gis_reference_feature_records.py`     | KML query and feature-record projection owners             |

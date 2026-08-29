@@ -9,9 +9,7 @@ bright green for quick visual review.
 from __future__ import annotations
 
 import argparse
-import sys
 import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
 
 from GIS.kmz.kml_style_helpers import (
@@ -33,6 +31,7 @@ from GIS.kmz.kml_tree_queries import (
     style_url_id,
     visible_name,
 )
+from GIS.kmz.kmz_command import add_kmz_path_arguments, run_kmz_command
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
@@ -217,29 +216,35 @@ def update_kmz(
 
 
 def main() -> int:
-    """Run the KMZ presentation-rewrite CLI and return a process-style exit code."""
+    """Run the KMZ presentation-rewrite CLI.
+
+    Returns:
+        A process-style exit code.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
-    parser.add_argument("--output", type=Path)
+    add_kmz_path_arguments(
+        parser,
+        default_input=DEFAULT_INPUT,
+        default_output=None,
+    )
     parser.add_argument("--bright-green", action="store_true")
     args = parser.parse_args()
 
     output_path = args.output or args.input
 
-    try:
-        summary = update_kmz(
+    return run_kmz_command(
+        lambda: update_kmz(
             input_path=args.input,
             output_path=output_path,
             recolor_bright_green=args.bright_green,
-        )
-    except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError) as exc:
-        print(f"KMZ presentation update failed: {exc}", file=sys.stderr)
-        return 1
-
-    print(f"Moved photo folders: {summary['moved_photos']}")
-    print(f"Moved marker folders: {summary['moved_markers']}")
-    print(f"Recolored styles: {summary['recolored_styles']}")
-    return 0
+        ),
+        failure_prefix="KMZ presentation update failed",
+        success_lines=lambda summary: (
+            f"Moved photo folders: {summary['moved_photos']}",
+            f"Moved marker folders: {summary['moved_markers']}",
+            f"Recolored styles: {summary['recolored_styles']}",
+        ),
+    )
 
 
 if __name__ == "__main__":

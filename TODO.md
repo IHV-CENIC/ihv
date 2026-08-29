@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share ElementTree KMZ command lifecycle.
+  - Keep mutation logic, extra flags, result types, and exact operator text independent while
+    one KMZ command owner handles common input/output arguments, expected archive/XML failures,
+    and ordered success-line emission.
+
 - [x] Share ThingsBoard dashboard mutation command lifecycle.
   - Keep create-versus-replace selection, title policy, result shapes, identity safeguards, and
     exact operator text independent while one command owner handles common config/page/layout/

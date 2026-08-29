@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized ElementTree-based KMZ command orchestration in `GIS.kmz.kmz_command`.
+  Block-label, normalization, presentation, sensor/block, and sensor-label commands now share
+  input/output flags, expected filesystem/archive/XML failures, exit status, and ordered
+  terminal emission while retaining their independent mutations, extra options, result types,
+  and exact messages.
+
 - Centralized ThingsBoard dashboard mutation command orchestration in
   `thingsboard_dashboard_command`. Multi-import and rename-by-current-title commands retain
   their independent selection policy, result shapes, ID safeguards, and exact operator lines

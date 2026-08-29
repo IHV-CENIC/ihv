@@ -4,11 +4,11 @@
 from __future__ import annotations
 
 import argparse
-import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+from GIS.kmz.kmz_command import add_kmz_path_arguments, run_kmz_command
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
@@ -150,27 +150,33 @@ def update_kmz(input_path: Path, output_path: Path) -> dict[str, int]:
 
 
 def main() -> int:
-    """Run the sensor/block KMZ export CLI and return a process-style exit code."""
+    """Run the sensor/block KMZ export CLI.
+
+    Returns:
+        A process-style exit code.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    add_kmz_path_arguments(
+        parser,
+        default_input=DEFAULT_INPUT,
+        default_output=DEFAULT_OUTPUT,
+    )
     args = parser.parse_args()
 
-    try:
-        summary = update_kmz(args.input, args.output)
-    except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError) as exc:
-        print(f"Sensor/block KMZ export failed: {exc}", file=sys.stderr)
-        return 1
-
-    print(f"Sensor placemarks: {summary['sensor_placemarks']}")
-    print(f"Block polygon placemarks: {summary['block_polygon_placemarks']}")
-    print(f"Removed placemarks: {summary['removed_placemarks']}")
-    print(f"Removed folders: {summary['removed_folders']}")
-    print(f"Removed styles: {summary['removed_styles']}")
-    print(f"Copied resources: {summary['copied_resources']}")
-    print(f"Omitted resources: {summary['omitted_resources']}")
-    print(f"Wrote {args.output}")
-    return 0
+    return run_kmz_command(
+        lambda: update_kmz(args.input, args.output),
+        failure_prefix="Sensor/block KMZ export failed",
+        success_lines=lambda summary: (
+            f"Sensor placemarks: {summary['sensor_placemarks']}",
+            f"Block polygon placemarks: {summary['block_polygon_placemarks']}",
+            f"Removed placemarks: {summary['removed_placemarks']}",
+            f"Removed folders: {summary['removed_folders']}",
+            f"Removed styles: {summary['removed_styles']}",
+            f"Copied resources: {summary['copied_resources']}",
+            f"Omitted resources: {summary['omitted_resources']}",
+            f"Wrote {args.output}",
+        ),
+    )
 
 
 if __name__ == "__main__":

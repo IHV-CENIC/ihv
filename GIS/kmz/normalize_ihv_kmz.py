@@ -4,12 +4,11 @@
 from __future__ import annotations
 
 import argparse
-import sys
 import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
 from typing import Any
 
+from GIS.kmz.kmz_command import add_kmz_path_arguments, run_kmz_command
 from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_normalization import (
     normalize_container_names,
@@ -45,27 +44,33 @@ def update_kmz(input_path: Path, output_path: Path, *, sensors_csv: Path) -> dic
 
 
 def main() -> int:
-    """Run the KMZ normalizer CLI and return a process-style exit code."""
+    """Run the KMZ normalizer CLI.
+
+    Returns:
+        A process-style exit code.
+    """
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
-    parser.add_argument("--output", type=Path, default=DEFAULT_INPUT)
+    add_kmz_path_arguments(
+        parser,
+        default_input=DEFAULT_INPUT,
+        default_output=DEFAULT_INPUT,
+    )
     parser.add_argument("--sensors-csv", type=Path, default=DEFAULT_SENSORS_CSV)
     args = parser.parse_args()
 
-    try:
-        summary = update_kmz(args.input, args.output, sensors_csv=args.sensors_csv)
-    except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError) as exc:
-        print(f"KMZ normalization failed: {exc}", file=sys.stderr)
-        return 1
-
-    print(f"Reference style: {summary['reference_style']}")
-    print(f"Container names updated: {summary['container_name_count']}")
-    print(f"Renamed placemarks: {summary['renamed_count']}")
-    print(f"Restyled placemarks: {summary['styled_count']}")
-    print(f"Description updates: {summary['description_count']}")
-    print("Parent placemarks present: " + ", ".join(summary["parent_present"]))
-    print("Parent placemarks missing: " + ", ".join(summary["parent_missing"]))
-    return 0
+    return run_kmz_command(
+        lambda: update_kmz(args.input, args.output, sensors_csv=args.sensors_csv),
+        failure_prefix="KMZ normalization failed",
+        success_lines=lambda summary: (
+            f"Reference style: {summary['reference_style']}",
+            f"Container names updated: {summary['container_name_count']}",
+            f"Renamed placemarks: {summary['renamed_count']}",
+            f"Restyled placemarks: {summary['styled_count']}",
+            f"Description updates: {summary['description_count']}",
+            "Parent placemarks present: " + ", ".join(summary["parent_present"]),
+            "Parent placemarks missing: " + ", ".join(summary["parent_missing"]),
+        ),
+    )
 
 
 if __name__ == "__main__":
