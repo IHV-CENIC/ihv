@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from map.ingestion.altitude_samples import AltitudeSample
-from map.ingestion import embedded_gps, embedded_gps_local
+from map.ingestion import embedded_gps, embedded_gps_local, gps_metadata_summary
 from map.ingestion.embedded_gps_local import (
     extract_local_embedded_gps_metadata,
     extract_local_embedded_gps_metadata_batch,
@@ -402,9 +402,11 @@ def test_embedded_gps_metadata_contract_rejects_raw_point_lists() -> None:
     ) == {"points": [(-122.4001, 38.5001)], "altitude_samples": []}
 
 
-def test_embedded_gps_does_not_reexport_altitude_helpers() -> None:
-    """The shared GPS module should not publish altitude implementation helpers."""
+def test_embedded_gps_uses_shared_file_summary_without_reexporting_implementation() -> None:
+    """Embedded metadata should share canonical fields without widening its surface."""
 
+    assert embedded_gps._gps_file_summary is gps_metadata_summary.gps_file_summary
+    assert "gps_file_summary" not in embedded_gps.__dict__
     assert "altitude_summary" not in embedded_gps.__dict__
     assert "altitude_summary_from_samples" not in embedded_gps.__dict__
     assert "coerce_altitudes_m" not in embedded_gps.__dict__

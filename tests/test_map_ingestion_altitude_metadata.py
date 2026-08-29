@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 
-from map.ingestion import altitude_summaries
+from map.ingestion import altitude_summaries, gps_metadata_summary
 from map.ingestion.altitude_samples import altitude_sample
 from map.ingestion.altitude_summaries import (
     aggregate_altitude_summaries,
@@ -86,6 +86,38 @@ def test_altitude_summary_preserves_selected_tag_reference_counts() -> None:
     )
 
 
+def test_gps_file_summary_combines_source_neutral_state_and_altitude_evidence() -> None:
+    """Share file-level status and endpoints without choosing point-list serialization."""
+
+    summary = gps_metadata_summary.gps_file_summary(
+        [(-122.4001, 38.5001), (-122.4002, 38.5002)],
+        parsed=True,
+        reason="partial track",
+        altitude_samples=[
+            altitude_sample(31.2, tag="rel_alt"),
+            altitude_sample(31.4, tag="rel_alt"),
+        ],
+    )
+
+    assert summary == {
+        "altitude_count": 2,
+        "altitude_reference": "relative",
+        "altitude_reference_counts": {"relative": 2},
+        "altitude_tag_counts": {"rel_alt": 2},
+        "average_altitude_m": 31.3,
+        "first_altitude_m": 31.2,
+        "first_point": [-122.4001, 38.5001],
+        "last_altitude_m": 31.4,
+        "last_point": [-122.4002, 38.5002],
+        "max_altitude_m": 31.4,
+        "min_altitude_m": 31.2,
+        "parsed": True,
+        "point_count": 2,
+        "reason": "partial track",
+    }
+    assert "points" not in summary
+
+
 def test_altitude_contract_does_not_restore_the_mixed_compatibility_module() -> None:
     """Keep parsing/provenance and aggregation on their direct owner modules."""
     assert find_spec("map.ingestion.altitude_metadata") is None
@@ -96,4 +128,12 @@ def test_altitude_contract_does_not_restore_the_mixed_compatibility_module() -> 
         "altitude_summary_from_samples",
         "has_only_altitude_reference",
         "has_only_relative_altitude_reference",
+    }
+    assert set(gps_metadata_summary.__all__) == {
+        "embedded_gps_points",
+        "embedded_gps_summary",
+        "gps_file_summary",
+        "set_altitude_summary",
+        "sidecar_gps_points",
+        "sidecar_gps_summary",
     }

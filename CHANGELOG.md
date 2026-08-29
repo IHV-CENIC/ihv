@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized source-neutral file-level GPS metadata in `gps_metadata_summary`. Embedded media
+  and sidecar ingestion now share parsed state, point count/endpoints, optional reasons, and
+  altitude provenance while retaining their independent full-result and bounded-sampling point
+  serialization plus source-specific extraction and parsing; the sidecar-local summary builder
+  is retired.
+
 - Centralized optional ThingsBoard data-key post-processing state in
   `thingsboard_datasource_payloads`. PurpleAir, Weather Station, and GDD retain their series
   specifications, script bodies, labels, axes, units, and layout policy while one owner keeps

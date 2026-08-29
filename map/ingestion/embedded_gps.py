@@ -12,9 +12,7 @@ from typing import Any
 from map.ingestion.altitude_samples import (
     coerce_altitude_samples as _coerce_altitude_samples,
 )
-from map.ingestion.altitude_summaries import (
-    altitude_summary_from_samples as _altitude_summary_from_samples,
-)
+from map.ingestion.gps_metadata_summary import gps_file_summary as _gps_file_summary
 
 VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"})
 EXPANDED_VIDEO_GPS_EXTENSIONS = frozenset({".insv"})
@@ -91,17 +89,14 @@ def embedded_gps_summary(
         summary fields.
     """
 
-    summary: dict[str, Any] = {
-        "parsed": parsed,
-        "point_count": len(points),
-        "first_point": list(points[0]) if points else None,
-        "last_point": list(points[-1]) if points else None,
-    }
+    summary = _gps_file_summary(
+        points,
+        parsed=parsed,
+        reason=reason,
+        altitude_samples=altitude_samples,
+    )
     if points:
         summary["points"] = [list(point) for point in points]
-    summary.update(_altitude_summary_from_samples(altitude_samples))
-    if reason is not None:
-        summary["reason"] = reason
     return summary
 
 

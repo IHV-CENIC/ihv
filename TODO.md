@@ -73,6 +73,11 @@
 
 ## Maintenance
 
+- [x] Share file-level GPS metadata summaries across embedded and sidecar ingestion.
+  - Keep embedded full-point serialization and sidecar bounded sampling plus format-specific
+    parsing independent while `gps_metadata_summary` owns their common parsed state, point
+    count/endpoints, reason, and altitude-provenance fields.
+
 - [x] Share ThingsBoard data-key post-processing normalization.
   - Keep PurpleAir, Weather Station, and GDD series specifications, scripts, labels, axes,
     units, and layout policy independent while `thingsboard_datasource_payloads` owns their

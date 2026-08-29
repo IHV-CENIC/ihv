@@ -1,8 +1,8 @@
 """Load GPS points and provenance-aware metadata for unsorted-intake sidecars.
 
-Format-specific altitude parsing is owned by ``unsorted_intake_sidecar_altitude``;
-this module keeps the sidecar loader contract, point parsing, bounded point sampling,
-and report-facing summary shape together.
+Format-specific altitude parsing is owned by ``unsorted_intake_sidecar_altitude`` and the
+source-neutral report fields by ``gps_metadata_summary``. This module keeps the sidecar loader
+contract, point parsing, and bounded point serialization together.
 """
 
 from __future__ import annotations
@@ -10,10 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from map.ingestion.altitude_samples import AltitudeSample
-from map.ingestion.altitude_summaries import (
-    altitude_summary_from_samples,
-)
+from map.ingestion.gps_metadata_summary import gps_file_summary as _gps_file_summary
 from map.ingestion.metadata_file_contracts import SidecarLoader
 from map.ingestion.unsorted_intake_sidecar_altitude import (
     parse_sidecar_altitude_samples_text,
@@ -80,7 +77,7 @@ def sidecar_gps_metadata(
         }
     points = parse_sidecar_gps_points_text(text, extension)
     altitude_samples = parse_sidecar_altitude_samples_text(text, extension)
-    metadata = _build_sidecar_gps_summary(
+    metadata = _gps_file_summary(
         points,
         parsed=True,
         reason=None,
@@ -138,33 +135,3 @@ def parse_mrk_points_text(text: str) -> list[tuple[float, float]]:
         if point is not None:
             points.append(point)
     return points
-
-
-def _build_sidecar_gps_summary(
-    points: list[tuple[float, float]],
-    *,
-    parsed: bool,
-    reason: str | None,
-    altitude_samples: list[AltitudeSample],
-) -> dict[str, Any]:
-    """Serialize one parsed sidecar's GPS and altitude-sample metadata.
-
-    Args:
-        points: GPS points in ``(lon, lat)`` order.
-        parsed: Whether the sidecar content was successfully parsed.
-        reason: Optional status reason for an unparsed or partially parsed payload.
-        altitude_samples: Parsed altitude samples with source and reference metadata.
-
-    Returns:
-        Report-facing summary fields including point counts, endpoints, and altitude data.
-    """
-    summary: dict[str, Any] = {
-        "parsed": parsed,
-        "point_count": len(points),
-        "first_point": list(points[0]) if points else None,
-        "last_point": list(points[-1]) if points else None,
-    }
-    summary.update(altitude_summary_from_samples(altitude_samples))
-    if reason is not None:
-        summary["reason"] = reason
-    return summary

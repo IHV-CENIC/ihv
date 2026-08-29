@@ -198,6 +198,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_s3_client.py`                                       | shared typed boto3 client construction                     |
 | `test_storage_local_files.py`                             | shared storage-local filesystem mechanics                  |
 | `test_windows_storage_mounts.py`                          | executable PowerShell mount behavior and failures          |
+| `test_map_ingestion_altitude_metadata.py`                 | shared file/set GPS and altitude summary ownership         |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries                  |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                            |
 | `test_map_ingestion_unsorted_embedded_gps.py`             | extraction coordination and record projection              |

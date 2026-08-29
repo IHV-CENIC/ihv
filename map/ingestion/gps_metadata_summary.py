@@ -1,4 +1,4 @@
-"""Set-level GPS and altitude aggregation for ingestion file records."""
+"""Build file- and set-level GPS metadata summaries for ingestion records."""
 
 from __future__ import annotations
 
@@ -6,7 +6,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from map.ingestion.altitude_summaries import aggregate_altitude_summaries
+from map.ingestion.altitude_summaries import (
+    aggregate_altitude_summaries,
+    altitude_summary_from_samples,
+)
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,41 @@ _EMBEDDED_GPS = _GpsEvidenceKind(
     file_count_key="media_file_count",
     parsed_file_count_key="parsed_media_file_count",
 )
+
+
+def gps_file_summary(
+    points: Sequence[tuple[float, float]],
+    *,
+    parsed: bool,
+    reason: str | None = None,
+    altitude_samples: Sequence[Any] = (),
+) -> dict[str, Any]:
+    """Build source-neutral GPS state for one ingested file.
+
+    Point-list serialization remains with the embedded and sidecar owners because embedded
+    extraction retains its complete bounded result while sidecars apply a separate sampling
+    policy. This function owns the common status, endpoint, and altitude-provenance fields.
+
+    Args:
+        points: Valid ``(longitude, latitude)`` points in source order.
+        parsed: Whether the source was successfully inspected.
+        reason: Optional explanation for skipped or empty extraction.
+        altitude_samples: Tagged altitude samples with reference metadata.
+
+    Returns:
+        Report-facing status, point count/endpoints, optional reason, and altitude summary.
+    """
+
+    summary: dict[str, Any] = {
+        "parsed": parsed,
+        "point_count": len(points),
+        "first_point": list(points[0]) if points else None,
+        "last_point": list(points[-1]) if points else None,
+    }
+    summary.update(altitude_summary_from_samples(altitude_samples))
+    if reason is not None:
+        summary["reason"] = reason
+    return summary
 
 
 def sidecar_gps_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -164,3 +202,13 @@ def _gps_points_from_metadata(
             except (TypeError, ValueError):
                 continue
     return points
+
+
+__all__ = [
+    "embedded_gps_points",
+    "embedded_gps_summary",
+    "gps_file_summary",
+    "set_altitude_summary",
+    "sidecar_gps_points",
+    "sidecar_gps_summary",
+]
