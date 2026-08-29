@@ -16,6 +16,7 @@ from tests.map_ingestion_unsorted_report_support import (
     UNSORTED_PREFIX,
     h4_block_polygons,
     object_lister,
+    recording_embedded_gps_loader,
     s3_object,
 )
 
@@ -225,15 +226,6 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
 
     seen_embedded_keys: list[str] = []
 
-    def fake_embedded_gps_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_points: int,
-    ) -> dict[str, object]:
-        seen_embedded_keys.append(key)
-        return {"points": [(-122.4001, 38.5001)]}
-
     second_i360_key = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120200_00_023.insv"
     second_i360_lrv_key = (
         f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/LRV_20260107_120200_01_023.lrv"
@@ -252,7 +244,7 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
                 s3_object(second_i360_lrv_key, size=15),
             ]
         ),
-        embedded_gps_loader=fake_embedded_gps_loader,
+        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
         block_polygons=h4_block_polygons(),
     )
 
@@ -342,15 +334,6 @@ def test_unsorted_intake_skips_embedded_gps_when_media_exceeds_size_cap() -> Non
 
     seen_embedded_keys: list[str] = []
 
-    def fake_embedded_gps_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_points: int,
-    ) -> dict[str, object]:
-        seen_embedded_keys.append(key)
-        return {"points": [(-122.4001, 38.5001)]}
-
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(
             parse_embedded_gps_content=True,
@@ -363,7 +346,7 @@ def test_unsorted_intake_skips_embedded_gps_when_media_exceeds_size_cap() -> Non
                 s3_object(I360_LRV_KEY, size=15),
             ]
         ),
-        embedded_gps_loader=fake_embedded_gps_loader,
+        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
     )
 
     assert seen_embedded_keys == []

@@ -2,6 +2,10 @@
 
 ## 2026-08-28
 
+- Centralized the recording embedded-GPS test loader shared by sorted and unsorted map media
+  reports. Five cache, extraction, and limit regressions now reuse one stable H4 fixture owner,
+  while scenario-specific GPS behaviors remain local to their tests.
+
 - Centralized operational environment parsing in `scripts.environment`. The Mac archive
   watchdog, external cluster monitor, ChirpStack deadman, Prometheus query owner, and email
   bridge now share stripped/default text, required text, positive integer, and positive float

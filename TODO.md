@@ -68,6 +68,12 @@
 
 ## Maintenance
 
+- [x] Centralize the repeated recording embedded-GPS loader used by sorted and unsorted map
+      report tests.
+  - `tests.map_ingestion_unsorted_report_support` now owns the stable H4 GPS result and
+    requested key capture used by five cache, extraction, and limit regressions.
+    Scenario-specific embedded-GPS loaders remain local to the tests whose behavior differs.
+
 - [x] Centralize operational environment text and positive-integer parsing across Prometheus
       and ChirpStack monitors while preserving blank/default and validation behavior.
   - `scripts.environment` now owns stripped/default text, required text, positive integers, and

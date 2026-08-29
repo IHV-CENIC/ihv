@@ -1,6 +1,8 @@
-"""Shared fixtures for unsorted map intake report tests."""
+"""Shared fixtures for sorted and unsorted map media report tests."""
 
 from __future__ import annotations
+
+from map.ingestion.embedded_gps import EmbeddedGpsLoader
 
 UNSORTED_PREFIX = "IHV_UPLOAD/_unsorted"
 M3M_SET = "M3M/DJI_202603251450_001"
@@ -43,6 +45,28 @@ def object_lister(objects: list[dict[str, object]]):
         return objects
 
     return fake_lister
+
+
+def recording_embedded_gps_loader(seen_keys: list[str]) -> EmbeddedGpsLoader:
+    """Return a loader that records object keys and emits the shared H4 fixture point.
+
+    Args:
+        seen_keys: Mutable list that receives each requested object key.
+
+    Returns:
+        Embedded-GPS loader compatible with sorted and unsorted report builders.
+    """
+
+    def fake_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_points: int,
+    ) -> dict[str, object]:
+        seen_keys.append(key)
+        return {"points": [(-122.4001, 38.5001)]}
+
+    return fake_loader
 
 
 def h4_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:

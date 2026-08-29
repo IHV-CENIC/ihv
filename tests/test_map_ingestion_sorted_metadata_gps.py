@@ -6,7 +6,10 @@ from typing import Sequence
 
 from map.ingestion.metadata_report import build_sorted_media_metadata_report
 from map.ingestion.metadata_report_options import MetadataReportOptions
-from tests.map_ingestion_unsorted_report_support import h4_block_polygons
+from tests.map_ingestion_unsorted_report_support import (
+    h4_block_polygons,
+    recording_embedded_gps_loader,
+)
 
 
 def test_build_sorted_media_metadata_report_uses_embedded_gps_fallback() -> None:
@@ -367,15 +370,6 @@ def test_build_sorted_media_metadata_report_uses_current_m3m_band_extraction() -
             for index, key in enumerate(keys)
         ]
 
-    def fake_embedded_gps_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_points: int,
-    ) -> dict[str, object]:
-        seen_embedded_keys.append(key)
-        return {"points": [(-122.4001, 38.5001)]}
-
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(
             parse_embedded_gps_content=True,
@@ -383,7 +377,7 @@ def test_build_sorted_media_metadata_report_uses_current_m3m_band_extraction() -
             max_embedded_gps_sets=0,
         ),
         object_lister=fake_lister,
-        embedded_gps_loader=fake_embedded_gps_loader,
+        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
         block_polygons=h4_block_polygons(),
     )
 

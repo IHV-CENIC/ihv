@@ -487,6 +487,11 @@ CVAT shim HTTP coverage imports shared contracts and focused route registrars di
 the application factory free of compatibility exports, and verifies that both direct model
 image contexts stage every runtime owner.
 
+Sorted and unsorted map media report tests reuse the recording embedded-GPS loader in
+`map_ingestion_unsorted_report_support.py`. The helper captures requested object keys and emits
+the same in-block H4 fixture point, while tests with key-specific points or assertions retain
+local loaders.
+
 ## Running Tests
 
 ```bash

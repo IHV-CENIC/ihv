@@ -15,7 +15,10 @@ from map.ingestion.sorted_set_report_cache import (
     SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     sorted_set_report_cache_path,
 )
-from tests.map_ingestion_unsorted_report_support import h4_block_polygons
+from tests.map_ingestion_unsorted_report_support import (
+    h4_block_polygons,
+    recording_embedded_gps_loader,
+)
 
 
 def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
@@ -115,15 +118,6 @@ def test_build_sorted_media_metadata_report_reuses_embedded_gps_cache(
     ) -> list[dict[str, object]]:
         return [{"Key": image_key, "Size": 30, "ETag": '"etag-image"'}]
 
-    def fake_embedded_gps_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_points: int,
-    ) -> dict[str, object]:
-        seen_embedded_keys.append(key)
-        return {"points": [(-122.4001, 38.5001)]}
-
     def unexpected_embedded_gps_loader(*_args: object) -> dict[str, object]:
         raise AssertionError("embedded GPS loader should not run on cache hit")
 
@@ -135,7 +129,7 @@ def test_build_sorted_media_metadata_report_reuses_embedded_gps_cache(
     first_report = build_sorted_media_metadata_report(
         options,
         object_lister=fake_lister,
-        embedded_gps_loader=fake_embedded_gps_loader,
+        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
         block_polygons=h4_block_polygons(),
     )
     second_report = build_sorted_media_metadata_report(
@@ -170,15 +164,6 @@ def test_sorted_media_metadata_report_for_set_reuses_set_report_cache(
     ) -> list[dict[str, object]]:
         return [{"Key": image_key, "Size": 30, "ETag": '"etag-image"'}]
 
-    def fake_embedded_gps_loader(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_points: int,
-    ) -> dict[str, object]:
-        seen_embedded_keys.append(key)
-        return {"points": [(-122.4001, 38.5001)]}
-
     def unexpected_embedded_gps_loader(*_args: object) -> dict[str, object]:
         raise AssertionError("embedded GPS loader should not run on set cache hit")
 
@@ -191,7 +176,7 @@ def test_sorted_media_metadata_report_for_set_reuses_set_report_cache(
         "H4/2026-03-25/m3m/DJI_001",
         options,
         object_lister=fake_lister,
-        embedded_gps_loader=fake_embedded_gps_loader,
+        embedded_gps_loader=recording_embedded_gps_loader(seen_embedded_keys),
         block_polygons=h4_block_polygons(),
     )
     second_report = build_sorted_media_metadata_report_for_set(
