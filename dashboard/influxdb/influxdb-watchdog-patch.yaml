@@ -1,0 +1,8 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: influxdb-watchdog
+spec:
+  # Metadata snapshots start every 15 minutes. Observe them after finalization instead of
+  # racing the new directory before its OK marker is written.
+  schedule: "7,37 * * * *"

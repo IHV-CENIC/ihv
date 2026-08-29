@@ -157,6 +157,11 @@
   - Keep dashboard-specific assertions local while the existing ThingsBoard test-support owner
     validates the exported configuration/widgets shape and selects widgets by stable ID/title.
 
+- [x] Correlate and stop the overnight Prometheus alert stream at its actual delivery source.
+  - Exclude completed retrying Jobs from failure recording, move the InfluxDB watchdog after
+    snapshot finalization, and give the geographically distributed Kafka quorum bounded WAN
+    election, request, and fetch headroom.
+
 - [x] Share local file-backed alert setup and JSON diagnostic dispatch across Mac monitors.
   - Keep the archive watchdog's notification suppression and the external cluster monitor's
     delivery enabled while one sender-owned path configures file state, recovery transitions,

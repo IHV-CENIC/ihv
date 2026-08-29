@@ -110,6 +110,12 @@ def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> N
     }
     last_failure = recording_rules["ihv:cronjob_last_failed_start_time_seconds:max"]
     assert "kube_job_status_failed" in last_failure["expr"]
+    assert "kube_job_status_active" in last_failure["expr"]
+    assert (
+        'kube_job_complete{namespace=~"(ihv-cenic|nrp-thingsboard)", condition="true"}'
+        in last_failure["expr"]
+    )
+    assert "unless on (namespace, job_name)" in last_failure["expr"]
     assert "kube_job_status_start_time" in last_failure["expr"]
     assert "kube_job_owner" in last_failure["expr"]
     assert (

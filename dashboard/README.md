@@ -885,7 +885,8 @@ already separated into the `influxdb-backup`, `influxdb-standby-reconcile`,
 `influxdb-metadata-snapshot`, `influxdb-restore-drill`, and `influxdb-watchdog` Jobs. Both
 replicas now run 2.7.12 with requests equal to limits for Guaranteed QoS: 1.2 CPU/4800 MiB on
 primary and 600 millicores/2400 MiB on standby. Query memory and compaction concurrency are
-bounded, and the bridge reads through the standby-first proxy. Run
+bounded, and the bridge reads through the standby-first proxy. The watchdog runs at minutes 7
+and 37, after the quarter-hour metadata snapshot has finished writing its `OK` marker. Run
 `dashboard/influxdb/reconcile_influxdb_resources.sh` to retain that contract.
 
 Run `make thingsboard-influxdb-monitoring-reconcile` to install the central Prometheus scrape

@@ -69,12 +69,15 @@ transport, parsing, enrichment, and retry policy; `scripts.prometheus_alert_cont
 series identity, filtering, prior-state selection, and operator reasons; the bridge retains
 SMTP, consecutive-failure state, outage, and CLI orchestration.
 
-The run-failure warning compares the newest failed Job start with the CronJob's last successful
-timestamp and waits two minutes before firing. A later successful run therefore clears an
-isolated node failure immediately instead of leaving a warning active for 30 minutes. The
-bridge and dead-man also exclude `k8s-chase-ci-05.calit2.optiputer.net` and the two Great
-Plains Cisco nodes whose observed containerd, ConfigMap cache, Calico, startup, or
+The run-failure warning compares the newest terminally failed Job start with the CronJob's last
+successful timestamp and waits two minutes before firing. Active retries are not terminal, and
+a Job that completes after one or more failed Pods is excluded. A later successful run
+therefore clears an isolated node failure immediately instead of leaving a warning active for
+30 minutes. The bridge and dead-man also exclude `k8s-chase-ci-05.calit2.optiputer.net` and the
+two Great Plains Cisco nodes whose observed containerd, ConfigMap cache, Calico, startup, or
 terminal-phase failures have repeatedly prevented these small monitoring Jobs from completing.
+The InfluxDB watchdog runs at minutes 7 and 37 so the quarter-hour metadata snapshot has time
+to write its verification marker before the watchdog evaluates the newest directory.
 
 The reconciler stages only the shared alert-harness Python modules and copies the existing
 `ihv-cenic/jhub-hub-restart-email` SMTP configuration into the namespace-scoped

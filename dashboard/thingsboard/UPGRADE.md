@@ -156,7 +156,7 @@ the staging manifests does not change either production Ingress or the public Lo
 | Component           | Minimum topology           | Resource and availability contract                                                                  |
 | ------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
 | PostgreSQL 16       | 3 CloudNativePG instances  | 1 synchronous standby, managed PDB, separate data/WAL volumes, 1.5 CPU and 8 GiB per Guaranteed Pod |
-| Kafka 4.0           | 3 KRaft broker/controllers | replication factor 3, minimum in-sync replicas 2, PDB 2, 1 CPU and 2 GiB per Guaranteed Pod         |
+| Kafka 4.0           | 3 KRaft broker/controllers | replication factor 3, minimum in-sync replicas 2, PDB 2, 1 CPU and 3 GiB per Guaranteed Pod         |
 | ZooKeeper           | 3 instances                | cross-node anti-affinity, PDB 2, persistent state                                                   |
 | Valkey              | 1 instance                 | persistent append-only cache on an RWO Ceph volume; database truth remains in PostgreSQL            |
 | Core                | 2-4 Pods                   | 5 GiB and 1.5 CPU per Pod, slow scale-down, PDB 1                                                   |
@@ -183,6 +183,11 @@ The Java services use `TB_KAFKA_ACKS=all`, while `tb-js-executor` 4.3.1.3 conver
 with JavaScript `Number(...)` and therefore requires the equivalent numeric value `-1`. Keep
 the JS-only override together with its one-result batch and bounded request timeout; passing
 the Java spelling to the Node process produces repeated response-write timeouts.
+
+The three KRaft voters run on separate Nautilus sites. Keep the controller quorum election,
+election-backoff, and request timeouts at 10 seconds and the follower fetch timeout at 30
+seconds; the live one- and two-second paths caused continuous controller elections, unavailable
+coordinators, and rejected writes during ordinary inter-site stalls.
 
 ### Kafka Topic Durability
 

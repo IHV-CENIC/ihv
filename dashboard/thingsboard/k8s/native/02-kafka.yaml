@@ -81,6 +81,17 @@ spec:
               value: CONTROLLER
             - name: KAFKA_CFG_CONTROLLER_QUORUM_VOTERS
               value: 0@thingsboard-native-kafka-0.thingsboard-native-kafka.nrp-thingsboard.svc.cluster.local:9093,1@thingsboard-native-kafka-1.thingsboard-native-kafka.nrp-thingsboard.svc.cluster.local:9093,2@thingsboard-native-kafka-2.thingsboard-native-kafka.nrp-thingsboard.svc.cluster.local:9093
+            # The three voters run on geographically separate Nautilus sites. Kafka's
+            # one-second election and two-second request defaults caused continuous KRaft
+            # elections during ordinary inter-site stalls, so retain bounded WAN headroom.
+            - name: KAFKA_CFG_CONTROLLER_QUORUM_ELECTION_TIMEOUT_MS
+              value: "10000"
+            - name: KAFKA_CFG_CONTROLLER_QUORUM_ELECTION_BACKOFF_MAX_MS
+              value: "10000"
+            - name: KAFKA_CFG_CONTROLLER_QUORUM_REQUEST_TIMEOUT_MS
+              value: "10000"
+            - name: KAFKA_CFG_CONTROLLER_QUORUM_FETCH_TIMEOUT_MS
+              value: "30000"
             - name: KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE
               value: "true"
             - name: KAFKA_CFG_DEFAULT_REPLICATION_FACTOR

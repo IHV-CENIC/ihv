@@ -110,6 +110,10 @@ def test_stateful_reliability_contracts():
     }
     assert kafka_env["KAFKA_CFG_MIN_INSYNC_REPLICAS"] == "2"
     assert kafka_env["KAFKA_CFG_DEFAULT_REPLICATION_FACTOR"] == "3"
+    assert kafka_env["KAFKA_CFG_CONTROLLER_QUORUM_ELECTION_TIMEOUT_MS"] == "10000"
+    assert kafka_env["KAFKA_CFG_CONTROLLER_QUORUM_ELECTION_BACKOFF_MAX_MS"] == "10000"
+    assert kafka_env["KAFKA_CFG_CONTROLLER_QUORUM_REQUEST_TIMEOUT_MS"] == "10000"
+    assert kafka_env["KAFKA_CFG_CONTROLLER_QUORUM_FETCH_TIMEOUT_MS"] == "30000"
     kafka_container = kafka["template"]["spec"]["containers"][0]
     assert kafka_container["resources"]["requests"]["memory"] == "3Gi"
     assert kafka_container["resources"]["limits"]["memory"] == "3Gi"

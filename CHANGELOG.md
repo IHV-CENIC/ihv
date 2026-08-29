@@ -100,6 +100,13 @@
   configuration/widget shape validation and stable ID/title lookup without sharing
   dashboard-specific assertions.
 
+- Stopped the overnight Prometheus alert cascade at its three observed sources. The native
+  Kafka quorum now has 10-second controller election, election-backoff, and request windows
+  plus a 30-second follower fetch window for its geographically distributed voters; CronJob
+  failure recording excludes active retries and Jobs that eventually complete; and the InfluxDB
+  watchdog runs seven minutes after metadata snapshot creation instead of racing a
+  not-yet-written verification marker.
+
 - Centralized compact unsigned JWT fixtures in `tests/jwt_test_support.py`. Dagster run-pod
   freshness and shell-runtime tests now share URL-safe header/claims encoding without
   duplicating test-local token builders or coupling their separate health scenarios.

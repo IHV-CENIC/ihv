@@ -13,6 +13,9 @@ TARGET_VERSION="InfluxDB v2.7.12"
 kubectl -n "${NAMESPACE}" patch cronjob/influxdb-metadata-snapshot \
   --type=strategic \
   --patch-file "${SCRIPT_DIR}/influxdb-metadata-snapshot-patch.yaml"
+kubectl -n "${NAMESPACE}" patch cronjob/influxdb-watchdog \
+  --type=strategic \
+  --patch-file "${SCRIPT_DIR}/influxdb-watchdog-patch.yaml"
 kubectl -n "${NAMESPACE}" patch deployment/influxdb-timescaledb-bridge \
   --type=strategic \
   --patch-file "${SCRIPT_DIR}/influxdb-timescaledb-bridge-patch.yaml"

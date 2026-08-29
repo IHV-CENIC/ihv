@@ -108,6 +108,16 @@ def test_metadata_snapshot_is_colocated_with_the_watchdog_backup_mounts() -> Non
     assert pod_spec["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
 
 
+def test_watchdog_runs_after_metadata_snapshot_finalization() -> None:
+    """Avoid treating the newest in-progress metadata snapshot as corrupt."""
+
+    patch = yaml.safe_load(
+        (REPO_ROOT / "dashboard" / "influxdb" / "influxdb-watchdog-patch.yaml").read_text()
+    )
+
+    assert patch["spec"]["schedule"] == "7,37 * * * *"
+
+
 def test_influxdb_resource_reconciler_updates_one_database_at_a_time() -> None:
     """Keep the standby healthy before restarting the primary writer."""
 
@@ -126,5 +136,7 @@ def test_influxdb_resource_reconciler_updates_one_database_at_a_time() -> None:
     assert "influxdb-timescaledb-bridge-patch.yaml" in script
     assert "cronjob/influxdb-metadata-snapshot" in script
     assert "influxdb-metadata-snapshot-patch.yaml" in script
+    assert "cronjob/influxdb-watchdog" in script
+    assert "influxdb-watchdog-patch.yaml" in script
     assert 'TARGET_VERSION="InfluxDB v2.7.12"' in script
     assert 'influxd version | grep -F "${TARGET_VERSION}"' in script

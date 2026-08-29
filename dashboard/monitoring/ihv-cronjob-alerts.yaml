@@ -31,8 +31,16 @@ spec:
               label_replace(
                 (
                   (
-                    max by (namespace, job_name)
-                    (kube_job_status_failed{namespace=~"(ihv-cenic|nrp-thingsboard)"} > 0)
+                    (
+                      max by (namespace, job_name)
+                      (kube_job_status_failed{namespace=~"(ihv-cenic|nrp-thingsboard)"} > 0)
+                      and on (namespace, job_name)
+                      max by (namespace, job_name)
+                      (kube_job_status_active{namespace=~"(ihv-cenic|nrp-thingsboard)"} == 0)
+                      unless on (namespace, job_name)
+                      max by (namespace, job_name)
+                      (kube_job_complete{namespace=~"(ihv-cenic|nrp-thingsboard)", condition="true"} == 1)
+                    )
                     * on (namespace, job_name) group_left ()
                     max by (namespace, job_name)
                     (kube_job_status_start_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})
@@ -201,8 +209,8 @@ spec:
           annotations:
             summary: IHV CronJob run failed
             description: >-
-              {{ $labels.namespace }}/{{ $labels.cronjob }} has a failed run newer than its last
-              successful run. Inspect the latest Kubernetes Job conditions for its reason.
+              {{ $labels.namespace }}/{{ $labels.cronjob }} has a terminally failed run newer than
+              its last successful run. Inspect the latest Kubernetes Job conditions for its reason.
         - alert: IHVCronJobRunNearDeadline
           expr: >-
             max by (namespace, cronjob)

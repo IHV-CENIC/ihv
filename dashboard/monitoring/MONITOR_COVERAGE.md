@@ -40,7 +40,7 @@ never-succeeded grace window equal to the listed maximum age.
 | `ihv-cenic`       | `ihv-purpleair-sync`                 | Every 10 minutes | 30 minutes                           | Generic cluster Job monitoring only |
 | `ihv-cenic`       | `map-dagster-run-pod-health`         | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics     |
 | `nrp-thingsboard` | `influxdb-metadata-snapshot`         | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path        |
-| `nrp-thingsboard` | `influxdb-watchdog`                  | Every 30 minutes | 3 hours                              | InfluxDB chart watchdog path        |
+| `nrp-thingsboard` | `influxdb-watchdog`                  | Minutes 7 and 37 | 3 hours                              | InfluxDB chart watchdog path        |
 | `ihv-cenic`       | `ihv-cephfs-free-space-health`       | Hourly           | 3 hours                              | Wrapper SMTP and S3 diagnostics     |
 | `ihv-cenic`       | `ihv-weather-gov-observation-sync`   | Hourly           | 3 hours                              | Generic cluster Job monitoring only |
 | `nrp-thingsboard` | `influxdb-standby-reconcile`         | Hourly           | 3 hours                              | InfluxDB chart reconciliation path  |
