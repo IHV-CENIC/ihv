@@ -39,7 +39,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   empty-item removal, default selection, and optional stable de-duplication while retaining
   their own blank/default and empty-list validation. Its explicit blank-as-missing option
   preserves the Prometheus commands' existing policy without duplicating validation in each
-  operational entrypoint.
+  operational entrypoint. Positive integer and float readers retain their typed parsers while
+  sharing environment/default selection and strict-greater-than-zero enforcement.
 - `scripts.failure_log_upload_settings` and `scripts.failure_log_upload`: resolve the
   Python-native destination, credentials, and canonical object prefix separately from direct
   path-style SigV4 upload transport.

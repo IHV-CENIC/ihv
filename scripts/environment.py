@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 import os
+from typing import TypeVar
+
+
+_NumberT = TypeVar("_NumberT", int, float)
 
 
 def comma_separated_env(
@@ -102,14 +106,13 @@ def positive_float_env(
         ValueError: If the selected value is not numeric, zero, or negative.
     """
 
-    values = os.environ if environ is None else environ
-    raw_value = values.get(name, str(default))
-    if blank_as_missing and not raw_value.strip():
-        raw_value = str(default)
-    value = float(raw_value)
-    if value <= 0:
-        raise ValueError(f"{name} must be positive")
-    return value
+    return _positive_number_env(
+        name,
+        default,
+        float,
+        environ,
+        blank_as_missing=blank_as_missing,
+    )
 
 
 def positive_int_env(
@@ -134,12 +137,31 @@ def positive_int_env(
         ValueError: If the selected value is not an integer, zero, or negative.
     """
 
+    return _positive_number_env(
+        name,
+        default,
+        int,
+        environ,
+        blank_as_missing=blank_as_missing,
+    )
+
+
+def _positive_number_env(
+    name: str,
+    default: _NumberT,
+    parser: Callable[[str], _NumberT],
+    environ: Mapping[str, str] | None,
+    *,
+    blank_as_missing: bool,
+) -> _NumberT:
+    """Select, parse, and validate one positive numeric environment setting."""
+
     values = os.environ if environ is None else environ
     raw_value = values.get(name, str(default))
     if blank_as_missing and not raw_value.strip():
         raw_value = str(default)
-    value = int(raw_value)
-    if value < 1:
+    value = parser(raw_value)
+    if value <= 0:
         raise ValueError(f"{name} must be positive")
     return value
 

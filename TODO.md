@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share positive numeric environment selection and validation.
+  - Public integer and float readers retain their typed conversion behavior while one private
+    core owns environment/default selection, optional blank fallback, and strict-positive
+    validation.
+
 - [x] Share stem-based media and sidecar key lookup.
   - Explicit public functions retain both relationship directions while one private primitive
     owns parent/stem normalization, deterministic extension casing/order, prefix assembly, and

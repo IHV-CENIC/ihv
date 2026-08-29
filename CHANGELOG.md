@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-08-29
+
+- Consolidated positive numeric environment parsing in `scripts.environment`. Public integer
+  and float readers retain their typed conversion behavior while sharing environment/default
+  selection, optional blank fallback, and strict-greater-than-zero validation.
+
 ## 2026-08-28
 
 - Consolidated sorted-report media/sidecar pairing in `metadata_report_files`. The explicit

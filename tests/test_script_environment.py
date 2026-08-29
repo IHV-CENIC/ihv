@@ -86,6 +86,7 @@ def test_positive_float_env_uses_default_and_explicit_values() -> None:
 
     assert positive_float_env("TIMEOUT_SECONDS", 20, {}) == 20.0
     assert positive_float_env("TIMEOUT_SECONDS", 20, {"TIMEOUT_SECONDS": "2.5"}) == 2.5
+    assert positive_float_env("TIMEOUT_SECONDS", 20, {"TIMEOUT_SECONDS": "0.5"}) == 0.5
 
 
 @pytest.mark.parametrize("value", ["", "0", "-0.5", "not-a-number"])
