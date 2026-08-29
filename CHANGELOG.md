@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Consolidated InfluxDB measurement tag schema queries. Key and value discovery retain their
+  explicit Flux functions and tag arguments while sharing bucket/measurement/window rendering,
+  authenticated transport, and annotated-CSV parsing; the two unused public query helpers are
+  retired.
+
 - Centralized exact required environment-value validation in `scripts.environment`. ChirpStack
   integration/archive/reconciliation, Influx recovery, and sensor-report merge commands now
   share missing-value errors while preserving secret, DSN, hash, and username bytes; the

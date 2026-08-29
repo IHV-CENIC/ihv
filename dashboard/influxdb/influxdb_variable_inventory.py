@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from dashboard.influxdb.influxdb_auth import (
     InfluxRequestContext,
@@ -22,65 +22,36 @@ def is_system_tag(tag_name: str) -> bool:
     return tag_name.startswith("_")
 
 
-def measurement_tag_keys(
+def _measurement_tag_schema_values(
     *,
     request_context: InfluxRequestContext,
     bucket_name: str,
     measurement_name: str,
     range_start: str,
+    schema_function: Literal["measurementTagKeys", "measurementTagValues"],
+    tag_name: str | None = None,
 ) -> list[str]:
-    """Return the distinct non-system tag keys observed for one measurement.
+    """Return one measurement's distinct tag keys or tag values.
 
     Args:
         request_context: Authenticated request setup for the current probe run.
-        bucket_name: Bucket that owns the measurement.
-        measurement_name: Measurement to inspect for tag keys.
+        bucket_name: Bucket containing the measurement.
+        measurement_name: Measurement whose tag schema is inspected.
         range_start: Flux duration or timestamp that bounds the inspection window.
+        schema_function: Explicit InfluxDB schema function for keys or values.
+        tag_name: Tag key supplied only when requesting its distinct values.
 
     Returns:
-        Sorted distinct tag keys observed in the requested window.
+        Sorted distinct tag keys or values observed in the requested window.
     """
+    tag_argument = f'  tag: "{tag_name}",\n' if tag_name is not None else ""
     query = f'''
 import "influxdata/influxdb/schema"
 
-schema.measurementTagKeys(
+schema.{schema_function}(
   bucket: "{bucket_name}",
   measurement: "{measurement_name}",
-  start: {range_start},
-)
-'''.strip()
-    payload = _api_flux_query(request_context, query)
-    return parse_annotated_csv_values(payload, ["_value"])
-
-
-def measurement_tag_values(
-    *,
-    request_context: InfluxRequestContext,
-    bucket_name: str,
-    measurement_name: str,
-    tag_name: str,
-    range_start: str,
-) -> list[str]:
-    """Return the distinct values observed for one measurement tag.
-
-    Args:
-        request_context: Authenticated request setup for the current probe run.
-        bucket_name: Bucket that owns the measurement.
-        measurement_name: Measurement that owns the tag.
-        tag_name: Tag key to inspect for values.
-        range_start: Flux duration or timestamp that bounds the inspection window.
-
-    Returns:
-        Sorted distinct tag values observed in the requested window.
-    """
-    query = f'''
-import "influxdata/influxdb/schema"
-
-schema.measurementTagValues(
-  bucket: "{bucket_name}",
-  measurement: "{measurement_name}",
-  tag: "{tag_name}",
-  start: {range_start},
+{tag_argument}  start: {range_start},
 )
 '''.strip()
     payload = _api_flux_query(request_context, query)
@@ -109,21 +80,23 @@ def collect_inventory(config_path: Path, bucket_name: str, range_start: str) -> 
     tag_values_by_name: dict[str, set[str]] = defaultdict(set)
     measurement_records: list[dict[str, Any]] = []
     for measurement_name in measurement_list:
-        tags = measurement_tag_keys(
+        tags = _measurement_tag_schema_values(
             request_context=request_context,
             bucket_name=bucket_name,
             measurement_name=measurement_name,
             range_start=range_start,
+            schema_function="measurementTagKeys",
         )
         tags = [tag_name for tag_name in tags if not is_system_tag(tag_name)]
         tag_records: list[dict[str, Any]] = []
         for tag_name in tags:
-            values = measurement_tag_values(
+            values = _measurement_tag_schema_values(
                 request_context=request_context,
                 bucket_name=bucket_name,
                 measurement_name=measurement_name,
                 tag_name=tag_name,
                 range_start=range_start,
+                schema_function="measurementTagValues",
             )
             tag_usage[tag_name].add(measurement_name)
             tag_values_by_name[tag_name].update(values)
@@ -150,6 +123,4 @@ def collect_inventory(config_path: Path, bucket_name: str, range_start: str) -> 
 __all__ = [
     "collect_inventory",
     "is_system_tag",
-    "measurement_tag_keys",
-    "measurement_tag_values",
 ]

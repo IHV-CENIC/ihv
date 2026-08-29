@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Share InfluxDB measurement tag schema queries.
+  - Keep key/value schema functions and tag arguments explicit while one private query owner
+    handles their common bucket, measurement, range, transport, and annotated-CSV parsing.
+
 - [x] Share exact required environment values across operational commands.
   - Preserve raw secret and DSN bytes plus existing error text while `scripts.environment` owns
     missing-value validation used by ChirpStack, Influx recovery, and sensor-report tools.

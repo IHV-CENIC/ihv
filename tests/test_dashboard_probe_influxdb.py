@@ -486,9 +486,17 @@ def test_bucket_inventory_reuses_one_loaded_request_context(
 def test_variable_probe_reuses_one_loaded_request_context(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Pass the canonical context through measurement, tag-key, and tag-value discovery."""
+    """Pass one context through measurement and shared tag-schema discovery."""
     context = request_context()
     calls: list[object] = []
+
+    def fake_api_flux_query(
+        received_context: influxdb_auth.InfluxRequestContext,
+        query: str,
+    ) -> str:
+        calls.append((received_context, query))
+        value = "device_name" if "measurementTagKeys" in query else "sensor-1"
+        return f",result,table,_value\n,,0,{value}\n"
 
     monkeypatch.setattr(influxdb_variable_inventory, "load_request_context", lambda _: context)
     monkeypatch.setattr(
@@ -500,13 +508,8 @@ def test_variable_probe_reuses_one_loaded_request_context(
     )
     monkeypatch.setattr(
         influxdb_variable_inventory,
-        "measurement_tag_keys",
-        lambda **kwargs: calls.append(kwargs) or ["device_name"],
-    )
-    monkeypatch.setattr(
-        influxdb_variable_inventory,
-        "measurement_tag_values",
-        lambda **kwargs: calls.append(kwargs) or ["sensor-1"],
+        "_api_flux_query",
+        fake_api_flux_query,
     )
 
     inventory = influxdb_variable_inventory.collect_inventory(
@@ -518,9 +521,24 @@ def test_variable_probe_reuses_one_loaded_request_context(
     assert inventory["measurements"] == [
         {"name": "device_uplink", "tags": [{"name": "device_name", "values": ["sensor-1"]}]},
     ]
-    assert all(call[0] is context for call in calls[:1])
-    assert calls[1]["request_context"] is context
-    assert calls[2]["request_context"] is context
+    assert all(call[0] is context for call in calls)
+    assert calls[1][1] == (
+        'import "influxdata/influxdb/schema"\n\n'
+        "schema.measurementTagKeys(\n"
+        '  bucket: "ihv",\n'
+        '  measurement: "device_uplink",\n'
+        "  start: -30d,\n"
+        ")"
+    )
+    assert calls[2][1] == (
+        'import "influxdata/influxdb/schema"\n\n'
+        "schema.measurementTagValues(\n"
+        '  bucket: "ihv",\n'
+        '  measurement: "device_uplink",\n'
+        '  tag: "device_name",\n'
+        "  start: -30d,\n"
+        ")"
+    )
 
 
 def test_render_influxdb_variables_markdown_handles_empty_values_and_system_tags() -> None:
@@ -565,9 +583,9 @@ def test_influxdb_variable_owners_are_direct_without_command_forwarding() -> Non
     assert influxdb_variable_inventory.__all__ == [
         "collect_inventory",
         "is_system_tag",
-        "measurement_tag_keys",
-        "measurement_tag_values",
     ]
+    assert not hasattr(influxdb_variable_inventory, "measurement_tag_keys")
+    assert not hasattr(influxdb_variable_inventory, "measurement_tag_values")
     assert influxdb_variable_markdown.__all__ == ["render_variables_markdown"]
     assert influxdb_variables.__all__ == ["main"]
     assert not set(influxdb_variable_inventory.__all__).intersection(

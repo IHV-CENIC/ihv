@@ -1111,10 +1111,10 @@ The last redacted live inventory reports are stored at
 `dashboard/influxdb/influxdb_inventory.json` and `dashboard/influxdb/influxdb_variables.json`.
 The human-readable variable inventory checked into this repo is `dashboard/influxdb/VARIABLES`,
 refreshed by `dashboard/influxdb/influxdb_variables.py`. That package command composes
-`influxdb_variable_inventory` for live measurement/tag collection and
-`influxdb_variable_markdown` for report rendering without forwarding either API. Its common
-JSON/Markdown output and handled-failure lifecycle is shared with the ThingsBoard variable
-probe through `dashboard.inventory_command`. Likewise,
+`influxdb_variable_inventory` for live measurement/tag collection through one private Flux
+schema-query path and `influxdb_variable_markdown` for report rendering without forwarding
+either API. Its common JSON/Markdown output and handled-failure lifecycle is shared with the
+ThingsBoard variable probe through `dashboard.inventory_command`. Likewise,
 `dashboard/influxdb/influxdb_inventory.py` composes `influxdb_bucket_inventory` for live
 bucket, measurement, and field collection with `influxdb_inventory_summary` for console output,
 then uses the same command owner for configuration parsing, expected failures, and optional
