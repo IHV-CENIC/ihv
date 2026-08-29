@@ -66,6 +66,9 @@
 
 ## Pending Tasks
 
+- [x] Mirror the `map-dagster-run-pod-health` image into the IHV project registry, pin it by
+  digest, deploy it with `IfNotPresent`, and verify recovery.
+
 - [x] Prevent transient kube-state-metrics gaps from rearming CronJob failure emails and retain
       a durable audit record for every alert delivery.
 

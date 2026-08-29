@@ -78,6 +78,11 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     }
     assert pod_spec["serviceAccountName"] == "map-dagster"
     assert pod_spec["automountServiceAccountToken"] is True
+    assert container["image"] == (
+        "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s"
+        "@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3"
+    )
+    assert container["imagePullPolicy"] == "IfNotPresent"
     assert container["workingDir"] == "/"
     assert container["command"] == [
         "python3",

@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Mirrored the `alpine/k8s:1.34.9` multi-platform image into the IHV project registry without
+  changing its upstream digest. The Dagster run-pod health CronJob now uses that immutable
+  project-registry reference with `IfNotPresent`, avoiding a Docker Hub dependency on every
+  scheduled run while retaining exact amd64 and arm64 image contents.
+
 - Kept CronJob failure warnings continuous across five-minute kube-state-metrics gaps so one
   unchanged failed Job cannot rearm its Prometheus email. The shared sender now archives every
   enabled-owner message as UUID-keyed `prepared` and `smtp-accepted` PostgreSQL events, retries

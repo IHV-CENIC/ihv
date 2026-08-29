@@ -306,8 +306,8 @@ spec:
                           - gpn-cisco2-nautilus.greatplains.net
           containers:
             - name: run-pod-health
-              image: alpine/k8s:1.34.9
-              imagePullPolicy: Always
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3
+              imagePullPolicy: IfNotPresent
               workingDir: /
               command:
                 - python3
