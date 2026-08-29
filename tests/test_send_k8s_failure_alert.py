@@ -111,6 +111,32 @@ def test_file_alert_environment_preserves_identity_overrides(
     assert os.environ["ALERT_EMAIL_SUBJECT_PREFIX"] == "[Default]"
 
 
+def test_delivery_validation_parser_preserves_each_monitor_option() -> None:
+    """Share the one-action parser without renaming either established CLI flag."""
+
+    for option in ("--validate-alert-delivery", "--validate-delivery"):
+        assert not send_k8s_failure_alert.delivery_validation_requested(
+            [],
+            description="test monitor",
+            option=option,
+            help_text="send a validation pair",
+        )
+        assert send_k8s_failure_alert.delivery_validation_requested(
+            [option],
+            description="test monitor",
+            option=option,
+            help_text="send a validation pair",
+        )
+
+    with pytest.raises(SystemExit):
+        send_k8s_failure_alert.delivery_validation_requested(
+            ["--unexpected"],
+            description="test monitor",
+            option="--validate-delivery",
+            help_text="send a validation pair",
+        )
+
+
 def test_json_details_dispatch_owns_temporary_artifact(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -155,6 +181,7 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
     assert send_k8s_failure_alert.__all__ == [
         "AlertTransition",
         "configure_file_alert_environment",
+        "delivery_validation_requested",
         "main",
         "send_transition",
         "send_transition_with_json_details",
@@ -179,6 +206,15 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         assert "NamedTemporaryFile" not in source
         assert "configure_file_alert_environment" in source
         assert "send_transition_with_json_details" in source
+
+    for relative_path in (
+        "dashboard/chirpstack/local_archive/watchdog.py",
+        "scripts/external_cluster_monitor.py",
+        "scripts/prometheus_alert_email_bridge.py",
+    ):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "def _parse_args" not in source
+        assert "delivery_validation_requested" in source
 
 
 def test_alert_helper_uses_only_the_scripts_package_contract() -> None:

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import argparse
 from dataclasses import asdict, dataclass
 import json
 import os
@@ -24,6 +23,7 @@ from scripts.k8s_failure_alert_state import (
 from scripts.send_k8s_failure_alert import (
     AlertTransition,
     configure_file_alert_environment as _configure_file_alert_environment,
+    delivery_validation_requested as _delivery_validation_requested,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
 
@@ -337,27 +337,29 @@ def _validate_delivery(config: ClusterMonitorConfig) -> int:
     return max(failure, recovery)
 
 
-def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--validate-alert-delivery",
-        action="store_true",
-        help="send an isolated intentional failure and recovery pair",
-    )
-    return parser.parse_args(argv)
-
-
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run one external observation and transition-alert each independent check."""
+    """Run one external observation and transition-alert each independent check.
 
-    args = _parse_args(argv)
+    Args:
+        argv: Optional command arguments; process arguments are used when omitted.
+
+    Returns:
+        The greatest sender or health failure status, or zero when every check is healthy.
+    """
+
+    validate_alert_delivery = _delivery_validation_requested(
+        argv,
+        description=__doc__,
+        option="--validate-alert-delivery",
+        help_text="send an isolated intentional failure and recovery pair",
+    )
     config = ClusterMonitorConfig.from_environment()
     _configure_file_alert_environment(
         notifications_enabled=True,
         pod_name="ihv-mac-studio",
         subject_prefix="[IHV External Cluster]",
     )
-    if args.validate_alert_delivery:
+    if validate_alert_delivery:
         return _validate_delivery(config)
     checks = collect_checks(config)
     confirmed_checks = _confirmed_transition_checks(config, checks)

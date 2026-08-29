@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Share delivery-validation CLI parsing across alert monitors.
+  - Preserve each monitor's flag spelling, help text, configuration, and delivery policy while
+    the shared alert owner handles their common one-flag argument parser.
+
 - [x] Share compact and expanded ExifTool GPS pass execution.
   - Keep command construction, text parsing, and track-selection policy independent while one
     runtime owner handles bounded execution, usable-output selection, and parser dispatch.

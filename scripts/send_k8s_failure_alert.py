@@ -12,7 +12,7 @@ selection belongs to :mod:`scripts.k8s_failure_alert_state_runtime`.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import json
@@ -106,6 +106,41 @@ def configure_file_alert_environment(
     os.environ["SEND_RECOVERY_ALERTS"] = "1"
     os.environ.setdefault("POD_NAME", pod_name)
     os.environ.setdefault("ALERT_EMAIL_SUBJECT_PREFIX", subject_prefix)
+
+
+def delivery_validation_requested(
+    argv: Sequence[str] | None = None,
+    *,
+    description: str | None,
+    option: str,
+    help_text: str,
+) -> bool:
+    """Parse one monitor's explicit failure/recovery delivery-validation action.
+
+    Alert monitors retain their established flag spelling and operator-facing help while the
+    shared alert owner supplies their common dependency-free one-flag command interface.
+
+    Args:
+        argv: Optional command arguments; process arguments are used when omitted.
+        description: Monitor-specific parser description, normally its module docstring.
+        option: Existing long-option spelling that requests delivery validation.
+        help_text: Existing operator-facing explanation for the validation action.
+
+    Returns:
+        Whether the caller should run its intentional failure/recovery delivery validation.
+
+    Raises:
+        SystemExit: If arguments are invalid or command help is requested.
+    """
+
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument(
+        option,
+        action="store_true",
+        dest="validate_delivery",
+        help=help_text,
+    )
+    return bool(parser.parse_args(argv).validate_delivery)
 
 
 def _parse_args(argv: list[str] | None = None) -> AlertTransition:
@@ -316,6 +351,7 @@ def main(argv: list[str] | None = None) -> int:
 __all__ = [
     "AlertTransition",
     "configure_file_alert_environment",
+    "delivery_validation_requested",
     "main",
     "send_transition",
     "send_transition_with_json_details",

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
@@ -28,6 +27,7 @@ from scripts.environment import (
 from scripts.send_k8s_failure_alert import (
     AlertTransition,
     configure_file_alert_environment as _configure_file_alert_environment,
+    delivery_validation_requested as _delivery_validation_requested,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
 from scripts.time_helpers import utc_now_iso
@@ -321,16 +321,6 @@ def _validate_alert_delivery(config: WatchdogConfig) -> int:
     return 0
 
 
-def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--validate-alert-delivery",
-        action="store_true",
-        help="send an isolated intentional failure/recovery pair through SMTP",
-    )
-    return parser.parse_args(argv)
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one observation and update transition-aware alert state.
 
@@ -345,7 +335,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         ValueError: If watchdog environment configuration is invalid.
     """
 
-    args = _parse_args(argv)
+    validate_alert_delivery = _delivery_validation_requested(
+        argv,
+        description=__doc__,
+        option="--validate-alert-delivery",
+        help_text="send an isolated intentional failure/recovery pair through SMTP",
+    )
     config = WatchdogConfig.from_environment()
     _configure_file_alert_environment(
         notifications_enabled=False,
@@ -355,7 +350,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     missing = k8s_failure_alert_smtp.missing_required_environment()
     if missing:
         raise RuntimeError("watchdog SMTP environment is incomplete: " + ", ".join(missing))
-    if args.validate_alert_delivery:
+    if validate_alert_delivery:
         return _validate_alert_delivery(config)
 
     runner = CommandRunner(

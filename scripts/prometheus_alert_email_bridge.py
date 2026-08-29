@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import argparse
 from dataclasses import replace
 import json
 import os
@@ -22,7 +21,11 @@ from scripts.k8s_failure_alert_state_kubernetes import KubernetesAnnotationState
 from scripts.environment import comma_separated_env, positive_int_env, text_env
 from scripts import prometheus_alert_contract
 from scripts import prometheus_alert_query
-from scripts.send_k8s_failure_alert import AlertTransition, send_transition
+from scripts.send_k8s_failure_alert import (
+    AlertTransition,
+    delivery_validation_requested as _delivery_validation_requested,
+    send_transition,
+)
 
 
 DEFAULT_NAMESPACE = "nrp-thingsboard"
@@ -370,21 +373,23 @@ def run_bridge() -> int:
     return 0
 
 
-def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--validate-delivery",
-        action="store_true",
-        help="send a clearly labeled SMTP failure/recovery validation pair",
-    )
-    return parser.parse_args(argv)
-
-
 def main(argv: list[str] | None = None) -> int:
-    """Run the production bridge or its explicit delivery validation."""
+    """Run the production bridge or its explicit delivery validation.
 
-    args = _parse_args(argv)
-    return _validate_delivery() if args.validate_delivery else run_bridge()
+    Args:
+        argv: Optional command arguments; process arguments are used when omitted.
+
+    Returns:
+        The bridge or intentional delivery-validation exit status.
+    """
+
+    validate_delivery = _delivery_validation_requested(
+        argv,
+        description=__doc__,
+        option="--validate-delivery",
+        help_text="send a clearly labeled SMTP failure/recovery validation pair",
+    )
+    return _validate_delivery() if validate_delivery else run_bridge()
 
 
 if __name__ == "__main__":

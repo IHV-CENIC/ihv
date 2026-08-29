@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Centralized delivery-validation CLI parsing in `scripts.send_k8s_failure_alert`. The archive
+  watchdog, external cluster monitor, and Prometheus bridge retain their established flag
+  spelling, help text, configuration, and delivery policy while sharing one boolean-action
+  parser; the three duplicated monitor-local argument parsers are retired.
+
 - Consolidated compact and expanded ExifTool GPS pass execution. Direct command builders and
   text parsers retain their distinct policies while one runtime path owns bounded execution,
   usable-output selection, and sampling dispatch; the two duplicated private pass runners are
