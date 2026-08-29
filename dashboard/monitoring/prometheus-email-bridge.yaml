@@ -72,6 +72,17 @@ spec:
           serviceAccountName: ihv-prometheus-alert-email
           automountServiceAccountToken: true
           restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values:
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532
@@ -97,7 +108,7 @@ spec:
                   value: https://prometheus.nrp-nautilus.io/api/v1/rules
                 - name: PROMETHEUS_ALERT_QUERY
                   value: >-
-                    ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}
+                    ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}
                 - name: PROMETHEUS_ALERT_NAMESPACE
                   value: nrp-thingsboard
                 - name: PROMETHEUS_ALERT_NAMESPACES

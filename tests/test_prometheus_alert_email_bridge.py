@@ -160,7 +160,8 @@ def test_scoped_query_fetches_only_firing_series_and_preserves_rule_annotations(
     query_parameters = dict(calls[0][1])
     assert query_parameters["query"] == (
         'ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",'
-        'alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}'
+        'alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",'
+        'cronjob!="ihv-prometheus-alert-email"}'
     )
     assert calls[1][1] == [
         ("type", "alert"),
@@ -423,7 +424,8 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     cronjob = next(document for document in documents if document["kind"] == "CronJob")
     rule = role["rules"][0]
     job_spec = cronjob["spec"]["jobTemplate"]["spec"]
-    container = job_spec["template"]["spec"]["containers"][0]
+    pod_spec = job_spec["template"]["spec"]
+    container = pod_spec["containers"][0]
     environment = {entry["name"]: entry for entry in container["env"]}
 
     assert rule == {
@@ -445,6 +447,19 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     )
     assert job_spec["activeDeadlineSeconds"] == 360
     assert job_spec["activeDeadlineSeconds"] >= bounded_network_seconds + 250
+    assert pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": [
+                "k8s-chase-ci-05.calit2.optiputer.net",
+                "gpn-cisco1-nautilus.greatplains.net",
+                "gpn-cisco2-nautilus.greatplains.net",
+            ],
+        }
+    ]
     assert container["image"] == (
         "python:3.14.7-slim-trixie@"
         "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"
@@ -453,7 +468,8 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     assert container["resources"]["limits"] == {"cpu": "25m", "memory": "64Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (
         'ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",'
-        'alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}'
+        'alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",'
+        'cronjob!="ihv-prometheus-alert-email"}'
     )
     assert environment["PROMETHEUS_ALERT_NAMESPACES"]["value"] == ("nrp-thingsboard,ihv-cenic")
     assert environment["PROMETHEUS_ALERT_CONSECUTIVE_FAILURES"]["value"] == "3"

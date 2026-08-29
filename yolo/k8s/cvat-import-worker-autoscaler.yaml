@@ -53,6 +53,17 @@ spec:
         spec:
           serviceAccountName: cvat-import-worker-autoscaler
           restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values:
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
           securityContext:
             seccompProfile:
               type: RuntimeDefault

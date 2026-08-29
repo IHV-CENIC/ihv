@@ -291,6 +291,37 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "gpu-17.nrp.mghpcc.org" in run_avoid_nodes
 
 
+def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
+    """Keep the checker off nodes with observed startup or completion failures."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        if document
+    ]
+    cronjob = next(
+        item
+        for item in documents
+        if item.get("kind") == "CronJob"
+        and item["metadata"]["name"] == "map-dagster-run-pod-health"
+    )
+    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+
+    assert pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": [
+                "k8s-chase-ci-05.calit2.optiputer.net",
+                "gpn-cisco1-nautilus.greatplains.net",
+                "gpn-cisco2-nautilus.greatplains.net",
+            ],
+        }
+    ]
+
+
 def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
     """Unsorted extraction must own its deployed step-pod environment family."""
 

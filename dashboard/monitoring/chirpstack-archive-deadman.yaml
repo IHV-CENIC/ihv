@@ -72,6 +72,17 @@ spec:
           serviceAccountName: ihv-chirpstack-archive-deadman
           automountServiceAccountToken: true
           restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values:
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - gpn-cisco1-nautilus.greatplains.net
+                          - gpn-cisco2-nautilus.greatplains.net
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

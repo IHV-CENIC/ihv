@@ -58,6 +58,7 @@ class PrometheusAlertQuerySettings:
             'alertstate="firing",'
             f"{namespace_matcher},"
             f"team={json.dumps(team)},"
+            'alertname!="IHVCronJobRunNearDeadline",'
             'alertname=~"IHV.+",'
             f"cronjob!={json.dumps(state_owner_name)}"
             "}"

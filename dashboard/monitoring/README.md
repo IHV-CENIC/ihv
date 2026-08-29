@@ -12,7 +12,7 @@ The two InfluxDB ServiceMonitors retain only the HTTP request and storage-compac
 needed by these rules. The standby has a dedicated metrics-only Service; it does not alter the
 existing read Service or database routing.
 
-`ihv-cronjob-alerts.yaml` adds schedule-aware last-success, recent-run-failure, near-deadline,
+`ihv-cronjob-alerts.yaml` adds schedule-aware last-success, latest-run-failure, near-deadline,
 and CephFS capacity rules for the maintained `ihv-cenic` and `nrp-thingsboard` workloads. The
 complete legacy-to-Prometheus mapping and response windows are in
 [MONITOR_COVERAGE.md](MONITOR_COVERAGE.md).
@@ -44,7 +44,9 @@ runtime. Its instant PromQL query requests only firing `IHV*` series labeled for
 `nrp-thingsboard` or `ihv-cenic` namespace and `ihv` team instead of downloading the
 cluster-wide active-alert feed. Alerts labeled for `cronjob=ihv-prometheus-alert-email` are
 excluded because the external Mac Studio monitor and central Alertmanager own the bridge's
-failure domain; the bridge cannot reliably report itself. When the query finds a firing series,
+failure domain; the bridge cannot reliably report itself. Transient `IHVCronJobRunNearDeadline`
+diagnostics also remain queryable in Prometheus without generating email; actual latest-run
+failures and stale last-success signals retain delivery. When the query finds a firing series,
 a separately scoped rule read preserves its operator-authored summary and description. The
 bridge then invokes the repository's existing `scripts.send_k8s_failure_alert` harness.
 
@@ -66,6 +68,13 @@ owner already covers a stalled run. `scripts.prometheus_alert_query` owns scoped
 transport, parsing, enrichment, and retry policy; `scripts.prometheus_alert_contract` owns pure
 series identity, filtering, prior-state selection, and operator reasons; the bridge retains
 SMTP, consecutive-failure state, outage, and CLI orchestration.
+
+The run-failure warning compares the newest failed Job start with the CronJob's last successful
+timestamp and waits two minutes before firing. A later successful run therefore clears an
+isolated node failure immediately instead of leaving a warning active for 30 minutes. The
+bridge and dead-man also exclude `k8s-chase-ci-05.calit2.optiputer.net` and the two Great
+Plains Cisco nodes whose observed containerd, ConfigMap cache, Calico, startup, or
+terminal-phase failures have repeatedly prevented these small monitoring Jobs from completing.
 
 The reconciler stages only the shared alert-harness Python modules and copies the existing
 `ihv-cenic/jhub-hub-restart-email` SMTP configuration into the namespace-scoped
@@ -94,7 +103,9 @@ SMTP path during migration. Its ServiceAccount and state Role remain limited to 
 values. `concurrencyPolicy: Forbid` prevents overlapping minute runs, while a 600-second active
 deadline lets a run recover from a slow cluster sandbox or image start. The 180-second
 last-success alert remains the authoritative outage threshold. Its failed Job, last-success
-age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`.
+age, and recovery are evaluated by `IHVChirpStackArchiveDeadmanStale`. The dead-man uses the
+same unstable-node exclusions as the email bridge so one impaired kubelet cannot suppress both
+monitoring paths.
 
 The dead-man also fails when a fresh Mac heartbeat reports `healthy=false`, so its successful
 run timestamp is the aggregate contract for the Mac's local Compose, receipt, backlog, disk,
@@ -139,7 +150,7 @@ Use the public Prometheus API to verify discovery and evaluation without changin
 curl -fsSG https://prometheus.nrp-nautilus.io/api/v1/query \
   --data-urlencode 'query=up{namespace="nrp-thingsboard",service=~"(nrp-thingsboard-influxdb-influxdb2|ihv-influxdb-standby-metrics)"}'
 curl -fsSG https://prometheus.nrp-nautilus.io/api/v1/query \
-  --data-urlencode 'query=ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}'
+  --data-urlencode 'query=ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname!="IHVCronJobRunNearDeadline",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}'
 ```
 
 Healthy steady state is two InfluxDB targets with `up == 1`, both rule groups reporting

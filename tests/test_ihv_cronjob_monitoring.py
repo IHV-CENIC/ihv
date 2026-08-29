@@ -102,9 +102,23 @@ def test_bridge_and_deadman_freshness_are_independent_critical_rules() -> None:
 
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:
     alerts = {rule["alert"]: rule for rule in _alert_rules()}
-    assert "kube_job_status_failed" in alerts["IHVCronJobRunFailed"]["expr"]
-    assert "kube_job_owner" in alerts["IHVCronJobRunFailed"]["expr"]
-    assert "max by (namespace, cronjob)" in alerts["IHVCronJobRunFailed"]["expr"]
+    recording_rules = {
+        rule["record"]: rule
+        for group in _rule()["spec"]["groups"]
+        for rule in group["rules"]
+        if "record" in rule
+    }
+    last_failure = recording_rules["ihv:cronjob_last_failed_start_time_seconds:max"]
+    assert "kube_job_status_failed" in last_failure["expr"]
+    assert "kube_job_status_start_time" in last_failure["expr"]
+    assert "kube_job_owner" in last_failure["expr"]
+    assert (
+        "ihv:cronjob_last_failed_start_time_seconds:max"
+        in alerts["IHVCronJobRunFailed"]["expr"]
+    )
+    assert "kube_cronjob_status_last_successful_time" in alerts["IHVCronJobRunFailed"]["expr"]
+    assert "unless on (namespace, cronjob)" in alerts["IHVCronJobRunFailed"]["expr"]
+    assert alerts["IHVCronJobRunFailed"]["for"] == "2m"
     assert (
         "$labels.job_name" not in alerts["IHVCronJobRunFailed"]["annotations"]["description"]
     )

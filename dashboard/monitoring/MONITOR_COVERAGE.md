@@ -21,10 +21,14 @@ notification owners.
 
 ## Kubernetes CronJobs
 
-Every listed CronJob is covered by `IHVCronJobRunFailed`. Jobs with `activeDeadlineSeconds` are
-also covered by `IHVCronJobRunNearDeadline` after consuming 80 percent of their deadline,
-aggregated by CronJob rather than ephemeral Job name. The email bridge is excluded from that
-warning because its independent freshness monitor owns stalled execution.
+Every listed CronJob is covered by `IHVCronJobRunFailed` when its newest failed Job started
+after its last successful run and that condition persists for two minutes. Retained failures
+that have already been followed by success do not keep warning. Jobs with
+`activeDeadlineSeconds` are also covered by `IHVCronJobRunNearDeadline` after consuming 80
+percent of their deadline, aggregated by CronJob rather than ephemeral Job name. The email
+bridge is excluded from that warning because its independent freshness monitor owns stalled
+execution. Near-deadline warnings remain Prometheus diagnostics but are excluded from bridge
+email; latest-run failures and last-success outages retain notification ownership.
 `IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages and includes a
 never-succeeded grace window equal to the listed maximum age.
 

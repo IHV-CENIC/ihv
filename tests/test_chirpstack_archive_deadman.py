@@ -215,6 +215,19 @@ def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> Non
     assert cronjob["spec"]["schedule"] == "* * * * *"
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 600
+    assert pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": [
+                "k8s-chase-ci-05.calit2.optiputer.net",
+                "gpn-cisco1-nautilus.greatplains.net",
+                "gpn-cisco2-nautilus.greatplains.net",
+            ],
+        }
+    ]
     assert environment["DEADMAN_HEARTBEAT_STATUS_URL"]["value"] == deadman.DEFAULT_STATUS_URL
     assert environment["DEADMAN_MAX_AGE_SECONDS"]["value"] == "180"
     assert environment["DEADMAN_HTTP_TIMEOUT_SECONDS"]["value"] == "10"

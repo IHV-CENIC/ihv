@@ -2,6 +2,14 @@
 
 ## 2026-08-28
 
+- Stopped continuing Prometheus mail from recovered CronJob failures and transient
+  near-deadline diagnostics. Run-failure alerts now fire only when the newest failure remains
+  later than the CronJob's last success for two minutes, while near-deadline series remain
+  queryable without email delivery. The bridge, archive dead-man, Dagster run-pod checker, and
+  CVAT import autoscaler now avoid the three nodes that produced the live container-runtime,
+  network, startup, and terminal-phase failures; muted reconciliation cleared obsolete alert
+  state before notification delivery was restored.
+
 - Stopped Prometheus email recursion and per-Job near-deadline churn. The namespace bridge now
   excludes alerts about itself, near-deadline rules aggregate by CronJob and omit the bridge,
   and its active/freshness windows are 360/420 seconds after a live remote-node Job needed 285

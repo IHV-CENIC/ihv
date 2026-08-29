@@ -75,6 +75,10 @@
       `ihv-mac-studio.localdomain` resolves again, then verify LaunchAgent state and one
       healthy observation.
 
+- [x] Stop recovered CronJob failures and transient deadline diagnostics from generating
+      continuing Prometheus mail, and keep affected monitoring Jobs off the observed unstable
+      nodes.
+
 - [x] Stop external cluster-monitor alert flapping when namespace email-bridge Jobs are
       delayed.
 

@@ -1736,8 +1736,10 @@ classification; `dagster_run_pod_health.py` owns pure pod/event analysis; and
 status. Mount all four files from `map-dagster-health-scripts`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
-node cannot block every later ten-minute check. Before configuring `kubectl`, the checker first
-reads the controller-assigned Job name from the pod label and skips invocations older than its
+node cannot block every later ten-minute check. It excludes the Chase node already omitted by
+Dagster run pods plus both Great Plains Cisco nodes after observed kubelet, container-runtime,
+startup, and terminal-phase failures. Before configuring `kubectl`, the checker reads the
+controller-assigned Job name from the pod label and skips invocations older than its
 four-minute execution cutoff. It then decodes the projected service-account token and skips API
 access when that token is expired or more than five minutes old. The schedule guard expires
 before the Job's five-minute active deadline and is the authoritative check for a delayed

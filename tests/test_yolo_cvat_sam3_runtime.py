@@ -174,6 +174,19 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     assert cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 300
     assert pod_spec["serviceAccountName"] == "cvat-import-worker-autoscaler"
+    assert pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"] == [
+        {
+            "key": "kubernetes.io/hostname",
+            "operator": "NotIn",
+            "values": [
+                "k8s-chase-ci-05.calit2.optiputer.net",
+                "gpn-cisco1-nautilus.greatplains.net",
+                "gpn-cisco2-nautilus.greatplains.net",
+            ],
+        }
+    ]
     assert container["resources"] == {
         "requests": {"cpu": "50m", "memory": "64Mi"},
         "limits": {"cpu": "50m", "memory": "64Mi"},

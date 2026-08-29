@@ -24,6 +24,26 @@ spec:
             -
             max by (namespace, cronjob)
             (kube_cronjob_created{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+        - record: ihv:cronjob_last_failed_start_time_seconds:max
+          expr: >-
+            max by (namespace, cronjob)
+            (
+              label_replace(
+                (
+                  (
+                    max by (namespace, job_name)
+                    (kube_job_status_failed{namespace=~"(ihv-cenic|nrp-thingsboard)"} > 0)
+                    * on (namespace, job_name) group_left ()
+                    max by (namespace, job_name)
+                    (kube_job_status_start_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})
+                  )
+                  * on (namespace, job_name) group_left (owner_name)
+                  max by (namespace, job_name, owner_name)
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cephfs-webdav-restart|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-mcp-restart|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-metadata-snapshot|influxdb-restore-drill|influxdb-standby-reconcile|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-restart|map-dagster-run-pod-health|map-postgis-restart|map-stac-api-restart|qdrant-restart|thingsboard-native-postgres-backup)"})
+                ),
+                "cronjob", "$1", "owner_name", "(.+)"
+              )
+            )
         - alert: IHVChirpStackArchiveDeadmanStale
           expr: >-
             ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-deadman"} > 180
@@ -161,26 +181,19 @@ spec:
               last-success age or has never succeeded after the same startup grace period.
         - alert: IHVCronJobRunFailed
           expr: >-
-            max by (namespace, cronjob)
             (
-              label_replace(
-                (
-                  max by (namespace, job_name)
-                  (kube_job_status_failed{namespace=~"(ihv-cenic|nrp-thingsboard)"} > 0)
-                  * on (namespace, job_name) group_left (owner_name)
-                  max by (namespace, job_name, owner_name)
-                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cephfs-webdav-restart|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-mcp-restart|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-metadata-snapshot|influxdb-restore-drill|influxdb-standby-reconcile|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-restart|map-dagster-run-pod-health|map-postgis-restart|map-stac-api-restart|qdrant-restart|thingsboard-native-postgres-backup)"})
-                )
-                and on (namespace, job_name)
-                (
-                  time()
-                  - max by (namespace, job_name)
-                    (kube_job_status_start_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})
-                  < 1800
-                ),
-                "cronjob", "$1", "owner_name", "(.+)"
-              )
+              ihv:cronjob_last_failed_start_time_seconds:max
+              > on (namespace, cronjob)
+              max by (namespace, cronjob)
+              (kube_cronjob_status_last_successful_time{namespace=~"(ihv-cenic|nrp-thingsboard)"})
             )
+            or
+            (
+              ihv:cronjob_last_failed_start_time_seconds:max
+              unless on (namespace, cronjob)
+              kube_cronjob_status_last_successful_time{namespace=~"(ihv-cenic|nrp-thingsboard)"}
+            )
+          for: 2m
           labels:
             runbook: ihv-monitoring
             severity: warning
@@ -188,8 +201,8 @@ spec:
           annotations:
             summary: IHV CronJob run failed
             description: >-
-              {{ $labels.namespace }}/{{ $labels.cronjob }} had at least one failed run during
-              the last 30 minutes. Inspect the recent Kubernetes Job conditions for its reason.
+              {{ $labels.namespace }}/{{ $labels.cronjob }} has a failed run newer than its last
+              successful run. Inspect the latest Kubernetes Job conditions for its reason.
         - alert: IHVCronJobRunNearDeadline
           expr: >-
             max by (namespace, cronjob)
