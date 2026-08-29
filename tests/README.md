@@ -495,9 +495,10 @@ Review-action alignment coverage imports the deterministic shell renderer and ex
 writer directly, verifies escaping and move-count output at the render owner, and prevents the
 writer or approval-plan owner from forwarding that API.
 
-CVAT shim HTTP coverage imports shared contracts and focused route registrars directly, keeps
-the application factory free of compatibility exports, and verifies that both direct model
-image contexts stage every runtime owner.
+CVAT shim coverage imports shared contracts and focused route registrars directly, verifies
+normalized backend selection through the shared environment factory while retaining each
+model's defaults and invalid-value errors, keeps the application factory free of compatibility
+exports, and verifies that both direct model image contexts stage every runtime owner.
 
 Sorted and unsorted map media report tests reuse the recording embedded-GPS loader in
 `map_ingestion_unsorted_report_support.py`. The helper captures requested object keys and emits

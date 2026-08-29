@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 import os
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
+from yolo.cvat_shim_support import (
+    backend_factory_from_environment as _backend_factory_from_environment,
+)
 from yolo.cvat_shim_support import decode_cvat_image as _decode_image
 from yolo.yolo26_shim.cvat import annotation_from_mask, labels_for_kind, model_kind
 from yolo.yolo26_shim.model_artifacts import sha256_file as _sha256_file
@@ -195,13 +198,13 @@ class UltralyticsBackend:
         return annotations
 
 
-def backend_from_env() -> DetectorBackend:
-    """Choose an explicit detector backend, never a silent untrained fallback."""
-    backend = os.environ.get("YOLO26_BACKEND", "disabled").strip().lower()
-    if backend == "ultralytics":
-        return UltralyticsBackend()
-    if backend == "empty":
-        return EmptyBackend()
-    if backend == "disabled":
-        return DisabledBackend()
-    raise ValueError(f"unknown YOLO26_BACKEND value: {backend}")
+yolo26_backend_from_env: Callable[[], DetectorBackend] = _backend_factory_from_environment(
+    "YOLO26_BACKEND",
+    default="disabled",
+    constructors={
+        "ultralytics": UltralyticsBackend,
+        "empty": EmptyBackend,
+        "disabled": DisabledBackend,
+    },
+    invalid_value=lambda name: ValueError(f"unknown YOLO26_BACKEND value: {name}"),
+)

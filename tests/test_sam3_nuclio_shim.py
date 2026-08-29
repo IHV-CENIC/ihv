@@ -5,7 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+from yolo.sam3_shim import backends as sam3_backends
 from yolo.sam3_shim import cvat
+from yolo.yolo26_shim import backends as yolo26_backends
 from yolo.yolo26_shim import cvat as yolo26_cvat
 
 
@@ -61,11 +65,46 @@ def test_normalize_first_box_converts_cvat_rectangle_points_to_xyxy() -> None:
     assert cvat.normalize_first_box([[10, 20]]) is None
 
 
+def test_direct_shims_share_normalized_backend_selection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Select model-owned backends through the shared environment factory."""
+
+    monkeypatch.delenv("SAM3_BACKEND", raising=False)
+    monkeypatch.delenv("YOLO26_BACKEND", raising=False)
+    assert isinstance(sam3_backends.sam3_backend_from_env(), sam3_backends.Sam3TrackerBackend)
+    assert isinstance(
+        yolo26_backends.yolo26_backend_from_env(),
+        yolo26_backends.DisabledBackend,
+    )
+
+    monkeypatch.setenv("SAM3_BACKEND", " EMPTY ")
+    monkeypatch.setenv("YOLO26_BACKEND", " EMPTY ")
+    assert isinstance(sam3_backends.sam3_backend_from_env(), sam3_backends.EmptyBackend)
+    assert isinstance(yolo26_backends.yolo26_backend_from_env(), yolo26_backends.EmptyBackend)
+
+
+def test_direct_shims_keep_model_specific_unknown_backend_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Preserve each shim's exact invalid-selection exception contract."""
+
+    monkeypatch.setenv("SAM3_BACKEND", "NOT-REAL")
+    with pytest.raises(RuntimeError, match="^Unknown SAM3_BACKEND value: not-real$"):
+        sam3_backends.sam3_backend_from_env()
+
+    monkeypatch.setenv("YOLO26_BACKEND", "NOT-REAL")
+    with pytest.raises(ValueError, match="^unknown YOLO26_BACKEND value: not-real$"):
+        yolo26_backends.yolo26_backend_from_env()
+
+
 def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() -> None:
     """Keep common CVAT protocol and route mechanics staged into both direct model images."""
 
     sam3_source = Path(cvat.__file__).read_text(encoding="utf-8")
     yolo26_source = Path(yolo26_cvat.__file__).read_text(encoding="utf-8")
+    sam3_backend_source = Path(sam3_backends.__file__).read_text(encoding="utf-8")
+    yolo26_backend_source = Path(yolo26_backends.__file__).read_text(encoding="utf-8")
     support = Path("yolo/cvat_shim_support.py").read_text(encoding="utf-8")
     contracts = Path("yolo/cvat_shim_contracts.py").read_text(encoding="utf-8")
     routes = Path("yolo/cvat_shim_routes.py").read_text(encoding="utf-8")
@@ -83,6 +122,11 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     assert "def build_cvat_function_document" in support
     assert "def cvat_dashboard_versions" in support
     assert "def mask_to_cvat_rle" in support
+    assert "def backend_factory_from_environment" in support
+    assert "def backend_from_env" not in sam3_backend_source
+    assert "def backend_from_env" not in yolo26_backend_source
+    assert "_backend_factory_from_environment(" in sam3_backend_source
+    assert "_backend_factory_from_environment(" in yolo26_backend_source
     assert "class CvatShimAppSettings" in contracts
     assert "def register_cvat_discovery_routes" in routes
     assert "def register_cvat_invocation_route" in routes

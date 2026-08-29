@@ -191,12 +191,13 @@ trellis post, and disease region, so only that model is eligible for unattended 
 
 SAM3 and YOLO26 remain independently deployed model services, but their image contexts both
 carry the shared `yolo.cvat_shim_*` modules. The support module owns the Nuclio dashboard
-document, version payload, base64-to-RGB request decoding, and full-image mask RLE mechanics;
-the contracts module owns model settings and backend shape; the route module owns focused
-discovery, invocation, and health registrars; and the HTTP module composes backend lifecycle
-state into those direct registrars without forwarding their APIs. Each model-specific shim
-continues to own its labels, annotations, handler, backend composition, and environment
-settings.
+document, version payload, normalized environment-driven backend factory, base64-to-RGB request
+decoding, and full-image mask RLE mechanics; the contracts module owns model settings and
+backend shape; the route module owns focused discovery, invocation, and health registrars; and
+the HTTP module composes backend lifecycle state into those direct registrars without
+forwarding their APIs. Each model-specific shim continues to own its labels, annotations,
+handler, backend implementations, environment name and default, constructor map, and exact
+invalid-selection error.
 
 Build the server and all three direct service images before deploying the integration. Use one
 unique tag for the set, then synchronize that tag in `k8s/cvat-values.yaml` and the three

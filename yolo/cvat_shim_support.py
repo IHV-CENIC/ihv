@@ -1,18 +1,22 @@
 """Shared CVAT/Nuclio protocol primitives for direct model-service shims.
 
 SAM3 and YOLO26 own their model-specific labels, annotations, and environment settings. This
-module owns the invariant dashboard document, request-image decoding, and full-image mask-RLE
-shapes that both deployed shims must expose to CVAT.
+module owns backend selection plus the invariant dashboard document, request-image decoding,
+and full-image mask-RLE shapes that both deployed shims must expose to CVAT.
 """
 
 from __future__ import annotations
 
 import base64
 import io
-from collections.abc import Iterable, Mapping, Sequence
+import os
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 import sys
-from typing import Any
+from typing import Any, TypeVar
+
+
+_Backend = TypeVar("_Backend")
 
 
 @dataclass(frozen=True)
@@ -44,6 +48,43 @@ class CvatFunctionDocumentSettings:
     handler: str
     public_port: int
     annotation_extras: Mapping[str, str] = field(default_factory=dict)
+
+
+def backend_factory_from_environment(
+    variable: str,
+    *,
+    default: str,
+    constructors: Mapping[str, Callable[[], _Backend]],
+    invalid_value: Callable[[str], Exception],
+) -> Callable[[], _Backend]:
+    """Build a backend factory driven by one normalized environment value.
+
+    Args:
+        variable: Environment-variable name read each time the returned factory is invoked.
+        default: Backend name used when ``variable`` is absent.
+        constructors: Normalized backend names mapped to their model-specific constructors.
+        invalid_value: Model-specific exception builder for an unsupported normalized name.
+
+    Returns:
+        A zero-argument factory that selects and constructs the configured backend.
+
+    Raises:
+        Exception: The model-specific exception returned by ``invalid_value`` when selection
+            names an unsupported backend.
+    """
+
+    available_constructors = dict(constructors)
+
+    def create_backend() -> _Backend:
+        """Construct the backend selected by the current environment."""
+
+        name = os.environ.get(variable, default).strip().lower()
+        constructor = available_constructors.get(name)
+        if constructor is None:
+            raise invalid_value(name)
+        return constructor()
+
+    return create_backend
 
 
 def build_cvat_function_document(settings: CvatFunctionDocumentSettings) -> dict[str, Any]:
@@ -167,6 +208,7 @@ def mask_to_cvat_rle(
 
 __all__ = [
     "CvatFunctionDocumentSettings",
+    "backend_factory_from_environment",
     "build_cvat_function_document",
     "cvat_dashboard_versions",
     "decode_cvat_image",

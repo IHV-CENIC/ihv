@@ -2,6 +2,10 @@
 
 ## 2026-08-29
 
+- Centralized normalized environment-driven backend selection in `yolo.cvat_shim_support`. SAM3
+  and YOLO26 now declare their independent environment names, defaults, constructors, and exact
+  unknown-value errors to one shared factory while retaining model-specific inference.
+
 - Extended `tests.thingsboard_test_support` with strict exported-dashboard widget selectors.
   Block GDD, weather-station GDD, and weather-station regressions now share
   configuration/widget shape validation and stable ID/title lookup without sharing

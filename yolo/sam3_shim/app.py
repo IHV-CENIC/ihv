@@ -6,7 +6,7 @@ from fastapi import FastAPI
 
 from yolo.cvat_shim_contracts import CvatShimAppSettings
 from yolo.cvat_shim_http import create_cvat_shim_app
-from yolo.sam3_shim.backends import SegmentationBackend, backend_from_env
+from yolo.sam3_shim.backends import SegmentationBackend, sam3_backend_from_env
 from yolo.sam3_shim.cvat import dashboard_versions, function_document, function_name
 
 
@@ -30,7 +30,7 @@ def create_app(backend: SegmentationBackend | None = None) -> FastAPI:
             function_document=function_document,
             dashboard_versions=dashboard_versions,
         ),
-        backend_factory=backend_from_env,
+        backend_factory=sam3_backend_from_env,
         backend=backend,
     )
 

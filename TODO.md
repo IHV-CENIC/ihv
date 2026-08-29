@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share direct CVAT shim backend selection.
+  - Keep SAM3 and YOLO26 backend classes, defaults, environment names, and exact unknown-value
+    errors independent while the existing CVAT support owner normalizes values and dispatches
+    constructors.
+
 - [x] Share ThingsBoard dashboard widget selectors across regression suites.
   - Keep dashboard-specific assertions local while the existing ThingsBoard test-support owner
     validates the exported configuration/widgets shape and selects widgets by stable ID/title.

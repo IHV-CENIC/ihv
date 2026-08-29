@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import os
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
+from yolo.cvat_shim_support import (
+    backend_factory_from_environment as _backend_factory_from_environment,
+)
 from yolo.cvat_shim_support import decode_cvat_image as _decode_image
 from yolo.sam3_shim.cvat import normalize_first_box, normalize_points, shape_from_mask
 
@@ -108,16 +111,16 @@ class Sam3TrackerBackend:
         return _masks_to_response(masks, scores)
 
 
-def backend_from_env() -> SegmentationBackend:
-    """Choose the configured inference backend."""
-    name = os.environ.get("SAM3_BACKEND", "sam3").strip().lower()
-    if name == "sam3":
-        return Sam3TrackerBackend()
-    if name == "empty":
-        return EmptyBackend()
-    if name == "disabled":
-        return DisabledBackend()
-    raise RuntimeError(f"Unknown SAM3_BACKEND value: {name}")
+sam3_backend_from_env: Callable[[], SegmentationBackend] = _backend_factory_from_environment(
+    "SAM3_BACKEND",
+    default="sam3",
+    constructors={
+        "sam3": Sam3TrackerBackend,
+        "empty": EmptyBackend,
+        "disabled": DisabledBackend,
+    },
+    invalid_value=lambda name: RuntimeError(f"Unknown SAM3_BACKEND value: {name}"),
+)
 
 
 def _extract_scores(outputs: object) -> list[float]:
