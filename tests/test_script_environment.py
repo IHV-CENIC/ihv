@@ -10,6 +10,7 @@ from scripts.environment import (
     comma_separated_env,
     positive_float_env,
     positive_int_env,
+    required_raw_env,
     required_text_env,
     text_env,
 )
@@ -79,6 +80,37 @@ def test_required_text_env_rejects_missing_values_after_default_selection() -> N
     assert required_text_env("TOKEN", environ={"TOKEN": " secret "}) == "secret"
     with pytest.raises(ValueError, match="TOKEN is required"):
         required_text_env("TOKEN", environ={"TOKEN": " "})
+
+
+def test_required_raw_env_preserves_exact_nonempty_values() -> None:
+    """Keep credential bytes unchanged while sharing missing-value validation."""
+
+    assert required_raw_env("TOKEN", {"TOKEN": " secret "}) == " secret "
+    assert required_raw_env("TOKEN", {"TOKEN": " "}) == " "
+    for environ in ({}, {"TOKEN": ""}):
+        with pytest.raises(ValueError, match="TOKEN is required"):
+            required_raw_env("TOKEN", environ)
+
+
+def test_exact_environment_consumers_use_the_shared_owner() -> None:
+    """Retire command-local secret and DSN requirement helpers."""
+
+    consumers = (
+        Path("dashboard/chirpstack/application_integration_command.py"),
+        Path("dashboard/chirpstack/local_archive/mqtt_archive.py"),
+        Path("dashboard/chirpstack/local_archive/status.py"),
+        Path("dashboard/chirpstack/sensor_store_reconciliation_job.py"),
+        Path("dashboard/influxdb/backfill_thingsboard_fleet.py"),
+        Path("dashboard/influxdb/rebuild_dragino_numeric_history.py"),
+        Path("dashboard/influxdb/replay_primary_device_window.py"),
+        Path("map/sensor_ingestion/merge_backfill_reports.py"),
+    )
+    for path in consumers:
+        source = path.read_text(encoding="utf-8")
+        assert "required_raw_env" in source
+
+    assert "def required_integration_secret(" not in consumers[0].read_text(encoding="utf-8")
+    assert "def _required_environment(" not in consumers[3].read_text(encoding="utf-8")
 
 
 def test_positive_float_env_uses_default_and_explicit_values() -> None:

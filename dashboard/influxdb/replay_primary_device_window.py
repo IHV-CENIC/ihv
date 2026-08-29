@@ -8,7 +8,6 @@ from collections import Counter
 from datetime import datetime, timedelta
 import json
 import math
-import os
 from pathlib import Path
 import sys
 from typing import Any
@@ -19,6 +18,7 @@ from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
 from dashboard.influxdb.line_protocol import escape_measurement, escape_tag
 from dashboard.influxdb.query_transport import stream_flux_csv_rows
 from dashboard.influxdb.write_transport import post_line_protocol
+from scripts.environment import required_raw_env
 from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import parse_aware_rfc3339_utc, parse_rfc3339_ns, utc_now_iso
@@ -124,9 +124,7 @@ def main() -> int:
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
     try:
-        token = os.getenv(args.influx_token_env, "")
-        if not token:
-            raise ValueError(f"{args.influx_token_env} is required")
+        token = required_raw_env(args.influx_token_env)
         if args.batch_lines < 1:
             raise ValueError("batch-lines must be positive")
         start = parse_aware_rfc3339_utc(args.start)

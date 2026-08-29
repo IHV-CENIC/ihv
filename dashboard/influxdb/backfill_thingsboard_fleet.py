@@ -10,7 +10,6 @@ owners.
 from __future__ import annotations
 
 import argparse
-import os
 from pathlib import Path
 import sys
 from urllib.error import HTTPError, URLError
@@ -27,6 +26,7 @@ from dashboard.influxdb.fleet_backfill_influx import (
     DEFAULT_BUCKET as _DEFAULT_BUCKET,
     DEFAULT_ORG as _DEFAULT_ORG,
 )
+from scripts.environment import required_raw_env
 from scripts.json_helpers import emit_json_report as _emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import utc_now_iso
@@ -99,12 +99,8 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        token = os.getenv(args.influx_token_env, "")
-        tb_password = os.getenv(args.tb_password_env, "")
-        if not token:
-            raise ValueError(f"{args.influx_token_env} is required")
-        if not tb_password:
-            raise ValueError(f"{args.tb_password_env} is required")
+        token = required_raw_env(args.influx_token_env)
+        tb_password = required_raw_env(args.tb_password_env)
         report = _execute_fleet_backfill(
             _FleetBackfillSettings(
                 chirpstack_env=args.chirpstack_env,

@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Centralized exact required environment-value validation in `scripts.environment`. ChirpStack
+  integration/archive/reconciliation, Influx recovery, and sensor-report merge commands now
+  share missing-value errors while preserving secret, DSN, hash, and username bytes; the
+  overlapping integration-secret and reconciliation-job helpers are retired.
+
 - Centralized the EM500-CO2 fleet projection in `milesight_reliability_policy` and the
   ThingsBoard device-info name index on `DeviceSnapshot`. Status, history, RF, DR2, and
   calibration consumers now reuse those direct owners without local fleet filters or repeated

@@ -198,7 +198,6 @@ def test_integration_commands_use_the_shared_application_transport_owner() -> No
     assert integration_command.__all__ == [
         "IntegrationSyncOperation",
         "add_integration_sync_arguments",
-        "required_integration_secret",
         "run_integration_sync_command",
     ]
     assert not hasattr(chirpstack_client, "ApplicationIntegrationInventory")
@@ -263,19 +262,6 @@ def test_http_discovery_sorts_shared_inventory_and_preserves_all_kinds() -> None
         ("Zeta", "application-2", integration, ("HTTP", "INFLUX_DB")),
     ]
     synchronizer.get_http_integration.assert_called_once_with("application-2")
-
-
-def test_influx_token_requires_a_dedicated_secret() -> None:
-    """Do not silently reuse the independent operator authentication surface."""
-    with pytest.raises(ValueError, match="CHIRPSTACK_INFLUXDB_TOKEN is required"):
-        integration_command.required_integration_secret("CHIRPSTACK_INFLUXDB_TOKEN", {})
-    assert (
-        integration_command.required_integration_secret(
-            "CHIRPSTACK_INFLUXDB_TOKEN",
-            {"CHIRPSTACK_INFLUXDB_TOKEN": " rotated "},
-        )
-        == " rotated "
-    )
 
 
 def test_integration_sync_commands_share_runtime_and_json_reporting(

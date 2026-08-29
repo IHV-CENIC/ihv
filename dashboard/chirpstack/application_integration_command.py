@@ -8,8 +8,7 @@ authenticated client construction, handled operator errors, and canonical JSON r
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Mapping, Sequence
-import os
+from collections.abc import Callable, Sequence
 from pathlib import Path
 import sys
 from typing import Any
@@ -18,6 +17,7 @@ import grpc
 
 from dashboard.chirpstack.application_integrations import ChirpStackIntegrationClient
 from dashboard.chirpstack.client import load_settings
+from scripts.environment import required_raw_env
 from scripts.json_helpers import emit_json_report
 
 
@@ -50,30 +50,6 @@ def add_integration_sync_arguments(
     return parser
 
 
-def required_integration_secret(
-    name: str,
-    environ: Mapping[str, str] | None = None,
-) -> str:
-    """Return one required integration secret without changing its exact bytes.
-
-    Args:
-        name: Environment-variable name containing the integration credential.
-        environ: Optional environment mapping; process values are used when omitted.
-
-    Returns:
-        The exact configured secret, including any significant surrounding whitespace.
-
-    Raises:
-        ValueError: If the selected environment variable is absent or empty.
-    """
-
-    values = os.environ if environ is None else environ
-    secret = values.get(name, "")
-    if not secret:
-        raise ValueError(f"{name} is required")
-    return secret
-
-
 def run_integration_sync_command(
     parser: argparse.ArgumentParser,
     operation: IntegrationSyncOperation,
@@ -99,7 +75,7 @@ def run_integration_sync_command(
 
     args = parser.parse_args(argv)
     try:
-        token = required_integration_secret(args.token_env)
+        token = required_raw_env(args.token_env)
         synchronizer = ChirpStackIntegrationClient(load_settings(args.chirpstack_env))
         result = operation(synchronizer, token, args)
     except (grpc.RpcError, OSError, ValueError) as error:
@@ -112,6 +88,5 @@ def run_integration_sync_command(
 __all__ = [
     "IntegrationSyncOperation",
     "add_integration_sync_arguments",
-    "required_integration_secret",
     "run_integration_sync_command",
 ]

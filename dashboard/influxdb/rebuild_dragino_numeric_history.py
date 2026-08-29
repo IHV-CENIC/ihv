@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import os
 from pathlib import Path
 import sys
 from urllib.error import HTTPError, URLError
@@ -22,6 +21,7 @@ from dashboard.influxdb.dragino_numeric_mutation import (
 )
 from dashboard.influxdb.dragino_numeric_planning import HISTORY_START
 from dashboard.influxdb.fleet_backfill_influx import DEFAULT_BUCKET, DEFAULT_ORG
+from scripts.environment import required_raw_env
 from scripts.json_helpers import emit_json_report
 from scripts.incluster_runtime import require_incluster_runtime
 
@@ -68,10 +68,7 @@ def main() -> int:
     mode.add_argument("--replay", action="store_true")
     args = parser.parse_args()
     try:
-        token = os.getenv(args.influx_token_env, "")
-        tb_password = os.getenv(args.tb_password_env, "")
-        if not token:
-            raise ValueError(f"{args.influx_token_env} is required")
+        token = required_raw_env(args.influx_token_env)
 
         mutation_settings = DraginoMutationSettings(
             influx_url=args.influx_url,
@@ -88,8 +85,6 @@ def main() -> int:
         elif args.replay:
             result = replay_numeric_history(mutation_settings, token)
         else:
-            if not tb_password:
-                raise ValueError(f"{args.tb_password_env} is required")
             result = materialize_numeric_history(
                 DraginoMaterializationSettings(
                     chirpstack_env=args.chirpstack_env,
@@ -105,7 +100,7 @@ def main() -> int:
                     output=args.output,
                 ),
                 token,
-                tb_password,
+                required_raw_env(args.tb_password_env),
             )
         emit_json_report(result, output_path=args.report)
         return 0

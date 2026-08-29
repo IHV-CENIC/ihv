@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 import sys
 
@@ -13,6 +12,7 @@ import psycopg2
 from map.sensor_ingestion import backfill_reports
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import PostgresSettings
+from scripts.environment import required_raw_env
 from scripts.json_helpers import load_json_object, write_json
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.time_helpers import parse_rfc3339_utc
@@ -41,9 +41,7 @@ def main() -> int:
     args = parser.parse_args()
     repository: SensorRepository | None = None
     try:
-        password = os.getenv(args.postgres_password_env, "")
-        if not password:
-            raise ValueError(f"{args.postgres_password_env} is required")
+        password = required_raw_env(args.postgres_password_env)
         parts = [load_json_object(path) for path in args.reports]
         report = backfill_reports.merge_report_parts(parts)
         start = parse_rfc3339_utc(report["window_start"])

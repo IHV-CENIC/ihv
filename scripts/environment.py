@@ -84,6 +84,34 @@ def required_text_env(
     return value
 
 
+def required_raw_env(
+    name: str,
+    environ: Mapping[str, str] | None = None,
+) -> str:
+    """Return one required environment setting without normalizing its value.
+
+    This variant is for secrets, connection strings, and integrity values whose surrounding
+    whitespace can be significant. Unlike :func:`required_text_env`, a whitespace-only value
+    is nonempty and is therefore preserved.
+
+    Args:
+        name: Environment variable to read and identify in validation errors.
+        environ: Optional environment mapping; process values are used when omitted.
+
+    Returns:
+        The exact nonempty setting value.
+
+    Raises:
+        ValueError: If the environment value is absent or empty.
+    """
+
+    values = os.environ if environ is None else environ
+    value = values.get(name, "")
+    if not value:
+        raise ValueError(f"{name} is required")
+    return value
+
+
 def positive_float_env(
     name: str,
     default: float,
@@ -170,6 +198,7 @@ __all__ = [
     "comma_separated_env",
     "positive_float_env",
     "positive_int_env",
+    "required_raw_env",
     "required_text_env",
     "text_env",
 ]

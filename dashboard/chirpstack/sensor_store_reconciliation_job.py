@@ -29,7 +29,7 @@ from dashboard.chirpstack.reconcile_thingsboard_payload_fields import (
 from dashboard.chirpstack.sensor_store_parity import audit_sensor_store_parity
 from dashboard.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
 from map.sensor_ingestion.repository import SensorRepository
-from scripts.environment import comma_separated_env
+from scripts.environment import comma_separated_env, required_raw_env
 from scripts.incluster_runtime import require_incluster_runtime
 from scripts.json_helpers import emit_json_report, load_json_object
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
@@ -51,13 +51,6 @@ _ACTIONS = frozenset(
         "thingsboard-payload-fields",
     }
 )
-
-
-def _required_environment(name: str) -> str:
-    value = os.getenv(name, "")
-    if not value:
-        raise ValueError(f"{name} is required")
-    return value
 
 
 def _secret_value(name: str) -> str:
@@ -91,7 +84,7 @@ def _selected_payload_keys() -> set[str] | None:
 
 
 def _required_positive_integer(name: str) -> int:
-    value = int(_required_environment(name))
+    value = int(required_raw_env(name))
     if value <= 0:
         raise ValueError(f"{name} must be positive")
     return value
@@ -100,7 +93,7 @@ def _required_positive_integer(name: str) -> int:
 def _require_reviewed_apply(report_path: Path, *, apply: bool) -> None:
     if not apply:
         return
-    expected = _required_environment("RECONCILIATION_APPROVED_REPORT_SHA256")
+    expected = required_raw_env("RECONCILIATION_APPROVED_REPORT_SHA256")
     actual = hashlib.sha256(report_path.read_bytes()).hexdigest()
     if expected != actual:
         raise ValueError(
@@ -133,7 +126,7 @@ def _connect_postgres(*, readonly: bool) -> Any:
         ),
         port=int(os.getenv("POSTGRES_PORT", "5432")),
         dbname=os.getenv("POSTGRES_DB", "ihv-cenic"),
-        user=_required_environment("POSTGRES_USER"),
+        user=required_raw_env("POSTGRES_USER"),
         password=_secret_value("POSTGRES_PASSWORD"),
         connect_timeout=20,
         application_name="ihv-sensor-store-reconciliation",
@@ -219,9 +212,7 @@ def run_reconciliation_job() -> tuple[dict[str, Any], int]:
                 payload_keys=_selected_payload_keys(),
                 apply=apply,
                 approved_plan_sha256=(
-                    _required_environment("RECONCILIATION_APPROVED_PLAN_SHA256")
-                    if apply
-                    else None
+                    required_raw_env("RECONCILIATION_APPROVED_PLAN_SHA256") if apply else None
                 ),
                 approved_value_count=(
                     _required_positive_integer("RECONCILIATION_APPROVED_VALUE_COUNT")

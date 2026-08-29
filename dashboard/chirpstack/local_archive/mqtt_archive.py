@@ -10,7 +10,7 @@ from typing import Any, Mapping
 from dashboard.chirpstack.local_archive import schema as archive_schema
 from dashboard.chirpstack.local_archive.contracts import application_event, gateway_event
 from dashboard.chirpstack.local_archive.receipt_repository import ArchiveReceiptRepository
-from scripts.environment import comma_separated_env
+from scripts.environment import comma_separated_env, required_raw_env
 
 
 DEFAULT_TOPICS = (
@@ -36,9 +36,7 @@ class MqttArchiveSettings:
         """Load local-only defaults and fail closed when the database DSN is absent."""
 
         source = os.environ if env is None else env
-        dsn = source.get("ARCHIVE_POSTGRES_DSN", "")
-        if not dsn:
-            raise ValueError("ARCHIVE_POSTGRES_DSN is required")
+        dsn = required_raw_env("ARCHIVE_POSTGRES_DSN", source)
         port = int(source.get("MQTT_PORT", "1883"))
         if not 1 <= port <= 65_535:
             raise ValueError("MQTT_PORT must be between 1 and 65535")

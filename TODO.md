@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Share exact required environment values across operational commands.
+  - Preserve raw secret and DSN bytes plus existing error text while `scripts.environment` owns
+    missing-value validation used by ChirpStack, Influx recovery, and sensor-report tools.
+
 - [x] Share EM500 fleet and ThingsBoard snapshot projections.
   - Keep each audit and query policy independent while the fleet policy owns the canonical
     EM500-CO2 subset and the device-query snapshot owns display-name indexing used by readers.
