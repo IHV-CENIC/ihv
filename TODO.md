@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share Dagster per-set discovery and partial-report persistence across media jobs.
+  - `map.ingestion.dagster_parallel_report_sets` now owns dynamic mapping and run-isolated
+    artifact mechanics while sorted and unsorted op names, configs, callbacks, and merge policy
+    remain separate.
+
 - [x] Reuse the canonical object-JSON loader for sensor backfill report merging.
   - Every report part now passes through `scripts.json_helpers.load_json_object` while the
     merger retains its ordering, contiguity, persisted-parity, and error-exit policy.

@@ -11,7 +11,6 @@ from typing import Any
 from dagster import (  # type: ignore[import-not-found]
     AssetMaterialization,
     DynamicOut,
-    DynamicOutput,
     MetadataValue,
     Out,
     Output,
@@ -34,15 +33,16 @@ from map.ingestion.dagster_media_report_previews import (
 )
 from map.ingestion.dagster_artifact_io import (
     read_json_reports as _read_json_reports,
-    write_json_report as _write_json_report,
 )
 from map.ingestion.dagster_artifact_s3 import (
     publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
 )
 from map.ingestion.dagster_report_writers import (
-    partial_report_artifact_path as _partial_report_artifact_path,
-    set_mapping_key as _set_mapping_key,
     write_configured_report as _write_configured_report,
+)
+from map.ingestion.dagster_parallel_report_sets import (
+    emit_report_set_paths as _emit_report_set_paths,
+    extract_report_set as _extract_report_set,
 )
 from map.ingestion.dagster_run_config import (
     sorted_media_metadata_run_config as _sorted_media_metadata_run_config,
@@ -85,15 +85,14 @@ def _sorted_metadata_operation_lock(context) -> str:
 def sorted_metadata_set_paths(context, coordination_token: str) -> Any:
     """Emit one dynamic output for each sorted-media set parent path."""
 
-    del coordination_token
-    config = _sorted_metadata_config(context.op_config)
-    set_paths = _discover_sorted_metadata_sets(_sorted_metadata_options(config))
-    context.log.info("Discovered %s sorted media sets", len(set_paths))
-    for relative_set_path in set_paths:
-        yield DynamicOutput(
-            relative_set_path,
-            mapping_key=_set_mapping_key(relative_set_path),
-        )
+    yield from _emit_report_set_paths(
+        context,
+        coordination_token,
+        config_from_op=_sorted_metadata_config,
+        options_from_config=_sorted_metadata_options,
+        discover_sets=_discover_sorted_metadata_sets,
+        media_kind="sorted media",
+    )
 
 
 @op(
@@ -103,23 +102,14 @@ def sorted_metadata_set_paths(context, coordination_token: str) -> Any:
 def sorted_metadata_extract_set(context, relative_set_path: str) -> str:
     """Extract metadata for one sorted-media set and write a partial report."""
 
-    config = _sorted_metadata_config(context.op_config)
-    report = _build_sorted_metadata_report_for_set(
+    return _extract_report_set(
+        context,
         relative_set_path,
-        _sorted_metadata_options(config),
+        config_from_op=_sorted_metadata_config,
+        options_from_config=_sorted_metadata_options,
+        build_report=_build_sorted_metadata_report_for_set,
+        partial_label="sorted metadata",
     )
-    output_path = _partial_report_artifact_path(
-        config["partial_output_root"],
-        context.run_id,
-        relative_set_path,
-    )
-    _write_json_report(output_path, report)
-    context.log.info(
-        "Wrote sorted metadata partial for %s to %s",
-        relative_set_path,
-        output_path,
-    )
-    return str(output_path)
 
 
 @op(

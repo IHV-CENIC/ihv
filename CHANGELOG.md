@@ -2,6 +2,11 @@
 
 ## 2026-08-28
 
+- Centralized Dagster per-set discovery outputs and partial-report persistence in
+  `map.ingestion.dagster_parallel_report_sets`. Sorted metadata and unsorted intake jobs now
+  share stable dynamic mapping, run-isolated artifact paths, JSON writes, and lifecycle logging
+  while retaining independent configuration, discovery, report, merge, and publication policy.
+
 - Routed sensor backfill report-part loading through the canonical
   `scripts.json_helpers.load_json_object` owner. The in-cluster merger now shares object-shape
   validation with other repository report consumers while retaining its contiguity and

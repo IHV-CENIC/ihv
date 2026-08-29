@@ -216,6 +216,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_dagster_k8s.py`                       | dependency, image, manifest, and RBAC contract             |
 | `test_map_ingestion_dagster_config_defaults.py`           | direct workflow defaults and environment boundaries        |
 | `test_map_ingestion_dagster_step_run_config.py`           | sorted/unsorted fan-out and step-pod settings              |
+| `test_map_ingestion_dagster_parallel_report_sets.py`      | shared per-set mapping and partial-report persistence      |
 | `test_map_ingestion_dagster_job_run_config.py`            | validation and smoke job run-config defaults               |
 | `test_map_ingestion_dagster_production_surfaces.py`       | direct workflow and result-owner boundaries                |
 | `test_map_ingestion_dagster_production_pipeline.py`       | production wiring, run-config, and guidance                |

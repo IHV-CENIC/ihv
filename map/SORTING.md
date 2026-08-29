@@ -394,6 +394,8 @@ retains the cumulative successful prefix ledger across later correction batches 
 The behavior in this document is distributed across these focused owners:
 
 - `dagster_unsorted_intake_parallel.py` — dynamic unsorted review job and report artifacts.
+- `dagster_parallel_report_sets.py` — dynamic set mapping and run-isolated partial-report
+  persistence shared by sorted and unsorted media jobs.
 - `dagster_schema.py` — direct default/type-to-Dagster-Field conversion shared by specialized
   asset decorators without changing their local configuration keys.
 - `sorted_media_scan_contracts.py` — canonical sorted source plus immutable set and scan

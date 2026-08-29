@@ -1774,6 +1774,9 @@ unsorted-intake metadata sets. Unsorted review-table extraction independently us
 `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES`, and
 `MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS`. The live manifest declares the same
 values for both jobs, but operators can tune either job without an inherited configuration. The
+`dagster_parallel_report_sets.py` owner shares only dynamic set mapping, run-isolated partial
+artifact paths, persistence, and lifecycle logging; the sorted and unsorted adapters retain
+their separate config, options, discovery, report-building, merge, and publication policy. The
 executor's health adapter treats only terminal Kubernetes `Failed` or `FailureTarget` Job
 conditions as step failure. A failed pod count by itself is not terminal because the Job
 controller may still create a replacement within `backoffLimit`; a Job that completes after one

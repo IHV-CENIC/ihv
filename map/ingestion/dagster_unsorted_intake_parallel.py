@@ -11,7 +11,6 @@ from typing import Any
 from dagster import (  # type: ignore[import-not-found]
     AssetMaterialization,
     DynamicOut,
-    DynamicOutput,
     MetadataValue,
     Out,
     Output,
@@ -32,15 +31,16 @@ from map.ingestion.dagster_media_report_previews import (
 )
 from map.ingestion.dagster_artifact_io import (
     read_json_reports as _read_json_reports,
-    write_json_report as _write_json_report,
 )
 from map.ingestion.dagster_artifact_s3 import (
     publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
 )
 from map.ingestion.dagster_report_writers import (
-    partial_report_artifact_path as _partial_report_artifact_path,
-    set_mapping_key as _set_mapping_key,
     write_configured_report as _write_configured_report,
+)
+from map.ingestion.dagster_parallel_report_sets import (
+    emit_report_set_paths as _emit_report_set_paths,
+    extract_report_set as _extract_report_set,
 )
 from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config as _unsorted_media_review_table_run_config,
@@ -80,15 +80,14 @@ def _unsorted_intake_operation_lock(context) -> str:
 def unsorted_intake_set_paths(context, coordination_token: str) -> Any:
     """Emit one dynamic output for each unsorted-media set path."""
 
-    del coordination_token
-    config = _unsorted_review_config(context.op_config)
-    set_paths = _discover_unsorted_sets(_unsorted_intake_options(config))
-    context.log.info("Discovered %s unsorted media sets", len(set_paths))
-    for relative_set_path in set_paths:
-        yield DynamicOutput(
-            relative_set_path,
-            mapping_key=_set_mapping_key(relative_set_path),
-        )
+    yield from _emit_report_set_paths(
+        context,
+        coordination_token,
+        config_from_op=_unsorted_review_config,
+        options_from_config=_unsorted_intake_options,
+        discover_sets=_discover_unsorted_sets,
+        media_kind="unsorted media",
+    )
 
 
 @op(
@@ -98,23 +97,14 @@ def unsorted_intake_set_paths(context, coordination_token: str) -> Any:
 def unsorted_intake_extract_set(context, relative_set_path: str) -> str:
     """Extract intake metadata for one unsorted-media set."""
 
-    config = _unsorted_review_config(context.op_config)
-    report = _build_unsorted_report_for_set(
+    return _extract_report_set(
+        context,
         relative_set_path,
-        _unsorted_intake_options(config),
+        config_from_op=_unsorted_review_config,
+        options_from_config=_unsorted_intake_options,
+        build_report=_build_unsorted_report_for_set,
+        partial_label="unsorted intake",
     )
-    output_path = _partial_report_artifact_path(
-        config["partial_output_root"],
-        context.run_id,
-        relative_set_path,
-    )
-    _write_json_report(output_path, report)
-    context.log.info(
-        "Wrote unsorted intake partial for %s to %s",
-        relative_set_path,
-        output_path,
-    )
-    return str(output_path)
 
 
 @op(
