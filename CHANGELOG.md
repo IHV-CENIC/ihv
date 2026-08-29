@@ -2,6 +2,11 @@
 
 ## 2026-08-28
 
+- Moved the generated rclone configuration volume and `/config/rclone` mount into
+  `map.ingestion.kubernetes_rclone_container`. Direct ODM, full-resolution COG, and I360
+  transfer Jobs now reuse the same image, credential, bootstrap, mount, and `emptyDir` contract
+  while retaining their independent workspace volumes, resources, and stage commands.
+
 - Centralized finite-float normalization in `dashboard.numeric_values`. PurpleAir comparison,
   block and hybrid GDD, NOAA KSTS archive/gap recovery, and Weather.gov telemetry adapters now
   share bool rejection, numeric coercion, finiteness, and optional inclusive bounds while

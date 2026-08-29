@@ -22,7 +22,10 @@ from map.ingestion.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
 )
-from map.ingestion.kubernetes_rclone_container import build_rclone_container
+from map.ingestion.kubernetes_rclone_container import (
+    build_rclone_container,
+    rclone_config_volume,
+)
 from scripts.s3_uri import parse_s3_uri as _parse_s3_uri
 
 FULLRES_COG_JOB_NAMESPACE = "ihv-cenic"
@@ -74,7 +77,7 @@ def build_fullres_cog_job(
         containers=[_cog_upload_container(str(product["storage_uri"]))],
         volumes=[
             {"name": "work", "emptyDir": {}},
-            {"name": "rclone-config", "emptyDir": {}},
+            rclone_config_volume(),
         ],
         include_linux_node_selector=False,
     )
@@ -99,8 +102,7 @@ def _cog_download_container(source_uri: str) -> dict[str, Any]:
         resources=kubernetes_job_resources(
             cpu="2", memory="8Gi", ephemeral_request="100Gi", ephemeral_limit="300Gi"
         ),
-        volume_mounts=volume_mounts("work", "/work")
-        + volume_mounts("rclone-config", "/config/rclone"),
+        volume_mounts=volume_mounts("work", "/work"),
     )
 
 
@@ -155,8 +157,7 @@ def _cog_upload_container(destination_uri: str) -> dict[str, Any]:
         resources=kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
         ),
-        volume_mounts=volume_mounts("work", "/work")
-        + volume_mounts("rclone-config", "/config/rclone"),
+        volume_mounts=volume_mounts("work", "/work"),
         bootstrap_config=False,
     )
 

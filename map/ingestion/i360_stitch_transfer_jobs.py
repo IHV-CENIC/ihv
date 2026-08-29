@@ -23,7 +23,10 @@ from map.ingestion.kubernetes_job_manifest import (
     kubernetes_job_resources,
     volume_mounts,
 )
-from map.ingestion.kubernetes_rclone_container import build_rclone_container
+from map.ingestion.kubernetes_rclone_container import (
+    build_rclone_container,
+    rclone_config_volume,
+)
 
 
 def i360_stitch_download_job_name(
@@ -107,7 +110,7 @@ def build_i360_stitch_download_job(
         ],
         volumes=[
             i360_scratch_workspace_volume(scratch_claim),
-            {"name": "rclone-config", "emptyDir": {}},
+            rclone_config_volume(),
         ],
         node_selector=i360_transfer_node_selector(transfer_node),
     )
@@ -157,7 +160,7 @@ def build_i360_stitch_publish_job(
         ],
         volumes=[
             i360_scratch_workspace_volume(scratch_claim),
-            {"name": "rclone-config", "emptyDir": {}},
+            rclone_config_volume(),
         ],
         node_selector=i360_transfer_node_selector(transfer_node),
     )
@@ -189,8 +192,7 @@ def _download_container(
             ephemeral_request="10Gi",
             ephemeral_limit="50Gi",
         ),
-        volume_mounts=volume_mounts("workspace", "/workspace")
-        + volume_mounts("rclone-config", "/config/rclone"),
+        volume_mounts=volume_mounts("workspace", "/workspace"),
     )
 
 
@@ -256,8 +258,7 @@ def _publish_container(destination_prefix: str, workdir: str) -> dict[str, Any]:
         resources=kubernetes_job_resources(
             cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"
         ),
-        volume_mounts=volume_mounts("workspace", "/workspace")
-        + volume_mounts("rclone-config", "/config/rclone"),
+        volume_mounts=volume_mounts("workspace", "/workspace"),
     )
 
 

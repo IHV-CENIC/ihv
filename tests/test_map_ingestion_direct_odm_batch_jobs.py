@@ -295,12 +295,16 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
         assert "def _profile_labels" not in source
         assert "def _labels" not in source
         assert "kubernetes_job_support" not in source
+    for source in (direct_odm_transfer_source, fullres_cog_source, i360_transfer_source):
+        assert '"name": "rclone-config"' not in source
+        assert 'volume_mounts("rclone-config"' not in source
     assert "def kubernetes_stage_labels" in identity_source
     assert "def build_kubernetes_job_manifest" in manifest_source
     assert "def kubernetes_job_resources" in manifest_source
     assert "def volume_mounts" in manifest_source
     assert "def build_rclone_container" in rclone_source
     assert "def rclone_config_script" in rclone_source
+    assert "def rclone_config_volume" in rclone_source
     assert kubernetes_job_identity.__all__ == [
         "bounded_kubernetes_job_name",
         "kubernetes_slug",
@@ -314,8 +318,29 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     assert kubernetes_rclone_container.__all__ == [
         "build_rclone_container",
         "rclone_config_script",
+        "rclone_config_volume",
     ]
     assert not Path("map/ingestion/kubernetes_job_support.py").exists()
+
+
+def test_rclone_container_owns_its_generated_configuration_storage() -> None:
+    """Append one canonical configuration mount and expose its matching Job volume."""
+
+    assert kubernetes_rclone_container.rclone_config_volume() == {
+        "name": "rclone-config",
+        "emptyDir": {},
+    }
+    container = kubernetes_rclone_container.build_rclone_container(
+        name="transfer",
+        script="true\n",
+        resources={},
+        volume_mounts=[{"name": "workspace", "mountPath": "/workspace"}],
+    )
+
+    assert container["volumeMounts"] == [
+        {"name": "workspace", "mountPath": "/workspace"},
+        {"name": "rclone-config", "mountPath": "/config/rclone"},
+    ]
 
 
 def test_kubernetes_stage_labels_owns_optional_resource_profile() -> None:

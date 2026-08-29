@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share the rclone configuration volume contract across map transfer Jobs.
+  - The shared Kubernetes rclone renderer now appends its own `/config/rclone` mount and owns
+    the matching `emptyDir`; direct ODM, full-resolution COG, and I360 Jobs retain only their
+    workspace volumes and stage commands.
+
 - [x] Centralize finite numeric normalization across dashboard source adapters.
   - `dashboard.numeric_values` now owns bool rejection, float coercion, finiteness, and
     optional inclusive bounds while PurpleAir, ThingsBoard, Weather.gov, and NOAA adapters

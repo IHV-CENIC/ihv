@@ -1,13 +1,24 @@
 """Build rclone transfer containers for map-ingestion Kubernetes Jobs.
 
-Transfer-stage owners supply commands, resources, and mounts. This module owns the shared
-rclone image, credential reference, and in-container IHV S3 configuration bootstrap.
+Transfer-stage owners supply commands, resources, and workspace mounts. This module owns the
+shared rclone image, credential reference, configuration volume/mount, and in-container IHV S3
+bootstrap.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from typing import Any
+
+
+_RCLONE_CONFIG_VOLUME_NAME = "rclone-config"
+_RCLONE_CONFIG_MOUNT_PATH = "/config/rclone"
+
+
+def rclone_config_volume() -> dict[str, Any]:
+    """Return the shared writable volume used for generated rclone configuration."""
+
+    return {"name": _RCLONE_CONFIG_VOLUME_NAME, "emptyDir": {}}
 
 
 def rclone_config_script() -> str:
@@ -44,7 +55,8 @@ def build_rclone_container(
         name: Kubernetes container name for the pipeline stage.
         script: POSIX shell command sequence owned by the calling stage.
         resources: Kubernetes resource requirements for the transfer container.
-        volume_mounts: Mounts required by the stage, including its rclone configuration volume.
+        volume_mounts: Workspace and data mounts required by the calling stage. The canonical
+            rclone configuration mount is appended automatically.
         bootstrap_config: Whether to write the rclone configuration before running ``script``.
 
     Returns:
@@ -59,8 +71,14 @@ def build_rclone_container(
         "args": [configuration + script],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
         "resources": dict(resources),
-        "volumeMounts": list(volume_mounts),
+        "volumeMounts": [
+            *volume_mounts,
+            {
+                "name": _RCLONE_CONFIG_VOLUME_NAME,
+                "mountPath": _RCLONE_CONFIG_MOUNT_PATH,
+            },
+        ],
     }
 
 
-__all__ = ["build_rclone_container", "rclone_config_script"]
+__all__ = ["build_rclone_container", "rclone_config_script", "rclone_config_volume"]
