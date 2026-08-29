@@ -13,13 +13,16 @@ from chirpstack_api.api import device_pb2, device_profile_pb2
 
 from dashboard.chirpstack.device_management import ChirpStackDeviceManager
 from dashboard.chirpstack.milesight_reliability_policy import (
+    EM500_CO2_TARGETS,
     TARGETS,
     MilesightTarget,
 )
 
 
-PILOT_TARGET = next(item for item in TARGETS if item.name.endswith("-5"))
-PILOT_CANDIDATES = tuple(item for item in TARGETS if item.name.endswith(("-5", "-6", "-8")))
+PILOT_TARGET = next(item for item in EM500_CO2_TARGETS if item.name.endswith("-5"))
+PILOT_CANDIDATES = tuple(
+    item for item in EM500_CO2_TARGETS if item.name.endswith(("-5", "-6", "-8"))
+)
 PILOT_PROFILE_NAME = "EM500-CO2 - DR0-DR2 ADR pilot"
 PILOT_PROFILE_DESCRIPTION = (
     "EM500-CO2 default ADR clone capped at US915 DR2 for the weak-node RF pilot."
@@ -182,7 +185,7 @@ def plan_dr2_pilot(
     target_names = _validated_target_names(targets)
     expected_devices = {item.name: item.dev_eui for item in TARGETS}
     inventory = manager.inventory(expected_devices)
-    co2_names = tuple(item.name for item in TARGETS if item.family == "em500-co2")
+    co2_names = tuple(item.name for item in EM500_CO2_TARGETS)
     existing = manager.named_profiles(PILOT_PROFILE_NAME)
     if len(existing) > 1:
         raise ValueError(f"Multiple profiles are named {PILOT_PROFILE_NAME}")

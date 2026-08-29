@@ -207,7 +207,6 @@ def test_status_probe_keeps_event_correlation_out_of_cli_orchestration() -> None
 
     assert "MilesightStatusProbeCapture(" in stream_source
     assert probe_em500_status.__all__ == [
-        "CO2_TARGETS",
         "STATUS_QUERY",
         "probe_device_status",
         "probe_fleet_status",

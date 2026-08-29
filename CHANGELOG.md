@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Centralized the EM500-CO2 fleet projection in `milesight_reliability_policy` and the
+  ThingsBoard device-info name index on `DeviceSnapshot`. Status, history, RF, DR2, and
+  calibration consumers now reuse those direct owners without local fleet filters or repeated
+  snapshot comprehensions; the status command's unused `CO2_TARGETS` export is retired.
+
 - Centralized GIS sensor-sheet command orchestration in `GIS.scripts.sensor_sheet_command`.
   Sensor-sheet enrichment and device/block mapping now share maintained sensor CSV and
   ThingsBoard defaults, page-size/output arguments, expected HTTP/filesystem/validation

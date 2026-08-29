@@ -38,6 +38,17 @@ class DeviceSnapshot:
     session: ThingsBoardSession
     device_infos: list[dict[str, Any]]
 
+    @property
+    def by_name(self) -> dict[str, dict[str, Any]]:
+        """Index device infos by their projected display name.
+
+        Returns:
+            New name-to-device mapping. A later duplicate name replaces an earlier one,
+            matching the callers' previous dictionary-comprehension behavior.
+        """
+
+        return {device_name(item): item for item in self.device_infos}
+
 
 def fetch_device_infos(
     session: ThingsBoardSession,

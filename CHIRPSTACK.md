@@ -804,8 +804,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `dashboard/chirpstack/milesight_dr2_pilot_execution.py` owns profile creation or
   transactional reconciliation, selected-device assignment, complete persisted-state
   verification, and partial-mutation rollback.
-- `dashboard/chirpstack/milesight_reliability_policy.py` owns the exact active fleet plus the
-  documented setting command and response bytes without ChirpStack transport dependencies.
+- `dashboard/chirpstack/milesight_reliability_policy.py` owns the exact active fleet, canonical
+  EM500-CO2 subset, and documented setting command and response bytes without ChirpStack
+  transport dependencies.
 - `dashboard/chirpstack/milesight_reliability_rollout.py` owns queue preflight, concurrent
   confirmed delivery, queue-correlated evidence, and fleet result reporting.
 - `dashboard/chirpstack/milesight_reliability.py` is the thin package command that selects

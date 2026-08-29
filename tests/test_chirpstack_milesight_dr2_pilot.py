@@ -18,7 +18,7 @@ from dashboard.chirpstack.milesight_dr2_pilot_planning import (
     PILOT_PROFILE_NAME,
     PILOT_TARGET,
 )
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS, TARGETS
 
 
 class FakeDR2PilotManager:
@@ -44,7 +44,7 @@ class FakeDR2PilotManager:
                 application_id="application",
                 device_profile_id=(
                     self.source_profile_id
-                    if target.family == "em500-co2"
+                    if target in EM500_CO2_TARGETS
                     else "pressure-profile"
                 ),
                 join_eui="24e124c0002a0001",
@@ -155,7 +155,7 @@ def test_dr2_pilot_clones_profile_and_changes_only_unit_5() -> None:
     assert {
         manager.devices[target.name].device_profile_id
         for target in TARGETS
-        if target.family == "em500-co2" and target != PILOT_TARGET
+        if target in EM500_CO2_TARGETS and target != PILOT_TARGET
     } == {manager.source_profile_id}
     pilot = manager.profiles[manager.pilot_profile_id]
     assert list(pilot.supported_uplink_data_rates) == list(
@@ -194,7 +194,7 @@ def test_dr2_pilot_can_extend_only_to_allowlisted_weak_nodes() -> None:
     assert {
         manager.devices[target.name].device_profile_id
         for target in TARGETS
-        if target.family == "em500-co2" and target not in PILOT_CANDIDATES
+        if target in EM500_CO2_TARGETS and target not in PILOT_CANDIDATES
     } == {manager.source_profile_id}
 
     with pytest.raises(ValueError, match="limited to"):

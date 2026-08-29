@@ -16,7 +16,6 @@ from dashboard.chirpstack.em500_rf_window_analysis import (
 )
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
-    device_name,
     load_device_snapshot,
 )
 from scripts.json_helpers import load_json_object
@@ -84,7 +83,7 @@ def audit_extension_rf(
     end = (recorded_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
     starts = extension_pilot_starts(runtime_proof)
     snapshot = load_device_snapshot(thingsboard_config, page_size=100)
-    infos = {device_name(item): item for item in snapshot.device_infos}
+    infos = snapshot.by_name
     devices: list[dict[str, Any]] = []
     for name in EXTENSION_TARGET_NAMES:
         start = starts[name]

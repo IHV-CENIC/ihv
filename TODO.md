@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Share EM500 fleet and ThingsBoard snapshot projections.
+  - Keep each audit and query policy independent while the fleet policy owns the canonical
+    EM500-CO2 subset and the device-query snapshot owns display-name indexing used by readers.
+
 - [x] Share GIS sensor-sheet command lifecycle.
   - Keep enrichment inputs and mapping/output construction independent while one command owner
     handles the shared sensor CSV, ThingsBoard configuration, page-size and output arguments,

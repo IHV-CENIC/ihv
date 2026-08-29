@@ -21,11 +21,13 @@ from dashboard.chirpstack import em500_local_history_comparison as history_compa
 from dashboard.chirpstack import em500_local_history_resume as history_resume
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from dashboard.chirpstack.history_recovery import MilesightFamily
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS, MilesightTarget
+from dashboard.chirpstack.milesight_reliability_policy import (
+    EM500_CO2_TARGETS,
+    MilesightTarget,
+)
 from dashboard.chirpstack.probe_milesight_history import probe_range
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
-    device_name,
     load_device_snapshot,
 )
 from scripts.json_helpers import emit_json_report, load_json_object
@@ -33,7 +35,6 @@ from scripts.time_helpers import utc_now_iso
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
-CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
 CLOCK_SEARCH_PADDING_SECONDS = 60
 
 
@@ -116,9 +117,9 @@ def verify_fleet_history(
     recorded_at = datetime.now(timezone.utc)
     cutoff = recorded_at - timedelta(minutes=30)
     snapshot = load_device_snapshot(thingsboard_config, page_size=100)
-    infos = {device_name(item): item for item in snapshot.device_infos}
+    infos = snapshot.by_name
     plans: dict[str, list[dict[str, Any]]] = {}
-    for target in CO2_TARGETS:
+    for target in EM500_CO2_TARGETS:
         current_id = device_id(infos.get(target.name, {}))
         if current_id is None:
             raise ValueError(f"ThingsBoard device is missing: {target.name}")
@@ -134,7 +135,7 @@ def verify_fleet_history(
         "recorded_at": recorded_at.isoformat().replace("+00:00", "Z"),
         "thingsboard_cutoff": cutoff.isoformat().replace("+00:00", "Z"),
         "query": query,
-        "target_count": len(CO2_TARGETS),
+        "target_count": len(EM500_CO2_TARGETS),
         "results": [],
     }
     if not query:
@@ -144,10 +145,10 @@ def verify_fleet_history(
                 "dev_eui": target.dev_eui,
                 "expected_thingsboard_observations": plans[target.name],
             }
-            for target in CO2_TARGETS
+            for target in EM500_CO2_TARGETS
         ]
         return report
-    with ThreadPoolExecutor(max_workers=len(CO2_TARGETS)) as executor:
+    with ThreadPoolExecutor(max_workers=len(EM500_CO2_TARGETS)) as executor:
         futures = {
             executor.submit(
                 _verify_target,
@@ -156,7 +157,7 @@ def verify_fleet_history(
                 expected=plans[target.name],
                 capture_timeout=capture_timeout,
             ): target
-            for target in CO2_TARGETS
+            for target in EM500_CO2_TARGETS
         }
         for future in as_completed(futures):
             target = futures[future]

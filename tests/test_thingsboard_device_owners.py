@@ -15,6 +15,32 @@ from dashboard.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.thingsboard_test_support import patch_function_globals
 
 
+def test_device_snapshot_indexes_projected_names_with_last_duplicate_winning() -> None:
+    """Preserve the readers' previous device-name dictionary projection."""
+
+    session = ThingsBoardSession(
+        base_url="https://thingsboard.example.test",
+        ssl_context=None,
+        headers={"X-Authorization": "Bearer test"},
+        auth_mode="access-token",
+        has_refresh_token=False,
+    )
+    duplicate = {"id": {"id": "device-2"}, "name": "EM500-CO2-915M-1"}
+    snapshot = thingsboard_device_queries.DeviceSnapshot(
+        session=session,
+        device_infos=[
+            {"id": {"id": "device-1"}, "name": "EM500-CO2-915M-1"},
+            {"id": {"id": "device-unknown"}},
+            duplicate,
+        ],
+    )
+
+    assert snapshot.by_name == {
+        "EM500-CO2-915M-1": duplicate,
+        "unknown-device": {"id": {"id": "device-unknown"}},
+    }
+
+
 def test_collect_telemetry_inventory_keeps_device_and_global_keys_stable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

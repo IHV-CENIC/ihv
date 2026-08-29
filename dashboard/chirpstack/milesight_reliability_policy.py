@@ -38,6 +38,7 @@ TARGETS = (
     MilesightTarget("EM500-CO2-915M-8", "24e124126f427446", "em500-co2"),
     MilesightTarget("EM500-PP-4842", "24e124126e471477", "em500-pp"),
 )
+EM500_CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
 FEATURE_COMMANDS = {
     "data-storage": bytes.fromhex("ff6801"),
     "data-retransmission": bytes.fromhex("ff6901"),
@@ -71,6 +72,7 @@ def milesight_feature_downlink(feature: str) -> DownlinkQuery:
 
 
 __all__ = [
+    "EM500_CO2_TARGETS",
     "FEATURE_COMMANDS",
     "FEATURE_RESPONSES",
     "TARGETS",

@@ -22,7 +22,10 @@ from dashboard.chirpstack import em500_status_resume as status_resume
 from dashboard.chirpstack import em500_status_stream as status_stream
 from dashboard.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from dashboard.chirpstack.history_recovery import DownlinkQuery
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS, MilesightTarget
+from dashboard.chirpstack.milesight_reliability_policy import (
+    EM500_CO2_TARGETS,
+    MilesightTarget,
+)
 from scripts.json_helpers import emit_json_report, load_json_object
 from scripts.time_helpers import utc_now_iso
 
@@ -32,7 +35,6 @@ STATUS_QUERY = DownlinkQuery(
     payload=bytes.fromhex("ff28ff"),
     maximum_records=0,
 )
-CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
 
 
 def probe_device_status(
@@ -88,7 +90,7 @@ def probe_fleet_status(
     *,
     settings: ChirpStackSettings,
     capture_timeout: float,
-    targets: tuple[MilesightTarget, ...] = CO2_TARGETS,
+    targets: tuple[MilesightTarget, ...] = EM500_CO2_TARGETS,
 ) -> dict[str, Any]:
     """Capture current calibration status from selected EM500-CO2 devices.
 
@@ -159,7 +161,7 @@ def main() -> int:
     parser.add_argument(
         "--target",
         action="append",
-        choices=[item.name for item in CO2_TARGETS],
+        choices=[item.name for item in EM500_CO2_TARGETS],
     )
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--query", action="store_true")
@@ -167,7 +169,7 @@ def main() -> int:
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     selected = tuple(
-        target for target in CO2_TARGETS if not args.target or target.name in args.target
+        target for target in EM500_CO2_TARGETS if not args.target or target.name in args.target
     )
     if not args.query and args.resume is None:
         print(
@@ -215,7 +217,6 @@ if __name__ == "__main__":
 
 
 __all__ = [
-    "CO2_TARGETS",
     "STATUS_QUERY",
     "probe_device_status",
     "probe_fleet_status",

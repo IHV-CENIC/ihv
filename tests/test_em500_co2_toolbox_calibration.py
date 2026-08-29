@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS
 from tests.chirpstack_reconciliation_test_support import assert_no_nested_keys
 
 
@@ -16,9 +16,7 @@ def test_physical_calibration_evidence_covers_the_exact_co2_fleet() -> None:
     """Require one identified ToolBox read for every managed EM500-CO2 device."""
 
     report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
-    expected = {
-        (target.name, target.dev_eui) for target in TARGETS if target.family == "em500-co2"
-    }
+    expected = {(target.name, target.dev_eui) for target in EM500_CO2_TARGETS}
     observed = {(item["name"], item["dev_eui"]) for item in report["devices"]}
 
     assert observed == expected

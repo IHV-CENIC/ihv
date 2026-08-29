@@ -16,10 +16,9 @@ import sys
 from typing import Any
 
 from dashboard.chirpstack import em500_rf_extension_audit, em500_rf_window_analysis
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
-    device_name,
     load_device_snapshot,
 )
 from scripts.json_helpers import emit_json_report
@@ -27,7 +26,6 @@ from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 PILOT_STARTED_AT = datetime.fromisoformat("2026-08-04T04:19:07.843+00:00")
-CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
 
 
 def audit_rf(
@@ -61,9 +59,9 @@ def audit_rf(
     pre_end = PILOT_STARTED_AT - timedelta(milliseconds=1)
     post_end = PILOT_STARTED_AT + matched_duration
     snapshot = load_device_snapshot(thingsboard_config, page_size=100)
-    infos = {device_name(item): item for item in snapshot.device_infos}
+    infos = snapshot.by_name
     devices: list[dict[str, Any]] = []
-    for target in CO2_TARGETS:
+    for target in EM500_CO2_TARGETS:
         info = infos.get(target.name)
         current_id = device_id(info or {})
         if current_id is None:

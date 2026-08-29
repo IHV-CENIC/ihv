@@ -45,7 +45,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_chirpstack_archive_watchdog.py`                     | split Mac archive checks and LaunchAgent contracts         |
 | `test_chirpstack_influx_token_sync.py`                    | integration command, policy, mutation, and rollback        |
 | `test_chirpstack_milesight_dr2_pilot.py`                  | DR2 profile, rollback, and ADR plugin contracts            |
-| `test_chirpstack_milesight_reliability.py`                | feature payload and confirmed rollout contracts            |
+| `test_chirpstack_milesight_reliability.py`                | fleet, feature payload, and confirmed rollout contracts    |
 | `test_chirpstack_reconciliation_proofs.py`                | persisted ChirpStack reconciliation artifacts              |
 | `test_em500_co2_live_audit.py`                            | executable EM500 probe and audit contracts                 |
 | `test_em500_co2_reconciliation_proofs.py`                 | persisted EM500 and fleet reconciliation artifacts         |
@@ -89,7 +89,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_device_block_map_wrappers.py`                       | device-block-map shared wrapper alignment                  |
 | `test_dev_validation_gates.py`                            | tracked-file parser and lint-gate ownership                |
 | `test_sync_thingsboard_device_blocks.py`                  | block inventory, plan, preview, and execution owners       |
-| `test_thingsboard_device_owners.py`                       | direct query, attribute, and inventory owners              |
+| `test_thingsboard_device_owners.py`                       | direct query, indexed snapshot, and inventory owners       |
 | `test_thingsboard_fleet_influx_backfill.py`               | live execution, replay admission, owner boundaries         |
 | `test_thingsboard_fleet_influx_planning.py`               | packet, source, time, point, and line policy               |
 | `test_dragino_numeric_history_rebuild.py`                 | artifact assembly, cleanup, and mutation guards            |

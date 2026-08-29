@@ -47,7 +47,8 @@ credentials.
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
 - `dashboard/thingsboard/thingsboard_device_queries.py`: authenticated device-info pagination,
-  identity projection, server-scope attribute reads, and shared session/snapshot ownership
+  identity and name-index projection, server-scope attribute reads, and shared session/snapshot
+  ownership
 - `dashboard/thingsboard/thingsboard_device_attribute_records.py`: normalized device and
   caller-selected attribute records consumed by the GIS device-map and sensor-sheet workflows
 - `dashboard/thingsboard/thingsboard_device_block_sync_inventory.py`: sync-specific live device

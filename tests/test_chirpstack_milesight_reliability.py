@@ -11,6 +11,7 @@ from chirpstack_event_test_support import FakeEvent, FakeEventStream
 from dashboard.chirpstack import milesight_reliability_rollout
 from dashboard.chirpstack.client import ChirpStackSettings
 from dashboard.chirpstack.milesight_reliability_policy import (
+    EM500_CO2_TARGETS,
     FEATURE_COMMANDS,
     FEATURE_RESPONSES,
     TARGETS,
@@ -57,6 +58,15 @@ class FakeFeatureRolloutClient:
         assert confirmed is True
         assert query == milesight_feature_downlink(self.feature)
         return "item"
+
+
+def test_milesight_reliability_owns_the_exact_co2_fleet_projection() -> None:
+    """Keep EM500-CO2 consumers aligned with the managed fleet definition."""
+
+    assert [target.name for target in EM500_CO2_TARGETS] == [
+        f"EM500-CO2-915M-{unit}" for unit in range(1, 9)
+    ]
+    assert all(target.family == "em500-co2" for target in EM500_CO2_TARGETS)
 
 
 def test_milesight_reliability_commands_match_documented_fport_85_payloads() -> None:

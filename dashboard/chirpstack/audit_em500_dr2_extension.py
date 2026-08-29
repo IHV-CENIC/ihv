@@ -26,7 +26,6 @@ from dashboard.chirpstack.milesight_dr2_pilot_planning import (
 from dashboard.chirpstack.milesight_reliability_policy import TARGETS
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
-    device_name,
     load_device_snapshot,
 )
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
@@ -80,7 +79,7 @@ def audit_extension(
     ):
         raise ValueError("A DR2 extension target is not assigned to the pilot profile")
     snapshot = load_device_snapshot(thingsboard_config, page_size=100)
-    infos = {device_name(item): item for item in snapshot.device_infos}
+    infos = snapshot.by_name
     now = datetime.now(timezone.utc)
     devices = []
     for target in EXTENSION_TARGETS:

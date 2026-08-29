@@ -10,10 +10,9 @@ import sys
 from typing import Any
 
 from dashboard.chirpstack.history_recovery import format_utc_timestamp_ms
-from dashboard.chirpstack.milesight_reliability_policy import TARGETS
+from dashboard.chirpstack.milesight_reliability_policy import EM500_CO2_TARGETS
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
-    device_name,
     load_device_snapshot,
 )
 from dashboard.thingsboard.thingsboard_telemetry_window_reads import (
@@ -24,7 +23,6 @@ from scripts.json_helpers import emit_json_report
 from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
-CO2_TARGETS = tuple(target for target in TARGETS if target.family == "em500-co2")
 MEASUREMENT_KEYS = (
     "data_co2",
     "data_pressure",
@@ -102,9 +100,9 @@ def audit_history(
     end = (recorded_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
     end_ts = int(end.timestamp() * 1000)
     snapshot = load_device_snapshot(thingsboard_config, page_size=100)
-    infos = {device_name(item): item for item in snapshot.device_infos}
+    infos = snapshot.by_name
     devices: list[dict[str, Any]] = []
-    for target in CO2_TARGETS:
+    for target in EM500_CO2_TARGETS:
         info = infos.get(target.name)
         current_id = device_id(info or {})
         created_time = (info or {}).get("createdTime")
