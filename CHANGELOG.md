@@ -2,6 +2,11 @@
 
 ## 2026-08-28
 
+- Shared ThingsBoard frame-counter reads across ChirpStack reconciliation workflows.
+  `sensor_store_parity.read_thingsboard_frames` now owns the telemetry SQL, typed counter
+  decoding, and optional missing-key filter used by Postgres payload repair, including bounded
+  inner-partition pruning.
+
 - Routed ChirpStack recovery-query timestamps through the canonical
   `scripts.time_helpers.parse_aware_rfc3339_utc` owner. The history module retains its public
   Unix-second adapter and vendor query encoding without maintaining a private ISO-8601 parser.

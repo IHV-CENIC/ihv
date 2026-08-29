@@ -187,17 +187,48 @@ def read_thingsboard_frames(
     frame_counter_key: int,
     start_ms: int,
     end_ms: int,
+    missing_value_key: int | None = None,
 ) -> list[frame_identity.FrameIdentity]:
+    """Read frame identities, optionally only where one telemetry key is absent."""
+
     with connection.cursor() as cursor:
-        cursor.execute(
-            """
-            SELECT ts, dbl_v, long_v, str_v, bool_v
-            FROM ts_kv
-            WHERE entity_id = %s AND key = %s AND ts >= %s AND ts < %s
-            ORDER BY ts
-            """,
-            (device_id, frame_counter_key, start_ms, end_ms),
-        )
+        if missing_value_key is None:
+            cursor.execute(
+                """
+                SELECT ts, dbl_v, long_v, str_v, bool_v
+                FROM ts_kv
+                WHERE entity_id = %s AND key = %s AND ts >= %s AND ts < %s
+                ORDER BY ts
+                """,
+                (device_id, frame_counter_key, start_ms, end_ms),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT frame.ts, frame.dbl_v, frame.long_v, frame.str_v, frame.bool_v
+                FROM ts_kv frame
+                WHERE frame.entity_id = %s AND frame.key = %s
+                  AND frame.ts >= %s AND frame.ts < %s
+                  AND NOT EXISTS (
+                    SELECT 1
+                    FROM ts_kv value
+                    WHERE value.entity_id = frame.entity_id
+                      AND value.key = %s
+                      AND value.ts >= %s AND value.ts < %s
+                      AND value.ts = frame.ts
+                  )
+                ORDER BY frame.ts
+                """,
+                (
+                    device_id,
+                    frame_counter_key,
+                    start_ms,
+                    end_ms,
+                    missing_value_key,
+                    start_ms,
+                    end_ms,
+                ),
+            )
         rows = list(cursor)
     frames: list[frame_identity.FrameIdentity] = []
     for timestamp_ms, *columns in rows:

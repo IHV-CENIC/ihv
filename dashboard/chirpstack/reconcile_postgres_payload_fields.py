@@ -13,75 +13,12 @@ from dashboard.chirpstack.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
-from dashboard.influxdb.fleet_backfill_packets import integer_value, source_value_from_columns
+from dashboard.chirpstack.sensor_store_parity import read_thingsboard_frames
 from dashboard.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from dashboard.thingsboard.thingsboard_auth import load_authenticated_session
 from dashboard.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from dashboard.thingsboard.thingsboard_telemetry_writes import write_batch_with_retries
 from scripts.time_helpers import rfc3339_timestamp_ms, utc_now_iso
-
-
-def _read_missing_thingsboard_frames(
-    connection: Any,
-    *,
-    device_id: str,
-    frame_counter_key: int,
-    value_key: int | None,
-    start_ms: int,
-    end_ms: int,
-) -> list[FrameIdentity]:
-    """Read counter-bearing frames that do not already retain one payload key."""
-
-    with connection.cursor() as cursor:
-        if value_key is None:
-            cursor.execute(
-                """
-                SELECT ts, dbl_v, long_v, str_v, bool_v
-                FROM ts_kv
-                WHERE entity_id = %s AND key = %s AND ts >= %s AND ts < %s
-                ORDER BY ts
-                """,
-                (device_id, frame_counter_key, start_ms, end_ms),
-            )
-        else:
-            cursor.execute(
-                """
-                SELECT frame.ts, frame.dbl_v, frame.long_v, frame.str_v, frame.bool_v
-                FROM ts_kv frame
-                WHERE frame.entity_id = %s AND frame.key = %s
-                  AND frame.ts >= %s AND frame.ts < %s
-                  AND NOT EXISTS (
-                    SELECT 1
-                    FROM ts_kv value
-                    WHERE value.entity_id = frame.entity_id
-                      AND value.key = %s
-                      AND value.ts >= %s AND value.ts < %s
-                      AND value.ts = frame.ts
-                  )
-                ORDER BY frame.ts
-                """,
-                (
-                    device_id,
-                    frame_counter_key,
-                    start_ms,
-                    end_ms,
-                    value_key,
-                    start_ms,
-                    end_ms,
-                ),
-            )
-        rows = list(cursor)
-    frames: list[FrameIdentity] = []
-    for timestamp_ms, *columns in rows:
-        value = source_value_from_columns(columns)
-        if value is None:
-            continue
-        try:
-            frame_counter = integer_value(value)
-        except ValueError as error:
-            raise ValueError(f"non-integer ThingsBoard f_cnt at {timestamp_ms}") from error
-        frames.append(FrameIdentity(int(timestamp_ms), frame_counter))
-    return frames
 
 
 def _read_scalar_postgres_rows(
@@ -187,13 +124,13 @@ def reconcile_postgres_payload_fields(
                 skipped_non_scalar_keys.append(key)
                 continue
             repairable_keys.append(key)
-            thingsboard_frames = _read_missing_thingsboard_frames(
+            thingsboard_frames = read_thingsboard_frames(
                 thingsboard_connection,
                 device_id=source["id"],
                 frame_counter_key=frame_counter_key,
-                value_key=key_ids.get(key),
                 start_ms=start_ms,
                 end_ms=end_ms,
+                missing_value_key=key_ids.get(key),
             )
             postgres_frames = [
                 FrameIdentity(timestamp_ms, frame_counter)

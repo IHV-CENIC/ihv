@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share ThingsBoard frame reads across sensor reconciliation workflows.
+  - Packet parity now owns frame-counter SQL, typed decoding, and optional missing-key
+    filtering; Postgres payload repair retains only its scalar-source and write-planning
+    policy.
+
 - [x] Reuse the strict aware-UTC parser for ChirpStack recovery query timestamps.
   - The history module now retains only its Unix-second adapter and vendor query API while
     `scripts.time_helpers` owns ISO-8601 decoding and timezone validation.

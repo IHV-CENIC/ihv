@@ -6,10 +6,10 @@ from dashboard.chirpstack import postgres_payload_repair_plan
 from dashboard.chirpstack import reconcile_postgres_payload_fields as reconciler
 from dashboard.chirpstack.postgres_payload_repair_plan import missing_thingsboard_values
 from dashboard.chirpstack.reconcile_postgres_payload_fields import (
-    _read_missing_thingsboard_frames,
     _read_scalar_postgres_rows,
 )
 from dashboard.chirpstack.sensor_store_frame_identity import FrameIdentity
+from dashboard.chirpstack.sensor_store_parity import read_thingsboard_frames
 
 
 class _Cursor:
@@ -123,13 +123,13 @@ def test_postgres_authoritative_keys_reject_malformed_report_entries() -> None:
 def test_missing_frame_query_prunes_inner_timeseries_partitions() -> None:
     connection = _Connection([])
 
-    frames = _read_missing_thingsboard_frames(
+    frames = read_thingsboard_frames(
         connection,
         device_id="device-id",
         frame_counter_key=74,
-        value_key=98,
         start_ms=100,
         end_ms=200,
+        missing_value_key=98,
     )
 
     assert frames == []
