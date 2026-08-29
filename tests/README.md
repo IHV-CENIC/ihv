@@ -327,13 +327,14 @@ returning. There is no aggregate frontend test-support facade or mixed stack sui
 Field Capture configuration coverage composes the capture, Scout, public-media, and
 authenticated-media route registrars directly, verifies the complete stable URL/authentication
 contract, and keeps the retired mixed `api_routes` and `api_media_routes` modules absent. Each
-registrar imports the shared HTTP response contract without re-exporting another route owner.
-The media-workflow boundary also requires both private and public Scout browsers to use the
-direct shared filter/list/media presentation owner while keeping authenticated and
-unauthenticated request orchestration outside it. Owner-scoped private/public behavior uses
-deterministic module-level repository and presigner doubles, while backend/frontend source
-ownership is asserted separately from photo-job completion, S3 key signing, and upload-parent
-authorization.
+registrar imports the shared HTTP response contract without re-exporting another route owner;
+the playback boundary tests its shared success response plus non-enumerating 404 and incomplete
+upload 409 mappings directly. The media-workflow boundary also requires both private and public
+Scout browsers to use the direct shared filter/list/media presentation owner while keeping
+authenticated and unauthenticated request orchestration outside it. Owner-scoped private/public
+behavior uses deterministic module-level repository and presigner doubles, while
+backend/frontend source ownership is asserted separately from photo-job completion, S3 key
+signing, and upload-parent authorization.
 
 Direct-ODM batch-runner regressions are separated by lifecycle, publication/operator retry, and
 owner-boundary coverage. Their focused `direct_odm_batch_runner_test_support.py` owner provides

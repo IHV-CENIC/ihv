@@ -91,21 +91,24 @@ composes four versioned HTTP owners. `api_capture_routes` adapts authenticated s
 track-point, event, and visibility writes; `api_scout_routes` owns public and owner-scoped
 Scout reads; `api_public_media_routes` owns visibility-gated public playback; and
 `api_authenticated_media_routes` owns authenticated upload, completion, and playback workflows.
-Authenticated handlers share only the identity-dependency type, and all route owners reuse the
-non-enumerating 404 contract from `api_http`. The capture and Scout route handlers call the
-connection-bound `capture_records`, `scout_event_queries`, `scout_event_visibility`, and
-`scout_routes` owners directly, so request-model adaptation stays at the matching HTTP boundary
-and display-safe Scout projection stays in its focused owner instead of passing through an
-aggregate route or service facade. `scout_event_queries` owns the distinct owner-scoped and
-public read predicates, `scout_event_projection` owns display-safe records and database-value
-normalization, while `scout_event_visibility` owns only the verified-owner update and
-`scout_routes` independently rechecks session ownership or public-event visibility before
-reading a bounded route window. `media_service` owns only workflows that cross PostGIS, S3
-presigning, and the durable queue; it uses `media_records` for upload identity, parent
-authorization, and both private-owner and public-event playback authorization, and `media_jobs`
-for atomic queue transitions. `media_job_projection` owns the immutable claimed-job record and
-database-row conversion consumed directly by the queue repository and worker. `persistence`
-owns only the shared ownership predicates used by those direct persistence owners. The map-wide
+`api_http` owns the shared identity-dependency type and non-enumerating 404 contract; the two
+media playback owners additionally reuse its identical 404/409 mapping and download-response
+projection without merging their authenticated and public endpoints. The capture and Scout
+route handlers call the connection-bound `capture_records`, `scout_event_queries`,
+`scout_event_visibility`, and `scout_routes` owners directly, so request-model adaptation stays
+at the matching HTTP boundary and display-safe Scout projection stays in its focused owner
+instead of passing through an aggregate route or service facade. `scout_event_queries` owns the
+distinct owner-scoped and public read predicates, `scout_event_projection` owns display-safe
+records and database-value normalization, while `scout_event_visibility` owns only the
+verified-owner update and `scout_routes` independently rechecks session ownership or
+public-event visibility before reading a bounded route window. `media_service` owns only
+workflows that cross PostGIS, S3 presigning, and the durable queue; it uses `media_records` for
+upload identity, parent authorization, explicit private-owner and public-event playback
+queries, plus their shared execution/row projection. The service then reuses one
+completed-upload validation and signing path while `media_jobs` retains atomic queue
+transitions. `media_job_projection` owns the immutable claimed-job record and database-row
+conversion consumed directly by the queue repository and worker. `persistence` owns only the
+shared ownership predicates used by those direct persistence owners. The map-wide
 `postgres_json` owner supplies the required psycopg JSON adapter directly to Field Capture and
 live-catalog writers. `postgres_runtime` owns UUID-enabled connection construction plus the
 environment-settings-to-repository bootstrap and initialize-and-always-close lifecycle shared

@@ -73,6 +73,11 @@
 
 ## Maintenance
 
+- [x] Share Field Capture media playback fulfillment across private and public routes.
+  - Keep owner/public SQL predicates and authenticated/unauthenticated endpoints independent
+    while `media_records` shares query normalization, `media_service` shares completed-upload
+    presigning, and `api_http` shares identical 404/409 response mapping.
+
 - [x] Share file-level GPS metadata summaries across embedded and sidecar ingestion.
   - Keep embedded full-point serialization and sidecar bounded sampling plus format-specific
     parsing independent while `gps_metadata_summary` owns their common parsed state, point

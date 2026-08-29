@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 import map.field_capture.api_capture_routes as field_capture_api_capture_routes
 import map.field_capture.api_http as field_capture_api_http
@@ -25,12 +25,14 @@ from map.field_capture.api_public_media_routes import register_public_media_rout
 from map.field_capture.api_scout_routes import register_scout_routes
 from map.field_capture.auth import BetterAuthIdentity, BetterAuthTokenVerifier
 from map.field_capture.media_service import FieldCaptureMediaService
+from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
 from map.field_capture.stt_runtime import (
     CANARY_QWEN_MODEL,
     CanarySettings,
     SttConfigurationError,
 )
+from map.field_capture.storage import UploadValidationError
 
 
 def test_field_capture_regressions_remain_split_by_direct_owner() -> None:
@@ -133,7 +135,11 @@ def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> N
     assert field_capture_api_authenticated_media_routes.__all__ == [
         "register_authenticated_media_routes"
     ]
-    assert field_capture_api_http.__all__ == ["IdentityDependency", "not_found"]
+    assert field_capture_api_http.__all__ == [
+        "IdentityDependency",
+        "media_download_response",
+        "not_found",
+    ]
 
     composition_source = Path("map/field_capture/api.py").read_text(encoding="utf-8")
     route_paths = (
@@ -156,6 +162,48 @@ def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> N
     assert all(
         len(path.read_text(encoding="utf-8").splitlines()) < 180 for path in route_paths
     )
+
+
+@pytest.mark.parametrize(
+    ("error", "status_code", "detail"),
+    [
+        (
+            FieldCaptureNotFoundError("hidden-media"),
+            404,
+            "field-capture record not found",
+        ),
+        (
+            UploadValidationError("media upload is not complete"),
+            409,
+            "media upload is not complete",
+        ),
+    ],
+)
+def test_media_download_response_maps_shared_playback_failures(
+    error: Exception,
+    status_code: int,
+    detail: str,
+) -> None:
+    """Map private and public playback failures through one HTTP response contract."""
+
+    def issue_download() -> str:
+        """Raise the selected domain error instead of issuing a URL."""
+
+        raise error
+
+    with pytest.raises(HTTPException) as raised:
+        field_capture_api_http.media_download_response(issue_download)
+
+    assert raised.value.status_code == status_code
+    assert raised.value.detail == detail
+
+
+def test_media_download_response_projects_one_successful_url() -> None:
+    """Keep the stable playback response shape on successful authorization."""
+
+    assert field_capture_api_http.media_download_response(
+        lambda: "https://s3.example.test/playback"
+    ) == {"download_url": "https://s3.example.test/playback"}
 
 
 def test_settings_require_explicit_better_auth_s3_postgis_and_stt_contracts() -> None:

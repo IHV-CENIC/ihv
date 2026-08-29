@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
@@ -129,9 +130,7 @@ class FieldCaptureMediaService:
         """
 
         media = self.repository.media_records.media_storage(media_id, owner_id)
-        if media["processing_status"] == "awaiting_upload":
-            raise _UploadValidationError("media upload is not complete")
-        return self.presigner.create_download(str(media["bucket"]), str(media["object_key"]))
+        return self._presign_completed_media_download(media)
 
     def presign_public_media_download(self, media_id: UUID) -> str:
         """Issue an expiring URL only for media attached to a public Scout event.
@@ -148,6 +147,21 @@ class FieldCaptureMediaService:
         """
 
         media = self.repository.media_records.public_media_storage(media_id)
+        return self._presign_completed_media_download(media)
+
+    def _presign_completed_media_download(self, media: Mapping[str, object]) -> str:
+        """Issue a playback URL after an access-scoped lookup confirms the media record.
+
+        Args:
+            media: Private-owner or public-event storage record returned by ``media_records``.
+
+        Returns:
+            Short-lived server-issued S3 download URL.
+
+        Raises:
+            UploadValidationError: If the upload has not been completed.
+        """
+
         if media["processing_status"] == "awaiting_upload":
             raise _UploadValidationError("media upload is not complete")
         return self.presigner.create_download(str(media["bucket"]), str(media["object_key"]))

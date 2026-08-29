@@ -6,7 +6,11 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, status
 
-from map.field_capture.api_http import IdentityDependency, not_found
+from map.field_capture.api_http import (
+    IdentityDependency,
+    media_download_response,
+    not_found,
+)
 from map.field_capture.auth import BetterAuthIdentity
 from map.field_capture.contracts import CompleteUploadRequest, PresignUploadRequest
 from map.field_capture.media_service import FieldCaptureMediaService
@@ -74,13 +78,9 @@ def register_authenticated_media_routes(
     ) -> dict[str, str]:
         """Issue one authenticated user's short-lived media playback URL."""
 
-        try:
-            url = media_service.presign_media_download(media_id, identity.user_id)
-        except FieldCaptureNotFoundError as exc:
-            raise not_found() from exc
-        except UploadValidationError as exc:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-        return {"download_url": url}
+        return media_download_response(
+            lambda: media_service.presign_media_download(media_id, identity.user_id)
+        )
 
 
 __all__ = ["register_authenticated_media_routes"]

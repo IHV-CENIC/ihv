@@ -102,25 +102,15 @@ class MediaRecordRepository:
             FieldCaptureNotFoundError: If the media is absent or belongs to another owner.
         """
 
-        with self.connection, self.connection.cursor() as cursor:
-            cursor.execute(
-                f"""
+        return self._media_storage_from_query(
+            media_id,
+            f"""
                 select bucket, object_key, content_length, processing_status, content_type
                 from {self.schema}.field_capture_media
                 where media_id = %s and owner_id = %s
-                """,
-                (media_id, owner_id),
-            )
-            row = cursor.fetchone()
-        if row is None:
-            raise FieldCaptureNotFoundError(str(media_id))
-        return {
-            "bucket": str(row[0]),
-            "object_key": str(row[1]),
-            "content_length": int(row[2]),
-            "processing_status": str(row[3]),
-            "content_type": str(row[4]),
-        }
+            """,
+            (media_id, owner_id),
+        )
 
     def public_media_storage(self, media_id: UUID) -> dict[str, object]:
         """Return storage details only when media belongs to a public Scout event.
@@ -135,18 +125,45 @@ class MediaRecordRepository:
             FieldCaptureNotFoundError: If the media is absent or its event is not public.
         """
 
-        with self.connection, self.connection.cursor() as cursor:
-            cursor.execute(
-                f"""
+        return self._media_storage_from_query(
+            media_id,
+            f"""
                 select media.bucket, media.object_key, media.content_length,
                        media.processing_status, media.content_type
                 from {self.schema}.field_capture_media as media
                 join {self.schema}.field_capture_events as event
                   on event.event_id = media.event_id
                 where media.media_id = %s and event.visibility = 'public'
-                """,
-                (media_id,),
-            )
+            """,
+            (media_id,),
+        )
+
+    def _media_storage_from_query(
+        self,
+        media_id: UUID,
+        query: str,
+        parameters: tuple[object, ...],
+    ) -> dict[str, object]:
+        """Load and normalize storage fields after a caller fixes the access predicate.
+
+        Private-owner and public-event methods supply trusted SQL containing their mandatory
+        authorization condition. This shared path owns only execution, not-found behavior, and
+        database-value projection.
+
+        Args:
+            media_id: Requested media identifier used for a stable not-found diagnostic.
+            query: Repository-owned SQL with an explicit owner or public-visibility predicate.
+            parameters: DB-API parameters aligned with ``query``.
+
+        Returns:
+            Bucket, object key, declared size, processing status, and content type.
+
+        Raises:
+            FieldCaptureNotFoundError: If the access-scoped query returns no media record.
+        """
+
+        with self.connection, self.connection.cursor() as cursor:
+            cursor.execute(query, parameters)
             row = cursor.fetchone()
         if row is None:
             raise FieldCaptureNotFoundError(str(media_id))

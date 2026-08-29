@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized private/public Field Capture media playback fulfillment at its existing direct
+  owners. `media_records` now shares access-scoped query execution and row projection,
+  `media_service` shares completed-upload validation and S3 signing, and `api_http` shares the
+  404/409 mapping plus download response; owner/public SQL predicates and authenticated/public
+  endpoints remain explicit while three duplicated fulfillment stages are retired.
+
 - Centralized source-neutral file-level GPS metadata in `gps_metadata_summary`. Embedded media
   and sidecar ingestion now share parsed state, point count/endpoints, optional reasons, and
   altitude provenance while retaining their independent full-result and bounded-sampling point

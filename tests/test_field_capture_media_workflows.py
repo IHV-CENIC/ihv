@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import uuid4
+
+import pytest
 
 from field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.media_service import FieldCaptureMediaService
 from map.field_capture.scout_event_projection import ScoutEvent
 from map.field_capture.settings import FieldCaptureSettings
+from map.field_capture.storage import UploadValidationError
 
 
 class _RecordingScoutRepository:
@@ -286,6 +290,51 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     assert media_service.presign_public_media_download(media_id).endswith("playback-url")
 
 
+def test_private_and_public_playback_share_the_completed_upload_guard() -> None:
+    """Reject incomplete media after each access-scoped lookup and before S3 signing."""
+
+    media_id = uuid4()
+
+    class AwaitingMediaRecords:
+        """Return one incomplete record through both authorization-specific methods."""
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[object, ...]] = []
+
+        def media_storage(
+            self, requested_media_id: object, owner_id: str
+        ) -> dict[str, object]:
+            self.calls.append(("private", requested_media_id, owner_id))
+            return {"processing_status": "awaiting_upload"}
+
+        def public_media_storage(self, requested_media_id: object) -> dict[str, object]:
+            self.calls.append(("public", requested_media_id))
+            return {"processing_status": "awaiting_upload"}
+
+    class UnexpectedPresigner:
+        """Fail if incomplete media reaches the signing boundary."""
+
+        def create_download(self, *_: object) -> str:
+            raise AssertionError("incomplete media must not receive a playback URL")
+
+    media_records = AwaitingMediaRecords()
+    media_service = FieldCaptureMediaService(
+        FieldCaptureSettings.from_env(field_capture_settings_values()),
+        SimpleNamespace(media_records=media_records),  # type: ignore[arg-type]
+        UnexpectedPresigner(),  # type: ignore[arg-type]
+    )
+
+    with pytest.raises(UploadValidationError, match="media upload is not complete"):
+        media_service.presign_media_download(media_id, "user_123")
+    with pytest.raises(UploadValidationError, match="media upload is not complete"):
+        media_service.presign_public_media_download(media_id)
+
+    assert media_records.calls == [
+        ("private", media_id, "user_123"),
+        ("public", media_id),
+    ]
+
+
 def test_scout_owner_boundaries_remain_direct_across_backend_and_frontend() -> None:
     """Keep owner filtering and private/public orchestration at their direct sources."""
 
@@ -329,6 +378,11 @@ def test_scout_owner_boundaries_remain_direct_across_backend_and_frontend() -> N
     assert "def list_scout_events" not in media_service_source
     assert ".media_records.media_storage" in media_service_source
     assert ".media_records.public_media_storage" in media_service_source
+    assert media_records_source.count("return self._media_storage_from_query(") == 2
+    assert (
+        media_service_source.count("return self._presign_completed_media_download(media)") == 2
+    )
+    assert media_route_source.count("media_download_response(") == 2
     assert ".scout_event_queries.list_scout_events" in scout_route_source
     assert ".scout_event_visibility.set_event_visibility" in capture_route_source
     assert ".scout_routes.list_track_points" in scout_route_source
