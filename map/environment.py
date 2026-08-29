@@ -9,10 +9,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import os
-from typing import TypeVar
-
-
-_ErrorT = TypeVar("_ErrorT", bound=Exception)
 
 
 def store_root_default() -> str:
@@ -91,7 +87,7 @@ def bounded_int(
     default: int,
     minimum: int,
     maximum: int,
-    error_type: type[_ErrorT] = ValueError,
+    error_type: type[Exception] = ValueError,
 ) -> int:
     """Read one integer setting and reject values outside an inclusive bound.
 
@@ -124,7 +120,7 @@ def required_text(
     values: Mapping[str, str],
     name: str,
     *,
-    error_type: type[_ErrorT] = ValueError,
+    error_type: type[Exception] = ValueError,
 ) -> str:
     """Read one required non-empty text setting from an environment-like mapping.
 

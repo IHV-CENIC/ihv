@@ -8,6 +8,8 @@ httpx2>=2.12.0
 boto3>=1.43.74,<2
 # Cover ThingsBoard recovery and map persistence owners imported by the test suite.
 psycopg2-binary>=2.9.12,<3
+# Type-check psycopg2 imports reached through the map PostgreSQL entrypoints.
+types-psycopg2>=2.9.21.20260724
 # Exercise the shared CVAT FastAPI route contract from the repository test environment.
 fastapi>=0.141.1,<1
 # Keep the operator CLI aligned with the pinned CVAT server and Helm chart.

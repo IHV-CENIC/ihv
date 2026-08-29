@@ -66,7 +66,7 @@
 
 ## Pending Tasks
 
-- [ ] Restore strict Mypy coverage for map PostgreSQL entrypoints.
+- [x] Restore strict Mypy coverage for map PostgreSQL entrypoints.
   - Declare the `psycopg2` stubs and resolve the generic `error_type` defaults in
     `map.environment` so direct Mypy checks no longer require import suppression or stop in
     imported settings/repository modules.
@@ -271,9 +271,11 @@
 - [x] Stop Prometheus email-alert recursion and per-Job near-deadline churn; keep the bridge
       within its live deadline.
 
-- [ ] Deploy the external Mac Studio monitor's 420-second bridge-freshness threshold after
-      `ihv-mac-studio.localdomain` resolves again, then verify LaunchAgent state and one
-      healthy observation.
+<!-- working-on: Deploy the external Mac Studio monitor's 420-second bridge-freshness threshold after `ihv-mac-studio.localdomain` resolves again, then verify LaunchAgent state and one healthy observation. -->
+
+- [/] Deploy the external Mac Studio monitor's 420-second bridge-freshness threshold after
+  `ihv-mac-studio.localdomain` resolves again, then verify LaunchAgent state and one healthy
+  observation.
 
 - [x] Stop recovered CronJob failures and transient deadline diagnostics from generating
       continuing Prometheus mail, and keep affected monitoring Jobs off the observed unstable

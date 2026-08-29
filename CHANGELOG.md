@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Restored direct Mypy coverage for the Field Capture and sensor-ingestion PostgreSQL migration
+  entrypoints. The development environment now declares maintained `psycopg2` stubs, and the
+  shared map environment readers accept runtime-specific exception classes through a concrete
+  exception-type contract without invalid generic defaults or import suppressions.
+
 - Centralized private/public Field Capture media playback fulfillment at its existing direct
   owners. `media_records` now shares access-scoped query execution and row projection,
   `media_service` shares completed-upload validation and S3 signing, and `api_http` shares the

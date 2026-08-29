@@ -283,6 +283,7 @@ def test_python_dependency_roots_match_the_reviewed_stable_floors() -> None:
     dagster = (REPOSITORY_ROOT / "requirements-dagster.txt").read_text(encoding="utf-8")
 
     assert "mypy>=2.3.1" in development
+    assert "types-psycopg2>=2.9.21.20260724" in development
     assert "httpx2>=2.12.0" in development
     assert "portalocker <4" in runtime
     assert "MCP SDK <2" in runtime
