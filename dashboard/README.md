@@ -388,14 +388,19 @@ credentials.
 - `dashboard/thingsboard/thingsboard_dashboard_reconciliation.py`: checked-in export loading,
   optional live-definition fetch, payload preparation, authenticated save, and returned-ID
   extraction shared by dashboard mutation commands
+- `dashboard/thingsboard/thingsboard_dashboard_command.py`: shared dashboard-mutation config,
+  page-size, live-layout, and output arguments plus HTTP-aware failure mapping, operator-line
+  emission, and canonical JSON result writes
 - `dashboard/thingsboard/thingsboard_datasource_payloads.py`: cloned telemetry data-key and
   datasource retargeting policy for generated dashboards
 - `dashboard/thingsboard/thingsboard_widget_shells.py`: deterministic widget IDs, cloned widget
   shells, shared timeseries settings, and detached layout-cell placement
-- `dashboard/thingsboard/thingsboard_import_dashboard.py`: live-import command composition for
-  create-or-replace-by-title policy, result payloads, and operator output
+- `dashboard/thingsboard/thingsboard_import_dashboard.py`: multi-dashboard
+  create-or-replace-by-title policy, result payloads, and exact operator lines configured
+  through the shared command owner
 - `dashboard/thingsboard/replace_thingsboard_dashboard.py`: rename-by-current-title policy and
-  strict preservation of an existing live dashboard ID
+  strict preservation of an existing live dashboard ID, configured through the shared command
+  owner
 - `dashboard/thingsboard/thingsboard_auth.py`: credential-mode selection, login, configured
   session construction, and current-user identity validation for ThingsBoard scripts
 - `dashboard/thingsboard/thingsboard_transport.py`: typed authenticated sessions and generic
@@ -698,7 +703,8 @@ The live soil-dashboard replacement used the current-title and identity policy i
 `dashboard/thingsboard/replace_thingsboard_dashboard.py` so the renamed dashboard could keep
 its existing live ID, while the new matric and CO2 dashboards used the create policy in
 `dashboard/thingsboard/thingsboard_import_dashboard.py`. Both commands compose the shared
-checked-in export save lifecycle. All three dashboards were then exported back out through
+checked-in export save lifecycle and shared mutation-command error/output dispatch. All three
+dashboards were then exported back out through
 `dashboard/thingsboard/thingsboard_export_dashboard.py` and compared with
 `dashboard/thingsboard/compare_thingsboard_dashboard_exports.py` against the checked-in JSON on
 the repo-controlled dashboard fields (`title`, `name`, `image`, `mobileHide`, `mobileOrder`,

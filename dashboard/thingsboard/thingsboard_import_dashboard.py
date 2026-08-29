@@ -2,21 +2,24 @@
 """Apply create-or-replace-by-title policy to checked-in dashboard exports.
 
 The shared dashboard reconciliation owner performs export loading and authenticated saves;
-this command retains title existence policy, exact errors, result payloads, CLI flags, and
-operator output.
+this command retains title existence and multi-import policy, result shape, and exact operator
+text while the shared command owner handles common flags, errors, and output dispatch.
 """
 
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
 
 from dashboard.thingsboard.thingsboard_auth import (
-    THINGSBOARD_CREDENTIALS_PATH,
     load_authenticated_session as _load_authenticated_session,
+)
+from dashboard.thingsboard.thingsboard_dashboard_command import (
+    DashboardCommandResult as _DashboardCommandResult,
+)
+from dashboard.thingsboard.thingsboard_dashboard_command import (
+    build_dashboard_command as _build_dashboard_command,
 )
 from dashboard.thingsboard.thingsboard_dashboard_reconciliation import (
     load_dashboard_export as _load_dashboard_export,
@@ -27,7 +30,6 @@ from dashboard.thingsboard.thingsboard_dashboard_reconciliation import (
 from dashboard.thingsboard.thingsboard_dashboards import (
     find_dashboard_id_by_title as _find_dashboard_id_by_title,
 )
-from scripts.json_helpers import write_json
 
 
 def import_dashboard(
@@ -81,60 +83,52 @@ def import_dashboard(
     }
 
 
-def main() -> int:
-    """Parse CLI arguments and import one or more dashboards."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--config",
-        default=THINGSBOARD_CREDENTIALS_PATH,
-        type=Path,
-    )
-    parser.add_argument(
-        "--dashboard",
-        action="append",
-        required=True,
-        type=Path,
-        help="Path to a dashboard export JSON file. Repeat to import multiple dashboards.",
-    )
-    parser.add_argument("--replace-existing", action="store_true")
-    parser.add_argument(
-        "--replace-layout",
-        action="store_true",
-        help="Replace the saved Weather Station widget layout (normally preserved).",
-    )
-    parser.add_argument("--page-size", default=100, type=int)
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
+def _import_from_args(args: argparse.Namespace) -> _DashboardCommandResult:
+    """Run multi-import policy from parsed arguments and prepare exact output.
+
+    Args:
+        args: Parsed import and shared dashboard command arguments.
+
+    Returns:
+        Ordered import payloads and their operator summary lines.
+    """
 
     results: list[dict[str, Any]] = []
-    try:
-        for dashboard_path in args.dashboard:
-            result = import_dashboard(
-                config_path=args.config,
-                dashboard_path=dashboard_path,
-                replace_existing=args.replace_existing,
-                page_size=args.page_size,
-                replace_layout=args.replace_layout,
-            )
-            results.append(result)
-    except HTTPError as exc:
-        with exc:
-            body = exc.read().decode("utf-8", errors="replace").strip()
-        suffix = f" body={body}" if body else ""
-        print(
-            f"ThingsBoard dashboard import failed: HTTP {exc.code}: {exc.reason}{suffix}",
-            file=sys.stderr,
+    for dashboard_path in args.dashboard:
+        result = import_dashboard(
+            config_path=args.config,
+            dashboard_path=dashboard_path,
+            replace_existing=args.replace_existing,
+            page_size=args.page_size,
+            replace_layout=args.replace_layout,
         )
-        return 1
-    except (URLError, OSError, ValueError) as exc:
-        print(f"ThingsBoard dashboard import failed: {exc}", file=sys.stderr)
-        return 1
+        results.append(result)
+    return _DashboardCommandResult(
+        payload=results,
+        output_lines=tuple(
+            f"{result['action']}: {result['title']} [{result['dashboard_id']}]"
+            for result in results
+        ),
+    )
 
-    for result in results:
-        print(f"{result['action']}: {result['title']} [{result['dashboard_id']}]")
-    if args.output:
-        write_json(args.output, results)
-    return 0
+
+_parser = argparse.ArgumentParser()
+_parser.add_argument(
+    "--dashboard",
+    action="append",
+    required=True,
+    type=Path,
+    help="Path to a dashboard export JSON file. Repeat to import multiple dashboards.",
+)
+_parser.add_argument("--replace-existing", action="store_true")
+main = _build_dashboard_command(
+    _parser,
+    _import_from_args,
+    failure_label="ThingsBoard dashboard import",
+    replace_layout_help=(
+        "Replace the saved Weather Station widget layout (normally preserved)."
+    ),
+)
 
 
 if __name__ == "__main__":

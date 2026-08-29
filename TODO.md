@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share ThingsBoard dashboard mutation command lifecycle.
+  - Keep create-versus-replace selection, title policy, result shapes, identity safeguards, and
+    exact operator text independent while one command owner handles common config/page/layout/
+    output arguments, HTTP-aware errors, result emission, and canonical JSON writes.
+
 - [x] Share ThingsBoard rule-chain command lifecycle.
   - Keep normalizer and sanitizer test inputs, graph planners, and exact operator messages
     independent while one command owner handles common credentials/snapshot/apply arguments,

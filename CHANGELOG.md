@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized ThingsBoard dashboard mutation command orchestration in
+  `thingsboard_dashboard_command`. Multi-import and rename-by-current-title commands retain
+  their independent selection policy, result shapes, ID safeguards, and exact operator lines
+  while sharing config/page/layout/output flags, HTTP status/reason/body errors, result
+  emission, and canonical JSON writes.
+
 - Centralized ThingsBoard rule-chain command orchestration in `thingsboard_rule_chain_command`.
   The ATMOS normalizer and sensor sanitizer retain their independent tenant test inputs and
   validation, graph planners, and exact messages while sharing credentials/snapshot/apply

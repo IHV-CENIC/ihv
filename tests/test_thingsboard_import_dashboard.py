@@ -25,7 +25,6 @@ from dashboard.thingsboard.thingsboard_dashboards import (
 )
 from dashboard.thingsboard.thingsboard_import_dashboard import (
     import_dashboard,
-    main,
 )
 from tests.thingsboard_test_support import patch_function_globals
 
@@ -446,53 +445,3 @@ def test_replace_dashboard_rejects_a_changed_saved_identity(
             dashboard_path=export.source_path,
             page_size=25,
         )
-
-
-def test_main_writes_output_via_shared_json_helper(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Write CLI output through the shared JSON helper instead of formatting inline."""
-    globals_dict = main.__globals__
-    output_path = tmp_path / "import-results.json"
-    expected_result = {
-        "title": "Sensors Map",
-        "dashboard_id": "dash-1",
-        "action": "created",
-        "source_file": "dashboards/sensors-map.json",
-    }
-    write_calls: list[tuple[Path, object]] = []
-
-    def fake_parse_args(_self: object) -> SimpleNamespace:
-        """Stub argument parser returning a fixed CLI namespace."""
-        return SimpleNamespace(
-            config=Path("dashboard/credentials.yaml"),
-            dashboard=[Path("dashboards/sensors-map.json")],
-            replace_existing=False,
-            replace_layout=False,
-            page_size=50,
-            output=output_path,
-        )
-
-    def fake_import_dashboard(**_kwargs: object) -> dict[str, object]:
-        """Stub dashboard import that returns the expected result."""
-        return dict(expected_result)
-
-    def fake_write_json(path: Path, payload: object) -> None:
-        """Stub JSON writer that records write calls."""
-        write_calls.append((path, payload))
-
-    monkeypatch.setattr(globals_dict["argparse"].ArgumentParser, "parse_args", fake_parse_args)
-    patch_function_globals(
-        monkeypatch,
-        main,
-        {
-            "import_dashboard": fake_import_dashboard,
-            "write_json": fake_write_json,
-        },
-    )
-
-    exit_code = main()
-
-    assert exit_code == 0
-    assert write_calls == [(output_path, [expected_result])]

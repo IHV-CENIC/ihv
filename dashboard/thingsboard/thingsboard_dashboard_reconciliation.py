@@ -1,8 +1,9 @@
 """Load and save checked-in ThingsBoard dashboards through direct owners.
 
-Import and replacement commands retain title-selection, existence, identity, result, and CLI
-policy. This module owns the reusable export read, optional live-definition fetch, pure payload
-preparation, authenticated save, and returned-ID extraction lifecycle between those policies.
+Import and replacement commands retain title-selection, existence, identity, and result policy,
+while their shared command owner handles common CLI and output behavior. This module owns the
+reusable export read, optional live-definition fetch, pure payload preparation, authenticated
+save, and returned-ID extraction lifecycle between those policies.
 """
 
 from __future__ import annotations

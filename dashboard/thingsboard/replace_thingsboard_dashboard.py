@@ -2,21 +2,25 @@
 """Replace a live dashboard by current title while preserving its identity.
 
 The shared dashboard reconciliation owner performs export loading and authenticated saves;
-this command retains current-title selection, exact errors, result payloads, CLI flags, and
-the fail-closed dashboard-ID safeguard.
+this command retains current-title selection, result policy, exact operator text, and the
+fail-closed dashboard-ID safeguard while the shared command owner handles common flags, errors,
+and output dispatch.
 """
 
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
 
 from dashboard.thingsboard.thingsboard_auth import (
-    THINGSBOARD_CREDENTIALS_PATH,
     load_authenticated_session as _load_authenticated_session,
+)
+from dashboard.thingsboard.thingsboard_dashboard_command import (
+    DashboardCommandResult as _DashboardCommandResult,
+)
+from dashboard.thingsboard.thingsboard_dashboard_command import (
+    build_dashboard_command as _build_dashboard_command,
 )
 from dashboard.thingsboard.thingsboard_dashboard_reconciliation import (
     load_dashboard_export as _load_dashboard_export,
@@ -27,7 +31,6 @@ from dashboard.thingsboard.thingsboard_dashboard_reconciliation import (
 from dashboard.thingsboard.thingsboard_dashboards import (
     find_dashboard_id_by_title as _find_dashboard_id_by_title,
 )
-from scripts.json_helpers import write_json
 
 
 def replace_dashboard(
@@ -84,49 +87,40 @@ def replace_dashboard(
     }
 
 
-def main() -> int:
-    """Parse CLI arguments and replace one live dashboard in place."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--config",
-        default=THINGSBOARD_CREDENTIALS_PATH,
-        type=Path,
-    )
-    parser.add_argument("--current-title", required=True)
-    parser.add_argument("--dashboard", required=True, type=Path)
-    parser.add_argument("--page-size", default=100, type=int)
-    parser.add_argument("--replace-layout", action="store_true")
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
+def _replace_from_args(args: argparse.Namespace) -> _DashboardCommandResult:
+    """Run replacement policy from parsed arguments and prepare exact output.
 
-    try:
-        result = replace_dashboard(
-            config_path=args.config,
-            current_title=args.current_title,
-            dashboard_path=args.dashboard,
-            page_size=args.page_size,
-            replace_layout=args.replace_layout,
-        )
-    except HTTPError as exc:
-        with exc:
-            body = exc.read().decode("utf-8", errors="replace").strip()
-        suffix = f" body={body}" if body else ""
-        print(
-            f"ThingsBoard dashboard replace failed: HTTP {exc.code}: {exc.reason}{suffix}",
-            file=sys.stderr,
-        )
-        return 1
-    except (URLError, OSError, ValueError) as exc:
-        print(f"ThingsBoard dashboard replace failed: {exc}", file=sys.stderr)
-        return 1
+    Args:
+        args: Parsed replacement and shared dashboard command arguments.
 
-    print(
-        f"{result['action']}: {result['previous_title']} -> {result['title']} "
-        f"[{result['dashboard_id']}]"
+    Returns:
+        Replacement payload and its operator summary line.
+    """
+
+    result = replace_dashboard(
+        config_path=args.config,
+        current_title=args.current_title,
+        dashboard_path=args.dashboard,
+        page_size=args.page_size,
+        replace_layout=args.replace_layout,
     )
-    if args.output:
-        write_json(args.output, result)
-    return 0
+    return _DashboardCommandResult(
+        payload=result,
+        output_lines=(
+            f"{result['action']}: {result['previous_title']} -> {result['title']} "
+            f"[{result['dashboard_id']}]",
+        ),
+    )
+
+
+_parser = argparse.ArgumentParser()
+_parser.add_argument("--current-title", required=True)
+_parser.add_argument("--dashboard", required=True, type=Path)
+main = _build_dashboard_command(
+    _parser,
+    _replace_from_args,
+    failure_label="ThingsBoard dashboard replace",
+)
 
 
 if __name__ == "__main__":
