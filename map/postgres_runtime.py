@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Protocol
+from collections.abc import Callable
+from typing import Any, Protocol, TypeVar
+
+
+_PostgresSettingsT_co = TypeVar("_PostgresSettingsT_co", covariant=True)
+_PostgresSettingsT = TypeVar("_PostgresSettingsT")
 
 
 class InitializableRepository(Protocol):
@@ -32,6 +37,18 @@ class PostgresConnectionSettings(Protocol):
 
     @property
     def password(self) -> str: ...
+
+
+class _PostgresBackedSettings(Protocol[_PostgresSettingsT_co]):
+    """Expose service-specific PostgreSQL settings to the migration bootstrap.
+
+    Attributes:
+        postgres: Repository-specific PostgreSQL settings nested in the service contract.
+    """
+
+    @property
+    def postgres(self) -> _PostgresSettingsT_co:
+        """Return the repository-specific PostgreSQL settings."""
 
 
 def open_postgres_connection(
@@ -69,7 +86,7 @@ def open_postgres_connection(
         connection_kwargs["application_name"] = application_name
     if connect_timeout is not None:
         connection_kwargs["connect_timeout"] = connect_timeout
-    session_options = []
+    session_options: list[str] = []
     for name, value in (
         ("statement_timeout", statement_timeout_ms),
         ("lock_timeout", lock_timeout_ms),
@@ -105,4 +122,36 @@ def initialize_repository(repository: InitializableRepository) -> None:
         repository.close()
 
 
-__all__ = ["initialize_repository", "open_postgres_connection"]
+def initialize_repository_from_environment(
+    *,
+    settings_factory: Callable[[], _PostgresBackedSettings[_PostgresSettingsT]],
+    repository_factory: Callable[[_PostgresSettingsT], InitializableRepository],
+) -> None:
+    """Construct and initialize one service repository from its environment settings.
+
+    Service entrypoints supply their direct settings and repository factories. This owner
+    selects the nested PostgreSQL settings and delegates the established initialize/always-
+    close lifecycle without coupling service-specific schemas or connection policy.
+
+    Args:
+        settings_factory: Zero-argument loader for validated service settings containing a
+            ``postgres`` field.
+        repository_factory: Constructor accepting that service's PostgreSQL settings.
+
+    Returns:
+        ``None`` after repository initialization and closure complete.
+
+    Raises:
+        Exception: Propagates settings, construction, or initialization failures. Constructed
+            repositories are closed when initialization begins.
+    """
+
+    settings = settings_factory()
+    initialize_repository(repository_factory(settings.postgres))
+
+
+__all__ = [
+    "initialize_repository",
+    "initialize_repository_from_environment",
+    "open_postgres_connection",
+]

@@ -66,7 +66,17 @@
 
 ## Pending Tasks
 
+- [ ] Restore strict Mypy coverage for map PostgreSQL entrypoints.
+  - Declare the `psycopg2` stubs and resolve the generic `error_type` defaults in
+    `map.environment` so direct Mypy checks no longer require import suppression or stop in
+    imported settings/repository modules.
+
 ## Maintenance
+
+- [x] Share map repository migration bootstrapping.
+  - Keep Field Capture and sensor-ingestion settings, repositories, and schemas independent
+    while `map.postgres_runtime` owns environment-to-repository construction and the existing
+    initialize/always-close lifecycle.
 
 - [x] Share delivery-validation CLI parsing across alert monitors.
   - Preserve each monitor's flag spelling, help text, configuration, and delivery policy while

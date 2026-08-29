@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from map.postgres_runtime import initialize_repository, open_postgres_connection
+from map.postgres_runtime import (
+    initialize_repository,
+    initialize_repository_from_environment,
+    open_postgres_connection,
+)
 
 
 class Repository:
@@ -115,6 +120,27 @@ def test_initialize_repository_closes_after_success() -> None:
     assert repository.calls == ["initialize", "close"]
 
 
+def test_environment_bootstrap_constructs_initializes_and_closes_repository() -> None:
+    """Select nested service settings before using the shared repository lifecycle."""
+
+    postgres_settings = object()
+    service_settings = SimpleNamespace(postgres=postgres_settings)
+    repository = Repository()
+    constructed_with: list[object] = []
+
+    def repository_factory(settings: object) -> Repository:
+        constructed_with.append(settings)
+        return repository
+
+    initialize_repository_from_environment(
+        settings_factory=lambda: service_settings,
+        repository_factory=repository_factory,
+    )
+
+    assert constructed_with == [postgres_settings]
+    assert repository.calls == ["initialize", "close"]
+
+
 def test_initialize_repository_closes_before_propagating_failure() -> None:
     """Retain init-container failure behavior without leaking its connection."""
 
@@ -124,3 +150,23 @@ def test_initialize_repository_closes_before_propagating_failure() -> None:
         initialize_repository(repository)
 
     assert repository.calls == ["initialize", "close"]
+
+
+def test_service_migrations_use_the_shared_environment_bootstrap() -> None:
+    """Keep both init modules as direct entrypoints without duplicated ``main`` flows."""
+
+    entrypoints = {
+        Path("map/field_capture/migrate.py"): (
+            "settings_factory=lambda: FieldCaptureSettings.from_env()",
+            "repository_factory=FieldCaptureRepository.from_settings",
+        ),
+        Path("map/sensor_ingestion/migrate.py"): (
+            "settings_factory=lambda: SensorIngestionSettings.from_env()",
+            "repository_factory=SensorRepository.from_settings",
+        ),
+    }
+    for path, direct_factories in entrypoints.items():
+        source = path.read_text(encoding="utf-8")
+        assert "def main(" not in source
+        assert "initialize_repository_from_environment(" in source
+        assert all(factory in source for factory in direct_factories)

@@ -1,17 +1,12 @@
-"""Init-container entrypoint for additive sensor schema setup."""
+"""Initialize the sensor schema through the shared PostgreSQL bootstrap."""
 
 from map.sensor_ingestion.repository import SensorRepository
 from map.sensor_ingestion.settings import SensorIngestionSettings
-from map.postgres_runtime import initialize_repository
-
-
-def main() -> None:
-    """Create the sensor schema before accepting integration traffic."""
-
-    settings = SensorIngestionSettings.from_env()
-    repository = SensorRepository.from_settings(settings.postgres)
-    initialize_repository(repository)
+from map.postgres_runtime import initialize_repository_from_environment
 
 
 if __name__ == "__main__":
-    main()
+    initialize_repository_from_environment(
+        settings_factory=lambda: SensorIngestionSettings.from_env(),
+        repository_factory=SensorRepository.from_settings,
+    )

@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized map-service migration bootstrapping in `map.postgres_runtime`. Field Capture and
+  sensor ingestion retain their distinct environment settings, repository constructors,
+  schemas, and module entrypoints while sharing nested PostgreSQL selection plus the
+  established initialize/always-close lifecycle; the two duplicated migration `main` functions
+  are retired.
+
 - Centralized delivery-validation CLI parsing in `scripts.send_k8s_failure_alert`. The archive
   watchdog, external cluster monitor, and Prometheus bridge retain their established flag
   spelling, help text, configuration, and delivery policy while sharing one boolean-action
