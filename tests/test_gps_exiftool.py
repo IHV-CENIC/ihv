@@ -27,6 +27,11 @@ def test_exiftool_track_policy_is_direct_without_runtime_forwarding() -> None:
     assert "_track_policy.compact_gps_command(" in runtime_source
     assert "_track_policy.expanded_insta360_gps_command(" in runtime_source
     assert "_track_policy.prefer_more_complete_track(" in runtime_source
+    assert "def _extract_points(" in runtime_source
+    assert "def _extract_compact_points(" not in runtime_source
+    assert "def _extract_expanded_points(" not in runtime_source
+    assert "_gps_exiftool_parsing.parse_exiftool_latlon_lines" in runtime_source
+    assert "_gps_exiftool_parsing.parse_insta360_embedded_gps_text" in runtime_source
 
 
 def test_exiftool_track_policy_builds_commands_and_selects_usable_output() -> None:

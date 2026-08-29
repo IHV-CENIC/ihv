@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Consolidated compact and expanded ExifTool GPS pass execution. Direct command builders and
+  text parsers retain their distinct policies while one runtime path owns bounded execution,
+  usable-output selection, and sampling dispatch; the two duplicated private pass runners are
+  retired.
+
 - Consolidated InfluxDB measurement tag schema queries. Key and value discovery retain their
   explicit Flux functions and tag arguments while sharing bucket/measurement/window rendering,
   authenticated transport, and annotated-CSV parsing; the two unused public query helpers are

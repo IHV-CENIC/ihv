@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Share compact and expanded ExifTool GPS pass execution.
+  - Keep command construction, text parsing, and track-selection policy independent while one
+    runtime owner handles bounded execution, usable-output selection, and parser dispatch.
+
 - [x] Share InfluxDB measurement tag schema queries.
   - Keep key/value schema functions and tag arguments explicit while one private query owner
     handles their common bucket, measurement, range, transport, and annotated-CSV parsing.

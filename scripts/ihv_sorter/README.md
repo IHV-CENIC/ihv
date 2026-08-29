@@ -273,9 +273,9 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
   snapshots, and inventory report payloads
 - `gps_coordinates.py` and `gps_sidecar_parsing.py` - repository-wide coordinate validation and
   CSV/GPX/SRT parsing; `gps_sidecar.py` and `gps_localization.py` own local/S3 discovery
-- `gps_exiftool.py`, `gps_exiftool_track_policy.py`, and `gps_exiftool_parsing.py` - bounded
-  ExifTool execution, direct command/result/expanded-track policy, and direct compact/expanded
-  GPS text parsing with coordinate validation and bounded downsampling
+- `gps_exiftool.py`, `gps_exiftool_track_policy.py`, and `gps_exiftool_parsing.py` - one
+  bounded execution and parser-dispatch path, direct command/result/expanded-track policy, and
+  direct compact/expanded GPS text parsing with coordinate validation and bounded downsampling
 - `block_polygon_lookup.py` and `block_hit_summaries.py` - direct polygon containment/bounds
   and block-hit counting/ranking/report contracts; `kml_distance.py` owns nearest-block
   geometry

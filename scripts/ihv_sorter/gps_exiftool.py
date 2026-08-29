@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
@@ -111,11 +112,14 @@ def exiftool_points(
 
     is_video = media_file.suffix.lower() in _VIDEO_EXTS
     exec_path = _gps_execution_path(media_file, is_video=is_video)
-    compact_points = _extract_compact_points(
-        exiftool_cmd,
-        exec_path,
+    compact_points = _extract_points(
+        _track_policy.compact_gps_command(
+            exiftool_cmd,
+            exec_path,
+            embedded_track=is_video,
+        ),
         media_file=media_file,
-        embedded_track=is_video,
+        parser=_gps_exiftool_parsing.parse_exiftool_latlon_lines,
         sample_every=sample_every,
         max_points=max_points,
     )
@@ -123,10 +127,10 @@ def exiftool_points(
         return []
     if not _track_policy.needs_expanded_insta360_track(media_file):
         return compact_points
-    expanded_points = _extract_expanded_points(
-        exiftool_cmd,
-        exec_path,
+    expanded_points = _extract_points(
+        _track_policy.expanded_insta360_gps_command(exiftool_cmd, exec_path),
         media_file=media_file,
+        parser=_gps_exiftool_parsing.parse_insta360_embedded_gps_text,
         sample_every=sample_every,
         max_points=max_points,
     )
@@ -155,47 +159,30 @@ def _gps_execution_path(media_file: Path, *, is_video: bool) -> Path:
     return media_file
 
 
-def _extract_compact_points(
-    exiftool_cmd: str,
-    exec_path: Path,
+def _extract_points(
+    command: list[str],
     *,
     media_file: Path,
-    embedded_track: bool,
+    parser: Callable[..., list[tuple[float, float]]],
     sample_every: int,
     max_points: int,
 ) -> list[tuple[float, float]] | None:
-    """Run and parse the compact ExifTool GPS pass when its result is usable."""
+    """Run one ExifTool GPS pass and dispatch its usable output to a direct parser.
 
-    command = _track_policy.compact_gps_command(
-        exiftool_cmd,
-        exec_path,
-        embedded_track=embedded_track,
-    )
+    Args:
+        command: Compact or expanded ExifTool argument vector.
+        media_file: Original media path used for execution diagnostics.
+        parser: Direct compact or expanded text parser matching ``command`` output.
+        sample_every: Raw valid-record cadence passed to the parser.
+        max_points: Maximum parsed points, or zero for no point-count cap.
+
+    Returns:
+        Parsed points, or ``None`` when ExifTool produced no usable output.
+    """
     stdout = _track_policy.usable_stdout(_run_exiftool(command, media_file=media_file))
     if stdout is None:
         return None
-    return _gps_exiftool_parsing.parse_exiftool_latlon_lines(
-        stdout,
-        sample_every=sample_every,
-        max_points=max_points,
-    )
-
-
-def _extract_expanded_points(
-    exiftool_cmd: str,
-    exec_path: Path,
-    *,
-    media_file: Path,
-    sample_every: int,
-    max_points: int,
-) -> list[tuple[float, float]] | None:
-    """Run and parse the expanded Insta360 GPS pass when its result is usable."""
-
-    command = _track_policy.expanded_insta360_gps_command(exiftool_cmd, exec_path)
-    stdout = _track_policy.usable_stdout(_run_exiftool(command, media_file=media_file))
-    if stdout is None:
-        return None
-    return _gps_exiftool_parsing.parse_insta360_embedded_gps_text(
+    return parser(
         stdout,
         sample_every=sample_every,
         max_points=max_points,
