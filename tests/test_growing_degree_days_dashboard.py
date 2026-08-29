@@ -49,6 +49,7 @@ from dashboard.thingsboard.gdd_multi_year_widget import (
     comparison_timewindow,
 )
 from scripts.json_helpers import load_json_object
+from tests.thingsboard_test_support import dashboard_widget_by_id
 
 
 GDD_DASHBOARD_PATH = Path("dashboard/thingsboard/growing_degree_days.json")
@@ -99,18 +100,6 @@ def _run_post_function(
     payload = json.loads(result.stdout)
     assert isinstance(payload, list)
     return payload
-
-
-def _widget(payload: dict[str, object], widget_id: str) -> dict[str, object]:
-    """Return one generated widget by its stable ID."""
-
-    configuration = payload["configuration"]
-    assert isinstance(configuration, dict)
-    widgets = configuration["widgets"]
-    assert isinstance(widgets, dict)
-    widget = widgets[widget_id]
-    assert isinstance(widget, dict)
-    return widget
 
 
 def test_tracked_gdd_dashboard_is_reproducible_from_weather_station_schema() -> None:
@@ -214,7 +203,7 @@ def test_gdd_dashboard_has_two_cumulative_lines_and_two_daily_bars() -> None:
     """Compare corrected ATMOS and KSTS cumulative and daily GDD directly."""
 
     payload = load_json_object(GDD_DASHBOARD_PATH)
-    gdd_widget = _widget(payload, GDD_WIDGET_ID)
+    gdd_widget = dashboard_widget_by_id(payload, GDD_WIDGET_ID)
     config = gdd_widget["config"]
     assert config["title"] == "Growing Degree Days — base 50 °F (Jan 1–Sep 30)"
     datasource = config["datasources"][0]
@@ -251,7 +240,7 @@ def test_gdd_dashboard_has_two_cumulative_lines_and_two_daily_bars() -> None:
     assert nws_daily["settings"]["yAxisId"] == "dailyGdd"
     assert nws_daily["usePostProcessing"] is False
 
-    temperature = _widget(payload, TEMPERATURE_WIDGET_ID)
+    temperature = dashboard_widget_by_id(payload, TEMPERATURE_WIDGET_ID)
     temperature_key = temperature["config"]["datasources"][0]["dataKeys"][0]
     assert temperature["config"]["title"] == "Daily Mean Air Temperature (GDD input)"
     assert temperature_key["name"] == "airTemperature"
@@ -271,8 +260,8 @@ def test_gdd_dashboard_embeds_a_synchronized_year_selector_in_each_chart() -> No
 
     payload = load_json_object(GDD_DASHBOARD_PATH)
     selectors = [
-        _widget(payload, GDD_YEAR_SELECTOR_WIDGET_ID),
-        _widget(payload, TEMPERATURE_YEAR_SELECTOR_WIDGET_ID),
+        dashboard_widget_by_id(payload, GDD_YEAR_SELECTOR_WIDGET_ID),
+        dashboard_widget_by_id(payload, TEMPERATURE_YEAR_SELECTOR_WIDGET_ID),
     ]
     for selector in selectors:
         assert selector["typeFullFqn"] == WIDGET_TYPE_FULL_FQN
@@ -308,7 +297,7 @@ def test_gdd_dashboard_adds_an_independent_multi_year_comparison_card() -> None:
     """Overlay all KSTS seasons and corrected ATMOS only where it is available."""
 
     payload = load_json_object(GDD_DASHBOARD_PATH)
-    comparison = _widget(payload, MULTI_YEAR_WIDGET_ID)
+    comparison = dashboard_widget_by_id(payload, MULTI_YEAR_WIDGET_ID)
     config = comparison["config"]
 
     assert comparison["typeFullFqn"] == MULTI_YEAR_WIDGET_TYPE_FULL_FQN

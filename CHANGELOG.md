@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Extended `tests.thingsboard_test_support` with strict exported-dashboard widget selectors.
+  Block GDD, weather-station GDD, and weather-station regressions now share
+  configuration/widget shape validation and stable ID/title lookup without sharing
+  dashboard-specific assertions.
+
 - Centralized compact unsigned JWT fixtures in `tests/jwt_test_support.py`. Dagster run-pod
   freshness and shell-runtime tests now share URL-safe header/claims encoding without
   duplicating test-local token builders or coupling their separate health scenarios.

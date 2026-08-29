@@ -38,6 +38,7 @@ from dashboard.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
 )
 from scripts.json_helpers import load_json_object
+from tests.thingsboard_test_support import dashboard_widget_by_id
 
 
 DASHBOARD_PATH = Path("dashboard/thingsboard/block_growing_degree_days.json")
@@ -74,18 +75,6 @@ def test_block_gdd_dashboard_modules_expose_direct_owner_surfaces() -> None:
         assert "gdd_dashboard_widgets import" not in source
 
 
-def _widget(payload: dict[str, object], widget_id: str) -> dict[str, object]:
-    """Return one generated widget by stable ID."""
-
-    configuration = payload["configuration"]
-    assert isinstance(configuration, dict)
-    widgets = configuration["widgets"]
-    assert isinstance(widgets, dict)
-    widget = widgets[widget_id]
-    assert isinstance(widget, dict)
-    return widget
-
-
 def test_tracked_block_gdd_dashboard_is_reproducible() -> None:
     """Keep the tracked artifact synchronized with its live schemas and mapping."""
 
@@ -105,7 +94,7 @@ def test_overview_compares_four_corrected_blocks_with_atmos_and_ksts() -> None:
     assert payload["title"] == "Block Growing Degree Days"
     assert payload["name"] == "Block Growing Degree Days"
     assert payload["configuration"]["description"] == DASHBOARD_DESCRIPTION
-    overview = _widget(payload, OVERVIEW_WIDGET_ID)
+    overview = dashboard_widget_by_id(payload, OVERVIEW_WIDGET_ID)
     datasources = overview["config"]["datasources"]
 
     assert [source["name"] for source in datasources] == [
@@ -137,7 +126,7 @@ def test_soil_overview_compares_four_corrected_blocks_with_air_references() -> N
     """Expose the requested corrected block-soil comparison as its own overview."""
 
     payload = load_json_object(DASHBOARD_PATH)
-    overview = _widget(payload, SOIL_OVERVIEW_WIDGET_ID)
+    overview = dashboard_widget_by_id(payload, SOIL_OVERVIEW_WIDGET_ID)
     assert overview["config"]["title"] == ("Corrected Block Soil GDD vs ATMOS 41 and KSTS")
     datasources = overview["config"]["datasources"]
     assert [source["name"] for source in datasources] == [
@@ -218,7 +207,7 @@ def test_each_block_card_has_both_slopes_air_and_soil_plus_weather_station() -> 
     ]
 
     for block, device_ids in expected_device_ids.items():
-        widget = _widget(payload, block_widget_id(block))
+        widget = dashboard_widget_by_id(payload, block_widget_id(block))
         datasources = widget["config"]["datasources"]
         assert [source["deviceId"] for source in datasources] == device_ids
         assert [source["dataKeys"][0]["label"] for source in datasources] == expected_labels
@@ -239,7 +228,7 @@ def test_bottom_guide_describes_every_corrected_line_family() -> None:
     """Keep the correction policy visible beside the charts that consume it."""
 
     payload = load_json_object(DASHBOARD_PATH)
-    guide = _widget(payload, CORRECTION_GUIDE_WIDGET_ID)
+    guide = dashboard_widget_by_id(payload, CORRECTION_GUIDE_WIDGET_ID)
     assert guide["typeFullFqn"] == "system.cards.html_card"
     assert guide["type"] == "static"
     assert guide["config"]["title"] == "Corrected GDD Line Descriptions"

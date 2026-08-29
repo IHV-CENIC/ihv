@@ -34,30 +34,7 @@ from dashboard.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID as WEATHER_STATION_DEVICE_ID,
 )
 from scripts.json_helpers import load_json_object
-
-
-def dashboard_widget_by_title(payload: dict[str, object], title: str) -> dict[str, object]:
-    """Return one exported widget selected by its stable dashboard title.
-
-    Args:
-        payload: ThingsBoard dashboard export to inspect.
-        title: Exact configured widget title.
-
-    Returns:
-        The matching object-shaped widget payload.
-
-    Raises:
-        AssertionError: If the dashboard has no matching widget.
-    """
-
-    configuration = payload["configuration"]
-    assert isinstance(configuration, dict)
-    widgets = configuration["widgets"]
-    assert isinstance(widgets, dict)
-    for widget in widgets.values():
-        if isinstance(widget, dict) and widget.get("config", {}).get("title") == title:
-            return widget
-    raise AssertionError(f"Dashboard widget {title!r} was not found")
+from tests.thingsboard_test_support import dashboard_widget_by_title
 
 
 def test_weather_station_dashboard_uses_server_calculated_rolling_rainfall() -> None:

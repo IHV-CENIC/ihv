@@ -283,6 +283,9 @@ package-owned helpers without requiring an editable install.
 
 Grouped metric dashboard regressions import the exact-position and default-grid layout owners
 directly, preserve the generated layouts, and keep the removed mixed placement module absent.
+Block GDD, weather-station GDD, and weather-station export suites select widgets through the
+strict ID/title helpers in `thingsboard_test_support.py`, while their dashboard-specific
+datasource, layout, and calculation assertions remain local.
 
 The split sorter reporting modules share local builders in `sorter_reporting_support.py` so the
 focused files can reuse the same `MediaSet` and `FileAssignment` fixture shapes without
