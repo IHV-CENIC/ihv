@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Reuse the canonical aware RFC 3339 parser in the shared S3 operation lock.
+  - `storage.scripts.s3_operation_lock` now routes server ordering and lease-expiry timestamps
+    through `scripts.time_helpers` while retaining fail-closed handling for malformed expiry
+    candidates.
+
 - [x] Centralize structured failure-alert transition dispatch across Python monitors.
   - `scripts.send_k8s_failure_alert.AlertTransition` now carries logical identity, state,
     diagnostics, and persistence ownership for the Prometheus bridge, ChirpStack dead-man, Mac

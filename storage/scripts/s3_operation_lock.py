@@ -14,6 +14,10 @@ import time
 from typing import Any, Callable, Mapping, Protocol, Sequence
 from uuid import uuid4
 
+from scripts.time_helpers import (
+    parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc,
+)
+
 
 DEFAULT_BUCKET = "ihv-cenic"
 DEFAULT_KEY = "IHV_UPLOAD/_coordination/media-inventory.lock"
@@ -390,24 +394,17 @@ def release_operation_lock(store: OperationLockStore, token: str) -> bool:
 
 def _candidate_order(payload: Mapping[str, Any]) -> tuple[datetime, str]:
     return (
-        _parse_timestamp(payload.get(_S3_LAST_MODIFIED)),
+        _parse_aware_rfc3339_utc(str(payload.get(_S3_LAST_MODIFIED))),
         str(payload.get("token") or ""),
     )
 
 
 def _expired(payload: Mapping[str, Any], observed_at: datetime) -> bool:
     try:
-        expires_at = _parse_timestamp(payload["expires_at"])
+        expires_at = _parse_aware_rfc3339_utc(str(payload["expires_at"]))
     except (KeyError, TypeError, ValueError):
         return True
     return expires_at <= observed_at
-
-
-def _parse_timestamp(value: Any) -> datetime:
-    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("timestamp must include a timezone")
-    return parsed.astimezone(timezone.utc)
 
 
 def _timestamp_text(value: Any) -> str:

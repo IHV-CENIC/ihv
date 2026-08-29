@@ -8,6 +8,8 @@ from typing import Any, Mapping
 
 import pytest
 
+from scripts import time_helpers
+from storage.scripts import s3_operation_lock
 from storage.scripts.s3_operation_lock import (
     acquire_operation_lock,
     release_operation_lock,
@@ -76,6 +78,13 @@ def _active_payload(
     }
 
 
+def test_operation_lock_reuses_strict_shared_timestamp_parser() -> None:
+    """Keep lock ordering and expiry on the operational timestamp owner."""
+
+    assert s3_operation_lock._parse_aware_rfc3339_utc is time_helpers.parse_aware_rfc3339_utc
+    assert not hasattr(s3_operation_lock, "_parse_timestamp")
+
+
 def test_lock_acquire_and_owned_release_use_observed_s3_version() -> None:
     store = _MemoryStore()
     timer = _FakeTimer()
@@ -126,6 +135,36 @@ def test_expired_candidate_is_removed_before_new_owner_acquires() -> None:
 
     assert lease.operation == "sorted-media-report"
     assert ("expired", "version-expired") in store.deleted
+    assert store.payloads[lease.token]["token"] == lease.token
+
+
+def test_timezone_less_expiry_candidate_is_removed() -> None:
+    """Reject a lease expiry that could otherwise be interpreted as local time."""
+
+    store = _MemoryStore(
+        {
+            "timezone-less": _active_payload(
+                "timezone-less",
+                expires_at="2026-08-29T12:00:00",
+            )
+        }
+    )
+    timer = _FakeTimer()
+    observed_at = datetime(2026, 8, 28, 12, tzinfo=timezone.utc)
+
+    lease = acquire_operation_lock(
+        store,
+        operation="sorted-media-report",
+        owner="dagster:new-run",
+        wait_seconds=60,
+        lease_seconds=300,
+        poll_seconds=1,
+        now=lambda: observed_at,
+        monotonic=timer.monotonic,
+        sleep=timer.sleep,
+    )
+
+    assert ("timezone-less", "version-timezone-less") in store.deleted
     assert store.payloads[lease.token]["token"] == lease.token
 
 

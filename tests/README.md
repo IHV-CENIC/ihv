@@ -181,6 +181,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_preupload_reconcile_unsorted.py`                    | processed-unsorted typed planning and execution            |
 | `test_preupload_reconcile_sorted.py`                      | sorted-prefix local reconciliation                         |
 | `test_reconcile_backup_before_upload.py`                  | pre-upload local/rclone and installer wiring               |
+| `test_s3_operation_lock.py`                               | queued S3 lease behavior and timestamp ownership           |
 | `test_s3_mount_rclone.py`                                 | direct rclone runtime and mount-mode boundaries            |
 | `test_json_helpers.py`                                    | shared JSON persistence, emission, and I/O ownership       |
 | `test_time_helpers.py`                                    | shared UTC rendering and timestamp parsing                 |

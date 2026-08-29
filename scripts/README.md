@@ -114,12 +114,13 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   watchdog keep observation state owner-only, while local failure-alert state reuses the same
   writer under its fail-soft policy.
 - `scripts.time_helpers`: canonical current-UTC report rendering, timezone-qualified UTC window
-  parsing, exact nanosecond event identity, and strict Unix-millisecond conversion shared by
-  dashboard, ChirpStack, map-ingestion, and cluster-audit workflows. `utc_now_iso` directly
-  supplies Influx token-rotation reports, archive installation reports and heartbeats, and the
-  public-transport audit; `utc_now_compact` supplies filename-safe failure-log, map-alignment,
-  archive, ThingsBoard-backup, and pre-upload reconciliation identities. Precision-specific
-  retry timestamps and multi-format SigV4 signing remain with their direct owners.
+  and operation-lock parsing, exact nanosecond event identity, and strict Unix-millisecond
+  conversion shared by dashboard, ChirpStack, storage, map-ingestion, and cluster-audit
+  workflows. `utc_now_iso` directly supplies Influx token-rotation reports, archive
+  installation reports and heartbeats, and the public-transport audit; `utc_now_compact`
+  supplies filename-safe failure-log, map-alignment, archive, ThingsBoard-backup, and
+  pre-upload reconciliation identities. Precision-specific retry timestamps and multi-format
+  SigV4 signing remain with their direct owners.
 - `scripts.s3_cli`, `scripts.s3_uri`, and `scripts.s3_object_metadata`: canonical AWS CLI
   command/JSON/paginated raw-listing transport, S3 URI classification/construction/parsing,
   ETag normalization, and Finder/repository-placeholder filtering shared by map ingestion, GIS,

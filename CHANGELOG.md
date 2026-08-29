@@ -2,6 +2,10 @@
 
 ## 2026-08-28
 
+- Routed S3 operation-lock ordering and lease expiry through the canonical
+  `scripts.time_helpers.parse_aware_rfc3339_utc` owner. The queued lease keeps its existing
+  fail-closed handling for malformed expiry candidates without maintaining a private parser.
+
 - Centralized structured failure-alert dispatch in `scripts.send_k8s_failure_alert`. The
   Prometheus bridge, ChirpStack dead-man, Mac archive watchdog, and external cluster monitor
   now submit one typed `AlertTransition` request instead of rebuilding the sender's internal
