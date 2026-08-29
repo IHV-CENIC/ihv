@@ -3,27 +3,26 @@
 
 from __future__ import annotations
 
-import argparse
 import csv
-import sys
+from argparse import Namespace
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
 
 # Import shared helpers first (before local imports that use them)
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.device_block_map_payload import build_mapping_payload
 from GIS.scripts.enrich_sensor_sheet_rows import parse_float
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from GIS.scripts.sensor_sheet_command import (
+    REPO_ROOT,
+    build_sensor_sheet_command as _build_sensor_sheet_command,
+)
 from GIS.scripts import text_normalization
 from scripts.json_helpers import write_json
 from dashboard.thingsboard.thingsboard_device_attribute_records import (
     load_device_attribute_records,
 )
-from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "device_block_map.json"
 DEVICE_BLOCK_ATTRIBUTE_KEYS = ("dev_eui", "application_name", "device_name")
 ALTITUDE_ASL_HEADER = "Altitude ASL (m, NAVD88)"
@@ -155,31 +154,26 @@ def collect_mapping(
     )
 
 
-def main() -> int:
-    """Run the CLI mapper and return a process-style exit code."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--csv", type=Path, default=DEFAULT_CSV)
-    parser.add_argument(
-        "--config",
-        type=Path,
-        default=REPO_ROOT / THINGSBOARD_CREDENTIALS_PATH,
+def _generate_device_block_map_command(args: Namespace) -> None:
+    """Collect and persist the device/block map from shared parsed arguments.
+
+    Args:
+        args: Shared sensor-sheet, ThingsBoard, page-size, and output arguments.
+    """
+
+    payload = collect_mapping(
+        csv_path=args.csv,
+        config_path=args.config,
+        page_size=args.page_size,
     )
-    parser.add_argument("--page-size", type=int, default=100)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    args = parser.parse_args()
-
-    try:
-        payload = collect_mapping(
-            csv_path=args.csv,
-            config_path=args.config,
-            page_size=args.page_size,
-        )
-    except (HTTPError, URLError, OSError, ValueError) as exc:
-        print(f"Device/block mapping generation failed: {exc}", file=sys.stderr)
-        return 1
-
     write_json(args.output, payload)
-    return 0
+
+
+main = _build_sensor_sheet_command(
+    _generate_device_block_map_command,
+    default_output=DEFAULT_OUTPUT,
+    failure_label="Device/block mapping generation",
+)
 
 
 if __name__ == "__main__":

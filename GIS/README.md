@@ -170,6 +170,9 @@ family resolution; `enrich_sensor_sheet_inventory_rows` owns matched overlays, m
 row synthesis, and ordered inventory merging. `enrich_sensor_sheet_rows` owns CSV headers and
 projects normalized evidence into output fields and block suggestions. The
 `enrich_sensor_sheet` package command composes the direct owners and writes the maintained CSV.
+It and `generate_device_block_map` reuse `sensor_sheet_command` for the canonical sensor CSV
+and ThingsBoard configuration defaults, page-size/output arguments, expected source failures,
+and exit status; their enrichment, mapping, and output policies remain independent.
 
 ### PostGIS GIS reference
 

@@ -68,6 +68,11 @@
 
 ## Maintenance
 
+- [x] Share GIS sensor-sheet command lifecycle.
+  - Keep enrichment inputs and mapping/output construction independent while one command owner
+    handles the shared sensor CSV, ThingsBoard configuration, page-size and output arguments,
+    expected source failures, and exit status.
+
 - [x] Share sensor-repository historical-window query scoping.
   - Keep aggregate projections and result normalization independent while one private query
     owner handles the half-open Influx-source window, optional device filter, parameter order,

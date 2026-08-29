@@ -7,11 +7,8 @@ delegating pure row policy to ``enrich_sensor_sheet_rows`` and writing the maint
 
 from __future__ import annotations
 
-import argparse
 import csv
-import sys
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 
 
 from GIS.scripts import enrich_sensor_sheet_rows
@@ -23,6 +20,11 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
 )
 from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from GIS.scripts.sensor_sheet_command import (
+    DEFAULT_SENSOR_CSV,
+    REPO_ROOT,
+    build_sensor_sheet_command as _build_sensor_sheet_command,
+)
 from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_device_queries import (
     device_id,
@@ -33,10 +35,7 @@ from dashboard.thingsboard.thingsboard_device_queries import (
 from dashboard.thingsboard.thingsboard_telemetry_snapshot_reads import (
     fetch_latest_timeseries_values,
 )
-from dashboard.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_INVENTORY = REPO_ROOT / "GIS" / "IHV-LoRaWAN devices.xlsx"
 THINGSBOARD_ATTRIBUTE_KEYS = (
     "dev_eui",
@@ -184,41 +183,18 @@ def enrich_sheet(
         writer.writerows(enriched_rows)
 
 
-def main() -> int:
-    """Run the sensor-sheet enrichment CLI and return a process-style exit code.
-
-    Returns:
-        ``0`` after writing the enriched CSV, or ``1`` after reporting a source or parse error.
-    """
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--csv", type=Path, default=DEFAULT_CSV)
-    parser.add_argument("--inventory", type=Path, default=DEFAULT_INVENTORY)
-    parser.add_argument(
-        "--config",
-        type=Path,
-        default=REPO_ROOT / THINGSBOARD_CREDENTIALS_PATH,
-    )
-    parser.add_argument("--page-size", type=int, default=100)
-    parser.add_argument("--output", type=Path, default=DEFAULT_CSV)
-    args = parser.parse_args()
-
-    try:
-        enrich_sheet(
-            csv_path=args.csv,
-            inventory_path=args.inventory,
-            thingsboard_config_path=args.config,
-            page_size=args.page_size,
-            output_path=args.output,
-        )
-    except (
-        HTTPError,
-        URLError,
-        OSError,
-        ValueError,
-    ) as exc:
-        print(f"Sensor sheet enrichment failed: {exc}", file=sys.stderr)
-        return 1
-    return 0
+main = _build_sensor_sheet_command(
+    lambda args: enrich_sheet(
+        csv_path=args.csv,
+        inventory_path=args.inventory,
+        thingsboard_config_path=args.config,
+        page_size=args.page_size,
+        output_path=args.output,
+    ),
+    default_output=DEFAULT_SENSOR_CSV,
+    default_inventory=DEFAULT_INVENTORY,
+    failure_label="Sensor sheet enrichment",
+)
 
 
 if __name__ == "__main__":

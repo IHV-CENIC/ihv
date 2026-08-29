@@ -2,6 +2,11 @@
 
 ## 2026-08-29
 
+- Centralized GIS sensor-sheet command orchestration in `GIS.scripts.sensor_sheet_command`.
+  Sensor-sheet enrichment and device/block mapping now share maintained sensor CSV and
+  ThingsBoard defaults, page-size/output arguments, expected HTTP/filesystem/validation
+  failures, and exit status while retaining independent enrichment, mapping, and output policy.
+
 - Centralized sensor-repository historical-window query scoping. Row-count and range-metadata
   readers now share the half-open observation window, Influx provenance predicate, optional
   device filter, parameter order, and row fetch while retaining independent projections and
