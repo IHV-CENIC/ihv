@@ -8,12 +8,12 @@ outside their Kubernetes failure domain.
 
 ## Notification ownership during migration
 
-| Path                         | Detection             | Notification state                                    | Retained purpose                                                   |
-| ---------------------------- | --------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
-| Prometheus rules             | Authoritative         | Email bridge plus central Alertmanager                | State, severity, dedupe, recovery                                  |
-| Kubernetes failure wrappers  | Dual-run diagnostics  | Suppressed by `FAILURE_ALERT_NOTIFICATIONS_ENABLED=0` | S3 failure bundles and local transition state                      |
-| Mac archive watchdog         | Dual-run local checks | Direct SMTP suppressed                                | Local collection and authenticated aggregate heartbeat             |
-| Mac external cluster monitor | Independent           | Direct SMTP enabled                                   | Prometheus, Alertmanager, rule evaluation, and email-bridge health |
+| Path                         | Detection             | Notification state                                    | Retained purpose                                                     |
+| ---------------------------- | --------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
+| Prometheus rules             | Authoritative         | Email bridge plus central Alertmanager                | State, severity, dedupe, recovery; bridge self-health stays external |
+| Kubernetes failure wrappers  | Dual-run diagnostics  | Suppressed by `FAILURE_ALERT_NOTIFICATIONS_ENABLED=0` | S3 failure bundles and local transition state                        |
+| Mac archive watchdog         | Dual-run local checks | Direct SMTP suppressed                                | Local collection and authenticated aggregate heartbeat               |
+| Mac external cluster monitor | Independent           | Direct SMTP enabled                                   | Prometheus, Alertmanager, rule evaluation, and email-bridge health   |
 
 The SMTP Secret carries the legacy suppression flag so every wrapper retains the same behavior.
 The Prometheus email bridge and external monitor explicitly override it to `1` because they are
@@ -22,14 +22,16 @@ notification owners.
 ## Kubernetes CronJobs
 
 Every listed CronJob is covered by `IHVCronJobRunFailed`. Jobs with `activeDeadlineSeconds` are
-also covered by `IHVCronJobRunNearDeadline` after consuming 80 percent of their deadline.
+also covered by `IHVCronJobRunNearDeadline` after consuming 80 percent of their deadline,
+aggregated by CronJob rather than ephemeral Job name. The email bridge is excluded from that
+warning because its independent freshness monitor owns stalled execution.
 `IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages and includes a
 never-succeeded grace window equal to the listed maximum age.
 
 | Namespace         | CronJob                              | Schedule         | Maximum last-success age             | Prior/custom monitor                |
 | ----------------- | ------------------------------------ | ---------------- | ------------------------------------ | ----------------------------------- |
 | `nrp-thingsboard` | `ihv-chirpstack-archive-deadman`     | Every minute     | 180 seconds, dedicated critical rule | Direct SMTP dead-man                |
-| `nrp-thingsboard` | `ihv-prometheus-alert-email`         | Every minute     | 180 seconds, dedicated critical rule | Previously self-reporting only      |
+| `nrp-thingsboard` | `ihv-prometheus-alert-email`         | Every minute     | 420 seconds, dedicated critical rule | External monitor and Alertmanager   |
 | `ihv-cenic`       | `cvat-import-worker-autoscaler`      | Every minute     | 10 minutes                           | Generic cluster Job monitoring only |
 | `ihv-cenic`       | `ihv-purpleair-sync`                 | Every 10 minutes | 30 minutes                           | Generic cluster Job monitoring only |
 | `ihv-cenic`       | `map-dagster-run-pod-health`         | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics     |
@@ -105,7 +107,7 @@ namespace email adapter itself.
 Failure delivery requires two consecutive bad observations, and recovery requires three
 consecutive healthy observations. This keeps the external failure-domain owner sensitive to a
 sustained outage without rearming an email pair when a minute-level bridge Job briefly crosses
-the 180-second freshness boundary.
+the 420-second freshness boundary.
 
 ## Verification
 

@@ -93,13 +93,11 @@ def test_rule_inventory_covers_every_live_ihv_cronjob() -> None:
 
 def test_bridge_and_deadman_freshness_are_independent_critical_rules() -> None:
     alerts = {rule["alert"]: rule for rule in _alert_rules()}
-    for name in (
-        "IHVChirpStackArchiveDeadmanStale",
-        "IHVPrometheusAlertEmailStale",
-    ):
+    for name in ("IHVChirpStackArchiveDeadmanStale", "IHVPrometheusAlertEmailStale"):
         assert alerts[name]["labels"]["severity"] == "critical"
-        assert "> 180" in alerts[name]["expr"]
         assert "absent(kube_cronjob_status_last_successful_time" in alerts[name]["expr"]
+    assert "> 180" in alerts["IHVChirpStackArchiveDeadmanStale"]["expr"]
+    assert "> 420" in alerts["IHVPrometheusAlertEmailStale"]["expr"]
 
 
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:
@@ -114,6 +112,16 @@ def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> N
         "kube_job_spec_active_deadline_seconds" in alerts["IHVCronJobRunNearDeadline"]["expr"]
     )
     assert "> 0.8" in alerts["IHVCronJobRunNearDeadline"]["expr"]
+    assert "max by (namespace, cronjob)" in alerts["IHVCronJobRunNearDeadline"]["expr"]
+    assert (
+        "max by (namespace, job_name, cronjob)"
+        not in alerts["IHVCronJobRunNearDeadline"]["expr"]
+    )
+    assert "ihv-prometheus-alert-email" not in alerts["IHVCronJobRunNearDeadline"]["expr"]
+    assert (
+        "$labels.job_name"
+        not in alerts["IHVCronJobRunNearDeadline"]["annotations"]["description"]
+    )
     assert "kubelet_volume_stats_available_bytes" in alerts["IHVCephFSFreeSpaceLow"]["expr"]
     assert "< 500000000000" in alerts["IHVCephFSFreeSpaceLow"]["expr"]
     assert (

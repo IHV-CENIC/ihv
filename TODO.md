@@ -68,19 +68,26 @@
 
 ## Maintenance
 
-<!-- working-on: Audit Mac Studio nightly S3 deletions since delete-enabled sync was deployed, restore true deletions without reviving moved keys, and return the nightly upload to copy-only. -->
+- [x] Stop Prometheus email-alert recursion and per-Job near-deadline churn; keep the bridge
+      within its live deadline.
+
+- [ ] Deploy the external Mac Studio monitor's 420-second bridge-freshness threshold after
+      `ihv-mac-studio.localdomain` resolves again, then verify LaunchAgent state and one
+      healthy observation.
 
 - [x] Stop external cluster-monitor alert flapping when namespace email-bridge Jobs are
       delayed.
 
-- [/] Audit Mac Studio nightly S3 deletions since delete-enabled sync was deployed, restore
-  true deletions without reviving moved keys, and return the nightly upload to copy-only.
+- [x] Audit Mac Studio nightly S3 deletions since delete-enabled sync was deployed, restore
+      true deletions without reviving moved keys, and return the nightly upload to copy-only.
   - S3 phase complete: all 434,923 post-cutover delete markers are classified, and all 292
     Studio-sync-attributed missing objects (6,806,406,263 bytes) are restored and verified.
   - The separately attributed 47-photo CENIC-board batch was also restored at operator request
     and verified; total recovered objects are now 339 (7,041,639,549 bytes).
-  - Studio-local tree reconciliation and LaunchAgent revalidation remain paused while
-    concurrent Studio work finishes.
+  - Restored and content-verified the same 339 objects in both Studio backup trees without
+    overwriting local conflicts. The installed nightly wrapper was dry-run against both upload
+    roots as copy-only, and the 02:00 nightly and 15-minute local-mirror LaunchAgents were
+    reloaded without starting an unexpected transfer.
 
 - [/] Replace the legacy VS Code default interpreter with explicit Python Environments projects
   for the repository root and `map`.

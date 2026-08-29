@@ -159,7 +159,8 @@ def test_scoped_query_fetches_only_firing_series_and_preserves_rule_annotations(
     assert alerts == [_alert("IHVWorkloadMemoryWarning")]
     query_parameters = dict(calls[0][1])
     assert query_parameters["query"] == (
-        'ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",alertname=~"IHV.+"}'
+        'ALERTS{alertstate="firing",namespace="nrp-thingsboard",team="ihv",'
+        'alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}'
     )
     assert calls[1][1] == [
         ("type", "alert"),
@@ -442,8 +443,8 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
         + (fetch_attempts - 1) * retry_delay
         + int(environment["SMTP_TIMEOUT_SECONDS"]["value"])
     )
-    assert job_spec["activeDeadlineSeconds"] == 180
-    assert job_spec["activeDeadlineSeconds"] >= bounded_network_seconds + 100
+    assert job_spec["activeDeadlineSeconds"] == 360
+    assert job_spec["activeDeadlineSeconds"] >= bounded_network_seconds + 250
     assert container["image"] == (
         "python:3.14.7-slim-trixie@"
         "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"
@@ -451,7 +452,8 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     assert container["resources"]["requests"] == container["resources"]["limits"]
     assert container["resources"]["limits"] == {"cpu": "25m", "memory": "64Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (
-        'ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+"}'
+        'ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",'
+        'alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}'
     )
     assert environment["PROMETHEUS_ALERT_NAMESPACES"]["value"] == ("nrp-thingsboard,ihv-cenic")
     assert environment["PROMETHEUS_ALERT_CONSECUTIVE_FAILURES"]["value"] == "3"

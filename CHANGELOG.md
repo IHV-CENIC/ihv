@@ -2,10 +2,11 @@
 
 ## 2026-08-28
 
-- Stopped the external Mac Studio cluster monitor from repeatedly sending bridge-freshness
-  failure/recovery pairs around the 180-second boundary. External transitions now require two
-  consecutive failures and three consecutive recoveries, while the namespace bridge's active
-  deadline is 180 seconds so one stranded Job cannot suppress ten subsequent minute runs.
+- Stopped Prometheus email recursion and per-Job near-deadline churn. The namespace bridge now
+  excludes alerts about itself, near-deadline rules aggregate by CronJob and omit the bridge,
+  and its active/freshness windows are 360/420 seconds after a live remote-node Job needed 285
+  seconds to reach completion. The external installer uses the same 420-second threshold and
+  still requires two failures and three recoveries before direct mail.
 
 - Audited all 434,923 S3 delete markers created after the Mac Studio nightly upload became
   delete-enabled. Classified moves, exact live duplicates, intentional sorted corrections, and
@@ -13,9 +14,11 @@
   Restored and independently verified all 292 objects and 6,806,406,263 bytes without reviving
   moved keys. A separate 47-photo deletion batch outside the recorded Studio run was restored
   at operator direction and independently verified; across both sets, 339 objects and
-  7,041,639,549 bytes are live again. Changed the version-controlled nightly wrapper to
-  additive copy-only uploads. Studio-local tree reconciliation and LaunchAgent revalidation
-  remain paused while concurrent Studio work finishes.
+  7,041,639,549 bytes are live again. Restored and content-verified those same 339 objects in
+  both Studio backup trees without overwriting local conflicts. Changed the version-controlled
+  nightly wrapper to additive copy-only uploads, proved the installed wrapper uses copy for
+  both upload roots, and reloaded the 02:00 nightly and 15-minute local-mirror LaunchAgents
+  without starting an unexpected transfer.
 
 - Replaced IHV's legacy VS Code `python.defaultInterpreterPath` with explicit Python
   Environments projects for the repository root and `map`. Environment discovery now searches

@@ -48,13 +48,18 @@ class PrometheusAlertQuerySettings:
             if len(namespaces) == 1
             else f"namespace=~{json.dumps(f'({namespace_pattern})')}"
         )
+        state_owner_name = _setting(
+            "PROMETHEUS_ALERT_STATE_OWNER",
+            "ihv-prometheus-alert-email",
+        )
 
         query = os.environ.get("PROMETHEUS_ALERT_QUERY", "").strip() or (
             "ALERTS{"
             'alertstate="firing",'
             f"{namespace_matcher},"
             f"team={json.dumps(team)},"
-            'alertname=~"IHV.+"'
+            'alertname=~"IHV.+",'
+            f"cronjob!={json.dumps(state_owner_name)}"
             "}"
         )
         # Generic cross-namespace rules inherit ``namespace`` from their result series, so

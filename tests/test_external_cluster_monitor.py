@@ -24,7 +24,7 @@ def _config(tmp_path: Path) -> monitor.ClusterMonitorConfig:
         alertmanager_health_url="https://alertmanager.example.test/-/healthy",
         request_timeout_seconds=10,
         rule_evaluation_max_age_seconds=120,
-        email_bridge_max_age_seconds=180,
+        email_bridge_max_age_seconds=420,
         failure_confirmations=2,
         recovery_confirmations=3,
         state_file=tmp_path / "state.json",
@@ -75,7 +75,7 @@ def test_collect_checks_fails_closed_per_independent_observation(
     values = {
         monitor.DEFAULT_RULE_EVALUATION_QUERY: 121,
         monitor.DEFAULT_RULE_FAILURE_QUERY: 2,
-        monitor.DEFAULT_EMAIL_BRIDGE_AGE_QUERY: 181,
+        monitor.DEFAULT_EMAIL_BRIDGE_AGE_QUERY: 421,
     }
     monkeypatch.setattr(monitor, "_request_text", request)
     monkeypatch.setattr(
@@ -180,4 +180,5 @@ def test_launchagent_and_deployer_use_minute_level_external_owner() -> None:
     assert '"FAILURE_ALERT_NOTIFICATIONS_ENABLED": "1"' in deployer
     assert '"IHV_EXTERNAL_FAILURE_CONFIRMATIONS": "2"' in deployer
     assert '"IHV_EXTERNAL_RECOVERY_CONFIRMATIONS": "3"' in deployer
+    assert '"IHV_EXTERNAL_EMAIL_BRIDGE_MAX_AGE_SECONDS": "420"' in deployer
     assert "ihv-external-cluster-monitor-deploy:" in makefile

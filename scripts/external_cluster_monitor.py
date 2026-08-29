@@ -90,7 +90,7 @@ class ClusterMonitorConfig:
             ),
             email_bridge_max_age_seconds=positive_float_env(
                 "IHV_EXTERNAL_EMAIL_BRIDGE_MAX_AGE_SECONDS",
-                180,
+                420,
             ),
             failure_confirmations=_positive_int_setting(
                 "IHV_EXTERNAL_FAILURE_CONFIRMATIONS",

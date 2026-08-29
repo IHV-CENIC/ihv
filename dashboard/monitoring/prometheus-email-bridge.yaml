@@ -61,7 +61,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 180
+      activeDeadlineSeconds: 360
       ttlSecondsAfterFinished: 86400
       template:
         metadata:
@@ -97,7 +97,7 @@ spec:
                   value: https://prometheus.nrp-nautilus.io/api/v1/rules
                 - name: PROMETHEUS_ALERT_QUERY
                   value: >-
-                    ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+"}
+                    ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}
                 - name: PROMETHEUS_ALERT_NAMESPACE
                   value: nrp-thingsboard
                 - name: PROMETHEUS_ALERT_NAMESPACES

@@ -43,7 +43,7 @@ spec:
               stale or unhealthy Mac watchdog heartbeat and dead-man scheduling or runtime failure.
         - alert: IHVPrometheusAlertEmailStale
           expr: >-
-            ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"} > 180
+            ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"} > 420
             or
             absent(kube_cronjob_status_last_successful_time{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-email"})
           for: 1m
@@ -56,7 +56,7 @@ spec:
           annotations:
             summary: Prometheus email bridge has no fresh successful run
             description: >-
-              The namespace email-delivery bridge has not succeeded in 180 seconds. Central
+              The namespace email-delivery bridge has not succeeded in 420 seconds. Central
               Alertmanager and the external Mac Studio monitor own delivery of this alert.
         - alert: IHVCronJobLastSuccessStale
           expr: >-
@@ -192,7 +192,7 @@ spec:
               the last 30 minutes. Inspect the recent Kubernetes Job conditions for its reason.
         - alert: IHVCronJobRunNearDeadline
           expr: >-
-            max by (namespace, job_name, cronjob)
+            max by (namespace, cronjob)
             (
               label_replace(
                 (
@@ -214,7 +214,7 @@ spec:
                   )
                   * on (namespace, job_name) group_left (owner_name)
                   max by (namespace, job_name, owner_name)
-                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-prometheus-alert-email|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|map-dagster-run-pod-health|thingsboard-native-postgres-backup)"})
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-purpleair-sync|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-weather-gov-observation-sync|map-dagster-run-pod-health|thingsboard-native-postgres-backup)"})
                 ),
                 "cronjob", "$1", "owner_name", "(.+)"
               )
@@ -227,8 +227,8 @@ spec:
           annotations:
             summary: IHV CronJob run is approaching its active deadline
             description: >-
-              {{ $labels.namespace }}/{{ $labels.cronjob }} run {{ $labels.job_name }} has used
-              more than 80 percent of its Kubernetes active deadline.
+              {{ $labels.namespace }}/{{ $labels.cronjob }} has an active run that used more
+              than 80 percent of its Kubernetes active deadline.
     - name: ihv-storage.reliability
       interval: 30s
       rules:
