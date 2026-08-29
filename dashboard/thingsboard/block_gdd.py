@@ -239,13 +239,10 @@ def build_soil_ksts_fallback(
     Returns:
         Finite daily temperatures shifted by :data:`SOIL_KSTS_OFFSET_C`.
     """
-    adjusted: dict[date, float] = {}
-    for day, raw_temperature in ksts_temperatures.items():
-        temperature = _finite(raw_temperature)
-        if temperature is None:
-            continue
-        adjusted[day] = temperature + SOIL_KSTS_OFFSET_C
-    return adjusted
+    return _build_ksts_offset_fallback(
+        ksts_temperatures,
+        offset_c=SOIL_KSTS_OFFSET_C,
+    )
 
 
 def build_co2_ksts_fallback(
@@ -259,11 +256,24 @@ def build_co2_ksts_fallback(
     Returns:
         Finite daily temperatures shifted by :data:`CO2_KSTS_OFFSET_C`.
     """
+    return _build_ksts_offset_fallback(
+        ksts_temperatures,
+        offset_c=CO2_KSTS_OFFSET_C,
+    )
+
+
+def _build_ksts_offset_fallback(
+    ksts_temperatures: Mapping[date, float],
+    *,
+    offset_c: int,
+) -> dict[date, float]:
+    """Project finite KSTS temperatures through one caller-owned Celsius offset."""
+
     adjusted: dict[date, float] = {}
     for day, raw_temperature in ksts_temperatures.items():
         temperature = _finite(raw_temperature)
         if temperature is not None:
-            adjusted[day] = temperature + CO2_KSTS_OFFSET_C
+            adjusted[day] = temperature + offset_c
     return adjusted
 
 

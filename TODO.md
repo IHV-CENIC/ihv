@@ -68,6 +68,10 @@
 
 ## Maintenance
 
+- [x] Share finite KSTS offset projection across GDD fallback series.
+  - The soil and CO2 public builders retain their named offset contracts while one private
+    projector owns finite-value filtering and per-day Celsius adjustment.
+
 - [x] Share comma-separated environment parsing across runtime owners.
   - `scripts.environment` now owns trimming, empty-item removal, default selection, and
     optional blank-as-missing and stable de-duplication for Prometheus, ChirpStack, Field

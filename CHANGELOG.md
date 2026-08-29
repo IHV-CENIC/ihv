@@ -2,6 +2,10 @@
 
 ## 2026-08-28
 
+- Consolidated soil and CO2 KSTS fallback projection in `dashboard.thingsboard.block_gdd`. Both
+  public builders retain their explicit offset constants while sharing finite-value filtering
+  and per-day offset application.
+
 - Added repository-wide comma-separated environment parsing to `scripts.environment`.
   Prometheus namespaces, ChirpStack archive topics and replay sinks, sensor-reconciliation
   selections, Field Capture origins, and Dagster node exclusions now share trimming, empty-item

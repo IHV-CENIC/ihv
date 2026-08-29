@@ -73,8 +73,9 @@ credentials.
 - `dashboard/thingsboard/block_gdd_sources.py`: the exact block, slope, CO2-temperature, and
   single- or four-probe soil-temperature source mapping owner
 - `dashboard/thingsboard/block_gdd.py`: corrected air/soil series mathematics with direct daily
-  component resolution, shared integer KSTS offsets, provenance, and complete-until-gap
-  cumulative policy that continues auditing later unresolved dates
+  component resolution, one finite KSTS offset projector shared by the public soil and CO2
+  builders, provenance, and complete-until-gap cumulative policy that continues auditing later
+  unresolved dates
 - `dashboard/thingsboard/block_gdd_plan.py`: deterministic block, slope, and quad-soil
   corrected series planning across exact source assignments
 - `dashboard/thingsboard/block_gdd_materialization.py`: typed telemetry key families, plan

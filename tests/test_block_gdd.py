@@ -176,6 +176,17 @@ def test_co2_ksts_baseline_uses_the_shared_zero_degree_integer_offset() -> None:
     assert build_co2_ksts_fallback({day: 12.5}) == {day: 12.5}
 
 
+def test_ksts_fallback_builders_share_finite_filtering() -> None:
+    """Reject non-finite station values before applying either public offset."""
+
+    valid_day = date(2026, 3, 1)
+    invalid_day = date(2026, 3, 2)
+    temperatures = {valid_day: 12.5, invalid_day: float("nan")}
+
+    assert build_soil_ksts_fallback(temperatures) == {valid_day: 16.5}
+    assert build_co2_ksts_fallback(temperatures) == {valid_day: 12.5}
+
+
 def test_co2_coverage_report_names_native_and_prestart_baseline_dates() -> None:
     """Make every sensor start and exact baseline-day interval operator-visible."""
 
