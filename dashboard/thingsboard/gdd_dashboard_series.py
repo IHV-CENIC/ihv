@@ -18,7 +18,10 @@ from dashboard.thingsboard.gdd_daily_contract import (
     SEASON_START_MONTH,
     TIMEZONE_NAME,
 )
-from dashboard.thingsboard.thingsboard_datasource_payloads import build_data_key
+from dashboard.thingsboard.thingsboard_datasource_payloads import (
+    build_data_key,
+    configure_data_key_post_processing,
+)
 from dashboard.thingsboard.thingsboard_template_payloads import required_mapping
 
 
@@ -115,8 +118,7 @@ def build_post_processed_temperature_key(
         units=units,
         decimals=1,
     )
-    data_key["usePostProcessing"] = True
-    data_key["postFuncBody"] = post_func_body
+    configure_data_key_post_processing(data_key, post_func_body)
     settings = required_mapping(
         data_key,
         "settings",
@@ -162,11 +164,7 @@ def build_gdd_data_key(
         units="°F-day",
         decimals=1,
     )
-    data_key["usePostProcessing"] = post_func_body is not None
-    if post_func_body is None:
-        data_key.pop("postFuncBody", None)
-    else:
-        data_key["postFuncBody"] = post_func_body
+    configure_data_key_post_processing(data_key, post_func_body)
     settings = required_mapping(
         data_key,
         "settings",

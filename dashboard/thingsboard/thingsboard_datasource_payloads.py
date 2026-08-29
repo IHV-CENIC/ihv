@@ -38,6 +38,28 @@ def build_data_key(
     return data_key
 
 
+def configure_data_key_post_processing(
+    data_key: dict[str, Any],
+    post_func_body: str | None,
+) -> None:
+    """Apply one optional post-processing script to a mutable data key.
+
+    The explicit enabled flag and script body must move together. Disabling processing removes
+    any script inherited from a cloned template so direct telemetry reads cannot execute stale
+    transformation policy.
+
+    Args:
+        data_key: Mutable ThingsBoard telemetry data-key payload.
+        post_func_body: JavaScript body to enable, or ``None`` for a direct telemetry read.
+    """
+
+    data_key["usePostProcessing"] = post_func_body is not None
+    if post_func_body is None:
+        data_key.pop("postFuncBody", None)
+    else:
+        data_key["postFuncBody"] = post_func_body
+
+
 def data_key_label(data_key: dict[str, Any]) -> str:
     """Return the display label for one ThingsBoard data key.
 
@@ -96,4 +118,9 @@ def retarget_datasource(
     return datasource
 
 
-__all__ = ["build_data_key", "data_key_label", "retarget_datasource"]
+__all__ = [
+    "build_data_key",
+    "configure_data_key_post_processing",
+    "data_key_label",
+    "retarget_datasource",
+]

@@ -2,6 +2,12 @@
 
 ## 2026-08-29
 
+- Centralized optional ThingsBoard data-key post-processing state in
+  `thingsboard_datasource_payloads`. PurpleAir, Weather Station, and GDD retain their series
+  specifications, script bodies, labels, axes, units, and layout policy while one owner keeps
+  `usePostProcessing` aligned with `postFuncBody` and removes stale cloned scripts from direct
+  telemetry reads; four generator-local mutation flows are retired.
+
 - Centralized one-container rclone transfer Job assembly in
   `map.ingestion.kubernetes_rclone_container`. Direct ODM source/workspace transfers and I360
   source/publication stages retain their names, labels, scripts, resources, PVCs, validation,

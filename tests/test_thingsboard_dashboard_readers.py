@@ -84,6 +84,7 @@ def test_generated_payload_builders_have_disjoint_public_surfaces() -> None:
 
     assert set(datasource_payloads.__all__) == {
         "build_data_key",
+        "configure_data_key_post_processing",
         "data_key_label",
         "retarget_datasource",
     }
@@ -158,6 +159,41 @@ def test_generated_payload_builders_clone_templates_without_cross_mutation() -> 
     assert data_key_template == {"name": "template", "label": "Template", "_hash": 7}
     assert datasource_template == {"name": "Template", "dataKeys": [data_key_template]}
     assert widget_template["config"]["settings"]["yAxis"]["label"] == "Template"
+
+
+def test_data_key_post_processing_keeps_the_flag_and_script_body_aligned() -> None:
+    """Enable an explicit script and remove stale cloned policy for direct reads."""
+
+    data_key = {"usePostProcessing": False, "postFuncBody": "stale template script"}
+
+    datasource_payloads.configure_data_key_post_processing(
+        data_key,
+        "return Number(value);",
+    )
+
+    assert data_key == {
+        "usePostProcessing": True,
+        "postFuncBody": "return Number(value);",
+    }
+
+    datasource_payloads.configure_data_key_post_processing(data_key, None)
+
+    assert data_key == {"usePostProcessing": False}
+
+
+def test_dashboard_generators_share_the_data_key_post_processing_owner() -> None:
+    """Keep optional-script state mutation out of individual dashboard generators."""
+
+    generator_paths = (
+        Path("dashboard/purpleair/dashboard_generation.py"),
+        Path("dashboard/thingsboard/gdd_dashboard_series.py"),
+        Path("dashboard/thingsboard/weather_station_chart_policy.py"),
+    )
+    for path in generator_paths:
+        source = path.read_text(encoding="utf-8")
+        assert "configure_data_key_post_processing(" in source
+        assert '["usePostProcessing"] =' not in source
+        assert '["postFuncBody"] =' not in source
 
 
 def test_dashboard_readers_tolerate_missing_data_while_templates_fail_explicitly() -> None:

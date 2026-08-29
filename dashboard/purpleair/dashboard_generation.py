@@ -11,6 +11,7 @@ from typing import Any
 from dashboard.purpleair import dashboard_chart_specs as _specs
 from dashboard.thingsboard.thingsboard_datasource_payloads import (
     build_data_key,
+    configure_data_key_post_processing,
     retarget_datasource,
 )
 from dashboard.thingsboard.thingsboard_dashboard_templates import (
@@ -116,11 +117,7 @@ def _build_chart(
                 units=spec.units,
                 decimals=spec.decimals,
             )
-            data_key["usePostProcessing"] = series.post_func_body is not None
-            if series.post_func_body is None:
-                data_key.pop("postFuncBody", None)
-            else:
-                data_key["postFuncBody"] = series.post_func_body
+            configure_data_key_post_processing(data_key, series.post_func_body)
             data_keys.append(data_key)
         datasources.append(
             retarget_datasource(

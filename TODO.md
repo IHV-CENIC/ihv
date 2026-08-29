@@ -73,6 +73,11 @@
 
 ## Maintenance
 
+- [x] Share ThingsBoard data-key post-processing normalization.
+  - Keep PurpleAir, Weather Station, and GDD series specifications, scripts, labels, axes,
+    units, and layout policy independent while `thingsboard_datasource_payloads` owns their
+    common enabled-state update and stale `postFuncBody` removal.
+
 - [x] Share one-container rclone transfer Job assembly across map pipelines.
   - Keep Direct ODM and I360 names, labels, container scripts/resources, PVCs, validation, and
     node-selection policy independent while `map.ingestion.kubernetes_rclone_container` owns

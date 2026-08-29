@@ -12,6 +12,9 @@ import copy
 from collections.abc import Sequence
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_datasource_payloads import (
+    configure_data_key_post_processing,
+)
 from dashboard.thingsboard.weather_station_chart_specs import (
     AxisSpec as _AxisSpec,
     LineSeriesSpec as _LineSeriesSpec,
@@ -65,11 +68,7 @@ def build_line_data_keys(
                 "color": spec.color,
             }
         )
-        key["usePostProcessing"] = spec.post_func_body is not None
-        if spec.post_func_body is None:
-            key.pop("postFuncBody", None)
-        else:
-            key["postFuncBody"] = spec.post_func_body
+        configure_data_key_post_processing(key, spec.post_func_body)
         keys.append(key)
     return keys
 

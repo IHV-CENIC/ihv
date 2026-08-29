@@ -392,8 +392,9 @@ credentials.
 - `dashboard/thingsboard/thingsboard_dashboard_command.py`: shared dashboard-mutation config,
   page-size, live-layout, and output arguments plus HTTP-aware failure mapping, operator-line
   emission, and canonical JSON result writes
-- `dashboard/thingsboard/thingsboard_datasource_payloads.py`: cloned telemetry data-key and
-  datasource retargeting policy for generated dashboards
+- `dashboard/thingsboard/thingsboard_datasource_payloads.py`: cloned telemetry data-key,
+  canonical optional post-processing state, and datasource retargeting policy for generated
+  dashboards
 - `dashboard/thingsboard/thingsboard_widget_shells.py`: deterministic widget IDs, cloned widget
   shells, shared timeseries settings, and detached layout-cell placement
 - `dashboard/thingsboard/thingsboard_import_dashboard.py`: multi-dashboard
